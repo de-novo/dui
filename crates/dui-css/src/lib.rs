@@ -4,26 +4,57 @@
 //! stylesheet text and ordering evidence; output is deterministic model data.
 
 pub mod animation;
+pub mod animation_list;
+pub mod border_image;
+mod border_parts;
+mod box_path;
+pub mod box_shape;
 pub mod candidate;
 pub mod cascade;
 pub mod clip;
+pub mod color_syntax;
+mod colorspace;
 pub mod combine;
+pub mod content;
+pub mod corner_radius;
+pub mod css_text;
 mod declaration;
+pub mod easing;
 pub mod evaluation;
 pub mod fill;
+pub mod filter;
 pub mod fonts;
+mod gradient;
 pub mod grammar;
+pub mod image_crop;
+mod keyframe_offsets;
+pub mod legacy;
+mod length_sum;
+pub mod mask;
+pub mod mask_border;
 pub mod math;
+pub mod motion;
 pub mod paint;
+mod path_data;
+mod position;
 pub mod properties;
 pub mod property_effects;
 pub mod property_values;
+pub mod reflection;
+pub mod simple;
+pub mod simple_shorthand;
 mod source;
 pub mod supports;
+mod svg_number;
 pub mod syntax;
 pub mod system_colors;
+pub mod time;
+pub mod timeline_range;
+mod transform;
+pub mod transition;
 pub mod ua;
 pub mod value;
+pub mod wrap_shape;
 
 pub use candidate::{intern_candidate_set, temporary_candidate_set_id};
 pub use cascade::{

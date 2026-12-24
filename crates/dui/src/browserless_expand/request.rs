@@ -1,0 +1,98 @@
+//! Owns the public request and result types of an executed expansion.
+
+use super::build_evidence;
+use dui_core::source_model::SourceModel;
+use serde_json::Value;
+use std::{
+    borrow::Cow,
+    path::{Path, PathBuf},
+    sync::{Arc, atomic::AtomicBool},
+};
+
+/// Virtual-time execution selection. The default is the legacy combined document; exact
+/// states are opt-in so a default execution reuses the same worker input and cache key as
+/// before time states existed.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum ExecuteTimeSelection {
+    #[default]
+    Combined,
+    Settle,
+    TimeMs(u64),
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct ExecuteOptions {
+    /// The caller expands the executed model itself, so a stored expansion does not do.
+    pub keep_model: bool,
+    /// Preserve a default navigation as the result of its requested archive card.
+    pub archive_navigation: bool,
+    /// Media selections also apply to script when no static width was supplied.
+    pub media: dui_expand::MediaEnvironment,
+    pub enabled: bool,
+    /// Latest source edit observed by this live viewer. Zero for archive/CLI use.
+    pub source_edit_ns: u128,
+    pub artifact_root: Option<PathBuf>,
+    /// Explicit public URL directory for local assets. Never changes the selected route.
+    pub asset_prefix: Option<String>,
+    /// Also serve a byte-bound literal HTML document under the public prefix.
+    pub site_prefix: bool,
+    pub html: Option<PathBuf>,
+    pub module: Option<String>,
+    pub virtual_clock: bool,
+    pub bootstrap_js: Option<PathBuf>,
+    pub base_url: Option<String>,
+    /// The route whose screen to execute when the component is the screen of several routes.
+    pub route: Option<String>,
+    pub timeout_ms: Option<u64>,
+    /// Optional exact virtual execution time. `Combined` is the default legacy view.
+    pub execute_time: ExecuteTimeSelection,
+    pub memory_mebibytes: Option<u64>,
+    pub report_path: Option<PathBuf>,
+    pub language: Option<String>,
+    pub cancellation: Option<Arc<AtomicBool>>,
+}
+
+pub enum PreparedExpansion {
+    Expanded(Box<dui_expand::ExpandedModel>),
+    Cached { model: Value, report: Value },
+}
+
+pub struct ExecutionPreparation<'a> {
+    pub dependencies: build_evidence::Hashes,
+    pub model: Cow<'a, SourceModel>,
+    pub evidence: Option<Value>,
+    pub failure: Option<String>,
+    pub expanded: Option<PreparedExpansion>,
+    /// Exact bytes for runtime-constructed font faces in this execution, keyed by hash.
+    /// They are verified again before measurement or archive materialization.
+    pub runtime_fonts: std::collections::BTreeMap<String, Vec<u8>>,
+}
+
+pub(super) fn reown_preparation<'a>(
+    preparation: ExecutionPreparation<'_>,
+) -> ExecutionPreparation<'a> {
+    let model = match preparation.model {
+        Cow::Borrowed(model) => Cow::Owned(model.clone()),
+        Cow::Owned(model) => Cow::Owned(model),
+    };
+    ExecutionPreparation {
+        dependencies: preparation.dependencies,
+        model,
+        evidence: preparation.evidence,
+        failure: preparation.failure,
+        expanded: preparation.expanded,
+        runtime_fonts: preparation.runtime_fonts,
+    }
+}
+
+pub struct PrepareModelRequest<'a> {
+    pub model_path: &'a Path,
+    pub component: &'a str,
+    pub inputs: Option<&'a Value>,
+    pub state: Option<&'a str>,
+    pub width: Option<f64>,
+    pub height: Option<f64>,
+    pub model_sha256: Option<&'a str>,
+    pub options: &'a ExecuteOptions,
+    pub expand_options: Option<&'a dui_expand::ExpandOptions>,
+}

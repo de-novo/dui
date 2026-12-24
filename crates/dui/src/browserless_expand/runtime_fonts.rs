@@ -90,19 +90,7 @@ pub fn blobs(execution: &Value) -> RuntimeFontBlobs {
     blobs
 }
 
-fn magic_extension(bytes: &[u8]) -> Option<&'static str> {
-    if bytes.starts_with(b"wOF2") {
-        Some("woff2")
-    } else if bytes.starts_with(b"wOFF") {
-        Some("woff")
-    } else if bytes.starts_with(b"OTTO") {
-        Some("otf")
-    } else if bytes.starts_with(&[0, 1, 0, 0]) || bytes.starts_with(b"true") {
-        Some("ttf")
-    } else {
-        None
-    }
-}
+use dui_core::source_model::font_type_of as magic_extension;
 
 fn asset_source(
     sha256: &str,
@@ -121,6 +109,7 @@ fn asset_source(
         sha256: sha256.to_owned(),
         bytes,
         format,
+        tech: Vec::new(),
         license: None,
     })
 }
@@ -144,6 +133,7 @@ fn evidence_external_source(url: &str, format: Option<String>) -> Option<sm::Fon
         .then_some(sm::FontSource::External {
             url: url.to_owned(),
             format,
+            tech: Vec::new(),
             asset: None,
             sha256: None,
             bytes: None,
@@ -283,7 +273,7 @@ fn runtime_location(face: &Value, project: &Path, files: &[sm::SourceFile]) -> s
     ) else {
         return fallback();
     };
-    let candidate = super::relative_source_file(file, Some(project));
+    let candidate = super::node_conversion::relative_source_file(file, Some(project));
     if line == 0 || line > u32::MAX as u64 || column == 0 || column > u32::MAX as u64 {
         return fallback();
     }
@@ -374,6 +364,60 @@ fn push_skip_diagnostic(model: &mut sm::SourceModel, id: &str, reason: &str) {
     });
 }
 
+/// The id the worker gave a face, or one from its place when that is no plain id.
+fn face_id(face: &Value, index: usize) -> String {
+    let plain =
+        |byte: u8| byte.is_ascii_alphanumeric() || matches!(byte, b'/' | b'-' | b'_' | b'.');
+    face.get("id")
+        .and_then(Value::as_str)
+        .filter(|id| id.len() <= 128 && id.bytes().all(plain))
+        .map_or_else(
+            || format!("browserless-runtime-fontface/evidence-{index:06}"),
+            str::to_owned,
+        )
+}
+
+fn runtime_face(
+    face: &Value,
+    id: String,
+    family: String,
+    sources: Vec<sm::FontSource>,
+    evidence: sm::FontFaceScreenEvidence,
+    location: sm::Location,
+) -> sm::FontFace {
+    let text = |name: &str, limit: usize| {
+        face.get(name)
+            .and_then(|value| bounded_string(value, limit))
+    };
+    sm::FontFace {
+        id,
+        order: None,
+        settings: sm::FontFaceSettings {
+            size_adjust: text("sizeAdjust", 1024),
+            ascent_override: text("ascentOverride", 1024),
+            descent_override: text("descentOverride", 1024),
+            line_gap_override: text("lineGapOverride", 1024),
+            feature_settings: text("featureSettings", 1024),
+            variation_settings: text("variationSettings", 1024),
+        },
+        family,
+        style: text("style", 128),
+        weight: text("weight", 128),
+        stretch: face
+            .get("stretch")
+            .or_else(|| face.get("width"))
+            .and_then(|value| bounded_string(value, 128)),
+        display: text("display", 64),
+        unicode_range: text("unicodeRange", 1024),
+        stylesheet: None,
+        stylesheet_sha256: None,
+        screen_evidence: Some(evidence),
+        sources,
+        origin: sm::Origin::Syntax,
+        location,
+    }
+}
+
 /// Insert worker-recorded runtime Font Loading API faces into the expanded document style.
 /// Evidence is untrusted input here: hashes, sizes, URLs, remote records and schema shape
 /// are all rechecked before a face becomes measurable.
@@ -398,18 +442,7 @@ pub(super) fn bind(
     let mut ids = BTreeSet::new();
     let files = model.files.clone();
     for (index, face) in faces.iter().take(MAX_FACES).enumerate() {
-        let fallback_id = format!("browserless-runtime-fontface/evidence-{index:06}");
-        let id = face
-            .get("id")
-            .and_then(Value::as_str)
-            .filter(|id| {
-                id.len() <= 128
-                    && id
-                        .bytes()
-                        .all(|byte| matches!(byte, b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'/' | b'-' | b'_' | b'.'))
-            })
-            .unwrap_or(&fallback_id)
-            .to_owned();
+        let id = face_id(face, index);
         if !ids.insert(id.clone())
             || model
                 .document_style
@@ -436,32 +469,8 @@ pub(super) fn bind(
             continue;
         }
         let evidence = screen_evidence(face, exact_source);
-        inserted.push(sm::FontFace {
-            id,
-            family,
-            style: face
-                .get("style")
-                .and_then(|value| bounded_string(value, 128)),
-            weight: face
-                .get("weight")
-                .and_then(|value| bounded_string(value, 128)),
-            stretch: face
-                .get("stretch")
-                .or_else(|| face.get("width"))
-                .and_then(|value| bounded_string(value, 128)),
-            display: face
-                .get("display")
-                .and_then(|value| bounded_string(value, 64)),
-            unicode_range: face
-                .get("unicodeRange")
-                .and_then(|value| bounded_string(value, 1024)),
-            stylesheet: None,
-            stylesheet_sha256: None,
-            screen_evidence: Some(evidence),
-            sources,
-            origin: sm::Origin::Syntax,
-            location: runtime_location(face, project_root, &files),
-        });
+        let location = runtime_location(face, project_root, &files);
+        inserted.push(runtime_face(face, id, family, sources, evidence, location));
     }
     if faces.len() > MAX_FACES {
         model.diagnostics.push(sm::Diagnostic {

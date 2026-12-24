@@ -1,4 +1,5 @@
 //! A single GPUI view shared by the desktop and WebAssembly entry points.
+mod actions;
 mod archive;
 mod camera;
 pub mod evidence;
@@ -8,7 +9,9 @@ mod images;
 mod launch;
 mod load;
 pub mod manifest;
+mod page_font_files;
 mod paint;
+mod status;
 mod ui;
 pub mod value_sets;
 pub use fixture::demo;
@@ -229,6 +232,9 @@ pub struct Viewer {
     filter: String,
     searching: bool,
     status: fn(Value),
+    /// What the renderer could not draw on each card the last time it was painted, by
+    /// archive generation and card.
+    paint_failures: std::cell::RefCell<BTreeMap<(u64, usize), Vec<crate::raster::Failure>>>,
 }
 
 impl Viewer {
@@ -334,6 +340,7 @@ impl Viewer {
             filter: String::new(),
             searching: false,
             status,
+            paint_failures: Default::default(),
         }
     }
 
@@ -922,345 +929,6 @@ impl Viewer {
             })
             .collect();
         self.fit(window);
-    }
-
-    fn action(&mut self, action: Action, window: &mut Window, cx: &mut Context<Self>) {
-        if matches!(
-            action,
-            Action::Viewport
-                | Action::Project(_)
-                | Action::SelectScreen(_)
-                | Action::Step(_)
-                | Action::Close
-        ) && self.pending_state.take().is_some()
-        {
-            self.generation += 1;
-        }
-        if !matches!(
-            action,
-            Action::SlotValue(..)
-                | Action::ListCount(..)
-                | Action::SaveValueSet(_)
-                | Action::ApplyValueSet(_)
-                | Action::State(_)
-                | Action::Overlay(_)
-        ) {
-            window.focus(&self.focus, cx);
-        }
-        match action {
-            Action::ToggleRail => {
-                self.rail_compact = Some(!self.compact(window));
-            }
-            Action::ToggleInspector => {
-                self.inspector_open = !self.inspector_open;
-            }
-            Action::ToggleOverview => {
-                if let Some(index) = self.selected {
-                    if self.camera.fitted {
-                        self.focus_card(index, window);
-                    } else {
-                        self.fit(window);
-                    }
-                }
-            }
-            Action::ActualSize => self
-                .camera
-                .zoom_at(self.area.center(), 1. / self.camera.zoom),
-            Action::Zoom(f) => self.camera.zoom_at(self.area.center(), f),
-            Action::Fit => {
-                self.close(window);
-                self.fit(window);
-            }
-            Action::Viewport | Action::Theme => {
-                if matches!(action, Action::Theme) {
-                    self.env.color_scheme = if self.dark() { "light" } else { "dark" }.into();
-                } else {
-                    if self.loading_project.is_some() {
-                        return;
-                    }
-                    let target = if self.env.width == 390. {
-                        (1440, 920)
-                    } else {
-                        (390, 844)
-                    };
-                    if self.archive.deferred.contains(&target) {
-                        self.pending_size = Some(target);
-                        self.request_project(target, window, cx);
-                        cx.notify();
-                        return;
-                    }
-                    (self.env.width, self.env.height) = if self.env.width == 390. {
-                        (1440., 920.)
-                    } else {
-                        (390., 844.)
-                    };
-                }
-                self.archive.layout(&self.env, window, None);
-                if matches!(action, Action::Viewport) {
-                    let selected = self.selected;
-                    self.close(window);
-                    self.fit(window);
-                    if let Some(i) = selected {
-                        self.select(i, window);
-                    }
-                }
-            }
-            Action::Filter => {
-                if self.searching || !self.filter.is_empty() {
-                    self.filter.clear();
-                    self.searching = false;
-                    self.apply_filter(window);
-                } else {
-                    self.close(window);
-                    self.searching = true;
-                }
-            }
-            Action::Close => self.close(window),
-            Action::Slot(index) => {
-                if let Some(i) = self.selected
-                    && let Some(choice) = self.archive.cards[i].choices.get_mut(index)
-                {
-                    choice.cycle();
-                    self.archive.layout(&self.env, window, Some(i));
-                }
-            }
-            Action::SlotValue(slot_index, value_index) => {
-                if let Some(i) = self.selected
-                    && let Some(choice) = self.archive.cards[i].choices.get_mut(slot_index)
-                {
-                    choice.set_index(value_index);
-                    self.archive.layout(&self.env, window, Some(i));
-                }
-            }
-            Action::ListCount(list_index, count) => {
-                if let Some(i) = self.selected
-                    && self.archive.cards[i].set_list_count(list_index, count)
-                {
-                    self.archive.layout(&self.env, window, Some(i));
-                }
-            }
-            Action::SaveValueSet(name) => {
-                if let Some(i) = self.selected
-                    && self.reload_sets()
-                {
-                    let project = self.active_project_key();
-                    let route = self.archive.cards[i].route.clone();
-                    let mut next_index = 1;
-                    while self
-                        .value_sets
-                        .get(&project, &route, &format!("set-{next_index}"))
-                        .is_some()
-                    {
-                        next_index += 1;
-                    }
-                    let set = self.archive.cards[i].capture_value_set(name.as_deref(), next_index);
-                    self.value_sets.save(&project, &route, set);
-                    self.persist_sets();
-                }
-            }
-            Action::ApplyValueSet(id_or_name) => {
-                if let Some(i) = self.selected {
-                    let project = self.active_project_key();
-                    let route = &self.archive.cards[i].route;
-                    if let Some(set) = self.value_sets.get(&project, route, &id_or_name).cloned() {
-                        if let Some(index) = self.archive.cards[i]
-                            .states
-                            .iter()
-                            .position(|s| Some(&s.id) == set.state.as_ref())
-                        {
-                            self.choose_state(i, index, Some(set), window, cx);
-                        } else {
-                            self.archive.cards[i].apply_value_set(&set);
-                            self.archive.layout(&self.env, window, Some(i));
-                        }
-                    }
-                }
-            }
-            Action::DeleteValueSet(id_or_name) => {
-                if let Some(i) = self.selected
-                    && self.reload_sets()
-                {
-                    let project = self.active_project_key();
-                    let route = self.archive.cards[i].route.clone();
-                    if self.value_sets.delete(&project, &route, &id_or_name) {
-                        self.persist_sets();
-                    }
-                }
-            }
-            Action::State(index) => {
-                if let Some(i) = self.selected {
-                    self.choose_state(i, index, None, window, cx);
-                }
-            }
-            Action::Overlay(overlay) => {
-                if let Some(i) = self.selected {
-                    self.archive.cards[i].select_overlay(overlay);
-                    self.archive.layout(&self.env, window, Some(i));
-                }
-            }
-            Action::Project(index) => {
-                self.switch_project(index, window, cx);
-                if self.small(window) {
-                    self.rail_compact = Some(true);
-                }
-            }
-            Action::Tab(tab) => {
-                self.tab = tab;
-                self.comment_source = None;
-                if self.selected.is_none()
-                    && let Some(&first) = self.visible.first()
-                {
-                    self.select(first, window);
-                }
-                self.inspector_open = true;
-            }
-            Action::SelectScreen(index) => {
-                if !self.visible.contains(&index) {
-                    self.filter.clear();
-                    self.visible = (0..self.archive.cards.len()).collect();
-                    self.fit(window);
-                }
-                self.select(index, window);
-            }
-            Action::CopyLocation(loc) => {
-                self.comment_source = Some(loc);
-            }
-            Action::Step(step) => {
-                if !self.visible.is_empty() {
-                    let pos = self
-                        .selected
-                        .and_then(|id| self.visible.iter().position(|i| *i == id));
-                    let next = pos.map_or(if step < 0 { self.visible.len() - 1 } else { 0 }, |i| {
-                        (i as isize + step).rem_euclid(self.visible.len() as isize) as usize
-                    });
-                    self.select(self.visible[next], window);
-                }
-            }
-        }
-        cx.notify();
-    }
-
-    fn key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
-        let stroke = &event.keystroke;
-        if stroke.modifiers.platform || stroke.modifiers.control || stroke.modifiers.alt {
-            return;
-        }
-        let key = stroke.key.as_str();
-        if !self.searching && self.selected.is_some() && !self.inspector_open && key == "tab" {
-            self.action(Action::Tab(InspectorTab::Inspect), window, cx);
-            return;
-        }
-        if !self.searching && self.inspecting() && self.tab == InspectorTab::Inspect {
-            let nav = self.inspector_focus.borrow();
-            let controls = &nav.controls[..nav.visible];
-            let current = controls
-                .iter()
-                .position(|(handle, _)| handle.is_focused(window));
-            if key == "tab" && !controls.is_empty() {
-                let n = controls.len();
-                let index = if stroke.modifiers.shift {
-                    (current.unwrap_or(0) + n - 1) % n
-                } else {
-                    current.map_or(0, |i| (i + 1) % n)
-                };
-                let (handle, center) = &controls[index];
-                let bounds = nav.scroll.bounds();
-                let y = center.get();
-                let top = bounds.top() + px(40.);
-                let bottom = bounds.bottom() - px(26.);
-                if top < bottom {
-                    let mut offset = nav.scroll.offset();
-                    offset.y += y.clamp(top, bottom) - y;
-                    nav.scroll.set_offset(offset);
-                }
-                window.focus(handle, cx);
-                cx.notify();
-                return;
-            }
-            // GPUI dispatches the focused pill's click on key release.
-            if current.is_some() && matches!(key, "enter" | "space") {
-                return;
-            }
-        }
-        if self.searching {
-            match key {
-                "escape" => {
-                    self.filter.clear();
-                    self.searching = false;
-                }
-                "enter" => self.searching = false,
-                "backspace" => {
-                    self.filter.pop();
-                }
-                "space" => self.filter.push(' '),
-                _ => {
-                    if let Some(text) = &stroke.key_char {
-                        self.filter.push_str(text)
-                    } else if key.chars().count() == 1 {
-                        self.filter.push_str(key)
-                    } else {
-                        return;
-                    }
-                }
-            }
-            self.apply_filter(window);
-            cx.notify();
-        } else {
-            let action = match key {
-                "+" | "=" => Action::Zoom(1.25),
-                "-" => Action::Zoom(0.8),
-                "0" => Action::Fit,
-                "b" => Action::ToggleRail,
-                "m" if self.selected.is_some() => Action::ToggleOverview,
-                "i" if self.selected.is_some() => Action::ToggleInspector,
-                "tab" if stroke.modifiers.shift => Action::Step(-1),
-                "right" | "tab" | "enter" => Action::Step(1),
-                "left" => Action::Step(-1),
-                "up" => Action::Step(-(self.camera.columns as isize)),
-                "down" => Action::Step(self.camera.columns as isize),
-                "escape" if self.selected.is_some() => Action::Close,
-                "escape" if !self.filter.is_empty() => Action::Filter,
-                "/" => Action::Filter,
-                "v" => Action::Viewport,
-                "t" => Action::Theme,
-                "p" if self.has_projects() => {
-                    Action::Project((self.active_project + 1) % self.projects.len())
-                }
-                "1" => Action::Tab(InspectorTab::Inspect),
-                "2" => Action::Tab(InspectorTab::Diff),
-                "3" => Action::Tab(InspectorTab::Comments),
-                "s" => {
-                    if let Some(i) = self.selected
-                        && !self.archive.cards[i].states.is_empty()
-                    {
-                        let next = (self.archive.cards[i].active_state + 1)
-                            % self.archive.cards[i].states.len();
-                        Action::State(next)
-                    } else {
-                        Action::Slot(0)
-                    }
-                }
-                "o" => {
-                    if let Some(i) = self.selected
-                        && !self.archive.cards[i].overlays.is_empty()
-                    {
-                        let card = &self.archive.cards[i];
-                        let next = match card.active_overlay {
-                            None => Some(0),
-                            Some(idx) if idx + 1 < card.overlays.len() => Some(idx + 1),
-                            Some(_) => None,
-                        };
-                        Action::Overlay(next)
-                    } else {
-                        return;
-                    }
-                }
-                _ => return,
-            };
-            self.action(action, window, cx);
-        }
-        cx.stop_propagation();
-        window.prevent_default();
     }
 
     fn card_rects(&self) -> impl Fn(usize) -> Rect + use<> {

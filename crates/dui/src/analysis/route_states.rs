@@ -32,7 +32,7 @@ pub(crate) fn plan_routes<'a>(
                 .map(|case| &case["path"]),
         )
         .filter_map(Value::as_str)
-        .map(super::route_without_query_or_fragment)
+        .map(super::locales::route_without_query_or_fragment)
         .collect();
     let limit = spec["maxRoutes"].as_u64().unwrap_or(u64::MAX);
     for state in states {

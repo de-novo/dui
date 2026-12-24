@@ -84,6 +84,146 @@ fn transitive_closure(
     visited
 }
 
+fn strings(list: &Value) -> impl Iterator<Item = &str> {
+    list.as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+}
+
+fn hash_source_files(root: &Path, analysis: &Value) -> BTreeMap<String, ContentHash> {
+    let mut files = BTreeMap::new();
+    for rel in
+        strings(&analysis["sourceFiles"]).chain(["index.html", "package.json", "tsconfig.json"])
+    {
+        if !files.contains_key(rel)
+            && let Some(digest) = hash_file(&root.join(rel))
+        {
+            files.insert(rel.to_owned(), digest);
+        }
+    }
+    files
+}
+
+/// The message files of the first directory that has any, by locale.
+fn hash_locale_files(root: &Path, spec: &Value) -> BTreeMap<String, ContentHash> {
+    let directories = spec["localesDir"]
+        .as_str()
+        .map_or_else(|| vec!["locales", "messages"], |rel| vec![rel]);
+    for directory in directories {
+        let files: BTreeMap<_, _> = fs::read_dir(root.join(directory))
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter_map(|entry| {
+                let path = entry.path();
+                if path.extension()?.to_str()? != "json" {
+                    return None;
+                }
+                Some((path.file_stem()?.to_str()?.to_owned(), hash_file(&path)?))
+            })
+            .collect();
+        if !files.is_empty() {
+            return files;
+        }
+    }
+    BTreeMap::new()
+}
+
+/// The facts without the project directory that an absolute render target starts with.
+fn canonical_facts(analysis: &Value) -> Vec<Value> {
+    let mut facts = analysis["facts"].as_array().cloned().unwrap_or_default();
+    for fact in &mut facts {
+        if let Some(obj) = fact.as_object_mut()
+            && obj.get("kind").and_then(Value::as_str) == Some("renders")
+            && let Some(target) = obj.get("target").and_then(Value::as_str)
+            && let Some(file) = obj.get("file").and_then(Value::as_str)
+            && target.ends_with(file)
+        {
+            let file = json!(file);
+            obj.insert("target".into(), file);
+        }
+    }
+    facts
+}
+
+fn module_graph(analysis: &Value) -> BTreeMap<String, Vec<String>> {
+    analysis["moduleGraph"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .map(|(file, deps)| (file.clone(), strings(deps).map(str::to_owned).collect()))
+        .collect()
+}
+
+/// The files each route starts from: route facts, discovered screens and declared scenarios.
+fn route_files(analysis: &Value, spec: &Value) -> BTreeMap<String, BTreeSet<String>> {
+    let facts = analysis["facts"].as_array().into_iter().flatten();
+    let routes = facts
+        .filter(|fact| fact["kind"] == "route")
+        .map(|fact| (fact["label"].as_str(), fact["file"].as_str()));
+    let screens = spec["screenDiscovery"]["sources"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .map(|(path, file)| (Some(path.as_str()), file.as_str()));
+    let scenarios = std::iter::once(spec)
+        .chain(spec["scenarios"].as_array().into_iter().flatten())
+        .map(|scenario| {
+            let file = scenario["sourceFile"]
+                .as_str()
+                .or_else(|| scenario["entryFile"].as_str());
+            (scenario["path"].as_str(), file)
+        });
+    let mut files: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    for pair in routes.chain(screens).chain(scenarios) {
+        if let (Some(path), Some(file)) = pair
+            && !path.is_empty()
+            && !file.is_empty()
+        {
+            files
+                .entry(path.to_owned())
+                .or_default()
+                .insert(file.to_owned());
+        }
+    }
+    files
+}
+
+fn rule_pack_digest(project_dir: Option<&Path>, spec: &Value) -> ContentHash {
+    let packs: BTreeMap<_, _> = project_dir
+        .into_iter()
+        .flat_map(|root| {
+            // Joining an absolute path gives that path.
+            strings(&spec["rulePacks"])
+                .filter_map(move |entry| Some((entry.to_owned(), hash_file(&root.join(entry))?)))
+        })
+        .collect();
+    ContentHash::from_canonical(
+        "dui:rule-packs:v1",
+        &json!({
+            "packs": packs,
+            "builtin": env!("CARGO_PKG_VERSION"),
+        }),
+    )
+}
+
+fn override_from_env(name: &str) -> Option<String> {
+    env::var(name).ok().filter(|s| !s.trim().is_empty())
+}
+
+fn renderer_env_digest(browser_version: Option<&Value>) -> ContentHash {
+    ContentHash::from_canonical(
+        "dui:renderer-env:v4",
+        &json!({
+            "os": std::env::consts::OS,
+            "arch": std::env::consts::ARCH,
+            "browser": browser_version,
+            "override": override_from_env("DUI_CACHE_RENDERER"),
+        }),
+    )
+}
+
 impl<S: AppStore> CellCache<S> {
     pub fn with_store(
         store: Option<S>,
@@ -93,128 +233,22 @@ impl<S: AppStore> CellCache<S> {
         browser_version: Option<&Value>,
         force: bool,
     ) -> Self {
-        let mut source_files = BTreeMap::new();
-        let mut locale_files = BTreeMap::new();
-        if let Some(root) = project_dir {
-            for rel in analysis["sourceFiles"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter_map(Value::as_str)
-            {
-                if let Some(digest) = hash_file(&root.join(rel)) {
-                    source_files.insert(rel.to_owned(), digest);
-                }
-            }
-            for extra in ["index.html", "package.json", "tsconfig.json"] {
-                if let Some(digest) = hash_file(&root.join(extra)) {
-                    source_files.entry(extra.to_owned()).or_insert(digest);
-                }
-            }
-            let locale_dirs: Vec<std::path::PathBuf> =
-                if let Some(rel) = spec["localesDir"].as_str() {
-                    vec![root.join(rel)]
-                } else {
-                    vec![root.join("locales"), root.join("messages")]
-                };
-            for dir in locale_dirs {
-                if !dir.is_dir() {
-                    continue;
-                }
-                if let Ok(entries) = fs::read_dir(&dir) {
-                    for entry in entries.flatten() {
-                        let path = entry.path();
-                        if path.extension().and_then(|e| e.to_str()) == Some("json")
-                            && let Some(stem) = path.file_stem().and_then(|s| s.to_str())
-                            && let Some(digest) = hash_file(&path)
-                        {
-                            locale_files.insert(stem.to_owned(), digest);
-                        }
-                    }
-                }
-                if !locale_files.is_empty() {
-                    break;
-                }
-            }
-        }
-
-        let canonical_facts: Vec<Value> = analysis["facts"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .map(|f| {
-                let mut entry = f.clone();
-                if let Some(obj) = entry.as_object_mut()
-                    && obj.get("kind").and_then(Value::as_str) == Some("renders")
-                    && let Some(target) = obj.get("target").and_then(Value::as_str)
-                    && let Some(file) = obj.get("file").and_then(Value::as_str)
-                    && target.ends_with(file)
-                {
-                    obj.insert("target".into(), json!(file));
-                }
-                entry
-            })
-            .collect();
-        let mut module_graph: BTreeMap<String, Vec<String>> = BTreeMap::new();
-        if let Some(obj) = analysis["moduleGraph"].as_object() {
-            for (file, deps) in obj {
-                let list = deps
-                    .as_array()
-                    .into_iter()
-                    .flatten()
-                    .filter_map(Value::as_str)
-                    .map(str::to_owned)
-                    .collect();
-                module_graph.insert(file.clone(), list);
-            }
-        }
-
-        let mut route_files: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-        let mut record_route = |path: &str, file: &str| {
-            if !path.is_empty() && !file.is_empty() {
-                route_files
-                    .entry(path.to_owned())
-                    .or_default()
-                    .insert(file.to_owned());
-            }
-        };
-        for fact in analysis["facts"].as_array().into_iter().flatten() {
-            if fact["kind"].as_str() == Some("route")
-                && let Some(label) = fact["label"].as_str()
-                && let Some(file) = fact["file"].as_str()
-            {
-                record_route(label, file);
-            }
-        }
-        if let Some(sources) = spec["screenDiscovery"]["sources"].as_object() {
-            for (path, src) in sources {
-                if let Some(file) = src.as_str() {
-                    record_route(path, file);
-                }
-            }
-        }
-        for candidate in
-            std::iter::once(spec).chain(spec["scenarios"].as_array().into_iter().flatten())
-        {
-            if let Some(path) = candidate["path"].as_str()
-                && let Some(file) = candidate["sourceFile"]
-                    .as_str()
-                    .or_else(|| candidate["entryFile"].as_str())
-            {
-                record_route(path, file);
-            }
-        }
-
+        let source_files =
+            project_dir.map_or_else(BTreeMap::new, |root| hash_source_files(root, analysis));
+        let locale_files =
+            project_dir.map_or_else(BTreeMap::new, |root| hash_locale_files(root, spec));
+        let canonical_facts = canonical_facts(analysis);
+        let module_graph = module_graph(analysis);
+        let route_files = route_files(analysis, spec);
         let mut owned_by_any_screen = BTreeSet::new();
         for seeds in route_files.values() {
             owned_by_any_screen.extend(transitive_closure(seeds, &module_graph));
         }
-        let shell_files: BTreeSet<String> = source_files
+        let shell_files = source_files
             .keys()
             .filter(|f| !owned_by_any_screen.contains(*f))
             .cloned()
             .collect();
-
         let compiler = analysis["compiler"].clone();
         let versions = analysis["versions"].clone();
         let types_digest = ContentHash::from_canonical(
@@ -225,52 +259,6 @@ impl<S: AppStore> CellCache<S> {
                 "versions": &versions,
             }),
         );
-
-        let mut pack_hashes = BTreeMap::new();
-        if let Some(root) = project_dir {
-            for entry in spec["rulePacks"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter_map(Value::as_str)
-            {
-                let path = Path::new(entry);
-                let resolved = if path.is_absolute() {
-                    path.to_path_buf()
-                } else {
-                    root.join(path)
-                };
-                if let Some(digest) = hash_file(&resolved) {
-                    pack_hashes.insert(entry.to_owned(), digest);
-                }
-            }
-        }
-        let rule_pack_digest = ContentHash::from_canonical(
-            "dui:rule-packs:v1",
-            &json!({
-                "packs": pack_hashes,
-                "builtin": env!("CARGO_PKG_VERSION"),
-            }),
-        );
-
-        let dui_version = env::var("DUI_CACHE_VERSION")
-            .ok()
-            .filter(|s| !s.trim().is_empty())
-            .unwrap_or_else(|| env!("CARGO_PKG_VERSION").to_owned());
-
-        let renderer_override = env::var("DUI_CACHE_RENDERER")
-            .ok()
-            .filter(|s| !s.trim().is_empty());
-        let renderer_env_digest = ContentHash::from_canonical(
-            "dui:renderer-env:v4",
-            &json!({
-                "os": std::env::consts::OS,
-                "arch": std::env::consts::ARCH,
-                "browser": browser_version,
-                "override": renderer_override,
-            }),
-        );
-
         Self {
             store,
             source_files,
@@ -282,9 +270,10 @@ impl<S: AppStore> CellCache<S> {
             versions,
             canonical_facts,
             types_digest,
-            rule_pack_digest,
-            renderer_env_digest,
-            dui_version,
+            rule_pack_digest: rule_pack_digest(project_dir, spec),
+            renderer_env_digest: renderer_env_digest(browser_version),
+            dui_version: override_from_env("DUI_CACHE_VERSION")
+                .unwrap_or_else(|| env!("CARGO_PKG_VERSION").to_owned()),
             force,
         }
     }

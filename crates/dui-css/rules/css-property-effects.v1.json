@@ -44,10 +44,10 @@
       "spec": "Pointer Events Level 3 §9.1 (touch-action): restricts browser-handled touch gestures such as panning and zooming; does not affect layout or static paint."
     },
     "caret-color": {
-      "affectsPaint": false,
+      "affectsPaint": true,
       "affectsLayout": false,
       "category": "interaction",
-      "spec": "CSS Basic User Interface Module Level 4 §4.1 (caret-color): sets the color of the text insertion caret shown only during active text-editing focus; does not affect layout or unfocused static paint."
+      "spec": "CSS Basic User Interface Module Level 4 §4.1 (caret-color): sets the color of the text insertion caret, which is shown while the element has the focus; does not affect layout."
     },
     "interactivity": {
       "affectsPaint": false,
@@ -74,10 +74,12 @@
       "spec": "CSS Basic User Interface legacy editing control (user-modify): controls whether content is editable; does not affect layout or static paint."
     },
     "-webkit-user-modify": {
-      "affectsPaint": false,
-      "affectsLayout": false,
+      "affectsPaint": true,
+      "affectsLayout": true,
+      "initialValue": ["keyword", "read-only"],
+      "inherited": true,
       "category": "interaction",
-      "spec": "CSS Basic User Interface legacy editing control (-webkit-user-modify): controls whether content is editable; does not affect layout or static paint."
+      "spec": "No specification for this legacy control. It makes content editable, and an editable block keeps the height of one line when it is empty, as the contenteditable attribute does (HTML §6.8.1)."
     },
     "-moz-user-modify": {
       "affectsPaint": false,
@@ -483,10 +485,10 @@
       "spec": "CSS Will Change Module Level 1 §2 (will-change): optimization hint advising the user agent about expected future changes; does not itself alter static layout or paint."
     },
     "view-transition-name": {
-      "affectsPaint": false,
+      "affectsPaint": true,
       "affectsLayout": false,
       "category": "hint",
-      "spec": "CSS View Transitions Module Level 1 §3.1 (view-transition-name): names an element for snapshot capture during active view transitions; does not alter layout or static paint at rest."
+      "spec": "CSS View Transitions Module Level 1 §3.1 (view-transition-name): names an element for snapshot capture. A value other than none also forms a stacking context at rest (§2.1.1), which can change paint order."
     },
     "view-transition-class": {
       "affectsPaint": false,
@@ -632,6 +634,24 @@
       "category": "paint",
       "spec": "SVG 2 §13.5.2 (stroke-opacity): sets the alpha of the stroke without changing its extent without changing CSS box dimensions."
     },
+    "marker-start": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "SVG 2 §13.7.2 (marker-start): draws a referenced marker at path vertices without changing CSS box dimensions."
+    },
+    "marker-mid": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "SVG 2 §13.7.2 (marker-mid): draws a referenced marker at path vertices without changing CSS box dimensions."
+    },
+    "marker-end": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "SVG 2 §13.7.2 (marker-end): draws a referenced marker at path vertices without changing CSS box dimensions."
+    },
     "paint-order": {
       "affectsPaint": true,
       "affectsLayout": false,
@@ -721,6 +741,13 @@
       "affectsLayout": false,
       "category": "paint",
       "spec": "Non-standard Gecko property (-moz-osx-font-smoothing): selects glyph anti-aliasing on macOS; does not change glyph advances or layout."
+    },
+    "scroll-target-group": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "interaction",
+      "inherited": false,
+      "spec": "CSS Overflow Module Level 5 (scroll-target-group): makes the links in the box the scroll markers of their targets, so that :target-current matches the one for the current target; by itself it neither sizes nor paints anything."
     },
     "accent-color": {
       "affectsPaint": true,
@@ -1308,6 +1335,372 @@
       "inherited": true,
       "category": "generated-content",
       "spec": "CSS Generated Content Module Level 3 §3.2 (quotes): specifies quotation marks used by open-quote and close-quote content keywords; affects layout and paint only when quote-generating content occurs in the element or its inherited subtree, and never establishes a containing block."
+    },
+    "interest-delay": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "interaction",
+      "spec": "CSS Basic User Interface Module Level 4 (interest-delay): sets how long a pointer or focus must rest on an interest invoker before it reacts; changes time only."
+    },
+    "interest-delay-start": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "interaction",
+      "spec": "CSS Basic User Interface Module Level 4 (interest-delay): sets how long a pointer or focus must rest on an interest invoker before it reacts; changes time only."
+    },
+    "interest-delay-end": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "interaction",
+      "spec": "CSS Basic User Interface Module Level 4 (interest-delay): sets how long a pointer or focus must rest on an interest invoker before it reacts; changes time only."
+    },
+    "window-drag": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "interaction",
+      "spec": "CSS Basic User Interface Module Level 4 §8.1 (window-drag): makes a drag on the element move the window; does not affect layout or paint."
+    },
+    "app-region": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "interaction",
+      "spec": "CSS Basic User Interface Module Level 4 §8.1 (window-drag): app-region is its legacy spelling with drag and no-drag; does not affect layout or paint."
+    },
+    "-webkit-app-region": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "interaction",
+      "spec": "CSS Basic User Interface Module Level 4 §8.1 (window-drag): app-region is its legacy spelling with drag and no-drag; does not affect layout or paint."
+    },
+    "caret-animation": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "interaction",
+      "spec": "CSS Basic User Interface Module Level 4 (caret-animation): controls blinking of the insertion caret, which is shown only during focused text editing."
+    },
+    "caret-shape": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "interaction",
+      "spec": "CSS Basic User Interface Module Level 4 (caret-shape): selects the shape of the insertion caret, which is shown while the element has the focus."
+    },
+    "reading-flow": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "interaction",
+      "spec": "CSS Display Module Level 4 (reading-flow, reading-order): change sequential focus and reading order; do not affect layout or paint order."
+    },
+    "reading-order": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "interaction",
+      "spec": "CSS Display Module Level 4 (reading-flow, reading-order): change sequential focus and reading order; do not affect layout or paint order."
+    },
+    "scroll-axis-lock": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "scroll",
+      "spec": "CSS Overflow Module Level 5 §4 (scroll-axis-lock): controls how diagonal scroll gestures are locked to an axis; does not affect layout or static paint."
+    },
+    "interpolate-size": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "transition",
+      "spec": "CSS Values and Units Module Level 5 (interpolate-size): decides whether sizing keywords can be interpolated; the settled values are the same."
+    },
+    "overlay": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "transition",
+      "spec": "CSS Positioned Layout Module Level 4 (overlay): only the user agent sets it to put an element in the top layer; authors can only change when a transition removes it."
+    },
+    "view-transition-group": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "hint",
+      "spec": "CSS View Transitions Module Level 2 (view-transition-group): nests transition pseudo-elements while a transition runs; does not affect the page at rest."
+    },
+    "view-transition-scope": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "hint",
+      "spec": "CSS View Transitions Module Level 2 (view-transition-scope): limits which names a running transition finds; does not affect the page at rest."
+    },
+    "speak": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "aural",
+      "spec": "CSS Speech Module Level 1 (speak): decides whether text is rendered aurally; does not affect visual rendering."
+    },
+    "page": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "print",
+      "spec": "CSS Paged Media Module Level 3 (page): selects a named page type; it applies only to paged output."
+    },
+    "size": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "print",
+      "spec": "CSS Paged Media Module Level 3 (@page descriptors): describe the paper box of paged output and have no effect in an element's style on a screen."
+    },
+    "page-orientation": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "print",
+      "spec": "CSS Paged Media Module Level 3 (@page descriptors): describe the paper box of paged output and have no effect in an element's style on a screen."
+    },
+    "page-margin-safety": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "print",
+      "spec": "CSS Paged Media Module Level 3 (@page descriptors): describe the paper box of paged output and have no effect in an element's style on a screen."
+    },
+    "color-rendering": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "hint",
+      "spec": "SVG 1.1 §11.7.3 (color-rendering): a hint for trading speed against quality of color conversion, removed in SVG 2 without a defined pixel result."
+    },
+    "buffered-rendering": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "hint",
+      "spec": "SVG Tiny 1.2 §11.13 (buffered-rendering): a hint for caching rendered output that never defines a different result."
+    },
+    "-webkit-text-decorations-in-effect": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "engine-readout",
+      "spec": "No specification. Engine readout of the decoration lines propagated from ancestors for editing commands; the painted lines come from text-decoration-line (CSS Text Decoration Module Level 3 §2.1)."
+    },
+    "corner-top-left-shape": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "corner-top-left-shape: the shape is drawn inside the border radius and does not size or position a box (CSS Borders and Box Decorations Module Level 4 §3.7)."
+    },
+    "corner-top-right-shape": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "corner-top-right-shape: the shape is drawn inside the border radius and does not size or position a box (CSS Borders and Box Decorations Module Level 4 §3.7)."
+    },
+    "corner-bottom-right-shape": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "corner-bottom-right-shape: the shape is drawn inside the border radius and does not size or position a box (CSS Borders and Box Decorations Module Level 4 §3.7)."
+    },
+    "corner-bottom-left-shape": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "corner-bottom-left-shape: the shape is drawn inside the border radius and does not size or position a box (CSS Borders and Box Decorations Module Level 4 §3.7)."
+    },
+    "column-rule-width": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "column-rule-width: gap decorations are painted in existing gaps and take no space (CSS Gap Decorations Module Level 1)."
+    },
+    "row-rule-width": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "row-rule-width: gap decorations are painted in existing gaps and take no space (CSS Gap Decorations Module Level 1)."
+    },
+    "column-rule-style": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "column-rule-style: gap decorations are painted in existing gaps and take no space (CSS Gap Decorations Module Level 1)."
+    },
+    "row-rule-style": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "row-rule-style: gap decorations are painted in existing gaps and take no space (CSS Gap Decorations Module Level 1)."
+    },
+    "column-rule-color": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "column-rule-color: gap decorations are painted in existing gaps and take no space (CSS Gap Decorations Module Level 1)."
+    },
+    "row-rule-color": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "row-rule-color: gap decorations are painted in existing gaps and take no space (CSS Gap Decorations Module Level 1)."
+    },
+    "column-rule-inset-cap-start": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "column-rule-inset-cap-start: gap decorations are painted in existing gaps and take no space (CSS Gap Decorations Module Level 1)."
+    },
+    "column-rule-inset-cap-end": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "column-rule-inset-cap-end: gap decorations are painted in existing gaps and take no space (CSS Gap Decorations Module Level 1)."
+    },
+    "column-rule-inset-junction-start": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "column-rule-inset-junction-start: gap decorations are painted in existing gaps and take no space (CSS Gap Decorations Module Level 1)."
+    },
+    "column-rule-inset-junction-end": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "column-rule-inset-junction-end: gap decorations are painted in existing gaps and take no space (CSS Gap Decorations Module Level 1)."
+    },
+    "row-rule-inset-cap-start": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "row-rule-inset-cap-start: gap decorations are painted in existing gaps and take no space (CSS Gap Decorations Module Level 1)."
+    },
+    "row-rule-inset-cap-end": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "row-rule-inset-cap-end: gap decorations are painted in existing gaps and take no space (CSS Gap Decorations Module Level 1)."
+    },
+    "row-rule-inset-junction-start": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "row-rule-inset-junction-start: gap decorations are painted in existing gaps and take no space (CSS Gap Decorations Module Level 1)."
+    },
+    "row-rule-inset-junction-end": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "row-rule-inset-junction-end: gap decorations are painted in existing gaps and take no space (CSS Gap Decorations Module Level 1)."
+    },
+    "column-rule-break": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "column-rule-break: gap decorations are painted in existing gaps and take no space (CSS Gap Decorations Module Level 1)."
+    },
+    "row-rule-break": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "row-rule-break: gap decorations are painted in existing gaps and take no space (CSS Gap Decorations Module Level 1)."
+    },
+    "column-rule-visibility-items": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "column-rule-visibility-items: gap decorations are painted in existing gaps and take no space (CSS Gap Decorations Module Level 1)."
+    },
+    "row-rule-visibility-items": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "row-rule-visibility-items: gap decorations are painted in existing gaps and take no space (CSS Gap Decorations Module Level 1)."
+    },
+    "rule-overlap": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "rule-overlap: gap decorations are painted in existing gaps and take no space (CSS Gap Decorations Module Level 1)."
+    },
+    "image-rendering": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "image-rendering: resampling keeps the image box (CSS Images Module Level 3)."
+    },
+    "dynamic-range-limit": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "dynamic-range-limit: it limits brightness only (CSS Color HDR Module Level 1)."
+    },
+    "-webkit-text-stroke-width": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "-webkit-text-stroke-width: the stroke is centered on the glyph outline and keeps its advance (Compatibility Standard)."
+    },
+    "-webkit-text-stroke-color": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "-webkit-text-stroke-color: the stroke is centered on the glyph outline and keeps its advance (Compatibility Standard)."
+    },
+    "font-palette": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "font-palette: a palette changes the colors of a glyph, not its metrics (CSS Fonts Module Level 4)."
+    },
+    "text-emphasis-color": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "text-emphasis-color: it colors marks whose space text-emphasis-style reserves (CSS Text Decoration Module Level 4)."
+    },
+    "text-decoration-inset": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "text-decoration-inset: decoration lines take no space (CSS Text Decoration Module Level 4)."
+    },
+    "shape-rendering": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "shape-rendering: it chooses the edge quality of a shape, not its outline (SVG 2 §13.9)."
+    },
+    "vector-effect": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "vector-effect: it changes how a stroke is painted; shapes have no CSS box (SVG 2 §8.12)."
+    },
+    "d": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "SVG 2 §9.2 (d): the outline of a path element; paths have no CSS box."
+    },
+    "-webkit-text-fill-color": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "-webkit-text-fill-color: it colors glyph interiors and keeps their advances (Compatibility Standard)."
+    },
+    "color-interpolation-filters": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "color-interpolation-filters: it chooses the color space of a filter step (Filter Effects Module Level 1 §10)."
+    },
+    "flood-color": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "flood-color: it colors a filter step (Filter Effects Module Level 1 §9.14)."
+    },
+    "flood-opacity": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "flood-opacity: it sets the alpha of a filter step (Filter Effects Module Level 1 §9.14)."
+    },
+    "lighting-color": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "lighting-color: it colors the light of a filter step (Filter Effects Module Level 1 §9.8)."
     }
   }
 }

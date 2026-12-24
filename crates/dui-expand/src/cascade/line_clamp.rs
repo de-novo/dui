@@ -18,7 +18,7 @@
 //! Compatibility Standard §3.4.4/§3.4.5 maps it to flex but marks that mapping as not
 //! web compatible.
 
-use super::sm;
+use dui_core::source_model as sm;
 use sm::{StyleProperty as P, StyleValue as V};
 
 /// `maxLines` cannot be proven because the reference engine paints content past the
@@ -46,7 +46,13 @@ pub(crate) fn apply(node: &mut sm::Node, writing_mode_unproven: bool) {
     }
 }
 
-fn declaration_value(text: &str) -> String {
+/// The value of one declaration text in lower case, without `!important`.
+pub(crate) fn declaration_value(text: &str) -> String {
+    declaration_text(text).to_ascii_lowercase()
+}
+
+/// The value of a declaration's source text without `!important`, in its own case.
+pub(crate) fn declaration_text(text: &str) -> &str {
     let value = text
         .split_once(':')
         .map(|(_, value)| value)
@@ -54,15 +60,14 @@ fn declaration_value(text: &str) -> String {
         .trim()
         .trim_end_matches(';')
         .trim();
-    let value = if value
+    if value
         .get(value.len().saturating_sub(10)..)
         .is_some_and(|suffix| suffix.eq_ignore_ascii_case("!important"))
     {
         value[..value.len() - 10].trim_end()
     } else {
         value
-    };
-    value.to_ascii_lowercase()
+    }
 }
 
 /// The single stylesheet winner of an unmodeled legacy property, if there is exactly one.
@@ -158,20 +163,7 @@ fn map_element(element: &mut sm::Element, writing_mode_unproven: bool) {
     let max_lines = if writing_mode_unproven {
         unresolved(&clamp.text, LEGACY_CLAMP_WRITING_MODE)
     } else {
-        let mut overflow = element.style.iter().filter(|d| d.property == P::OverflowY);
-        match (overflow.next(), overflow.next()) {
-            (None, _) => unresolved(&clamp.text, LEGACY_CLAMP_VISIBLE_OVERFLOW),
-            (Some(declaration), None) if declaration.when.is_none() => match &declaration.value {
-                V::Keyword { value } if matches!(value.as_str(), "hidden" | "clip") => V::Number {
-                    value: f64::from(lines),
-                },
-                V::Keyword { value } if matches!(value.as_str(), "visible" | "auto" | "scroll") => {
-                    unresolved(&clamp.text, LEGACY_CLAMP_VISIBLE_OVERFLOW)
-                }
-                _ => unresolved(&clamp.text, LEGACY_CLAMP_OVERFLOW_UNKNOWN),
-            },
-            _ => unresolved(&clamp.text, LEGACY_CLAMP_OVERFLOW_UNKNOWN),
-        }
+        max_lines(&element.style, lines, &clamp.text)
     };
     for declaration in &mut element.style {
         if declaration.property == P::Display {
@@ -209,6 +201,24 @@ fn map_element(element: &mut sm::Element, writing_mode_unproven: bool) {
             .split_once(':')
             .is_none_or(|(name, _)| !CONSUMED.contains(&name.trim().to_ascii_lowercase().as_str()))
     });
+}
+
+/// The clamp cuts the text only where the block axis hides what is over.
+fn max_lines(style: &[sm::StyleDeclaration], lines: u32, clamp: &str) -> sm::StyleValue {
+    let mut overflow = style.iter().filter(|d| d.property == P::OverflowY);
+    match (overflow.next(), overflow.next()) {
+        (None, _) => unresolved(clamp, LEGACY_CLAMP_VISIBLE_OVERFLOW),
+        (Some(declaration), None) if declaration.when.is_none() => match &declaration.value {
+            V::Keyword { value } if matches!(value.as_str(), "hidden" | "clip") => V::Number {
+                value: f64::from(lines),
+            },
+            V::Keyword { value } if matches!(value.as_str(), "visible" | "auto" | "scroll") => {
+                unresolved(clamp, LEGACY_CLAMP_VISIBLE_OVERFLOW)
+            }
+            _ => unresolved(clamp, LEGACY_CLAMP_OVERFLOW_UNKNOWN),
+        },
+        _ => unresolved(clamp, LEGACY_CLAMP_OVERFLOW_UNKNOWN),
+    }
 }
 
 fn unresolved(text: &str, reason: &str) -> V {

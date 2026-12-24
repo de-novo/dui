@@ -3,7 +3,7 @@
 //! reference unresolved instead of claiming an incomplete cascade.
 use super::{V, length};
 use crate::{
-    Files,
+    symbols::Files,
     syntax::{File, children, field, unwrap_expr},
 };
 use dui_core::source_model as m;
@@ -232,5 +232,6 @@ fn media(f: &File, query: Ast<'_>) -> Option<m::Condition> {
         color_scheme: None,
         expr: None,
         equals: None,
+        highlight: None,
     })
 }

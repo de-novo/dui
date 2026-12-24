@@ -168,148 +168,82 @@ fn parse_string_array(value: &str) -> Option<Vec<String>> {
 
 fn parse_effects(text: &str) -> BTreeMap<String, PropertyEffect> {
     let mut out = BTreeMap::new();
-    let mut in_properties = false;
-    let mut current_property: Option<String> = None;
-    let mut current_paint: Option<bool> = None;
-    let mut current_layout: Option<bool> = None;
-    let mut current_contains: Option<bool> = None;
-    let mut current_scroll_only: Option<bool> = None;
-    let mut current_condition: Option<LayoutCondition> = None;
-    let mut current_initial: Option<SpecInitialValue> = None;
-    let mut current_inherited: Option<bool> = None;
-    let mut current_applies: Option<Vec<String>> = None;
-    let mut current_transform_family = false;
-
-    for raw_line in text.lines() {
-        let line = raw_line.trim();
-        if !in_properties {
-            if line == "\"properties\": {" {
-                in_properties = true;
-            }
-            continue;
-        }
-        if current_property.is_none() {
-            if line.starts_with('}') {
-                break;
-            }
-            if let Some(rest) = line.strip_prefix('"')
-                && let Some((name, after)) = rest.split_once("\": {")
-                && after.trim().is_empty()
-            {
-                current_property = Some(name.to_ascii_lowercase());
-                current_paint = None;
-                current_layout = None;
-                current_contains = None;
-                current_scroll_only = None;
-                current_condition = None;
-                current_initial = None;
-                current_inherited = None;
-                current_applies = None;
-                current_transform_family = false;
-            }
-            continue;
-        }
-        if line.starts_with('}') {
-            if let Some(name) = current_property.take() {
-                out.insert(
-                    name,
-                    PropertyEffect {
-                        affects_paint: current_paint.unwrap_or(true),
-                        affects_layout: current_layout.unwrap_or(true),
-                        contains_positioned: current_contains.unwrap_or(false),
-                        scroll_container_only: current_scroll_only.unwrap_or(false),
-                        layout_depends_on: current_condition,
-                        initial_value: current_initial.clone(),
-                        inherited: current_inherited.unwrap_or(true),
-                        applies_to_display: current_applies.clone(),
-                        transform_family: current_transform_family,
-                    },
-                );
-            }
-            current_paint = None;
-            current_layout = None;
-            current_contains = None;
-            current_scroll_only = None;
-            current_condition = None;
-            current_initial = None;
-            current_inherited = None;
-            current_applies = None;
-            current_transform_family = false;
-            continue;
-        }
-        let cleaned = line.trim_end_matches(',');
-        if let Some((key, value)) = cleaned.split_once(": ") {
-            match key.trim_matches('"') {
-                "affectsPaint" => {
-                    if value == "true" {
-                        current_paint = Some(true);
-                    } else if value == "false" {
-                        current_paint = Some(false);
-                    }
-                }
-                "affectsLayout" => {
-                    if value == "true" {
-                        current_layout = Some(true);
-                    } else if value == "false" {
-                        current_layout = Some(false);
-                    }
-                }
-                "containsPositioned" => {
-                    if value == "true" {
-                        current_contains = Some(true);
-                    } else if value == "false" {
-                        current_contains = Some(false);
-                    }
-                }
-                "scrollContainerOnly" => {
-                    if value == "true" {
-                        current_scroll_only = Some(true);
-                    } else if value == "false" {
-                        current_scroll_only = Some(false);
-                    }
-                }
-                "layoutDependsOn" => {
-                    current_condition = LayoutCondition::parse(value.trim_matches('"'));
-                }
-                "initialValue" => {
-                    current_initial = parse_string_array(value).and_then(|parts| {
-                        let [kind, literal] = parts.as_slice() else {
-                            return None;
-                        };
-                        match kind.as_str() {
-                            "keyword" => Some(SpecInitialValue::Keyword(literal.clone())),
-                            "length" => Some(SpecInitialValue::Length(literal.clone())),
-                            _ => None,
-                        }
-                    });
-                }
-                "inherited" => {
-                    if value == "true" {
-                        current_inherited = Some(true);
-                    } else if value == "false" {
-                        current_inherited = Some(false);
-                    }
-                }
-                "appliesToDisplay" => {
-                    current_applies = parse_string_array(value).filter(|displays| {
-                        !displays.is_empty()
-                            && displays.iter().all(|display| {
-                                display.bytes().all(|byte| {
-                                    byte.is_ascii_lowercase()
-                                        || byte.is_ascii_digit()
-                                        || byte == b'-'
-                                })
-                            })
-                    });
-                }
-                "category" => {
-                    current_transform_family = value.trim_matches('"') == "transform";
-                }
-                _ => {}
-            }
+    let mut lines = text.lines().map(str::trim);
+    // The table starts after its own members.
+    lines.by_ref().find(|line| *line == "\"properties\": {");
+    while let Some(line) = lines.next().filter(|line| !line.starts_with('}')) {
+        if let Some(rest) = line.strip_prefix('"')
+            && let Some((name, after)) = rest.split_once("\": {")
+            && after.trim().is_empty()
+        {
+            out.insert(name.to_ascii_lowercase(), read_effect(&mut lines));
         }
     }
     out
+}
+
+/// The members of one entry, over what an entry without them says.
+fn read_effect<'a>(lines: &mut impl Iterator<Item = &'a str>) -> PropertyEffect {
+    let mut effect = PropertyEffect {
+        affects_paint: true,
+        affects_layout: true,
+        contains_positioned: false,
+        scroll_container_only: false,
+        layout_depends_on: None,
+        initial_value: None,
+        inherited: true,
+        applies_to_display: None,
+        transform_family: false,
+    };
+    for line in lines.take_while(|line| !line.starts_with('}')) {
+        let Some((key, value)) = line.trim_end_matches(',').split_once(": ") else {
+            continue;
+        };
+        match key.trim_matches('"') {
+            "affectsPaint" => read_flag(value, &mut effect.affects_paint),
+            "affectsLayout" => read_flag(value, &mut effect.affects_layout),
+            "containsPositioned" => read_flag(value, &mut effect.contains_positioned),
+            "scrollContainerOnly" => read_flag(value, &mut effect.scroll_container_only),
+            "inherited" => read_flag(value, &mut effect.inherited),
+            "layoutDependsOn" => {
+                effect.layout_depends_on = LayoutCondition::parse(value.trim_matches('"'));
+            }
+            "initialValue" => effect.initial_value = parse_initial_value(value),
+            "appliesToDisplay" => {
+                effect.applies_to_display = parse_string_array(value).filter(|displays| {
+                    !displays.is_empty()
+                        && displays.iter().all(|display| {
+                            display.bytes().all(|byte| {
+                                byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-'
+                            })
+                        })
+                });
+            }
+            "category" => effect.transform_family = value.trim_matches('"') == "transform",
+            _ => {}
+        }
+    }
+    effect
+}
+
+fn read_flag(value: &str, flag: &mut bool) {
+    match value {
+        "true" => *flag = true,
+        "false" => *flag = false,
+        _ => {}
+    }
+}
+
+fn parse_initial_value(value: &str) -> Option<SpecInitialValue> {
+    let parts = parse_string_array(value)?;
+    let [kind, literal] = parts.as_slice() else {
+        return None;
+    };
+    match kind.as_str() {
+        "keyword" => Some(SpecInitialValue::Keyword(literal.clone())),
+        "length" => Some(SpecInitialValue::Length(literal.clone())),
+        _ => None,
+    }
 }
 
 fn table() -> &'static BTreeMap<String, PropertyEffect> {
@@ -574,6 +508,12 @@ mod tests {
             "scroll-timeline-name",
             "scroll-timeline-axis",
             "will-change",
+            "interest-delay",
+            "app-region",
+            "reading-flow",
+            "interpolate-size",
+            "page",
+            "speak",
         ] {
             let effect = classify(property);
             assert!(

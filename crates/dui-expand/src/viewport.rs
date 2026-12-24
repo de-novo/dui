@@ -1,7 +1,7 @@
 //! Exact evaluation of viewport-dependent CSS lengths at the expansion viewport.
 
-use crate::Viewport;
 use crate::environment::EnvironmentSubstitution;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -316,15 +316,18 @@ fn declaration_value_text(text: &str) -> &str {
         .unwrap_or(value)
 }
 
-fn parse_math_length(text: &str, viewport: Viewport) -> Option<(f64, bool, bool)> {
-    let (substituted, used_environment) =
-        match crate::environment::substitute_environment_variables(declaration_value_text(text)) {
-            EnvironmentSubstitution::Value {
-                text,
-                used_environment,
-            } => (text, used_environment),
-            EnvironmentSubstitution::Invalid | EnvironmentSubstitution::Unknown => return None,
-        };
+fn parse_math_length(text: &str, frame: Frame) -> Option<(f64, bool, bool)> {
+    let viewport = frame.viewport;
+    let (substituted, used_environment) = match crate::environment::substitute_environment_variables(
+        declaration_value_text(text),
+        frame.safe_area,
+    ) {
+        EnvironmentSubstitution::Value {
+            text,
+            used_environment,
+        } => (text, used_environment),
+        EnvironmentSubstitution::Invalid | EnvironmentSubstitution::Unknown => return None,
+    };
     let tokens = tokenize(&substituted, viewport)?;
     let mut parser = Parser {
         tokens: &tokens,
@@ -391,18 +394,18 @@ fn typed_length_px(value: &sm::StyleValue, viewport: Viewport) -> Option<(f64, b
     }
 }
 
-fn resolve_declaration(declaration: &mut sm::StyleDeclaration, viewport: Viewport) -> bool {
+fn resolve_declaration(declaration: &mut sm::StyleDeclaration, frame: Frame) -> bool {
     let resolved = match &declaration.value {
         sm::StyleValue::Length { .. } | sm::StyleValue::Clamp { .. } => {
-            typed_length_px(&declaration.value, viewport)
+            typed_length_px(&declaration.value, frame.viewport)
         }
         sm::StyleValue::Unresolved {
             text, refinement, ..
         } => refinement
             .as_deref()
-            .and_then(|value| typed_length_px(value, viewport))
-            .or_else(|| parse_math_length(text, viewport))
-            .or_else(|| parse_math_length(&declaration.from.text, viewport)),
+            .and_then(|value| typed_length_px(value, frame.viewport))
+            .or_else(|| parse_math_length(text, frame))
+            .or_else(|| parse_math_length(&declaration.from.text, frame)),
         _ => None,
     };
     let Some((px, viewport_dependent, environment_dependent)) = resolved else {
@@ -428,62 +431,62 @@ fn resolve_declaration(declaration: &mut sm::StyleDeclaration, viewport: Viewpor
     true
 }
 
-fn resolve_declarations(declarations: &mut [sm::StyleDeclaration], viewport: Viewport) -> u64 {
+fn resolve_declarations(declarations: &mut [sm::StyleDeclaration], frame: Frame) -> u64 {
     let mut count = 0;
     for declaration in declarations {
-        if resolve_declaration(declaration, viewport) {
+        if resolve_declaration(declaration, frame) {
             count += 1;
         }
     }
     count
 }
 
-fn resolve_node(node: &mut sm::Node, viewport: Viewport) -> u64 {
+fn resolve_node(node: &mut sm::Node, frame: Frame) -> u64 {
     match node {
         sm::Node::Element(element) => {
-            let mut count = resolve_declarations(&mut element.style, viewport);
+            let mut count = resolve_declarations(&mut element.style, frame);
             for child in &mut element.children {
-                count += resolve_node(child, viewport);
+                count += resolve_node(child, frame);
             }
             count
         }
         sm::Node::Layer(layer) => {
-            let mut count = resolve_declarations(&mut layer.style, viewport);
+            let mut count = resolve_declarations(&mut layer.style, frame);
             for child in &mut layer.children {
-                count += resolve_node(child, viewport);
+                count += resolve_node(child, frame);
             }
             count
         }
         sm::Node::Fragment(fragment) => fragment
             .children
             .iter_mut()
-            .map(|child| resolve_node(child, viewport))
+            .map(|child| resolve_node(child, frame))
             .sum(),
         sm::Node::Instance(instance) => instance
             .children
             .iter_mut()
-            .map(|child| resolve_node(child, viewport))
+            .map(|child| resolve_node(child, frame))
             .sum(),
         sm::Node::Branch(branch) => branch
             .arms
             .iter_mut()
             .flat_map(|arm| arm.children.iter_mut())
-            .map(|child| resolve_node(child, viewport))
+            .map(|child| resolve_node(child, frame))
             .sum(),
         sm::Node::List(list) => list
             .children
             .iter_mut()
-            .map(|child| resolve_node(child, viewport))
+            .map(|child| resolve_node(child, frame))
             .sum(),
         sm::Node::RenderFunction(function) => function
             .children
             .iter_mut()
-            .map(|child| resolve_node(child, viewport))
+            .map(|child| resolve_node(child, frame))
             .sum(),
         sm::Node::CreateElement(create) => create
             .children
             .iter_mut()
-            .map(|child| resolve_node(child, viewport))
+            .map(|child| resolve_node(child, frame))
             .sum(),
         sm::Node::Text(_)
         | sm::Node::Outlet(_)
@@ -492,30 +495,42 @@ fn resolve_node(node: &mut sm::Node, viewport: Viewport) -> u64 {
     }
 }
 
+/// The screen lengths resolve against: the viewport and the safe-area insets that
+/// `env(safe-area-inset-*)` reads.
+#[derive(Clone, Copy)]
+struct Frame {
+    viewport: Viewport,
+    safe_area: sm::SafeAreaInsets,
+}
+
 /// Resolve viewport-dependent length values in the expanded artifact. Values that do not
 /// use a viewport unit keep their source form; without a viewport nothing is changed.
 pub(crate) fn resolve_viewport_lengths(
     model: &mut sm::SourceModel,
     viewport: Option<Viewport>,
+    safe_area: sm::SafeAreaInsets,
 ) -> u64 {
     let Some(viewport) = viewport else {
         return 0;
     };
+    let frame = Frame {
+        viewport,
+        safe_area,
+    };
     let mut count = 0;
     for component in &mut model.components {
-        count += resolve_node(&mut component.root, viewport);
+        count += resolve_node(&mut component.root, frame);
     }
     if let Some(document) = &mut model.document_style {
         if let Some(root) = &mut document.root {
-            count += resolve_declarations(&mut root.style, viewport);
+            count += resolve_declarations(&mut root.style, frame);
         }
         if let Some(body) = &mut document.body {
-            count += resolve_declarations(&mut body.style, viewport);
+            count += resolve_declarations(&mut body.style, frame);
         }
         for classes in document.display_classes.values_mut() {
             for class in classes {
-                count +=
-                    resolve_declarations(std::slice::from_mut(&mut class.declaration), viewport);
+                count += resolve_declarations(std::slice::from_mut(&mut class.declaration), frame);
             }
         }
     }
@@ -525,6 +540,13 @@ pub(crate) fn resolve_viewport_lengths(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn frame(viewport: Viewport) -> Frame {
+        Frame {
+            viewport,
+            safe_area: sm::SafeAreaInsets::default(),
+        }
+    }
 
     const VIEWPORT: Viewport = Viewport {
         width: 1440.0,
@@ -543,7 +565,7 @@ mod tests {
     };
 
     fn px(text: &str) -> Option<f64> {
-        parse_math_length(text, VIEWPORT).map(|(px, _, _)| px)
+        parse_math_length(text, frame(VIEWPORT)).map(|(px, _, _)| px)
     }
 
     #[test]
@@ -582,7 +604,7 @@ mod tests {
             Some(13.0)
         );
         assert_eq!(
-            parse_math_length("env(safe-area-inset-top)", VIEWPORT),
+            parse_math_length("env(safe-area-inset-top)", frame(VIEWPORT)),
             Some((0.0, false, true))
         );
     }
@@ -593,11 +615,11 @@ mod tests {
             height: None,
             ..VIEWPORT
         };
-        assert_eq!(parse_math_length("100vh", viewport), None);
+        assert_eq!(parse_math_length("100vh", frame(viewport)), None);
         assert_eq!(
-            parse_math_length("50vw", viewport).map(|(px, _, _)| px),
+            parse_math_length("50vw", frame(viewport)).map(|(px, _, _)| px),
             Some(720.0)
         );
-        assert_eq!(parse_math_length("10vmin", viewport), None);
+        assert_eq!(parse_math_length("10vmin", frame(viewport)), None);
     }
 }

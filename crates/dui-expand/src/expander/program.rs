@@ -1,0 +1,796 @@
+//! Runs bounded local programs: bindings, loops and pure functions.
+
+use super::state::Expander;
+use crate::runtime::js_value::{array_items, same_json, truthy};
+use crate::runtime::json::exact_json_runtime;
+use crate::runtime::value::{
+    Eval, ProgramBinding, ProgramEnv, ProgramFlow, RuntimeObject, RuntimeValue, Scope,
+};
+use dui_core::source_model as sm;
+use serde_json::Value;
+use std::cell::RefCell;
+use std::collections::{BTreeMap, BTreeSet};
+use std::rc::Rc;
+
+/// The most items a local collection or a loop may have.
+const MAX_LOCAL_ITEMS: usize = 16_384;
+
+fn object_rest(object: &RuntimeObject, taken: &BTreeMap<String, String>) -> RuntimeObject {
+    let mut excluded_keys = object.excluded_keys.clone();
+    excluded_keys.extend(taken.keys().cloned());
+    RuntimeObject {
+        excluded_keys,
+        fields: object
+            .fields
+            .iter()
+            .filter(|(key, _)| !taken.contains_key(*key))
+            .map(|(key, value)| (key.clone(), value.clone()))
+            .collect(),
+        closed: object.closed,
+    }
+}
+
+fn pattern_names(pattern: &sm::BindingPattern, out: &mut BTreeSet<String>) {
+    match pattern {
+        sm::BindingPattern::Identifier { name } | sm::BindingPattern::Rest { name } => {
+            out.insert(name.clone());
+        }
+        sm::BindingPattern::Default { pattern, .. } => pattern_names(pattern, out),
+        sm::BindingPattern::Object {
+            properties, rest, ..
+        } => {
+            out.extend(properties.values().cloned());
+            out.extend(rest.clone());
+        }
+        sm::BindingPattern::Array { items, rest } => {
+            out.extend(items.iter().cloned());
+            out.extend(rest.clone());
+        }
+    }
+}
+
+/// Binds a name, or hides an outer binding of it when its value is not known.
+fn bind_name(scope: &mut Scope, name: &str, value: Option<RuntimeValue>) {
+    match value {
+        Some(value) => scope.bindings.insert(name.to_owned(), value),
+        None => scope.bindings.remove(name),
+    };
+}
+
+/// The rest object of a destructuring that takes the named properties.
+fn object_without(object: &RuntimeObject, properties: &BTreeMap<String, String>) -> RuntimeValue {
+    let mut excluded_keys = object.excluded_keys.clone();
+    excluded_keys.extend(properties.keys().cloned());
+    RuntimeValue::Object(Rc::new(RuntimeObject {
+        excluded_keys,
+        fields: object
+            .fields
+            .iter()
+            .filter(|(key, _)| !properties.contains_key(*key))
+            .map(|(key, value)| (key.clone(), value.clone()))
+            .collect(),
+        closed: object.closed,
+    }))
+}
+
+impl<'a> Expander<'a> {
+    pub(crate) fn bind_pure_parameters(
+        scope: &mut Scope,
+        parameters: &[sm::BindingPattern],
+        arguments: &[Option<Eval>],
+    ) {
+        for (index, parameter) in parameters.iter().enumerate() {
+            if let sm::BindingPattern::Rest { .. } = parameter {
+                let rest = &arguments[index.min(arguments.len())..];
+                let argument = if rest
+                    .iter()
+                    .all(|value| value.as_ref().is_some_and(|value| value.known))
+                {
+                    Some(Eval::known(RuntimeValue::LocalArray(Rc::new(
+                        RefCell::new(
+                            rest.iter()
+                                .filter_map(|value| value.as_ref().map(|value| value.value.clone()))
+                                .collect(),
+                        ),
+                    ))))
+                } else {
+                    None
+                };
+                Self::bind_pure_parameter(scope, parameter, argument);
+            } else {
+                Self::bind_pure_parameter(
+                    scope,
+                    parameter,
+                    arguments.get(index).cloned().flatten(),
+                );
+            }
+        }
+    }
+
+    pub(crate) fn bind_pure_parameter(
+        scope: &mut Scope,
+        parameter: &sm::BindingPattern,
+        argument: Option<Eval>,
+    ) {
+        pattern_names(parameter, &mut scope.pure_parameters);
+        let known = |argument: Option<Eval>| {
+            argument
+                .filter(|argument| argument.known)
+                .map(|argument| argument.value)
+        };
+        match parameter {
+            sm::BindingPattern::Identifier { name } | sm::BindingPattern::Rest { name } => {
+                bind_name(scope, name, known(argument));
+            }
+            sm::BindingPattern::Default { pattern, default } => {
+                let missing = argument.as_ref().is_none_or(|argument| {
+                    argument.known && matches!(argument.value, RuntimeValue::Undefined)
+                });
+                let argument = if missing {
+                    default
+                        .clone()
+                        .map(|value| Eval::known(exact_json_runtime(&value)))
+                } else {
+                    argument
+                };
+                Self::bind_pure_parameter(scope, pattern, argument);
+            }
+            sm::BindingPattern::Object {
+                properties,
+                rest,
+                defaults,
+                unsupported_defaults,
+            } => {
+                let object = known(argument).and_then(|value| match value {
+                    RuntimeValue::Object(object) => Some(object),
+                    _ => None,
+                });
+                for (key, name) in properties {
+                    let value = object.as_ref().and_then(|object| {
+                        let given = object
+                            .fields
+                            .get(key)
+                            .cloned()
+                            .or_else(|| object.closed.then_some(RuntimeValue::Undefined));
+                        if !matches!(given, None | Some(RuntimeValue::Undefined)) {
+                            return given;
+                        }
+                        if unsupported_defaults.contains(key) {
+                            return None;
+                        }
+                        defaults.get(key).map(exact_json_runtime).or(given)
+                    });
+                    bind_name(
+                        scope,
+                        name,
+                        value.filter(|value| !matches!(value, RuntimeValue::Unknown)),
+                    );
+                }
+                if let Some(rest) = rest {
+                    let value = object.map(|object| object_without(&object, properties));
+                    bind_name(scope, rest, value);
+                }
+            }
+            sm::BindingPattern::Array { items, rest } => {
+                let values = known(argument).and_then(|value| array_items(&value));
+                for (index, name) in items.iter().enumerate() {
+                    let value = values.as_ref().map(|values| {
+                        values
+                            .get(index)
+                            .cloned()
+                            .unwrap_or(RuntimeValue::Undefined)
+                    });
+                    bind_name(scope, name, value);
+                }
+                if let Some(rest) = rest {
+                    let value = values.map(|values| {
+                        RuntimeValue::Array(values.iter().skip(items.len()).cloned().collect())
+                    });
+                    bind_name(scope, rest, value);
+                }
+            }
+        }
+    }
+
+    pub(crate) fn program_scope(scope: &Scope, env: &ProgramEnv) -> Scope {
+        let mut out = scope.clone();
+        for frame in env {
+            for (name, binding) in frame {
+                out.bindings.insert(name.clone(), binding.value.clone());
+            }
+        }
+        out
+    }
+
+    pub(crate) fn program_binding<'b>(
+        env: &'b ProgramEnv,
+        name: &str,
+    ) -> Option<&'b ProgramBinding> {
+        env.iter().rev().find_map(|frame| frame.get(name))
+    }
+
+    pub(crate) fn program_bind_pattern(
+        env: &mut ProgramEnv,
+        pattern: &sm::BindingPattern,
+        value: RuntimeValue,
+        mutable: bool,
+    ) -> bool {
+        let Some(frame) = env.last_mut() else {
+            return false;
+        };
+        match pattern {
+            sm::BindingPattern::Identifier { name } => {
+                frame.insert(name.clone(), ProgramBinding { value, mutable });
+            }
+            sm::BindingPattern::Rest { name } => {
+                if matches!(value, RuntimeValue::Array(_) | RuntimeValue::LocalArray(_)) {
+                    frame.insert(name.clone(), ProgramBinding { value, mutable });
+                }
+            }
+            sm::BindingPattern::Default { pattern, default } => {
+                let value = if matches!(value, RuntimeValue::Undefined) {
+                    let Some(default) = default else {
+                        return false;
+                    };
+                    exact_json_runtime(default)
+                } else {
+                    value
+                };
+                return Self::program_bind_pattern(env, pattern, value, mutable);
+            }
+            sm::BindingPattern::Object {
+                properties,
+                rest,
+                defaults,
+                unsupported_defaults,
+            } => {
+                let RuntimeValue::Object(object) = &value else {
+                    return false;
+                };
+                let known = Self::bind_object_properties(
+                    frame,
+                    object,
+                    properties,
+                    defaults,
+                    unsupported_defaults,
+                    mutable,
+                );
+                if !known {
+                    return false;
+                }
+                if let Some(rest) = rest {
+                    let value = RuntimeValue::Object(Rc::new(object_rest(object, properties)));
+                    frame.insert(rest.clone(), ProgramBinding { value, mutable });
+                }
+            }
+            sm::BindingPattern::Array { items, rest } => {
+                let Some(values) = array_items(&value) else {
+                    return false;
+                };
+                for (index, name) in items.iter().enumerate() {
+                    let value = values
+                        .get(index)
+                        .cloned()
+                        .unwrap_or(RuntimeValue::Undefined);
+                    frame.insert(name.clone(), ProgramBinding { value, mutable });
+                }
+                if let Some(rest) = rest {
+                    let value = RuntimeValue::LocalArray(Rc::new(RefCell::new(
+                        values.iter().skip(items.len()).cloned().collect(),
+                    )));
+                    frame.insert(rest.clone(), ProgramBinding { value, mutable });
+                }
+            }
+        }
+        true
+    }
+
+    /// Bind each named property, or say no when the value of one is not known.
+    fn bind_object_properties(
+        frame: &mut BTreeMap<String, ProgramBinding>,
+        object: &RuntimeObject,
+        properties: &BTreeMap<String, String>,
+        defaults: &BTreeMap<String, Value>,
+        unsupported_defaults: &BTreeSet<String>,
+        mutable: bool,
+    ) -> bool {
+        for (key, name) in properties {
+            let present = object
+                .fields
+                .get(key)
+                .cloned()
+                .or_else(|| object.closed.then_some(RuntimeValue::Undefined));
+            let value = match present {
+                Some(RuntimeValue::Undefined) | None => {
+                    if unsupported_defaults.contains(key) {
+                        return false;
+                    }
+                    defaults
+                        .get(key)
+                        .map(exact_json_runtime)
+                        .or(present)
+                        .unwrap_or(RuntimeValue::Unknown)
+                }
+                Some(value) => value,
+            };
+            if matches!(value, RuntimeValue::Unknown) {
+                return false;
+            }
+            frame.insert(name.clone(), ProgramBinding { value, mutable });
+        }
+        true
+    }
+
+    pub(crate) fn program_expression(
+        &mut self,
+        expr: &sm::Expr,
+        scope: &Scope,
+        env: &ProgramEnv,
+        budget: &mut usize,
+    ) -> Eval {
+        // A direct binding preserves object identity. This is what lets `const copy = local`
+        // share the same local collection while an input array stays an immutable input value.
+        if let sm::Expr::Binding { name, path } = expr
+            && path.is_empty()
+            && let Some(binding) = Self::program_binding(env, name)
+        {
+            return Eval::known(binding.value.clone());
+        }
+        let inner = Self::program_scope(scope, env);
+        self.eval_expr(expr, &inner, None, budget)
+    }
+
+    pub(crate) fn program_spend(budget: &mut usize) -> bool {
+        if *budget == 0 {
+            return false;
+        }
+        *budget -= 1;
+        true
+    }
+
+    pub(crate) fn program_statements(
+        &mut self,
+        statements: &[sm::ProgramStatement],
+        scope: &Scope,
+        env: &mut ProgramEnv,
+        budget: &mut usize,
+    ) -> ProgramFlow {
+        for statement in statements {
+            if !Self::program_spend(budget) {
+                return ProgramFlow::Fail;
+            }
+            let flow = self.program_statement(statement, scope, env, budget);
+            if !matches!(flow, ProgramFlow::Normal) {
+                return flow;
+            }
+        }
+        ProgramFlow::Normal
+    }
+
+    fn program_block(
+        &mut self,
+        statements: &[sm::ProgramStatement],
+        scope: &Scope,
+        env: &mut ProgramEnv,
+        budget: &mut usize,
+    ) -> ProgramFlow {
+        env.push(BTreeMap::new());
+        let flow = self.program_statements(statements, scope, env, budget);
+        env.pop();
+        flow
+    }
+
+    fn program_value(
+        &mut self,
+        expr: &sm::Expr,
+        scope: &Scope,
+        env: &ProgramEnv,
+        budget: &mut usize,
+    ) -> Option<RuntimeValue> {
+        self.program_expression(expr, scope, env, budget).proven()
+    }
+
+    fn program_statement(
+        &mut self,
+        statement: &sm::ProgramStatement,
+        scope: &Scope,
+        env: &mut ProgramEnv,
+        budget: &mut usize,
+    ) -> ProgramFlow {
+        match statement {
+            sm::ProgramStatement::Declare {
+                pattern,
+                value,
+                mutable,
+            } => {
+                let value = match value {
+                    Some(value) => self.program_value(value, scope, env, budget),
+                    None => Some(RuntimeValue::Undefined),
+                };
+                ProgramFlow::after(
+                    value.is_some_and(|value| {
+                        Self::program_bind_pattern(env, pattern, value, *mutable)
+                    }),
+                )
+            }
+            sm::ProgramStatement::Assign { name, value } => {
+                let Some(value) = self.program_value(value, scope, env, budget) else {
+                    return ProgramFlow::Fail;
+                };
+                ProgramFlow::after(assign(env, name, value))
+            }
+            sm::ProgramStatement::Evaluate { expression } => {
+                ProgramFlow::after(self.program_value(expression, scope, env, budget).is_some())
+            }
+            sm::ProgramStatement::If {
+                condition,
+                consequent,
+                alternate,
+            } => {
+                let Some(condition) = self.program_value(condition, scope, env, budget) else {
+                    return ProgramFlow::Fail;
+                };
+                let taken = if truthy(&condition) {
+                    consequent
+                } else {
+                    alternate
+                };
+                self.program_block(taken, scope, env, budget)
+            }
+            sm::ProgramStatement::ForOf {
+                pattern,
+                source,
+                body,
+            } => match self.program_value(source, scope, env, budget) {
+                Some(source) => self.program_for_of(pattern, &source, body, scope, env, budget),
+                None => ProgramFlow::Fail,
+            },
+            sm::ProgramStatement::For {
+                init,
+                condition,
+                update,
+                body,
+            } => {
+                env.push(BTreeMap::new());
+                let init = self.program_statements(init, scope, env, budget);
+                let flow = if matches!(init, ProgramFlow::Normal) {
+                    self.program_for(condition.as_ref(), update, body, scope, env, budget)
+                } else {
+                    ProgramFlow::Fail
+                };
+                env.pop();
+                flow
+            }
+            sm::ProgramStatement::Continue => ProgramFlow::Continue,
+            sm::ProgramStatement::Break => ProgramFlow::Break,
+            sm::ProgramStatement::Return { value } => {
+                let value = match value {
+                    Some(value) => self.program_value(value, scope, env, budget),
+                    None => Some(RuntimeValue::Undefined),
+                };
+                value.map_or(ProgramFlow::Fail, ProgramFlow::Return)
+            }
+            sm::ProgramStatement::Push { target, values } => {
+                let Some(RuntimeValue::LocalArray(items)) =
+                    self.program_value(target, scope, env, budget)
+                else {
+                    return ProgramFlow::Fail;
+                };
+                let pushed: Option<Vec<_>> = values
+                    .iter()
+                    .map(|value| self.program_value(value, scope, env, budget))
+                    .collect();
+                ProgramFlow::after(pushed.is_some_and(|pushed| push_items(&items, pushed)))
+            }
+            sm::ProgramStatement::SetAdd { target, value } => {
+                let target = self.program_value(target, scope, env, budget);
+                let value = self.program_value(value, scope, env, budget);
+                let (Some(RuntimeValue::LocalArray(items)), Some(value)) = (target, value) else {
+                    return ProgramFlow::Fail;
+                };
+                ProgramFlow::after(add_to_set(&items, value))
+            }
+            sm::ProgramStatement::MapSet { target, key, value } => {
+                let target = self.program_value(target, scope, env, budget);
+                let key = self.program_value(key, scope, env, budget);
+                let value = self.program_value(value, scope, env, budget);
+                let (Some(RuntimeValue::LocalMap(entries)), Some(key), Some(value)) =
+                    (target, key, value)
+                else {
+                    return ProgramFlow::Fail;
+                };
+                ProgramFlow::after(set_entry(&entries, key, value))
+            }
+        }
+    }
+
+    fn program_for_of(
+        &mut self,
+        pattern: &sm::BindingPattern,
+        source: &RuntimeValue,
+        body: &[sm::ProgramStatement],
+        scope: &Scope,
+        env: &mut ProgramEnv,
+        budget: &mut usize,
+    ) -> ProgramFlow {
+        let mut index = 0usize;
+        loop {
+            if !Self::program_spend(budget) || index > MAX_LOCAL_ITEMS {
+                return ProgramFlow::Fail;
+            }
+            let item = match source {
+                RuntimeValue::LocalArray(items) => items.borrow().get(index).cloned(),
+                RuntimeValue::LocalMap(entries) => {
+                    entries.borrow().get(index).map(|(key, value)| {
+                        RuntimeValue::local_array(vec![key.clone(), value.clone()])
+                    })
+                }
+                RuntimeValue::Array(items) => items.get(index).cloned(),
+                _ => return ProgramFlow::Fail,
+            };
+            let Some(item) = item else {
+                return ProgramFlow::Normal;
+            };
+            env.push(BTreeMap::new());
+            let flow = if Self::program_bind_pattern(env, pattern, item, false) {
+                self.program_statements(body, scope, env, budget)
+            } else {
+                ProgramFlow::Fail
+            };
+            env.pop();
+            match flow {
+                ProgramFlow::Normal | ProgramFlow::Continue => {}
+                ProgramFlow::Break => return ProgramFlow::Normal,
+                ProgramFlow::Return(_) | ProgramFlow::Fail => return flow,
+            }
+            index += 1;
+        }
+    }
+
+    fn program_for(
+        &mut self,
+        condition: Option<&sm::Expr>,
+        update: &[sm::ProgramStatement],
+        body: &[sm::ProgramStatement],
+        scope: &Scope,
+        env: &mut ProgramEnv,
+        budget: &mut usize,
+    ) -> ProgramFlow {
+        let mut iterations = 0usize;
+        loop {
+            if !Self::program_spend(budget) || iterations >= MAX_LOCAL_ITEMS {
+                return ProgramFlow::Fail;
+            }
+            if let Some(condition) = condition {
+                match self.program_value(condition, scope, env, budget) {
+                    Some(condition) if truthy(&condition) => {}
+                    Some(_) => return ProgramFlow::Normal,
+                    None => return ProgramFlow::Fail,
+                }
+            }
+            let flow = self.program_block(body, scope, env, budget);
+            match flow {
+                ProgramFlow::Normal | ProgramFlow::Continue => {}
+                ProgramFlow::Break => return ProgramFlow::Normal,
+                ProgramFlow::Return(_) | ProgramFlow::Fail => return flow,
+            }
+            let update = self.program_statements(update, scope, env, budget);
+            if !matches!(update, ProgramFlow::Normal) {
+                return ProgramFlow::Fail;
+            }
+            iterations += 1;
+        }
+    }
+
+    pub(crate) fn eval_program(
+        &mut self,
+        statements: &[sm::ProgramStatement],
+        scope: &Scope,
+        budget: &mut usize,
+    ) -> Eval {
+        let mut parameters = BTreeMap::new();
+        for name in &scope.pure_parameters {
+            if let Some(value) = scope.bindings.get(name) {
+                parameters.insert(
+                    name.clone(),
+                    ProgramBinding {
+                        value: value.clone(),
+                        mutable: true,
+                    },
+                );
+            }
+        }
+        let mut env = vec![parameters];
+        match self.program_statements(statements, scope, &mut env, budget) {
+            ProgramFlow::Return(value) => Eval::known(value),
+            ProgramFlow::Normal => Eval::known(RuntimeValue::Undefined),
+            _ => Eval::unknown(),
+        }
+    }
+}
+
+fn assign(env: &mut ProgramEnv, name: &str, value: RuntimeValue) -> bool {
+    let binding = env
+        .iter_mut()
+        .rev()
+        .find_map(|frame| frame.get_mut(name))
+        .filter(|binding| binding.mutable);
+    let Some(binding) = binding else {
+        return false;
+    };
+    binding.value = value;
+    true
+}
+
+fn push_items(items: &RefCell<Vec<RuntimeValue>>, pushed: Vec<RuntimeValue>) -> bool {
+    let mut items = items.borrow_mut();
+    let fits = items.len() + pushed.len() <= MAX_LOCAL_ITEMS;
+    if fits {
+        items.extend(pushed);
+    }
+    fits
+}
+
+fn add_to_set(items: &RefCell<Vec<RuntimeValue>>, value: RuntimeValue) -> bool {
+    let mut items = items.borrow_mut();
+    if items.len() >= MAX_LOCAL_ITEMS {
+        return false;
+    }
+    if !items.iter().any(|item| same_json(item, &value)) {
+        items.push(value);
+    }
+    true
+}
+
+fn set_entry(
+    entries: &RefCell<Vec<(RuntimeValue, RuntimeValue)>>,
+    key: RuntimeValue,
+    value: RuntimeValue,
+) -> bool {
+    let mut entries = entries.borrow_mut();
+    if let Some((_, existing)) = entries.iter_mut().find(|(entry, _)| same_json(entry, &key)) {
+        *existing = value;
+        return true;
+    }
+    let fits = entries.len() < MAX_LOCAL_ITEMS;
+    if fits {
+        entries.push((key, value));
+    }
+    fits
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::tests::support::{component, element, expand, model, root_component};
+    use dui_core::source_model as sm;
+    use serde_json::json;
+    use std::collections::BTreeMap;
+
+    #[test]
+    fn pure_functions_capture_scope_and_builtins_are_bounded() {
+        let closure = json!({
+            "kind":"call",
+            "callee":{
+                "kind":"call",
+                "callee":{
+                    "kind":"function",
+                    "parameters":[{"kind":"identifier","name":"prefix"}],
+                    "body":{
+                        "kind":"function",
+                        "parameters":[{"kind":"identifier","name":"value"}],
+                        "body":{"kind":"binary","operator":"+","left":{"kind":"binding","name":"prefix"},"right":{"kind":"binding","name":"value"}}
+                    }
+                },
+                "arguments":[{"kind":"literal","value":"pre-"}]
+            },
+            "arguments":[{"kind":"literal","value":"value"}]
+        });
+        let map = json!({"kind":"builtin","name":"map","arguments":[
+            {"kind":"array","items":[{"kind":"literal","value":1},{"kind":"literal","value":2}]},
+            {"kind":"function","parameters":[{"kind":"identifier","name":"n"}],"body":{"kind":"binary","operator":"+","left":{"kind":"binding","name":"n"},"right":{"kind":"literal","value":1}}}
+        ]});
+        let filter = json!({"kind":"builtin","name":"filter","arguments":[
+            {"kind":"array","items":[{"kind":"literal","value":1},{"kind":"literal","value":2},{"kind":"literal","value":3}]},
+            {"kind":"function","parameters":[{"kind":"identifier","name":"n"}],"body":{"kind":"binary","operator":">","left":{"kind":"binding","name":"n"},"right":{"kind":"literal","value":1}}}
+        ]});
+        let find_index = json!({"kind":"builtin","name":"findIndex","arguments":[
+            {"kind":"array","items":[{"kind":"literal","value":1},{"kind":"literal","value":2},{"kind":"literal","value":3}]},
+            {"kind":"function","parameters":[{"kind":"identifier","name":"n"}],"body":{"kind":"binary","operator":">","left":{"kind":"binding","name":"n"},"right":{"kind":"literal","value":1}}}
+        ]});
+        let regex = json!({"kind":"object","properties":{
+            "$duiPureRegex":{"kind":"literal","value":true},
+            "pattern":{"kind":"literal","value":"a"},
+            "global":{"kind":"literal","value":true}
+        }});
+        let regex_test = json!({"kind":"object","properties":{
+            "$duiPureRegex":{"kind":"literal","value":true},
+            "pattern":{"kind":"literal","value":"(^|\\s)w-auto(\\s|$)"},
+            "global":{"kind":"literal","value":false}
+        }});
+        let mut root_element = element("root@0", "div", vec![]);
+        root_element["props"] = json!({
+            "data-closure": closure,
+            "data-encode": {"kind":"builtin","name":"encodeURIComponent","arguments":[{"kind":"literal","value":"a b#"}]},
+            "data-replace": {"kind":"builtin","name":"replace","arguments":[{"kind":"literal","value":"a b a"},regex,{"kind":"literal","value":"x"}]},
+            "data-trim": {"kind":"builtin","name":"trim","arguments":[{"kind":"literal","value":"  ok  "}]},
+            "data-slice": {"kind":"builtin","name":"slice","arguments":[{"kind":"literal","value":"abcdef"},{"kind":"literal","value":1},{"kind":"literal","value":3}]},
+            "data-map": map,
+            "data-filter": filter,
+            "data-round": {"kind":"builtin","name":"round","arguments":[{"kind":"literal","value":2.5}]},
+            "data-boolean": {"kind":"builtin","name":"boolean","arguments":[{"kind":"literal","value":""}]},
+            "data-string": {"kind":"builtin","name":"string","arguments":[{"kind":"literal","value":2.0}]},
+            "data-math": {"kind":"builtin","name":"math.max","arguments":[{"kind":"literal","value":2},{"kind":"builtin","name":"math.min","arguments":[{"kind":"literal","value":9},{"kind":"literal","value":4}]}]},
+            "data-reduce": {"kind":"builtin","name":"reduce","arguments":[{"kind":"array","items":[{"kind":"literal","value":1},{"kind":"literal","value":2},{"kind":"literal","value":3}]},{"kind":"function","parameters":[{"kind":"identifier","name":"sum"},{"kind":"identifier","name":"n"}],"body":{"kind":"binary","operator":"+","left":{"kind":"binding","name":"sum"},"right":{"kind":"binding","name":"n"}}},{"kind":"literal","value":0}]},
+            "data-sorted": {"kind":"builtin","name":"toSorted","arguments":[{"kind":"array","items":[{"kind":"literal","value":3},{"kind":"literal","value":1},{"kind":"literal","value":2}]},{"kind":"function","parameters":[{"kind":"identifier","name":"a"},{"kind":"identifier","name":"b"}],"body":{"kind":"binary","operator":"-","left":{"kind":"binding","name":"a"},"right":{"kind":"binding","name":"b"}}}]},
+            "data-join": {"kind":"builtin","name":"join","arguments":[{"kind":"array","items":[{"kind":"literal","value":"a"},{"kind":"literal","value":"b"}]},{"kind":"literal","value":"-"}]},
+            "data-arithmetic": {"kind":"binary","operator":"-","left":{"kind":"literal","value":10},"right":{"kind":"binary","operator":"*","left":{"kind":"literal","value":4},"right":{"kind":"literal","value":2}}},
+            "data-query": {"kind":"builtin","name":"urlSearchParams.get","arguments":[{"kind":"builtin","name":"urlSearchParams","arguments":[{"kind":"literal","value":"?width=390&name=a+b"}]},{"kind":"literal","value":"width"}]},
+            "data-spread": {"kind":"builtin","name":"array","arguments":[{"kind":"literal","value":1},{"kind":"builtin","name":"spread","arguments":[{"kind":"builtin","name":"set","arguments":[{"kind":"array","items":[{"kind":"literal","value":2},{"kind":"literal","value":2},{"kind":"literal","value":3}]}]}]}]},
+            "data-set-add": {"kind":"builtin","name":"setAdd","arguments":[{"kind":"array","items":[{"kind":"literal","value":2}]},{"kind":"literal","value":2}]},
+            "data-number-int": {"kind":"binary","operator":"&&","left":{"kind":"builtin","name":"number.isInteger","arguments":[{"kind":"builtin","name":"number","arguments":[{"kind":"literal","value":"4"}]}]},"right":{"kind":"unary","operator":"typeof","value":{"kind":"literal","value":"x"}}},
+            "data-missing-literal-key": {"kind":"binary","operator":"===","left":{"kind":"index","object":{"kind":"literal","value":{"items":[]}},"key":{"kind":"literal","value":"sourceModel"}},"right":{"kind":"undefined"}},
+            "data-missing-locale-filter": {"kind":"builtin","name":"filter","arguments":[{"kind":"builtin","name":"map","arguments":[{"kind":"array","items":[{"kind":"literal","value":{"width":390}}]},{"kind":"function","parameters":[{"kind":"identifier","name":"cell"}],"body":{"kind":"index","object":{"kind":"binding","name":"cell"},"key":{"kind":"literal","value":"locale"}}}]},{"kind":"function","parameters":[{"kind":"identifier","name":"locale"}],"body":{"kind":"binary","operator":"===","left":{"kind":"unary","operator":"typeof","value":{"kind":"binding","name":"locale"}},"right":{"kind":"literal","value":"string"}}}]},
+        });
+        root_element["props"]["data-record-missing-key"] = json!({"kind":"binary","operator":"===","left":{"kind":"index","object":{"kind":"record","base":{"kind":"object","properties":{"width":{"kind":"literal","value":24}}},"fields":{"className":{"kind":"literal","value":"lucide"}}},"key":{"kind":"literal","value":"height"}},"right":{"kind":"undefined"}});
+        root_element["props"]["data-record-unknown-field-key"] = json!({"kind":"binary","operator":"in","left":{"kind":"literal","value":"maybe"},"right":{"kind":"record","base":{"kind":"object","properties":{"width":{"kind":"literal","value":24}}},"fields":{"maybe":{"kind":"opaque","text":"unproven-record-field","reads":[]}}}});
+        root_element["props"]["data-fixed"] = json!({"kind":"builtin","name":"number.toFixed","arguments":[{"kind":"literal","value":2.675},{"kind":"literal","value":2}]});
+        root_element["props"]["data-fixed-tie"] = json!({"kind":"builtin","name":"number.toFixed","arguments":[{"kind":"literal","value":0.125},{"kind":"literal","value":2}]});
+        root_element["props"]["data-fixed-negative"] = json!({"kind":"builtin","name":"number.toFixed","arguments":[{"kind":"literal","value":-0.004},{"kind":"literal","value":2}]});
+        root_element["props"]["data-fixed-default"] = json!({"kind":"builtin","name":"number.toFixed","arguments":[{"kind":"literal","value":2.5}]});
+        root_element["props"]["data-find-index"] = find_index;
+        root_element["props"]["data-index-of"] = json!({"kind":"builtin","name":"indexOf","arguments":[{"kind":"literal","value":"alpha/beta?x"},{"kind":"literal","value":"/"}]});
+        root_element["props"]["data-split"] = json!({"kind":"builtin","name":"split","arguments":[{"kind":"literal","value":"alpha/beta?x"},{"kind":"literal","value":"?"}]});
+        root_element["props"]["data-regex-test"] = json!({"kind":"builtin","name":"regexTest","arguments":[
+            regex_test,
+            {"kind":"literal","value":"relative w-full"}
+        ]});
+        let root = component("root", root_element, vec![]);
+        let source = model(vec![root]);
+        let expanded = expand(&source, BTreeMap::new()).expect("expansion");
+        let sm::Node::Element(root) = &root_component(&expanded.model).root else {
+            panic!("root must be an element")
+        };
+        let expected = [
+            ("data-closure", json!("pre-value")),
+            ("data-encode", json!("a%20b%23")),
+            ("data-replace", json!("x b x")),
+            ("data-regex-test", json!(false)),
+            ("data-trim", json!("ok")),
+            ("data-slice", json!("bc")),
+            ("data-map", json!([2.0, 3.0])),
+            ("data-filter", json!([2.0, 3.0])),
+            ("data-find-index", json!(1.0)),
+            ("data-index-of", json!(5.0)),
+            ("data-split", json!(["alpha/beta", "x"])),
+            ("data-round", json!(3.0)),
+            ("data-fixed", json!("2.67")),
+            ("data-fixed-tie", json!("0.13")),
+            ("data-fixed-negative", json!("-0.00")),
+            ("data-fixed-default", json!("3")),
+            ("data-boolean", json!(false)),
+            ("data-string", json!("2")),
+            ("data-math", json!(4.0)),
+            ("data-reduce", json!(6.0)),
+            ("data-sorted", json!([1.0, 2.0, 3.0])),
+            ("data-join", json!("a-b")),
+            ("data-arithmetic", json!(2.0)),
+            ("data-query", json!("390")),
+            ("data-spread", json!([1.0, 2.0, 3.0])),
+            ("data-set-add", json!([2.0])),
+            ("data-number-int", json!("string")),
+            ("data-missing-literal-key", json!(true)),
+            ("data-record-missing-key", json!(true)),
+            ("data-record-unknown-field-key", json!(true)),
+            ("data-missing-locale-filter", json!([])),
+        ];
+        for (key, value) in expected {
+            assert_eq!(
+                root.props.get(key),
+                Some(&sm::Expr::Literal {
+                    value: value.clone()
+                }),
+                "{key}"
+            );
+        }
+    }
+}

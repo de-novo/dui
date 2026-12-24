@@ -1,0 +1,576 @@
+{
+ "cases": [
+  {
+   "name": "padding(.horizontal, 8)",
+   "facts": [
+    {
+     "input": "iOS/SwiftUICore.View.padding(_:_:)",
+     "value": {
+      "edges": {
+       "value": [
+        "horizontal"
+       ]
+      },
+      "length": {
+       "value": 8,
+       "unit": "dp"
+      }
+     }
+    }
+   ],
+   "style": [
+    {
+     "property": "paddingStart",
+     "value": {
+      "kind": "length",
+      "value": 8,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "paddingEnd",
+     "value": {
+      "kind": "length",
+      "value": 8,
+      "unit": "dp"
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "padding with system default length stays unresolved",
+   "facts": [
+    {
+     "input": "macOS/SwiftUICore.View.padding(_:_:)",
+     "value": {
+      "edges": {
+       "value": [
+        "all"
+       ]
+      },
+      "length": {
+       "value": null
+      }
+     }
+    }
+   ],
+   "style": [],
+   "unresolved": 1
+  },
+  {
+   "name": "flexible frame with both bounds fills between them",
+   "facts": [
+    {
+     "input": "iOS/SwiftUICore.View.frame(minWidth:idealWidth:maxWidth:minHeight:idealHeight:maxHeight:alignment:)",
+     "value": {
+      "minWidth": {
+       "value": 0,
+       "unit": "dp"
+      },
+      "idealWidth": {
+       "value": null
+      },
+      "maxWidth": {
+       "value": "infinity"
+      },
+      "minHeight": {
+       "value": null
+      },
+      "idealHeight": {
+       "value": null
+      },
+      "maxHeight": {
+       "value": null
+      },
+      "alignment": {
+       "value": "center"
+      }
+     }
+    }
+   ],
+   "style": [
+    {
+     "property": "width",
+     "value": {
+      "kind": "keyword",
+      "value": "fill"
+     }
+    },
+    {
+     "property": "minWidth",
+     "value": {
+      "kind": "length",
+      "value": 0,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "maxWidth",
+     "value": {
+      "kind": "keyword",
+      "value": "none"
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "frame(maxWidth: .infinity) alone takes the larger of child and proposal",
+   "facts": [
+    {
+     "input": "iOS/SwiftUICore.View.frame(minWidth:idealWidth:maxWidth:minHeight:idealHeight:maxHeight:alignment:)",
+     "value": {
+      "minWidth": {
+       "value": null
+      },
+      "maxWidth": {
+       "value": "infinity"
+      },
+      "alignment": {
+       "value": "leading"
+      }
+     }
+    }
+   ],
+   "style": [],
+   "unresolved": 1
+  },
+  {
+   "name": "system font with a design and a line limit that reserves space",
+   "facts": [
+    {
+     "input": "iOS/SwiftUICore.View.font(_:)",
+     "value": {
+      "size": {
+       "value": 17,
+       "unit": "dp"
+      },
+      "design": {
+       "value": "rounded"
+      },
+      "weight": {
+       "value": null
+      }
+     }
+    },
+    {
+     "input": "iOS/SwiftUICore.View.lineLimit(_:reservesSpace:)",
+     "value": {
+      "limit": {
+       "value": 2
+      },
+      "reservesSpace": {
+       "value": true
+      }
+     }
+    }
+   ],
+   "style": [
+    {
+     "property": "fontSize",
+     "value": {
+      "kind": "length",
+      "value": 17,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "fontFamily",
+     "value": {
+      "kind": "keyword",
+      "value": "ui-rounded"
+     }
+    },
+    {
+     "property": "maxLines",
+     "value": {
+      "kind": "number",
+      "value": 2
+     }
+    },
+    {
+     "property": "minLines",
+     "value": {
+      "kind": "number",
+      "value": 2
+     }
+    },
+    {
+     "property": "blockEllipsis",
+     "value": {
+      "kind": "keyword",
+      "value": "ellipsis"
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "UIKit word wrapping after head truncation and stack layout",
+   "facts": [
+    {
+     "input": "iOS/UIKit.UILabel.lineBreakMode",
+     "value": "byTruncatingHead"
+    },
+    {
+     "input": "iOS/UIKit.UILabel.numberOfLines",
+     "value": 0
+    },
+    {
+     "input": "iOS/UIKit.UIStackView.alignment",
+     "value": "firstBaseline"
+    },
+    {
+     "input": "iOS/UIKit.UILabel.lineBreakMode",
+     "value": "byWordWrapping"
+    }
+   ],
+   "style": [
+    {
+     "property": "maxLines",
+     "value": {
+      "kind": "keyword",
+      "value": "none"
+     }
+    },
+    {
+     "property": "alignItems",
+     "value": {
+      "kind": "keyword",
+      "value": "baseline"
+     }
+    },
+    {
+     "property": "inlineTruncation",
+     "value": {
+      "kind": "keyword",
+      "value": "clip"
+     }
+    },
+    {
+     "property": "blockEllipsis",
+     "value": {
+      "kind": "keyword",
+      "value": "no-ellipsis"
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "a weight modifier wins over the weight of the font; physical alignment and a border without a color stay unresolved",
+   "facts": [
+    {
+     "input": "iOS/SwiftUICore.View.fontWeight(_:)",
+     "value": "semibold"
+    },
+    {
+     "input": "iOS/UIKit.UILabel.textAlignment",
+     "value": "left"
+    },
+    {
+     "input": "macOS/SwiftUICore.View.border(_:width:)",
+     "value": {
+      "width": {
+       "value": 1,
+       "unit": "dp"
+      }
+     }
+    },
+    {
+     "input": "iOS/SwiftUICore.View.font(_:)",
+     "value": {
+      "size": {
+       "value": 17,
+       "unit": "dp"
+      },
+      "weight": {
+       "value": "bold"
+      }
+     }
+    }
+   ],
+   "style": [
+    {
+     "property": "fontWeight",
+     "value": {
+      "kind": "number",
+      "value": 600
+     }
+    },
+    {
+     "property": "fontSize",
+     "value": {
+      "kind": "length",
+      "value": 17,
+      "unit": "dp"
+     }
+    }
+   ],
+   "unresolved": 2
+  },
+  {
+   "name": "continuous corners round every corner",
+   "facts": [
+    {
+     "input": "iOS/QuartzCore.CALayer.cornerCurve",
+     "value": "continuous"
+    },
+    {
+     "input": "iOS/QuartzCore.CALayer.cornerRadius",
+     "value": 12,
+     "unit": "dp"
+    }
+   ],
+   "style": [
+    {
+     "property": "cornerTopLeftShape",
+     "value": {
+      "kind": "keyword",
+      "value": "continuous"
+     }
+    },
+    {
+     "property": "cornerTopRightShape",
+     "value": {
+      "kind": "keyword",
+      "value": "continuous"
+     }
+    },
+    {
+     "property": "cornerBottomRightShape",
+     "value": {
+      "kind": "keyword",
+      "value": "continuous"
+     }
+    },
+    {
+     "property": "cornerBottomLeftShape",
+     "value": {
+      "kind": "keyword",
+      "value": "continuous"
+     }
+    },
+    {
+     "property": "borderRadius",
+     "value": {
+      "kind": "length",
+      "value": 12,
+      "unit": "dp"
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "a SwiftUI frame around padding sizes the border box",
+   "facts": [
+    {
+     "input": "iOS/SwiftUICore.View.padding(_:)",
+     "value": {
+      "length": {
+       "value": 16,
+       "unit": "dp"
+      }
+     }
+    },
+    {
+     "input": "iOS/SwiftUICore.View.frame(width:height:alignment:)",
+     "value": {
+      "width": {
+       "value": 100,
+       "unit": "dp"
+      },
+      "height": {
+       "value": null
+      },
+      "alignment": {
+       "value": "center"
+      }
+     }
+    }
+   ],
+   "style": [
+    {
+     "property": "paddingTop",
+     "value": {
+      "kind": "length",
+      "value": 16,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "paddingBottom",
+     "value": {
+      "kind": "length",
+      "value": 16,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "paddingStart",
+     "value": {
+      "kind": "length",
+      "value": 16,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "paddingEnd",
+     "value": {
+      "kind": "length",
+      "value": 16,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "width",
+     "value": {
+      "kind": "length",
+      "value": 100,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "boxSizing",
+     "value": {
+      "kind": "keyword",
+      "value": "border-box"
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "UIKit and AppKit hidden depend on a stack parent",
+   "facts": [
+    {
+     "input": "iOS/UIKit.UIView.isHidden",
+     "value": true
+    },
+    {
+     "input": "iOS/UIKit.UIView.isHidden",
+     "value": false
+    },
+    {
+     "input": "macOS/AppKit.NSView.hidden",
+     "value": false
+    }
+   ],
+   "style": [],
+   "unresolved": 3
+  },
+  {
+   "name": "SwiftUI truncation adds an ellipsis",
+   "facts": [
+    {
+     "input": "iOS/SwiftUICore.View.lineLimit(_:)",
+     "value": 1
+    },
+    {
+     "input": "iOS/SwiftUICore.View.truncationMode(_:)",
+     "value": "tail"
+    }
+   ],
+   "style": [
+    {
+     "property": "maxLines",
+     "value": {
+      "kind": "number",
+      "value": 1
+     }
+    },
+    {
+     "property": "blockEllipsis",
+     "value": {
+      "kind": "keyword",
+      "value": "ellipsis"
+     }
+    },
+    {
+     "property": "inlineTruncation",
+     "value": {
+      "kind": "keyword",
+      "value": "ellipsis"
+     }
+    },
+    {
+     "property": "blockEllipsis",
+     "value": {
+      "kind": "keyword",
+      "value": "ellipsis"
+     }
+    },
+    {
+     "property": "truncationPosition",
+     "value": {
+      "kind": "keyword",
+      "value": "end"
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "a later word wrapping mode removes the ellipsis",
+   "facts": [
+    {
+     "input": "iOS/UIKit.UILabel.lineBreakMode",
+     "value": "byTruncatingTail"
+    },
+    {
+     "input": "iOS/UIKit.UILabel.lineBreakMode",
+     "value": "byWordWrapping"
+    }
+   ],
+   "style": [
+    {
+     "property": "inlineTruncation",
+     "value": {
+      "kind": "keyword",
+      "value": "clip"
+     }
+    },
+    {
+     "property": "blockEllipsis",
+     "value": {
+      "kind": "keyword",
+      "value": "no-ellipsis"
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "AppKit box and field backgrounds depend on enabling properties",
+   "facts": [
+    {
+     "input": "macOS/AppKit.NSBox.fillColor",
+     "value": [
+      255,
+      0,
+      0,
+      255
+     ]
+    },
+    {
+     "input": "macOS/AppKit.NSBox.cornerRadius",
+     "value": 4,
+     "unit": "dp"
+    },
+    {
+     "input": "macOS/AppKit.NSTextField.backgroundColor",
+     "value": [
+      255,
+      0,
+      0,
+      255
+     ]
+    }
+   ],
+   "style": [],
+   "unresolved": 3
+  }
+ ]
+}

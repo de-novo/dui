@@ -273,8 +273,9 @@
               {
                 "property": "maxHeight",
                 "value": {
-                  "kind": "keyword",
-                  "value": "fill"
+                  "kind": "length",
+                  "value": 30,
+                  "unit": "px"
                 },
                 "from": {
                   "syntax": "inline",

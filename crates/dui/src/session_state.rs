@@ -7,7 +7,7 @@
 
 use dui_core::source_model::{SessionReadMechanism, SessionShapeProofKind, SourceModel};
 use serde_json::{Map, Value, json};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// A GraphQL operation document exactly as observed in a request body.
 #[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
@@ -654,6 +654,32 @@ struct CompilerProofGroup {
     deficient: Vec<String>,
 }
 
+impl CompilerProofGroup {
+    /// Adds what one fetch of the source proves about the response, or why it proves nothing.
+    fn add(&mut self, read: &dui_core::source_model::FetchRead) {
+        let at = format!("{}:{}", read.location.file, read.location.line);
+        let Some(shape) = read.response_shape.as_ref() else {
+            self.deficient.push(format!(
+                "fetch JSON body consumer type is not proven at {at}"
+            ));
+            return;
+        };
+        let Some(body) = response_body_from_shape(shape) else {
+            self.deficient.push(format!(
+                "fetch JSON body type cannot produce deterministic data at {at}"
+            ));
+            return;
+        };
+        if !self.proofs.iter().any(|existing| existing.shape == *shape) {
+            self.proofs.push(CompilerProof {
+                shape: shape.clone(),
+                body,
+                provenance: format!("mock: compiler fetch JSON body type at {at}"),
+            });
+        }
+    }
+}
+
 struct ResponseVariant {
     method: String,
     graphql: Option<ObservedGraphqlRequest>,
@@ -698,6 +724,139 @@ fn insert_response_variant(
     rows.push(variant);
 }
 
+fn compiler_proof_groups(
+    model: &SourceModel,
+    observed_requests: &[ObservedRequest],
+) -> BTreeMap<(String, String), CompilerProofGroup> {
+    let mut groups = BTreeMap::<(String, String), CompilerProofGroup>::new();
+    for read in &model.fetch_reads {
+        let Some(compiler_url) = read.url.as_deref() else {
+            continue;
+        };
+        let method = read.method.as_deref().unwrap_or("GET").to_ascii_uppercase();
+        for request in observed_requests.iter().filter(|request| {
+            request.method.eq_ignore_ascii_case(&method)
+                && compiler_url_matches_request(compiler_url, request)
+        }) {
+            groups
+                .entry((request.url.clone(), method.clone()))
+                .or_default()
+                .add(read);
+        }
+    }
+    groups
+}
+
+/// The answers proven so far for the observed requests.
+struct ResponseDerivation<'a> {
+    requests: &'a [ObservedRequest],
+    graphql_proofs: &'a GraphqlProofMap,
+    variants: BTreeMap<String, Vec<ResponseVariant>>,
+    answered: BTreeSet<usize>,
+    /// A deficient or conflicting compiler fact is not a verdict of its own: the same request
+    /// can still carry a valid GraphQL proof. These details are reported only when no proof
+    /// of either kind answers the request.
+    compiler_failures: BTreeMap<usize, String>,
+}
+
+impl ResponseDerivation<'_> {
+    fn answer_by_compiler(&mut self, url: &str, method: &str, mut group: CompilerProofGroup) {
+        let matching = self
+            .requests
+            .iter()
+            .enumerate()
+            .filter(|(_, request)| {
+                request.url == url && request.method.eq_ignore_ascii_case(method)
+            })
+            .map(|(index, _)| index);
+        if group.proofs.len() > 1 {
+            let detail = "conflicting compiler-proven response shapes".to_owned();
+            self.compiler_failures
+                .extend(matching.map(|index| (index, detail.clone())));
+        } else if let Some(proof) = group.proofs.pop() {
+            self.answered.extend(matching);
+            insert_response_variant(
+                &mut self.variants,
+                url,
+                ResponseVariant {
+                    method: method.to_owned(),
+                    graphql: None,
+                    body: proof.body,
+                    provenance: proof.provenance,
+                },
+            );
+        } else {
+            let detail = group
+                .deficient
+                .into_iter()
+                .next()
+                .unwrap_or_else(|| "no compiler-proven typed fetch response".to_owned());
+            self.compiler_failures
+                .extend(matching.map(|index| (index, detail.clone())));
+        }
+    }
+
+    /// Answer a request no compiler fact answered, or say why it stays open.
+    fn answer_open_request(&mut self, index: usize) -> Result<(), String> {
+        let request = &self.requests[index];
+        let Some(graphql) = request.graphql.as_ref() else {
+            return Err(self.compiler_failures.remove(&index).unwrap_or_else(|| {
+                match request.graphql_body.as_deref() {
+                    Some(evidence) => format!(
+                        "no compiler-proven typed fetch response; the observed body is not a valid GraphQL operation document ({evidence})"
+                    ),
+                    None => "no compiler-proven typed fetch response or GraphQL operation document proof"
+                        .to_owned(),
+                }
+            }));
+        };
+        let proof = self
+            .graphql_proofs
+            .get(&(request.method.clone(), graphql.clone()))
+            .ok_or("GraphQL response shape proof was not evaluated")?
+            .as_ref()
+            .map_err(|reason| format!("GraphQL response shape is unproven: {reason}"))?;
+        let body = response_body_from_shape(&proof.shape)
+            .ok_or("GraphQL response shape cannot produce deterministic data")?;
+        insert_response_variant(
+            &mut self.variants,
+            &request.url,
+            ResponseVariant {
+                method: request.method.clone(),
+                graphql: Some(graphql.clone()),
+                body,
+                provenance: format!(
+                    "mock: GraphQL operation response shape validated against {} schema at {}",
+                    proof.schema_kind, proof.schema_path
+                ),
+            },
+        );
+        Ok(())
+    }
+
+    /// The answers by URL, and where each came from.
+    fn resources(self) -> (BTreeMap<String, Value>, BTreeMap<String, String>) {
+        let mut resources = BTreeMap::new();
+        let mut provenance = BTreeMap::new();
+        for (url, rows) in self.variants {
+            let texts = rows
+                .iter()
+                .map(|row| row.provenance.as_str())
+                .collect::<BTreeSet<_>>();
+            provenance.insert(
+                url.clone(),
+                texts.into_iter().collect::<Vec<_>>().join("; "),
+            );
+            let entry = match rows.as_slice() {
+                [row] => row.entry(),
+                rows => Value::Array(rows.iter().map(ResponseVariant::entry).collect()),
+            };
+            resources.insert(url, entry);
+        }
+        (resources, provenance)
+    }
+}
+
 /// Derive response bodies only for requests observed during execution and only when a
 /// response-body shape is proven. A compiler fetch fact proves a shape by observed method
 /// and URL, including non-GET and cross-origin requests. A GraphQL proof applies only to
@@ -712,746 +871,27 @@ pub fn derive_response_mocks(
     BTreeMap<String, String>,
     Vec<String>,
 ) {
-    let mut compiler_groups = BTreeMap::<(String, String), CompilerProofGroup>::new();
-    let mut unresolved = Vec::<String>::new();
-
-    for read in &model.fetch_reads {
-        let Some(compiler_url) = read.url.as_deref() else {
-            continue;
-        };
-        let method = read.method.as_deref().unwrap_or("GET").to_ascii_uppercase();
-        for request in observed_requests.iter().filter(|request| {
-            request.method.eq_ignore_ascii_case(&method)
-                && compiler_url_matches_request(compiler_url, request)
-        }) {
-            let group = compiler_groups
-                .entry((request.url.clone(), method.clone()))
-                .or_default();
-            let Some(shape) = read.response_shape.as_ref() else {
-                group.deficient.push(format!(
-                    "fetch JSON body consumer type is not proven at {}:{}",
-                    read.location.file, read.location.line
-                ));
-                continue;
-            };
-            let Some(body) = response_body_from_shape(shape) else {
-                group.deficient.push(format!(
-                    "fetch JSON body type cannot produce deterministic data at {}:{}",
-                    read.location.file, read.location.line
-                ));
-                continue;
-            };
-            let provenance = format!(
-                "mock: compiler fetch JSON body type at {}:{}",
-                read.location.file, read.location.line
-            );
-            if !group.proofs.iter().any(|existing| existing.shape == *shape) {
-                group.proofs.push(CompilerProof {
-                    shape: shape.clone(),
-                    body,
-                    provenance,
-                });
-            }
-        }
+    let mut derivation = ResponseDerivation {
+        requests: observed_requests,
+        graphql_proofs,
+        variants: BTreeMap::new(),
+        answered: BTreeSet::new(),
+        compiler_failures: BTreeMap::new(),
+    };
+    for ((url, method), group) in compiler_proof_groups(model, observed_requests) {
+        derivation.answer_by_compiler(&url, &method, group);
     }
-
-    let mut variants = BTreeMap::<String, Vec<ResponseVariant>>::new();
-    let mut answered = std::collections::BTreeSet::<usize>::new();
-    let mut reported = std::collections::BTreeSet::<usize>::new();
-    // A deficient or conflicting compiler fact is not a verdict of its own: the same request
-    // can still carry a valid GraphQL proof. These details are reported only when no proof
-    // of either kind answers the request.
-    let mut compiler_failure = BTreeMap::<usize, String>::new();
-    for ((key, method), group) in compiler_groups {
-        let matching = observed_requests
-            .iter()
-            .enumerate()
-            .filter(|(_, request)| {
-                request.url == key && request.method.eq_ignore_ascii_case(&method)
-            })
-            .collect::<Vec<_>>();
-        let mut distinct = Vec::<CompilerProof>::new();
-        for proof in group.proofs {
-            if !distinct
-                .iter()
-                .any(|existing| existing.shape == proof.shape)
-            {
-                distinct.push(proof);
-            }
-        }
-        if distinct.len() == 1 {
-            let proof = distinct.into_iter().next().expect("one proof");
-            insert_response_variant(
-                &mut variants,
-                &key,
-                ResponseVariant {
-                    method: method.clone(),
-                    graphql: None,
-                    body: proof.body,
-                    provenance: proof.provenance,
-                },
-            );
-            for (index, _) in matching {
-                answered.insert(index);
-            }
-            continue;
-        }
-        let detail = if distinct.len() > 1 {
-            "conflicting compiler-proven response shapes".to_owned()
-        } else {
-            group
-                .deficient
-                .first()
-                .cloned()
-                .unwrap_or_else(|| "no compiler-proven typed fetch response".to_owned())
-        };
-        for (index, _) in matching {
-            compiler_failure.entry(index).or_insert(detail.clone());
-        }
-    }
-
+    let mut unresolved = BTreeSet::new();
     for (index, request) in observed_requests.iter().enumerate() {
-        if answered.contains(&index) || reported.contains(&index) {
-            continue;
-        }
-        let Some(graphql) = request.graphql.as_ref() else {
-            continue;
-        };
-        match graphql_proofs.get(&(request.method.clone(), graphql.clone())) {
-            Some(Ok(proof)) => {
-                let Some(body) = response_body_from_shape(&proof.shape) else {
-                    reported.insert(index);
-                    unresolved.push(unproven_request_reason(
-                        request,
-                        "GraphQL response shape cannot produce deterministic data",
-                    ));
-                    continue;
-                };
-                insert_response_variant(
-                    &mut variants,
-                    &request.url,
-                    ResponseVariant {
-                        method: request.method.clone(),
-                        graphql: Some(graphql.clone()),
-                        body,
-                        provenance: format!(
-                            "mock: GraphQL operation response shape validated against {} schema at {}",
-                            proof.schema_kind, proof.schema_path
-                        ),
-                    },
-                );
-                answered.insert(index);
-            }
-            Some(Err(reason)) => {
-                reported.insert(index);
-                unresolved.push(unproven_request_reason(
-                    request,
-                    format!("GraphQL response shape is unproven: {reason}"),
-                ));
-            }
-            None => {
-                reported.insert(index);
-                unresolved.push(unproven_request_reason(
-                    request,
-                    "GraphQL response shape proof was not evaluated",
-                ));
-            }
+        if !derivation.answered.contains(&index)
+            && let Err(detail) = derivation.answer_open_request(index)
+        {
+            unresolved.insert(unproven_request_reason(request, detail));
         }
     }
-
-    let mut resources = BTreeMap::<String, Value>::new();
-    let mut provenance = BTreeMap::<String, String>::new();
-    for (key, rows) in variants {
-        if rows.is_empty() {
-            continue;
-        }
-        let mut texts = rows
-            .iter()
-            .map(|row| row.provenance.clone())
-            .collect::<Vec<_>>();
-        texts.sort();
-        texts.dedup();
-        provenance.insert(key.clone(), texts.join("; "));
-        let entries = rows.iter().map(ResponseVariant::entry).collect::<Vec<_>>();
-        if entries.len() == 1 {
-            resources.insert(key, entries.into_iter().next().expect("one entry"));
-        } else {
-            resources.insert(key, Value::Array(entries));
-        }
-    }
-
-    for (index, request) in observed_requests.iter().enumerate() {
-        if answered.contains(&index) || reported.contains(&index) {
-            continue;
-        }
-        if let Some(detail) = compiler_failure.get(&index) {
-            reported.insert(index);
-            unresolved.push(unproven_request_reason(request, detail.clone()));
-        }
-    }
-
-    for (index, request) in observed_requests.iter().enumerate() {
-        if answered.contains(&index) || reported.contains(&index) {
-            continue;
-        }
-        let detail = match request.graphql_body.as_deref() {
-            Some(evidence) => format!(
-                "no compiler-proven typed fetch response; the observed body is not a valid GraphQL operation document ({evidence})"
-            ),
-            None => "no compiler-proven typed fetch response or GraphQL operation document proof"
-                .to_owned(),
-        };
-        unresolved.push(unproven_request_reason(request, detail));
-    }
-    unresolved.sort();
-    unresolved.dedup();
-    (resources, provenance, unresolved)
+    let (resources, provenance) = derivation.resources();
+    (resources, provenance, unresolved.into_iter().collect())
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use dui_core::source_model::SourceModel;
-
-    fn model(session_reads: Value) -> SourceModel {
-        serde_json::from_value(json!({
-            "schemaVersion": 1,
-            "extractor": {"name":"test","version":"0"},
-            "files": [],
-            "sessionReads": session_reads,
-        }))
-        .unwrap_or_else(|error| panic!("valid test model: {error}"))
-    }
-
-    fn read(key: Value, shape: Value, origin: &str) -> Value {
-        json!({
-            "id":"src/a.ts#session-read.10",
-            "mechanism":"localStorage",
-            "key":key,
-            "consumerType":{"kind":"unknown"},
-            "consumerShape":shape,
-            "origin":origin,
-            "location":{"file":"src/a.ts","line":1,"column":1,"start":10,"end":40},
-        })
-    }
-
-    #[test]
-    fn typed_compiler_shape_generates_json_session_value_with_provenance() {
-        let shape = json!({"kind":"object","fields":[
-            {"name":"id","shape":{"kind":"string"}},
-            {"name":"roles","shape":{"kind":"array","item":{"kind":"string"}}}
-        ]});
-        let model = model(json!([read(json!("session"), shape, "compiler")]));
-        let derived = derive_storage_session(&model).expect("session derives");
-        let value: Value = serde_json::from_str(&derived.storage["session"]).expect("json value");
-        assert_eq!(value["id"], "mock value 0");
-        assert_eq!(value["roles"].as_array().map(Vec::len), Some(3));
-        assert!(
-            derived.provenance["storage.session"].starts_with("mock: checker consumer object type")
-        );
-    }
-
-    fn model_with_writes(session_reads: Value, session_writes: Value) -> SourceModel {
-        serde_json::from_value(json!({
-            "schemaVersion": 1,
-            "extractor": {"name":"test","version":"0"},
-            "files": [],
-            "sessionReads": session_reads,
-            "sessionWrites": session_writes,
-        }))
-        .unwrap_or_else(|error| panic!("valid test model: {error}"))
-    }
-
-    fn write(key: &str, shape: Value, line: u32) -> Value {
-        json!({
-            "id":"src/writer.ts#session-write.30",
-            "mechanism":"localStorage",
-            "key":key,
-            "valueShape":shape,
-            "origin":"compiler",
-            "location":{"file":"src/writer.ts","line":line,"column":3,"start":30,"end":70},
-        })
-    }
-
-    #[test]
-    fn writer_shape_generates_canonical_json_with_writer_provenance() {
-        let shape = json!({"kind":"object","fields":[
-            {"name":"id","shape":{"kind":"string"}},
-            {"name":"name","shape":{"kind":"string"}},
-            {"name":"nick","optional":true,"shape":{"kind":"union","members":[
-                {"kind":"string"},
-                {"kind":"unknown","text":"undefined"}
-            ]}}
-        ]});
-        let model = model_with_writes(
-            json!([read(json!("session"), json!({"kind":"string"}), "compiler")]),
-            json!([write("session", shape, 4)]),
-        );
-        let derived = derive_storage_session(&model).expect("session derives");
-        let value: Value = serde_json::from_str(&derived.storage["session"]).expect("json value");
-        assert_eq!(
-            value,
-            json!({"id":"mock id","name":"mock name","nick":"mock nick"})
-        );
-        let provenance = &derived.provenance["storage.session"];
-        assert!(provenance.starts_with("mock: "), "{provenance}");
-        assert!(provenance.contains("writer"), "{provenance}");
-        assert!(provenance.contains("src/writer.ts:4"), "{provenance}");
-    }
-
-    #[test]
-    fn writer_proof_wins_over_a_differing_reader_proof() {
-        let writer_shape = json!({"kind":"object","fields":[
-            {"name":"id","shape":{"kind":"string"}}
-        ]});
-        let reader_shape = json!({"kind":"object","fields":[
-            {"name":"unrelated","shape":{"kind":"number"}}
-        ]});
-        let mut guarded = read(json!("session"), reader_shape, "compiler");
-        guarded["consumerShapeProof"] = json!({
-            "kind":"annotatedBinding",
-            "location":{"file":"src/reader.ts","line":6,"column":7,"start":60,"end":80},
-        });
-        let model = model_with_writes(json!([guarded]), json!([write("session", writer_shape, 4)]));
-        let derived = derive_storage_session(&model).expect("session derives");
-        let value: Value = serde_json::from_str(&derived.storage["session"]).expect("json value");
-        assert_eq!(value, json!({"id":"mock id"}));
-        let provenance = &derived.provenance["storage.session"];
-        assert!(provenance.contains("writer"), "{provenance}");
-        assert!(provenance.contains("src/writer.ts:4"), "{provenance}");
-    }
-
-    #[test]
-    fn type_guard_reader_shape_uses_the_guard_proof_site() {
-        let shape = json!({"kind":"object","fields":[
-            {"name":"id","shape":{"kind":"string"}},
-            {"name":"name","shape":{"kind":"string"}}
-        ]});
-        let mut guarded = read(json!("guarded"), shape, "compiler");
-        guarded["consumerShapeProof"] = json!({
-            "kind":"typeGuard",
-            "location":{"file":"src/reader.ts","line":8,"column":9,"start":80,"end":96},
-        });
-        let model = model(json!([guarded]));
-        let derived = derive_storage_session(&model).expect("session derives");
-        let value: Value = serde_json::from_str(&derived.storage["guarded"]).expect("json value");
-        assert_eq!(value, json!({"id":"mock id","name":"mock name"}));
-        let provenance = &derived.provenance["storage.guarded"];
-        assert!(provenance.starts_with("mock: "), "{provenance}");
-        assert!(provenance.contains("type guard"), "{provenance}");
-        assert!(provenance.contains("src/reader.ts:8"), "{provenance}");
-    }
-
-    #[test]
-    fn unproven_storage_key_keeps_the_opaque_deterministic_string() {
-        let model = model(json!([read(
-            json!("opaque-session"),
-            json!({"kind":"string"}),
-            "compiler"
-        )]));
-        let derived = derive_storage_session(&model).expect("session derives");
-        assert_eq!(
-            derived.storage["opaque-session"],
-            "mock value for opaque-session"
-        );
-        assert!(
-            derived.provenance["storage.opaque-session"].contains("standard storage string type")
-        );
-    }
-
-    fn proven(key: &str, model: &SourceModel) -> bool {
-        storage_key_shape_proven(model, SessionReadMechanism::LocalStorage, key)
-    }
-
-    #[test]
-    fn writer_proof_makes_the_key_shape_proven() {
-        let shape = json!({"kind":"object","fields":[{"name":"id","shape":{"kind":"string"}}]});
-        let model = model_with_writes(
-            json!([read(json!("session"), json!({"kind":"string"}), "compiler")]),
-            json!([write("session", shape, 4)]),
-        );
-        assert!(proven("session", &model));
-    }
-
-    #[test]
-    fn type_guard_reader_proof_makes_the_key_shape_proven() {
-        let shape = json!({"kind":"object","fields":[{"name":"id","shape":{"kind":"string"}}]});
-        let mut guarded = read(json!("session"), shape, "compiler");
-        guarded["consumerShapeProof"] = json!({
-            "kind":"typeGuard",
-            "location":{"file":"src/a.ts","line":3,"column":4,"start":60,"end":80},
-        });
-        let model = model(json!([guarded]));
-        assert!(proven("session", &model));
-    }
-
-    #[test]
-    fn bare_string_read_without_proof_is_not_shape_proven() {
-        let model = model(json!([read(
-            json!("session"),
-            json!({"kind":"string"}),
-            "compiler"
-        )]));
-        assert!(!proven("session", &model));
-    }
-
-    #[test]
-    fn key_without_any_fact_is_not_shape_proven() {
-        let model = model(json!([]));
-        assert!(!proven("session", &model));
-    }
-
-    #[test]
-    fn object_shape_without_a_proof_site_is_not_shape_proven() {
-        // A structural shape with no recorded proof site does not establish how the
-        // application validates the value, so the seed stays unproven evidence.
-        let shape = json!({"kind":"object","fields":[{"name":"id","shape":{"kind":"string"}}]});
-        let model = model(json!([read(json!("session"), shape, "compiler")]));
-        assert!(!proven("session", &model));
-    }
-
-    #[test]
-    fn scalar_shape_with_literal_comparison_proof_is_shape_proven() {
-        let mut compared = read(
-            json!("mode"),
-            json!({"kind":"literal","value":"dark"}),
-            "compiler",
-        );
-        compared["consumerShapeProof"] = json!({
-            "kind":"literalComparison",
-            "location":{"file":"src/a.ts","line":5,"column":4,"start":90,"end":110},
-        });
-        let model = model(json!([compared]));
-        assert!(proven("mode", &model));
-    }
-
-    #[test]
-    fn conflicting_writer_shapes_are_not_a_proof() {
-        let one = write(
-            "session",
-            json!({"kind":"object","fields":[{"name":"id","shape":{"kind":"string"}}]}),
-            4,
-        );
-        let mut other = write(
-            "session",
-            json!({"kind":"object","fields":[{"name":"other","shape":{"kind":"number"}}]}),
-            9,
-        );
-        other["id"] = json!("src/writer.ts#session-write.31");
-        other["location"]["start"] = json!(31);
-        let mut guarded = read(
-            json!("session"),
-            json!({"kind":"object","fields":[{"name":"id","shape":{"kind":"string"}}]}),
-            "compiler",
-        );
-        guarded["consumerShapeProof"] = json!({
-            "kind":"typeGuard",
-            "location":{"file":"src/a.ts","line":10,"column":4,"start":110,"end":130},
-        });
-        let model = model_with_writes(json!([guarded]), json!([one, other]));
-        assert!(!proven("session", &model));
-        let derived = derive_storage_session(&model).expect("session derives");
-        assert_eq!(derived.storage["session"], "mock value for session");
-        assert!(
-            derived.provenance["storage.session"].contains("standard storage string type"),
-            "{}",
-            derived.provenance["storage.session"]
-        );
-    }
-
-    #[test]
-    fn unproven_read_does_not_hide_a_consistent_reader_proof_and_conflicts_stay_opaque() {
-        let shape = json!({"kind":"object","fields":[{"name":"id","shape":{"kind":"string"}}]});
-        let early = read(json!("session"), json!({"kind":"string"}), "compiler");
-        let mut late = read(json!("session"), shape, "compiler");
-        late["id"] = json!("src/a.ts#session-read.70");
-        late["location"] = json!({"file":"src/a.ts","line":9,"column":1,"start":70,"end":100});
-        late["consumerShapeProof"] = json!({
-            "kind":"typeGuard",
-            "location":{"file":"src/a.ts","line":10,"column":4,"start":110,"end":130},
-        });
-        for ordered in [
-            model(json!([late.clone(), early.clone()])),
-            model(json!([early.clone(), late.clone()])),
-        ] {
-            assert!(proven("session", &ordered));
-            let derived = derive_storage_session(&ordered).expect("session derives");
-            let value: Value =
-                serde_json::from_str(&derived.storage["session"]).expect("json value");
-            assert_eq!(value, json!({"id":"mock id"}));
-            assert!(
-                derived.provenance["storage.session"]
-                    .contains("compiler type guard shape at src/a.ts:10"),
-                "{}",
-                derived.provenance["storage.session"]
-            );
-        }
-
-        let mut conflicting = read(
-            json!("session"),
-            json!({"kind":"object","fields":[{"name":"level","shape":{"kind":"number"}}]}),
-            "compiler",
-        );
-        conflicting["id"] = json!("src/b.ts#session-read.90");
-        conflicting["location"] =
-            json!({"file":"src/b.ts","line":12,"column":1,"start":90,"end":120});
-        conflicting["consumerShapeProof"] = json!({
-            "kind":"annotatedBinding",
-            "location":{"file":"src/b.ts","line":12,"column":7,"start":96,"end":120},
-        });
-        let conflict_model = model(json!([early, late, conflicting]));
-        assert!(!proven("session", &conflict_model));
-        let derived = derive_storage_session(&conflict_model).expect("session derives");
-        assert_eq!(derived.storage["session"], "mock value for session");
-        assert!(
-            derived.provenance["storage.session"].contains("standard storage string type"),
-            "{}",
-            derived.provenance["storage.session"]
-        );
-    }
-
-    #[test]
-    fn nullable_structured_reader_proof_seeds_canonical_json_and_bare_nullable_string_stays_opaque()
-    {
-        let nullable_user = json!({
-            "kind":"union",
-            "members":[
-                {"kind":"literal","value":null},
-                {"kind":"object","fields":[
-                    {"name":"id","shape":{"kind":"string"}},
-                    {"name":"name","shape":{"kind":"string"}}
-                ]}
-            ]
-        });
-        let mut annotated = read(json!("nullable-user"), nullable_user, "compiler");
-        annotated["consumerShapeProof"] = json!({
-            "kind":"annotatedBinding",
-            "location":{"file":"src/reader.ts","line":5,"column":7,"start":50,"end":75},
-        });
-        let nullable_string = json!({
-            "kind":"union",
-            "members":[
-                {"kind":"literal","value":null},
-                {"kind":"string"}
-            ]
-        });
-        let mut bare_nullable = read(json!("bare-nullable"), nullable_string, "compiler");
-        bare_nullable["id"] = json!("src/reader.ts#session-read.90");
-        bare_nullable["location"] =
-            json!({"file":"src/reader.ts","line":11,"column":3,"start":90,"end":120});
-        bare_nullable["consumerShapeProof"] = json!({
-            "kind":"annotatedBinding",
-            "location":{"file":"src/reader.ts","line":11,"column":3,"start":90,"end":120},
-        });
-        let model = model(json!([annotated, bare_nullable]));
-        assert!(proven("nullable-user", &model));
-        assert!(!proven("bare-nullable", &model));
-        let derived = derive_storage_session(&model).expect("session derives");
-        let value: Value =
-            serde_json::from_str(&derived.storage["nullable-user"]).expect("json value");
-        assert_eq!(value, json!({"id":"mock id","name":"mock name"}));
-        assert!(
-            derived.provenance["storage.nullable-user"]
-                .contains("compiler annotated binding shape at src/reader.ts:5"),
-            "{}",
-            derived.provenance["storage.nullable-user"]
-        );
-        assert_eq!(
-            derived.storage["bare-nullable"],
-            "mock value for bare-nullable"
-        );
-        assert!(
-            derived.provenance["storage.bare-nullable"].contains("standard storage string type"),
-            "{}",
-            derived.provenance["storage.bare-nullable"]
-        );
-    }
-
-    #[test]
-    fn dynamic_keys_stay_unseeded_and_compiler_facts_win() {
-        let dynamic = json!({
-            "id":"src/a.ts#session-read.20",
-            "mechanism":"localStorage",
-            "consumerType":{"kind":"unknown"},
-            "origin":"compiler",
-            "location":{"file":"src/a.ts","line":2,"column":1,"start":20,"end":50},
-            "unresolved":"dynamic key"
-        });
-        assert!(derive_storage_session(&model(json!([dynamic]))).is_none());
-
-        let weak = read(json!("same"), json!({"kind":"string"}), "syntax");
-        let mut strong = read(
-            json!("same"),
-            json!({"kind":"literal","value":"typed"}),
-            "compiler",
-        );
-        strong["id"] = json!("src/a.ts#session-read.10.compiler");
-        let model = model(json!([weak, strong]));
-        let derived = derive_storage_session(&model).expect("session derives");
-        assert_eq!(derived.storage["same"], "typed");
-    }
-    fn fetch_model(fetch_reads: Value) -> SourceModel {
-        serde_json::from_value(json!({
-            "schemaVersion": 1,
-            "extractor": {"name":"test","version":"0"},
-            "files": [],
-            "fetchReads": fetch_reads,
-        }))
-        .unwrap_or_else(|error| panic!("valid test model: {error}"))
-    }
-
-    fn fetch_read(url: Value, shape: Value) -> Value {
-        json!({
-            "id":"src/api.ts#fetch-read.10",
-            "url":url,
-            "responseShape":shape,
-            "origin":"compiler",
-            "location":{"file":"src/api.ts","line":3,"column":5,"start":10,"end":40},
-        })
-    }
-
-    fn observed_get(path: &str) -> ObservedRequest {
-        ObservedRequest {
-            method: "GET".into(),
-            url: path.into(),
-            absolute_url: format!("https://app.test{path}"),
-            same_origin: true,
-            graphql: None,
-            graphql_body: None,
-        }
-    }
-
-    fn no_graphql_proofs() -> GraphqlProofMap {
-        BTreeMap::new()
-    }
-
-    #[test]
-    fn typed_fetch_answers_only_observed_matching_request() {
-        let shape = json!({"kind":"array","item":{"kind":"object","fields":[{"name":"id","shape":{"kind":"string"}}]}});
-        let model = fetch_model(json!([
-            fetch_read(json!("/api/typed"), shape.clone()),
-            fetch_read(json!("/api/not-observed"), shape),
-        ]));
-        let observed = vec![observed_get("/api/typed")];
-        let (resources, provenance, unresolved) =
-            derive_response_mocks(&model, &observed, &no_graphql_proofs());
-        assert!(resources.contains_key("/api/typed"));
-        assert!(!resources.contains_key("/api/not-observed"));
-        assert!(provenance["/api/typed"].starts_with("mock: compiler fetch JSON body type"));
-        assert!(unresolved.is_empty(), "{unresolved:?}");
-    }
-
-    #[test]
-    fn untyped_or_dynamic_fetch_observations_stay_unresolved() {
-        let shape = json!({"kind":"object","fields":[{"name":"id","shape":{"kind":"string"}}]});
-        let mut untyped = fetch_read(json!("/api/untyped"), json!(null));
-        untyped
-            .as_object_mut()
-            .expect("object")
-            .remove("responseShape");
-        let dynamic = fetch_read(Value::Null, shape);
-        let model = fetch_model(json!([untyped, dynamic]));
-        let observed = vec![observed_get("/api/untyped"), observed_get("/api/dynamic")];
-        let (resources, _, unresolved) =
-            derive_response_mocks(&model, &observed, &no_graphql_proofs());
-        assert!(resources.is_empty());
-        assert!(
-            unresolved
-                .iter()
-                .any(|reason| reason.contains("/api/untyped"))
-        );
-        assert!(
-            unresolved
-                .iter()
-                .any(|reason| reason.contains("GET /api/dynamic"))
-        );
-    }
-
-    #[test]
-    fn deficient_compiler_fact_does_not_block_a_valid_graphql_proof() {
-        let mut untyped = fetch_read(json!("/graphql"), json!(null));
-        let object = untyped.as_object_mut().expect("object");
-        object.remove("responseShape");
-        object.insert("method".into(), json!("POST"));
-        let model = fetch_model(json!([untyped]));
-        let graphql = ObservedGraphqlRequest {
-            query: "query Q { session { id } }".into(),
-            operation_name: Some("Q".into()),
-        };
-        let observed = vec![ObservedRequest {
-            method: "POST".into(),
-            url: "/graphql".into(),
-            absolute_url: "https://app.test/graphql".into(),
-            same_origin: true,
-            graphql: Some(graphql.clone()),
-            graphql_body: None,
-        }];
-        let mut proofs = GraphqlProofMap::new();
-        proofs.insert(
-            ("POST".to_owned(), graphql),
-            Ok(GraphqlResponseProof {
-                shape: json!({"kind":"object","fields":[{"name":"data","shape":{"kind":"object","fields":[{"name":"session","shape":{"kind":"object","fields":[{"name":"id","shape":{"kind":"string"}}]}}]}}]}),
-                schema_path: "src/schema.gql".into(),
-                schema_kind: "SDL".into(),
-            }),
-        );
-        let (resources, provenance, unresolved) = derive_response_mocks(&model, &observed, &proofs);
-        assert!(resources.contains_key("/graphql"), "{resources:?}");
-        assert!(
-            provenance["/graphql"].starts_with("mock: GraphQL operation response shape"),
-            "{provenance:?}"
-        );
-        assert!(unresolved.is_empty(), "{unresolved:?}");
-    }
-
-    #[test]
-    fn observed_dynamic_keys_seed_opaque_values_without_overriding_compiler_types() {
-        let shape = json!({"kind":"literal","value":"typed"});
-        let model = model(json!([read(json!("known"), shape, "compiler")]));
-        let observed = vec![
-            ObservedStorageRead {
-                mechanism: dui_core::source_model::SessionReadMechanism::LocalStorage,
-                key: "known".into(),
-                value_type: Some("null".into()),
-            },
-            ObservedStorageRead {
-                mechanism: dui_core::source_model::SessionReadMechanism::LocalStorage,
-                key: "dynamic-key".into(),
-                value_type: Some("null".into()),
-            },
-        ];
-        let derived = derive_observed_storage_session(&model, &observed).expect("observed derives");
-        assert_eq!(derived.storage["known"], "typed");
-        assert_eq!(derived.storage["dynamic-key"], "mock value for dynamic-key");
-        assert!(
-            derived.provenance["storage.dynamic-key"]
-                .starts_with("mock: deterministic opaque storage string for runtime-observed")
-        );
-    }
-
-    #[test]
-    fn static_derivation_filter_keeps_only_observed_keys_and_provenance() {
-        let known_read = read(json!("known"), json!({"kind":"string"}), "compiler");
-        let mut other_read = read(json!("other"), json!({"kind":"string"}), "compiler");
-        other_read["id"] = json!("src/a.ts#session-read.11");
-        other_read["location"]["start"] = json!(50);
-        other_read["location"]["end"] = json!(80);
-        let model = model(json!([known_read, other_read]));
-        let derived = derive_storage_session(&model).expect("static session derives");
-        assert!(derived.storage.contains_key("known"));
-        assert!(derived.storage.contains_key("other"));
-
-        let filtered = filter_derived_session_to_observed_keys(
-            &derived,
-            &[ObservedStorageRead {
-                mechanism: dui_core::source_model::SessionReadMechanism::LocalStorage,
-                key: "known".into(),
-                value_type: Some("null".into()),
-            }],
-        );
-        assert!(filtered.storage.contains_key("known"));
-        assert!(!filtered.storage.contains_key("other"));
-        assert!(filtered.provenance.contains_key("storage.known"));
-        assert!(!filtered.provenance.contains_key("storage.other"));
-    }
-}
+mod tests;

@@ -47,6 +47,8 @@ compiled CSS 또는 실행이 스타일이나 값을 증명하지 못하면 unre
 
 컴파일된 CSS의 [`:lang()`](https://www.w3.org/TR/selectors-4/#the-lang-pseudo)는 해당 요소부터 확인된 조상까지 가장 가까운 HTML `lang` 선언으로 판정합니다. 요청한 UI 언어와 경로는 콘텐츠 언어의 근거로 쓰지 않습니다. 이스케이프하지 않은 ASCII 범위, 목록과 따옴표로 감싼 와일드카드는 대소문자를 구분하지 않고 [확장 경계](https://www.rfc-editor.org/rfc/rfc4647#section-3.3.2)를 지켜 하위 태그와 대조합니다. 명시한 빈 값은 상속을 중단합니다. 언어 근거 누락, 확정되지 않은 속성, XML 또는 SVG의 모호함과 미지원 토큰은 미확정으로 남깁니다. 레지스트리 별칭 변환은 지원 범위에서 제외합니다.
 
+옛 속성 이름은 표준 속성으로 cascade에 참여한다. `crates/dui-css/src/legacy.rs`의 표에는 Chromium 161이 해당 표준 속성으로 파싱하거나 계산하는 이름만 있다. 옛 문법에서 뜻이 다른 값은 표준 값으로 바꾼다. 예를 들어 `-webkit-border-radius: 1px 2px`는 가로와 세로 반지름을 정하므로 `1px / 2px`가 된다. 표준에 대응하는 값이 없거나 `var()`에 의존하는 옛 값은 미확정으로 남는다. 원본 텍스트는 작성자가 쓴 표기를 유지한다.
+
 ## 개발 흐름
 
 1. 앱 자체 toolchain으로 앱을 build 또는 compile한다.

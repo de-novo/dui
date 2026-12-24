@@ -1,0 +1,6310 @@
+{
+ "schemaVersion": 1,
+ "platforms": [
+  {
+   "platform": "Compose",
+   "aliases": [
+    {
+     "as": "androidx.compose.foundation.BorderStroke.brush",
+     "inputs": [
+      "androidx.compose.foundation.style.AppearanceScope.border",
+      "androidx.compose.material3.SegmentedButtonColors.inactiveBorderColor",
+      "androidx.compose.ui.text.BackgroundAnnotation.Border.brush",
+      "androidx.compose.ui.text.BackgroundAnnotation.Border.color",
+      "androidx.compose.ui.text.BackgroundAnnotation.Border.colorProducer"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.BorderStroke.brush",
+     "on": "box",
+     "state": "checked",
+     "inputs": [
+      "androidx.compose.material3.CheckboxColors.checkedBorderColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.BorderStroke.brush",
+     "on": "box",
+     "state": "disabled",
+     "inputs": [
+      "androidx.compose.material3.CheckboxColors.disabledBorderColor",
+      "androidx.compose.material3.CheckboxColors.disabledUncheckedBorderColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.BorderStroke.brush",
+     "on": "box",
+     "state": "disabled/indeterminate",
+     "inputs": [
+      "androidx.compose.material3.CheckboxColors.disabledIndeterminateBorderColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.BorderStroke.brush",
+     "on": "box",
+     "inputs": [
+      "androidx.compose.material3.CheckboxColors.uncheckedBorderColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.BorderStroke.brush",
+     "on": "date",
+     "state": "today",
+     "inputs": [
+      "androidx.compose.material3.DatePickerColors.todayDateBorderColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.BorderStroke.brush",
+     "on": "ring",
+     "state": "disabled",
+     "inputs": [
+      "androidx.compose.material3.RadioButtonColors.disabledUnselectedColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.BorderStroke.brush",
+     "on": "ring",
+     "inputs": [
+      "androidx.compose.material3.RadioButtonColors.unselectedColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.BorderStroke.brush",
+     "state": "selected",
+     "inputs": [
+      "androidx.compose.material3.SegmentedButtonColors.activeBorderColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.BorderStroke.brush",
+     "state": "disabled/selected",
+     "inputs": [
+      "androidx.compose.material3.SegmentedButtonColors.disabledActiveBorderColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.BorderStroke.brush",
+     "state": "disabled",
+     "inputs": [
+      "androidx.compose.material3.SegmentedButtonColors.disabledInactiveBorderColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.BorderStroke.brush",
+     "on": "track",
+     "state": "checked",
+     "inputs": [
+      "androidx.compose.material3.SwitchColors.checkedBorderColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.BorderStroke.brush",
+     "on": "track",
+     "state": "disabled/checked",
+     "inputs": [
+      "androidx.compose.material3.SwitchColors.disabledCheckedBorderColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.BorderStroke.brush",
+     "on": "track",
+     "state": "disabled",
+     "inputs": [
+      "androidx.compose.material3.SwitchColors.disabledUncheckedBorderColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.BorderStroke.brush",
+     "on": "track",
+     "inputs": [
+      "androidx.compose.material3.SwitchColors.uncheckedBorderColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.BorderStroke.brush",
+     "on": "periodSelector",
+     "inputs": [
+      "androidx.compose.material3.TimeInputColors.periodSelectorBorderColor",
+      "androidx.compose.material3.TimePickerColors.periodSelectorBorderColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.BorderStroke.width",
+     "inputs": [
+      "androidx.compose.foundation.style.AppearanceScope.borderWidth"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.layout.BoxKt.Box",
+     "inputs": [
+      "androidx.compose.foundation.layout.BoxWithConstraintsKt.BoxWithConstraints"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.layout.BoxScope.align",
+     "inputs": [
+      "androidx.compose.foundation.layout.BoxScopeInstance.align"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.layout.BoxScope.matchParentSize",
+     "inputs": [
+      "androidx.compose.foundation.layout.BoxScopeInstance.matchParentSize"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.layout.ColumnScope.align",
+     "inputs": [
+      "androidx.compose.foundation.layout.ColumnScopeInstance.align"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.layout.ColumnScope.weight",
+     "inputs": [
+      "androidx.compose.foundation.layout.ColumnScopeInstance.weight"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.layout.FlexBoxConfigScope.columnGap",
+     "inputs": [
+      "androidx.compose.foundation.layout.Arrangement.Horizontal.spacing",
+      "androidx.compose.foundation.layout.GridConfigurationScope.columnGap"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.layout.FlexBoxConfigScope.gap",
+     "inputs": [
+      "androidx.compose.foundation.layout.Arrangement.HorizontalOrVertical.spacing",
+      "androidx.compose.foundation.layout.GridConfigurationScope.gap"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.layout.FlexBoxConfigScope.rowGap",
+     "inputs": [
+      "androidx.compose.foundation.layout.Arrangement.Vertical.spacing",
+      "androidx.compose.foundation.layout.GridConfigurationScope.rowGap"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.layout.FlowLayoutKt.FlowColumn",
+     "inputs": [
+      "androidx.compose.foundation.layout.ContextualFlowLayoutKt.ContextualFlowColumn"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.layout.FlowLayoutKt.FlowRow",
+     "inputs": [
+      "androidx.compose.foundation.layout.ContextualFlowLayoutKt.ContextualFlowRow"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.layout.FlowRowScope.fillMaxRowHeight",
+     "inputs": [
+      "androidx.compose.foundation.layout.ContextualFlowColumnScope.fillMaxColumnWidth",
+      "androidx.compose.foundation.layout.ContextualFlowRowScope.fillMaxRowHeight",
+      "androidx.compose.foundation.layout.FlowColumnScope.fillMaxColumnWidth"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.layout.GridConfigurationScope.column",
+     "inputs": [
+      "androidx.compose.foundation.layout.GridKt.columns"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.layout.GridConfigurationScope.row",
+     "inputs": [
+      "androidx.compose.foundation.layout.GridKt.rows"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.layout.GridScope.gridItem",
+     "inputs": [
+      "androidx.compose.foundation.layout.GridScopeInstance.gridItem"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.layout.RowScope.align",
+     "inputs": [
+      "androidx.compose.foundation.layout.RowScopeInstance.align",
+      "androidx.compose.material3.ButtonGroupScope.align"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.layout.RowScope.alignBy",
+     "inputs": [
+      "androidx.compose.foundation.layout.RowScopeInstance.alignBy"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.layout.RowScope.alignByBaseline",
+     "inputs": [
+      "androidx.compose.foundation.layout.RowScopeInstance.alignByBaseline"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.layout.RowScope.weight",
+     "inputs": [
+      "androidx.compose.foundation.layout.RowScopeInstance.weight",
+      "androidx.compose.material3.ButtonGroupScope.weight"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.layout.SizeKt.height",
+     "inputs": [
+      "androidx.compose.material3.ToggleButtonSize.height"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.layout.SizeKt.size",
+     "state": "dragged",
+     "inputs": [
+      "androidx.compose.material3.DragHandleSizes.draggedSize"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.layout.SizeKt.size",
+     "state": "pressed",
+     "inputs": [
+      "androidx.compose.material3.DragHandleSizes.pressedSize"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.layout.SizeKt.size",
+     "inputs": [
+      "androidx.compose.material3.DragHandleSizes.size"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.layout.WindowInsetsPaddingKt.windowInsetsPadding",
+     "inputs": [
+      "androidx.compose.foundation.layout.WindowInsetsPadding_androidKt.captionBarPadding",
+      "androidx.compose.foundation.layout.WindowInsetsPadding_androidKt.displayCutoutPadding",
+      "androidx.compose.foundation.layout.WindowInsetsPadding_androidKt.imePadding",
+      "androidx.compose.foundation.layout.WindowInsetsPadding_androidKt.mandatorySystemGesturesPadding",
+      "androidx.compose.foundation.layout.WindowInsetsPadding_androidKt.navigationBarsPadding",
+      "androidx.compose.foundation.layout.WindowInsetsPadding_androidKt.safeContentPadding",
+      "androidx.compose.foundation.layout.WindowInsetsPadding_androidKt.safeDrawingPadding",
+      "androidx.compose.foundation.layout.WindowInsetsPadding_androidKt.safeGesturesPadding",
+      "androidx.compose.foundation.layout.WindowInsetsPadding_androidKt.statusBarsPadding",
+      "androidx.compose.foundation.layout.WindowInsetsPadding_androidKt.systemBarsPadding",
+      "androidx.compose.foundation.layout.WindowInsetsPadding_androidKt.systemGesturesPadding",
+      "androidx.compose.foundation.layout.WindowInsetsPadding_androidKt.waterfallPadding"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.lazy.LazyListScope.stickyHeader",
+     "inputs": [
+      "androidx.compose.foundation.lazy.grid.LazyGridScope.stickyHeader"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.background",
+     "inputs": [
+      "androidx.compose.foundation.style.Fill.Brush.brush",
+      "androidx.compose.foundation.style.Fill.Color.color",
+      "androidx.compose.material3.ButtonColors.containerColor",
+      "androidx.compose.material3.CardColors.containerColor",
+      "androidx.compose.material3.ChipColors.containerColor",
+      "androidx.compose.material3.DatePickerColors.containerColor",
+      "androidx.compose.material3.DragHandleColors.color",
+      "androidx.compose.material3.IconButtonColors.containerColor",
+      "androidx.compose.material3.IconToggleButtonColors.containerColor",
+      "androidx.compose.material3.ListItemColors.containerColor",
+      "androidx.compose.material3.MenuItemColors.containerColor",
+      "androidx.compose.material3.NavigationDrawerItemColors.containerColor",
+      "androidx.compose.material3.RichTooltipColors.containerColor",
+      "androidx.compose.material3.ScrollFieldColors.containerColor",
+      "androidx.compose.material3.SearchBarColors.containerColor",
+      "androidx.compose.material3.SegmentedButtonColors.inactiveContainerColor",
+      "androidx.compose.material3.SelectableChipColors.containerColor",
+      "androidx.compose.material3.SelectableMenuItemColors.containerColor",
+      "androidx.compose.material3.TextFieldColors.containerColor",
+      "androidx.compose.material3.TextFieldColors.unfocusedContainerColor",
+      "androidx.compose.material3.TimeInputColors.containerColor",
+      "androidx.compose.material3.TimePickerColors.containerColor",
+      "androidx.compose.material3.ToggleButtonColors.containerColor",
+      "androidx.compose.material3.TopAppBarColors.containerColor",
+      "androidx.compose.material3.WideNavigationRailColors.containerColor",
+      "androidx.compose.ui.graphics.painter.BrushPainter.brush",
+      "androidx.compose.ui.graphics.painter.ColorPainter.color",
+      "androidx.compose.ui.text.BackgroundAnnotation.brush"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.background",
+     "on": "autofillHighlight",
+     "inputs": [
+      "androidx.compose.foundation.text.AutofillHighlightKt.LocalAutofillHighlightBrush"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.background",
+     "on": "appBar",
+     "inputs": [
+      "androidx.compose.material3.AppBarWithSearchColors.appBarContainerColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.background",
+     "on": "appBar",
+     "state": "scrolled",
+     "inputs": [
+      "androidx.compose.material3.AppBarWithSearchColors.scrolledAppBarContainerColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.background",
+     "on": "searchBar",
+     "state": "scrolled",
+     "inputs": [
+      "androidx.compose.material3.AppBarWithSearchColors.scrolledSearchBarContainerColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.background",
+     "state": "disabled",
+     "inputs": [
+      "androidx.compose.material3.ButtonColors.disabledContainerColor",
+      "androidx.compose.material3.CardColors.disabledContainerColor",
+      "androidx.compose.material3.ChipColors.disabledContainerColor",
+      "androidx.compose.material3.IconButtonColors.disabledContainerColor",
+      "androidx.compose.material3.IconToggleButtonColors.disabledContainerColor",
+      "androidx.compose.material3.ListItemColors.disabledContainerColor",
+      "androidx.compose.material3.MenuItemColors.disabledContainerColor",
+      "androidx.compose.material3.ScrollFieldColors.disabledContainerColor",
+      "androidx.compose.material3.SegmentedButtonColors.disabledInactiveContainerColor",
+      "androidx.compose.material3.SelectableChipColors.disabledContainerColor",
+      "androidx.compose.material3.SelectableMenuItemColors.disabledContainerColor",
+      "androidx.compose.material3.TextFieldColors.disabledContainerColor",
+      "androidx.compose.material3.ToggleButtonColors.disabledContainerColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.background",
+     "on": "box",
+     "state": "checked",
+     "inputs": [
+      "androidx.compose.material3.CheckboxColors.checkedBoxColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.background",
+     "on": "box",
+     "state": "disabled/checked",
+     "inputs": [
+      "androidx.compose.material3.CheckboxColors.disabledCheckedBoxColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.background",
+     "on": "box",
+     "state": "disabled/indeterminate",
+     "inputs": [
+      "androidx.compose.material3.CheckboxColors.disabledIndeterminateBoxColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.background",
+     "on": "box",
+     "state": "disabled",
+     "inputs": [
+      "androidx.compose.material3.CheckboxColors.disabledUncheckedBoxColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.background",
+     "on": "box",
+     "inputs": [
+      "androidx.compose.material3.CheckboxColors.uncheckedBoxColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.background",
+     "on": "day",
+     "state": "inRange",
+     "inputs": [
+      "androidx.compose.material3.DatePickerColors.dayInSelectionRangeContainerColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.background",
+     "on": "day",
+     "state": "disabled/selected",
+     "inputs": [
+      "androidx.compose.material3.DatePickerColors.disabledSelectedDayContainerColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.background",
+     "on": "year",
+     "state": "disabled/selected",
+     "inputs": [
+      "androidx.compose.material3.DatePickerColors.disabledSelectedYearContainerColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.background",
+     "on": "day",
+     "state": "selected",
+     "inputs": [
+      "androidx.compose.material3.DatePickerColors.selectedDayContainerColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.background",
+     "on": "year",
+     "state": "selected",
+     "inputs": [
+      "androidx.compose.material3.DatePickerColors.selectedYearContainerColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.background",
+     "state": "dragged",
+     "inputs": [
+      "androidx.compose.material3.DragHandleColors.draggedColor",
+      "androidx.compose.material3.ListItemColors.draggedContainerColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.background",
+     "state": "pressed",
+     "inputs": [
+      "androidx.compose.material3.DragHandleColors.pressedColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.background",
+     "on": "fab",
+     "inputs": [
+      "androidx.compose.material3.FloatingToolbarColors.fabContainerColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.background",
+     "on": "toolbar",
+     "inputs": [
+      "androidx.compose.material3.FloatingToolbarColors.toolbarContainerColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.background",
+     "state": "checked",
+     "inputs": [
+      "androidx.compose.material3.IconToggleButtonColors.checkedContainerColor",
+      "androidx.compose.material3.ToggleButtonColors.checkedContainerColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.background",
+     "on": "scrollbar/thumb",
+     "state": "dragged",
+     "inputs": [
+      "androidx.compose.material3.InteractiveScrollbarColors.draggedThumbColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.background",
+     "on": "scrollbar/thumb",
+     "state": "hovered",
+     "inputs": [
+      "androidx.compose.material3.InteractiveScrollbarColors.hoveredThumbColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.background",
+     "on": "scrollbar/thumb",
+     "state": "pressed",
+     "inputs": [
+      "androidx.compose.material3.InteractiveScrollbarColors.pressedThumbColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.background",
+     "on": "scrollbar/thumb",
+     "inputs": [
+      "androidx.compose.material3.InteractiveScrollbarColors.thumbColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.background",
+     "on": "scrollbar/track",
+     "inputs": [
+      "androidx.compose.material3.InteractiveScrollbarColors.trackColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.background",
+     "state": "selected",
+     "inputs": [
+      "androidx.compose.material3.ListItemColors.selectedContainerColor",
+      "androidx.compose.material3.MenuItemColors.selectedContainerColor",
+      "androidx.compose.material3.SegmentedButtonColors.activeContainerColor",
+      "androidx.compose.material3.SelectableChipColors.selectedContainerColor",
+      "androidx.compose.material3.SelectableMenuItemColors.selectedContainerColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.background",
+     "on": "indicator",
+     "state": "selected",
+     "inputs": [
+      "androidx.compose.material3.NavigationBarItemColors.selectedIndicatorColor",
+      "androidx.compose.material3.NavigationItemColors.selectedIndicatorColor",
+      "androidx.compose.material3.NavigationRailItemColors.selectedIndicatorColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.background",
+     "state": "selected",
+     "generic": true,
+     "inputs": [
+      "androidx.compose.material3.NavigationDrawerItemColors.selectedContainerColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.background",
+     "on": "scrollbar/thumb",
+     "generic": true,
+     "inputs": [
+      "androidx.compose.material3.NonInteractiveScrollbar.thumbColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.background",
+     "on": "scrollbar/track",
+     "generic": true,
+     "inputs": [
+      "androidx.compose.material3.NonInteractiveScrollbar.trackColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.background",
+     "on": "ripple",
+     "inputs": [
+      "androidx.compose.material3.RippleConfiguration.color"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.background",
+     "state": "disabled/selected",
+     "inputs": [
+      "androidx.compose.material3.SegmentedButtonColors.disabledActiveContainerColor",
+      "androidx.compose.material3.SelectableChipColors.disabledSelectedContainerColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.background",
+     "on": "activeTick",
+     "inputs": [
+      "androidx.compose.material3.SliderColors.activeTickColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.background",
+     "on": "activeTick",
+     "state": "disabled",
+     "inputs": [
+      "androidx.compose.material3.SliderColors.disabledActiveTickColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.background",
+     "on": "inactiveTick",
+     "state": "disabled",
+     "inputs": [
+      "androidx.compose.material3.SliderColors.disabledInactiveTickColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.background",
+     "on": "inactiveTick",
+     "inputs": [
+      "androidx.compose.material3.SliderColors.inactiveTickColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.background",
+     "state": "error",
+     "inputs": [
+      "androidx.compose.material3.TextFieldColors.errorContainerColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.background",
+     "state": "focused",
+     "inputs": [
+      "androidx.compose.material3.TextFieldColors.focusedContainerColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.background",
+     "on": "periodSelector",
+     "inputs": [
+      "androidx.compose.material3.TimeInputColors.periodSelectorContainerColor",
+      "androidx.compose.material3.TimePickerColors.periodSelectorContainerColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.background",
+     "on": "periodSelector",
+     "state": "selected",
+     "inputs": [
+      "androidx.compose.material3.TimeInputColors.periodSelectorSelectedContainerColor",
+      "androidx.compose.material3.TimePickerColors.periodSelectorSelectedContainerColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.background",
+     "on": "clockDial",
+     "inputs": [
+      "androidx.compose.material3.TimePickerColors.clockDialColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.background",
+     "on": "selector",
+     "inputs": [
+      "androidx.compose.material3.TimePickerColors.selectorColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.background",
+     "on": "timeSelector",
+     "inputs": [
+      "androidx.compose.material3.TimePickerColors.timeSelectorContainerColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.background",
+     "on": "timeSelector",
+     "state": "selected",
+     "inputs": [
+      "androidx.compose.material3.TimePickerColors.timeSelectorSelectedContainerColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.background",
+     "state": "checked",
+     "generic": true,
+     "inputs": [
+      "androidx.compose.material3.ToggleFloatingActionButtonDefaults.containerColor.finalColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.background",
+     "generic": true,
+     "inputs": [
+      "androidx.compose.material3.NavigationDrawerItemColors.unselectedContainerColor",
+      "androidx.compose.material3.ToggleFloatingActionButtonDefaults.containerColor.initialColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.background",
+     "state": "scrolled",
+     "inputs": [
+      "androidx.compose.material3.TopAppBarColors.scrolledContainerColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.background",
+     "state": "modal",
+     "inputs": [
+      "androidx.compose.material3.WideNavigationRailColors.modalContainerColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.background",
+     "on": "scrim",
+     "inputs": [
+      "androidx.compose.material3.WideNavigationRailColors.modalScrimColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.dropShadow",
+     "inputs": [
+      "androidx.compose.foundation.style.Shadows.Compound.shadows",
+      "androidx.compose.foundation.style.Shadows.Simple.shadow"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.shape",
+     "state": "pressed",
+     "inputs": [
+      "androidx.compose.material3.ButtonShapes.pressedShape",
+      "androidx.compose.material3.ChipShapes.pressedShape",
+      "androidx.compose.material3.DragHandleShapes.pressedShape",
+      "androidx.compose.material3.IconButtonShapes.pressedShape",
+      "androidx.compose.material3.IconToggleButtonShapes.pressedShape",
+      "androidx.compose.material3.ListItemShapes.pressedShape",
+      "androidx.compose.material3.SplitButtonShapes.pressedShape",
+      "androidx.compose.material3.ToggleButtonShapes.pressedShape"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.shape",
+     "state": "selected",
+     "inputs": [
+      "androidx.compose.material3.ChipShapes.selectedShape",
+      "androidx.compose.material3.ListItemShapes.selectedShape",
+      "androidx.compose.material3.MenuItemShapes.selectedShape"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.shape",
+     "state": "dragged",
+     "inputs": [
+      "androidx.compose.material3.DragHandleShapes.draggedShape",
+      "androidx.compose.material3.ListItemShapes.draggedShape"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.shape",
+     "state": "checked",
+     "inputs": [
+      "androidx.compose.material3.IconToggleButtonShapes.checkedShape",
+      "androidx.compose.material3.SplitButtonShapes.checkedShape",
+      "androidx.compose.material3.ToggleButtonShapes.checkedShape"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.shape",
+     "state": "focused",
+     "inputs": [
+      "androidx.compose.material3.ListItemShapes.focusedShape"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.shape",
+     "state": "hovered",
+     "inputs": [
+      "androidx.compose.material3.ListItemShapes.hoveredShape"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.shape",
+     "state": "inactive",
+     "inputs": [
+      "androidx.compose.material3.MenuGroupShapes.inactiveShape"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.shape",
+     "on": "periodSelector",
+     "inputs": [
+      "androidx.compose.material3.TimePickerShapes.periodSelectorShape"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.shape",
+     "on": "timeField",
+     "inputs": [
+      "androidx.compose.material3.TimePickerShapes.timeFieldShape"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.shape",
+     "inputs": [
+      "androidx.compose.material3.ButtonShapes.shape",
+      "androidx.compose.material3.ChipShapes.shape",
+      "androidx.compose.material3.DragHandleShapes.shape",
+      "androidx.compose.material3.IconButtonShapes.shape",
+      "androidx.compose.material3.IconToggleButtonShapes.shape",
+      "androidx.compose.material3.ListItemShapes.shape",
+      "androidx.compose.material3.MenuGroupShapes.shape",
+      "androidx.compose.material3.MenuItemShapes.shape",
+      "androidx.compose.material3.SplitButtonShapes.shape",
+      "androidx.compose.material3.ToggleButtonShapes.shape",
+      "androidx.compose.ui.graphics.GraphicsLayerScope.shape"
+     ]
+    },
+    {
+     "as": "androidx.compose.foundation.style.AppearanceScope.shape",
+     "on": "window",
+     "inputs": [
+      "androidx.compose.ui.window.DialogProperties.windowShape"
+     ]
+    },
+    {
+     "as": "androidx.compose.material3.DividerColor",
+     "inputs": [
+      "androidx.compose.material3.DatePickerColors.dividerColor",
+      "androidx.compose.material3.SearchBarColors.dividerColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.material3.FocusRing.color",
+     "on": "focusRing/inner",
+     "state": "focused",
+     "inputs": [
+      "androidx.compose.material3.RippleConfiguration.Focus.InsetRing.innerStrokeColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.material3.FocusRing.color",
+     "on": "focusRing/outer",
+     "state": "focused",
+     "inputs": [
+      "androidx.compose.material3.RippleConfiguration.Focus.InsetRing.outerStrokeColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.material3.FocusRing.inset",
+     "on": "focusRing/inner",
+     "state": "focused",
+     "inputs": [
+      "androidx.compose.material3.RippleThemeConfiguration.Focus.InsetRing.innerStrokeInset"
+     ]
+    },
+    {
+     "as": "androidx.compose.material3.FocusRing.inset",
+     "on": "focusRing/outer",
+     "state": "focused",
+     "inputs": [
+      "androidx.compose.material3.RippleThemeConfiguration.Focus.InsetRing.outerStrokeInset"
+     ]
+    },
+    {
+     "as": "androidx.compose.material3.FocusRing.width",
+     "on": "focusRing/inner",
+     "state": "focused",
+     "inputs": [
+      "androidx.compose.material3.RippleThemeConfiguration.Focus.InsetRing.innerStrokeWidth"
+     ]
+    },
+    {
+     "as": "androidx.compose.material3.FocusRing.width",
+     "on": "focusRing/outer",
+     "state": "focused",
+     "inputs": [
+      "androidx.compose.material3.RippleThemeConfiguration.Focus.InsetRing.outerStrokeWidth"
+     ]
+    },
+    {
+     "as": "androidx.compose.material3.IndicatorColor",
+     "on": "indicator",
+     "state": "disabled",
+     "inputs": [
+      "androidx.compose.material3.TextFieldColors.disabledIndicatorColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.material3.IndicatorColor",
+     "on": "indicator",
+     "state": "error",
+     "inputs": [
+      "androidx.compose.material3.TextFieldColors.errorIndicatorColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.material3.IndicatorColor",
+     "on": "indicator",
+     "state": "focused",
+     "inputs": [
+      "androidx.compose.material3.TextFieldColors.focusedIndicatorColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.material3.IndicatorColor",
+     "on": "indicator",
+     "inputs": [
+      "androidx.compose.material3.TextFieldColors.indicatorColor",
+      "androidx.compose.material3.TextFieldColors.unfocusedIndicatorColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.material3.LabelAlignment",
+     "on": "label",
+     "inputs": [
+      "androidx.compose.material3.TextFieldLabelPosition.Above.alignment"
+     ]
+    },
+    {
+     "as": "androidx.compose.material3.LabelAlignment",
+     "on": "label",
+     "state": "expanded",
+     "inputs": [
+      "androidx.compose.material3.TextFieldLabelPosition.Attached.expandedAlignment",
+      "androidx.compose.material3.TextFieldLabelPosition.Cutout.expandedAlignment",
+      "androidx.compose.material3.TextFieldLabelPosition.Inside.expandedAlignment"
+     ]
+    },
+    {
+     "as": "androidx.compose.material3.LabelAlignment",
+     "on": "label",
+     "state": "minimized",
+     "inputs": [
+      "androidx.compose.material3.TextFieldLabelPosition.Attached.minimizedAlignment",
+      "androidx.compose.material3.TextFieldLabelPosition.Cutout.minimizedAlignment",
+      "androidx.compose.material3.TextFieldLabelPosition.Inside.minimizedAlignment"
+     ]
+    },
+    {
+     "as": "androidx.compose.material3.NonInteractiveScrollbar.crossAxisTrackInset",
+     "generic": true,
+     "inputs": [
+      "androidx.compose.material3.InteractiveScrollbar.crossAxisTrackInset"
+     ]
+    },
+    {
+     "as": "androidx.compose.material3.NonInteractiveScrollbar.mainAxisTrackInset",
+     "generic": true,
+     "inputs": [
+      "androidx.compose.material3.InteractiveScrollbar.mainAxisTrackInset"
+     ]
+    },
+    {
+     "as": "androidx.compose.material3.NonInteractiveScrollbar.orientation",
+     "generic": true,
+     "inputs": [
+      "androidx.compose.material3.InteractiveScrollbar.orientation"
+     ]
+    },
+    {
+     "as": "androidx.compose.material3.NonInteractiveScrollbar.thickness",
+     "generic": true,
+     "inputs": [
+      "androidx.compose.material3.InteractiveScrollbar.thickness"
+     ]
+    },
+    {
+     "as": "androidx.compose.material3.NonInteractiveScrollbar.thumbMaxLengthFraction",
+     "generic": true,
+     "inputs": [
+      "androidx.compose.material3.InteractiveScrollbar.thumbMaxLengthFraction"
+     ]
+    },
+    {
+     "as": "androidx.compose.material3.NonInteractiveScrollbar.thumbMinLength",
+     "generic": true,
+     "inputs": [
+      "androidx.compose.material3.InteractiveScrollbar.thumbMinLength"
+     ]
+    },
+    {
+     "as": "androidx.compose.material3.SliderColors.activeTrackColor",
+     "state": "disabled/selected",
+     "inputs": [
+      "androidx.compose.material3.RadioButtonColors.disabledSelectedColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.material3.SliderColors.activeTrackColor",
+     "state": "selected",
+     "inputs": [
+      "androidx.compose.material3.RadioButtonColors.selectedColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.material3.SliderColors.activeTrackColor",
+     "state": "disabled",
+     "inputs": [
+      "androidx.compose.material3.SliderColors.disabledActiveTrackColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.material3.SliderColors.inactiveTrackColor",
+     "state": "disabled",
+     "inputs": [
+      "androidx.compose.material3.SliderColors.disabledInactiveTrackColor",
+      "androidx.compose.material3.SwitchColors.disabledUncheckedTrackColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.material3.SliderColors.inactiveTrackColor",
+     "state": "checked",
+     "inputs": [
+      "androidx.compose.material3.SwitchColors.checkedTrackColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.material3.SliderColors.inactiveTrackColor",
+     "state": "disabled/checked",
+     "inputs": [
+      "androidx.compose.material3.SwitchColors.disabledCheckedTrackColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.material3.SliderColors.inactiveTrackColor",
+     "inputs": [
+      "androidx.compose.material3.SwitchColors.uncheckedTrackColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.material3.SliderColors.thumbColor",
+     "state": "disabled",
+     "inputs": [
+      "androidx.compose.material3.SliderColors.disabledThumbColor",
+      "androidx.compose.material3.SwitchColors.disabledUncheckedThumbColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.material3.SliderColors.thumbColor",
+     "state": "checked",
+     "inputs": [
+      "androidx.compose.material3.SwitchColors.checkedThumbColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.material3.SliderColors.thumbColor",
+     "state": "disabled/checked",
+     "inputs": [
+      "androidx.compose.material3.SwitchColors.disabledCheckedThumbColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.material3.SliderColors.thumbColor",
+     "inputs": [
+      "androidx.compose.material3.SwitchColors.uncheckedThumbColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.material3.TextFieldColors.cursorColor",
+     "state": "error",
+     "inputs": [
+      "androidx.compose.material3.TextFieldColors.errorCursorColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.material3.ToggleFloatingActionButtonDefaults.containerCornerRadius.initialSize",
+     "state": "checked",
+     "generic": true,
+     "inputs": [
+      "androidx.compose.material3.ToggleFloatingActionButtonDefaults.containerCornerRadius.finalSize"
+     ]
+    },
+    {
+     "as": "androidx.compose.material3.ToggleFloatingActionButtonDefaults.containerSize.initialSize",
+     "state": "checked",
+     "generic": true,
+     "inputs": [
+      "androidx.compose.material3.ToggleFloatingActionButtonDefaults.containerSize.finalSize"
+     ]
+    },
+    {
+     "as": "androidx.compose.material3.ToggleFloatingActionButtonDefaults.containerSize.initialSize",
+     "on": "icon",
+     "state": "checked",
+     "generic": true,
+     "inputs": [
+      "androidx.compose.material3.ToggleFloatingActionButtonDefaults.iconSize.finalSize"
+     ]
+    },
+    {
+     "as": "androidx.compose.material3.ToggleFloatingActionButtonDefaults.containerSize.initialSize",
+     "on": "icon",
+     "generic": true,
+     "inputs": [
+      "androidx.compose.material3.ToggleFloatingActionButtonDefaults.iconSize.initialSize"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.draw.BlurScope.grainIntensity",
+     "inputs": [
+      "androidx.compose.ui.draw.BackdropBlurScope.grainIntensity"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.GraphicsLayerScope.alpha",
+     "on": "ripple",
+     "state": "dragged",
+     "generic": true,
+     "inputs": [
+      "androidx.compose.material.ripple.RippleAlpha.draggedAlpha"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.GraphicsLayerScope.alpha",
+     "on": "ripple",
+     "state": "focused",
+     "generic": true,
+     "inputs": [
+      "androidx.compose.material.ripple.RippleAlpha.focusedAlpha"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.GraphicsLayerScope.alpha",
+     "on": "ripple",
+     "state": "hovered",
+     "generic": true,
+     "inputs": [
+      "androidx.compose.material.ripple.RippleAlpha.hoveredAlpha"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.GraphicsLayerScope.alpha",
+     "on": "ripple",
+     "state": "pressed",
+     "generic": true,
+     "inputs": [
+      "androidx.compose.material.ripple.RippleAlpha.pressedAlpha"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.GraphicsLayerScope.alpha",
+     "inputs": [
+      "androidx.compose.animation.TransformScope.alpha",
+      "androidx.compose.ui.graphics.layer.GraphicsLayer.alpha"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.GraphicsLayerScope.alpha",
+     "on": "scrim",
+     "inputs": [
+      "androidx.compose.ui.window.DialogProperties.scrimAlpha",
+      "androidx.compose.ui.window.PopupProperties.scrimAlpha"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.GraphicsLayerScope.ambientShadowColor",
+     "inputs": [
+      "androidx.compose.ui.graphics.layer.GraphicsLayer.ambientShadowColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.GraphicsLayerScope.backdropRenderEffect",
+     "inputs": [
+      "androidx.compose.ui.graphics.layer.GraphicsLayer.backdropRenderEffect"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.GraphicsLayerScope.blendMode",
+     "inputs": [
+      "androidx.compose.ui.graphics.AndroidPaint.blendMode",
+      "androidx.compose.ui.graphics.Paint.blendMode",
+      "androidx.compose.ui.graphics.layer.GraphicsLayer.blendMode"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.GraphicsLayerScope.cameraDistance",
+     "inputs": [
+      "androidx.compose.ui.graphics.layer.GraphicsLayer.cameraDistance"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.GraphicsLayerScope.clip",
+     "inputs": [
+      "androidx.compose.ui.graphics.layer.GraphicsLayer.clip"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.GraphicsLayerScope.colorFilter",
+     "inputs": [
+      "androidx.compose.ui.graphics.layer.GraphicsLayer.colorFilter"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.GraphicsLayerScope.compositingStrategy",
+     "inputs": [
+      "androidx.compose.ui.graphics.layer.GraphicsLayer.compositingStrategy"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.GraphicsLayerScope.renderEffect",
+     "inputs": [
+      "androidx.compose.ui.graphics.layer.GraphicsLayer.renderEffect"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.GraphicsLayerScope.rotationX",
+     "inputs": [
+      "androidx.compose.ui.graphics.layer.GraphicsLayer.rotationX"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.GraphicsLayerScope.rotationY",
+     "inputs": [
+      "androidx.compose.ui.graphics.layer.GraphicsLayer.rotationY"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.GraphicsLayerScope.rotationZ",
+     "inputs": [
+      "androidx.compose.ui.graphics.layer.GraphicsLayer.rotationZ"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.GraphicsLayerScope.scaleX",
+     "inputs": [
+      "androidx.compose.ui.graphics.layer.GraphicsLayer.scaleX"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.GraphicsLayerScope.scaleY",
+     "inputs": [
+      "androidx.compose.ui.graphics.layer.GraphicsLayer.scaleY"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.GraphicsLayerScope.shadowElevation",
+     "state": "disabled",
+     "generic": true,
+     "inputs": [
+      "androidx.compose.material3.ButtonElevation.disabledElevation",
+      "androidx.compose.material3.CardElevation.disabledElevation",
+      "androidx.compose.material3.ToggleButtonElevation.disabledElevation"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.GraphicsLayerScope.shadowElevation",
+     "generic": true,
+     "inputs": [
+      "androidx.compose.material3.ButtonElevation.elevation",
+      "androidx.compose.material3.CardElevation.elevation",
+      "androidx.compose.material3.FloatingActionButtonElevation.elevation",
+      "androidx.compose.material3.ToggleButtonElevation.elevation"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.GraphicsLayerScope.shadowElevation",
+     "state": "focused",
+     "generic": true,
+     "inputs": [
+      "androidx.compose.material3.ButtonElevation.focusedElevation",
+      "androidx.compose.material3.CardElevation.focusedElevation",
+      "androidx.compose.material3.FloatingActionButtonElevation.focusedElevation",
+      "androidx.compose.material3.ToggleButtonElevation.focusedElevation"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.GraphicsLayerScope.shadowElevation",
+     "state": "hovered",
+     "generic": true,
+     "inputs": [
+      "androidx.compose.material3.ButtonElevation.hoveredElevation",
+      "androidx.compose.material3.CardElevation.hoveredElevation",
+      "androidx.compose.material3.FloatingActionButtonElevation.hoveredElevation",
+      "androidx.compose.material3.ToggleButtonElevation.hoveredElevation"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.GraphicsLayerScope.shadowElevation",
+     "state": "pressed",
+     "generic": true,
+     "inputs": [
+      "androidx.compose.material3.ButtonElevation.pressedElevation",
+      "androidx.compose.material3.CardElevation.pressedElevation",
+      "androidx.compose.material3.FloatingActionButtonElevation.pressedElevation",
+      "androidx.compose.material3.ToggleButtonElevation.pressedElevation"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.GraphicsLayerScope.shadowElevation",
+     "state": "dragged",
+     "generic": true,
+     "inputs": [
+      "androidx.compose.material3.CardElevation.draggedElevation"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.GraphicsLayerScope.shadowElevation",
+     "state": "disabled",
+     "inputs": [
+      "androidx.compose.material3.ChipElevation.disabledElevation",
+      "androidx.compose.material3.SelectableChipElevation.disabledElevation"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.GraphicsLayerScope.shadowElevation",
+     "state": "dragged",
+     "inputs": [
+      "androidx.compose.material3.ChipElevation.draggedElevation",
+      "androidx.compose.material3.ListItemElevation.draggedElevation",
+      "androidx.compose.material3.SelectableChipElevation.draggedElevation"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.GraphicsLayerScope.shadowElevation",
+     "state": "focused",
+     "inputs": [
+      "androidx.compose.material3.ChipElevation.focusedElevation",
+      "androidx.compose.material3.SelectableChipElevation.focusedElevation"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.GraphicsLayerScope.shadowElevation",
+     "state": "hovered",
+     "inputs": [
+      "androidx.compose.material3.ChipElevation.hoveredElevation",
+      "androidx.compose.material3.SelectableChipElevation.hoveredElevation"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.GraphicsLayerScope.shadowElevation",
+     "state": "pressed",
+     "inputs": [
+      "androidx.compose.material3.ChipElevation.pressedElevation",
+      "androidx.compose.material3.SelectableChipElevation.pressedElevation"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.GraphicsLayerScope.shadowElevation",
+     "inputs": [
+      "androidx.compose.material3.ChipElevation.elevation",
+      "androidx.compose.material3.ListItemElevation.elevation",
+      "androidx.compose.material3.SelectableChipElevation.elevation",
+      "androidx.compose.ui.graphics.layer.GraphicsLayer.shadowElevation"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.GraphicsLayerScope.spotShadowColor",
+     "inputs": [
+      "androidx.compose.ui.graphics.layer.GraphicsLayer.spotShadowColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.GraphicsLayerScope.transformOrigin",
+     "inputs": [
+      "androidx.compose.animation.TransformScope.transformOrigin"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.GraphicsLayerScope.translationX",
+     "inputs": [
+      "androidx.compose.ui.graphics.layer.GraphicsLayer.translationX"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.GraphicsLayerScope.translationY",
+     "inputs": [
+      "androidx.compose.ui.graphics.layer.GraphicsLayer.translationY"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.Paint.alpha",
+     "inputs": [
+      "androidx.compose.ui.graphics.AndroidPaint.alpha"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.Paint.color",
+     "inputs": [
+      "androidx.compose.ui.graphics.AndroidPaint.color"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.Paint.colorFilter",
+     "inputs": [
+      "androidx.compose.ui.graphics.AndroidPaint.colorFilter"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.Paint.style",
+     "inputs": [
+      "androidx.compose.ui.graphics.AndroidPaint.style"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.vector.ImageVector.tintColor",
+     "on": "appBarActionIcon",
+     "inputs": [
+      "androidx.compose.material3.AppBarWithSearchColors.appBarActionIconColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.vector.ImageVector.tintColor",
+     "on": "appBarNavigationIcon",
+     "inputs": [
+      "androidx.compose.material3.AppBarWithSearchColors.appBarNavigationIconColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.vector.ImageVector.tintColor",
+     "on": "checkmark",
+     "state": "checked",
+     "inputs": [
+      "androidx.compose.material3.CheckboxColors.checkedCheckmarkColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.vector.ImageVector.tintColor",
+     "on": "checkmark",
+     "state": "disabled",
+     "inputs": [
+      "androidx.compose.material3.CheckboxColors.disabledCheckmarkColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.vector.ImageVector.tintColor",
+     "on": "checkmark",
+     "inputs": [
+      "androidx.compose.material3.CheckboxColors.uncheckedCheckmarkColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.vector.ImageVector.tintColor",
+     "on": "leadingIcon",
+     "state": "disabled",
+     "inputs": [
+      "androidx.compose.material3.ChipColors.disabledLeadingIconContentColor",
+      "androidx.compose.material3.ListItemColors.disabledLeadingIconColor",
+      "androidx.compose.material3.MenuItemColors.disabledLeadingIconColor",
+      "androidx.compose.material3.SelectableChipColors.disabledLeadingIconColor",
+      "androidx.compose.material3.SelectableMenuItemColors.disabledLeadingIconColor",
+      "androidx.compose.material3.TextFieldColors.disabledLeadingIconColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.vector.ImageVector.tintColor",
+     "on": "trailingIcon",
+     "state": "disabled",
+     "inputs": [
+      "androidx.compose.material3.ChipColors.disabledTrailingIconContentColor",
+      "androidx.compose.material3.ListItemColors.disabledTrailingIconColor",
+      "androidx.compose.material3.MenuItemColors.disabledTrailingIconColor",
+      "androidx.compose.material3.SelectableChipColors.disabledTrailingIconColor",
+      "androidx.compose.material3.TextFieldColors.disabledTrailingIconColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.vector.ImageVector.tintColor",
+     "on": "leadingIcon",
+     "inputs": [
+      "androidx.compose.material3.ChipColors.leadingIconContentColor",
+      "androidx.compose.material3.ListItemColors.leadingIconColor",
+      "androidx.compose.material3.MenuItemColors.leadingIconColor",
+      "androidx.compose.material3.SelectableChipColors.leadingIconColor",
+      "androidx.compose.material3.SelectableMenuItemColors.leadingIconColor",
+      "androidx.compose.material3.TextFieldColors.leadingIconColor",
+      "androidx.compose.material3.TextFieldColors.unfocusedLeadingIconColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.vector.ImageVector.tintColor",
+     "on": "trailingIcon",
+     "inputs": [
+      "androidx.compose.material3.ChipColors.trailingIconContentColor",
+      "androidx.compose.material3.ListItemColors.trailingIconColor",
+      "androidx.compose.material3.MenuItemColors.trailingIconColor",
+      "androidx.compose.material3.SelectableChipColors.trailingIconColor",
+      "androidx.compose.material3.TextFieldColors.trailingIconColor",
+      "androidx.compose.material3.TextFieldColors.unfocusedTrailingIconColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.vector.ImageVector.tintColor",
+     "on": "leadingIcon",
+     "state": "selected",
+     "inputs": [
+      "androidx.compose.material3.MenuItemColors.selectedLeadingIconColor",
+      "androidx.compose.material3.SelectableChipColors.selectedLeadingIconColor",
+      "androidx.compose.material3.SelectableMenuItemColors.selectedLeadingIconColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.vector.ImageVector.tintColor",
+     "on": "trailingIcon",
+     "state": "selected",
+     "inputs": [
+      "androidx.compose.material3.MenuItemColors.selectedTrailingIconColor",
+      "androidx.compose.material3.SelectableChipColors.selectedTrailingIconColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.vector.ImageVector.tintColor",
+     "on": "icon",
+     "state": "disabled",
+     "inputs": [
+      "androidx.compose.material3.NavigationBarItemColors.disabledIconColor",
+      "androidx.compose.material3.NavigationItemColors.disabledIconColor",
+      "androidx.compose.material3.NavigationRailItemColors.disabledIconColor",
+      "androidx.compose.material3.SwitchColors.disabledUncheckedIconColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.vector.ImageVector.tintColor",
+     "on": "icon",
+     "state": "selected",
+     "inputs": [
+      "androidx.compose.material3.NavigationBarItemColors.selectedIconColor",
+      "androidx.compose.material3.NavigationItemColors.selectedIconColor",
+      "androidx.compose.material3.NavigationRailItemColors.selectedIconColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.vector.ImageVector.tintColor",
+     "on": "icon",
+     "inputs": [
+      "androidx.compose.material3.NavigationBarItemColors.unselectedIconColor",
+      "androidx.compose.material3.NavigationDrawerItemColors.iconColor",
+      "androidx.compose.material3.NavigationItemColors.iconColor",
+      "androidx.compose.material3.NavigationItemColors.unselectedIconColor",
+      "androidx.compose.material3.NavigationRailItemColors.unselectedIconColor",
+      "androidx.compose.material3.SwitchColors.uncheckedIconColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.vector.ImageVector.tintColor",
+     "on": "icon",
+     "state": "selected",
+     "generic": true,
+     "inputs": [
+      "androidx.compose.material3.NavigationDrawerItemColors.selectedIconColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.vector.ImageVector.tintColor",
+     "on": "icon",
+     "state": "checked",
+     "inputs": [
+      "androidx.compose.material3.SwitchColors.checkedIconColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.vector.ImageVector.tintColor",
+     "on": "icon",
+     "state": "disabled/checked",
+     "inputs": [
+      "androidx.compose.material3.SwitchColors.disabledCheckedIconColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.vector.ImageVector.tintColor",
+     "on": "leadingIcon",
+     "state": "error",
+     "inputs": [
+      "androidx.compose.material3.TextFieldColors.errorLeadingIconColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.vector.ImageVector.tintColor",
+     "on": "trailingIcon",
+     "state": "error",
+     "inputs": [
+      "androidx.compose.material3.TextFieldColors.errorTrailingIconColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.vector.ImageVector.tintColor",
+     "on": "leadingIcon",
+     "state": "focused",
+     "inputs": [
+      "androidx.compose.material3.TextFieldColors.focusedLeadingIconColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.vector.ImageVector.tintColor",
+     "on": "trailingIcon",
+     "state": "focused",
+     "inputs": [
+      "androidx.compose.material3.TextFieldColors.focusedTrailingIconColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.vector.ImageVector.tintColor",
+     "on": "icon",
+     "state": "checked",
+     "generic": true,
+     "inputs": [
+      "androidx.compose.material3.ToggleFloatingActionButtonDefaults.iconColor.finalColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.vector.ImageVector.tintColor",
+     "on": "icon",
+     "generic": true,
+     "inputs": [
+      "androidx.compose.material3.NavigationDrawerItemColors.unselectedIconColor",
+      "androidx.compose.material3.ToggleFloatingActionButtonDefaults.iconColor.initialColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.vector.ImageVector.tintColor",
+     "on": "actionIcon",
+     "inputs": [
+      "androidx.compose.material3.TopAppBarColors.actionIconContentColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.vector.ImageVector.tintColor",
+     "on": "navigationIcon",
+     "inputs": [
+      "androidx.compose.material3.TopAppBarColors.navigationIconContentColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.vector.VectorPath.pathData",
+     "inputs": [
+      "androidx.compose.ui.graphics.vector.VectorKt.PathData"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.SpanStyle.background",
+     "on": "autofillHighlight",
+     "inputs": [
+      "androidx.compose.foundation.text.AutofillHighlightKt.LocalAutofillHighlightColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.SpanStyle.background",
+     "on": "selectedText",
+     "inputs": [
+      "androidx.compose.foundation.text.selection.TextSelectionColors.backgroundColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.SpanStyle.background",
+     "on": "selectionHandle",
+     "inputs": [
+      "androidx.compose.foundation.text.selection.TextSelectionColors.handleColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.SpanStyle.background",
+     "inputs": [
+      "androidx.compose.ui.text.BackgroundAnnotation.color",
+      "androidx.compose.ui.text.BackgroundAnnotation.colorProducer"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.SpanStyle.background",
+     "on": "text",
+     "inputs": [
+      "androidx.compose.ui.text.TextStyle.background"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextLayoutInput.maxLines",
+     "inputs": [
+      "androidx.compose.foundation.text.input.TextFieldLineLimits.MultiLine.maxHeightInLines",
+      "androidx.compose.ui.text.MultiParagraph.maxLines"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.baselineShift",
+     "inputs": [
+      "androidx.compose.ui.text.SpanStyle.baselineShift"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.brush",
+     "inputs": [
+      "androidx.compose.ui.text.SpanStyle.brush"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "state": "disabled",
+     "inputs": [
+      "androidx.compose.material3.ButtonColors.disabledContentColor",
+      "androidx.compose.material3.CardColors.disabledContentColor",
+      "androidx.compose.material3.IconButtonColors.disabledContentColor",
+      "androidx.compose.material3.IconToggleButtonColors.disabledContentColor",
+      "androidx.compose.material3.ListItemColors.disabledContentColor",
+      "androidx.compose.material3.ScrollFieldColors.disabledContentColor",
+      "androidx.compose.material3.SegmentedButtonColors.disabledInactiveContentColor",
+      "androidx.compose.material3.TextFieldColors.disabledTextColor",
+      "androidx.compose.material3.ToggleButtonColors.disabledContentColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "label",
+     "state": "disabled",
+     "inputs": [
+      "androidx.compose.material3.ChipColors.disabledLabelColor",
+      "androidx.compose.material3.MenuItemColors.disabledTextColor",
+      "androidx.compose.material3.NavigationBarItemColors.disabledTextColor",
+      "androidx.compose.material3.NavigationItemColors.disabledTextColor",
+      "androidx.compose.material3.NavigationRailItemColors.disabledTextColor",
+      "androidx.compose.material3.SelectableChipColors.disabledLabelColor",
+      "androidx.compose.material3.SelectableMenuItemColors.disabledTextColor",
+      "androidx.compose.material3.TextFieldColors.disabledLabelColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "label",
+     "inputs": [
+      "androidx.compose.material3.ChipColors.labelColor",
+      "androidx.compose.material3.MenuItemColors.textColor",
+      "androidx.compose.material3.NavigationBarItemColors.unselectedTextColor",
+      "androidx.compose.material3.NavigationDrawerItemColors.textColor",
+      "androidx.compose.material3.NavigationItemColors.textColor",
+      "androidx.compose.material3.NavigationItemColors.unselectedTextColor",
+      "androidx.compose.material3.NavigationRailItemColors.unselectedTextColor",
+      "androidx.compose.material3.SelectableChipColors.labelColor",
+      "androidx.compose.material3.SelectableMenuItemColors.textColor",
+      "androidx.compose.material3.TextFieldColors.labelColor",
+      "androidx.compose.material3.TextFieldColors.unfocusedLabelColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "year",
+     "state": "today",
+     "inputs": [
+      "androidx.compose.material3.DatePickerColors.currentYearContentColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "day",
+     "inputs": [
+      "androidx.compose.material3.DatePickerColors.dayContentColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "day",
+     "state": "inRange",
+     "inputs": [
+      "androidx.compose.material3.DatePickerColors.dayInSelectionRangeContentColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "day",
+     "state": "disabled",
+     "inputs": [
+      "androidx.compose.material3.DatePickerColors.disabledDayContentColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "day",
+     "state": "disabled/selected",
+     "inputs": [
+      "androidx.compose.material3.DatePickerColors.disabledSelectedDayContentColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "year",
+     "state": "disabled/selected",
+     "inputs": [
+      "androidx.compose.material3.DatePickerColors.disabledSelectedYearContentColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "year",
+     "state": "disabled",
+     "inputs": [
+      "androidx.compose.material3.DatePickerColors.disabledYearContentColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "headline",
+     "inputs": [
+      "androidx.compose.material3.DatePickerColors.headlineContentColor",
+      "androidx.compose.material3.ListItemColors.headlineColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "navigation",
+     "inputs": [
+      "androidx.compose.material3.DatePickerColors.navigationContentColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "day",
+     "state": "selected",
+     "inputs": [
+      "androidx.compose.material3.DatePickerColors.selectedDayContentColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "year",
+     "state": "selected",
+     "inputs": [
+      "androidx.compose.material3.DatePickerColors.selectedYearContentColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "subhead",
+     "inputs": [
+      "androidx.compose.material3.DatePickerColors.subheadContentColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "title",
+     "inputs": [
+      "androidx.compose.material3.DatePickerColors.titleContentColor",
+      "androidx.compose.material3.RichTooltipColors.titleContentColor",
+      "androidx.compose.material3.TopAppBarColors.titleContentColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "state": "today",
+     "inputs": [
+      "androidx.compose.material3.DatePickerColors.todayContentColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "weekday",
+     "inputs": [
+      "androidx.compose.material3.DatePickerColors.weekdayContentColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "year",
+     "inputs": [
+      "androidx.compose.material3.DatePickerColors.yearContentColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "fab",
+     "inputs": [
+      "androidx.compose.material3.FloatingToolbarColors.fabContentColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "toolbar",
+     "inputs": [
+      "androidx.compose.material3.FloatingToolbarColors.toolbarContentColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "state": "checked",
+     "inputs": [
+      "androidx.compose.material3.IconToggleButtonColors.checkedContentColor",
+      "androidx.compose.material3.ToggleButtonColors.checkedContentColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "headline",
+     "state": "disabled",
+     "inputs": [
+      "androidx.compose.material3.ListItemColors.disabledHeadlineColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "leading",
+     "state": "disabled",
+     "inputs": [
+      "androidx.compose.material3.ListItemColors.disabledLeadingContentColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "overline",
+     "state": "disabled",
+     "inputs": [
+      "androidx.compose.material3.ListItemColors.disabledOverlineContentColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "supporting",
+     "state": "disabled",
+     "inputs": [
+      "androidx.compose.material3.ListItemColors.disabledSupportingContentColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "trailing",
+     "state": "disabled",
+     "inputs": [
+      "androidx.compose.material3.ListItemColors.disabledTrailingContentColor",
+      "androidx.compose.material3.SelectableMenuItemColors.disabledTrailingContentColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "state": "dragged",
+     "inputs": [
+      "androidx.compose.material3.ListItemColors.draggedContentColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "leading",
+     "state": "dragged",
+     "inputs": [
+      "androidx.compose.material3.ListItemColors.draggedLeadingContentColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "overline",
+     "state": "dragged",
+     "inputs": [
+      "androidx.compose.material3.ListItemColors.draggedOverlineContentColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "supporting",
+     "state": "dragged",
+     "inputs": [
+      "androidx.compose.material3.ListItemColors.draggedSupportingContentColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "trailing",
+     "state": "dragged",
+     "inputs": [
+      "androidx.compose.material3.ListItemColors.draggedTrailingContentColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "leading",
+     "inputs": [
+      "androidx.compose.material3.ListItemColors.leadingContentColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "overline",
+     "inputs": [
+      "androidx.compose.material3.ListItemColors.overlineColor",
+      "androidx.compose.material3.ListItemColors.overlineContentColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "state": "selected",
+     "inputs": [
+      "androidx.compose.material3.ListItemColors.selectedContentColor",
+      "androidx.compose.material3.ScrollFieldColors.selectedContentColor",
+      "androidx.compose.material3.SegmentedButtonColors.activeContentColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "leading",
+     "state": "selected",
+     "inputs": [
+      "androidx.compose.material3.ListItemColors.selectedLeadingContentColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "overline",
+     "state": "selected",
+     "inputs": [
+      "androidx.compose.material3.ListItemColors.selectedOverlineContentColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "supporting",
+     "state": "selected",
+     "inputs": [
+      "androidx.compose.material3.ListItemColors.selectedSupportingContentColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "trailing",
+     "state": "selected",
+     "inputs": [
+      "androidx.compose.material3.ListItemColors.selectedTrailingContentColor",
+      "androidx.compose.material3.MenuItemColors.selectedTrailingContentColor",
+      "androidx.compose.material3.SelectableMenuItemColors.selectedTrailingContentColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "supporting",
+     "inputs": [
+      "androidx.compose.material3.ListItemColors.supportingContentColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "supportingText",
+     "inputs": [
+      "androidx.compose.material3.ListItemColors.supportingTextColor",
+      "androidx.compose.material3.TextFieldColors.supportingTextColor",
+      "androidx.compose.material3.TextFieldColors.unfocusedSupportingTextColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "trailing",
+     "inputs": [
+      "androidx.compose.material3.ListItemColors.trailingContentColor",
+      "androidx.compose.material3.SelectableMenuItemColors.trailingContentColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "label",
+     "state": "selected",
+     "inputs": [
+      "androidx.compose.material3.MenuItemColors.selectedTextColor",
+      "androidx.compose.material3.NavigationBarItemColors.selectedTextColor",
+      "androidx.compose.material3.NavigationItemColors.selectedTextColor",
+      "androidx.compose.material3.NavigationRailItemColors.selectedTextColor",
+      "androidx.compose.material3.SelectableChipColors.selectedLabelColor",
+      "androidx.compose.material3.SelectableMenuItemColors.selectedTextColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "badge",
+     "inputs": [
+      "androidx.compose.material3.NavigationDrawerItemColors.badgeColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "badge",
+     "state": "selected",
+     "generic": true,
+     "inputs": [
+      "androidx.compose.material3.NavigationDrawerItemColors.selectedBadgeColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "label",
+     "state": "selected",
+     "generic": true,
+     "inputs": [
+      "androidx.compose.material3.NavigationDrawerItemColors.selectedTextColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "badge",
+     "generic": true,
+     "inputs": [
+      "androidx.compose.material3.NavigationDrawerItemColors.unselectedBadgeColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "label",
+     "generic": true,
+     "inputs": [
+      "androidx.compose.material3.NavigationDrawerItemColors.unselectedTextColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "label",
+     "state": "selected/startIcon",
+     "inputs": [
+      "androidx.compose.material3.NavigationItemColors.selectedTextColorStartIconPosition"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "label",
+     "state": "selected/topIcon",
+     "inputs": [
+      "androidx.compose.material3.NavigationItemColors.selectedTextColorTopIconPosition"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "action",
+     "inputs": [
+      "androidx.compose.material3.RichTooltipColors.actionContentColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "state": "disabled/selected",
+     "inputs": [
+      "androidx.compose.material3.ScrollFieldColors.disabledSelectedContentColor",
+      "androidx.compose.material3.SegmentedButtonColors.disabledActiveContentColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "placeholder",
+     "state": "disabled",
+     "inputs": [
+      "androidx.compose.material3.TextFieldColors.disabledPlaceholderColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "prefix",
+     "state": "disabled",
+     "inputs": [
+      "androidx.compose.material3.TextFieldColors.disabledPrefixColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "suffix",
+     "state": "disabled",
+     "inputs": [
+      "androidx.compose.material3.TextFieldColors.disabledSuffixColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "supportingText",
+     "state": "disabled",
+     "inputs": [
+      "androidx.compose.material3.TextFieldColors.disabledSupportingTextColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "label",
+     "state": "error",
+     "inputs": [
+      "androidx.compose.material3.TextFieldColors.errorLabelColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "placeholder",
+     "state": "error",
+     "inputs": [
+      "androidx.compose.material3.TextFieldColors.errorPlaceholderColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "prefix",
+     "state": "error",
+     "inputs": [
+      "androidx.compose.material3.TextFieldColors.errorPrefixColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "suffix",
+     "state": "error",
+     "inputs": [
+      "androidx.compose.material3.TextFieldColors.errorSuffixColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "supportingText",
+     "state": "error",
+     "inputs": [
+      "androidx.compose.material3.TextFieldColors.errorSupportingTextColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "state": "error",
+     "inputs": [
+      "androidx.compose.material3.TextFieldColors.errorTextColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "label",
+     "state": "focused",
+     "inputs": [
+      "androidx.compose.material3.TextFieldColors.focusedLabelColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "placeholder",
+     "state": "focused",
+     "inputs": [
+      "androidx.compose.material3.TextFieldColors.focusedPlaceholderColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "prefix",
+     "state": "focused",
+     "inputs": [
+      "androidx.compose.material3.TextFieldColors.focusedPrefixColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "suffix",
+     "state": "focused",
+     "inputs": [
+      "androidx.compose.material3.TextFieldColors.focusedSuffixColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "supportingText",
+     "state": "focused",
+     "inputs": [
+      "androidx.compose.material3.TextFieldColors.focusedSupportingTextColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "state": "focused",
+     "inputs": [
+      "androidx.compose.material3.TextFieldColors.focusedTextColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "placeholder",
+     "inputs": [
+      "androidx.compose.material3.TextFieldColors.placeholderColor",
+      "androidx.compose.material3.TextFieldColors.unfocusedPlaceholderColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "prefix",
+     "inputs": [
+      "androidx.compose.material3.TextFieldColors.prefixColor",
+      "androidx.compose.material3.TextFieldColors.unfocusedPrefixColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "suffix",
+     "inputs": [
+      "androidx.compose.material3.TextFieldColors.suffixColor",
+      "androidx.compose.material3.TextFieldColors.unfocusedSuffixColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "periodSelector",
+     "inputs": [
+      "androidx.compose.material3.TimeInputColors.periodSelectorContentColor",
+      "androidx.compose.material3.TimePickerColors.periodSelectorContentColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "periodSelector",
+     "state": "selected",
+     "inputs": [
+      "androidx.compose.material3.TimeInputColors.periodSelectorSelectedContentColor",
+      "androidx.compose.material3.TimePickerColors.periodSelectorSelectedContentColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "clockDial",
+     "inputs": [
+      "androidx.compose.material3.TimePickerColors.clockDialContentColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "clockDial",
+     "state": "selected",
+     "inputs": [
+      "androidx.compose.material3.TimePickerColors.clockDialSelectedContentColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "timeSelector",
+     "inputs": [
+      "androidx.compose.material3.TimePickerColors.timeSelectorContentColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "timeSelector",
+     "state": "selected",
+     "inputs": [
+      "androidx.compose.material3.TimePickerColors.timeSelectorSelectedContentColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "on": "subtitle",
+     "inputs": [
+      "androidx.compose.material3.TopAppBarColors.subtitleContentColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "state": "modal",
+     "inputs": [
+      "androidx.compose.material3.WideNavigationRailColors.modalContentColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.color",
+     "inputs": [
+      "androidx.compose.material3.ButtonColors.contentColor",
+      "androidx.compose.material3.CardColors.contentColor",
+      "androidx.compose.material3.IconButtonColors.contentColor",
+      "androidx.compose.material3.IconToggleButtonColors.contentColor",
+      "androidx.compose.material3.ListItemColors.contentColor",
+      "androidx.compose.material3.RichTooltipColors.contentColor",
+      "androidx.compose.material3.ScrollFieldColors.contentColor",
+      "androidx.compose.material3.SegmentedButtonColors.inactiveContentColor",
+      "androidx.compose.material3.TextFieldColors.textColor",
+      "androidx.compose.material3.TextFieldColors.unfocusedTextColor",
+      "androidx.compose.material3.ToggleButtonColors.contentColor",
+      "androidx.compose.material3.WideNavigationRailColors.contentColor",
+      "androidx.compose.ui.text.SpanStyle.color"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.drawStyle",
+     "inputs": [
+      "androidx.compose.ui.text.SpanStyle.drawStyle"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.fontFamily",
+     "inputs": [
+      "androidx.compose.ui.text.SpanStyle.fontFamily"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.fontFeatureSettings",
+     "inputs": [
+      "androidx.compose.ui.text.SpanStyle.fontFeatureSettings"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.fontSize",
+     "inputs": [
+      "androidx.compose.ui.text.SpanStyle.fontSize"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.fontStyle",
+     "inputs": [
+      "androidx.compose.ui.text.SpanStyle.fontStyle",
+      "androidx.compose.ui.text.font.Font.style",
+      "androidx.compose.ui.text.font.ResourceFont.style"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.fontSynthesis",
+     "inputs": [
+      "androidx.compose.ui.text.SpanStyle.fontSynthesis"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.fontWeight",
+     "inputs": [
+      "androidx.compose.ui.text.SpanStyle.fontWeight",
+      "androidx.compose.ui.text.font.Font.weight",
+      "androidx.compose.ui.text.font.FontWeight.weight",
+      "androidx.compose.ui.text.font.ResourceFont.weight"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.hyphens",
+     "inputs": [
+      "androidx.compose.ui.text.ParagraphStyle.deprecated_boxing_hyphens",
+      "androidx.compose.ui.text.ParagraphStyle.hyphens",
+      "androidx.compose.ui.text.TextStyle.deprecated_boxing_hyphens"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.letterSpacing",
+     "inputs": [
+      "androidx.compose.ui.text.SpanStyle.letterSpacing"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.lineBreak",
+     "inputs": [
+      "androidx.compose.ui.text.ParagraphStyle.deprecated_boxing_lineBreak",
+      "androidx.compose.ui.text.ParagraphStyle.lineBreak",
+      "androidx.compose.ui.text.TextStyle.deprecated_boxing_lineBreak"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.lineHeight",
+     "inputs": [
+      "androidx.compose.ui.text.ParagraphStyle.lineHeight"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.lineHeightStyle",
+     "inputs": [
+      "androidx.compose.ui.text.ParagraphStyle.lineHeightStyle"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.localeList",
+     "inputs": [
+      "androidx.compose.ui.platform.CompositionLocalsKt.LocalLocale",
+      "androidx.compose.ui.platform.CompositionLocalsKt.LocalLocaleList",
+      "androidx.compose.ui.text.SpanStyle.localeList",
+      "androidx.compose.ui.text.intl.LocaleList.localeList"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.platformStyle",
+     "inputs": [
+      "androidx.compose.ui.text.ParagraphStyle.platformStyle",
+      "androidx.compose.ui.text.SpanStyle.platformStyle"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.textAlign",
+     "inputs": [
+      "androidx.compose.ui.text.ParagraphStyle.deprecated_boxing_textAlign",
+      "androidx.compose.ui.text.ParagraphStyle.textAlign",
+      "androidx.compose.ui.text.TextStyle.deprecated_boxing_textAlign"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.textDecoration",
+     "inputs": [
+      "androidx.compose.ui.text.SpanStyle.textDecoration"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.textDirection",
+     "inputs": [
+      "androidx.compose.ui.text.ParagraphStyle.deprecated_boxing_textDirection",
+      "androidx.compose.ui.text.ParagraphStyle.textDirection",
+      "androidx.compose.ui.text.TextStyle.deprecated_boxing_textDirection"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.textGeometricTransform",
+     "inputs": [
+      "androidx.compose.ui.text.SpanStyle.textGeometricTransform"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.TextStyle.textIndent",
+     "inputs": [
+      "androidx.compose.ui.text.ParagraphStyle.textIndent"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.font.FontVariation.Settings.settings",
+     "inputs": [
+      "androidx.compose.ui.text.font.AndroidFont.variationSettings",
+      "androidx.compose.ui.text.font.Font.variationSettings",
+      "androidx.compose.ui.text.font.ResourceFont.variationSettings"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.text.style.LineHeightStyle.alignment",
+     "inputs": [
+      "androidx.compose.ui.text.style.LineHeightStyle.Alignment.topRatio"
+     ]
+    }
+   ],
+   "bundles": [
+    {
+     "of": "androidx.compose.foundation.text.selection.TextSelectionColors",
+     "inputs": [
+      "androidx.compose.foundation.text.selection.TextSelectionColorsKt.LocalTextSelectionColors",
+      "androidx.compose.material3.TextFieldColors.textSelectionColors"
+     ]
+    },
+    {
+     "of": "androidx.compose.material.ripple.RippleAlpha",
+     "inputs": [
+      "androidx.compose.material3.RippleConfiguration.rippleAlpha",
+      "androidx.compose.material3.RippleDefaults.RippleAlpha"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.AppBarWithSearchColors",
+     "inputs": [
+      "androidx.compose.material3.SearchBarDefaults.appBarWithSearchColors"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.ButtonColors",
+     "inputs": [
+      "androidx.compose.material3.ButtonDefaults.buttonColors",
+      "androidx.compose.material3.ButtonDefaults.elevatedButtonColors",
+      "androidx.compose.material3.ButtonDefaults.filledTonalButtonColors",
+      "androidx.compose.material3.ButtonDefaults.outlinedButtonColors",
+      "androidx.compose.material3.ButtonDefaults.textButtonColors"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.ButtonElevation",
+     "inputs": [
+      "androidx.compose.material3.ButtonDefaults.buttonElevation",
+      "androidx.compose.material3.ButtonDefaults.elevatedButtonElevation",
+      "androidx.compose.material3.ButtonDefaults.filledTonalButtonElevation"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.ButtonShapes",
+     "inputs": [
+      "androidx.compose.material3.ButtonDefaults.shapes",
+      "androidx.compose.material3.ButtonDefaults.shapesFor"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.CardColors",
+     "inputs": [
+      "androidx.compose.material3.CardDefaults.cardColors",
+      "androidx.compose.material3.CardDefaults.elevatedCardColors",
+      "androidx.compose.material3.CardDefaults.outlinedCardColors"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.CardElevation",
+     "inputs": [
+      "androidx.compose.material3.CardDefaults.cardElevation",
+      "androidx.compose.material3.CardDefaults.elevatedCardElevation",
+      "androidx.compose.material3.CardDefaults.outlinedCardElevation"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.CheckboxColors",
+     "inputs": [
+      "androidx.compose.material3.CheckboxDefaults.colors"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.ChipColors",
+     "inputs": [
+      "androidx.compose.material3.AssistChipDefaults.assistChipColors",
+      "androidx.compose.material3.AssistChipDefaults.elevatedAssistChipColors",
+      "androidx.compose.material3.SuggestionChipDefaults.elevatedSuggestionChipColors",
+      "androidx.compose.material3.SuggestionChipDefaults.suggestionChipColors"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.ChipElevation",
+     "inputs": [
+      "androidx.compose.material3.AssistChipDefaults.assistChipElevation",
+      "androidx.compose.material3.AssistChipDefaults.elevatedAssistChipElevation",
+      "androidx.compose.material3.SuggestionChipDefaults.elevatedSuggestionChipElevation",
+      "androidx.compose.material3.SuggestionChipDefaults.suggestionChipElevation"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.ChipShapes",
+     "inputs": [
+      "androidx.compose.material3.FilterChipDefaults.shapes",
+      "androidx.compose.material3.InputChipDefaults.shapes"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.DatePickerColors",
+     "inputs": [
+      "androidx.compose.material3.DatePickerDefaults.colors"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.DragHandleColors",
+     "inputs": [
+      "androidx.compose.material3.VerticalDragHandleDefaults.colors"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.DragHandleShapes",
+     "inputs": [
+      "androidx.compose.material3.VerticalDragHandleDefaults.shapes"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.DragHandleSizes",
+     "inputs": [
+      "androidx.compose.material3.VerticalDragHandleDefaults.sizes"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.FloatingActionButtonElevation",
+     "inputs": [
+      "androidx.compose.material3.FloatingActionButtonDefaults.bottomAppBarFabElevation",
+      "androidx.compose.material3.FloatingActionButtonDefaults.elevation",
+      "androidx.compose.material3.FloatingActionButtonDefaults.loweredElevation"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.FloatingToolbarColors",
+     "inputs": [
+      "androidx.compose.material3.FloatingToolbarDefaults.standardFloatingToolbarColors",
+      "androidx.compose.material3.FloatingToolbarDefaults.vibrantFloatingToolbarColors"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.IconButtonColors",
+     "inputs": [
+      "androidx.compose.material3.IconButtonDefaults.filledIconButtonColors",
+      "androidx.compose.material3.IconButtonDefaults.filledTonalIconButtonColors",
+      "androidx.compose.material3.IconButtonDefaults.iconButtonColors",
+      "androidx.compose.material3.IconButtonDefaults.iconButtonVibrantColors",
+      "androidx.compose.material3.IconButtonDefaults.outlinedIconButtonColors",
+      "androidx.compose.material3.IconButtonDefaults.outlinedIconButtonVibrantColors"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.IconButtonShapes",
+     "inputs": [
+      "androidx.compose.material3.IconButtonDefaults.shapes"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.IconToggleButtonColors",
+     "inputs": [
+      "androidx.compose.material3.IconButtonDefaults.filledIconToggleButtonColors",
+      "androidx.compose.material3.IconButtonDefaults.filledTonalIconToggleButtonColors",
+      "androidx.compose.material3.IconButtonDefaults.iconToggleButtonColors",
+      "androidx.compose.material3.IconButtonDefaults.iconToggleButtonVibrantColors",
+      "androidx.compose.material3.IconButtonDefaults.outlinedIconToggleButtonColors",
+      "androidx.compose.material3.IconButtonDefaults.outlinedIconToggleButtonVibrantColors"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.IconToggleButtonShapes",
+     "inputs": [
+      "androidx.compose.material3.IconButtonDefaults.toggleableShapes"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.InteractiveScrollbar",
+     "inputs": [
+      "androidx.compose.material3.InteractiveScrollbarKt.interactiveScrollbar"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.InteractiveScrollbarColors",
+     "generic": true,
+     "inputs": [
+      "androidx.compose.material3.InteractiveScrollbar.colors"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.InteractiveScrollbarColors",
+     "inputs": [
+      "androidx.compose.material3.InteractiveScrollbarDefaults.colors"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.ListItemColors",
+     "inputs": [
+      "androidx.compose.material3.ListItemDefaults.colors",
+      "androidx.compose.material3.ListItemDefaults.segmentedColors"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.ListItemElevation",
+     "inputs": [
+      "androidx.compose.material3.ListItemDefaults.elevation"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.ListItemShapes",
+     "inputs": [
+      "androidx.compose.material3.ListItemDefaults.segmentedShapes",
+      "androidx.compose.material3.ListItemDefaults.shapes"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.MenuGroupShapes",
+     "inputs": [
+      "androidx.compose.material3.MenuDefaults.groupShape",
+      "androidx.compose.material3.MenuDefaults.groupShapes"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.MenuItemColors",
+     "inputs": [
+      "androidx.compose.material3.MenuDefaults.itemColors",
+      "androidx.compose.material3.MenuDefaults.itemVibrantColors"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.MenuItemShapes",
+     "inputs": [
+      "androidx.compose.material3.MenuDefaults.itemShape",
+      "androidx.compose.material3.MenuDefaults.itemShapes"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.NavigationBarItemColors",
+     "inputs": [
+      "androidx.compose.material3.NavigationBarItemDefaults.colors"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.NavigationDrawerItemColors",
+     "inputs": [
+      "androidx.compose.material3.NavigationDrawerItemDefaults.colors"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.NavigationItemColors",
+     "inputs": [
+      "androidx.compose.material3.FloatingNavigationBarItemDefaults.colors",
+      "androidx.compose.material3.ShortNavigationBarItemDefaults.colors",
+      "androidx.compose.material3.WideNavigationRailItemDefaults.colors"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.NavigationRailItemColors",
+     "inputs": [
+      "androidx.compose.material3.NavigationRailItemDefaults.colors"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.NonInteractiveScrollbar",
+     "inputs": [
+      "androidx.compose.material3.ScrollbarKt.nonInteractiveScrollbar"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.RadioButtonColors",
+     "inputs": [
+      "androidx.compose.material3.RadioButtonDefaults.colors"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.RichTooltipColors",
+     "inputs": [
+      "androidx.compose.material3.TooltipDefaults.richTooltipColors"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.RippleThemeConfiguration.Focus.InsetRing",
+     "inputs": [
+      "androidx.compose.material3.RippleDefaults.InsetFocusRingThemeConfiguration"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.ScrollFieldColors",
+     "inputs": [
+      "androidx.compose.material3.ScrollFieldDefaults.colors"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.SearchBarColors",
+     "on": "searchBar",
+     "inputs": [
+      "androidx.compose.material3.AppBarWithSearchColors.searchBarColors"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.SearchBarColors",
+     "inputs": [
+      "androidx.compose.material3.SearchBarDefaults.colors",
+      "androidx.compose.material3.SearchBarDefaults.containedColors"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.SegmentedButtonColors",
+     "inputs": [
+      "androidx.compose.material3.SegmentedButtonDefaults.colors"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.SelectableChipColors",
+     "inputs": [
+      "androidx.compose.material3.FilterChipDefaults.elevatedFilterChipColors",
+      "androidx.compose.material3.FilterChipDefaults.filterChipColors",
+      "androidx.compose.material3.FilterChipDefaults.tonalElevatedFilterChipColors",
+      "androidx.compose.material3.FilterChipDefaults.tonalFilterChipColors",
+      "androidx.compose.material3.InputChipDefaults.inputChipColors",
+      "androidx.compose.material3.InputChipDefaults.tonalInputChipColors"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.SelectableChipElevation",
+     "inputs": [
+      "androidx.compose.material3.FilterChipDefaults.elevatedFilterChipElevation",
+      "androidx.compose.material3.FilterChipDefaults.filterChipElevation",
+      "androidx.compose.material3.InputChipDefaults.inputChipElevation"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.SelectableMenuItemColors",
+     "inputs": [
+      "androidx.compose.material3.MenuDefaults.selectableItemColors",
+      "androidx.compose.material3.MenuDefaults.selectableItemVibrantColors"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.SliderColors",
+     "inputs": [
+      "androidx.compose.material3.SliderDefaults.colors"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.SplitButtonShapes",
+     "inputs": [
+      "androidx.compose.material3.SplitButtonDefaults.leadingButtonShapes",
+      "androidx.compose.material3.SplitButtonDefaults.leadingButtonShapesFor",
+      "androidx.compose.material3.SplitButtonDefaults.trailingButtonShapes",
+      "androidx.compose.material3.SplitButtonDefaults.trailingButtonShapesFor"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.SwitchColors",
+     "inputs": [
+      "androidx.compose.material3.SwitchDefaults.colors"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.TextFieldColors",
+     "on": "dateField",
+     "inputs": [
+      "androidx.compose.material3.DatePickerColors.dateTextFieldColors"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.TextFieldColors",
+     "inputs": [
+      "androidx.compose.material3.ExposedDropdownMenuDefaults.outlinedTextFieldColors",
+      "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors",
+      "androidx.compose.material3.OutlinedTextFieldDefaults.colors",
+      "androidx.compose.material3.OutlinedTextFieldDefaults.tonalColors",
+      "androidx.compose.material3.SearchBarDefaults.inputFieldColors",
+      "androidx.compose.material3.TextFieldDefaults.colors",
+      "androidx.compose.material3.TextFieldDefaults.tonalColors"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.TextFieldColors",
+     "on": "inputField",
+     "inputs": [
+      "androidx.compose.material3.SearchBarColors.inputFieldColors"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.TextFieldColors",
+     "on": "timeField",
+     "inputs": [
+      "androidx.compose.material3.TimeInputColors.timeTextFieldColors"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.TimeInputColors",
+     "inputs": [
+      "androidx.compose.material3.TimeInputDefaults.colors",
+      "androidx.compose.material3.TimeInputDefaults.vibrantColors"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.TimePickerColors",
+     "inputs": [
+      "androidx.compose.material3.TimePickerDefaults.colors",
+      "androidx.compose.material3.TimePickerDefaults.vibrantColors"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.TimePickerShapes",
+     "inputs": [
+      "androidx.compose.material3.TimeInputDefaults.shapes",
+      "androidx.compose.material3.TimePickerDefaults.shapes"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.ToggleButtonColors",
+     "inputs": [
+      "androidx.compose.material3.ElevatedToggleButtonDefaults.colors",
+      "androidx.compose.material3.FilledTonalToggleButtonDefaults.colors",
+      "androidx.compose.material3.OutlinedToggleButtonDefaults.colors",
+      "androidx.compose.material3.ToggleButtonDefaults.colors"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.ToggleButtonElevation",
+     "inputs": [
+      "androidx.compose.material3.ElevatedToggleButtonDefaults.elevation",
+      "androidx.compose.material3.FilledTonalToggleButtonDefaults.elevation",
+      "androidx.compose.material3.ToggleButtonDefaults.elevation"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.ToggleButtonShapes",
+     "inputs": [
+      "androidx.compose.material3.ButtonGroupDefaults.connectedLeadingButtonShapes",
+      "androidx.compose.material3.ButtonGroupDefaults.connectedMiddleButtonShapes",
+      "androidx.compose.material3.ButtonGroupDefaults.connectedTrailingButtonShapes",
+      "androidx.compose.material3.ElevatedToggleButtonDefaults.shapesFor",
+      "androidx.compose.material3.FilledTonalToggleButtonDefaults.shapesFor",
+      "androidx.compose.material3.OutlinedToggleButtonDefaults.shapesFor",
+      "androidx.compose.material3.ToggleButtonDefaults.shapesFor"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.ToggleFloatingActionButtonDefaults.containerColor",
+     "inputs": [
+      "androidx.compose.material3.ToggleFloatingActionButtonDefaults.containerColor"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.ToggleFloatingActionButtonDefaults.containerCornerRadius",
+     "inputs": [
+      "androidx.compose.material3.ToggleFloatingActionButtonDefaults.containerCornerRadius",
+      "androidx.compose.material3.ToggleFloatingActionButtonDefaults.containerCornerRadiusLarge",
+      "androidx.compose.material3.ToggleFloatingActionButtonDefaults.containerCornerRadiusMedium"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.ToggleFloatingActionButtonDefaults.containerSize",
+     "inputs": [
+      "androidx.compose.material3.ToggleFloatingActionButtonDefaults.containerSize",
+      "androidx.compose.material3.ToggleFloatingActionButtonDefaults.containerSizeLarge",
+      "androidx.compose.material3.ToggleFloatingActionButtonDefaults.containerSizeMedium"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.ToggleFloatingActionButtonDefaults.iconColor",
+     "inputs": [
+      "androidx.compose.material3.ToggleFloatingActionButtonDefaults.iconColor"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.ToggleFloatingActionButtonDefaults.iconSize",
+     "inputs": [
+      "androidx.compose.material3.ToggleFloatingActionButtonDefaults.iconSize",
+      "androidx.compose.material3.ToggleFloatingActionButtonDefaults.iconSizeLarge",
+      "androidx.compose.material3.ToggleFloatingActionButtonDefaults.iconSizeMedium"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.TopAppBarColors",
+     "inputs": [
+      "androidx.compose.material3.TopAppBarDefaults.centerAlignedTopAppBarColors",
+      "androidx.compose.material3.TopAppBarDefaults.largeTopAppBarColors",
+      "androidx.compose.material3.TopAppBarDefaults.mediumTopAppBarColors",
+      "androidx.compose.material3.TopAppBarDefaults.topAppBarColors"
+     ]
+    },
+    {
+     "of": "androidx.compose.material3.WideNavigationRailColors",
+     "inputs": [
+      "androidx.compose.material3.WideNavigationRailDefaults.colors"
+     ]
+    },
+    {
+     "of": "androidx.compose.ui.text.BackgroundAnnotation.Border",
+     "inputs": [
+      "androidx.compose.ui.text.BackgroundAnnotation.border"
+     ]
+    },
+    {
+     "of": "androidx.compose.ui.text.ParagraphStyle",
+     "inputs": [
+      "androidx.compose.foundation.text.input.TextFieldBuffer.androidx.compose.foundation.text.input.TrackedRange<androidx.compose.ui.text.ParagraphStyle>.paragraphStyle"
+     ]
+    },
+    {
+     "of": "androidx.compose.ui.text.Placeholder",
+     "inputs": [
+      "androidx.compose.foundation.text.InlineTextContent.placeholder"
+     ]
+    },
+    {
+     "of": "androidx.compose.ui.text.PlatformParagraphStyle",
+     "inputs": [
+      "androidx.compose.ui.text.PlatformTextStyle.paragraphStyle"
+     ]
+    },
+    {
+     "of": "androidx.compose.ui.text.SpanStyle",
+     "state": "focused",
+     "inputs": [
+      "androidx.compose.ui.text.TextLinkStyles.focusedStyle"
+     ]
+    },
+    {
+     "of": "androidx.compose.ui.text.SpanStyle",
+     "state": "hovered",
+     "inputs": [
+      "androidx.compose.ui.text.TextLinkStyles.hoveredStyle"
+     ]
+    },
+    {
+     "of": "androidx.compose.ui.text.SpanStyle",
+     "state": "pressed",
+     "inputs": [
+      "androidx.compose.ui.text.TextLinkStyles.pressedStyle"
+     ]
+    },
+    {
+     "of": "androidx.compose.ui.text.SpanStyle",
+     "inputs": [
+      "androidx.compose.foundation.text.input.TextFieldBuffer.addStyle",
+      "androidx.compose.foundation.text.input.TextFieldBuffer.androidx.compose.foundation.text.input.TrackedRange<androidx.compose.ui.text.SpanStyle>.spanStyle",
+      "androidx.compose.ui.text.AnnotatedString.Builder.addStyle",
+      "androidx.compose.ui.text.AnnotatedString.Builder.pushStyle",
+      "androidx.compose.ui.text.AnnotatedStringKt.withStyle",
+      "androidx.compose.ui.text.TextLinkStyles.style"
+     ]
+    },
+    {
+     "of": "androidx.compose.ui.text.TextLinkStyles",
+     "inputs": [
+      "androidx.compose.ui.text.LinkAnnotation.Clickable.styles",
+      "androidx.compose.ui.text.LinkAnnotation.Url.styles",
+      "androidx.compose.ui.text.LinkAnnotation.styles"
+     ]
+    },
+    {
+     "of": "androidx.compose.ui.text.TextStyle",
+     "inputs": [
+      "androidx.compose.material3.TextKt.LocalTextStyle",
+      "androidx.compose.material3.TextKt.ProvideTextStyle",
+      "androidx.compose.ui.text.TextLayoutInput.style"
+     ]
+    }
+   ],
+   "unconverted": [
+    {
+     "reason": "component",
+     "needs": "FlexBoxConfigScope.direction",
+     "inputs": [
+      "androidx.compose.foundation.layout.FlexBoxKt.FlexBoxConfig"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "FlexConfigScope.grow",
+     "inputs": [
+      "androidx.compose.foundation.layout.FlexBoxKt.FlexConfig",
+      "androidx.compose.foundation.layout.FlexBoxScope.flex",
+      "androidx.compose.foundation.layout.FlexBoxScopeInstance.flex"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "LazyGridDslKt.LazyVerticalGrid",
+     "inputs": [
+      "androidx.compose.foundation.lazy.grid.GridCells.Fixed.calculateCrossAxisCellSizes"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "AbsoluteCutCornerShapeKt.AbsoluteCutCornerShape",
+     "inputs": [
+      "androidx.compose.foundation.shape.AbsoluteCutCornerShape.createOutline"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "AbsoluteRoundedCornerShapeKt.AbsoluteRoundedCornerShape",
+     "inputs": [
+      "androidx.compose.foundation.shape.AbsoluteRoundedCornerShape.createOutline"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "RoundedCornerShapeKt.RoundedCornerShape",
+     "inputs": [
+      "androidx.compose.foundation.shape.CornerBasedShape.createOutline",
+      "androidx.compose.foundation.shape.RoundedCornerShape.createOutline"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "CutCornerShapeKt.CutCornerShape",
+     "inputs": [
+      "androidx.compose.foundation.shape.CutCornerShape.createOutline"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "AppearanceScope.background",
+     "inputs": [
+      "androidx.compose.foundation.style.AppearanceKt.appearance"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "PlacementModifierScope.width",
+     "inputs": [
+      "androidx.compose.foundation.style.PlacementKt.placement"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "the theme option of the converter",
+     "inputs": [
+      "androidx.compose.material3.ColorSchemeKt.darkColorScheme",
+      "androidx.compose.material3.ColorSchemeKt.expressiveLightColorScheme",
+      "androidx.compose.material3.ColorSchemeKt.lightColorScheme",
+      "androidx.compose.material3.MaterialTheme.LocalMaterialTheme",
+      "androidx.compose.material3.MaterialTheme.Values.colorScheme",
+      "androidx.compose.material3.MaterialTheme.Values.shapes",
+      "androidx.compose.material3.MaterialTheme.Values.typography",
+      "androidx.compose.material3.MaterialTheme.colorScheme",
+      "androidx.compose.material3.MaterialTheme.shapes",
+      "androidx.compose.material3.MaterialTheme.typography",
+      "androidx.compose.material3.MaterialThemeKt.MaterialExpressiveTheme",
+      "androidx.compose.material3.MaterialThemeKt.MaterialTheme"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "RippleConfiguration.rippleAlpha",
+     "inputs": [
+      "androidx.compose.material3.RippleKt.LocalRippleConfiguration",
+      "androidx.compose.material3.RippleKt.ripple"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "InsetRing.outerStrokeWidth",
+     "inputs": [
+      "androidx.compose.material3.RippleKt.LocalRippleThemeConfiguration"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "ToggleFloatingActionButtonDefaults.iconColor",
+     "inputs": [
+      "androidx.compose.material3.ToggleFloatingActionButtonDefaults.animateIcon"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "ColumnKt.Column",
+     "inputs": [
+      "androidx.compose.ui.BiasAbsoluteAlignment.Horizontal.bias",
+      "androidx.compose.ui.BiasAlignment.Horizontal.bias"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "RowKt.Row",
+     "inputs": [
+      "androidx.compose.ui.BiasAlignment.Vertical.bias"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "BoxKt.Box",
+     "inputs": [
+      "androidx.compose.ui.BiasAbsoluteAlignment.horizontalBias",
+      "androidx.compose.ui.BiasAbsoluteAlignment.verticalBias",
+      "androidx.compose.ui.BiasAlignment.horizontalBias",
+      "androidx.compose.ui.BiasAlignment.verticalBias"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "BackdropBlurKt.backdropBlur",
+     "inputs": [
+      "androidx.compose.ui.draw.BackdropBlurScope.blurRadiusSpec",
+      "androidx.compose.ui.draw.BackdropBlurScope.edgeTreatment",
+      "androidx.compose.ui.draw.BlurredEdgeTreatment.shape"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "GraphicsLayerScope.alpha",
+     "inputs": [
+      "androidx.compose.ui.draw.BlurScope.alpha"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "BlurKt.blur",
+     "inputs": [
+      "androidx.compose.ui.draw.BlurScope.edgeTreatment"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "ShadowKt.dropShadow",
+     "inputs": [
+      "androidx.compose.ui.draw.ShadowScope.alpha",
+      "androidx.compose.ui.draw.ShadowScope.blendMode",
+      "androidx.compose.ui.draw.ShadowScope.brush",
+      "androidx.compose.ui.draw.ShadowScope.color",
+      "androidx.compose.ui.draw.ShadowScope.offset",
+      "androidx.compose.ui.draw.ShadowScope.radius",
+      "androidx.compose.ui.draw.ShadowScope.spread",
+      "androidx.compose.ui.graphics.shadow.Shadow.alpha",
+      "androidx.compose.ui.graphics.shadow.Shadow.blendMode",
+      "androidx.compose.ui.graphics.shadow.Shadow.brush",
+      "androidx.compose.ui.graphics.shadow.Shadow.color",
+      "androidx.compose.ui.graphics.shadow.Shadow.offset",
+      "androidx.compose.ui.graphics.shadow.Shadow.radius",
+      "androidx.compose.ui.graphics.shadow.Shadow.spread"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "Companion.tint",
+     "inputs": [
+      "androidx.compose.ui.graphics.BlendModeColorFilter.blendMode",
+      "androidx.compose.ui.graphics.BlendModeColorFilter.color"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "ColorKt.Color",
+     "inputs": [
+      "androidx.compose.ui.graphics.Color.alpha"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "Companion.lighting",
+     "inputs": [
+      "androidx.compose.ui.graphics.LightingColorFilter.multiply"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "TextStyle.shadow",
+     "inputs": [
+      "androidx.compose.ui.graphics.Shadow.blurRadius",
+      "androidx.compose.ui.graphics.Shadow.color",
+      "androidx.compose.ui.graphics.Shadow.offset"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "TextStyle.drawStyle",
+     "inputs": [
+      "androidx.compose.ui.graphics.drawscope.Stroke.width"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "ParagraphStyle.textAlign",
+     "inputs": [
+      "androidx.compose.ui.text.AnnotatedString.paragraphStyles"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "Builder.pushStyle",
+     "inputs": [
+      "androidx.compose.foundation.text.input.TextFieldState.textStyles",
+      "androidx.compose.ui.text.AnnotatedString.spanStyles"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "BackgroundAnnotation.color",
+     "inputs": [
+      "androidx.compose.ui.text.BackgroundAnnotation.alpha"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "Placeholder.width",
+     "inputs": [
+      "androidx.compose.ui.text.MultiParagraphIntrinsics.placeholders",
+      "androidx.compose.ui.text.TextLayoutInput.placeholders"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "TextStyle.brush",
+     "inputs": [
+      "androidx.compose.ui.text.SpanStyle.alpha",
+      "androidx.compose.ui.text.TextStyle.alpha"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "FontVariation.Setting",
+     "inputs": [
+      "androidx.compose.ui.text.font.FontVariation.Setting.axisName"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "LineHeightStyle.trim",
+     "inputs": [
+      "androidx.compose.ui.text.style.LineHeightStyle.Trim.trimsFirstLineTop",
+      "androidx.compose.ui.text.style.LineHeightStyle.Trim.trimsLastLineBottom"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "TextStyle.lineHeightStyle",
+     "inputs": [
+      "androidx.compose.ui.text.style.LineHeightStyle.mode"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "TextStyle.textDecoration",
+     "inputs": [
+      "androidx.compose.ui.text.style.TextDecoration.mask"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "TextStyle.textIndent",
+     "inputs": [
+      "androidx.compose.ui.text.style.TextIndent.firstLine",
+      "androidx.compose.ui.text.style.TextIndent.restLine"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "SizeKt.sizeIn",
+     "inputs": [
+      "androidx.compose.ui.unit.Constraints.maxHeight",
+      "androidx.compose.ui.unit.Constraints.maxWidth",
+      "androidx.compose.ui.unit.Constraints.minHeight",
+      "androidx.compose.ui.unit.Constraints.minWidth"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "SizeKt.size",
+     "inputs": [
+      "androidx.compose.ui.unit.DpSize.height",
+      "androidx.compose.ui.unit.DpSize.width",
+      "androidx.compose.ui.unit.IntSize.height",
+      "androidx.compose.ui.unit.IntSize.width"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "the position of a vertical alignment line of the children",
+     "inputs": [
+      "androidx.compose.foundation.layout.ColumnScope.alignBy",
+      "androidx.compose.foundation.layout.ColumnScopeInstance.alignBy"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "the rows and columns of the area, which gridItem then takes",
+     "inputs": [
+      "androidx.compose.foundation.layout.GridConfigurationScope.area"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "the position of the rulers",
+     "inputs": [
+      "androidx.compose.foundation.layout.RulerAlignmentKt.fitInside",
+      "androidx.compose.foundation.layout.RulerAlignmentKt.fitOutside"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "the alignment of the menu around the item",
+     "inputs": [
+      "androidx.compose.material3.FloatingActionButtonMenuScope.horizontalAlignment"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "whether the chip has an avatar and icons",
+     "inputs": [
+      "androidx.compose.material3.InputChipDefaults.contentPadding"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "the LocalMinimumInteractiveComponentSize in effect where the element is composed",
+     "inputs": [
+      "androidx.compose.material3.InteractiveComponentSizeKt.LocalMinimumInteractiveComponentEnforcement",
+      "androidx.compose.material3.InteractiveComponentSizeKt.minimumInteractiveComponentSize"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "the height of the list item, which decides between the middle and the top",
+     "inputs": [
+      "androidx.compose.material3.ListItemDefaults.verticalAlignment"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "the elevation of the surfaces around the element, for surfaceColorAtElevation",
+     "inputs": [
+      "androidx.compose.material3.ColorSchemeKt.LocalTonalElevationEnabled",
+      "androidx.compose.material3.SurfaceKt.LocalAbsoluteTonalElevation"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "the state of the field, which selects one of the colors and thicknesses",
+     "inputs": [
+      "androidx.compose.material3.TextFieldDefaults.indicatorLine"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "the window size or the state of the rail",
+     "inputs": [
+      "androidx.compose.material3.TimePickerDefaults.layoutType",
+      "androidx.compose.material3.WideNavigationRailItemDefaults.iconPositionFor"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "the layout of the component that this constant selects",
+     "inputs": [
+      "androidx.compose.material3.NavigationItemIconPosition.Companion.Start",
+      "androidx.compose.material3.NavigationItemIconPosition.Companion.Top",
+      "androidx.compose.material3.SearchBarWidth.Companion.Bounded",
+      "androidx.compose.material3.SearchBarWidth.Companion.adaptive",
+      "androidx.compose.material3.ShortNavigationBarArrangement.Companion.Centered",
+      "androidx.compose.material3.ShortNavigationBarArrangement.Companion.EqualWeight",
+      "androidx.compose.material3.ShortNavigationBarDefaults.arrangement",
+      "androidx.compose.material3.TimePickerLayoutType.Companion.Horizontal",
+      "androidx.compose.material3.TimePickerLayoutType.Companion.Vertical"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "the ascent of the font, which the shift multiplies",
+     "inputs": [
+      "androidx.compose.ui.text.style.BaselineShift.Companion.Subscript",
+      "androidx.compose.ui.text.style.BaselineShift.Companion.Superscript",
+      "androidx.compose.ui.text.style.BaselineShift.multiplier"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "the window that holds the content and its position",
+     "inputs": [
+      "androidx.compose.ui.window.AndroidDialog_androidKt.Dialog",
+      "androidx.compose.ui.window.AndroidPopup_androidKt.Popup",
+      "androidx.compose.ui.window.PopupProperties.clippingEnabled"
+     ]
+    },
+    {
+     "reason": "device",
+     "needs": "the insets of the window",
+     "inputs": [
+      "androidx.compose.material3.BottomAppBarDefaults.windowInsets",
+      "androidx.compose.material3.BottomSheetDefaults.modalWindowInsets",
+      "androidx.compose.material3.BottomSheetDefaults.standardWindowInsets",
+      "androidx.compose.material3.BottomSheetDefaults.windowInsets",
+      "androidx.compose.material3.DrawerDefaults.windowInsets",
+      "androidx.compose.material3.NavigationBarDefaults.windowInsets",
+      "androidx.compose.material3.NavigationRailDefaults.windowInsets",
+      "androidx.compose.material3.ScaffoldDefaults.contentWindowInsets",
+      "androidx.compose.material3.SearchBarDefaults.fullScreenWindowInsets",
+      "androidx.compose.material3.SearchBarDefaults.windowInsets",
+      "androidx.compose.material3.ShortNavigationBarDefaults.windowInsets",
+      "androidx.compose.material3.TopAppBarDefaults.windowInsets",
+      "androidx.compose.material3.WideNavigationRailDefaults.windowInsets",
+      "androidx.compose.ui.layout.RectRulers.bottom",
+      "androidx.compose.ui.layout.RectRulers.left",
+      "androidx.compose.ui.layout.RectRulers.right",
+      "androidx.compose.ui.layout.RectRulers.top",
+      "androidx.compose.ui.layout.WindowInsetsAnimation.alpha",
+      "androidx.compose.ui.layout.WindowInsetsAnimation.fraction",
+      "androidx.compose.ui.layout.WindowInsetsRulers.Companion.CaptionBar",
+      "androidx.compose.ui.layout.WindowInsetsRulers.Companion.DisplayCutout",
+      "androidx.compose.ui.layout.WindowInsetsRulers.Companion.Ime",
+      "androidx.compose.ui.layout.WindowInsetsRulers.Companion.MandatorySystemGestures",
+      "androidx.compose.ui.layout.WindowInsetsRulers.Companion.NavigationBars",
+      "androidx.compose.ui.layout.WindowInsetsRulers.Companion.SafeContent",
+      "androidx.compose.ui.layout.WindowInsetsRulers.Companion.SafeDrawing",
+      "androidx.compose.ui.layout.WindowInsetsRulers.Companion.SafeGestures",
+      "androidx.compose.ui.layout.WindowInsetsRulers.Companion.StatusBars",
+      "androidx.compose.ui.layout.WindowInsetsRulers.Companion.SystemBars",
+      "androidx.compose.ui.layout.WindowInsetsRulers.Companion.SystemGestures",
+      "androidx.compose.ui.layout.WindowInsetsRulers.Companion.TappableElement",
+      "androidx.compose.ui.layout.WindowInsetsRulers.Companion.Waterfall",
+      "androidx.compose.ui.layout.WindowInsetsRulers.maximum"
+     ]
+    },
+    {
+     "reason": "device",
+     "needs": "the palette of the wallpaper",
+     "inputs": [
+      "androidx.compose.material3.DynamicTonalPaletteKt.dynamicDarkColorScheme",
+      "androidx.compose.material3.DynamicTonalPaletteKt.dynamicLightColorScheme"
+     ]
+    },
+    {
+     "reason": "device",
+     "needs": "the pixel density, because a hairline is one pixel",
+     "inputs": [
+      "androidx.compose.ui.platform.CompositionLocalsKt.LocalDensity",
+      "androidx.compose.ui.unit.Dp.Companion.Hairline"
+     ]
+    },
+    {
+     "reason": "device",
+     "needs": "the blur of the system compositor, whose kernel the reference does not state",
+     "inputs": [
+      "androidx.compose.ui.window.DialogProperties.backgroundBlurRadius",
+      "androidx.compose.ui.window.DialogProperties.blurBehindRadius",
+      "androidx.compose.ui.window.PopupProperties.blurBehindRadius"
+     ]
+    },
+    {
+     "reason": "device",
+     "needs": "the size and insets of the window",
+     "inputs": [
+      "androidx.compose.ui.window.DialogProperties.decorFitsSystemWindows",
+      "androidx.compose.ui.window.DialogProperties.usePlatformDefaultWidth",
+      "androidx.compose.ui.window.PopupProperties.usePlatformDefaultWidth"
+     ]
+    },
+    {
+     "reason": "layout-result",
+     "inputs": [
+      "androidx.compose.foundation.ChildSurfaceHostScope.size",
+      "androidx.compose.foundation.gestures.AnchoredDraggableState.offset",
+      "androidx.compose.foundation.layout.BoxWithConstraintsScope.maxHeight",
+      "androidx.compose.foundation.layout.BoxWithConstraintsScope.maxWidth",
+      "androidx.compose.foundation.layout.BoxWithConstraintsScope.minHeight",
+      "androidx.compose.foundation.layout.BoxWithConstraintsScope.minWidth",
+      "androidx.compose.foundation.layout.ContextualFlowColumnScope.maxWidth",
+      "androidx.compose.foundation.layout.ContextualFlowRowScope.maxHeight",
+      "androidx.compose.foundation.lazy.LazyListItemInfo.offset",
+      "androidx.compose.foundation.lazy.LazyListItemInfo.size",
+      "androidx.compose.foundation.lazy.grid.LazyGridItemInfo.column",
+      "androidx.compose.foundation.lazy.grid.LazyGridItemInfo.offset",
+      "androidx.compose.foundation.lazy.grid.LazyGridItemInfo.row",
+      "androidx.compose.foundation.lazy.grid.LazyGridItemInfo.size",
+      "androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridItemInfo.offset",
+      "androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridItemInfo.size",
+      "androidx.compose.foundation.pager.PageInfo.offset",
+      "androidx.compose.foundation.particles.ParticleSpawnScope.containerSize",
+      "androidx.compose.foundation.particles.ParticleUpdateScope.containerSize",
+      "androidx.compose.foundation.particles.ParticlesState.containerSize",
+      "androidx.compose.foundation.shape.PolygonShapeScope.size",
+      "androidx.compose.foundation.shape.PolygonShapeTransformScope.size",
+      "androidx.compose.foundation.text.contextmenu.provider.TextContextMenuDataProvider.position",
+      "androidx.compose.material3.DrawerState.offset",
+      "androidx.compose.material3.FloatingToolbarState.offset",
+      "androidx.compose.material3.TabPosition.left",
+      "androidx.compose.material3.TabPosition.right",
+      "androidx.compose.material3.TabPosition.width",
+      "androidx.compose.material3.carousel.CarouselItemDrawInfo.size",
+      "androidx.compose.ui.draw.BackdropBlurScope.size",
+      "androidx.compose.ui.draw.BlurScope.size",
+      "androidx.compose.ui.draw.BuildDrawCacheParams.size",
+      "androidx.compose.ui.draw.CacheDrawScope.size",
+      "androidx.compose.ui.graphics.GraphicsLayerScope.size",
+      "androidx.compose.ui.graphics.drawscope.CanvasDrawScope.DrawParams.size",
+      "androidx.compose.ui.graphics.drawscope.DrawContext.size",
+      "androidx.compose.ui.graphics.drawscope.DrawScope.size",
+      "androidx.compose.ui.graphics.drawscope.DrawTransform.size",
+      "androidx.compose.ui.graphics.layer.GraphicsLayer.size",
+      "androidx.compose.ui.input.indirect.IndirectPointerInputChange.position",
+      "androidx.compose.ui.input.pointer.AwaitPointerEventScope.size",
+      "androidx.compose.ui.input.pointer.HistoricalChange.position",
+      "androidx.compose.ui.input.pointer.PointerInputChange.position",
+      "androidx.compose.ui.input.pointer.PointerInputFilter.size",
+      "androidx.compose.ui.input.pointer.PointerInputScope.size",
+      "androidx.compose.ui.layout.LayoutCoordinates.size",
+      "androidx.compose.ui.layout.LayoutInfo.height",
+      "androidx.compose.ui.layout.LayoutInfo.width",
+      "androidx.compose.ui.layout.MeasureResult.height",
+      "androidx.compose.ui.layout.MeasureResult.width",
+      "androidx.compose.ui.layout.Placeable.height",
+      "androidx.compose.ui.layout.Placeable.width",
+      "androidx.compose.ui.platform.WindowInfo.containerSize",
+      "androidx.compose.ui.spatial.RelativeLayoutBounds.height",
+      "androidx.compose.ui.spatial.RelativeLayoutBounds.width",
+      "androidx.compose.ui.text.MultiParagraph.height",
+      "androidx.compose.ui.text.MultiParagraph.width",
+      "androidx.compose.ui.text.Paragraph.height",
+      "androidx.compose.ui.text.Paragraph.width",
+      "androidx.compose.ui.text.TextLayoutResult.size"
+     ]
+    },
+    {
+     "reason": "measure-code",
+     "inputs": [
+      "androidx.compose.foundation.lazy.grid.GridCells.Adaptive.calculateCrossAxisCellSizes",
+      "androidx.compose.foundation.lazy.grid.GridCells.FixedSize.calculateCrossAxisCellSizes",
+      "androidx.compose.foundation.lazy.grid.GridCells.calculateCrossAxisCellSizes",
+      "androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.Adaptive.calculateCrossAxisCellSizes",
+      "androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.FixedSize.calculateCrossAxisCellSizes",
+      "androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.calculateCrossAxisCellSizes",
+      "androidx.compose.foundation.pager.PageSize.Fill.calculateMainAxisPageSize",
+      "androidx.compose.foundation.pager.PageSize.Fixed.calculateMainAxisPageSize",
+      "androidx.compose.foundation.pager.PageSize.calculateMainAxisPageSize",
+      "androidx.compose.foundation.particles.Particle.alpha",
+      "androidx.compose.foundation.particles.Particle.color",
+      "androidx.compose.foundation.particles.Particle.height",
+      "androidx.compose.foundation.particles.Particle.width",
+      "androidx.compose.foundation.particles.ParticleEmitter.particlesPerSecond",
+      "androidx.compose.foundation.particles.ParticlesKt.particles",
+      "androidx.compose.foundation.particles.ParticlesState.maxParticles",
+      "androidx.compose.foundation.shape.GenericShape.createOutline",
+      "androidx.compose.foundation.shape.PolygonShape.createOutline",
+      "androidx.compose.foundation.style.CommonStyleKt.CommonStyle",
+      "androidx.compose.foundation.style.StyleLayerScope.styleLayer",
+      "androidx.compose.foundation.style.StyleResolver.style",
+      "androidx.compose.material3.TabIndicatorScope.tabIndicatorLayout",
+      "androidx.compose.material3.TabIndicatorScope.tabIndicatorOffset",
+      "androidx.compose.material3.TabRowDefaults.tabIndicatorOffset",
+      "androidx.compose.material3.carousel.CarouselItemScope.maskBorder",
+      "androidx.compose.material3.carousel.CarouselItemScope.maskClip",
+      "androidx.compose.material3.carousel.CarouselItemScope.rememberMaskShape",
+      "androidx.compose.material3.carousel.CarouselParallaxScrollEffectKt.carouselParallaxScrollEffect",
+      "androidx.compose.ui.Alignment.Horizontal.align",
+      "androidx.compose.ui.Alignment.Vertical.align",
+      "androidx.compose.ui.Alignment.align",
+      "androidx.compose.ui.BiasAbsoluteAlignment.Horizontal.align",
+      "androidx.compose.ui.BiasAbsoluteAlignment.align",
+      "androidx.compose.ui.BiasAlignment.Horizontal.align",
+      "androidx.compose.ui.BiasAlignment.Vertical.align",
+      "androidx.compose.ui.BiasAlignment.align",
+      "androidx.compose.ui.graphics.AndroidCanvas.scale",
+      "androidx.compose.ui.graphics.Canvas.scale",
+      "androidx.compose.ui.graphics.CanvasKt.scale",
+      "androidx.compose.ui.graphics.ClipOp.Companion.Difference",
+      "androidx.compose.ui.graphics.Matrix.scale",
+      "androidx.compose.ui.graphics.Matrix.scale-impl",
+      "androidx.compose.ui.graphics.Path.Companion.combine",
+      "androidx.compose.ui.graphics.PathOperation.Companion.Difference",
+      "androidx.compose.ui.graphics.PathOperation.Companion.Xor",
+      "androidx.compose.ui.graphics.Shape.createOutline",
+      "androidx.compose.ui.graphics.drawscope.DrawContext.graphicsLayer",
+      "androidx.compose.ui.graphics.drawscope.DrawScopeKt.scale",
+      "androidx.compose.ui.graphics.drawscope.DrawTransform.scale",
+      "androidx.compose.ui.graphics.drawscope.DrawTransformKt.scale",
+      "androidx.compose.ui.graphics.layer.GraphicsLayer.outline",
+      "androidx.compose.ui.layout.BeyondBoundsLayout.layout",
+      "androidx.compose.ui.layout.LayoutKt.Layout",
+      "androidx.compose.ui.layout.LayoutKt.MultiMeasureLayout",
+      "androidx.compose.ui.layout.LayoutModifierKt.layout",
+      "androidx.compose.ui.layout.MeasureScope.layout",
+      "androidx.compose.ui.layout.Placeable.PlacementScope.place",
+      "androidx.compose.ui.layout.Placeable.PlacementScope.placeRelative",
+      "androidx.compose.ui.layout.Placeable.PlacementScope.placeRelativeWithLayer",
+      "androidx.compose.ui.layout.Placeable.PlacementScope.placeWithLayer",
+      "androidx.compose.ui.layout.SubcomposeLayoutKt.SubcomposeLayout",
+      "androidx.compose.ui.text.ParagraphKt.Paragraph"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "the position provider of the tooltip or menu that takes it, which gives anchorPlacement",
+     "inputs": [
+      "androidx.compose.material3.MenuAnchorPosition.Companion.Above",
+      "androidx.compose.material3.MenuAnchorPosition.Companion.Below",
+      "androidx.compose.material3.MenuAnchorPosition.Companion.End",
+      "androidx.compose.material3.MenuAnchorPosition.Companion.Left",
+      "androidx.compose.material3.MenuAnchorPosition.Companion.Right",
+      "androidx.compose.material3.MenuAnchorPosition.Companion.Start",
+      "androidx.compose.material3.TooltipAnchorPosition.Companion.Above",
+      "androidx.compose.material3.TooltipAnchorPosition.Companion.Below",
+      "androidx.compose.material3.TooltipAnchorPosition.Companion.End",
+      "androidx.compose.material3.TooltipAnchorPosition.Companion.Left",
+      "androidx.compose.material3.TooltipAnchorPosition.Companion.Right",
+      "androidx.compose.material3.TooltipAnchorPosition.Companion.Start"
+     ]
+    },
+    {
+     "reason": "not-a-style",
+     "inputs": [
+      "androidx.compose.foundation.content.MediaType.Companion.All",
+      "androidx.compose.foundation.gestures.DraggableAnchors.size",
+      "androidx.compose.foundation.layout.WindowInsetsSides.Companion.Bottom",
+      "androidx.compose.foundation.layout.WindowInsetsSides.Companion.End",
+      "androidx.compose.foundation.layout.WindowInsetsSides.Companion.Horizontal",
+      "androidx.compose.foundation.layout.WindowInsetsSides.Companion.Left",
+      "androidx.compose.foundation.layout.WindowInsetsSides.Companion.Right",
+      "androidx.compose.foundation.layout.WindowInsetsSides.Companion.Start",
+      "androidx.compose.foundation.layout.WindowInsetsSides.Companion.Top",
+      "androidx.compose.foundation.layout.WindowInsetsSides.Companion.Vertical",
+      "androidx.compose.foundation.lazy.layout.IntervalList.Interval.size",
+      "androidx.compose.foundation.lazy.layout.IntervalList.size",
+      "androidx.compose.foundation.lazy.layout.LazyLayoutPinnedItemList.size",
+      "androidx.compose.foundation.lazy.layout.MutableIntervalList.size",
+      "androidx.compose.material3.SnackbarVisuals.withDismissAction",
+      "androidx.compose.ui.UiMediaScope.FoldOrientation.Companion.Horizontal",
+      "androidx.compose.ui.UiMediaScope.FoldOrientation.Companion.Vertical",
+      "androidx.compose.ui.UiMediaScope.ViewingDistance.Companion.Medium",
+      "androidx.compose.ui.graphics.PathSegment.weight",
+      "androidx.compose.ui.graphics.colorspace.RenderIntent.Companion.Saturation",
+      "androidx.compose.ui.graphics.vector.VectorGroup.size",
+      "androidx.compose.ui.input.key.Key.Companion.Clear",
+      "androidx.compose.ui.input.key.Key.Companion.Multiply",
+      "androidx.compose.ui.input.key.Key.Companion.Plus",
+      "androidx.compose.ui.input.key.Key.Companion.Settings",
+      "androidx.compose.ui.layout.BeyondBoundsLayout.LayoutDirection.Companion.Above",
+      "androidx.compose.ui.layout.BeyondBoundsLayout.LayoutDirection.Companion.Below",
+      "androidx.compose.ui.layout.BeyondBoundsLayout.LayoutDirection.Companion.Left",
+      "androidx.compose.ui.layout.BeyondBoundsLayout.LayoutDirection.Companion.Right",
+      "androidx.compose.ui.layout.ScaleFactor.scaleX",
+      "androidx.compose.ui.layout.ScaleFactor.scaleY",
+      "androidx.compose.ui.layout.SubcomposeSlotReusePolicy.SlotIdsSet.size",
+      "androidx.compose.ui.text.EmojiSupportMatch.Companion.All",
+      "androidx.compose.ui.text.font.FontListFontFamily.size",
+      "androidx.compose.ui.text.intl.LocaleList.size",
+      "androidx.compose.ui.unit.ConstraintsKt.offset",
+      "androidx.compose.ui.unit.DpKt.androidx.compose.ui.unit.DpRect.height",
+      "androidx.compose.ui.unit.DpKt.androidx.compose.ui.unit.DpRect.size",
+      "androidx.compose.ui.unit.DpKt.androidx.compose.ui.unit.DpRect.width",
+      "androidx.compose.ui.unit.DpRect.bottom",
+      "androidx.compose.ui.unit.DpRect.left",
+      "androidx.compose.ui.unit.DpRect.right",
+      "androidx.compose.ui.unit.DpRect.top",
+      "androidx.compose.ui.unit.IntRect.bottom",
+      "androidx.compose.ui.unit.IntRect.height",
+      "androidx.compose.ui.unit.IntRect.left",
+      "androidx.compose.ui.unit.IntRect.right",
+      "androidx.compose.ui.unit.IntRect.size",
+      "androidx.compose.ui.unit.IntRect.top",
+      "androidx.compose.ui.unit.IntRect.width"
+     ]
+    },
+    {
+     "reason": "not-a-style",
+     "needs": "PlatformSpanStyle has no member on Android",
+     "inputs": [
+      "androidx.compose.ui.text.PlatformTextStyle.spanStyle"
+     ]
+    },
+    {
+     "reason": "not-visual",
+     "inputs": [
+      "androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection.Companion.End",
+      "androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection.Companion.Left",
+      "androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection.Companion.Right",
+      "androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection.Companion.Start",
+      "androidx.compose.animation.SharedTransitionScope.DeferredTransitionBehavior.Companion.Static",
+      "androidx.compose.animation.core.ArcAnimationSpec.mode",
+      "androidx.compose.animation.core.SeekableTransitionState.fraction",
+      "androidx.compose.foundation.AndroidExternalSurfaceZOrder.Companion.Behind",
+      "androidx.compose.foundation.AndroidExternalSurfaceZOrder.Companion.MediaOverlay",
+      "androidx.compose.foundation.AndroidExternalSurfaceZOrder.Companion.OnTop",
+      "androidx.compose.foundation.AndroidExternalSurfaceZOrder.zOrder",
+      "androidx.compose.foundation.gestures.snapping.SnapPosition.Center.position",
+      "androidx.compose.foundation.gestures.snapping.SnapPosition.End.position",
+      "androidx.compose.foundation.gestures.snapping.SnapPosition.Start.position",
+      "androidx.compose.foundation.gestures.snapping.SnapPosition.position",
+      "androidx.compose.material3.FloatingToolbarExitDirection.Companion.Bottom",
+      "androidx.compose.material3.FloatingToolbarExitDirection.Companion.End",
+      "androidx.compose.material3.FloatingToolbarExitDirection.Companion.Start",
+      "androidx.compose.material3.FloatingToolbarExitDirection.Companion.Top",
+      "androidx.compose.ui.FrameRateCategory.Companion.High",
+      "androidx.compose.ui.FrameRateCategory.Companion.Normal",
+      "androidx.compose.ui.focus.FocusDirection.Companion.Left",
+      "androidx.compose.ui.focus.FocusDirection.Companion.Right",
+      "androidx.compose.ui.focus.FocusOrder.left",
+      "androidx.compose.ui.focus.FocusOrder.right",
+      "androidx.compose.ui.focus.FocusProperties.left",
+      "androidx.compose.ui.focus.FocusProperties.right",
+      "androidx.compose.ui.node.DpTouchBoundsExpansion.bottom",
+      "androidx.compose.ui.node.DpTouchBoundsExpansion.top",
+      "androidx.compose.ui.node.TouchBoundsExpansion.bottom",
+      "androidx.compose.ui.node.TouchBoundsExpansion.top",
+      "androidx.compose.ui.platform.ViewConfiguration.minimumTouchTargetSize"
+     ]
+    },
+    {
+     "reason": "not-visual",
+     "needs": "it draws nothing and only changes the insets that children receive",
+     "inputs": [
+      "androidx.compose.foundation.layout.WindowInsetsPaddingKt.consumeWindowInsets",
+      "androidx.compose.foundation.layout.WindowInsets_androidKt.androidx.compose.ui.platform.AbstractComposeView.consumeWindowInsets"
+     ]
+    },
+    {
+     "reason": "not-visual",
+     "needs": "LayerOutsets \"does not affect the clip or shadows itself and only increases the visual bounds of the layer\"",
+     "inputs": [
+      "androidx.compose.ui.graphics.GraphicsLayerScope.outsets",
+      "androidx.compose.ui.graphics.LayerOutsets.bottom",
+      "androidx.compose.ui.graphics.LayerOutsets.left",
+      "androidx.compose.ui.graphics.LayerOutsets.right",
+      "androidx.compose.ui.graphics.LayerOutsets.top",
+      "androidx.compose.ui.graphics.LayerOutsetsKt.LayerOutsets"
+     ]
+    },
+    {
+     "reason": "not-visual",
+     "needs": "it is the content of a view, not a style",
+     "inputs": [
+      "androidx.compose.ui.platform.AbstractComposeView.Content",
+      "androidx.compose.ui.platform.ComposeView.Content"
+     ]
+    },
+    {
+     "reason": "resource",
+     "needs": "the size of the decoded image",
+     "inputs": [
+      "androidx.compose.ui.graphics.ImageBitmap.height",
+      "androidx.compose.ui.graphics.ImageBitmap.width",
+      "androidx.compose.ui.graphics.PixelMap.height",
+      "androidx.compose.ui.graphics.PixelMap.width"
+     ]
+    },
+    {
+     "reason": "resource",
+     "needs": "the family name in the font file",
+     "inputs": [
+      "androidx.compose.ui.res.FontResources_androidKt.fontResource",
+      "androidx.compose.ui.text.font.AndroidFontKt.Font",
+      "androidx.compose.ui.text.font.AndroidTypeface_androidKt.FontFamily",
+      "androidx.compose.ui.text.font.AndroidTypeface_androidKt.Typeface",
+      "androidx.compose.ui.text.font.DeviceFontFamilyNameFontKt.Font",
+      "androidx.compose.ui.text.font.FontFamilyKt.FontFamily",
+      "androidx.compose.ui.text.font.FontKt.Font",
+      "androidx.compose.ui.text.font.FontKt.toFontFamily",
+      "androidx.compose.ui.text.font.FontListFontFamily.fonts",
+      "androidx.compose.ui.text.font.LoadedFontFamily.typeface",
+      "androidx.compose.ui.text.font.ResourceFont.resId",
+      "androidx.compose.ui.text.font.Typeface.fontFamily"
+     ]
+    },
+    {
+     "reason": "runtime-state",
+     "needs": "the system setting that shows passwords",
+     "inputs": [
+      "androidx.compose.foundation.text.input.TextObfuscationMode.Companion.System"
+     ]
+    },
+    {
+     "reason": "runtime-state",
+     "needs": "the focus indication, which draws the focused ripple opacity",
+     "inputs": [
+      "androidx.compose.material3.RippleDefaults.OpacityFocusThemeConfiguration",
+      "androidx.compose.material3.RippleDefaults.ThemeConfiguration"
+     ]
+    },
+    {
+     "reason": "runtime-state",
+     "inputs": [
+      "androidx.compose.material3.TextFieldLabelPosition.Attached.alwaysMinimize"
+     ]
+    },
+    {
+     "reason": "measure-code",
+     "needs": "candidate positions computed by code",
+     "inputs": [
+      "androidx.compose.material3.MenuAnchorPosition.Companion.Custom",
+      "androidx.compose.ui.window.PopupPositionProvider.calculatePosition"
+     ]
+    },
+    {
+     "reason": "not-visual",
+     "needs": "the origin of the menu's opening animation",
+     "inputs": [
+      "androidx.compose.material3.DropdownMenuPopupPositionProvider.transformOrigin"
+     ]
+    },
+    {
+     "reason": "no-recipe",
+     "needs": "PolygonShape inscribed in the smaller side: the reference gives no first-vertex angle or circle rounding, and the outline follows the laid-out aspect",
+     "inputs": [
+      "androidx.compose.foundation.shape.PolygonShape.Companion.circle",
+      "androidx.compose.foundation.shape.PolygonShape.Companion.pillStar",
+      "androidx.compose.foundation.shape.PolygonShape.Companion.regularPolygon",
+      "androidx.compose.foundation.shape.PolygonShape.Companion.star"
+     ]
+    },
+    {
+     "reason": "no-recipe",
+     "needs": "PolygonShape geometry the reference leaves open: morph vertex matching, toPolygonShape approximations (not pixel-identical), fraction rounding base, transform pivots and fits in layout pixels",
+     "inputs": [
+      "androidx.compose.foundation.shape.CornerRounding.Companion.fraction",
+      "androidx.compose.foundation.shape.MorphPolygonShapeKt.MorphPolygonShape",
+      "androidx.compose.foundation.shape.PolygonShapeKt.toPolygonShape",
+      "androidx.compose.foundation.shape.PolygonShapeTransformScope.scale",
+      "androidx.compose.foundation.shape.PolygonShapeTransformScope.scaleToFit"
+     ]
+    },
+    {
+     "reason": "no-recipe",
+     "needs": "MaterialShapes vertex geometry is not published in the API reference",
+     "inputs": [
+      "androidx.compose.material3.LoadingIndicatorDefaults.DeterminateIndicatorPolygons",
+      "androidx.compose.material3.LoadingIndicatorDefaults.IndeterminateIndicatorPolygons",
+      "androidx.compose.material3.MaterialShapes.Companion.Arch",
+      "androidx.compose.material3.MaterialShapes.Companion.Arrow",
+      "androidx.compose.material3.MaterialShapes.Companion.Boom",
+      "androidx.compose.material3.MaterialShapes.Companion.Bun",
+      "androidx.compose.material3.MaterialShapes.Companion.Burst",
+      "androidx.compose.material3.MaterialShapes.Companion.Circle",
+      "androidx.compose.material3.MaterialShapes.Companion.ClamShell",
+      "androidx.compose.material3.MaterialShapes.Companion.Clover4Leaf",
+      "androidx.compose.material3.MaterialShapes.Companion.Clover8Leaf",
+      "androidx.compose.material3.MaterialShapes.Companion.Cookie12Sided",
+      "androidx.compose.material3.MaterialShapes.Companion.Cookie4Sided",
+      "androidx.compose.material3.MaterialShapes.Companion.Cookie6Sided",
+      "androidx.compose.material3.MaterialShapes.Companion.Cookie7Sided",
+      "androidx.compose.material3.MaterialShapes.Companion.Cookie9Sided",
+      "androidx.compose.material3.MaterialShapes.Companion.Diamond",
+      "androidx.compose.material3.MaterialShapes.Companion.Fan",
+      "androidx.compose.material3.MaterialShapes.Companion.Flower",
+      "androidx.compose.material3.MaterialShapes.Companion.Gem",
+      "androidx.compose.material3.MaterialShapes.Companion.Ghostish",
+      "androidx.compose.material3.MaterialShapes.Companion.Heart",
+      "androidx.compose.material3.MaterialShapes.Companion.Oval",
+      "androidx.compose.material3.MaterialShapes.Companion.Pentagon",
+      "androidx.compose.material3.MaterialShapes.Companion.Pill",
+      "androidx.compose.material3.MaterialShapes.Companion.PixelCircle",
+      "androidx.compose.material3.MaterialShapes.Companion.PixelTriangle",
+      "androidx.compose.material3.MaterialShapes.Companion.Puffy",
+      "androidx.compose.material3.MaterialShapes.Companion.PuffyDiamond",
+      "androidx.compose.material3.MaterialShapes.Companion.SemiCircle",
+      "androidx.compose.material3.MaterialShapes.Companion.Slanted",
+      "androidx.compose.material3.MaterialShapes.Companion.SoftBoom",
+      "androidx.compose.material3.MaterialShapes.Companion.SoftBurst",
+      "androidx.compose.material3.MaterialShapes.Companion.Square",
+      "androidx.compose.material3.MaterialShapes.Companion.Sunny",
+      "androidx.compose.material3.MaterialShapes.Companion.Triangle",
+      "androidx.compose.material3.MaterialShapes.Companion.VerySunny",
+      "androidx.compose.material3.MaterialShapesKt.toShape"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "PolygonShapeScope.polygon",
+     "inputs": [
+      "androidx.compose.foundation.shape.PolygonShapeGeometry.perVertexRounding",
+      "androidx.compose.foundation.shape.PolygonShapeGeometry.rounding",
+      "androidx.compose.foundation.shape.PolygonShapeGeometry.vertices"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "the clip of one group in a vector image, which the drawing converter reads",
+     "inputs": [
+      "androidx.compose.ui.graphics.vector.VectorGroup.clipPathData"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "the progress that the indicator shows, which decides its amplitude",
+     "inputs": [
+      "androidx.compose.material3.WavyProgressIndicatorDefaults.indicatorAmplitude"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "DefaultTooltipCaretShape.caretSize",
+     "inputs": [
+      "androidx.compose.material3.DefaultTooltipCaretShape.createOutline"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "BlurScope.blurRadiusSpec",
+     "inputs": [
+      "androidx.compose.ui.graphics.blur.BlurStop.fraction",
+      "androidx.compose.ui.graphics.blur.BlurStop.radius"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "BackgroundAnnotation.spread",
+     "inputs": [
+      "androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.left",
+      "androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.top",
+      "androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.right",
+      "androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.bottom"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "Builder.withBulletList",
+     "inputs": [
+      "androidx.compose.ui.text.Bullet.drawStyle",
+      "androidx.compose.ui.text.Bullet.height",
+      "androidx.compose.ui.text.Bullet.padding",
+      "androidx.compose.ui.text.Bullet.shape",
+      "androidx.compose.ui.text.Bullet.width"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "IlluminationModifierKt.illuminate",
+     "inputs": [
+      "androidx.compose.ui.lighting.DirectionalLight.color",
+      "androidx.compose.ui.lighting.DirectionalLight.directionX",
+      "androidx.compose.ui.lighting.DirectionalLight.directionY",
+      "androidx.compose.ui.lighting.DirectionalLight.directionZ",
+      "androidx.compose.ui.lighting.DirectionalLight.intensity",
+      "androidx.compose.ui.lighting.Light.color",
+      "androidx.compose.ui.lighting.Light.intensity",
+      "androidx.compose.ui.lighting.Light.position",
+      "androidx.compose.ui.lighting.LightAnchorModifierKt.lightAnchor",
+      "androidx.compose.ui.lighting.LightPosition.Anchored.offset",
+      "androidx.compose.ui.lighting.LightPosition.Global.offset",
+      "androidx.compose.ui.lighting.LightPosition.Local.offset",
+      "androidx.compose.ui.lighting.LightPosition.offset",
+      "androidx.compose.ui.lighting.PointLight.color",
+      "androidx.compose.ui.lighting.PointLight.elevation",
+      "androidx.compose.ui.lighting.PointLight.falloffRadius",
+      "androidx.compose.ui.lighting.PointLight.intensity",
+      "androidx.compose.ui.lighting.PointLight.position",
+      "androidx.compose.ui.lighting.SpotLight.color",
+      "androidx.compose.ui.lighting.SpotLight.coneAngleDegrees",
+      "androidx.compose.ui.lighting.SpotLight.elevation",
+      "androidx.compose.ui.lighting.SpotLight.falloffRadius",
+      "androidx.compose.ui.lighting.SpotLight.intensity",
+      "androidx.compose.ui.lighting.SpotLight.penumbra",
+      "androidx.compose.ui.lighting.SpotLight.position",
+      "androidx.compose.ui.lighting.SpotLight.targetOffset"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "LazyStaggeredGridDslKt.LazyVerticalStaggeredGrid",
+     "inputs": [
+      "androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.Fixed.calculateCrossAxisCellSizes"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "Canvas.drawVertices",
+     "inputs": [
+      "androidx.compose.ui.graphics.Vertices.colors"
+     ]
+    },
+    {
+     "reason": "not-visual",
+     "needs": "motion: where content starts or ends as it appears or goes; the motion table converts it",
+     "inputs": [
+      "androidx.compose.animation.AnimatedContentTransitionScope.contentAlignment",
+      "androidx.compose.animation.ChangeSizeConfig.alignment",
+      "androidx.compose.animation.ChangeSizeConfig.clip",
+      "androidx.compose.animation.ChangeSizeConfig.size",
+      "androidx.compose.animation.EnterExitTransitionConfig.scale",
+      "androidx.compose.animation.FadeConfig.alpha",
+      "androidx.compose.animation.ScaleConfig.scale",
+      "androidx.compose.animation.ScaleConfig.transformOrigin",
+      "androidx.compose.animation.SizeTransform.clip",
+      "androidx.compose.animation.VeilConfig.matchParentSize"
+     ]
+    },
+    {
+     "reason": "not-visual",
+     "needs": "motion: the room between the copies of a running text; the motion table converts it",
+     "inputs": [
+      "androidx.compose.foundation.MarqueeDefaults.Spacing"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "androidx.compose.ui.draw.PainterModifierKt.paint",
+     "inputs": [
+      "androidx.compose.ui.graphics.MeshGradientScope.columns",
+      "androidx.compose.ui.graphics.MeshGradientScope.rows"
+     ]
+    }
+   ]
+  },
+  {
+   "platform": "Android",
+   "aliases": [
+    {
+     "as": "R.attr.alpha",
+     "on": "scrim",
+     "inputs": [
+      "R.attr.backgroundDimAmount"
+     ]
+    },
+    {
+     "as": "R.attr.alpha",
+     "state": "disabled",
+     "inputs": [
+      "R.attr.disabledAlpha"
+     ]
+    },
+    {
+     "as": "R.attr.alpha",
+     "on": "item/icon",
+     "state": "disabled",
+     "inputs": [
+      "R.attr.itemIconDisabledAlpha"
+     ]
+    },
+    {
+     "as": "R.attr.alpha",
+     "on": "item",
+     "state": "unselected",
+     "inputs": [
+      "R.attr.unselectedAlpha"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "amPm",
+     "inputs": [
+      "R.attr.amPmBackgroundColor"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "scrim",
+     "inputs": [
+      "R.attr.backgroundDimColor"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "splitBar",
+     "inputs": [
+      "R.attr.backgroundSplit"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "stackedBar",
+     "inputs": [
+      "R.attr.backgroundStacked"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "panel/bottom",
+     "state": "bright",
+     "inputs": [
+      "R.attr.bottomBright"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "panel/bottom",
+     "state": "dark",
+     "inputs": [
+      "R.attr.bottomDark"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "panel/bottom",
+     "state": "medium",
+     "inputs": [
+      "R.attr.bottomMedium"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "button",
+     "inputs": [
+      "R.attr.button"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "panel/center",
+     "state": "bright",
+     "inputs": [
+      "R.attr.centerBright"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "panel/center",
+     "state": "dark",
+     "inputs": [
+      "R.attr.centerDark"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "panel/center",
+     "state": "medium",
+     "inputs": [
+      "R.attr.centerMedium"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "checkMark",
+     "inputs": [
+      "R.attr.checkMark"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "childIndicator",
+     "inputs": [
+      "R.attr.childIndicator"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "closeIcon",
+     "inputs": [
+      "R.attr.closeIcon"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "collapseIcon",
+     "inputs": [
+      "R.attr.collapseIcon"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "commitIcon",
+     "inputs": [
+      "R.attr.commitIcon"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "dayOfWeek",
+     "inputs": [
+      "R.attr.dayOfWeekBackground"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "dial",
+     "inputs": [
+      "R.attr.dial"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "drawableBottom",
+     "inputs": [
+      "R.attr.drawableBottom"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "drawableEnd",
+     "inputs": [
+      "R.attr.drawableEnd"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "drawableLeft",
+     "inputs": [
+      "R.attr.drawableLeft"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "drawableRight",
+     "inputs": [
+      "R.attr.drawableRight"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "drawableStart",
+     "inputs": [
+      "R.attr.drawableStart"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "drawableTop",
+     "inputs": [
+      "R.attr.drawableTop"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "popup/selector",
+     "inputs": [
+      "R.attr.dropDownSelector"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "ripple",
+     "inputs": [
+      "R.attr.effectColor"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "searchResult",
+     "state": "focused",
+     "inputs": [
+      "R.attr.focusedSearchResultHighlightColor"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "panel/full",
+     "state": "bright",
+     "inputs": [
+      "R.attr.fullBright"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "panel/full",
+     "state": "dark",
+     "inputs": [
+      "R.attr.fullDark"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "goIcon",
+     "inputs": [
+      "R.attr.goIcon"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "groupIndicator",
+     "inputs": [
+      "R.attr.groupIndicator"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "hourHand",
+     "inputs": [
+      "R.attr.hand_hour"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "minuteHand",
+     "inputs": [
+      "R.attr.hand_minute"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "secondHand",
+     "inputs": [
+      "R.attr.hand_second"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "header",
+     "inputs": [
+      "R.attr.headerBackground"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "homeIndicator",
+     "inputs": [
+      "R.attr.homeAsUpIndicator"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "fullscreen",
+     "inputs": [
+      "R.attr.imeFullscreenBackground"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "indeterminateProgress",
+     "inputs": [
+      "R.attr.indeterminateDrawable"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "item",
+     "inputs": [
+      "R.attr.itemBackground"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "key",
+     "inputs": [
+      "R.attr.keyBackground"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "selector",
+     "inputs": [
+      "R.attr.listSelector"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "moreIcon",
+     "inputs": [
+      "R.attr.moreIcon"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "navigationBar",
+     "inputs": [
+      "R.attr.navigationBarColor"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "numbers",
+     "inputs": [
+      "R.attr.numbersBackgroundColor"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "numbers/selector",
+     "inputs": [
+      "R.attr.numbersSelectorColor"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "popup",
+     "inputs": [
+      "R.attr.popupBackground"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "progress",
+     "inputs": [
+      "R.attr.progressDrawable"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "query",
+     "inputs": [
+      "R.attr.queryBackground"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "scrollbar/horizontal/thumb",
+     "inputs": [
+      "R.attr.scrollbarThumbHorizontal"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "scrollbar/vertical/thumb",
+     "inputs": [
+      "R.attr.scrollbarThumbVertical"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "scrollbar/horizontal/track",
+     "inputs": [
+      "R.attr.scrollbarTrackHorizontal"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "scrollbar/vertical/track",
+     "inputs": [
+      "R.attr.scrollbarTrackVertical"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "searchHintIcon",
+     "inputs": [
+      "R.attr.searchHintIcon"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "searchIcon",
+     "inputs": [
+      "R.attr.searchIcon"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "searchResult",
+     "inputs": [
+      "R.attr.searchResultHighlightColor"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "selectedDateBar",
+     "inputs": [
+      "R.attr.selectedDateVerticalBar"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "week",
+     "state": "selected",
+     "inputs": [
+      "R.attr.selectedWeekBackgroundColor"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "statusBar",
+     "inputs": [
+      "R.attr.statusBarColor"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "subMenuArrow",
+     "inputs": [
+      "R.attr.subMenuArrow"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "submit",
+     "inputs": [
+      "R.attr.submitBackground"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "tabStrip/left",
+     "inputs": [
+      "R.attr.tabStripLeft"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "tabStrip/right",
+     "inputs": [
+      "R.attr.tabStripRight"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "selectedText",
+     "inputs": [
+      "R.attr.textColorHighlight"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "selectionHandle",
+     "inputs": [
+      "R.attr.textSelectHandle"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "selectionHandle/left",
+     "inputs": [
+      "R.attr.textSelectHandleLeft"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "selectionHandle/right",
+     "inputs": [
+      "R.attr.textSelectHandleRight"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "thumb",
+     "inputs": [
+      "R.attr.thumb"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "tickMark",
+     "inputs": [
+      "R.attr.tickMark"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "panel/top",
+     "state": "bright",
+     "inputs": [
+      "R.attr.topBright"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "panel/top",
+     "state": "dark",
+     "inputs": [
+      "R.attr.topDark"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "track",
+     "inputs": [
+      "R.attr.track"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "voiceIcon",
+     "inputs": [
+      "R.attr.voiceIcon"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "window",
+     "inputs": [
+      "R.attr.windowBackground"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "window/insets",
+     "inputs": [
+      "R.attr.windowBackgroundFallback"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "window/contentOverlay",
+     "inputs": [
+      "R.attr.windowContentOverlay"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "window/frame",
+     "inputs": [
+      "R.attr.windowFrame"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "splashScreen",
+     "inputs": [
+      "R.attr.windowSplashScreenBackground"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "splashScreen/icon",
+     "inputs": [
+      "R.attr.windowSplashScreenIconBackgroundColor"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "splashScreen/content",
+     "inputs": [
+      "R.attr.windowSplashscreenContent"
+     ]
+    },
+    {
+     "as": "R.attr.background",
+     "on": "yearList/selector",
+     "inputs": [
+      "R.attr.yearListSelectorColor"
+     ]
+    },
+    {
+     "as": "R.attr.clipToOutline",
+     "on": "window",
+     "inputs": [
+      "R.attr.windowClipToOutline"
+     ]
+    },
+    {
+     "as": "R.attr.divider",
+     "on": "child",
+     "inputs": [
+      "R.attr.childDivider"
+     ]
+    },
+    {
+     "as": "R.attr.drawableTint",
+     "part": "checkMark",
+     "inputs": [
+      "R.attr.checkMarkTint"
+     ]
+    },
+    {
+     "as": "R.attr.drawableTint",
+     "part": "dial",
+     "inputs": [
+      "R.attr.dialTint"
+     ]
+    },
+    {
+     "as": "R.attr.drawableTint",
+     "part": "hourHand",
+     "inputs": [
+      "R.attr.hand_hourTint"
+     ]
+    },
+    {
+     "as": "R.attr.drawableTint",
+     "part": "minuteHand",
+     "inputs": [
+      "R.attr.hand_minuteTint"
+     ]
+    },
+    {
+     "as": "R.attr.drawableTint",
+     "part": "secondHand",
+     "inputs": [
+      "R.attr.hand_secondTint"
+     ]
+    },
+    {
+     "as": "R.attr.drawableTint",
+     "part": "icon",
+     "inputs": [
+      "R.attr.iconTint"
+     ]
+    },
+    {
+     "as": "R.attr.drawableTint",
+     "part": "secondaryProgress",
+     "inputs": [
+      "R.attr.secondaryProgressTint"
+     ]
+    },
+    {
+     "as": "R.attr.drawableTint",
+     "part": "tickMark",
+     "inputs": [
+      "R.attr.tickMarkTint"
+     ]
+    },
+    {
+     "as": "R.attr.drawableTintMode",
+     "part": "checkMark",
+     "inputs": [
+      "R.attr.checkMarkTintMode"
+     ]
+    },
+    {
+     "as": "R.attr.drawableTintMode",
+     "part": "dial",
+     "inputs": [
+      "R.attr.dialTintMode"
+     ]
+    },
+    {
+     "as": "R.attr.drawableTintMode",
+     "part": "hourHand",
+     "inputs": [
+      "R.attr.hand_hourTintMode"
+     ]
+    },
+    {
+     "as": "R.attr.drawableTintMode",
+     "part": "minuteHand",
+     "inputs": [
+      "R.attr.hand_minuteTintMode"
+     ]
+    },
+    {
+     "as": "R.attr.drawableTintMode",
+     "part": "secondHand",
+     "inputs": [
+      "R.attr.hand_secondTintMode"
+     ]
+    },
+    {
+     "as": "R.attr.drawableTintMode",
+     "part": "icon",
+     "inputs": [
+      "R.attr.iconTintMode"
+     ]
+    },
+    {
+     "as": "R.attr.drawableTintMode",
+     "part": "tickMark",
+     "inputs": [
+      "R.attr.tickMarkTintMode"
+     ]
+    },
+    {
+     "as": "R.attr.elevation",
+     "on": "popup",
+     "inputs": [
+      "R.attr.popupElevation"
+     ]
+    },
+    {
+     "as": "R.attr.elevation",
+     "on": "window",
+     "inputs": [
+      "R.attr.windowElevation"
+     ]
+    },
+    {
+     "as": "R.attr.fastScrollAlwaysVisible",
+     "part": "scrollbar/horizontal/track",
+     "inputs": [
+      "R.attr.scrollbarAlwaysDrawHorizontalTrack"
+     ]
+    },
+    {
+     "as": "R.attr.fastScrollAlwaysVisible",
+     "part": "scrollbar/vertical/track",
+     "inputs": [
+      "R.attr.scrollbarAlwaysDrawVerticalTrack"
+     ]
+    },
+    {
+     "as": "R.attr.horizontalDivider",
+     "on": "weeks",
+     "inputs": [
+      "R.attr.weekSeparatorLineColor"
+     ]
+    },
+    {
+     "as": "R.attr.horizontalSpacing",
+     "inputs": [
+      "R.attr.horizontalGap",
+      "R.attr.spacing",
+      "R.attr.switchPadding"
+     ]
+    },
+    {
+     "as": "R.attr.layout_columnSpan",
+     "inputs": [
+      "R.attr.layout_span"
+     ]
+    },
+    {
+     "as": "R.attr.layout_height",
+     "on": "popup",
+     "inputs": [
+      "R.attr.dropDownHeight"
+     ]
+    },
+    {
+     "as": "R.attr.layout_height",
+     "on": "key",
+     "inputs": [
+      "R.attr.keyHeight"
+     ]
+    },
+    {
+     "as": "R.attr.layout_height",
+     "on": "keyPreview",
+     "inputs": [
+      "R.attr.keyPreviewHeight"
+     ]
+    },
+    {
+     "as": "R.attr.layout_height",
+     "on": "selectionDivider",
+     "inputs": [
+      "R.attr.selectionDividerHeight"
+     ]
+    },
+    {
+     "as": "R.attr.layout_margin",
+     "on": "title",
+     "inputs": [
+      "R.attr.titleMargin"
+     ]
+    },
+    {
+     "as": "R.attr.layout_marginBottom",
+     "on": "title",
+     "inputs": [
+      "R.attr.titleMarginBottom"
+     ]
+    },
+    {
+     "as": "R.attr.layout_marginEnd",
+     "on": "title",
+     "inputs": [
+      "R.attr.titleMarginEnd"
+     ]
+    },
+    {
+     "as": "R.attr.layout_marginStart",
+     "on": "title",
+     "inputs": [
+      "R.attr.titleMarginStart"
+     ]
+    },
+    {
+     "as": "R.attr.layout_marginTop",
+     "on": "title",
+     "inputs": [
+      "R.attr.titleMarginTop"
+     ]
+    },
+    {
+     "as": "R.attr.layout_width",
+     "on": "popup",
+     "inputs": [
+      "R.attr.dropDownWidth"
+     ]
+    },
+    {
+     "as": "R.attr.layout_width",
+     "on": "key",
+     "inputs": [
+      "R.attr.keyWidth"
+     ]
+    },
+    {
+     "as": "R.attr.maxHeight",
+     "on": "navigationButton",
+     "inputs": [
+      "R.attr.maxButtonHeight"
+     ]
+    },
+    {
+     "as": "R.attr.minWidth",
+     "on": "track",
+     "inputs": [
+      "R.attr.switchMinWidth"
+     ]
+    },
+    {
+     "as": "R.attr.paddingEnd",
+     "on": "content",
+     "inputs": [
+      "R.attr.contentInsetEnd"
+     ]
+    },
+    {
+     "as": "R.attr.paddingEnd",
+     "on": "content",
+     "state": "withActions",
+     "inputs": [
+      "R.attr.contentInsetEndWithActions"
+     ]
+    },
+    {
+     "as": "R.attr.paddingHorizontal",
+     "on": "item",
+     "inputs": [
+      "R.attr.itemPadding"
+     ]
+    },
+    {
+     "as": "R.attr.paddingHorizontal",
+     "on": "progressBar",
+     "inputs": [
+      "R.attr.progressBarPadding"
+     ]
+    },
+    {
+     "as": "R.attr.paddingHorizontal",
+     "on": "thumb/text",
+     "inputs": [
+      "R.attr.thumbTextPadding"
+     ]
+    },
+    {
+     "as": "R.attr.paddingLeft",
+     "on": "content",
+     "inputs": [
+      "R.attr.contentInsetLeft"
+     ]
+    },
+    {
+     "as": "R.attr.paddingRight",
+     "on": "content",
+     "inputs": [
+      "R.attr.contentInsetRight"
+     ]
+    },
+    {
+     "as": "R.attr.paddingStart",
+     "on": "content",
+     "inputs": [
+      "R.attr.contentInsetStart"
+     ]
+    },
+    {
+     "as": "R.attr.paddingStart",
+     "on": "content",
+     "state": "withNavigation",
+     "inputs": [
+      "R.attr.contentInsetStartWithNavigation"
+     ]
+    },
+    {
+     "as": "R.attr.progressTint",
+     "inputs": [
+      "R.attr.buttonTint",
+      "R.attr.indeterminateTint"
+     ]
+    },
+    {
+     "as": "R.attr.progressTintMode",
+     "inputs": [
+      "R.attr.backgroundTintMode",
+      "R.attr.buttonTintMode",
+      "R.attr.indeterminateTintMode",
+      "R.attr.progressBackgroundTintMode",
+      "R.attr.secondaryProgressTintMode",
+      "R.attr.thumbTintMode",
+      "R.attr.trackTintMode"
+     ]
+    },
+    {
+     "as": "R.attr.strokeColor",
+     "on": "gesture",
+     "inputs": [
+      "R.attr.gestureColor"
+     ]
+    },
+    {
+     "as": "R.attr.strokeColor",
+     "on": "gesture",
+     "state": "uncertain",
+     "inputs": [
+      "R.attr.uncertainGestureColor"
+     ]
+    },
+    {
+     "as": "R.attr.strokeWidth",
+     "on": "gesture",
+     "inputs": [
+      "R.attr.gestureStrokeWidth"
+     ]
+    },
+    {
+     "as": "R.attr.textColor",
+     "on": "amPm",
+     "inputs": [
+      "R.attr.amPmTextColor"
+     ]
+    },
+    {
+     "as": "R.attr.textColor",
+     "on": "calendar",
+     "inputs": [
+      "R.attr.calendarTextColor"
+     ]
+    },
+    {
+     "as": "R.attr.textColor",
+     "on": "day",
+     "state": "inMonth",
+     "inputs": [
+      "R.attr.focusedMonthDateColor"
+     ]
+    },
+    {
+     "as": "R.attr.textColor",
+     "on": "key",
+     "inputs": [
+      "R.attr.keyTextColor"
+     ]
+    },
+    {
+     "as": "R.attr.textColor",
+     "on": "numbers/inner",
+     "inputs": [
+      "R.attr.numbersInnerTextColor"
+     ]
+    },
+    {
+     "as": "R.attr.textColor",
+     "on": "numbers",
+     "inputs": [
+      "R.attr.numbersTextColor"
+     ]
+    },
+    {
+     "as": "R.attr.textColor",
+     "on": "subtitle",
+     "inputs": [
+      "R.attr.subtitleTextColor"
+     ]
+    },
+    {
+     "as": "R.attr.textColor",
+     "on": "placeholder",
+     "inputs": [
+      "R.attr.textColorHint"
+     ]
+    },
+    {
+     "as": "R.attr.textColor",
+     "on": "link",
+     "inputs": [
+      "R.attr.textColorLink"
+     ]
+    },
+    {
+     "as": "R.attr.textColor",
+     "on": "title",
+     "inputs": [
+      "R.attr.titleTextColor"
+     ]
+    },
+    {
+     "as": "R.attr.textColor",
+     "on": "day",
+     "state": "outOfMonth",
+     "inputs": [
+      "R.attr.unfocusedMonthDateColor"
+     ]
+    },
+    {
+     "as": "R.attr.textColor",
+     "on": "weekNumber",
+     "inputs": [
+      "R.attr.weekNumberColor"
+     ]
+    },
+    {
+     "as": "R.attr.textSize",
+     "on": "key",
+     "inputs": [
+      "R.attr.keyTextSize"
+     ]
+    },
+    {
+     "as": "R.attr.textSize",
+     "on": "key/label",
+     "inputs": [
+      "R.attr.labelTextSize"
+     ]
+    },
+    {
+     "as": "R.attr.trackTint",
+     "inputs": [
+      "R.attr.progressBackgroundTint"
+     ]
+    },
+    {
+     "as": "R.attr.verticalSpacing",
+     "inputs": [
+      "R.attr.verticalGap"
+     ]
+    }
+   ],
+   "bundles": [
+    {
+     "of": "R.attr",
+     "on": "absListView",
+     "style": true,
+     "inputs": [
+      "R.attr.absListViewStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "actionBarSplit",
+     "style": true,
+     "inputs": [
+      "R.attr.actionBarSplitStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "actionBar",
+     "style": true,
+     "inputs": [
+      "R.attr.actionBarStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "actionBarTabBar",
+     "style": true,
+     "inputs": [
+      "R.attr.actionBarTabBarStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "actionBarTab",
+     "style": true,
+     "inputs": [
+      "R.attr.actionBarTabStyle",
+      "R.attr.actionBarTabTextStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "actionButton",
+     "style": true,
+     "inputs": [
+      "R.attr.actionButtonStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "actionDropDown",
+     "style": true,
+     "inputs": [
+      "R.attr.actionDropDownStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "actionMenu",
+     "style": true,
+     "inputs": [
+      "R.attr.actionMenuTextAppearance"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "actionModeCloseButton",
+     "style": true,
+     "inputs": [
+      "R.attr.actionModeCloseButtonStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "actionMode",
+     "style": true,
+     "inputs": [
+      "R.attr.actionModeStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "actionOverflowButton",
+     "style": true,
+     "inputs": [
+      "R.attr.actionOverflowButtonStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "actionOverflowMenu",
+     "style": true,
+     "inputs": [
+      "R.attr.actionOverflowMenuStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "alertDialog",
+     "style": true,
+     "inputs": [
+      "R.attr.alertDialogStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "autoCompleteTextView",
+     "style": true,
+     "inputs": [
+      "R.attr.autoCompleteTextViewStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "borderlessButton",
+     "style": true,
+     "inputs": [
+      "R.attr.borderlessButtonStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "buttonBarButton",
+     "style": true,
+     "inputs": [
+      "R.attr.buttonBarButtonStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "buttonBarNegativeButton",
+     "style": true,
+     "inputs": [
+      "R.attr.buttonBarNegativeButtonStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "buttonBarNeutralButton",
+     "style": true,
+     "inputs": [
+      "R.attr.buttonBarNeutralButtonStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "buttonBarPositiveButton",
+     "style": true,
+     "inputs": [
+      "R.attr.buttonBarPositiveButtonStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "buttonBar",
+     "style": true,
+     "inputs": [
+      "R.attr.buttonBarStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "button",
+     "style": true,
+     "inputs": [
+      "R.attr.buttonStyle",
+      "R.attr.buttonStyleInset",
+      "R.attr.buttonStyleSmall",
+      "R.attr.buttonStyleToggle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "calendarView",
+     "style": true,
+     "inputs": [
+      "R.attr.calendarViewStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "checkBoxPreference",
+     "style": true,
+     "inputs": [
+      "R.attr.checkBoxPreferenceStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "checkbox",
+     "style": true,
+     "inputs": [
+      "R.attr.checkboxStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "checkedTextView",
+     "style": true,
+     "inputs": [
+      "R.attr.checkedTextViewStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "contextPopupMenu",
+     "style": true,
+     "inputs": [
+      "R.attr.contextPopupMenuStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "datePicker",
+     "style": true,
+     "inputs": [
+      "R.attr.datePickerStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "date",
+     "style": true,
+     "inputs": [
+      "R.attr.dateTextAppearance"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "dayOfWeek",
+     "style": true,
+     "inputs": [
+      "R.attr.dayOfWeekTextAppearance"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "dialogPreference",
+     "style": true,
+     "inputs": [
+      "R.attr.dialogPreferenceStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "dropDown/hint",
+     "style": true,
+     "inputs": [
+      "R.attr.dropDownHintAppearance"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "dropDownItem",
+     "style": true,
+     "inputs": [
+      "R.attr.dropDownItemStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "dropDownListView",
+     "style": true,
+     "inputs": [
+      "R.attr.dropDownListViewStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "dropDownSpinner",
+     "style": true,
+     "inputs": [
+      "R.attr.dropDownSpinnerStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "editTextPreference",
+     "style": true,
+     "inputs": [
+      "R.attr.editTextPreferenceStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "edit",
+     "style": true,
+     "inputs": [
+      "R.attr.editTextStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "expandableListView",
+     "style": true,
+     "inputs": [
+      "R.attr.expandableListViewStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "expandableListViewWhite",
+     "style": true,
+     "inputs": [
+      "R.attr.expandableListViewWhiteStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "fastScroll",
+     "style": true,
+     "inputs": [
+      "R.attr.fastScrollStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "gallery",
+     "style": true,
+     "inputs": [
+      "R.attr.galleryStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "gridView",
+     "style": true,
+     "inputs": [
+      "R.attr.gridViewStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "headerAmPm",
+     "style": true,
+     "inputs": [
+      "R.attr.headerAmPmTextAppearance"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "headerDayOfMonth",
+     "style": true,
+     "inputs": [
+      "R.attr.headerDayOfMonthTextAppearance"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "headerMonth",
+     "style": true,
+     "inputs": [
+      "R.attr.headerMonthTextAppearance"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "headerTime",
+     "style": true,
+     "inputs": [
+      "R.attr.headerTimeTextAppearance"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "headerYear",
+     "style": true,
+     "inputs": [
+      "R.attr.headerYearTextAppearance"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "horizontalScrollView",
+     "style": true,
+     "inputs": [
+      "R.attr.horizontalScrollViewStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "imageButton",
+     "style": true,
+     "inputs": [
+      "R.attr.imageButtonStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "imageWell",
+     "style": true,
+     "inputs": [
+      "R.attr.imageWellStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "indeterminateProgress",
+     "style": true,
+     "inputs": [
+      "R.attr.indeterminateProgressStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "item",
+     "style": true,
+     "inputs": [
+      "R.attr.itemTextAppearance"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "listMenuView",
+     "style": true,
+     "inputs": [
+      "R.attr.listMenuViewStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "listPopupWindow",
+     "style": true,
+     "inputs": [
+      "R.attr.listPopupWindowStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "listSeparatorTextView",
+     "style": true,
+     "inputs": [
+      "R.attr.listSeparatorTextViewStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "listView",
+     "style": true,
+     "inputs": [
+      "R.attr.listViewStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "listViewWhite",
+     "style": true,
+     "inputs": [
+      "R.attr.listViewWhiteStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "mapView",
+     "style": true,
+     "inputs": [
+      "R.attr.mapViewStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "mediaRouteButton",
+     "style": true,
+     "inputs": [
+      "R.attr.mediaRouteButtonStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "numberPicker",
+     "style": true,
+     "inputs": [
+      "R.attr.numberPickerStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "panel",
+     "style": true,
+     "inputs": [
+      "R.attr.panelTextAppearance"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "popupMenu",
+     "style": true,
+     "inputs": [
+      "R.attr.popupMenuStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "popupWindow",
+     "style": true,
+     "inputs": [
+      "R.attr.popupWindowStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "preferenceCategory",
+     "style": true,
+     "inputs": [
+      "R.attr.preferenceCategoryStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "preferenceFragment",
+     "style": true,
+     "inputs": [
+      "R.attr.preferenceFragmentStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "preferenceInformation",
+     "style": true,
+     "inputs": [
+      "R.attr.preferenceInformationStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "preferenceScreen",
+     "style": true,
+     "inputs": [
+      "R.attr.preferenceScreenStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "preference",
+     "style": true,
+     "inputs": [
+      "R.attr.preferenceStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "progressBar",
+     "style": true,
+     "inputs": [
+      "R.attr.progressBarStyle",
+      "R.attr.progressBarStyleHorizontal",
+      "R.attr.progressBarStyleInverse",
+      "R.attr.progressBarStyleLarge",
+      "R.attr.progressBarStyleLargeInverse",
+      "R.attr.progressBarStyleSmall",
+      "R.attr.progressBarStyleSmallInverse",
+      "R.attr.progressBarStyleSmallTitle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "quickContactBadge",
+     "style": true,
+     "inputs": [
+      "R.attr.quickContactBadgeStyleSmallWindowLarge",
+      "R.attr.quickContactBadgeStyleSmallWindowMedium",
+      "R.attr.quickContactBadgeStyleSmallWindowSmall",
+      "R.attr.quickContactBadgeStyleWindowLarge",
+      "R.attr.quickContactBadgeStyleWindowMedium",
+      "R.attr.quickContactBadgeStyleWindowSmall"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "radioButton",
+     "style": true,
+     "inputs": [
+      "R.attr.radioButtonStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "ratingBar",
+     "style": true,
+     "inputs": [
+      "R.attr.ratingBarStyle",
+      "R.attr.ratingBarStyleIndicator",
+      "R.attr.ratingBarStyleSmall"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "ringtonePreference",
+     "style": true,
+     "inputs": [
+      "R.attr.ringtonePreferenceStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "scrollView",
+     "style": true,
+     "inputs": [
+      "R.attr.scrollViewStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "searchView",
+     "style": true,
+     "inputs": [
+      "R.attr.searchViewStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "seekBar",
+     "style": true,
+     "inputs": [
+      "R.attr.seekBarStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "segmentedButton",
+     "style": true,
+     "inputs": [
+      "R.attr.segmentedButtonStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "spinnerDropDownItem",
+     "style": true,
+     "inputs": [
+      "R.attr.spinnerDropDownItemStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "spinnerItem",
+     "style": true,
+     "inputs": [
+      "R.attr.spinnerItemStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "spinner",
+     "style": true,
+     "inputs": [
+      "R.attr.spinnerStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "stackView",
+     "style": true,
+     "inputs": [
+      "R.attr.stackViewStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "star",
+     "style": true,
+     "inputs": [
+      "R.attr.starStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "subtitle",
+     "style": true,
+     "inputs": [
+      "R.attr.subtitleTextAppearance",
+      "R.attr.subtitleTextStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "switchPreference",
+     "style": true,
+     "inputs": [
+      "R.attr.switchPreferenceStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "switch",
+     "style": true,
+     "inputs": [
+      "R.attr.switchStyle",
+      "R.attr.switchTextAppearance"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "tabWidget",
+     "style": true,
+     "inputs": [
+      "R.attr.tabWidgetStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "style": true,
+     "inputs": [
+      "R.attr.textAppearance"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "textSelectHandleWindow",
+     "style": true,
+     "inputs": [
+      "R.attr.textSelectHandleWindowStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "textSuggestionsWindow",
+     "style": true,
+     "inputs": [
+      "R.attr.textSuggestionsWindowStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "textView",
+     "style": true,
+     "inputs": [
+      "R.attr.textViewStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "timePicker",
+     "style": true,
+     "inputs": [
+      "R.attr.timePickerStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "title",
+     "style": true,
+     "inputs": [
+      "R.attr.titleTextAppearance",
+      "R.attr.titleTextStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "toolbar",
+     "style": true,
+     "inputs": [
+      "R.attr.toolbarStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "webTextView",
+     "style": true,
+     "inputs": [
+      "R.attr.webTextViewStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "webView",
+     "style": true,
+     "inputs": [
+      "R.attr.webViewStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "weekDay",
+     "style": true,
+     "inputs": [
+      "R.attr.weekDayTextAppearance"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "windowTitleBackground",
+     "style": true,
+     "inputs": [
+      "R.attr.windowTitleBackgroundStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "windowTitle",
+     "style": true,
+     "inputs": [
+      "R.attr.windowTitleStyle"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "yearListItem",
+     "style": true,
+     "inputs": [
+      "R.attr.yearListItemTextAppearance"
+     ]
+    },
+    {
+     "of": "R.attr",
+     "on": "yesNoPreference",
+     "style": true,
+     "inputs": [
+      "R.attr.yesNoPreferenceStyle"
+     ]
+    }
+   ],
+   "unconverted": [
+    {
+     "reason": "component",
+     "needs": "a member of the resolved drawable",
+     "inputs": [
+      "R.attr.angle",
+      "R.attr.bottom",
+      "R.attr.bottomLeftRadius",
+      "R.attr.bottomRightRadius",
+      "R.attr.centerColor",
+      "R.attr.centerX",
+      "R.attr.centerY",
+      "R.attr.color",
+      "R.attr.drawable",
+      "R.attr.end",
+      "R.attr.endColor",
+      "R.attr.gradientRadius",
+      "R.attr.innerRadius",
+      "R.attr.innerRadiusRatio",
+      "R.attr.inset",
+      "R.attr.insetBottom",
+      "R.attr.insetLeft",
+      "R.attr.insetRight",
+      "R.attr.insetTop",
+      "R.attr.left",
+      "R.attr.paddingMode",
+      "R.attr.radius",
+      "R.attr.right",
+      "R.attr.shape",
+      "R.attr.start",
+      "R.attr.startColor",
+      "R.attr.thickness",
+      "R.attr.thicknessRatio",
+      "R.attr.tileMode",
+      "R.attr.tileModeX",
+      "R.attr.tileModeY",
+      "R.attr.top",
+      "R.attr.topLeftRadius",
+      "R.attr.topRightRadius",
+      "R.attr.type",
+      "R.attr.useLevel",
+      "R.attr.visible"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "the values of the theme, which the theme option of the converter takes",
+     "inputs": [
+      "R.attr.actionBarPopupTheme",
+      "R.attr.actionBarTheme",
+      "R.attr.actionBarWidgetTheme",
+      "R.attr.alertDialogTheme",
+      "R.attr.datePickerDialogTheme",
+      "R.attr.dialogTheme",
+      "R.attr.popupTheme",
+      "R.attr.presentationTheme",
+      "R.attr.splashScreenTheme",
+      "R.attr.theme",
+      "R.attr.timePickerDialogTheme"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "the margins and positions of all children of the grid",
+     "inputs": [
+      "R.attr.alignmentMode",
+      "R.attr.columnOrderPreserved",
+      "R.attr.rowOrderPreserved",
+      "R.attr.useDefaultMargins"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "the links that Linkify finds in the text",
+     "inputs": [
+      "R.attr.autoLink"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "the children of the view",
+     "inputs": [
+      "R.attr.clipChildren",
+      "R.attr.measureAllChildren",
+      "R.attr.measureWithLargestChild",
+      "R.attr.weightSum"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "the level of the drawable, which the app sets",
+     "inputs": [
+      "R.attr.clipOrientation",
+      "R.attr.scaleGravity",
+      "R.attr.scaleHeight",
+      "R.attr.scaleWidth",
+      "R.attr.useIntrinsicSizeAsMinimum"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "the columns or rows of the whole table",
+     "inputs": [
+      "R.attr.collapseColumns",
+      "R.attr.layout_columnWeight",
+      "R.attr.layout_rowWeight",
+      "R.attr.shrinkColumns",
+      "R.attr.stretchColumns"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "the layout of the component that this constant selects",
+     "inputs": [
+      "R.attr.datePickerMode",
+      "R.attr.timePickerMode"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "the content of the component",
+     "inputs": [
+      "R.attr.displayOptions",
+      "R.attr.iconSpaceReserved"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "which rows are headers and footers",
+     "inputs": [
+      "R.attr.footerDividersEnabled",
+      "R.attr.headerDividersEnabled"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "the sibling view that the attribute names",
+     "inputs": [
+      "R.attr.ignoreGravity",
+      "R.attr.layout_alignWithParentIfMissing"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "the ratio that the slider layout applies",
+     "inputs": [
+      "R.attr.layout_scale"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "the outline that a class computes",
+     "inputs": [
+      "R.attr.outlineProvider"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "the metrics of the font that the language prefers",
+     "inputs": [
+      "R.attr.useLocalePreferredLineHeightForMinimum"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "the padding of each state of the drawable",
+     "inputs": [
+      "R.attr.variablePadding"
+     ]
+    },
+    {
+     "reason": "device",
+     "needs": "the window or the display",
+     "inputs": [
+      "R.attr.colorMode",
+      "R.attr.defaultHeight",
+      "R.attr.defaultWidth",
+      "R.attr.maxAspectRatio",
+      "R.attr.minAspectRatio",
+      "R.attr.screenOrientation",
+      "R.attr.supportsRtl",
+      "R.attr.targetCellHeight",
+      "R.attr.targetCellWidth"
+     ]
+    },
+    {
+     "reason": "device",
+     "needs": "what the system draws around the window",
+     "inputs": [
+      "R.attr.enforceNavigationBarContrast",
+      "R.attr.enforceStatusBarContrast",
+      "R.attr.navigationBarDividerColor",
+      "R.attr.windowBackgroundBlurRadius",
+      "R.attr.windowBlurBehindEnabled",
+      "R.attr.windowBlurBehindRadius",
+      "R.attr.windowDrawsSystemBarBackgrounds",
+      "R.attr.windowIsFloating",
+      "R.attr.windowIsTranslucent",
+      "R.attr.windowLayoutInDisplayCutoutMode",
+      "R.attr.windowLightNavigationBar",
+      "R.attr.windowLightStatusBar",
+      "R.attr.windowMinWidthMajor",
+      "R.attr.windowMinWidthMinor",
+      "R.attr.windowOptOutEdgeToEdgeEnforcement",
+      "R.attr.windowOverscan",
+      "R.attr.windowShowWallpaper",
+      "R.attr.windowTranslucentNavigation",
+      "R.attr.windowTranslucentStatus"
+     ]
+    },
+    {
+     "reason": "not-a-style",
+     "needs": "a coordinate of a path or a pointer",
+     "inputs": [
+      "R.attr.x",
+      "R.attr.y"
+     ]
+    },
+    {
+     "reason": "not-visual",
+     "needs": "\"This attribute is ignored in API level 14 and higher\"",
+     "inputs": [
+      "R.attr.fadingEdge"
+     ]
+    },
+    {
+     "reason": "not-visual",
+     "needs": "a hint that lets the system draw faster",
+     "inputs": [
+      "R.attr.opacity"
+     ]
+    },
+    {
+     "reason": "resource",
+     "needs": "a styled text of the input method",
+     "inputs": [
+      "R.attr.candidatesTextStyleSpans"
+     ]
+    },
+    {
+     "reason": "resource",
+     "needs": "the font family file that lists its font files",
+     "inputs": [
+      "R.attr.font",
+      "R.attr.fontStyle",
+      "R.attr.fontWeight",
+      "R.attr.ttcIndex"
+     ]
+    },
+    {
+     "reason": "resource",
+     "needs": "the picture or its size, which the content reader supplies",
+     "inputs": [
+      "R.attr.adjustViewBounds",
+      "R.attr.src"
+     ]
+    },
+    {
+     "reason": "resource",
+     "needs": "the gradient of a vector file, which is read as a picture",
+     "inputs": [
+      "R.attr.endX",
+      "R.attr.endY",
+      "R.attr.lStar",
+      "R.attr.offset",
+      "R.attr.startX",
+      "R.attr.startY"
+     ]
+    },
+    {
+     "reason": "runtime-state",
+     "inputs": [
+      "R.attr.drawSelectorOnTop",
+      "R.attr.fadeScrollbars",
+      "R.attr.fastScrollEnabled",
+      "R.attr.stateListAnimator"
+     ]
+    },
+    {
+     "reason": "device",
+     "needs": "a bottom bar that the system adds when the screen is narrow",
+     "inputs": [
+      "R.attr.uiOptions"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "another view, named by its id, that the dropdown hangs from",
+     "inputs": [
+      "R.attr.dropDownAnchor"
+     ]
+    },
+    {
+     "reason": "resource",
+     "needs": "the text cursor as a drawable",
+     "inputs": [
+      "R.attr.textCursorDrawable"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "where the row under the fast-scroll thumb lies",
+     "inputs": [
+      "R.attr.fastScrollOverlayPosition"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "whether the parent lays its children out by their optical insets",
+     "inputs": [
+      "R.attr.layoutMode"
+     ]
+    },
+    {
+     "reason": "not-visual",
+     "needs": "rows of the icon menu of Android before 3.0 (`IconMenuView`), which no window shows",
+     "inputs": [
+      "R.attr.maxRows"
+     ]
+    }
+   ]
+  }
+ ]
+}

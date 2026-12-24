@@ -14,7 +14,9 @@ const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
 const concurrency = Math.max(1, Number(process.env.GPUI_PROOF_CONCURRENCY ?? "4"));
 const filter = process.argv.includes("--filter") ? process.argv[process.argv.indexOf("--filter") + 1] : undefined;
 const merge = process.argv.includes("--merge");
-const selectedCells = filter ? manifest.cells.filter((entry) => entry.cell.includes(filter)) : manifest.cells;
+// Several properties can share one run: --filter style.fillRule=,style.paintOrder=
+const filters = filter?.split(",").filter(Boolean);
+const selectedCells = filters ? manifest.cells.filter((entry) => filters.some((part) => entry.cell.includes(part))) : manifest.cells;
 const priorReportPath = path.join(adapterRoot, "target/cell-proof/report.json");
 const prior = merge && fs.existsSync(priorReportPath) ? JSON.parse(fs.readFileSync(priorReportPath, "utf8")) : { passed: [], failed: [] };
 const report = {
@@ -46,7 +48,10 @@ function runOne(entry) {
   });
 }
 
-async function worker() {
+// macOS puts some windows behind the active application when several open at once, and a
+// covered window never presents a frame. Start the workers one after another.
+async function worker(index) {
+  await new Promise((resolve) => setTimeout(resolve, index * 700));
   while (next < selectedCells.length) {
     const entry = selectedCells[next++];
     const item = await runOne(entry);
@@ -63,7 +68,7 @@ async function worker() {
   }
 }
 
-await Promise.all(Array.from({ length: Math.min(concurrency, selectedCells.length) }, () => worker()));
+await Promise.all(Array.from({ length: Math.min(concurrency, selectedCells.length) }, (_, index) => worker(index)));
 const finalReport = { ...report, passedCount: report.passed.length, failedCount: report.failed.length, complete: true, concurrency, filter: filter ?? null, merged: merge };
 writeReport(finalReport);
 console.log(`cell proof: ${report.passed.length} passed, ${report.failed.length} failed, concurrency ${concurrency}`);

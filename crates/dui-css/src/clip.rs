@@ -1,18 +1,17 @@
 //! CSS Masking 1 clip-path basic shapes and the CSS 2 §11.1.2 legacy clip property,
 //! parsed into the platform-neutral clip-shape value.
 //!
-//! The parser is deliberately bounded: `url()` references, `path()` strings and
-//! `shape()` commands are valid CSS the model does not represent, so they stay
-//! unresolved with a precise reason instead of dropping the clip or guessing it.
+//! The parser is deliberately bounded: `url()` references, and `shape()` commands other
+//! than the absolute ones [`crate::box_path`] reads, are valid CSS the model does not
+//! represent, so they stay unresolved with a precise reason instead of dropping the clip
+//! or guessing it.
 
+use crate::css_text::split_top_level_commas;
 use dui_core::source_model::{self as m, StyleValue as V};
 
-fn length(raw: &str) -> Option<m::Length> {
-    crate::value::numeric_length(raw)
-        .or_else(|| crate::evaluation::calc_length(raw, &std::collections::BTreeMap::new()))
-}
+use crate::length_sum::{has_percentage, length, length_from_zero};
 
-fn geometry_box(raw: &str) -> Option<m::ClipShapeReferenceBox> {
+pub(crate) fn geometry_box(raw: &str) -> Option<m::ClipShapeReferenceBox> {
     Some(match raw {
         "margin-box" => m::ClipShapeReferenceBox::MarginBox,
         "border-box" => m::ClipShapeReferenceBox::BorderBox,
@@ -23,29 +22,6 @@ fn geometry_box(raw: &str) -> Option<m::ClipShapeReferenceBox> {
         "view-box" => m::ClipShapeReferenceBox::ViewBox,
         _ => return None,
     })
-}
-
-fn split_top_level_commas(text: &str) -> Option<Vec<&str>> {
-    let mut out = Vec::new();
-    let mut start = 0usize;
-    let mut depth = 0usize;
-    for (index, character) in text.char_indices() {
-        match character {
-            '(' | '[' => depth += 1,
-            ')' | ']' => depth = depth.checked_sub(1)?,
-            ',' if depth == 0 => {
-                out.push(text[start..index].trim());
-                start = index + 1;
-            }
-            _ => {}
-        }
-    }
-    if depth == 0 {
-        out.push(text[start..].trim());
-        Some(out)
-    } else {
-        None
-    }
 }
 
 // Circular margin-style expansion of one to four values into top/right/bottom/left
@@ -114,7 +90,7 @@ fn corner_radii(tokens: &[&str]) -> Option<m::ClipShapeCorners> {
     }
     let [tl, tr, br, bl] = expand4(&horizontal)?;
     let [vtl, vtr, vbr, vbl] = expand4(&vertical)?;
-    let corner = |x: m::Length, y: m::Length| m::ClipShapeCornerRadius { x, y };
+    let corner = |x: m::LengthSum, y: m::LengthSum| m::ClipShapeCornerRadius { x, y };
     Some(m::ClipShapeCorners {
         top_left: corner(tl, vtl),
         top_right: corner(tr, vtr),
@@ -143,8 +119,8 @@ fn split_round_clause(inner: &str) -> Option<(Vec<&str>, Option<m::ClipShapeCorn
     Some((tokens, None))
 }
 
-fn position_center(raw: &str) -> Option<m::ClipShapeCenter> {
-    let position = crate::fill::parse_position(raw)?;
+pub(crate) fn position_center(raw: &str) -> Option<m::ClipShapeCenter> {
+    let position = crate::position::parse_position(raw)?;
     let axis = |axis: m::FillAxisPosition| m::ClipShapeCenterAxis {
         alignment: axis.alignment,
         offset: axis.offset,
@@ -187,7 +163,7 @@ fn rect_edge(token: &str, percentage: bool) -> Option<m::ClipShapeRectEdge> {
         return Some(m::ClipShapeRectEdge::Auto(m::ClipShapeRectAuto::Auto));
     }
     let parsed = length(token)?;
-    if !percentage && parsed.unit == m::LengthUnit::Percent {
+    if !percentage && has_percentage(&parsed) {
         return None;
     }
     Some(m::ClipShapeRectEdge::Length(parsed))
@@ -216,17 +192,12 @@ fn xywh_shape(inner: &str) -> Option<m::ClipShape> {
     let [x, y, width, height] = tokens.as_slice() else {
         return None;
     };
-    let width = length(width)?;
-    let height = length(height)?;
-    if width.value < 0.0 || height.value < 0.0 {
-        return None;
-    }
     Some(m::ClipShape::Xywh(m::ClipShapeXywh {
         xywh: m::ClipShapeXywhRect {
             x: length(x)?,
             y: length(y)?,
-            width,
-            height,
+            width: length_from_zero(width)?,
+            height: length_from_zero(height)?,
             round,
         },
     }))
@@ -386,7 +357,7 @@ fn polygon_shape(inner: &str) -> Option<m::ClipShape> {
     }))
 }
 
-fn basic_shape(name: &str, inner: &str) -> Option<m::ClipShape> {
+pub(crate) fn basic_shape(name: &str, inner: &str) -> Option<m::ClipShape> {
     match name {
         "inset" => inset_shape(inner),
         "xywh" => xywh_shape(inner),
@@ -398,10 +369,29 @@ fn basic_shape(name: &str, inner: &str) -> Option<m::ClipShape> {
     }
 }
 
+/// `path( <fill-rule>?, <string> )` (CSS Shapes 1 §3.1).
+pub(crate) fn path(inner: &str) -> Option<m::ClipShape> {
+    let args = crate::evaluation::split_top_level(inner, ',')?;
+    // A comma inside the quoted data does not split it.
+    let (rule, data) = match args.as_slice() {
+        [data] => (None, *data),
+        [rule, data] => {
+            let rule = match rule.trim().to_ascii_lowercase().as_str() {
+                "nonzero" => m::ClipShapeFillRule::Nonzero,
+                "evenodd" => m::ClipShapeFillRule::Evenodd,
+                _ => return None,
+            };
+            (Some(rule), *data)
+        }
+        _ => return None,
+    };
+    crate::path_data::path_shape(data, rule)
+}
+
 const UNMODELED_URL_REASON: &str =
     "clip-path url() references an SVG clipPath element, which the model does not represent";
-const UNMODELED_PATH_REASON: &str = "clip-path path() SVG path strings are not modeled";
-const UNMODELED_SHAPE_REASON: &str = "clip-path shape() commands are not modeled";
+const UNMODELED_SHAPE_REASON: &str =
+    "clip-path shape() with relative, keyword or smooth commands is not modeled";
 
 fn unmodeled(raw: &str, reason: &str) -> V {
     V::Unresolved {
@@ -412,7 +402,7 @@ fn unmodeled(raw: &str, reason: &str) -> V {
 }
 
 /// Parse a clip-path value (CSS Masking 1 §5.1). `none` and invalid values return
-/// `None`, so the caller's generic handling applies; `url()`, `path()` and `shape()`
+/// `None`, so the caller's generic handling applies; `url()` and `shape()`
 /// are valid CSS the model cannot represent and stay unresolved with a precise reason.
 pub fn clip_path_value(raw: &str) -> Option<V> {
     let trimmed = raw.trim();
@@ -421,27 +411,31 @@ pub fn clip_path_value(raw: &str) -> Option<V> {
     }
     let lower = trimmed.to_ascii_lowercase();
     let tokens = crate::value::css_components(&lower)?;
+    // The letters of path data have a meaning in either case.
+    let written = crate::value::css_components(trimmed)?;
     let mut shape = None;
     let mut reference_box = None;
-    for token in &tokens {
+    for (token, written) in tokens.iter().zip(written) {
         if let Some(open) = token.find('(') {
             if !token.ends_with(')') {
                 return None;
             }
             let name = &token[..open];
             let inner = &token[open + 1..token.len() - 1];
-            if matches!(name, "url" | "path" | "shape") {
-                let reason = match name {
-                    "url" => UNMODELED_URL_REASON,
-                    "path" => UNMODELED_PATH_REASON,
-                    _ => UNMODELED_SHAPE_REASON,
-                };
-                return Some(unmodeled(trimmed, reason));
+            if name == "url" {
+                return Some(unmodeled(trimmed, UNMODELED_URL_REASON));
             }
             if shape.is_some() {
                 return None;
             }
-            shape = Some(basic_shape(name, inner)?);
+            shape = Some(match name {
+                "shape" => match crate::box_path::box_path(inner) {
+                    Some(shape) => shape,
+                    None => return Some(unmodeled(trimmed, UNMODELED_SHAPE_REASON)),
+                },
+                "path" => path(&written[open + 1..written.len() - 1])?,
+                _ => basic_shape(name, inner)?,
+            });
         } else {
             let reference = geometry_box(token)?;
             if reference_box.is_some() {
@@ -489,6 +483,14 @@ pub fn legacy_clip_value(raw: &str) -> Option<V> {
 mod tests {
     use super::*;
 
+    fn percent(value: f64) -> m::LengthSum {
+        m::Length {
+            value,
+            unit: m::LengthUnit::Percent,
+        }
+        .into()
+    }
+
     fn clips(value: V) -> Vec<m::ClipShapeClip> {
         let V::ClipShape { clips } = value else {
             panic!("expected clip shapes");
@@ -502,9 +504,8 @@ mod tests {
         let m::ClipShape::Inset(inset) = &clips[0].shape else {
             panic!("expected inset");
         };
-        assert_eq!(inset.inset.top.value, 50.0);
-        assert_eq!(inset.inset.top.unit, m::LengthUnit::Percent);
-        assert_eq!(inset.inset.left.value, 50.0);
+        assert_eq!(inset.inset.top, percent(50.0));
+        assert_eq!(inset.inset.left, percent(50.0));
         assert!(inset.inset.round.is_none());
         assert!(clips[0].reference_box.is_none());
     }
@@ -519,10 +520,10 @@ mod tests {
         let m::ClipShape::Inset(inset) = &clips[0].shape else {
             panic!("expected inset");
         };
-        assert_eq!(inset.inset.right.value, 4.0);
+        assert_eq!(inset.inset.right, m::LengthSum::px(4.0));
         let round = inset.inset.round.as_ref().expect("round");
-        assert_eq!(round.top_left.x.value, 3.0);
-        assert_eq!(round.bottom_right.y.value, 3.0);
+        assert_eq!(round.top_left.x, m::LengthSum::px(3.0));
+        assert_eq!(round.bottom_right.y, m::LengthSum::px(3.0));
     }
 
     #[test]
@@ -532,10 +533,10 @@ mod tests {
             panic!("expected inset");
         };
         let round = inset.inset.round.as_ref().expect("round");
-        assert_eq!(round.top_left.x.value, 10.0);
-        assert_eq!(round.top_right.x.value, 20.0);
-        assert_eq!(round.bottom_left.x.value, 20.0);
-        assert_eq!(round.top_right.y.value, 5.0);
+        assert_eq!(round.top_left.x, m::LengthSum::px(10.0));
+        assert_eq!(round.top_right.x, m::LengthSum::px(20.0));
+        assert_eq!(round.bottom_left.x, m::LengthSum::px(20.0));
+        assert_eq!(round.top_right.y, m::LengthSum::px(5.0));
     }
 
     #[test]
@@ -569,11 +570,11 @@ mod tests {
         let Some(m::ClipShapeRadius::Length(x)) = &ellipse.ellipse.radius_x else {
             panic!("expected length radius");
         };
-        assert_eq!(x.value, 10.0);
+        assert_eq!(*x, m::LengthSum::px(10.0));
         let Some(m::ClipShapeRadius::Length(y)) = &ellipse.ellipse.radius_y else {
             panic!("expected length radius");
         };
-        assert_eq!(y.unit, m::LengthUnit::Percent);
+        assert_eq!(*y, percent(20.0));
     }
 
     #[test]
@@ -589,10 +590,7 @@ mod tests {
             polygon.polygon.fill_rule,
             Some(m::ClipShapeFillRule::Evenodd)
         );
-        assert_eq!(
-            polygon.polygon.round.as_ref().map(|length| length.value),
-            Some(2.0)
-        );
+        assert_eq!(polygon.polygon.round, Some(m::LengthSum::px(2.0)));
     }
 
     #[test]
@@ -601,7 +599,7 @@ mod tests {
         let m::ClipShape::Xywh(xywh) = &clips[0].shape else {
             panic!("expected xywh");
         };
-        assert_eq!(xywh.xywh.width.value, 3.0);
+        assert_eq!(xywh.xywh.width, m::LengthSum::px(3.0));
         assert!(clip_path_value("xywh(1px 2px -3px 4px)").is_none());
     }
 
@@ -615,7 +613,7 @@ mod tests {
         let m::ClipShapeRectEdge::Length(bottom) = &rect.rect.bottom else {
             panic!("expected length");
         };
-        assert_eq!(bottom.unit, m::LengthUnit::Percent);
+        assert_eq!(*bottom, percent(20.0));
     }
 
     #[test]
@@ -635,13 +633,36 @@ mod tests {
     }
 
     #[test]
-    fn url_path_and_shape_stay_unresolved_with_precise_reasons() {
+    fn a_path_keeps_its_letters_and_its_fill_rule() {
+        let raw = "path(evenodd, 'M10,10 l20 0 V40 Z') padding-box";
+        let clips = clips(clip_path_value(raw).expect("path"));
+        let m::ClipShape::Path(shape) = &clips[0].shape else {
+            panic!("expected a path");
+        };
+        assert_eq!(shape.path.fill_rule, Some(m::ClipShapeFillRule::Evenodd));
+        assert_eq!(
+            shape.path.segments,
+            crate::path_data::path_data("M10 10 L30 10 V40 Z").expect("segments")
+        );
+        assert_eq!(
+            clips[0].reference_box,
+            Some(m::ClipShapeReferenceBox::PaddingBox)
+        );
+        assert!(clip_path_value("path('nonsense')").is_none());
+        assert!(clip_path_value("path(winding, 'M0 0 L1 1')").is_none());
+    }
+
+    #[test]
+    fn url_and_relative_shapes_stay_unresolved_with_precise_reasons() {
+        assert!(matches!(
+            clip_path_value("shape(from 0 0, line to 10px 0, close)"),
+            Some(V::ClipShape { .. })
+        ));
         for (raw, reason) in [
             ("url(#clip)", "SVG clipPath element"),
-            ("path('M 0 0')", "path() SVG path strings are not modeled"),
             (
-                "shape(from 0 0, line to 10px 0)",
-                "shape() commands are not modeled",
+                "shape(from 0 0, line by 10px 0)",
+                "relative, keyword or smooth commands is not modeled",
             ),
         ] {
             let V::Unresolved { reason: text, .. } = clip_path_value(raw).expect("unresolved")
@@ -662,7 +683,7 @@ mod tests {
             let m::ClipShapeRectEdge::Length(right) = &rect.rect.right else {
                 panic!("expected length");
             };
-            assert_eq!(right.value, 10.0);
+            assert_eq!(*right, m::LengthSum::px(10.0));
         }
         assert!(legacy_clip_value("auto").is_none());
         assert!(legacy_clip_value("rect(0 10% 20px 0)").is_none());
@@ -677,6 +698,6 @@ mod tests {
         let m::ClipShapeRectEdge::Length(top) = &rect.rect.top else {
             panic!("expected length");
         };
-        assert_eq!(top.value, -10.0);
+        assert_eq!(*top, m::LengthSum::px(-10.0));
     }
 }

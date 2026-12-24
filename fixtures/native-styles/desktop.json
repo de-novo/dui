@@ -1,0 +1,980 @@
+{
+ "cases": [
+  {
+   "name": "GTK computed text and box values",
+   "facts": [
+    {
+     "input": "GTK/Gtk.font-weight",
+     "value": 700
+    },
+    {
+     "input": "GTK/Gtk.text-decoration-line",
+     "value": [
+      "underline"
+     ]
+    },
+    {
+     "input": "GTK/Gtk.border-top-left-radius",
+     "value": {
+      "x": {
+       "value": 6,
+       "unit": "px"
+      },
+      "y": {
+       "value": 6,
+       "unit": "px"
+      }
+     }
+    },
+    {
+     "input": "GTK/Gtk.padding-top",
+     "value": 4,
+     "unit": "px"
+    }
+   ],
+   "style": [
+    {
+     "property": "fontWeight",
+     "value": {
+      "kind": "number",
+      "value": 700
+     }
+    },
+    {
+     "property": "textDecorationLine",
+     "value": {
+      "kind": "keyword",
+      "value": "underline"
+     }
+    },
+    {
+     "property": "borderTopLeftRadius",
+     "value": {
+      "kind": "length",
+      "value": 6,
+      "unit": "px"
+     }
+    },
+    {
+     "property": "paddingTop",
+     "value": {
+      "kind": "length",
+      "value": 4,
+      "unit": "px"
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "GTK elliptical corners, physical sides and shorthands stay unresolved",
+   "facts": [
+    {
+     "input": "GTK/Gtk.border-top-left-radius",
+     "value": {
+      "x": {
+       "value": 6,
+       "unit": "px"
+      },
+      "y": {
+       "value": 3,
+       "unit": "px"
+      }
+     }
+    },
+    {
+     "input": "GTK/Gtk.padding-left",
+     "value": 4,
+     "unit": "px"
+    },
+    {
+     "input": "GTK/Gtk.border",
+     "value": null
+    }
+   ],
+   "style": [],
+   "unresolved": 3
+  },
+  {
+   "name": "GPUI edges with equal sides and a border-box size",
+   "facts": [
+    {
+     "input": "GPUI/Style.padding",
+     "value": {
+      "top": {
+       "value": 4,
+       "unit": "px"
+      },
+      "bottom": {
+       "value": 4,
+       "unit": "px"
+      },
+      "left": {
+       "value": 8,
+       "unit": "px"
+      },
+      "right": {
+       "value": 8,
+       "unit": "px"
+      }
+     }
+    },
+    {
+     "input": "GPUI/Style.size",
+     "value": {
+      "width": {
+       "value": "auto"
+      },
+      "height": {
+       "value": 2,
+       "unit": "rem"
+      }
+     }
+    }
+   ],
+   "style": [
+    {
+     "property": "boxSizing",
+     "value": {
+      "kind": "keyword",
+      "value": "border-box"
+     }
+    },
+    {
+     "property": "paddingTop",
+     "value": {
+      "kind": "length",
+      "value": 4,
+      "unit": "px"
+     }
+    },
+    {
+     "property": "paddingBottom",
+     "value": {
+      "kind": "length",
+      "value": 4,
+      "unit": "px"
+     }
+    },
+    {
+     "property": "paddingStart",
+     "value": {
+      "kind": "length",
+      "value": 8,
+      "unit": "px"
+     }
+    },
+    {
+     "property": "paddingEnd",
+     "value": {
+      "kind": "length",
+      "value": 8,
+      "unit": "px"
+     }
+    },
+    {
+     "property": "width",
+     "value": {
+      "kind": "keyword",
+      "value": "auto"
+     }
+    },
+    {
+     "property": "height",
+     "value": {
+      "kind": "length",
+      "value": 2,
+      "unit": "rem"
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "Qt rotation and uniform scale commute, and clip false clears the clip",
+   "facts": [
+    {
+     "input": "Qt/Item.rotation",
+     "value": 30
+    },
+    {
+     "input": "Qt/Item.scale",
+     "value": 2
+    },
+    {
+     "input": "Qt/Item.clip",
+     "value": true
+    },
+    {
+     "input": "Qt/Item.clip",
+     "value": false
+    }
+   ],
+   "style": [
+    {
+     "property": "transform",
+     "value": {
+      "kind": "transforms",
+      "operations": [
+       {
+        "scale": {
+         "x": 2,
+         "y": 2
+        }
+       },
+       {
+        "rotate": {
+         "degrees": 30
+        }
+       }
+      ]
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "WinUI Visible after Collapsed restores the element",
+   "facts": [
+    {
+     "input": "WinUI/UIElement.Visibility",
+     "value": "Collapsed"
+    },
+    {
+     "input": "WinUI/UIElement.Visibility",
+     "value": "Visible"
+    },
+    {
+     "input": "WinUI/UIElement.Rotation",
+     "value": 45
+    }
+   ],
+   "style": [
+    {
+     "property": "transform",
+     "value": {
+      "kind": "transforms",
+      "operations": [
+       {
+        "rotate": {
+         "degrees": 45
+        }
+       }
+      ]
+     }
+    },
+    {
+     "property": "transformOriginX",
+     "value": {
+      "kind": "length",
+      "value": 0,
+      "unit": "px"
+     }
+    },
+    {
+     "property": "transformOriginY",
+     "value": {
+      "kind": "length",
+      "value": 0,
+      "unit": "px"
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "React Native sizes are border-box unless boxSizing says otherwise",
+   "facts": [
+    {
+     "input": "ReactNative/ViewStyle.boxSizing",
+     "value": "content-box"
+    },
+    {
+     "input": "ReactNative/ViewStyle.width",
+     "value": 100,
+     "unit": "dp"
+    },
+    {
+     "input": "ReactNative/ViewStyle.height",
+     "value": 40,
+     "unit": "dp"
+    }
+   ],
+   "style": [
+    {
+     "property": "boxSizing",
+     "value": {
+      "kind": "keyword",
+      "value": "border-box"
+     }
+    },
+    {
+     "property": "boxSizing",
+     "value": {
+      "kind": "keyword",
+      "value": "content-box"
+     }
+    },
+    {
+     "property": "width",
+     "value": {
+      "kind": "length",
+      "value": 100,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "height",
+     "value": {
+      "kind": "length",
+      "value": 40,
+      "unit": "dp"
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "GPUI flex basis is border-box",
+   "facts": [
+    {
+     "input": "GPUI/Style.flex_basis",
+     "value": 10,
+     "unit": "px"
+    }
+   ],
+   "style": [
+    {
+     "property": "boxSizing",
+     "value": {
+      "kind": "keyword",
+      "value": "border-box"
+     }
+    },
+    {
+     "property": "flexBasis",
+     "value": {
+      "kind": "length",
+      "value": 10,
+      "unit": "px"
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "GPUI Visible writes nothing and clears an earlier Hidden",
+   "facts": [
+    {
+     "input": "GPUI/Style.visibility",
+     "value": "Hidden"
+    },
+    {
+     "input": "GPUI/Style.visibility",
+     "value": "Visible"
+    }
+   ],
+   "style": [],
+   "unresolved": 0
+  },
+  {
+   "name": "GPUI borders are solid unless the style says dashed",
+   "facts": [
+    {
+     "input": "GPUI/Style.border_style",
+     "value": "Dashed"
+    },
+    {
+     "input": "GPUI/Style.border_widths",
+     "value": {
+      "top": {
+       "value": 2,
+       "unit": "px"
+      },
+      "bottom": {
+       "value": 2,
+       "unit": "px"
+      },
+      "left": {
+       "value": 2,
+       "unit": "px"
+      },
+      "right": {
+       "value": 2,
+       "unit": "px"
+      }
+     }
+    },
+    {
+     "input": "GPUI/Style.border_color",
+     "value": [
+      255,
+      0,
+      0,
+      255
+     ]
+    }
+   ],
+   "style": [
+    {
+     "property": "borderStyle",
+     "value": {
+      "kind": "keyword",
+      "value": "solid"
+     }
+    },
+    {
+     "property": "borderStyle",
+     "value": {
+      "kind": "keyword",
+      "value": "dashed"
+     }
+    },
+    {
+     "property": "borderTopWidth",
+     "value": {
+      "kind": "length",
+      "value": 2,
+      "unit": "px"
+     }
+    },
+    {
+     "property": "borderRightWidth",
+     "value": {
+      "kind": "length",
+      "value": 2,
+      "unit": "px"
+     }
+    },
+    {
+     "property": "borderBottomWidth",
+     "value": {
+      "kind": "length",
+      "value": 2,
+      "unit": "px"
+     }
+    },
+    {
+     "property": "borderLeftWidth",
+     "value": {
+      "kind": "length",
+      "value": 2,
+      "unit": "px"
+     }
+    },
+    {
+     "property": "borderColor",
+     "value": {
+      "kind": "color",
+      "value": "#ff0000ff"
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "GPUI border widths default to a solid style",
+   "facts": [
+    {
+     "input": "GPUI/Style.border_widths",
+     "value": {
+      "top": {
+       "value": 1,
+       "unit": "px"
+      },
+      "bottom": {
+       "value": 1,
+       "unit": "px"
+      },
+      "left": {
+       "value": 1,
+       "unit": "px"
+      },
+      "right": {
+       "value": 1,
+       "unit": "px"
+      }
+     }
+    }
+   ],
+   "style": [
+    {
+     "property": "borderStyle",
+     "value": {
+      "kind": "keyword",
+      "value": "solid"
+     }
+    },
+    {
+     "property": "borderTopWidth",
+     "value": {
+      "kind": "length",
+      "value": 1,
+      "unit": "px"
+     }
+    },
+    {
+     "property": "borderRightWidth",
+     "value": {
+      "kind": "length",
+      "value": 1,
+      "unit": "px"
+     }
+    },
+    {
+     "property": "borderBottomWidth",
+     "value": {
+      "kind": "length",
+      "value": 1,
+      "unit": "px"
+     }
+    },
+    {
+     "property": "borderLeftWidth",
+     "value": {
+      "kind": "length",
+      "value": 1,
+      "unit": "px"
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "GTK multiplies the CSS and widget opacity",
+   "facts": [
+    {
+     "input": "GTK/Gtk.opacity",
+     "value": 0.5
+    },
+    {
+     "input": "GTK/Widget.opacity",
+     "value": 0.5
+    }
+   ],
+   "style": [
+    {
+     "property": "opacity",
+     "value": {
+      "kind": "number",
+      "value": 0.25
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "GPUI start and flex-start differ in a reversed row",
+   "facts": [
+    {
+     "input": "GPUI/Style.flex_direction",
+     "value": "RowReverse"
+    },
+    {
+     "input": "GPUI/Style.justify_content",
+     "value": "Start"
+    },
+    {
+     "input": "GPUI/Style.justify_content",
+     "value": "Center"
+    }
+   ],
+   "style": [
+    {
+     "property": "direction",
+     "value": {
+      "kind": "keyword",
+      "value": "row-reverse"
+     }
+    },
+    {
+     "property": "justifyContent",
+     "value": {
+      "kind": "keyword",
+      "value": "center"
+     }
+    }
+   ],
+   "unresolved": 1
+  },
+  {
+   "name": "GPUI start converts in a row that is not reversed",
+   "facts": [
+    {
+     "input": "GPUI/Style.flex_direction",
+     "value": "Row"
+    },
+    {
+     "input": "GPUI/Style.justify_content",
+     "value": "FlexStart"
+    },
+    {
+     "input": "GPUI/Style.align_items",
+     "value": "Start"
+    }
+   ],
+   "style": [
+    {
+     "property": "direction",
+     "value": {
+      "kind": "keyword",
+      "value": "row"
+     }
+    },
+    {
+     "property": "justifyContent",
+     "value": {
+      "kind": "keyword",
+      "value": "start"
+     }
+    },
+    {
+     "property": "alignItems",
+     "value": {
+      "kind": "keyword",
+      "value": "start"
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "GPUI cross-axis start depends on reverse wrapping",
+   "facts": [
+    {
+     "input": "GPUI/Style.flex_wrap",
+     "value": "WrapReverse"
+    },
+    {
+     "input": "GPUI/Style.align_items",
+     "value": "Start"
+    },
+    {
+     "input": "GPUI/Style.align_self",
+     "value": "End"
+    },
+    {
+     "input": "GPUI/Style.align_self",
+     "value": "Center"
+    }
+   ],
+   "style": [
+    {
+     "property": "wrap",
+     "value": {
+      "kind": "keyword",
+      "value": "wrap-reverse"
+     }
+    },
+    {
+     "property": "alignSelf",
+     "value": {
+      "kind": "keyword",
+      "value": "center"
+     }
+    }
+   ],
+   "unresolved": 2
+  },
+  {
+   "name": "Qt rotation about a named transform origin",
+   "facts": [
+    {
+     "input": "Qt/Item.rotation",
+     "value": 45
+    },
+    {
+     "input": "Qt/Item.transformOrigin",
+     "value": "BottomRight"
+    }
+   ],
+   "style": [
+    {
+     "property": "transform",
+     "value": {
+      "kind": "transforms",
+      "operations": [
+       {
+        "rotate": {
+         "degrees": 45
+        }
+       }
+      ]
+     }
+    },
+    {
+     "property": "transformOriginX",
+     "value": {
+      "kind": "length",
+      "value": 100,
+      "unit": "percent"
+     }
+    },
+    {
+     "property": "transformOriginY",
+     "value": {
+      "kind": "length",
+      "value": 100,
+      "unit": "percent"
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "an unresolved Qt transform origin is not the centre",
+   "facts": [
+    {
+     "input": "Qt/Item.rotation",
+     "value": 45
+    },
+    {
+     "input": "Qt/Item.transformOrigin",
+     "value": "parent.origin"
+    }
+   ],
+   "style": [
+    {
+     "property": "transform",
+     "value": {
+      "kind": "transforms",
+      "operations": [
+       {
+        "rotate": {
+         "degrees": 45
+        }
+       }
+      ]
+     }
+    },
+    {
+     "property": "transformOriginX",
+     "value": {
+      "kind": "unresolved",
+      "text": "opacity: input",
+      "reason": "Unresolved native style value or unit"
+     }
+    },
+    {
+     "property": "transformOriginY",
+     "value": {
+      "kind": "unresolved",
+      "text": "opacity: input",
+      "reason": "Unresolved native style value or unit"
+     }
+    }
+   ],
+   "unresolved": 1
+  },
+  {
+   "name": "Qt and GPUI opacity applies per draw, a Qt layer groups it",
+   "facts": [
+    {
+     "input": "GPUI/Style.opacity",
+     "value": 0.5
+    }
+   ],
+   "style": [
+    {
+     "property": "opacityCompositing",
+     "value": {
+      "kind": "keyword",
+      "value": "per-draw"
+     }
+    },
+    {
+     "property": "opacity",
+     "value": {
+      "kind": "number",
+      "value": 0.5
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "a Qt layer composites opacity as one image",
+   "facts": [
+    {
+     "input": "Qt/Item.layer.enabled",
+     "value": true
+    },
+    {
+     "input": "Qt/Item.opacity",
+     "value": 0.5
+    }
+   ],
+   "style": [
+    {
+     "property": "opacityCompositing",
+     "value": {
+      "kind": "keyword",
+      "value": "per-draw"
+     }
+    },
+    {
+     "property": "opacityCompositing",
+     "value": {
+      "kind": "keyword",
+      "value": "group"
+     }
+    },
+    {
+     "property": "opacity",
+     "value": {
+      "kind": "number",
+      "value": 0.5
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "a later unresolved width replaces the earlier value",
+   "facts": [
+    {
+     "input": "Qt/Item.width",
+     "value": 100,
+     "unit": "dp"
+    },
+    {
+     "input": "Qt/Item.width",
+     "value": "parent.width/2"
+    }
+   ],
+   "style": [
+    {
+     "property": "width",
+     "value": {
+      "kind": "length",
+      "value": 100,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "width",
+     "value": {
+      "kind": "unresolved",
+      "text": "opacity: input",
+      "reason": "Unresolved native style value or unit"
+     }
+    }
+   ],
+   "unresolved": 1
+  },
+  {
+   "name": "a later unresolved GPUI padding replaces the earlier sides",
+   "facts": [
+    {
+     "input": "GPUI/Style.padding",
+     "value": {
+      "top": {
+       "value": 10,
+       "unit": "px"
+      },
+      "bottom": {
+       "value": 10,
+       "unit": "px"
+      },
+      "left": {
+       "value": 10,
+       "unit": "px"
+      },
+      "right": {
+       "value": 10,
+       "unit": "px"
+      }
+     }
+    },
+    {
+     "input": "GPUI/Style.padding",
+     "value": {
+      "top": {
+       "value": 10,
+       "unit": "px"
+      },
+      "bottom": {
+       "value": 10,
+       "unit": "px"
+      },
+      "left": {
+       "value": 10,
+       "unit": "px"
+      },
+      "right": {
+       "value": 20,
+       "unit": "fr"
+      }
+     }
+    }
+   ],
+   "style": [
+    {
+     "property": "paddingTop",
+     "value": {
+      "kind": "length",
+      "value": 10,
+      "unit": "px"
+     }
+    },
+    {
+     "property": "paddingBottom",
+     "value": {
+      "kind": "length",
+      "value": 10,
+      "unit": "px"
+     }
+    },
+    {
+     "property": "paddingStart",
+     "value": {
+      "kind": "length",
+      "value": 10,
+      "unit": "px"
+     }
+    },
+    {
+     "property": "paddingEnd",
+     "value": {
+      "kind": "length",
+      "value": 10,
+      "unit": "px"
+     }
+    },
+    {
+     "property": "paddingTop",
+     "value": {
+      "kind": "unresolved",
+      "text": "opacity: input",
+      "reason": "Unresolved native style value or unit"
+     }
+    },
+    {
+     "property": "paddingBottom",
+     "value": {
+      "kind": "unresolved",
+      "text": "opacity: input",
+      "reason": "Unresolved native style value or unit"
+     }
+    },
+    {
+     "property": "paddingStart",
+     "value": {
+      "kind": "unresolved",
+      "text": "opacity: input",
+      "reason": "Unresolved native style value or unit"
+     }
+    },
+    {
+     "property": "paddingEnd",
+     "value": {
+      "kind": "unresolved",
+      "text": "opacity: input",
+      "reason": "Unresolved native style value or unit"
+     }
+    }
+   ],
+   "unresolved": 1
+  }
+ ]
+}

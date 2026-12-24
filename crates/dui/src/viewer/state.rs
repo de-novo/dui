@@ -1,0 +1,62 @@
+//! Owns what the server remembers between requests.
+
+use super::{http::Response, opened_archive::OpenedArchive, sessions::HotSessions};
+use serde_json::Value;
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fs,
+    path::PathBuf,
+    sync::{Arc, Mutex, MutexGuard},
+};
+
+pub(super) type SharedState = Arc<Mutex<ViewerState>>;
+
+pub(super) fn lock(state: &SharedState) -> Result<MutexGuard<'_, ViewerState>, Response> {
+    state.lock().map_err(|_| Response::state_unavailable())
+}
+
+pub(super) struct ViewerState {
+    pub(super) responsive_sessions: BTreeSet<String>,
+    pub(super) live_project: Option<PathBuf>,
+    pub(super) cli_paths: Vec<PathBuf>,
+    pub(super) extra_saved_paths: BTreeSet<PathBuf>,
+    pub(super) diff_overlay_dirs: BTreeMap<String, PathBuf>,
+    pub(super) run_roots: BTreeMap<String, PathBuf>,
+    pub(super) default_run_key: Option<String>,
+    pub(super) archives: BTreeMap<String, Arc<OpenedArchive>>,
+    pub(super) audit_cache: BTreeMap<String, Value>,
+    pub(super) hot_sessions: HotSessions,
+    pub(super) execution_enabled: bool,
+    pub(super) execution_assets: tempfile::TempDir,
+}
+
+impl Drop for ViewerState {
+    fn drop(&mut self) {
+        for dir in self.diff_overlay_dirs.values() {
+            let _ = fs::remove_dir_all(dir);
+        }
+    }
+}
+
+pub(super) fn new_state(
+    run_dirs: Vec<PathBuf>,
+    execution_enabled: bool,
+    execution_assets: tempfile::TempDir,
+) -> ViewerState {
+    ViewerState {
+        responsive_sessions: BTreeSet::new(),
+        live_project: std::env::current_dir()
+            .ok()
+            .and_then(|p| p.canonicalize().ok()),
+        cli_paths: run_dirs,
+        extra_saved_paths: BTreeSet::new(),
+        diff_overlay_dirs: BTreeMap::new(),
+        run_roots: BTreeMap::new(),
+        default_run_key: None,
+        archives: BTreeMap::new(),
+        audit_cache: BTreeMap::new(),
+        hot_sessions: HotSessions::default(),
+        execution_enabled,
+        execution_assets,
+    }
+}

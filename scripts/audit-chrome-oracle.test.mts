@@ -1580,6 +1580,26 @@ test("audit excludes every row of an unverified (layout-read-unknown) screen fro
     });
     assert.equal(animated.counts.wrong, 0);
     assert.equal(animated.counts.unverifiedScriptAnimation, neverRows.length);
+
+    const random = audit([{ code: "random-values-unseeded", message: "RSA-PSS generateKey" }]);
+    assert.deepEqual(random.verification, {
+      status: "unverified",
+      reason: "random-values-unseeded",
+    });
+    assert.equal(random.counts.wrong, 0);
+    assert.equal(random.counts.unverifiedRandomValues, neverRows.length);
+
+    for (const [code, count] of [
+      ["timer-drain-incomplete", "unverifiedTimerDrainIncomplete"],
+      ["shadow-root-unresolved", "unverifiedShadowRoot"],
+      ["runtime-only-document-elements", "unverifiedRuntimeOnlyElements"],
+      ["dialog-presentation-unverified", "unverifiedDialogPresentation"],
+    ]) {
+      const excluded = audit([{ code, message: "not a fact" }]);
+      assert.deepEqual(excluded.verification, { status: "unverified", reason: code });
+      assert.equal(excluded.counts.wrong, 0, code);
+      assert.equal(excluded.counts[count], neverRows.length, code);
+    }
   } finally {
     rmSync(stage, { recursive: true, force: true });
   }

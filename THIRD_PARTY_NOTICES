@@ -18,3 +18,16 @@ Exact upstream commit: c5495c539ca8a79c3c5107f5f14010bcff9a35d5
 Local files: crates/dui-core/tests/html5lib-tokenizer/
 License: MIT
 License text: crates/dui-core/tests/html5lib-tokenizer/LICENSE
+
+BudouX Japanese phrase model (data only)
+Upstream: https://github.com/google/budoux/blob/898b6a11bccc66117f7de8b3e5db65e9cfdfb8ed/budoux/models/ja.json
+Exact upstream commit: 898b6a11bccc66117f7de8b3e5db65e9cfdfb8ed
+Local file: rules/text/phrases/ja.json (unchanged). It holds the same numbers as the phrase model
+in ICU 78.2 (source/data/brkitr/adaboost/jaml.txt), which Chrome uses.
+License: Apache-2.0
+License text: rules/text/phrases/LICENSE
+
+Unicode character data (kinds of characters around Japanese phrases)
+Upstream: https://www.unicode.org/Public/ (Scripts.txt, DerivedGeneralCategory.txt)
+Local file: rules/text/phrases/characters.txt (the ranges of three kinds of characters)
+License: Unicode-3.0, https://www.unicode.org/license.txt

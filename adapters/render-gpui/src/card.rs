@@ -1,0 +1,168 @@
+//! One card: a screen of a model laid out by `dui-layout`, painted by this renderer, and the
+//! report of what it could not draw. Every viewer that shows a model screen, the map viewer
+//! on desktop and in the browser, the desktop app and `draw-models`, draws it through here,
+//! so a screen looks the same wherever it is shown.
+
+use crate::{
+    RenderEnv, RenderReport, SharedLayout, SharedPaintContext, analyze_model, canvas_background,
+    layout_shared, render_env_for_model, report_layout, resolve_document_color_scheme,
+};
+use gpui::{App, IntoElement, Pixels, Point, Styled, Window, WindowTextSystem};
+use serde_json::Value;
+use std::{collections::BTreeMap, path::PathBuf, rc::Rc, sync::Arc};
+
+/// The archived files a viewer read itself, by asset name. A card given them reads no other
+/// file.
+pub type ArchiveFiles = BTreeMap<String, Arc<[u8]>>;
+
+/// A laid-out screen, ready to paint at any place and size.
+pub struct Card {
+    pub layout: SharedLayout,
+    pub context: SharedPaintContext,
+    pub env: RenderEnv,
+    /// The canvas colour behind the screen.
+    pub background: u32,
+    pub report: RenderReport,
+}
+
+/// The environment of a card `width` by `height` CSS pixels whose archive files lie in
+/// `asset_dir`: a 16px root font, no font scaling, and the colour scheme the document asks
+/// for.
+pub fn card_env(model: &Value, width: f32, height: f32, asset_dir: Option<PathBuf>) -> RenderEnv {
+    let (color_scheme, color_scheme_unproven) = resolve_document_color_scheme(model, None);
+    render_env_for_model(
+        model,
+        &RenderEnv {
+            width,
+            height,
+            font_scale: 1.0,
+            root_font_size: 16.0,
+            device_scale: 1.0,
+            color_scheme,
+            color_scheme_unproven,
+            unresolved_labels: false,
+            asset_dir,
+        },
+    )
+}
+
+impl Card {
+    /// Lay out the first component of `model`, the screen, in `env`. With `files`, images
+    /// come only from them; without, from `env.asset_dir`.
+    pub fn lay_out(
+        model: &Value,
+        env: &RenderEnv,
+        files: Option<&ArchiveFiles>,
+        text: Rc<WindowTextSystem>,
+    ) -> Result<Self, String> {
+        let env = render_env_for_model(model, env);
+        let layout = layout_shared(model, &env, None, text)?;
+        let mut context = layout
+            .paint_context(model, &env)
+            .ok_or("the laid-out component has no root to paint")?;
+        if let Some(files) = files {
+            context.archive_only = true;
+            for (name, bytes) in files {
+                context.insert_image_asset(name.clone(), bytes.clone());
+            }
+        } else if let Some(folder) = &env.asset_dir {
+            crate::card_images::share(&mut context, folder);
+        }
+        let mut report = analyze_model(model, &env);
+        report_layout(&mut report, &layout.tree);
+        crate::glyph_smoothing::report_in_shared_window(model, &mut report);
+        // Images whose bytes the painter cannot draw are known once the context loaded them.
+        context.report_unloaded_images(&env, &mut report);
+        layout.report_page_fonts(&mut report);
+        Ok(Self {
+            background: canvas_background(model, &env),
+            layout,
+            context,
+            env,
+            report,
+        })
+    }
+
+    /// The height of the laid-out screen, which may be taller than its viewport.
+    pub fn content_height(&self) -> f32 {
+        let root = &self.layout.tree.root;
+        (root.y + root.height).max(f64::from(self.env.height)) as f32
+    }
+
+    /// Paint the screen with its top left corner at `origin`, `zoom` device-independent
+    /// pixels to a CSS pixel. Returns what the painter refused while painting, as a model
+    /// property and a reason, such as an effect group too large for the CPU raster.
+    pub fn paint(
+        &self,
+        origin: Point<Pixels>,
+        zoom: f32,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Vec<(&'static str, &'static str)> {
+        let size = gpui::size(
+            Pixels::from(self.env.width * zoom),
+            Pixels::from(self.content_height() * zoom),
+        );
+        window.paint_quad(gpui::fill(
+            gpui::Bounds { origin, size },
+            crate::hsla(self.background),
+        ));
+        let ((), refused) = crate::raster::collect(|| {
+            crate::shared::paint_card(
+                &self.layout,
+                &self.context,
+                &self.env,
+                origin,
+                zoom,
+                self.background,
+                window,
+                cx,
+            )
+        });
+        refused
+    }
+
+    /// An element that fills its bounds with the screen, scaled to their width. The window
+    /// that shows it calls [`begin_frame`] once at the start of each frame.
+    pub fn element(self: Rc<Self>) -> gpui::AnyElement {
+        gpui::canvas(
+            |_, _, _| (),
+            move |bounds, _, window, cx| {
+                let zoom = f32::from(bounds.size.width) / self.env.width.max(1.0);
+                window.with_content_mask(Some(gpui::ContentMask { bounds }), |window| {
+                    self.paint(bounds.origin, zoom, window, cx);
+                });
+                crate::raster::forward(cx);
+            },
+        )
+        .size_full()
+        .into_any_element()
+    }
+}
+
+/// Call once at the start of each frame of a window that shows cards: images the painter
+/// let go of in earlier frames leave the GPU atlas.
+pub fn begin_frame(window: &mut Window) {
+    crate::raster::release(window);
+}
+
+/// `document` with `component` as its only component: what a card lays out for one screen
+/// of a model with many.
+pub fn screen_model(document: &Value, component: &Value) -> Value {
+    let mut model = match document {
+        Value::Object(fields) => Value::Object(
+            fields
+                .iter()
+                .filter(|(key, _)| !matches!(key.as_str(), "components" | "screens" | "edges"))
+                .map(|(key, value)| (key.clone(), value.clone()))
+                .collect(),
+        ),
+        Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) | Value::Array(_) => {
+            Value::Object(serde_json::Map::new())
+        }
+    };
+    model["components"] = Value::Array(vec![component.clone()]);
+    model["screens"] = Value::Array(Vec::new());
+    model["edges"] = Value::Array(Vec::new());
+    model
+}

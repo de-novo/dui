@@ -1,0 +1,574 @@
+//! Compound, complex, relative and pseudo-class selector matching.
+
+use super::language::{
+    dialog_modal_state, language_state, observed_control_flag, observed_placeholder_shown,
+    popover_open_state, selector_directionality,
+};
+use super::state::{
+    attr_presence_state, attr_state, disabled_by_ancestor, focus_state, nth_matches,
+    relative_positions, sibling_position, subtree_autofocus_state,
+};
+use crate::cascade::cache::{COMPLEX_MATCH_CACHE, COMPOUND_MATCH_CACHE};
+use crate::cascade::element_tree::{ElementTree, MAX_SELECTOR_DEPTH};
+use crate::cascade::evidence::{SelectorDirectionality, Tri};
+use crate::cascade::identity::{nested_selector_identity, selector_compound_identity};
+use crate::cascade::target_current;
+use dui_core::source_model as sm;
+use std::collections::BTreeMap;
+
+type RelativeMatchCache = BTreeMap<(usize, usize), Tri>;
+
+struct RelativeMatcher<'a> {
+    pub(in crate::cascade) selector: &'a sm::CssSelectorAst,
+    selector_identity: usize,
+    pub(in crate::cascade) tree: &'a ElementTree,
+}
+
+impl RelativeMatcher<'_> {
+    fn step(
+        &self,
+        combinator: sm::CssCombinator,
+        compound_index: usize,
+        element_index: usize,
+        depth: usize,
+        cache: &mut RelativeMatchCache,
+    ) -> Tri {
+        if depth > 24 {
+            return Tri::Maybe;
+        }
+        if matches!(
+            combinator,
+            sm::CssCombinator::AdjacentSibling | sm::CssCombinator::GeneralSibling
+        ) && self.tree.element(element_index).positional_unknown
+        {
+            return Tri::Maybe;
+        }
+        let mut state = Tri::No;
+        for candidate in relative_positions(self.tree, element_index, combinator) {
+            state = state.or(self.compound(compound_index, candidate, depth + 1, cache));
+            if state == Tri::Yes {
+                break;
+            }
+        }
+        state
+    }
+
+    fn compound(
+        &self,
+        compound_index: usize,
+        element_index: usize,
+        depth: usize,
+        cache: &mut RelativeMatchCache,
+    ) -> Tri {
+        if depth > 24 {
+            return Tri::Maybe;
+        }
+        let key = (element_index, compound_index);
+        if let Some(cached) = cache.get(&key) {
+            return *cached;
+        }
+        let own = match_compound(
+            &self.selector.compounds[compound_index],
+            selector_compound_identity(self.selector_identity, compound_index),
+            self.tree,
+            element_index,
+            depth + 1,
+        );
+        let state = if own == Tri::No {
+            Tri::No
+        } else if compound_index + 1 == self.selector.compounds.len() {
+            own
+        } else {
+            let rest = self.step(
+                self.selector.combinators[compound_index],
+                compound_index + 1,
+                element_index,
+                depth + 1,
+                cache,
+            );
+            own.and(rest)
+        };
+        cache.insert(key, state);
+        state
+    }
+}
+
+fn match_relative_selector(
+    selector: &sm::CssSelectorAst,
+    selector_identity: usize,
+    tree: &ElementTree,
+    anchor: usize,
+    depth: usize,
+) -> Tri {
+    if depth > 24
+        || selector.parse_error
+        || selector.compounds.is_empty()
+        || selector.combinators.len() + 1 != selector.compounds.len()
+    {
+        return Tri::Maybe;
+    }
+    let leading = selector
+        .relative_combinator
+        .unwrap_or(sm::CssCombinator::Descendant);
+    if matches!(
+        leading,
+        sm::CssCombinator::AdjacentSibling | sm::CssCombinator::GeneralSibling
+    ) && tree.element(anchor).positional_unknown
+    {
+        return Tri::Maybe;
+    }
+    let matcher = RelativeMatcher {
+        selector,
+        selector_identity,
+        tree,
+    };
+    let mut state = Tri::No;
+    let mut cache = BTreeMap::new();
+    for candidate in relative_positions(tree, anchor, leading) {
+        state = state.or(matcher.compound(0, candidate, depth + 1, &mut cache));
+        if state == Tri::Yes {
+            break;
+        }
+    }
+    state
+}
+
+fn match_has(
+    pseudo: &sm::CssPseudoClass,
+    tree: &ElementTree,
+    index: usize,
+    depth: usize,
+    compound_identity: usize,
+    pseudo_index: usize,
+) -> Tri {
+    if depth > 24 {
+        return Tri::Maybe;
+    }
+    let mut out = Tri::No;
+    for (nested_index, selector) in pseudo.selectors.iter().enumerate() {
+        let nested_identity =
+            nested_selector_identity(compound_identity, pseudo_index, nested_index);
+        if selector.compounds.is_empty() {
+            out = out.or(Tri::Maybe);
+            continue;
+        }
+        // `:has()` is decided against the expanded render tree. Placeholder nodes are
+        // concrete replacement UI in that tree, not hidden source elements that can later
+        // acquire selector-matching classes; positional and attribute evidence still keep
+        // genuinely opaque matches uncertain.
+        out = out.or(match_relative_selector(
+            selector,
+            nested_identity,
+            tree,
+            index,
+            depth + 1,
+        ));
+    }
+    out
+}
+
+fn match_pseudo(
+    pseudo: &sm::CssPseudoClass,
+    tree: &ElementTree,
+    index: usize,
+    depth: usize,
+    compound_identity: usize,
+    pseudo_index: usize,
+) -> Tri {
+    if pseudo.element
+        || matches!(
+            pseudo.name.as_str(),
+            "before" | "after" | "first-line" | "first-letter" | "selection" | "backdrop"
+        )
+    {
+        return Tri::No;
+    }
+    let element = tree.element(index);
+    match pseudo.name.as_str() {
+        "host" => Tri::No,
+        "lang" => language_state(tree, index, pseudo.argument.as_deref()),
+        "focus" => focus_state(tree, index),
+        // An element that has the focus since the page was loaded shows it (Selectors 4 §9.3).
+        "focus-visible" => focus_state(tree, index),
+        "focus-within" => subtree_autofocus_state(tree, index, depth + 1),
+        "hover" | "active" | "target" | "visited" | "link" => Tri::No,
+        "target-current" => target_current::state(tree, index),
+        "user-invalid" | "user-valid" | "-moz-ui-invalid" | "-moz-ui-valid" => Tri::No,
+        "root" => {
+            if element.tag == "html" && element.parent.is_none() {
+                Tri::Yes
+            } else {
+                Tri::No
+            }
+        }
+        "empty" => element.empty,
+        "first-child" | "last-child" | "only-child" | "first-of-type" | "last-of-type"
+        | "only-of-type" => edge_child_state(pseudo, tree, index),
+        "nth-child" | "nth-last-child" | "nth-of-type" | "nth-last-of-type" => {
+            nth_child_state(pseudo, tree, index)
+        }
+        "disabled" => disabled_state(tree, index),
+        "enabled" => disabled_state(tree, index).not(),
+        "checked" => observed_control_flag(element, "data-dui-control-checked")
+            .or_else(|| observed_control_flag(element, "data-dui-control-selected"))
+            .unwrap_or_else(|| {
+                attr_state(
+                    element,
+                    &sm::CssAttributeSelector {
+                        name: "checked".into(),
+                        operator: None,
+                        value: None,
+                        case_insensitive: false,
+                    },
+                )
+            }),
+        "indeterminate" => {
+            observed_control_flag(element, "data-dui-control-indeterminate").unwrap_or(Tri::Maybe)
+        }
+        // HTML §4.16.3 makes these pseudos match only inputs whose value the user
+        // agent autofilled. The deterministic browserless runtime has no autofill
+        // store and performs no autofill action, so neither pseudo can match there.
+        "autofill" | "-webkit-autofill" => Tri::No,
+        "placeholder-shown" => observed_placeholder_shown(element).unwrap_or(Tri::Maybe),
+        "popover-open" => popover_open_state(element),
+        "modal" => dialog_modal_state(element),
+        "dir" => direction_state(pseudo, tree, index),
+        "is" | "where" => any_selector(pseudo, tree, index, depth, compound_identity, pseudo_index),
+        "not" => any_selector(pseudo, tree, index, depth, compound_identity, pseudo_index).not(),
+        "has" => match_has(
+            pseudo,
+            tree,
+            index,
+            depth + 1,
+            compound_identity,
+            pseudo_index,
+        ),
+        _ => Tri::Maybe,
+    }
+}
+
+fn edge_child_state(pseudo: &sm::CssPseudoClass, tree: &ElementTree, index: usize) -> Tri {
+    if tree.element(index).positional_unknown {
+        return Tri::Maybe;
+    }
+    let of_type = pseudo.name.ends_with("of-type");
+    let Some((position, count)) = sibling_position(tree, index, of_type) else {
+        return Tri::No;
+    };
+    let matched = match pseudo.name.as_str() {
+        "first-child" | "first-of-type" => position == 1,
+        "last-child" | "last-of-type" => position == count,
+        _ => count == 1,
+    };
+    if matched { Tri::Yes } else { Tri::No }
+}
+
+fn nth_child_state(pseudo: &sm::CssPseudoClass, tree: &ElementTree, index: usize) -> Tri {
+    if tree.element(index).positional_unknown {
+        return Tri::Maybe;
+    }
+    let Some(argument) = pseudo.argument.as_deref() else {
+        return Tri::Maybe;
+    };
+    let of_type = pseudo.name.contains("of-type");
+    let last = pseudo.name.starts_with("nth-last");
+    let Some((position, count)) = sibling_position(tree, index, of_type) else {
+        return Tri::No;
+    };
+    match nth_matches(position, count, argument, last) {
+        Some(true) => Tri::Yes,
+        Some(false) => Tri::No,
+        None => Tri::Maybe,
+    }
+}
+
+/// Only form controls and their groups are ever disabled.
+fn disabled_state(tree: &ElementTree, index: usize) -> Tri {
+    let element = tree.element(index);
+    if matches!(
+        element.tag.as_str(),
+        "button" | "input" | "select" | "textarea" | "option" | "optgroup" | "fieldset"
+    ) {
+        attr_presence_state(element, "disabled").or(disabled_by_ancestor(tree, index))
+    } else {
+        Tri::No
+    }
+}
+
+fn direction_state(pseudo: &sm::CssPseudoClass, tree: &ElementTree, index: usize) -> Tri {
+    let Some(argument) = pseudo.argument.as_deref() else {
+        return Tri::Maybe;
+    };
+    let expected = argument.trim().to_ascii_lowercase();
+    match (selector_directionality(tree, index), expected.as_str()) {
+        (SelectorDirectionality::Unknown, _) => Tri::Maybe,
+        (SelectorDirectionality::Ltr, "ltr") | (SelectorDirectionality::Rtl, "rtl") => Tri::Yes,
+        (_, "ltr" | "rtl") => Tri::No,
+        _ => Tri::Maybe,
+    }
+}
+
+/// Whether one of the selectors in the argument matches the element.
+fn any_selector(
+    pseudo: &sm::CssPseudoClass,
+    tree: &ElementTree,
+    index: usize,
+    depth: usize,
+    compound_identity: usize,
+    pseudo_index: usize,
+) -> Tri {
+    pseudo
+        .selectors
+        .iter()
+        .enumerate()
+        .fold(Tri::No, |state, (nested_index, selector)| {
+            state.or(match_complex(
+                selector,
+                nested_selector_identity(compound_identity, pseudo_index, nested_index),
+                tree,
+                index,
+                depth + 1,
+            ))
+        })
+}
+
+fn match_compound_uncached(
+    compound: &sm::CssSelectorCompound,
+    compound_identity: usize,
+    tree: &ElementTree,
+    index: usize,
+    depth: usize,
+) -> Tri {
+    if depth > MAX_SELECTOR_DEPTH {
+        return Tri::Maybe;
+    }
+    let element = tree.element(index);
+    if crate::cascade::generated_tags::compound_excluded(compound, &element.tag) {
+        return Tri::No;
+    }
+    let mut result = Tri::Yes;
+    if let Some(namespace) = &compound.namespace {
+        result = result.and(element_namespace_state(tree, index, namespace));
+    }
+    if let Some(tag) = &compound.tag {
+        result = result.and(if &element.tag == tag {
+            Tri::Yes
+        } else if element.opaque_component {
+            // An undescribed component is not the platform tag it was invoked as. Its
+            // rendered root may be the requested intrinsic tag, zero nodes, or several.
+            Tri::Maybe
+        } else {
+            Tri::No
+        });
+    }
+    for class in &compound.classes {
+        result = result.and(element.classes.contains(class));
+    }
+    for id in &compound.ids {
+        result = result.and(attr_state(
+            element,
+            &sm::CssAttributeSelector {
+                name: "id".into(),
+                operator: Some(sm::CssAttributeOperator::Equals),
+                value: Some(id.clone()),
+                case_insensitive: false,
+            },
+        ));
+    }
+    for attribute in &compound.attributes {
+        result = result.and(attr_state(element, attribute));
+    }
+    for (pseudo_index, pseudo) in compound.pseudo_classes.iter().enumerate() {
+        if result == Tri::No {
+            break;
+        }
+        result = result.and(match_pseudo(
+            pseudo,
+            tree,
+            index,
+            depth + 1,
+            compound_identity,
+            pseudo_index,
+        ));
+    }
+    result
+}
+
+/// Namespace test for a compound qualified by a default `@namespace`. An undescribed
+/// component may render any element, so its namespace stays open.
+pub(in crate::cascade) fn element_namespace_state(
+    tree: &ElementTree,
+    index: usize,
+    namespace: &str,
+) -> Tri {
+    let element = tree.element(index);
+    if element.opaque_component {
+        Tri::Maybe
+    } else if element.namespace.uri() == namespace {
+        Tri::Yes
+    } else {
+        Tri::No
+    }
+}
+
+fn match_compound(
+    compound: &sm::CssSelectorCompound,
+    compound_identity: usize,
+    tree: &ElementTree,
+    index: usize,
+    depth: usize,
+) -> Tri {
+    // Simple requirements are cheaper to test than to intern per element.
+    if depth == 1 || (compound.pseudo_classes.is_empty() && compound.namespace.is_none()) {
+        return match_compound_uncached(compound, compound_identity, tree, index, depth);
+    }
+    let key = (
+        tree.evaluation_scope,
+        compound_identity,
+        index,
+        depth.min(MAX_SELECTOR_DEPTH + 1),
+    );
+    if let Some(cached) = COMPOUND_MATCH_CACHE.with(|cache| cache.borrow().get(&key).copied()) {
+        return cached;
+    }
+    let result = match_compound_uncached(compound, compound_identity, tree, index, depth);
+    COMPOUND_MATCH_CACHE.with(|cache| {
+        cache.borrow_mut().insert(key, result);
+    });
+    result
+}
+
+fn previous_sibling(tree: &ElementTree, index: usize) -> Option<usize> {
+    let element = tree.element(index);
+    let parent = element.parent?;
+    let siblings = &tree.element(parent).children;
+    siblings
+        .iter()
+        .position(|sibling| *sibling == index)
+        .and_then(|position| position.checked_sub(1))
+        .map(|position| siblings[position])
+}
+
+fn match_complex_uncached(
+    selector: &sm::CssSelectorAst,
+    selector_identity: usize,
+    tree: &ElementTree,
+    index: usize,
+    depth: usize,
+) -> Tri {
+    if depth > MAX_SELECTOR_DEPTH || selector.compounds.is_empty() {
+        return Tri::Maybe;
+    }
+    let state = ComplexMatch {
+        selector,
+        selector_identity,
+        tree,
+    }
+    .through(selector.compounds.len() - 1, index, depth);
+    // CSS selectors are conjunctions. Even when a parser error leaves part of the
+    // selector opaque, a definite mismatch in a parsed required compound is enough to
+    // disprove the whole selector; only a potentially matching partial parse stays uncertain.
+    if selector.parse_error && state != Tri::No {
+        Tri::Maybe
+    } else {
+        state
+    }
+}
+
+struct ComplexMatch<'a> {
+    selector: &'a sm::CssSelectorAst,
+    selector_identity: usize,
+    tree: &'a ElementTree,
+}
+
+impl ComplexMatch<'_> {
+    fn compound(&self, compound_index: usize, element: usize, depth: usize) -> Tri {
+        match_compound(
+            &self.selector.compounds[compound_index],
+            selector_compound_identity(self.selector_identity, compound_index),
+            self.tree,
+            element,
+            depth + 1,
+        )
+    }
+
+    /// Whether the element matches this compound and every one before it.
+    fn through(&self, compound_index: usize, element: usize, depth: usize) -> Tri {
+        let own = self.compound(compound_index, element, depth);
+        if own == Tri::No || compound_index == 0 {
+            return own;
+        }
+        let tree = self.tree;
+        let rest = match self.selector.combinators[compound_index - 1] {
+            sm::CssCombinator::Child => {
+                self.any_left(compound_index - 1, tree.element(element).parent, depth)
+            }
+            sm::CssCombinator::Descendant => {
+                self.any_left(compound_index - 1, tree.ancestors(element), depth)
+            }
+            sm::CssCombinator::AdjacentSibling | sm::CssCombinator::GeneralSibling
+                if tree.element(element).positional_unknown =>
+            {
+                Tri::Maybe
+            }
+            sm::CssCombinator::AdjacentSibling => {
+                self.any_left(compound_index - 1, previous_sibling(tree, element), depth)
+            }
+            sm::CssCombinator::GeneralSibling => {
+                let siblings = std::iter::successors(previous_sibling(tree, element), |sibling| {
+                    previous_sibling(tree, *sibling)
+                });
+                self.any_left(compound_index - 1, siblings, depth)
+            }
+        };
+        own.and(rest)
+    }
+
+    /// Whether one of the elements the combinator reaches matches the compounds on its left.
+    fn any_left(
+        &self,
+        compound_index: usize,
+        elements: impl IntoIterator<Item = usize>,
+        depth: usize,
+    ) -> Tri {
+        let mut out = Tri::No;
+        for element in elements {
+            let left = self.compound(compound_index, element, depth);
+            if left == Tri::No {
+                continue;
+            }
+            out = out.or(left.and(self.through(compound_index, element, depth + 1)));
+            if out == Tri::Yes {
+                break;
+            }
+        }
+        out
+    }
+}
+
+pub(in crate::cascade) fn match_complex(
+    selector: &sm::CssSelectorAst,
+    selector_identity: usize,
+    tree: &ElementTree,
+    index: usize,
+    depth: usize,
+) -> Tri {
+    // Top-level matches are already memoized by rule or complete state row.
+    if depth == 0 {
+        return match_complex_uncached(selector, selector_identity, tree, index, depth);
+    }
+    let key = (
+        tree.evaluation_scope,
+        selector_identity,
+        index,
+        depth.min(MAX_SELECTOR_DEPTH + 1),
+    );
+    if let Some(cached) = COMPLEX_MATCH_CACHE.with(|cache| cache.borrow().get(&key).copied()) {
+        return cached;
+    }
+    let result = match_complex_uncached(selector, selector_identity, tree, index, depth);
+    COMPLEX_MATCH_CACHE.with(|cache| {
+        cache.borrow_mut().insert(key, result);
+    });
+    result
+}

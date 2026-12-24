@@ -2,7 +2,8 @@
 //!
 //! The reader only accepts a URL already present as a literal in the model. It never guesses a
 //! runtime URL: remote, escaping, missing, oversized, or non-PNG/JPEG files contribute no fact.
-use super::m;
+use dui_core::image_header::{NaturalSize, natural_size};
+use dui_core::source_model as m;
 use serde_json::Value;
 use std::{collections::BTreeMap, fs, path::Path};
 
@@ -34,20 +35,28 @@ fn apply_node(project: &Path, slots: &BTreeMap<String, String>, node: &mut m::No
             .props
             .get("src")
             .and_then(|expr| string_value(expr, slots))
-        && let Some((width, height)) = project_image_dimensions(project, &src)
+        && let Some(size) = project_image_dimensions(project, &src)
     {
         element
             .props
             .entry("intrinsicWidth".into())
             .or_insert(m::Expr::Literal {
-                value: Value::from(width),
+                value: Value::from(size.width),
             });
         element
             .props
             .entry("intrinsicHeight".into())
             .or_insert(m::Expr::Literal {
-                value: Value::from(height),
+                value: Value::from(size.height),
             });
+        if size.orientation != 1 {
+            element
+                .props
+                .entry("intrinsicOrientation".into())
+                .or_insert(m::Expr::Literal {
+                    value: Value::from(size.orientation),
+                });
+        }
     }
     for child in node.children_mut() {
         apply_node(project, slots, child);
@@ -64,7 +73,7 @@ fn string_value(expr: &m::Expr, slots: &BTreeMap<String, String>) -> Option<Stri
     }
 }
 
-fn project_image_dimensions(project: &Path, url: &str) -> Option<(u32, u32)> {
+fn project_image_dimensions(project: &Path, url: &str) -> Option<NaturalSize> {
     let path = url.split_once('#').map_or(url, |(path, _)| path);
     if path.starts_with("//")
         || path.contains(['?', '%'])
@@ -96,7 +105,7 @@ fn project_image_dimensions(project: &Path, url: &str) -> Option<(u32, u32)> {
     })
 }
 
-fn local_image_dimensions(project: &Path, relative: &str) -> Option<(u32, u32)> {
+fn local_image_dimensions(project: &Path, relative: &str) -> Option<NaturalSize> {
     let full = project.join(relative);
     let canonical_project = project.canonicalize().ok()?;
     let canonical = full.canonicalize().ok()?;
@@ -108,56 +117,5 @@ fn local_image_dimensions(project: &Path, relative: &str) -> Option<(u32, u32)> 
         return None;
     }
     let bytes = fs::read(&canonical).ok()?;
-    png_dimensions(&bytes).or_else(|| jpeg_dimensions(&bytes))
-}
-
-fn png_dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
-    if bytes.len() < 24
-        || bytes[..8] != [0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a]
-        || &bytes[12..16] != b"IHDR"
-    {
-        return None;
-    }
-    let width = u32::from_be_bytes(bytes[16..20].try_into().ok()?);
-    let height = u32::from_be_bytes(bytes[20..24].try_into().ok()?);
-    (width > 0 && height > 0).then_some((width, height))
-}
-
-fn jpeg_dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
-    if bytes.len() < 4 || bytes[0] != 0xff || bytes[1] != 0xd8 {
-        return None;
-    }
-    let mut at = 2;
-    while at + 4 <= bytes.len() {
-        if bytes[at] != 0xff {
-            at += 1;
-            continue;
-        }
-        while at < bytes.len() && bytes[at] == 0xff {
-            at += 1;
-        }
-        let marker = *bytes.get(at)?;
-        at += 1;
-        if marker == 0x01 || marker == 0xd8 || (0xd0..=0xd7).contains(&marker) {
-            continue;
-        }
-        if marker == 0xda {
-            return None;
-        }
-        let length = usize::from(u16::from_be_bytes(bytes.get(at..at + 2)?.try_into().ok()?));
-        if length < 2 || at + length > bytes.len() {
-            return None;
-        }
-        let frame_header = matches!(
-            marker,
-            0xc0..=0xc3 | 0xc5..=0xc7 | 0xc9..=0xcb | 0xcd..=0xcf
-        );
-        if frame_header && length >= 7 {
-            let height = u32::from(u16::from_be_bytes(bytes[at + 3..at + 5].try_into().ok()?));
-            let width = u32::from(u16::from_be_bytes(bytes[at + 5..at + 7].try_into().ok()?));
-            return (width > 0 && height > 0).then_some((width, height));
-        }
-        at += length;
-    }
-    None
+    natural_size(&bytes)
 }

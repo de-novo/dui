@@ -1,0 +1,934 @@
+{
+ "cases": [
+  {
+   "name": "padding(horizontal, vertical)",
+   "facts": [
+    {
+     "input": "Compose/androidx.compose.foundation.layout.PaddingKt.padding",
+     "value": {
+      "horizontal": {
+       "value": 16,
+       "unit": "dp"
+      },
+      "vertical": {
+       "value": 4,
+       "unit": "dp"
+      }
+     }
+    }
+   ],
+   "style": [
+    {
+     "property": "paddingStart",
+     "value": {
+      "kind": "length",
+      "value": 16,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "paddingEnd",
+     "value": {
+      "kind": "length",
+      "value": 16,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "paddingTop",
+     "value": {
+      "kind": "length",
+      "value": 4,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "paddingBottom",
+     "value": {
+      "kind": "length",
+      "value": 4,
+      "unit": "dp"
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "a repeated fillMaxWidth() stays unresolved",
+   "facts": [
+    {
+     "input": "Compose/androidx.compose.foundation.layout.SizeKt.fillMaxWidth",
+     "value": {
+      "fraction": {
+       "value": 1
+      }
+     }
+    },
+    {
+     "input": "Compose/androidx.compose.foundation.layout.SizeKt.fillMaxWidth",
+     "value": {
+      "fraction": {
+       "value": 0.5
+      }
+     }
+    }
+   ],
+   "style": [],
+   "unresolved": 2
+  },
+  {
+   "name": "Text arguments override style fields",
+   "facts": [
+    {
+     "input": "Compose/androidx.compose.material3.TextKt.Text",
+     "value": {
+      "text": {
+       "value": "Hi"
+      },
+      "color": {
+       "value": null
+      },
+      "fontSize": {
+       "value": 18,
+       "unit": "sp"
+      },
+      "style.fontSize": {
+       "value": 14,
+       "unit": "sp"
+      },
+      "style.color": {
+       "value": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      "maxLines": {
+       "value": 2147483647
+      },
+      "minLines": {
+       "value": 1
+      },
+      "overflow": {
+       "value": "Ellipsis"
+      }
+     }
+    }
+   ],
+   "style": [
+    {
+     "property": "fontSize",
+     "value": {
+      "kind": "length",
+      "value": 18,
+      "unit": "sp"
+     }
+    },
+    {
+     "property": "color",
+     "value": {
+      "kind": "color",
+      "value": "#000000ff"
+     }
+    },
+    {
+     "property": "inlineTruncation",
+     "value": {
+      "kind": "keyword",
+      "value": "ellipsis"
+     }
+    },
+    {
+     "property": "blockEllipsis",
+     "value": {
+      "kind": "keyword",
+      "value": "ellipsis"
+     }
+    },
+    {
+     "property": "truncationPosition",
+     "value": {
+      "kind": "keyword",
+      "value": "end"
+     }
+    },
+    {
+     "property": "maxLines",
+     "value": {
+      "kind": "keyword",
+      "value": "none"
+     }
+    },
+    {
+     "property": "minLines",
+     "value": {
+      "kind": "number",
+      "value": 1
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "weight(fill = true) takes the whole share",
+   "facts": [
+    {
+     "input": "Compose/androidx.compose.foundation.layout.RowScope.weight",
+     "value": {
+      "weight": {
+       "value": 2
+      },
+      "fill": {
+       "value": true
+      }
+     }
+    }
+   ],
+   "style": [
+    {
+     "property": "grow",
+     "value": {
+      "kind": "number",
+      "value": 2
+     }
+    },
+    {
+     "property": "flexBasis",
+     "value": {
+      "kind": "length",
+      "value": 0,
+      "unit": "dp"
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "shadow with a rectangle writes elevation and its colours",
+   "facts": [
+    {
+     "input": "Compose/androidx.compose.ui.draw.ShadowKt.shadow",
+     "value": {
+      "elevation": {
+       "value": 6,
+       "unit": "dp"
+      },
+      "shape": {
+       "value": "RectangleShape"
+      },
+      "clip": {
+       "value": false
+      },
+      "ambientColor": {
+       "value": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      "spotColor": {
+       "value": [
+        0,
+        0,
+        0,
+        128
+       ]
+      }
+     }
+    }
+   ],
+   "style": [
+    {
+     "property": "elevationLight",
+     "value": {
+      "kind": "keyword",
+      "value": "window"
+     }
+    },
+    {
+     "property": "elevation",
+     "value": {
+      "kind": "length",
+      "value": 6,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "elevationAmbientColor",
+     "value": {
+      "kind": "color",
+      "value": "#000000ff"
+     }
+    },
+    {
+     "property": "elevationSpotColor",
+     "value": {
+      "kind": "color",
+      "value": "#00000080"
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "conflicting arguments, shares of a side, mirrored offsets and borders without a brush stay unresolved",
+   "facts": [
+    {
+     "input": "Compose/androidx.compose.foundation.layout.PaddingKt.padding",
+     "value": {
+      "all": {
+       "value": 4,
+       "unit": "dp"
+      },
+      "start": {
+       "value": 8,
+       "unit": "dp"
+      }
+     }
+    },
+    {
+     "input": "Compose/androidx.compose.ui.draw.ClipKt.clip",
+     "value": {
+      "shape": {
+       "value": {
+        "shape": "RoundedCornerShape",
+        "corners": {
+         "topStart": {
+          "value": 25,
+          "unit": "percent"
+         },
+         "topEnd": {
+          "value": 25,
+          "unit": "percent"
+         },
+         "bottomEnd": {
+          "value": 25,
+          "unit": "percent"
+         },
+         "bottomStart": {
+          "value": 25,
+          "unit": "percent"
+         }
+        }
+       }
+      }
+     }
+    },
+    {
+     "input": "Compose/androidx.compose.foundation.layout.OffsetKt.offset",
+     "value": {
+      "x": {
+       "value": 4,
+       "unit": "dp"
+      },
+      "y": {
+       "value": 0,
+       "unit": "dp"
+      }
+     }
+    },
+    {
+     "input": "Compose/androidx.compose.foundation.BorderKt.border",
+     "value": {
+      "width": {
+       "value": 1,
+       "unit": "dp"
+      }
+     }
+    }
+   ],
+   "style": [],
+   "unresolved": 4
+  },
+  {
+   "name": "a size outside the padding sizes the border box",
+   "facts": [
+    {
+     "input": "Compose/androidx.compose.foundation.layout.SizeKt.width",
+     "value": 100,
+     "unit": "dp"
+    },
+    {
+     "input": "Compose/androidx.compose.foundation.layout.PaddingKt.padding",
+     "value": {
+      "all": {
+       "value": 16,
+       "unit": "dp"
+      }
+     }
+    }
+   ],
+   "style": [
+    {
+     "property": "width",
+     "value": {
+      "kind": "length",
+      "value": 100,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "paddingTop",
+     "value": {
+      "kind": "length",
+      "value": 16,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "paddingBottom",
+     "value": {
+      "kind": "length",
+      "value": 16,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "paddingStart",
+     "value": {
+      "kind": "length",
+      "value": 16,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "paddingEnd",
+     "value": {
+      "kind": "length",
+      "value": 16,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "boxSizing",
+     "value": {
+      "kind": "keyword",
+      "value": "border-box"
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "padding outside the size adds to the content box",
+   "facts": [
+    {
+     "input": "Compose/androidx.compose.foundation.layout.PaddingKt.padding",
+     "value": {
+      "all": {
+       "value": 16,
+       "unit": "dp"
+      }
+     }
+    },
+    {
+     "input": "Compose/androidx.compose.foundation.layout.SizeKt.width",
+     "value": 100,
+     "unit": "dp"
+    }
+   ],
+   "style": [
+    {
+     "property": "paddingTop",
+     "value": {
+      "kind": "length",
+      "value": 16,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "paddingBottom",
+     "value": {
+      "kind": "length",
+      "value": 16,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "paddingStart",
+     "value": {
+      "kind": "length",
+      "value": 16,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "paddingEnd",
+     "value": {
+      "kind": "length",
+      "value": 16,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "width",
+     "value": {
+      "kind": "length",
+      "value": 100,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "boxSizing",
+     "value": {
+      "kind": "keyword",
+      "value": "content-box"
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "interleaved size and padding modifiers leave box sizing unresolved",
+   "facts": [
+    {
+     "input": "Compose/androidx.compose.foundation.layout.PaddingKt.padding",
+     "value": {
+      "all": {
+       "value": 4,
+       "unit": "dp"
+      }
+     }
+    },
+    {
+     "input": "Compose/androidx.compose.foundation.layout.SizeKt.width",
+     "value": 100,
+     "unit": "dp"
+    },
+    {
+     "input": "Compose/androidx.compose.foundation.layout.PaddingKt.padding",
+     "value": {
+      "top": {
+       "value": 2,
+       "unit": "dp"
+      }
+     }
+    }
+   ],
+   "style": [
+    {
+     "property": "paddingBottom",
+     "value": {
+      "kind": "length",
+      "value": 4,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "paddingStart",
+     "value": {
+      "kind": "length",
+      "value": 4,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "paddingEnd",
+     "value": {
+      "kind": "length",
+      "value": 4,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "width",
+     "value": {
+      "kind": "length",
+      "value": 100,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "paddingTop",
+     "value": {
+      "kind": "length",
+      "value": 6,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "boxSizing",
+     "value": {
+      "kind": "unresolved",
+      "text": "opacity: input",
+      "reason": "Size and padding modifiers interleave, so neither box holds the size"
+     }
+    }
+   ],
+   "unresolved": 1
+  },
+  {
+   "name": "a fractional Compose weight stays unresolved",
+   "facts": [
+    {
+     "input": "Compose/androidx.compose.foundation.layout.RowScope.weight",
+     "value": {
+      "weight": {
+       "value": 0.5
+      },
+      "fill": {
+       "value": true
+      }
+     }
+    }
+   ],
+   "style": [],
+   "unresolved": 1
+  },
+  {
+   "name": "a Compose line height needs a centred, untrimmed LineHeightStyle",
+   "facts": [
+    {
+     "input": "Compose/androidx.compose.ui.text.TextStyle.lineHeight",
+     "value": 32,
+     "unit": "sp"
+    }
+   ],
+   "style": [],
+   "unresolved": 1
+  },
+  {
+   "name": "a centred, untrimmed LineHeightStyle keeps the line height",
+   "facts": [
+    {
+     "input": "Compose/androidx.compose.ui.text.TextStyle.lineHeightStyle",
+     "value": {
+      "alignment": {
+       "value": "Center"
+      },
+      "trim": {
+       "value": "None"
+      }
+     }
+    },
+    {
+     "input": "Compose/androidx.compose.ui.text.TextStyle.lineHeight",
+     "value": 32,
+     "unit": "sp"
+    }
+   ],
+   "style": [
+    {
+     "property": "leadingDistribution",
+     "value": {
+      "kind": "number",
+      "value": 0.5
+     }
+    },
+    {
+     "property": "textBoxTrim",
+     "value": {
+      "kind": "keyword",
+      "value": "none"
+     }
+    },
+    {
+     "property": "textBoxEdge",
+     "value": {
+      "kind": "keyword",
+      "value": "text text"
+     }
+    },
+    {
+     "property": "lineHeight",
+     "value": {
+      "kind": "length",
+      "value": 32,
+      "unit": "sp"
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "the default proportional, trimmed LineHeightStyle",
+   "facts": [
+    {
+     "input": "Compose/androidx.compose.ui.text.TextStyle.lineHeightStyle",
+     "value": {
+      "alignment": {
+       "value": "Proportional"
+      },
+      "trim": {
+       "value": "Both"
+      }
+     }
+    },
+    {
+     "input": "Compose/androidx.compose.ui.text.TextStyle.lineHeight",
+     "value": 32,
+     "unit": "sp"
+    }
+   ],
+   "style": [
+    {
+     "property": "leadingDistribution",
+     "value": {
+      "kind": "keyword",
+      "value": "proportional"
+     }
+    },
+    {
+     "property": "textBoxTrim",
+     "value": {
+      "kind": "keyword",
+      "value": "both"
+     }
+    },
+    {
+     "property": "textBoxEdge",
+     "value": {
+      "kind": "keyword",
+      "value": "text text"
+     }
+    },
+    {
+     "property": "lineHeight",
+     "value": {
+      "kind": "length",
+      "value": 32,
+      "unit": "sp"
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "Text lineHeight needs the LineHeightStyle of its style",
+   "facts": [
+    {
+     "input": "Compose/androidx.compose.material3.TextKt.Text",
+     "value": {
+      "text": {
+       "value": "x"
+      },
+      "lineHeight": {
+       "value": 20,
+       "unit": "sp"
+      }
+     }
+    }
+   ],
+   "style": [],
+   "unresolved": 1
+  },
+  {
+   "name": "Text lineHeight with a centred, untrimmed style converts",
+   "facts": [
+    {
+     "input": "Compose/androidx.compose.material3.TextKt.Text",
+     "value": {
+      "text": {
+       "value": "x"
+      },
+      "lineHeight": {
+       "value": 20,
+       "unit": "sp"
+      },
+      "style.lineHeightStyle.alignment": {
+       "value": "Center"
+      },
+      "style.lineHeightStyle.trim": {
+       "value": "None"
+      }
+     }
+    }
+   ],
+   "style": [
+    {
+     "property": "lineHeight",
+     "value": {
+      "kind": "length",
+      "value": 20,
+      "unit": "sp"
+     }
+    },
+    {
+     "property": "leadingDistribution",
+     "value": {
+      "kind": "number",
+      "value": 0.5
+     }
+    },
+    {
+     "property": "textBoxTrim",
+     "value": {
+      "kind": "keyword",
+      "value": "none"
+     }
+    },
+    {
+     "property": "textBoxEdge",
+     "value": {
+      "kind": "keyword",
+      "value": "text text"
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "a multiline middle ellipsis falls back to Clip",
+   "facts": [
+    {
+     "input": "Compose/androidx.compose.material3.TextKt.Text",
+     "value": {
+      "text": {
+       "value": "x"
+      },
+      "overflow": {
+       "value": "MiddleEllipsis"
+      },
+      "maxLines": {
+       "value": 2
+      }
+     }
+    }
+   ],
+   "style": [
+    {
+     "property": "inlineTruncation",
+     "value": {
+      "kind": "keyword",
+      "value": "clip"
+     }
+    },
+    {
+     "property": "blockEllipsis",
+     "value": {
+      "kind": "keyword",
+      "value": "no-ellipsis"
+     }
+    },
+    {
+     "property": "maxLines",
+     "value": {
+      "kind": "number",
+      "value": 2
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "repeated modifiers compose: transforms add up and the outer size holds",
+   "facts": [
+    {
+     "input": "Compose/androidx.compose.ui.draw.RotateKt.rotate",
+     "value": {
+      "degrees": {
+       "value": 30
+      }
+     }
+    },
+    {
+     "input": "Compose/androidx.compose.ui.draw.ScaleKt.scale",
+     "value": {
+      "scale": {
+       "value": 1.2
+      }
+     }
+    },
+    {
+     "input": "Compose/androidx.compose.foundation.layout.SizeKt.size",
+     "value": {
+      "size": {
+       "value": 40,
+       "unit": "dp"
+      }
+     }
+    },
+    {
+     "input": "Compose/androidx.compose.foundation.layout.SizeKt.size",
+     "value": {
+      "size": {
+       "value": 80,
+       "unit": "dp"
+      }
+     }
+    },
+    {
+     "input": "Compose/androidx.compose.ui.draw.AlphaKt.alpha",
+     "value": 0.5
+    }
+   ],
+   "style": [
+    {
+     "property": "transform",
+     "value": {
+      "kind": "transforms",
+      "operations": [
+       {
+        "scale": {
+         "x": 1.2,
+         "y": 1.2
+        }
+       },
+       {
+        "rotate": {
+         "degrees": 30
+        }
+       }
+      ]
+     }
+    },
+    {
+     "property": "width",
+     "value": {
+      "kind": "length",
+      "value": 40,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "height",
+     "value": {
+      "kind": "length",
+      "value": 40,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "opacity",
+     "value": {
+      "kind": "number",
+      "value": 0.5
+     }
+    },
+    {
+     "property": "clipShape",
+     "value": {
+      "kind": "clipShape",
+      "clips": [
+       {
+        "shape": {
+         "inset": {
+          "top": {
+           "value": 0,
+           "unit": "px"
+          },
+          "right": {
+           "value": 0,
+           "unit": "px"
+          },
+          "bottom": {
+           "value": 0,
+           "unit": "px"
+          },
+          "left": {
+           "value": 0,
+           "unit": "px"
+          }
+         }
+        }
+       }
+      ]
+     }
+    }
+   ],
+   "unresolved": 0
+  }
+ ]
+}

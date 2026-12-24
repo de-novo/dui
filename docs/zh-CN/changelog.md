@@ -7,6 +7,8 @@
 
 ## [Unreleased]
 
+- 当 `dialog` 内含另一个 `dialog`、两个 `dialog` 的画面名称相同，或样式表无法读取（`@import` 的文件不存在，或地址不是 HTTP、HTTPS）时，不再拒绝整个静态 HTML 站点。此类样式表会连同原因列为未读。`rel="STYLESHEET"` 现在与 `rel="stylesheet"` 的读取方式相同。
+
 ## [v0.2.1] - 2026-12-20
 
 - 编译器预言机现已支持 TypeScript 7.1 稳定 API 子路径，修复了 `dui` 在 TypeScript 7.1 及以上项目中的运行问题（[#1590](https://github.com/de-novo/dui/pull/1590)）。

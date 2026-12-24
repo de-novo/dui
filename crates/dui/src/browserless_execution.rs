@@ -75,7 +75,7 @@ pub(crate) fn execute_browserless_probe(
     module: Option<String>,
     project_root: Option<PathBuf>,
     probe_global: Option<String>,
-    timeout: Duration,
+    budget: budget::ProcessBudget,
 ) -> Result<BrowserlessExecutionOutput, String> {
     execute_browserless_probe_with_state(
         artifact_root,
@@ -83,7 +83,7 @@ pub(crate) fn execute_browserless_probe(
         module,
         project_root,
         probe_global,
-        timeout,
+        budget,
         json!({"environment":{"language":"en-US"}}),
     )
 }
@@ -94,7 +94,7 @@ pub(crate) fn execute_browserless_probe_with_state(
     module: Option<String>,
     project_root: Option<PathBuf>,
     probe_global: Option<String>,
-    timeout: Duration,
+    budget: budget::ProcessBudget,
     state: serde_json::Value,
 ) -> Result<BrowserlessExecutionOutput, String> {
     let mut renderer = dui_render_browserless::BrowserlessRenderer::new();
@@ -112,7 +112,8 @@ pub(crate) fn execute_browserless_probe_with_state(
         probe_global,
         document_scripts: false,
         shell_classic_scripts: false,
-        timeout,
+        timeout: budget.cpu,
+        wall_backstop: Some(budget.wall_backstop),
         memory_cap_bytes: 384 * 1024 * 1024,
         output_size_cap_bytes: 64 * 1024 * 1024,
         cancellation: None,

@@ -6,15 +6,19 @@ license = "Apache-2.0"
 publish = false
 
 [workspace]
+# Carries the version of the package it stands in for, not dui's.
+exclude = ["file-hash"]
+
+# `notify` (through gpui-kit) asks for a BSL-1.0 package; file-hash answers with an MIT one.
+[patch.crates-io]
+xxhash-rust = { path = "file-hash" }
 
 [dependencies]
-base64 = "0.22"
 dui-core = { path = "../../crates/dui-core" }
-dui-layout = { path = "../../crates/dui-layout" }
-gpui-kit = { version = "0.10.0", features = ["test-support"] }
+dui-render-gpui = { path = "../../adapters/render-gpui" }
+gpui-kit = { version = "1.1.0", features = ["test-support"] }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp"] }
 png = "0.18.1"
-resvg = { version = "0.46", default-features = false }
 rusqlite = { version = "0.43", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -22,6 +26,11 @@ smallvec = "1"
 
 [dev-dependencies]
 tempfile = "3"
+
+# The text system of the window, which tests can make away from the main thread. It is in the
+# build already, through gpui-kit.
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+gpui_platform_apple = { version = "0.3.0", features = ["font-kit"] }
 
 [profile.dev]
 debug = 0

@@ -202,12 +202,14 @@ fn static_html_modern_css_resolves_and_keeps_unprovable_values_unresolved() {
     assert_eq!(style_of(cards, StyleProperty::ColumnGap), Some(&px(16.0)));
 
     let unprovable = find_by_id(root_node, "unprovable").expect("unprovable");
+    // CSS Color 5 §light-dark: the first color unless the used color scheme is dark. No sheet
+    // of the page names a scheme, so it is the light one.
     assert!(
         matches!(
             style_of(unprovable, StyleProperty::Color),
-            Some(StyleValue::Unresolved { .. })
+            Some(StyleValue::Color { value, .. }) if value == "#ffffff"
         ),
-        "color-scheme-dependent light-dark() without proven scheme must remain unresolved: {:?}",
+        "{:?}",
         style_of(unprovable, StyleProperty::Color)
     );
     assert!(

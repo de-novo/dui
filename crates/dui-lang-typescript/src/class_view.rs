@@ -1,5 +1,6 @@
 //! Narrow class-render patterns. Runtime values remain opaque.
-use crate::{Ast, children, field, first, syntax::File, unwrap_expr};
+use crate::syntax::{File, children, field, first, unwrap_expr};
+use tree_sitter::Node as Ast;
 
 fn contains_exit(node: Ast<'_>) -> bool {
     match node.kind() {
@@ -73,8 +74,8 @@ pub fn conditional_local<'a>(file: &File, reference: Ast<'a>) -> Option<(Ast<'a>
         })
 }
 
-pub fn props(file: &File, method: Ast<'_>, id: &str) -> Vec<crate::m::Slot> {
-    use crate::m;
+pub fn props(file: &File, method: Ast<'_>, id: &str) -> Vec<dui_core::source_model::Slot> {
+    use dui_core::source_model as m;
     let mut props = std::collections::BTreeMap::new();
     let mut pending = vec![method];
     while let Some(n) = pending.pop() {
@@ -90,7 +91,7 @@ pub fn props(file: &File, method: Ast<'_>, id: &str) -> Vec<crate::m::Slot> {
                 id: format!("{id}.{name}"),
                 name: name.into(),
                 kind: m::SlotKind::Prop,
-                ty: crate::unknown(),
+                ty: crate::declared_types::unknown(),
                 optional: true,
                 initial: None,
                 first_visit: None,

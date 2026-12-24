@@ -3,13 +3,14 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tsc --project tsconfig.json",
+    "build": "tsc --project tsconfig.json && node dist/join-browser.js",
     "render": "npm run build && node dist/render-model.js",
     "build:validator": "cargo build --locked --manifest-path model-validator/Cargo.toml --target-dir model-validator/target",
     "generate": "npm run build:validator && npm run build && node dist/generate.js",
+    "pictures": "npm run build && node dist/pictures.js",
     "check": "npm run generate && node dist/check.js",
     "check:cell": "npm run generate && node dist/check.js --cell",
-    "test": "npm run build && node dist/test-unresolved.js"
+    "test": "npm run build && node --test dist/column-cells.test.js && node dist/pictures.js --check && node dist/test-unresolved.js"
   },
   "devDependencies": {
     "@types/node": "26.6.6",

@@ -1,0 +1,231 @@
+//! Owns the options of `expand` for one component or screen.
+
+use crate::{
+    browserless_expand::{ExecuteOptions, ExecuteTimeSelection, valid_asset_prefix},
+    cli::options::{Arguments, Failure},
+    motion_frame,
+    ports::failure,
+};
+use dui_core::source_model::{
+    ColorScheme, MediaContrast, MediaForcedColors, MediaHover, MediaPointer, MediaReducedMotion,
+};
+use dui_expand::{MediaEnvironment, ResourceAvailability};
+use std::{ffi::OsString, path::Path};
+
+#[derive(Default)]
+pub(super) struct ExpandArguments<'a> {
+    model: Option<&'a Path>,
+    pub(super) component: Option<String>,
+    pub(super) screen: Option<String>,
+    pub(super) inputs: Option<&'a Path>,
+    pub(super) state: Option<String>,
+    pub(super) width: Option<f64>,
+    pub(super) height: Option<f64>,
+    pub(super) font_size: Option<f64>,
+    pub(super) out: Option<&'a Path>,
+    pub(super) cascade_report: Option<&'a Path>,
+    pub(super) omit_expansion_report: bool,
+    pub(super) omit_static_fallback: bool,
+    pub(super) language: Option<String>,
+    pub(super) resources: Vec<(String, ResourceAvailability)>,
+    pub(super) execute: ExecuteOptions,
+    /// The moments of the motion to stop at.
+    pub(super) frame: motion_frame::Request,
+}
+
+impl<'a> ExpandArguments<'a> {
+    /// Returns the model path with the options that select what to expand from it.
+    pub(super) fn parse(tail: &'a [OsString]) -> Result<(&'a Path, Self), Failure> {
+        let mut parsed = Self::default();
+        let mut arguments = Arguments::new(tail);
+        while let Some(argument) = arguments.next() {
+            let option = argument.to_str().unwrap_or_default();
+            if parsed.read_expansion_option(option, &mut arguments)?
+                || read_execution_option(option, &mut arguments, &mut parsed.execute)?
+            {
+                continue;
+            }
+            if parsed.model.is_some() {
+                return Err(failure(
+                    2,
+                    "expected expand MODEL (--component ID | --screen ID) [--inputs FILE] [--state NAME] [--width PX] [--height PX] [--font-size PX] [--media-env NAME=VALUE] [--language TAG] [--resource-availability RESOURCE=STATE] [--out FILE [--omit-expansion-report]] [--cascade-report FILE] [--at-time MS[,MS…] [--from-state NAME] [--start ANIMATION=MS] [--progress ANIMATION=FRACTION]] [--execute …]",
+                ));
+            }
+            parsed.model = Some(Path::new(argument));
+        }
+        parsed.reject_conflicts()?;
+        parsed.execute.keep_model = parsed.frame.is_set();
+        let model = parsed
+            .model
+            .ok_or_else(|| failure(2, "expand requires a schema-v1 model path"))?;
+        Ok((model, parsed))
+    }
+
+    /// Reads one option that selects or reports the expansion. Returns false for another argument.
+    fn read_expansion_option(
+        &mut self,
+        option: &str,
+        arguments: &mut Arguments<'a>,
+    ) -> Result<bool, Failure> {
+        match option {
+            "--component" => self.component = Some(arguments.text(option)?.to_owned()),
+            "--screen" => self.screen = Some(arguments.text(option)?.to_owned()),
+            "--inputs" => self.inputs = Some(arguments.path(option)?),
+            "--state" => self.state = Some(arguments.text(option)?.to_owned()),
+            "--width" => self.width = Some(arguments.number(option)?),
+            "--height" => self.height = Some(arguments.number(option)?),
+            "--font-size" => self.font_size = Some(arguments.number(option)?),
+            "--omit-static-fallback" => self.omit_static_fallback = true,
+            "--omit-expansion-report" => self.omit_expansion_report = true,
+            "--out" => self.out = Some(arguments.path(option)?),
+            "--cascade-report" => self.cascade_report = Some(arguments.path(option)?),
+            "--language" => {
+                let language = arguments.text(option)?;
+                if !dui_expand::valid_bcp47_language_tag(language) {
+                    return Err(failure(2, "--language must be a BCP 47 tag"));
+                }
+                self.language = Some(language.to_owned());
+            }
+            "--resource-availability" => self
+                .resources
+                .push(resource_availability(arguments.text(option)?)?),
+            "--media-env" => select_media(&mut self.execute.media, arguments.text(option)?)?,
+            option if motion_frame::Request::accepts(option) => self
+                .frame
+                .set(option, arguments.text(option)?)
+                .map_err(|reason| failure(2, &reason))?,
+            _ => return Ok(false),
+        }
+        Ok(true)
+    }
+
+    fn reject_conflicts(&self) -> Result<(), Failure> {
+        if self.omit_static_fallback
+            && (!self.execute.enabled
+                || !self.omit_expansion_report
+                || self.out.is_none()
+                || self.cascade_report.is_some())
+        {
+            return Err(failure(
+                2,
+                "--omit-static-fallback requires --execute, --out and --omit-expansion-report, without --cascade-report",
+            ));
+        }
+        if self.omit_expansion_report && self.out.is_none() {
+            return Err(failure(2, "--omit-expansion-report requires --out"));
+        }
+        self.frame
+            .check(self.execute.enabled, self.out.is_some())
+            .map_err(|reason| failure(2, reason))?;
+        if self.execute.asset_prefix.is_some() && !self.execute.enabled {
+            return Err(failure(
+                2,
+                "--execute-asset-prefix and --execute-site-prefix require --execute",
+            ));
+        }
+        Ok(())
+    }
+}
+
+/// Reads one option of the browserless execution. Returns false for another argument.
+fn read_execution_option(
+    option: &str,
+    arguments: &mut Arguments<'_>,
+    execute: &mut ExecuteOptions,
+) -> Result<bool, Failure> {
+    match option {
+        "--execute" => execute.enabled = true,
+        "--execute-root" => execute.artifact_root = Some(arguments.path(option)?.to_path_buf()),
+        "--execute-asset-prefix" | "--execute-site-prefix" => {
+            let prefix = arguments.text("--execute-asset-prefix or --execute-site-prefix")?;
+            if execute.asset_prefix.is_some() || !valid_asset_prefix(prefix) {
+                return Err(failure(
+                    2,
+                    "expected a single --execute-asset-prefix /path/ or --execute-site-prefix /path/",
+                ));
+            }
+            execute.asset_prefix = Some(prefix.to_owned());
+            execute.site_prefix = option == "--execute-site-prefix";
+        }
+        "--execute-html" => execute.html = Some(arguments.path(option)?.to_path_buf()),
+        "--execute-module" => execute.module = Some(arguments.text(option)?.to_owned()),
+        "--execute-virtual-clock" => execute.virtual_clock = true,
+        // Compatibility no-op: enabled execution always records bounded canvas frames.
+        "--execute-canvas-frame" => {}
+        "--execute-bootstrap-js" => {
+            execute.bootstrap_js = Some(arguments.path(option)?.to_path_buf());
+        }
+        "--execute-base-url" => execute.base_url = Some(arguments.text(option)?.to_owned()),
+        "--execute-route" => execute.route = Some(arguments.text(option)?.to_owned()),
+        "--execute-time-ms" => {
+            execute.execute_time = ExecuteTimeSelection::TimeMs(arguments.number(option)?);
+        }
+        "--execute-timeout-ms" => execute.timeout_ms = Some(arguments.number(option)?),
+        "--execute-memory-mb" => execute.memory_mebibytes = Some(arguments.number(option)?),
+        "--execution-report" => execute.report_path = Some(arguments.path(option)?.to_path_buf()),
+        _ => return Ok(false),
+    }
+    Ok(true)
+}
+
+fn resource_availability(value: &str) -> Result<(String, ResourceAvailability), Failure> {
+    let usage = || {
+        failure(
+            2,
+            "expected --resource-availability RESOURCE=loaded|failed|unknown",
+        )
+    };
+    let (resource, availability) = value
+        .rsplit_once('=')
+        .filter(|(resource, _)| !resource.is_empty())
+        .ok_or_else(usage)?;
+    let availability = match availability {
+        "loaded" => ResourceAvailability::Loaded,
+        "failed" => ResourceAvailability::Failed,
+        "unknown" => ResourceAvailability::Unknown,
+        _ => return Err(usage()),
+    };
+    Ok((resource.to_owned(), availability))
+}
+
+fn select_media(media: &mut MediaEnvironment, value: &str) -> Result<(), Failure> {
+    let (name, selected) = value
+        .split_once('=')
+        .ok_or_else(|| failure(2, "expected --media-env NAME=VALUE"))?;
+    match (name, selected) {
+        ("hover", "none") => media.hover = MediaHover::None,
+        ("hover", "hover") => media.hover = MediaHover::Hover,
+        ("pointer", "none") => media.pointer = MediaPointer::None,
+        ("pointer", "coarse") => media.pointer = MediaPointer::Coarse,
+        ("pointer", "fine") => media.pointer = MediaPointer::Fine,
+        ("prefers-color-scheme", "light") => {
+            media.prefers_color_scheme = Some(ColorScheme::Light);
+        }
+        ("prefers-color-scheme", "dark") => media.prefers_color_scheme = Some(ColorScheme::Dark),
+        ("forced-colors", keyword) => {
+            media.forced_colors = MediaForcedColors::from_keyword(keyword)
+                .ok_or_else(|| failure(2, "expected forced-colors=none|active"))?;
+        }
+        ("prefers-contrast", keyword) => {
+            media.prefers_contrast = MediaContrast::from_keyword(keyword).ok_or_else(|| {
+                failure(
+                    2,
+                    "expected prefers-contrast=no-preference|more|less|custom",
+                )
+            })?;
+        }
+        ("prefers-reduced-motion", "no-preference") => {
+            media.prefers_reduced_motion = MediaReducedMotion::NoPreference;
+        }
+        ("prefers-reduced-motion", "reduce") => {
+            media.prefers_reduced_motion = MediaReducedMotion::Reduce;
+        }
+        _ => {
+            return Err(failure(
+                2,
+                "unsupported --media-env; expected hover=none|hover, pointer=none|coarse|fine, prefers-color-scheme=light|dark, forced-colors=none|active, prefers-contrast=no-preference|more|less|custom, or prefers-reduced-motion=no-preference|reduce",
+            ));
+        }
+    }
+    Ok(())
+}

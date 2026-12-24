@@ -229,6 +229,9 @@ pub struct BrowserlessExecutionJob {
     /// that stops progressing, at a fixed multiple of this budget, so machine load does not
     /// change whether an execution completes.
     pub timeout: Duration,
+    /// The wall-clock limit when it is not that fixed multiple. A small budget needs one: on a
+    /// loaded machine a busy worker may wait for the processor longer than a few budgets.
+    pub wall_backstop: Option<Duration>,
     /// Deterministic memory contract enforced inside the worker: V8 heap bytes plus external
     /// bytes live after forced garbage collection at fixed checkpoints. The host also applies
     /// a larger RSS safety cap; RSS is not part of the deterministic execution verdict.
@@ -290,6 +293,7 @@ impl Default for BrowserlessExecutionJob {
             document_scripts: false,
             shell_classic_scripts: false,
             timeout: Duration::from_secs(10),
+            wall_backstop: None,
             memory_cap_bytes: 384 * 1024 * 1024,
             output_size_cap_bytes: 64 * 1024 * 1024,
             cancellation: None,

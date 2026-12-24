@@ -1,6 +1,9 @@
 //! Supplemental directory indexes and local sitemap documents for a self-identifying site.
 //! An index is evidence for a document, never a navigation edge.
-use super::{Dom, DomNode, parse_html_in_site, route_for_file};
+use super::{
+    dom::{Dom, DomNode, parse_html_in_site},
+    paths::route_for_file,
+};
 use serde_json::Value;
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -316,7 +319,7 @@ fn discover(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{extract, extract_with_assets_in_root_entries};
+    use crate::extraction::{extract, extract_with_assets_in_root_entries};
 
     fn page(root: &Path, path: &str, head: &str, body: &str) {
         let dir = root.join(path);

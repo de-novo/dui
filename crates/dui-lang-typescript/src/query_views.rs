@@ -4,10 +4,12 @@
 //! literal `URLSearchParams` equality controls a branch whose JSX resolves to one model
 //! component. Runtime gates and imperative history writes remain opaque.
 use crate::{
-    Ast, Files, literal, m, symbol,
+    symbols::{Files, literal, symbol},
     syntax::{File, children, field, first, unwrap_expr},
 };
+use dui_core::source_model as m;
 use std::collections::{BTreeMap, BTreeSet};
+use tree_sitter::Node as Ast;
 
 #[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
 struct QueryEq {

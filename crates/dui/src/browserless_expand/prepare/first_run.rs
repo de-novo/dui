@@ -1,0 +1,127 @@
+//! Owns the first execution of a plan, before layout answers any geometry read.
+
+use super::{
+    super::{
+        execution_dependencies::collect_execution_dependency_files,
+        html_scripts::module_script_evidence_from_html,
+        probe_context::{ProbeContext, ProbeFailure},
+        rectangle_retry::{live_rectangles_confirmed, live_size_reads, retry_document_rectangles},
+        request::PrepareModelRequest,
+        runtime_fonts,
+        runtime_rounds::execute_context_with_runtime_resources,
+    },
+    plan::ExecutionPlan,
+};
+use crate::archive_text::FontSession;
+use dui_core::source_model::{self as sm, SourceModel};
+use serde_json::Value;
+use std::collections::BTreeSet;
+
+/// The latest execution: its report, its model and the built files read so far.
+pub(super) struct ExecutedRun {
+    pub(super) output: Value,
+    pub(super) model: SourceModel,
+    pub(super) files: BTreeSet<String>,
+}
+
+impl ExecutedRun {
+    pub(super) fn new(output: Value, model: SourceModel, mut files: BTreeSet<String>) -> Self {
+        collect_execution_dependency_files(&output, &mut files);
+        Self {
+            output,
+            model,
+            files,
+        }
+    }
+
+    pub(super) fn replace(&mut self, output: Value, model: SourceModel) {
+        collect_execution_dependency_files(&output, &mut self.files);
+        self.output = output;
+        self.model = model;
+    }
+}
+
+/// Geometry a document needed to boot at all. Its later runs must confirm it.
+#[derive(Default)]
+pub(super) struct RecoveredReads {
+    pub(super) rectangles: BTreeSet<String>,
+    pub(super) sizes: Vec<(String, String)>,
+}
+
+impl RecoveredReads {
+    pub(super) fn confirmed_by(&self, output: &Value) -> bool {
+        self.rectangles.is_empty()
+            || (live_rectangles_confirmed(output, &self.rectangles)
+                && (self.sizes.is_empty() || live_size_reads(output).as_ref() == Some(&self.sizes)))
+    }
+}
+
+/// The files the document names before anything runs.
+pub(super) fn document_files(context: &ProbeContext) -> BTreeSet<String> {
+    let mut files = BTreeSet::new();
+    files.extend(context.module.clone());
+    if let Some((modules, _)) = module_script_evidence_from_html(&context.html) {
+        files.extend(modules);
+    }
+    files.insert(context.html.to_string_lossy().into_owned());
+    if let Some(bootstrap) = context.bootstrap_js.as_ref() {
+        files.insert(bootstrap.to_string_lossy().into_owned());
+    }
+    files
+}
+
+/// `options` as the layout of an executed document reads them.
+pub(super) fn layout_options(
+    options: &dui_expand::ExpandOptions,
+    context: &ProbeContext,
+    color_scheme: sm::ColorScheme,
+) -> dui_expand::ExpandOptions {
+    let mut options = options.clone();
+    options.settled_execution = true;
+    if let Some(viewport) = &mut options.viewport {
+        viewport.media.screen_size = Some((context.width, context.height));
+        viewport.media.prefers_color_scheme = Some(color_scheme);
+    }
+    options
+}
+
+/// Runs the plan until its routing, session and resources are answered. A boot that failed on
+/// a missing rectangle runs again with rectangles measured from its own document.
+pub(super) fn execute_first(
+    model: &SourceModel,
+    request: &PrepareModelRequest<'_>,
+    plan: &ExecutionPlan,
+) -> Result<(ProbeContext, Value, SourceModel, RecoveredReads), ProbeFailure> {
+    let context = &plan.context;
+    let mut recovered = RecoveredReads::default();
+    let (active, output, executed) = execute_context_with_runtime_resources(
+        context,
+        model,
+        request.component,
+        request.inputs,
+        plan.input_provenance,
+        plan.detect_hash_routing,
+        |failure| {
+            let options = layout_options(request.expand_options?, context, plan.color_scheme);
+            let mut fonts = FontSession::executing(request.model_path);
+            if let Some(output) = failure.output.as_ref() {
+                fonts.set_runtime_fonts(runtime_fonts::blobs(output));
+            }
+            let (output, converted, rectangles) = retry_document_rectangles(
+                context,
+                model,
+                request.component,
+                plan.input_provenance,
+                &options,
+                &mut fonts,
+                failure.output.as_mut()?,
+            )?;
+            recovered = RecoveredReads {
+                sizes: live_size_reads(&output)?,
+                rectangles,
+            };
+            Some((output, converted))
+        },
+    )?;
+    Ok((active, output, executed, recovered))
+}

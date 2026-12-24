@@ -1,6 +1,7 @@
 //! Static preview of an explicitly configured, single-namespace JSON translation project.
 use crate::{
-    Files, catalog,
+    catalog,
+    symbols::Files,
     syntax::{self, File, children, field, unwrap_expr},
 };
 use dui_core::source_model as m;
@@ -12,6 +13,7 @@ use std::{
     fs,
     path::{Component, Path},
 };
+use tree_sitter::Node as Ast;
 
 #[derive(Clone, Default)]
 pub(crate) struct CatalogUse {
@@ -74,11 +76,7 @@ enum Hook {
     Unresolved,
 }
 
-fn member_call<'a>(
-    file: &'a File,
-    n: tree_sitter::Node<'a>,
-    method: &str,
-) -> Option<(&'a str, Vec<tree_sitter::Node<'a>>)> {
+fn member_call<'a>(file: &'a File, n: Ast<'a>, method: &str) -> Option<(&'a str, Vec<Ast<'a>>)> {
     if n.kind() != "call_expression" {
         return None;
     }
@@ -95,7 +93,7 @@ fn member_call<'a>(
 
 // Only the returned t property establishes the translator. Callee names inside other objects
 // and nested functions never establish a resource binding.
-fn returned_t<'a>(file: &File, object: tree_sitter::Node<'a>) -> Option<tree_sitter::Node<'a>> {
+fn returned_t<'a>(file: &File, object: Ast<'a>) -> Option<Ast<'a>> {
     if object.kind() != "object" {
         return None;
     }
@@ -114,7 +112,7 @@ fn returned_t<'a>(file: &File, object: tree_sitter::Node<'a>) -> Option<tree_sit
     result
 }
 
-fn provider_guard(file: &File, mut node: tree_sitter::Node<'_>) -> Option<String> {
+fn provider_guard(file: &File, mut node: Ast<'_>) -> Option<String> {
     while let Some(parent) = node.parent() {
         if parent.kind() == "if_statement" {
             if field(parent, "consequence") != Some(node) {
@@ -146,173 +144,195 @@ fn provider_guard(file: &File, mut node: tree_sitter::Node<'_>) -> Option<String
     None
 }
 
+/// The returned values and the calls of a hook's own body, without its nested functions.
+struct HookBody<'a> {
+    file: &'a File,
+    returns: Vec<Ast<'a>>,
+    calls: Vec<Ast<'a>>,
+}
+
+impl<'a> HookBody<'a> {
+    fn read(file: &'a File, function: Ast<'a>) -> Option<Self> {
+        let body = field(function, "body")?;
+        let mut out = Self {
+            file,
+            returns: Vec::new(),
+            calls: Vec::new(),
+        };
+        if body.kind() != "statement_block" {
+            out.returns.push(unwrap_expr(body))
+        }
+        let mut pending = vec![body];
+        while let Some(n) = pending.pop() {
+            match n.kind() {
+                "arrow_function" | "function_expression" | "function_declaration" => continue,
+                "return_statement" => out
+                    .returns
+                    .push(crate::syntax::first(n).map(unwrap_expr).unwrap_or(n)),
+                "call_expression" => out.calls.push(n),
+                _ => {}
+            }
+            pending.extend(children(n))
+        }
+        Some(out)
+    }
+
+    /// The object a `cache.get(key)` return hands out: the only one the same `Map` is given
+    /// under the same key.
+    fn cached_object(&self, value: Ast<'a>, cache: &str, key: Ast<'a>) -> Option<Ast<'a>> {
+        let file = self.file;
+        let binding = catalog::nearest_binding(file, value, cache)?;
+        if binding.init.kind() != "new_expression"
+            || file.name(binding.init, "constructor") != Some("Map")
+        {
+            return None;
+        }
+        let mut objects = self.calls.iter().filter_map(|n| {
+            let (receiver, params) = member_call(file, *n, "set")?;
+            let [write_key, object] = params.as_slice() else {
+                return None;
+            };
+            (receiver == cache
+                && file.text(*write_key) == file.text(key)
+                && catalog::nearest_binding(file, *n, receiver)
+                    .is_some_and(|b| b.init == binding.init))
+            .then_some(*object)
+        });
+        let object = objects.next()?;
+        objects.next().is_none().then_some(object)
+    }
+
+    /// The translation a returned value is fixed to. None when no `getFixedT` of an i18next
+    /// instance makes it.
+    fn translation(&self, value: Ast<'a>, namespace: &str) -> Option<Hook> {
+        let file = self.file;
+        let object = match member_call(file, value, "get") {
+            Some((cache, args)) => {
+                let [key] = args.as_slice() else { return None };
+                self.cached_object(value, cache, *key)?
+            }
+            None => value,
+        };
+        let call = returned_t(file, object)?;
+        let (receiver, params) = member_call(file, call, "getFixedT")?;
+        let instance = catalog::nearest_binding(file, call, receiver)?;
+        if !file
+            .name(instance.init, "function")
+            .is_some_and(|name| import_is(file, name, "i18next", "createInstance"))
+        {
+            return None;
+        }
+        let [lng, ns] = params.as_slice() else {
+            return Some(Hook::Unresolved);
+        };
+        if let Some(Value::String(declared)) = crate::symbols::literal(file, *ns) {
+            return Some(match crate::symbols::literal(file, *lng) {
+                _ if declared != namespace => Hook::Unresolved,
+                Some(Value::String(language)) => Hook::Fixed(language),
+                Some(Value::Null) => Hook::Configured,
+                _ => Hook::Unresolved,
+            });
+        }
+        let from_provider = lng.kind() == "identifier"
+            && ns.kind() == "identifier"
+            && self.same_provider_record(call, *lng, *ns)
+            && self.initialized_with(receiver, instance.init, *lng, *ns);
+        Some(if from_provider {
+            Hook::Configured
+        } else {
+            Hook::Unresolved
+        })
+    }
+
+    /// Dynamic locale and namespace must come from the same provider record.
+    fn same_provider_record(&self, call: Ast<'a>, lng: Ast<'a>, ns: Ast<'a>) -> bool {
+        let locale = catalog::nearest_binding(self.file, call, self.file.text(lng));
+        let space = catalog::nearest_binding(self.file, call, self.file.text(ns));
+        locale
+            .zip(space)
+            .is_some_and(|(l, s)| l.init == s.init && l.property.is_some() && s.property.is_some())
+    }
+
+    /// Whether the locale and namespace are the actual keys used to initialize this very
+    /// i18next instance.
+    fn initialized_with(&self, instance: &str, init: Ast<'a>, lng: Ast<'a>, ns: Ast<'a>) -> bool {
+        let file = self.file;
+        self.calls.iter().any(|n| {
+            let Some((owner, params)) = member_call(file, *n, "init") else {
+                return false;
+            };
+            let [options] = params.as_slice() else {
+                return false;
+            };
+            owner == instance
+                && catalog::nearest_binding(file, *n, owner).is_some_and(|b| b.init == init)
+                && option_value(file, *options, "lng")
+                    .is_some_and(|v| file.text(v) == file.text(lng))
+                && option_value(file, *options, "resources")
+                    .and_then(|v| keyed_value(file, v, file.text(lng)))
+                    .and_then(|v| keyed_value(file, v, file.text(ns)))
+                    .is_some()
+        })
+    }
+}
+
+fn option_value<'a>(file: &File, options: Ast<'a>, name: &str) -> Option<Ast<'a>> {
+    children(options)
+        .into_iter()
+        .find(|c| file.name(*c, "key") == Some(name))
+        .and_then(|c| field(c, "value"))
+}
+
+/// The value of an object whose only entry is `[key]: value`.
+fn keyed_value<'a>(file: &File, object: Ast<'a>, key: &str) -> Option<Ast<'a>> {
+    let pairs = children(object);
+    let [pair] = pairs.as_slice() else {
+        return None;
+    };
+    let computed = field(*pair, "key")?;
+    if computed.kind() != "computed_property_name"
+        || crate::syntax::first(computed).map(|v| file.text(v)) != Some(key)
+    {
+        return None;
+    }
+    field(*pair, "value")
+}
+
 fn fixed_translator(file: &File, export: &str, namespace: &str) -> Option<Hook> {
-    let function = catalog::local_function(file, export)?;
-    let body = field(function, "body")?;
-    let mut pending = vec![body];
-    let mut returns = Vec::new();
-    let mut calls = Vec::new();
-    if body.kind() != "statement_block" {
-        returns.push(unwrap_expr(body))
-    }
-    while let Some(n) = pending.pop() {
-        if matches!(
-            n.kind(),
-            "arrow_function" | "function_expression" | "function_declaration"
-        ) {
-            continue;
-        }
-        if n.kind() == "return_statement" {
-            returns.push(crate::syntax::first(n).map(unwrap_expr).unwrap_or(n));
-        }
-        if n.kind() == "call_expression" {
-            calls.push(n)
-        }
-        pending.extend(children(n))
-    }
-    if !calls
+    let body = HookBody::read(file, catalog::local_function(file, export)?)?;
+    if !body
+        .calls
         .iter()
         .any(|n| member_call(file, *n, "getFixedT").is_some())
     {
         return None;
     }
-    let count = returns.len();
     let mut supported = 0;
     let mut guarded = None;
     let mut found = None;
-    for value in returns {
-        let mut returned = returned_t(file, value);
-        if let Some((cache, args)) = member_call(file, value, "get") {
-            let [key] = args.as_slice() else { continue };
-            let Some(binding) = catalog::nearest_binding(file, value, cache) else {
-                continue;
-            };
-            if binding.init.kind() != "new_expression"
-                || file.name(binding.init, "constructor") != Some("Map")
-            {
-                continue;
-            }
-            let matches: Vec<_> = calls
-                .iter()
-                .filter_map(|n| {
-                    let (receiver, params) = member_call(file, *n, "set")?;
-                    let [write_key, object] = params.as_slice() else {
-                        return None;
-                    };
-                    (receiver == cache
-                        && file.text(*write_key) == file.text(*key)
-                        && catalog::nearest_binding(file, *n, receiver)
-                            .is_some_and(|b| b.init == binding.init))
-                    .then_some(*object)
-                })
-                .collect();
-            if let [object] = matches.as_slice() {
-                returned = returned_t(file, *object)
-            }
-        }
-        let Some(call) = returned else { continue };
-        let Some((receiver, params)) = member_call(file, call, "getFixedT") else {
+    for value in &body.returns {
+        let Some(candidate) = body.translation(*value, namespace) else {
             continue;
         };
-        let Some(bound) = catalog::nearest_binding(file, call, receiver) else {
-            continue;
-        };
-        if !file
-            .name(bound.init, "function")
-            .is_some_and(|name| import_is(file, name, "i18next", "createInstance"))
-        {
-            continue;
-        }
-        let [lng, ns] = params.as_slice() else {
-            return Some(Hook::Unresolved);
-        };
-        let mut fixed = None;
-        if let Some(Value::String(declared)) = crate::literal(file, *ns) {
-            if declared != namespace {
-                return Some(Hook::Unresolved);
-            }
-            match crate::literal(file, *lng) {
-                Some(Value::String(value)) => fixed = Some(value),
-                Some(Value::Null) => {}
-                _ => return Some(Hook::Unresolved),
-            }
-        } else {
-            if lng.kind() != "identifier" || ns.kind() != "identifier" {
-                return Some(Hook::Unresolved);
-            }
-            // Dynamic locale and namespace must come from the same provider record and
-            // be the actual keys used to initialize this very i18next instance.
-            let locale = catalog::nearest_binding(file, call, file.text(*lng));
-            let space = catalog::nearest_binding(file, call, file.text(*ns));
-            if !locale.zip(space).is_some_and(|(l, s)| {
-                l.init == s.init && l.property.is_some() && s.property.is_some()
-            }) {
-                return Some(Hook::Unresolved);
-            }
-            let initialized = calls.iter().any(|n| {
-                let Some((owner, params)) = member_call(file, *n, "init") else {
-                    return false;
-                };
-                if owner != receiver
-                    || !catalog::nearest_binding(file, *n, owner)
-                        .is_some_and(|b| b.init == bound.init)
-                {
-                    return false;
-                }
-                let [options] = params.as_slice() else {
-                    return false;
-                };
-                let get = |name| {
-                    children(*options)
-                        .into_iter()
-                        .find(|c| file.name(*c, "key") == Some(name))
-                        .and_then(|c| field(c, "value"))
-                };
-                let Some(resources) = get("resources") else {
-                    return false;
-                };
-                let indexed = |node, ident| {
-                    let pairs = children(node);
-                    let [pair] = pairs.as_slice() else {
-                        return None;
-                    };
-                    let key = field(*pair, "key")?;
-                    if key.kind() != "computed_property_name"
-                        || crate::syntax::first(key).map(|v| file.text(v)) != Some(ident)
-                    {
-                        return None;
-                    }
-                    field(*pair, "value")
-                };
-                get("lng").is_some_and(|v| file.text(v) == file.text(*lng))
-                    && indexed(resources, file.text(*lng))
-                        .and_then(|v| indexed(v, file.text(*ns)))
-                        .is_some()
-            });
-            if !initialized {
-                return Some(Hook::Unresolved);
-            }
-        }
-        let candidate = fixed.map_or(Hook::Configured, Hook::Fixed);
-        if found.as_ref().is_some_and(|old| old != &candidate) {
+        if candidate == Hook::Unresolved || found.as_ref().is_some_and(|old| old != &candidate) {
             return Some(Hook::Unresolved);
         }
         supported += 1;
-        if candidate == Hook::Configured && member_call(file, value, "get").is_some() {
-            guarded = provider_guard(file, value);
+        if candidate == Hook::Configured && member_call(file, *value, "get").is_some() {
+            guarded = provider_guard(file, *value);
         }
         found = Some(candidate);
     }
-    if supported != count {
-        // Explicitly identify the source provider used by the static preview. Other reachable
-        // returns require runtime context; a plain conditional never fixes the translation.
-        return Some(if supported == 1 && count == 2 {
-            guarded.map_or(Hook::Unresolved, Hook::ProviderPreview)
-        } else {
-            Hook::Unresolved
-        });
+    if supported == body.returns.len() {
+        return Some(found.unwrap_or(Hook::Unresolved));
     }
-    Some(found.unwrap_or(Hook::Unresolved))
+    // Explicitly identify the source provider used by the static preview. Other reachable
+    // returns require runtime context; a plain conditional never fixes the translation.
+    Some(if supported == 1 && body.returns.len() == 2 {
+        guarded.map_or(Hook::Unresolved, Hook::ProviderPreview)
+    } else {
+        Hook::Unresolved
+    })
 }
 
 fn import_is(file: &File, local: &str, package: &str, export: &str) -> bool {
@@ -324,7 +344,7 @@ fn import_is(file: &File, local: &str, package: &str, export: &str) -> bool {
             .filter(|n| {
                 n.kind() == "import_statement"
                     && field(*n, "source")
-                        .and_then(|s| crate::literal(file, s))
+                        .and_then(|s| crate::symbols::literal(file, s))
                         .as_ref()
                         == Some(&Value::from(package))
             })
@@ -481,7 +501,7 @@ impl Preview {
     pub fn applies(&self, file: &File) -> bool {
         self.hooks.keys().any(|(p, _)| p == &file.path)
     }
-    pub fn has_consumer(&self, file: &File, f: tree_sitter::Node<'_>) -> bool {
+    pub fn has_consumer(&self, file: &File, f: Ast<'_>) -> bool {
         let mut pending = vec![f];
         while let Some(n) = pending.pop() {
             if n.kind() == "call_expression"
@@ -498,7 +518,7 @@ impl Preview {
     pub fn diagnostics(
         &self,
         file: &File,
-        f: tree_sitter::Node<'_>,
+        f: Ast<'_>,
         slots: &[m::Slot],
         diagnostics: &mut Vec<m::Diagnostic>,
     ) {
@@ -523,7 +543,7 @@ impl Preview {
             pending.extend(children(n))
         }
     }
-    pub fn slot(&self, file: &File, f: tree_sitter::Node<'_>, id: &str) -> m::Slot {
+    pub fn slot(&self, file: &File, f: Ast<'_>, id: &str) -> m::Slot {
         m::Slot {
             id: format!("{id}.$previewLocale"),
             name: "$previewLocale".into(),
@@ -623,12 +643,7 @@ impl Preview {
         format!("{:x}", hasher.finalize())
     }
 
-    pub fn expr(
-        &self,
-        file: &File,
-        call: tree_sitter::Node<'_>,
-        slots: &[m::Slot],
-    ) -> Option<m::Expr> {
+    pub fn expr(&self, file: &File, call: Ast<'_>, slots: &[m::Slot]) -> Option<m::Expr> {
         let call = unwrap_expr(call);
         if call.kind() != "call_expression" {
             return None;
@@ -650,7 +665,7 @@ impl Preview {
         let hook_args = children(field(init, "arguments")?);
         if !(hook_args.is_empty()
             || hook_args.len() == 1
-                && crate::literal(file, hook_args[0]).as_ref()
+                && crate::symbols::literal(file, hook_args[0]).as_ref()
                     == Some(&Value::from(self.namespace.clone())))
         {
             return None;
@@ -658,7 +673,7 @@ impl Preview {
         let args = children(field(call, "arguments")?);
         let key = args
             .first()
-            .and_then(|s| crate::literal(file, *s))
+            .and_then(|s| crate::symbols::literal(file, *s))
             .and_then(|v| v.as_str().map(str::to_owned));
         if let Some(key) = &key {
             self.uses.borrow_mut().keys.insert(key.clone());

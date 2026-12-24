@@ -25,6 +25,9 @@ public enum DuiFillLayers {
             } else if kind != "solid" && kind != "linearGradient" && kind != "radialGradient" {
                 reasons.append("unknown fill paint kind \(kind)")
             }
+            if paint["interpolation"] != nil || paint["corner"] != nil || paint["radius"] != nil {
+                reasons.append("gradient color space, corner direction or explicit radius is outside the native gradient painter")
+            }
             if object["size"] != nil || object["position"] != nil || object["repeat"] != nil || object["origin"] != nil || object["clip"] != nil {
                 if kind == "image" || object["size"] != nil || object["repeat"] != nil {
                     reasons.append("fill layer tiling geometry is not representable by the native box painter")

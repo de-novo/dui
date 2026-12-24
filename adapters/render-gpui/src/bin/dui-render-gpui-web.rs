@@ -463,7 +463,7 @@ pub async fn start() {
     let options = launch_options();
     let launch = load_launch(&options).await;
     let (width, height) = viewport_size();
-    gpui_platform::single_threaded_web().run(move |cx| {
+    dui_render_gpui::run_application(move |cx| {
         if let Err(error) = fallback.and_then(|bytes| load_fonts(cx, bytes)) {
             write_state(json!({"ready":false,"error":error}));
             return;

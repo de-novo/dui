@@ -1,0 +1,93 @@
+//! Heap, RSS and locale limits of a worker process.
+
+use super::tree_node_with_id;
+use crate::{
+    BrowserlessRenderer,
+    client::posix_locale,
+    process::{old_space_mebibytes, rss_safety_cap_bytes},
+};
+use dui_ports::{BrowserlessExecutionJob, Renderer as _};
+use std::{fs, time::Duration};
+
+#[test]
+fn old_space_leaves_headroom_inside_the_heap_cap() {
+    assert_eq!(old_space_mebibytes(512 * 1024 * 1024), 384);
+    assert_eq!(old_space_mebibytes(384 * 1024 * 1024), 288);
+    assert_eq!(old_space_mebibytes(64 * 1024 * 1024), 64);
+}
+
+#[test]
+fn rss_safety_cap_stays_above_the_deterministic_heap_cap() {
+    assert_eq!(rss_safety_cap_bytes(384 * 1024 * 1024), 768 * 1024 * 1024);
+    assert_eq!(rss_safety_cap_bytes(64 * 1024 * 1024), 512 * 1024 * 1024);
+}
+
+#[test]
+fn posix_locale_preserves_the_selected_bcp47_tag() {
+    assert_eq!(posix_locale("ko-KR"), "ko_KR.UTF-8");
+    assert_eq!(posix_locale("zh-Hant-TW"), "zh_Hant_TW.UTF-8");
+}
+
+#[test]
+fn memory_checkpoints_are_reported_without_exposing_gc_to_the_guest() {
+    let directory = tempfile::tempdir().expect("fixture");
+    let build = directory.path().join("build");
+    fs::create_dir_all(&build).expect("build");
+    let html = build.join("index.html");
+    fs::write(
+        &html,
+        r#"<!doctype html><html><head><script type="module">
+const probe = document.createElement('div');
+probe.id = 'gc-probe';
+probe.setAttribute('data-gc', typeof gc);
+document.body.appendChild(probe);
+</script></head><body></body></html>"#,
+    )
+    .expect("html");
+    let job = BrowserlessExecutionJob {
+        artifact_root: build.clone(),
+        html,
+        module: None,
+        project_root: None,
+        base_url: "https://dui.local/".into(),
+        width: 800,
+        height: 600,
+        state: serde_json::json!({"environment":{"resources":{}}}),
+        bootstrap_js: None,
+        measurement_feedback: None,
+        probe_global: None,
+        document_scripts: false,
+        shell_classic_scripts: false,
+        timeout: Duration::from_secs(10),
+        wall_backstop: None,
+        memory_cap_bytes: 512 * 1024 * 1024,
+        output_size_cap_bytes: 64 * 1024 * 1024,
+        cancellation: None,
+    };
+    let mut renderer = BrowserlessRenderer::new();
+    let output = renderer.execute_browserless(&job).expect("execution");
+    assert_eq!(output.output["settled"], true, "{}", output.output);
+    let probe = tree_node_with_id(&output.output["tree"], "gc-probe").expect("probe");
+    assert_eq!(probe["attributes"]["data-gc"], "undefined", "{probe}");
+    let memory = output.output["memory"]
+        .as_object()
+        .expect("memory evidence");
+    assert_eq!(memory["capBytes"], 512 * 1024 * 1024, "{memory:?}");
+    assert_eq!(
+        memory["measured"], "v8-heap-used-plus-external-after-forced-gc",
+        "{memory:?}"
+    );
+    let checkpoints = memory["checkpoints"].as_array().expect("checkpoints");
+    assert!(
+        checkpoints
+            .iter()
+            .any(|entry| entry["checkpoint"] == "output"),
+        "{checkpoints:?}"
+    );
+    assert!(
+        checkpoints
+            .iter()
+            .all(|entry| entry["measuredBytes"].as_u64().unwrap_or(u64::MAX) <= 512 * 1024 * 1024),
+        "{checkpoints:?}"
+    );
+}

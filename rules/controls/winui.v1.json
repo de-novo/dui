@@ -1,0 +1,3695 @@
+{
+  "schemaVersion": 1,
+  "look": "winui",
+  "base": {"fontFamily": "\"Segoe UI Variable\", \"Segoe UI\""},
+  "sources": {
+    "colors": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/CommonStyles/Common_themeresources_any.xaml",
+    "acrylic": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/Materials/Acrylic/AcrylicBrush_themeresources.xaml",
+    "type": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/CommonStyles/TextBlock_themeresources.xaml",
+    "accent": "https://learn.microsoft.com/windows/apps/design/style/color",
+    "icons": "https://learn.microsoft.com/windows/apps/design/style/segoe-fluent-icons-font",
+    "typeRamp": "https://learn.microsoft.com/windows/apps/design/signature-experiences/typography",
+    "Button": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/CommonStyles/Button_themeresources.xaml",
+    "ToggleButton": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/CommonStyles/ToggleButton_themeresources.xaml",
+    "DropDownButton": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/DropDownButton/DropDownButton_themeresources.xaml",
+    "SplitButton": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/SplitButton/SplitButton_themeresources.xaml",
+    "HyperlinkButton": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/CommonStyles/HyperlinkButton_themeresources.xaml",
+    "CheckBox": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/CommonStyles/CheckBox_themeresources.xaml",
+    "RadioButton": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/CommonStyles/RadioButton_themeresources.xaml",
+    "ToggleSwitch": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/CommonStyles/ToggleSwitch_themeresources.xaml",
+    "Slider": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/CommonStyles/Slider_themeresources.xaml",
+    "ProgressBar": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/ProgressBar/ProgressBar_themeresources.xaml",
+    "ProgressRing": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/ProgressRing/ProgressRing_themeresources.xaml",
+    "TextBox": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/CommonStyles/TextBox_themeresources.xaml",
+    "RichEditBox": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/CommonStyles/RichEditBox_themeresources.xaml",
+    "PasswordBox": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/CommonStyles/PasswordBox_themeresources.xaml",
+    "AutoSuggestBox": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/AutoSuggestBox/AutoSuggestBox_themeresources.xaml",
+    "NumberBox": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/NumberBox/NumberBox_themeresources.xaml",
+    "ComboBox": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/ComboBox/ComboBox_themeresources.xaml",
+    "DatePicker": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/CommonStyles/DatePicker_themeresources.xaml",
+    "TimePicker": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/CommonStyles/TimePicker_themeresources.xaml",
+    "CalendarView": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/CommonStyles/CalendarView_themeresources.xaml",
+    "ListViewItem": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/CommonStyles/ListViewItem_themeresources.xaml",
+    "GridViewItem": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/CommonStyles/GridViewItem_themeresources.xaml",
+    "ListViewHeaderItem": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/CommonStyles/ListViewItem_themeresources.xaml",
+    "MenuFlyout": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/CommonStyles/MenuFlyout_themeresources.xaml",
+    "MenuBar": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/MenuBar/MenuBar_themeresources.xaml",
+    "AppBarSeparator": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/CommonStyles/AppBarSeparator_themeresources.xaml",
+    "TreeView": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/TreeView/TreeView_themeresources.xaml",
+    "TabView": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/TabView/TabView_themeresources.xaml",
+    "NavigationView": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/NavigationView/NavigationView_themeresources.xaml",
+    "BreadcrumbBar": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/Breadcrumb/BreadcrumbBar_themeresources.xaml",
+    "CommandBar": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/CommonStyles/CommandBar_themeresources.xaml",
+    "AppBarButton": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/CommonStyles/AppBarButton_themeresources.xaml",
+    "TitleBar": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/TitleBar/TitleBar_themeresources.xaml",
+    "PagerControl": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/PagerControl/PagerControl_themeresources.xaml",
+    "PipsPager": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/PipsPager/PipsPager_themeresources.xaml",
+    "ToolTip": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/CommonStyles/ToolTip_themeresources.xaml",
+    "FlyoutPresenter": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/CommonStyles/FlyoutPresenter_themeresources.xaml",
+    "ContentDialog": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/CommonStyles/ContentDialog_themeresources.xaml",
+    "InfoBar": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/InfoBar/InfoBar_themeresources.xaml",
+    "TeachingTip": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/TeachingTip/TeachingTip_themeresources.xaml",
+    "Expander": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/Expander/Expander_themeresources.xaml",
+    "InfoBadge": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/InfoBadge/InfoBadge_themeresources.xaml",
+    "PersonPicture": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/PersonPicture/PersonPicture_themeresources.xaml",
+    "RatingControl": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/RatingControl/RatingControl_themeresources.xaml",
+    "FlipView": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/CommonStyles/FlipView_themeresources.xaml",
+    "SplitView": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/SplitView/SplitView_themeresources.xaml",
+    "ScrollBar": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/CommonStyles/ScrollBar_themeresources.xaml",
+    "CommandBarFlyout": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/CommandBarFlyout/CommandBarFlyout_themeresources.xaml",
+    "ColorPicker": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/ColorPicker/ColorPicker_themeresources.xaml",
+    "MediaTransportControls": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/CommonStyles/MediaTransportControls_themeresources.xaml",
+    "RefreshVisualizer": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/PullToRefresh/RefreshVisualizer/RefreshVisualizer_themeresources.xaml",
+    "SwipeControl": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/SwipeControl/SwipeControl_themeresources.xaml",
+    "InkToolbar": "https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/InkToolbar/InkToolbar_themeresources.xaml"
+  },
+  "colors": {
+    "textPrimary": {"light": "#000000e4", "dark": "#ffffff", "source": "colors"},
+    "textSecondary": {"light": "#0000009e", "dark": "#ffffffc5", "source": "colors"},
+    "textTertiary": {"light": "#00000072", "dark": "#ffffff87", "source": "colors"},
+    "textDisabled": {"light": "#0000005c", "dark": "#ffffff5d", "source": "colors"},
+    "accentTextDisabled": {"light": "#0000005c", "dark": "#ffffff5d", "source": "colors"},
+    "textOnAccentPrimary": {"light": "#ffffff", "dark": "#000000", "source": "colors"},
+    "textOnAccentSecondary": {"light": "#ffffffb3", "dark": "#00000080", "source": "colors"},
+    "textOnAccentDisabled": {"light": "#ffffff", "dark": "#ffffff87", "source": "colors"},
+    "controlDefault": {"light": "#ffffffb3", "dark": "#ffffff0f", "source": "colors"},
+    "controlSecondary": {"light": "#f9f9f980", "dark": "#ffffff15", "source": "colors"},
+    "controlTertiary": {"light": "#f9f9f94d", "dark": "#ffffff08", "source": "colors"},
+    "controlQuarternary": {"light": "#f3f3f3c2", "dark": "#ffffff0f", "source": "colors"},
+    "controlDisabled": {"light": "#f9f9f94d", "dark": "#ffffff0b", "source": "colors"},
+    "controlTransparent": {"light": "#ffffff00", "dark": "#ffffff00", "source": "colors"},
+    "controlInputActive": {"light": "#ffffff", "dark": "#1e1e1eb3", "source": "colors"},
+    "controlStrongDefault": {"light": "#00000072", "dark": "#ffffff8b", "source": "colors"},
+    "controlStrongDisabled": {"light": "#00000051", "dark": "#ffffff3f", "source": "colors"},
+    "controlSolidDefault": {"light": "#ffffff", "dark": "#454545", "source": "colors"},
+    "subtleTransparent": {"light": "#ffffff00", "dark": "#ffffff00", "source": "colors"},
+    "subtleSecondary": {"light": "#00000009", "dark": "#ffffff0f", "source": "colors"},
+    "subtleTertiary": {"light": "#00000006", "dark": "#ffffff0a", "source": "colors"},
+    "subtleDisabled": {"light": "#ffffff00", "dark": "#ffffff00", "source": "colors"},
+    "controlAltTransparent": {"light": "#ffffff00", "dark": "#ffffff00", "source": "colors"},
+    "controlAltSecondary": {"light": "#00000006", "dark": "#00000019", "source": "colors"},
+    "controlAltTertiary": {"light": "#0000000f", "dark": "#ffffff0b", "source": "colors"},
+    "controlAltQuarternary": {"light": "#00000018", "dark": "#ffffff12", "source": "colors"},
+    "controlAltDisabled": {"light": "#ffffff00", "dark": "#ffffff00", "source": "colors"},
+    "accentDisabled": {"light": "#00000037", "dark": "#ffffff28", "source": "colors"},
+    "controlStrokeDefault": {"light": "#0000000f", "dark": "#ffffff12", "source": "colors"},
+    "controlStrokeSecondary": {"light": "#00000029", "dark": "#ffffff18", "source": "colors"},
+    "controlStrokeOnAccentDefault": {"light": "#ffffff14", "dark": "#ffffff14", "source": "colors"},
+    "controlStrokeOnAccentSecondary": {"light": "#00000066", "dark": "#00000023", "source": "colors"},
+    "controlStrokeOnAccentTertiary": {"light": "#00000037", "dark": "#00000037", "source": "colors"},
+    "controlStrokeOnAccentDisabled": {"light": "#0000000f", "dark": "#00000033", "source": "colors"},
+    "cardStrokeDefault": {"light": "#0000000f", "dark": "#00000019", "source": "colors"},
+    "cardStrokeDefaultSolid": {"light": "#ebebeb", "dark": "#1c1c1c", "source": "colors"},
+    "controlStrongStrokeDefault": {"light": "#00000072", "dark": "#ffffff8b", "source": "colors"},
+    "controlStrongStrokeDisabled": {"light": "#00000037", "dark": "#ffffff28", "source": "colors"},
+    "surfaceStrokeDefault": {"light": "#75757566", "dark": "#75757566", "source": "colors"},
+    "surfaceStrokeFlyout": {"light": "#0000000f", "dark": "#00000033", "source": "colors"},
+    "dividerStrokeDefault": {"light": "#0000000f", "dark": "#ffffff15", "source": "colors"},
+    "focusStrokeOuter": {"light": "#000000e4", "dark": "#ffffff", "source": "colors"},
+    "focusStrokeInner": {"light": "#ffffffb3", "dark": "#000000b3", "source": "colors"},
+    "cardBackgroundDefault": {"light": "#ffffffb3", "dark": "#ffffff0d", "source": "colors"},
+    "cardBackgroundSecondary": {"light": "#f6f6f680", "dark": "#ffffff08", "source": "colors"},
+    "cardBackgroundTertiary": {"light": "#ffffff", "dark": "#ffffff12", "source": "colors"},
+    "smokeDefault": {"light": "#0000004d", "dark": "#0000004d", "source": "colors"},
+    "layerDefault": {"light": "#ffffff80", "dark": "#3a3a3a4c", "source": "colors"},
+    "layerAlt": {"light": "#ffffff", "dark": "#ffffff0d", "source": "colors"},
+    "layerOnAcrylicDefault": {"light": "#ffffff40", "dark": "#ffffff09", "source": "colors"},
+    "layerOnAccentAcrylicDefault": {"light": "#ffffff40", "dark": "#ffffff09", "source": "colors"},
+    "layerOnMicaBaseAltTransparent": {"light": "#00000000", "dark": "#ffffff00", "source": "colors"},
+    "solidBackgroundBase": {"light": "#f3f3f3", "dark": "#202020", "source": "colors"},
+    "solidBackgroundSecondary": {"light": "#eeeeee", "dark": "#1c1c1c", "source": "colors"},
+    "solidBackgroundTertiary": {"light": "#f9f9f9", "dark": "#282828", "source": "colors"},
+    "solidBackgroundQuarternary": {"light": "#ffffff", "dark": "#2c2c2c", "source": "colors"},
+    "solidBackgroundQuinary": {"light": "#fdfdfd", "dark": "#333333", "source": "colors"},
+    "solidBackgroundSenary": {"light": "#ffffff", "dark": "#373737", "source": "colors"},
+    "solidBackgroundTransparent": {"light": "#f3f3f300", "dark": "#20202000", "source": "colors"},
+    "solidBackgroundBaseAlt": {"light": "#dadada", "dark": "#0a0a0a", "source": "colors"},
+    "systemSuccess": {"light": "#0f7b0f", "dark": "#6ccb5f", "source": "colors"},
+    "systemCaution": {"light": "#9d5d00", "dark": "#fce100", "source": "colors"},
+    "systemCritical": {"light": "#c42b1c", "dark": "#ff99a4", "source": "colors"},
+    "systemNeutral": {"light": "#00000072", "dark": "#ffffff8b", "source": "colors"},
+    "systemSolidNeutral": {"light": "#8a8a8a", "dark": "#9d9d9d", "source": "colors"},
+    "systemAttentionBackground": {"light": "#f6f6f680", "dark": "#ffffff08", "source": "colors"},
+    "systemSuccessBackground": {"light": "#dff6dd", "dark": "#393d1b", "source": "colors"},
+    "systemCautionBackground": {"light": "#fff4ce", "dark": "#433519", "source": "colors"},
+    "systemCriticalBackground": {"light": "#fde7e9", "dark": "#442726", "source": "colors"},
+    "systemNeutralBackground": {"light": "#00000006", "dark": "#ffffff08", "source": "colors"},
+    "systemSolidAttentionBackground": {"light": "#f7f7f7", "dark": "#2e2e2e", "source": "colors"},
+    "systemSolidNeutralBackground": {"light": "#f3f3f3", "dark": "#2e2e2e", "source": "colors"},
+    "accent": {"light": "#005fb8", "dark": "#60cdff", "author": "accentColor", "source": "accent"},
+    "acrylic": {"light": "#f9f9f9", "dark": "#2c2c2c", "source": "acrylic"},
+    "white": {"light": "#ffffff", "dark": "#ffffff", "source": "colors"},
+    "refresh": {"light": "#000000", "dark": "#ffffff", "source": "RefreshVisualizer"}
+  },
+  "text": {
+    "caption": {"style": {"fontSize": 12, "lineHeight": 16, "fontWeight": 400}, "source": "typeRamp"},
+    "body": {"style": {"fontSize": 14, "lineHeight": 20, "fontWeight": 400}, "source": "typeRamp"},
+    "bodyStrong": {"style": {"fontSize": 14, "lineHeight": 20, "fontWeight": 600}, "source": "typeRamp"},
+    "subtitle": {"style": {"fontSize": 20, "lineHeight": 28, "fontWeight": 600}, "source": "typeRamp"},
+    "title": {"style": {"fontSize": 28, "lineHeight": 36, "fontWeight": 600}, "source": "typeRamp"}
+  },
+  "glyphs": {
+    "check": {"viewBox": "0 0 12 12", "d": "M1.5 6.2L4.6 9.3L10.6 3.2", "source": "icons", "stroke": 1.1},
+    "dash": {"viewBox": "0 0 12 12", "d": "M2 6H10", "source": "icons", "stroke": 1.1},
+    "chevronDown": {"viewBox": "0 0 12 12", "d": "M1.5 4L6 8.5L10.5 4", "source": "icons", "stroke": 1},
+    "chevronUp": {"viewBox": "0 0 12 12", "d": "M1.5 8L6 3.5L10.5 8", "source": "icons", "stroke": 1},
+    "chevronRight": {"viewBox": "0 0 12 12", "d": "M4 1.5L8.5 6L4 10.5", "source": "icons", "stroke": 1},
+    "chevronLeft": {"viewBox": "0 0 12 12", "d": "M8 1.5L3.5 6L8 10.5", "source": "icons", "stroke": 1},
+    "close": {
+      "viewBox": "0 0 12 12",
+      "d": "M1.5 1.5L10.5 10.5M10.5 1.5L1.5 10.5",
+      "source": "icons",
+      "stroke": 1
+    },
+    "search": {
+      "viewBox": "0 0 12 12",
+      "d": "M7.3 1.5A3.4 3.4 0 1 1 7.3 8.3A3.4 3.4 0 1 1 7.3 1.5ZM4.9 7.3L1.5 10.7",
+      "source": "icons",
+      "stroke": 1
+    },
+    "more": {
+      "viewBox": "0 0 12 12",
+      "d": "M2 5.1A.9 .9 0 1 1 2 6.9A.9 .9 0 1 1 2 5.1ZM6 5.1A.9 .9 0 1 1 6 6.9A.9 .9 0 1 1 6 5.1ZM10 5.1A.9 .9 0 1 1 10 6.9A.9 .9 0 1 1 10 5.1Z",
+      "source": "icons"
+    },
+    "reveal": {
+      "viewBox": "0 0 12 12",
+      "d": "M1 6.8C2.2 4.4 4 3.2 6 3.2S9.8 4.4 11 6.8M6 5.2A1.7 1.7 0 1 1 6 8.6A1.7 1.7 0 1 1 6 5.2Z",
+      "source": "icons",
+      "stroke": 1
+    },
+    "star": {
+      "viewBox": "0 0 12 12",
+      "d": "M6 .8L7.6 4.2L11.3 4.6L8.5 7.1L9.3 10.8L6 8.9L2.7 10.8L3.5 7.1L.7 4.6L4.4 4.2Z",
+      "source": "icons"
+    },
+    "menu": {"viewBox": "0 0 12 12", "d": "M1 3H11M1 6H11M1 9H11", "source": "icons", "stroke": 1},
+    "back": {
+      "viewBox": "0 0 12 12",
+      "d": "M11 6H1.8M5.8 1.8L1.6 6L5.8 10.2",
+      "source": "icons",
+      "stroke": 1
+    },
+    "calendar": {
+      "viewBox": "0 0 12 12",
+      "d": "M1.5 2H10.5V10.5H1.5ZM1.5 4.5H10.5",
+      "source": "icons",
+      "stroke": 1
+    },
+    "caretUp": {"viewBox": "0 0 12 12", "d": "M2 8L6 4L10 8Z", "source": "icons"},
+    "caretDown": {"viewBox": "0 0 12 12", "d": "M2 4L6 8L10 4Z", "source": "icons"},
+    "play": {"viewBox": "0 0 12 12", "d": "M3 1.5V10.5L10 6Z", "source": "icons"},
+    "volume": {
+      "viewBox": "0 0 12 12",
+      "d": "M1 4.5H3L6 2V10L3 7.5H1ZM8 4C9 5 9 7 8 8",
+      "source": "icons",
+      "stroke": 0.9
+    },
+    "zoom": {
+      "viewBox": "0 0 12 12",
+      "d": "M1 4V1H4M8 1H11V4M11 8V11H8M4 11H1V8",
+      "source": "icons",
+      "stroke": 1
+    },
+    "cast": {
+      "viewBox": "0 0 12 12",
+      "d": "M1 4V2.5H11V9.5H7M1 6C3 6 4.8 7.8 4.8 9.8M1 8.2C2 8.2 2.6 8.8 2.6 9.8",
+      "source": "icons",
+      "stroke": 0.9
+    },
+    "refresh": {
+      "viewBox": "0 0 12 12",
+      "d": "M10 6A4 4 0 1 1 8.6 3M8.8 .8V3.2H6.4",
+      "source": "icons",
+      "stroke": 1
+    },
+    "pen": {
+      "viewBox": "0 0 12 12",
+      "d": "M1.5 10.5L2.2 7.8L8.5 1.5L10.5 3.5L4.2 9.8Z",
+      "source": "icons",
+      "stroke": 1
+    },
+    "eraser": {"viewBox": "0 0 12 12", "d": "M1.5 7.5L7 2L10.5 5.5L5 11H4Z", "source": "icons", "stroke": 1},
+    "minimize": {"viewBox": "0 0 12 12", "d": "M1 6H11", "source": "icons", "stroke": 1},
+    "maximize": {"viewBox": "0 0 12 12", "d": "M1.5 1.5H10.5V10.5H1.5Z", "source": "icons", "stroke": 1},
+    "info": {"viewBox": "0 0 12 12", "d": "M6 5V9M6 3V4", "source": "icons", "stroke": 1.2}
+  },
+  "controls": {
+    "alert-dialog": {
+      "source": "ContentDialog",
+      "open": [{"what": "The exact shadow of a dialog"}],
+      "root": {
+        "name": "container",
+        "style": {
+          "direction": "column",
+          "minWidth": 320,
+          "maxWidth": 548,
+          "minHeight": 184,
+          "border": 1,
+          "borderColor": "$surfaceStrokeDefault",
+          "borderRadius": 8,
+          "background": "$solidBackgroundBase",
+          "color": "$textPrimary",
+          "overflow": "hidden",
+          "boxShadow": "0px 32px 64px 0px #00000030"
+        },
+        "parts": [
+          {
+            "name": "body",
+            "style": {
+              "direction": "column",
+              "grow": 1,
+              "padding": 24,
+              "background": "$layerAlt",
+              "borderBottom": 1,
+              "borderBottomColor": "$cardStrokeDefault"
+            },
+            "parts": [
+              {"name": "title", "type": "subtitle", "style": {"marginBottom": 12}, "slot": "title"},
+              {"name": "text", "type": "body", "slot": "text"},
+              {
+                "name": "content",
+                "type": "body",
+                "style": {"direction": "column"},
+                "slot": "content"
+              }
+            ]
+          },
+          {
+            "name": "commands",
+            "only": ["slot:actions"],
+            "style": {"padding": 24, "gap": 8},
+            "parts": [
+              {
+                "name": "command",
+                "style": {"grow": 1, "flexBasis": 0, "shrink": 1, "direction": "column"},
+                "repeat": "slot:actions",
+                "slot": "item",
+                "stretch": true
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "autocomplete-field": {
+      "source": "AutoSuggestBox",
+      "open": [{"what": "The outline of the Segoe Fluent icon; an equivalent simple shape is drawn"}],
+      "root": {
+        "name": "root",
+        "style": {"direction": "column", "minWidth": 64, "color": "$textPrimary"},
+        "parts": [
+          {"name": "header", "type": "body", "style": {"marginBottom": 8}, "slot": "label"},
+          {
+            "name": "box",
+            "style": {
+              "alignItems": "center",
+              "minHeight": 32,
+              "borderRadius": 4,
+              "border": 1,
+              "borderColor": "$controlStrokeDefault",
+              "borderBottomColor": "$controlStrongStrokeDefault",
+              "background": "$controlDefault",
+              "color": "$textPrimary"
+            },
+            "when": [
+              {"if": ["hovered"], "style": {"background": "$controlSecondary"}},
+              {
+                "if": ["focused"],
+                "style": {
+                  "background": "$controlInputActive",
+                  "borderBottomWidth": 2,
+                  "borderBottomColor": "$accent"
+                }
+              },
+              {
+                "if": ["disabled"],
+                "style": {
+                  "background": "$controlDisabled",
+                  "color": "$textDisabled",
+                  "borderColor": "$controlStrokeDefault"
+                }
+              }
+            ],
+            "parts": [
+              {
+                "name": "text",
+                "type": "body",
+                "style": {"grow": 1, "shrink": 1, "minWidth": 0, "padding": [5, 6, 6, 10]},
+                "slot": "text"
+              },
+              {
+                "name": "content",
+                "type": "body",
+                "style": {"grow": 1, "shrink": 1, "minWidth": 0, "padding": [5, 6, 6, 10]},
+                "slot": "content"
+              },
+              {
+                "name": "placeholder",
+                "type": "body",
+                "only": ["!slot:text|content"],
+                "style": {
+                  "grow": 1,
+                  "shrink": 1,
+                  "minWidth": 0,
+                  "padding": [5, 6, 6, 10],
+                  "color": "$textSecondary"
+                },
+                "when": [{"if": ["disabled"], "style": {"color": "$textDisabled"}}],
+                "slot": "placeholder"
+              },
+              {
+                "name": "empty",
+                "only": ["!slot:text|content|placeholder"],
+                "style": {"grow": 1, "height": 20}
+              },
+              {
+                "name": "query",
+                "only": ["!variant:plain"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "width": 30,
+                  "height": 24,
+                  "color": "$textSecondary"
+                },
+                "parts": [{"name": "i", "style": {"square": 12}, "glyph": "search"}]
+              }
+            ]
+          },
+          {
+            "name": "description",
+            "type": "caption",
+            "style": {"marginTop": 4, "color": "$textSecondary"},
+            "slot": "supporting-text"
+          }
+        ]
+      }
+    },
+    "avatar": {
+      "source": "PersonPicture",
+      "root": {
+        "name": "circle",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "square": 96,
+          "borderRadius": 48,
+          "border": 1,
+          "borderColor": "$cardStrokeDefault",
+          "background": "$controlAltQuarternary",
+          "color": "$textPrimary",
+          "overflow": "hidden"
+        },
+        "parts": [
+          {
+            "name": "content",
+            "style": {"fontSize": 40, "lineHeight": 48, "fontWeight": 600},
+            "slot": "content"
+          }
+        ]
+      }
+    },
+    "badge": {
+      "source": "InfoBadge",
+      "root": {
+        "name": "dot",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "minWidth": 4,
+          "height": 4,
+          "borderRadius": 100,
+          "background": "$accent",
+          "color": "$textOnAccentPrimary"
+        },
+        "when": [{"if": ["slot:content|label"], "style": {"height": 16, "minWidth": 16}}],
+        "parts": [
+          {
+            "name": "content",
+            "style": {"fontSize": 11, "lineHeight": 14, "margin": [0, 4, 1, 4]},
+            "slot": "content"
+          },
+          {
+            "name": "label",
+            "style": {"fontSize": 11, "lineHeight": 14, "margin": [0, 4, 1, 4]},
+            "slot": "label"
+          }
+        ]
+      }
+    },
+    "breadcrumb": {
+      "source": "BreadcrumbBar",
+      "open": [{"what": "The outline of the Segoe Fluent icon; an equivalent simple shape is drawn"}],
+      "root": {
+        "name": "bar",
+        "style": {"alignItems": "center", "color": "$textSecondary"},
+        "parts": [
+          {
+            "name": "item",
+            "style": {"alignItems": "center"},
+            "repeat": "slot:content",
+            "parts": [
+              {
+                "name": "text",
+                "type": "body",
+                "style": {"whiteSpace": "nowrap"},
+                "when": [{"if": ["last"], "style": {"color": "$textPrimary"}}],
+                "slot": "item"
+              },
+              {
+                "name": "chevron",
+                "only": ["!last"],
+                "style": {"square": 12, "marginX": 8},
+                "glyph": "chevronRight"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "button": {
+      "source": "Button",
+      "root": {
+        "name": "container",
+        "type": "body",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "minHeight": 32,
+          "paddingX": 11,
+          "gap": 8,
+          "borderRadius": 4,
+          "border": 1,
+          "borderColor": "$controlStrokeDefault",
+          "background": "$controlDefault",
+          "color": "$textPrimary"
+        },
+        "when": [
+          {
+            "if": ["!disabled", "!scheme:dark"],
+            "style": {"borderBottomColor": "$controlStrokeSecondary"}
+          },
+          {
+            "if": ["!disabled", "scheme:dark"],
+            "style": {"borderTopColor": "$controlStrokeSecondary"}
+          },
+          {"if": ["hovered"], "style": {"background": "$controlSecondary"}},
+          {
+            "if": ["pressed"],
+            "style": {"background": "$controlTertiary", "color": "$textSecondary"}
+          },
+          {
+            "if": ["disabled"],
+            "style": {"background": "$controlDisabled", "color": "$textDisabled"}
+          },
+          {
+            "if": ["variant:accent", "!disabled"],
+            "style": {
+              "background": "$accent",
+              "color": "$textOnAccentPrimary",
+              "borderColor": "$controlStrokeOnAccentDefault",
+              "borderBottomColor": "$controlStrokeOnAccentSecondary"
+            }
+          },
+          {"if": ["variant:accent", "hovered"], "style": {"background": "$accent/0.9"}},
+          {
+            "if": ["variant:accent", "pressed"],
+            "style": {"background": "$accent/0.8", "color": "$textOnAccentSecondary"}
+          },
+          {
+            "if": ["variant:accent", "disabled"],
+            "style": {
+              "background": "$accentDisabled",
+              "color": "$textOnAccentDisabled",
+              "borderColor": "#00000000"
+            }
+          },
+          {
+            "if": ["variant:subtle|text"],
+            "style": {"background": "$subtleTransparent", "borderColor": "#00000000"}
+          },
+          {"if": ["variant:subtle|text", "hovered"], "style": {"background": "$subtleSecondary"}}
+        ],
+        "parts": [
+          {"name": "icon", "style": {"square": 16}, "slot": "icon"},
+          {"name": "content", "type": "body", "style": {"whiteSpace": "nowrap"}, "slot": "content"},
+          {"name": "label", "type": "body", "style": {"whiteSpace": "nowrap"}, "slot": "label"}
+        ]
+      }
+    },
+    "calendar": {
+      "source": "CalendarView",
+      "defaults": {"firstWeekday": 0, "days": 30},
+      "open": [
+        {"if": ["!slot:month"], "what": "The month to show is not known"},
+        {"what": "The outline of the Segoe Fluent icon; an equivalent simple shape is drawn"}
+      ],
+      "root": {
+        "name": "calendar",
+        "style": {
+          "direction": "column",
+          "width": 300,
+          "background": "$controlInputActive",
+          "border": 1,
+          "borderColor": "$controlStrokeDefault",
+          "borderRadius": 4,
+          "color": "$textPrimary",
+          "overflow": "hidden"
+        },
+        "parts": [
+          {
+            "name": "header",
+            "style": {
+              "alignItems": "center",
+              "height": 48,
+              "borderBottom": 1,
+              "borderBottomColor": "$controlStrokeDefault",
+              "paddingX": 4
+            },
+            "parts": [
+              {
+                "name": "month",
+                "type": "bodyStrong",
+                "style": {"grow": 1, "paddingStart": 12},
+                "slot": "month"
+              },
+              {
+                "name": "previous",
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "square": 36,
+                  "color": "$textSecondary"
+                },
+                "parts": [{"name": "i", "style": {"square": 8}, "glyph": "caretUp"}]
+              },
+              {
+                "name": "next",
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "square": 36,
+                  "color": "$textSecondary"
+                },
+                "parts": [{"name": "i", "style": {"square": 8}, "glyph": "caretDown"}]
+              }
+            ]
+          },
+          {
+            "name": "weekdays",
+            "style": {"width": 294},
+            "parts": [
+              {
+                "name": "weekday",
+                "type": "caption",
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "width": 42,
+                  "height": 40,
+                  "fontWeight": 600
+                },
+                "repeat": 7,
+                "texts": ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]
+              }
+            ]
+          },
+          {
+            "name": "days",
+            "style": {"width": 294, "wrap": "wrap"},
+            "parts": [
+              {
+                "name": "day",
+                "type": "body",
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "square": 40,
+                  "margin": 1,
+                  "borderRadius": 20
+                },
+                "when": [
+                  {
+                    "if": ["first"],
+                    "style": {"marginStart": {"times": "firstWeekday", "by": 42, "plus": 1}}
+                  },
+                  {
+                    "if": ["current"],
+                    "style": {"background": "$accent", "color": "$textOnAccentPrimary"}
+                  }
+                ],
+                "repeat": "days",
+                "text": "{n}"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "carousel": {
+      "source": "FlipView",
+      "root": {
+        "name": "view",
+        "style": {"width": "fill", "overflow": "hidden"},
+        "parts": [
+          {"name": "content", "style": {"direction": "column", "width": "fill"}, "slot": "content"},
+          {
+            "name": "previous",
+            "only": ["hovered"],
+            "style": {
+              "alignItems": "center",
+              "justifyContent": "center",
+              "position": "absolute",
+              "top": {
+                "kind": "lengthExpression",
+                "expression": {
+                  "kind": "sum",
+                  "terms": [
+                    {"kind": "dimension", "value": 50, "unit": "percent"},
+                    {"kind": "dimension", "value": -19, "unit": "dp"}
+                  ]
+                }
+              },
+              "width": 16,
+              "height": 38,
+              "margin": 1,
+              "borderRadius": 4,
+              "background": "$acrylic",
+              "color": "$controlStrongDefault",
+              "left": 0
+            },
+            "parts": [{"name": "i", "style": {"square": 8}, "glyph": "chevronLeft"}]
+          },
+          {
+            "name": "next",
+            "only": ["hovered"],
+            "style": {
+              "alignItems": "center",
+              "justifyContent": "center",
+              "position": "absolute",
+              "top": {
+                "kind": "lengthExpression",
+                "expression": {
+                  "kind": "sum",
+                  "terms": [
+                    {"kind": "dimension", "value": 50, "unit": "percent"},
+                    {"kind": "dimension", "value": -19, "unit": "dp"}
+                  ]
+                }
+              },
+              "width": 16,
+              "height": 38,
+              "margin": 1,
+              "borderRadius": 4,
+              "background": "$acrylic",
+              "color": "$controlStrongDefault",
+              "right": 0
+            },
+            "parts": [{"name": "i", "style": {"square": 8}, "glyph": "chevronRight"}]
+          }
+        ]
+      }
+    },
+    "checkbox": {
+      "source": "CheckBox",
+      "open": [
+        {
+          "if": ["checked"],
+          "what": "The outline of the Segoe Fluent icon; an equivalent simple shape is drawn"
+        },
+        {
+          "if": ["mixed"],
+          "what": "The outline of the Segoe Fluent icon; an equivalent simple shape is drawn"
+        }
+      ],
+      "root": {
+        "name": "root",
+        "style": {"minHeight": 32, "minWidth": 120, "color": "$textPrimary", "alignItems": "start"},
+        "when": [{"if": ["disabled"], "style": {"color": "$textDisabled"}}],
+        "parts": [
+          {
+            "name": "box",
+            "style": {
+              "alignItems": "center",
+              "justifyContent": "center",
+              "square": 20,
+              "marginTop": 6,
+              "borderRadius": 4,
+              "border": 1,
+              "borderColor": "$controlStrongStrokeDefault",
+              "background": "$controlAltSecondary",
+              "color": "$textOnAccentPrimary"
+            },
+            "when": [
+              {"if": ["checked"], "style": {"background": "$accent", "borderColor": "$accent"}},
+              {"if": ["mixed"], "style": {"background": "$accent", "borderColor": "$accent"}},
+              {
+                "if": ["disabled"],
+                "style": {"background": "$controlAltDisabled", "borderColor": "$controlStrongStrokeDisabled"}
+              },
+              {
+                "if": ["disabled", "checked"],
+                "style": {"background": "$accentDisabled", "color": "$textOnAccentDisabled"}
+              },
+              {
+                "if": ["disabled", "mixed"],
+                "style": {"background": "$accentDisabled", "color": "$textOnAccentDisabled"}
+              }
+            ],
+            "parts": [
+              {
+                "name": "mark",
+                "only": ["checked", "!mixed"],
+                "style": {"square": 12},
+                "glyph": "check"
+              },
+              {"name": "dash", "only": ["mixed"], "style": {"square": 12}, "glyph": "dash"}
+            ]
+          },
+          {"name": "content", "type": "body", "style": {"padding": [5, 0, 0, 8]}, "slot": "content"},
+          {"name": "label", "type": "body", "style": {"padding": [5, 0, 0, 8]}, "slot": "label"}
+        ]
+      }
+    },
+    "color-picker": {
+      "source": "ColorPicker",
+      "open": [
+        {"what": "The chosen color: the picker starts with white"},
+        {"what": "The ring that marks the color inside the spectrum"}
+      ],
+      "root": {
+        "name": "picker",
+        "type": "body",
+        "style": {"direction": "column", "width": 312, "paddingY": 4, "color": "$textPrimary"},
+        "parts": [
+          {
+            "name": "top",
+            "style": {"marginBottom": 16, "gap": 12},
+            "parts": [
+              {
+                "name": "spectrum",
+                "style": {
+                  "square": 256,
+                  "borderRadius": 4,
+                  "overflow": "hidden",
+                  "fillLayers": {
+                    "kind": "fillLayers",
+                    "layers": [
+                      {
+                        "paint": {
+                          "kind": "linearGradient",
+                          "angle": 90,
+                          "stops": [
+                            {"color": "#ff0000"},
+                            {"color": "#ffff00"},
+                            {"color": "#00ff00"},
+                            {"color": "#00ffff"},
+                            {"color": "#0000ff"},
+                            {"color": "#ff00ff"},
+                            {"color": "#ff0000"}
+                          ]
+                        }
+                      },
+                      {
+                        "paint": {
+                          "kind": "linearGradient",
+                          "angle": 180,
+                          "stops": [{"color": "#ffffff00"}, {"color": "#ffffff"}]
+                        }
+                      }
+                    ]
+                  }
+                },
+                "parts": [
+                  {
+                    "name": "edge",
+                    "style": {
+                      "inset": 0,
+                      "borderRadius": 4,
+                      "border": 1,
+                      "borderColor": "$controlStrokeDefault"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "preview",
+                "style": {
+                  "width": 44,
+                  "borderRadius": 4,
+                  "border": 1,
+                  "borderColor": "$controlStrokeDefault",
+                  "background": "#ffffff"
+                }
+              }
+            ]
+          },
+          {
+            "name": "value",
+            "style": {"alignItems": "center", "height": 32, "marginBottom": 6},
+            "parts": [
+              {
+                "name": "track",
+                "style": {
+                  "grow": 1,
+                  "height": 12,
+                  "borderRadius": 6,
+                  "fillLayers": {
+                    "kind": "fillLayers",
+                    "layers": [
+                      {
+                        "paint": {
+                          "kind": "linearGradient",
+                          "angle": 90,
+                          "stops": [{"color": "#000000"}, {"color": "#ffffff"}]
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "thumb",
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "right": 0,
+                  "top": 6,
+                  "square": 20,
+                  "borderRadius": 10,
+                  "border": 1,
+                  "borderColor": "$controlStrokeDefault",
+                  "background": "$controlSolidDefault"
+                },
+                "parts": [
+                  {
+                    "name": "inner",
+                    "style": {"square": 10, "borderRadius": 5, "background": "$textPrimary"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "inputs",
+            "style": {"justifyContent": "spaceBetween", "marginTop": 12},
+            "parts": [
+              {
+                "name": "model",
+                "style": {"width": 120},
+                "use": {"kind": "drop-down-list", "texts": {"text": "RGB"}}
+              },
+              {
+                "name": "hex",
+                "style": {"width": 120},
+                "use": {"kind": "text-field", "texts": {"text": "#FFFFFF"}}
+              }
+            ]
+          },
+          {
+            "name": "row",
+            "style": {"alignItems": "center", "marginTop": 12, "gap": 8},
+            "parts": [
+              {
+                "name": "field",
+                "style": {"width": 120},
+                "use": {"kind": "text-field", "texts": {"text": "255"}}
+              },
+              {"name": "label", "text": "Red"}
+            ]
+          },
+          {
+            "name": "row",
+            "style": {"alignItems": "center", "marginTop": 12, "gap": 8},
+            "parts": [
+              {
+                "name": "field",
+                "style": {"width": 120},
+                "use": {"kind": "text-field", "texts": {"text": "255"}}
+              },
+              {"name": "label", "text": "Green"}
+            ]
+          },
+          {
+            "name": "row",
+            "style": {"alignItems": "center", "marginTop": 12, "gap": 8},
+            "parts": [
+              {
+                "name": "field",
+                "style": {"width": 120},
+                "use": {"kind": "text-field", "texts": {"text": "255"}}
+              },
+              {"name": "label", "text": "Blue"}
+            ]
+          }
+        ]
+      }
+    },
+    "date-picker": {
+      "source": "DatePicker",
+      "root": {
+        "name": "root",
+        "style": {"direction": "column", "color": "$textPrimary"},
+        "parts": [
+          {"name": "header", "type": "body", "style": {"marginBottom": 8}, "slot": "label"},
+          {
+            "name": "box",
+            "style": {
+              "alignItems": "stretch",
+              "justifyContent": "center",
+              "minHeight": 32,
+              "paddingX": 0,
+              "gap": 0,
+              "borderRadius": 4,
+              "border": 1,
+              "borderColor": "$controlStrokeDefault",
+              "background": "$controlDefault",
+              "color": "$textPrimary",
+              "minWidth": 296
+            },
+            "when": [
+              {
+                "if": ["!disabled", "!scheme:dark"],
+                "style": {"borderBottomColor": "$controlStrokeSecondary"}
+              },
+              {
+                "if": ["!disabled", "scheme:dark"],
+                "style": {"borderTopColor": "$controlStrokeSecondary"}
+              },
+              {"if": ["hovered"], "style": {"background": "$controlSecondary"}},
+              {
+                "if": ["pressed"],
+                "style": {"background": "$controlTertiary", "color": "$textSecondary"}
+              },
+              {
+                "if": ["disabled"],
+                "style": {"background": "$controlDisabled", "color": "$textDisabled"}
+              }
+            ],
+            "parts": [
+              {
+                "name": "month",
+                "type": "body",
+                "style": {
+                  "grow": 1.32,
+                  "flexBasis": 0,
+                  "shrink": 1,
+                  "padding": [5, 0, 6, 0],
+                  "justifyContent": "start",
+                  "paddingStart": 9
+                },
+                "when": [{"if": ["!slot:month"], "style": {"color": "$textSecondary"}}],
+                "slot": "month",
+                "text": "month"
+              },
+              {"name": "spacer", "style": {"width": 1, "background": "$controlStrokeDefault"}},
+              {
+                "name": "day",
+                "type": "body",
+                "style": {
+                  "grow": 0.78,
+                  "flexBasis": 0,
+                  "shrink": 1,
+                  "padding": [5, 0, 6, 0],
+                  "justifyContent": "center"
+                },
+                "when": [{"if": ["!slot:day"], "style": {"color": "$textSecondary"}}],
+                "slot": "day",
+                "text": "day"
+              },
+              {"name": "spacer", "style": {"width": 1, "background": "$controlStrokeDefault"}},
+              {
+                "name": "year",
+                "type": "body",
+                "style": {
+                  "grow": 0.78,
+                  "flexBasis": 0,
+                  "shrink": 1,
+                  "padding": [5, 0, 6, 0],
+                  "justifyContent": "center"
+                },
+                "when": [{"if": ["!slot:year"], "style": {"color": "$textSecondary"}}],
+                "slot": "year",
+                "text": "year"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "dialog": {
+      "source": "ContentDialog",
+      "open": [{"what": "The exact shadow of a dialog"}],
+      "root": {
+        "name": "container",
+        "style": {
+          "direction": "column",
+          "minWidth": 320,
+          "maxWidth": 548,
+          "minHeight": 184,
+          "border": 1,
+          "borderColor": "$surfaceStrokeDefault",
+          "borderRadius": 8,
+          "background": "$solidBackgroundBase",
+          "color": "$textPrimary",
+          "overflow": "hidden",
+          "boxShadow": "0px 32px 64px 0px #00000030"
+        },
+        "parts": [
+          {
+            "name": "body",
+            "style": {
+              "direction": "column",
+              "grow": 1,
+              "padding": 24,
+              "background": "$layerAlt",
+              "borderBottom": 1,
+              "borderBottomColor": "$cardStrokeDefault"
+            },
+            "parts": [
+              {"name": "title", "type": "subtitle", "style": {"marginBottom": 12}, "slot": "title"},
+              {"name": "text", "type": "body", "slot": "text"},
+              {
+                "name": "content",
+                "type": "body",
+                "style": {"direction": "column"},
+                "slot": "content"
+              }
+            ]
+          },
+          {
+            "name": "commands",
+            "only": ["slot:actions"],
+            "style": {"padding": 24, "gap": 8},
+            "parts": [
+              {
+                "name": "command",
+                "style": {"grow": 1, "flexBasis": 0, "shrink": 1, "direction": "column"},
+                "repeat": "slot:actions",
+                "slot": "item",
+                "stretch": true
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "divider": {
+      "source": "AppBarSeparator",
+      "root": {
+        "name": "line",
+        "style": {"height": 1, "width": "fill", "background": "$dividerStrokeDefault"},
+        "when": [
+          {
+            "if": ["variant:vertical"],
+            "style": {"width": 1, "height": "fill", "minHeight": 20, "margin": [8, 2, 8, 2]}
+          }
+        ]
+      }
+    },
+    "drop-down-list": {
+      "source": "ComboBox",
+      "open": [{"what": "The outline of the Segoe Fluent icon; an equivalent simple shape is drawn"}],
+      "root": {
+        "name": "root",
+        "style": {"direction": "column", "minWidth": 64, "color": "$textPrimary"},
+        "parts": [
+          {"name": "header", "type": "body", "style": {"marginBottom": 8}, "slot": "label"},
+          {
+            "name": "box",
+            "style": {
+              "alignItems": "center",
+              "justifyContent": "start",
+              "minHeight": 32,
+              "paddingX": 11,
+              "gap": 0,
+              "borderRadius": 4,
+              "border": 1,
+              "borderColor": "$controlStrokeDefault",
+              "background": "$controlDefault",
+              "color": "$textPrimary",
+              "paddingStart": 11,
+              "paddingEnd": 0
+            },
+            "when": [
+              {
+                "if": ["!disabled", "!scheme:dark"],
+                "style": {"borderBottomColor": "$controlStrokeSecondary"}
+              },
+              {
+                "if": ["!disabled", "scheme:dark"],
+                "style": {"borderTopColor": "$controlStrokeSecondary"}
+              },
+              {"if": ["hovered"], "style": {"background": "$controlSecondary"}},
+              {
+                "if": ["pressed"],
+                "style": {"background": "$controlTertiary", "color": "$textSecondary"}
+              },
+              {
+                "if": ["disabled"],
+                "style": {"background": "$controlDisabled", "color": "$textDisabled"}
+              }
+            ],
+            "parts": [
+              {
+                "name": "text",
+                "type": "body",
+                "style": {"grow": 1, "whiteSpace": "nowrap"},
+                "slot": "text"
+              },
+              {
+                "name": "content",
+                "type": "body",
+                "style": {"grow": 1, "whiteSpace": "nowrap"},
+                "slot": "content"
+              },
+              {
+                "name": "placeholder",
+                "type": "body",
+                "only": ["!slot:text|content"],
+                "style": {"grow": 1, "color": "$textSecondary"},
+                "slot": "placeholder"
+              },
+              {"name": "space", "only": ["!slot:text|content|placeholder"], "style": {"grow": 1}},
+              {
+                "name": "arrow",
+                "style": {"width": 37, "justifyContent": "end", "paddingEnd": 14, "color": "$textSecondary"},
+                "parts": [{"name": "chevron", "style": {"square": 12}, "glyph": "chevronDown"}]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "expander": {
+      "source": "Expander",
+      "open": [{"what": "The outline of the Segoe Fluent icon; an equivalent simple shape is drawn"}],
+      "root": {
+        "name": "root",
+        "style": {"direction": "column", "width": "fill", "color": "$textPrimary"},
+        "parts": [
+          {
+            "name": "header",
+            "style": {
+              "alignItems": "center",
+              "minHeight": 48,
+              "paddingStart": 16,
+              "border": 1,
+              "borderColor": "$cardStrokeDefault",
+              "borderRadius": 4,
+              "background": "$cardBackgroundDefault"
+            },
+            "when": [
+              {
+                "if": ["expanded"],
+                "style": {"borderBottomLeftRadius": 0, "borderBottomRightRadius": 0}
+              }
+            ],
+            "parts": [
+              {"name": "title", "type": "body", "style": {"grow": 1}, "slot": "title"},
+              {
+                "name": "chevron",
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "square": 32,
+                  "margin": [0, 8, 0, 20]
+                },
+                "parts": [
+                  {
+                    "name": "i",
+                    "only": ["!expanded"],
+                    "style": {"square": 12},
+                    "glyph": "chevronDown"
+                  },
+                  {"name": "u", "only": ["expanded"], "style": {"square": 12}, "glyph": "chevronUp"}
+                ]
+              }
+            ]
+          },
+          {
+            "name": "body",
+            "type": "body",
+            "style": {
+              "direction": "column",
+              "padding": 16,
+              "border": [0, 1, 1, 1],
+              "borderColor": "$cardStrokeDefault",
+              "borderBottomLeftRadius": 4,
+              "borderBottomRightRadius": 4,
+              "background": "$cardBackgroundSecondary"
+            },
+            "when": [{"if": ["!expanded"], "style": {"display": "none"}}],
+            "slot": "content"
+          }
+        ]
+      }
+    },
+    "grid-cell": {
+      "source": "GridViewItem",
+      "root": {
+        "name": "cell",
+        "style": {
+          "direction": "column",
+          "borderRadius": 4,
+          "overflow": "hidden",
+          "background": "$controlDefault"
+        },
+        "when": [{"if": ["selected"], "style": {"border": 2, "borderColor": "$accent"}}],
+        "parts": [{"name": "content", "style": {"direction": "column"}, "slot": "content"}]
+      }
+    },
+    "grid-list": {
+      "source": "GridViewItem",
+      "root": {
+        "name": "grid",
+        "style": {"wrap": "wrap", "width": "fill"},
+        "parts": [
+          {
+            "name": "item",
+            "style": {"margin": [0, 4, 4, 0]},
+            "repeat": "slot:content",
+            "slot": "item"
+          }
+        ]
+      }
+    },
+    "hub": {
+      "source": "type",
+      "open": [{"what": "The margins of the header and the sections"}],
+      "root": {
+        "name": "hub",
+        "style": {"direction": "column", "width": "fill", "color": "$textPrimary"},
+        "parts": [
+          {"name": "title", "type": "title", "slot": "label"},
+          {
+            "name": "sections",
+            "style": {"width": "fill", "overflow": "hidden"},
+            "parts": [{"name": "content", "slot": "content"}]
+          }
+        ]
+      }
+    },
+    "hub-section": {
+      "source": "type",
+      "open": [{"what": "The margins of the header and the sections"}],
+      "root": {
+        "name": "section",
+        "style": {"direction": "column", "color": "$textPrimary"},
+        "parts": [
+          {"name": "title", "type": "subtitle", "slot": "label"},
+          {"name": "content", "type": "body", "style": {"direction": "column"}, "slot": "content"}
+        ]
+      }
+    },
+    "icon": {
+      "source": "icons",
+      "root": {
+        "name": "icon",
+        "style": {"square": 20, "color": "$textPrimary"},
+        "parts": [{"name": "content", "style": {"square": 20}, "slot": "content"}]
+      }
+    },
+    "icon-button": {
+      "source": "Button",
+      "root": {
+        "name": "container",
+        "type": "body",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "minHeight": 32,
+          "paddingX": 11,
+          "gap": 8,
+          "borderRadius": 4,
+          "border": 1,
+          "borderColor": "$controlStrokeDefault",
+          "background": "$controlDefault",
+          "color": "$textPrimary"
+        },
+        "when": [
+          {
+            "if": ["!disabled", "!scheme:dark"],
+            "style": {"borderBottomColor": "$controlStrokeSecondary"}
+          },
+          {
+            "if": ["!disabled", "scheme:dark"],
+            "style": {"borderTopColor": "$controlStrokeSecondary"}
+          },
+          {"if": ["hovered"], "style": {"background": "$controlSecondary"}},
+          {
+            "if": ["pressed"],
+            "style": {"background": "$controlTertiary", "color": "$textSecondary"}
+          },
+          {
+            "if": ["disabled"],
+            "style": {"background": "$controlDisabled", "color": "$textDisabled"}
+          },
+          {
+            "if": ["variant:accent", "!disabled"],
+            "style": {
+              "background": "$accent",
+              "color": "$textOnAccentPrimary",
+              "borderColor": "$controlStrokeOnAccentDefault",
+              "borderBottomColor": "$controlStrokeOnAccentSecondary"
+            }
+          },
+          {"if": ["variant:accent", "hovered"], "style": {"background": "$accent/0.9"}},
+          {
+            "if": ["variant:accent", "pressed"],
+            "style": {"background": "$accent/0.8", "color": "$textOnAccentSecondary"}
+          },
+          {
+            "if": ["variant:accent", "disabled"],
+            "style": {
+              "background": "$accentDisabled",
+              "color": "$textOnAccentDisabled",
+              "borderColor": "#00000000"
+            }
+          },
+          {
+            "if": ["variant:subtle|text"],
+            "style": {"background": "$subtleTransparent", "borderColor": "#00000000"}
+          },
+          {"if": ["variant:subtle|text", "hovered"], "style": {"background": "$subtleSecondary"}}
+        ],
+        "parts": [
+          {"name": "icon", "style": {"square": 16}, "slot": "icon"},
+          {"name": "content", "type": "body", "style": {"whiteSpace": "nowrap"}, "slot": "content"},
+          {"name": "label", "type": "body", "style": {"whiteSpace": "nowrap"}, "slot": "label"}
+        ]
+      }
+    },
+    "ink-toolbar": {
+      "source": "InkToolbar",
+      "open": [
+        {
+          "if": ["!slot:content"],
+          "what": "The pencil, highlighter and ruler buttons of the standard toolbar"
+        },
+        {"what": "The outline of the Segoe Fluent icon; an equivalent simple shape is drawn"}
+      ],
+      "root": {
+        "name": "bar",
+        "style": {"alignItems": "center", "color": "$textPrimary"},
+        "parts": [
+          {"name": "content", "style": {"alignItems": "center"}, "slot": "content"},
+          {"name": "pen", "only": ["!slot:content"], "use": {"kind": "ink-toolbar-button-pen"}},
+          {
+            "name": "eraser",
+            "only": ["!slot:content"],
+            "use": {"kind": "ink-toolbar-button-eraser"}
+          }
+        ]
+      }
+    },
+    "ink-toolbar-button": {
+      "source": "InkToolbar",
+      "root": {
+        "name": "button",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "square": 36,
+          "borderRadius": 4,
+          "color": "$textPrimary"
+        },
+        "when": [
+          {"if": ["hovered"], "style": {"background": "$subtleSecondary"}},
+          {"if": ["checked"], "style": {"background": "$subtleSecondary"}},
+          {"if": ["disabled"], "style": {"color": "$textDisabled"}}
+        ],
+        "parts": [
+          {"name": "icon", "style": {"square": 20}, "slot": "icon"},
+          {"name": "content", "type": "body", "style": {"whiteSpace": "nowrap"}, "slot": "content"}
+        ]
+      }
+    },
+    "ink-toolbar-button-eraser": {
+      "source": "InkToolbar",
+      "open": [{"what": "The outline of the Segoe Fluent icon; an equivalent simple shape is drawn"}],
+      "root": {
+        "name": "button",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "square": 36,
+          "borderRadius": 4,
+          "color": "$textPrimary"
+        },
+        "when": [
+          {"if": ["hovered"], "style": {"background": "$subtleSecondary"}},
+          {"if": ["checked"], "style": {"background": "$subtleSecondary"}},
+          {"if": ["disabled"], "style": {"color": "$textDisabled"}}
+        ],
+        "parts": [{"name": "i", "style": {"square": 20}, "glyph": "eraser"}]
+      }
+    },
+    "ink-toolbar-button-pen": {
+      "source": "InkToolbar",
+      "open": [{"what": "The outline of the Segoe Fluent icon; an equivalent simple shape is drawn"}],
+      "root": {
+        "name": "button",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "square": 36,
+          "borderRadius": 4,
+          "color": "$textPrimary"
+        },
+        "when": [
+          {"if": ["hovered"], "style": {"background": "$subtleSecondary"}},
+          {"if": ["checked"], "style": {"background": "$subtleSecondary"}},
+          {"if": ["disabled"], "style": {"color": "$textDisabled"}}
+        ],
+        "parts": [{"name": "i", "style": {"square": 20}, "glyph": "pen"}]
+      }
+    },
+    "link": {
+      "source": "HyperlinkButton",
+      "root": {
+        "name": "container",
+        "type": "body",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "minHeight": 32,
+          "paddingX": 12,
+          "borderRadius": 4,
+          "color": "$accent"
+        },
+        "when": [
+          {"if": ["hovered"], "style": {"background": "$subtleSecondary"}},
+          {"if": ["disabled"], "style": {"color": "$accentTextDisabled"}}
+        ],
+        "parts": [
+          {"name": "content", "type": "body", "style": {"whiteSpace": "nowrap"}, "slot": "content"},
+          {"name": "label", "type": "body", "style": {"whiteSpace": "nowrap"}, "slot": "label"}
+        ]
+      }
+    },
+    "list": {
+      "source": "ListViewItem",
+      "root": {
+        "name": "list",
+        "style": {"direction": "column", "width": "fill"},
+        "parts": [{"name": "items", "style": {"direction": "column"}, "slot": "content"}]
+      }
+    },
+    "list-row": {
+      "source": "ListViewItem",
+      "root": {
+        "name": "outer",
+        "style": {"width": "fill", "minWidth": 88, "color": "$textPrimary"},
+        "parts": [
+          {
+            "name": "container",
+            "style": {
+              "alignItems": "center",
+              "minHeight": 36,
+              "grow": 1,
+              "margin": [2, 4, 2, 4],
+              "paddingStart": 12,
+              "paddingEnd": 12,
+              "gap": 12,
+              "borderRadius": 4
+            },
+            "when": [
+              {"if": ["hovered"], "style": {"background": "$subtleSecondary"}},
+              {"if": ["pressed"], "style": {"background": "$subtleTertiary"}},
+              {"if": ["selected"], "style": {"background": "$subtleSecondary"}},
+              {"if": ["disabled"], "style": {"opacity": 0.3}}
+            ],
+            "parts": [
+              {
+                "name": "indicator",
+                "only": ["selected"],
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": {
+                    "kind": "lengthExpression",
+                    "expression": {
+                      "kind": "sum",
+                      "terms": [
+                        {"kind": "dimension", "value": 50, "unit": "percent"},
+                        {"kind": "dimension", "value": -8, "unit": "dp"}
+                      ]
+                    }
+                  },
+                  "width": 3,
+                  "height": 16,
+                  "borderRadius": 1.5,
+                  "background": "$accent"
+                }
+              },
+              {"name": "leading", "slot": "leading"},
+              {
+                "name": "texts",
+                "style": {"direction": "column", "grow": 1, "shrink": 1, "minWidth": 0},
+                "parts": [
+                  {"name": "title", "type": "body", "slot": "title"},
+                  {"name": "content", "type": "body", "slot": "content"},
+                  {
+                    "name": "supporting-text",
+                    "type": "caption",
+                    "style": {"color": "$textSecondary"},
+                    "slot": "supporting-text"
+                  }
+                ]
+              },
+              {"name": "trailing", "slot": "trailing"}
+            ]
+          }
+        ]
+      }
+    },
+    "list-section-header": {
+      "source": "ListViewHeaderItem",
+      "root": {
+        "name": "header",
+        "style": {
+          "direction": "column",
+          "width": "fill",
+          "minHeight": 44,
+          "padding": [12, 12, 4, 12],
+          "color": "$textPrimary"
+        },
+        "parts": [
+          {"name": "content", "type": "subtitle", "slot": "content"},
+          {"name": "title", "type": "subtitle", "slot": "title"}
+        ]
+      }
+    },
+    "map": {
+      "source": "colors",
+      "open": [
+        {"what": "The map itself: its pictures come from a server"},
+        {"what": "The buttons on the map"}
+      ],
+      "root": {
+        "name": "map",
+        "style": {"width": "fill", "height": "fill", "minHeight": 64, "background": "$controlAltQuarternary"},
+        "parts": [{"name": "content", "style": {"position": "absolute", "inset": 0}, "slot": "content"}]
+      }
+    },
+    "media-controls": {
+      "source": "MediaTransportControls",
+      "defaults": {"value": 0},
+      "open": [
+        {"what": "The outline of the Segoe Fluent icon; an equivalent simple shape is drawn"},
+        {"what": "The acrylic material; its published fallback color is drawn"},
+        {"what": "The position of the time texts"}
+      ],
+      "root": {
+        "name": "outer",
+        "style": {"width": "fill", "minWidth": 296, "maxWidth": 720, "padding": 12},
+        "parts": [
+          {
+            "name": "panel",
+            "style": {
+              "direction": "column",
+              "grow": 1,
+              "border": 1,
+              "borderColor": "$surfaceStrokeFlyout",
+              "borderRadius": 8,
+              "background": "$acrylic",
+              "color": "$textPrimary"
+            },
+            "parts": [
+              {
+                "name": "progress",
+                "style": {"margin": [2, 7, 1, 7]},
+                "parts": [
+                  {
+                    "name": "bar",
+                    "style": {"grow": 1},
+                    "use": {
+                      "kind": "slider",
+                      "numbers": {"value": {"times": "value", "by": 1}, "minimum": 0, "maximum": 1}
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "times",
+                "style": {"justifyContent": "spaceBetween", "paddingX": 12, "color": "$textSecondary"},
+                "parts": [
+                  {"name": "elapsed", "type": "caption", "slot": "elapsed", "text": "0:00:00"},
+                  {"name": "left", "type": "caption", "slot": "total", "text": "0:00:00"}
+                ]
+              },
+              {
+                "name": "commands",
+                "style": {"alignItems": "center", "justifyContent": "center", "paddingY": 3},
+                "parts": [
+                  {
+                    "name": "volume",
+                    "style": {"alignItems": "center", "justifyContent": "center", "width": 40, "height": 40},
+                    "parts": [{"name": "i", "style": {"square": 16}, "glyph": "volume"}]
+                  },
+                  {
+                    "name": "play",
+                    "style": {"alignItems": "center", "justifyContent": "center", "width": 40, "height": 40},
+                    "parts": [{"name": "i", "style": {"square": 16}, "glyph": "play"}]
+                  },
+                  {
+                    "name": "zoom",
+                    "style": {"alignItems": "center", "justifyContent": "center", "width": 40, "height": 40},
+                    "parts": [{"name": "i", "style": {"square": 16}, "glyph": "zoom"}]
+                  },
+                  {
+                    "name": "cast",
+                    "style": {"alignItems": "center", "justifyContent": "center", "width": 40, "height": 40},
+                    "parts": [{"name": "i", "style": {"square": 16}, "glyph": "cast"}]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "menu": {
+      "source": "MenuFlyout",
+      "open": [
+        {"what": "The acrylic material; its published fallback color is drawn"},
+        {"what": "The exact shadow of a popup"}
+      ],
+      "root": {
+        "name": "presenter",
+        "style": {
+          "direction": "column",
+          "minWidth": 96,
+          "paddingY": 2,
+          "borderRadius": 8,
+          "border": 1,
+          "borderColor": "$surfaceStrokeFlyout",
+          "background": "$acrylic",
+          "color": "$textPrimary",
+          "boxShadow": "0px 8px 16px 0px #00000024"
+        },
+        "parts": [{"name": "items", "style": {"direction": "column"}, "slot": "content"}]
+      }
+    },
+    "menu-bar": {
+      "source": "MenuBar",
+      "root": {
+        "name": "bar",
+        "style": {"alignItems": "center", "height": 40, "color": "$textPrimary"},
+        "parts": [
+          {
+            "name": "item",
+            "type": "body",
+            "style": {"margin": [4, 0, 4, 4]},
+            "repeat": "slot:content",
+            "slot": "item"
+          }
+        ]
+      }
+    },
+    "menu-button": {
+      "source": "DropDownButton",
+      "open": [{"what": "The outline of the Segoe Fluent icon; an equivalent simple shape is drawn"}],
+      "root": {
+        "name": "container",
+        "type": "body",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "minHeight": 32,
+          "paddingX": 11,
+          "gap": 8,
+          "borderRadius": 4,
+          "border": 1,
+          "borderColor": "$controlStrokeDefault",
+          "background": "$controlDefault",
+          "color": "$textPrimary"
+        },
+        "when": [
+          {
+            "if": ["!disabled", "!scheme:dark"],
+            "style": {"borderBottomColor": "$controlStrokeSecondary"}
+          },
+          {
+            "if": ["!disabled", "scheme:dark"],
+            "style": {"borderTopColor": "$controlStrokeSecondary"}
+          },
+          {"if": ["hovered"], "style": {"background": "$controlSecondary"}},
+          {
+            "if": ["pressed"],
+            "style": {"background": "$controlTertiary", "color": "$textSecondary"}
+          },
+          {
+            "if": ["disabled"],
+            "style": {"background": "$controlDisabled", "color": "$textDisabled"}
+          }
+        ],
+        "parts": [
+          {"name": "icon", "style": {"square": 16}, "slot": "icon"},
+          {"name": "content", "type": "body", "style": {"whiteSpace": "nowrap"}, "slot": "content"},
+          {"name": "label", "type": "body", "style": {"whiteSpace": "nowrap"}, "slot": "label"},
+          {
+            "name": "chevron",
+            "style": {"square": 12, "color": "$textSecondary"},
+            "glyph": "chevronDown"
+          }
+        ]
+      }
+    },
+    "menu-item": {
+      "source": "MenuFlyout",
+      "open": [
+        {
+          "if": ["checked"],
+          "what": "The outline of the Segoe Fluent icon; an equivalent simple shape is drawn"
+        },
+        {
+          "if": ["has:submenu"],
+          "what": "The outline of the Segoe Fluent icon; an equivalent simple shape is drawn"
+        }
+      ],
+      "root": {
+        "name": "outer",
+        "style": {"width": "fill", "color": "$textPrimary"},
+        "parts": [
+          {
+            "name": "container",
+            "style": {
+              "alignItems": "center",
+              "grow": 1,
+              "margin": [2, 4, 2, 4],
+              "padding": [4, 11, 5, 11],
+              "gap": 12,
+              "borderRadius": 4
+            },
+            "when": [
+              {"if": ["hovered"], "style": {"background": "$subtleSecondary"}},
+              {"if": ["disabled"], "style": {"color": "$textDisabled"}}
+            ],
+            "parts": [
+              {"name": "check", "only": ["checked"], "style": {"square": 12}, "glyph": "check"},
+              {"name": "icon", "style": {"square": 16}, "slot": "icon"},
+              {
+                "name": "label",
+                "type": "body",
+                "style": {"whiteSpace": "nowrap", "grow": 1},
+                "slot": "label"
+              },
+              {
+                "name": "content",
+                "type": "body",
+                "style": {"whiteSpace": "nowrap", "grow": 1},
+                "slot": "content"
+              },
+              {
+                "name": "shortcut",
+                "type": "caption",
+                "style": {"color": "$textSecondary", "paddingStart": 12},
+                "slot": "shortcut"
+              },
+              {
+                "name": "chevron",
+                "only": ["has:submenu"],
+                "style": {"square": 12, "color": "$textSecondary"},
+                "glyph": "chevronRight"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "menu-separator": {
+      "source": "MenuFlyout",
+      "root": {
+        "name": "line",
+        "style": {"height": 1, "width": "fill", "marginY": 1, "background": "$dividerStrokeDefault"}
+      }
+    },
+    "message-bar": {
+      "source": "InfoBar",
+      "open": [{"what": "The outline of the Segoe Fluent icon; an equivalent simple shape is drawn"}],
+      "root": {
+        "name": "container",
+        "style": {
+          "minHeight": 48,
+          "width": "fill",
+          "paddingStart": 16,
+          "border": 1,
+          "borderColor": "$cardStrokeDefault",
+          "borderRadius": 4,
+          "background": "$systemAttentionBackground",
+          "color": "$textPrimary",
+          "alignItems": "start"
+        },
+        "when": [
+          {"if": ["variant:success"], "style": {"background": "$systemSuccessBackground"}},
+          {"if": ["variant:warning"], "style": {"background": "$systemCautionBackground"}},
+          {"if": ["variant:error"], "style": {"background": "$systemCriticalBackground"}}
+        ],
+        "parts": [
+          {
+            "name": "icon",
+            "style": {
+              "alignItems": "center",
+              "justifyContent": "center",
+              "square": 16,
+              "margin": [16, 14, 16, 0],
+              "borderRadius": 8,
+              "background": "$accent",
+              "color": "$textOnAccentPrimary"
+            },
+            "when": [
+              {"if": ["variant:success"], "style": {"background": "$systemSuccess"}},
+              {"if": ["variant:warning"], "style": {"background": "$systemCaution"}},
+              {"if": ["variant:error"], "style": {"background": "$systemCritical"}}
+            ],
+            "parts": [
+              {
+                "name": "i",
+                "only": ["!variant:success|error"],
+                "style": {"square": 12},
+                "glyph": "info"
+              },
+              {"name": "ok", "only": ["variant:success"], "style": {"square": 10}, "glyph": "check"},
+              {"name": "bad", "only": ["variant:error"], "style": {"square": 8}, "glyph": "close"}
+            ]
+          },
+          {
+            "name": "title",
+            "type": "bodyStrong",
+            "style": {"marginTop": 14, "marginEnd": 12, "whiteSpace": "nowrap"},
+            "slot": "title"
+          },
+          {
+            "name": "content",
+            "type": "body",
+            "style": {"marginTop": 14, "marginBottom": 14, "grow": 1, "shrink": 1},
+            "slot": "content"
+          },
+          {
+            "name": "text",
+            "type": "body",
+            "style": {"marginTop": 14, "grow": 1, "shrink": 1},
+            "slot": "text"
+          },
+          {"name": "actions", "style": {"margin": [8, 0, 8, 16]}, "slot": "actions"},
+          {
+            "name": "close",
+            "only": ["!has:fixed"],
+            "style": {"alignItems": "center", "justifyContent": "center", "square": 38, "margin": 5},
+            "parts": [{"name": "i", "style": {"square": 14}, "glyph": "close"}]
+          }
+        ]
+      }
+    },
+    "navigation-sidebar": {
+      "source": "NavigationView",
+      "open": [{"what": "The outline of the Segoe Fluent icon; an equivalent simple shape is drawn"}],
+      "root": {
+        "name": "pane",
+        "style": {
+          "direction": "column",
+          "width": 320,
+          "height": "fill",
+          "paddingY": 4,
+          "background": "$solidBackgroundTransparent",
+          "color": "$textPrimary"
+        },
+        "when": [
+          {
+            "if": ["variant:top"],
+            "style": {"direction": "row", "width": "fill", "height": 48, "alignItems": "center"}
+          }
+        ],
+        "parts": [
+          {
+            "name": "toggle",
+            "only": ["!variant:top"],
+            "style": {
+              "alignItems": "center",
+              "justifyContent": "center",
+              "width": 40,
+              "height": 36,
+              "margin": [2, 4, 2, 4]
+            },
+            "parts": [{"name": "i", "style": {"square": 16}, "glyph": "menu"}]
+          },
+          {
+            "name": "title",
+            "type": "bodyStrong",
+            "style": {"padding": [4, 16, 4, 16]},
+            "slot": "title"
+          },
+          {"name": "items", "style": {"direction": "column"}, "slot": "content"}
+        ]
+      }
+    },
+    "navigation-sidebar-item": {
+      "source": "NavigationView",
+      "root": {
+        "name": "outer",
+        "style": {"width": "fill"},
+        "parts": [
+          {
+            "name": "container",
+            "style": {
+              "alignItems": "center",
+              "minHeight": 36,
+              "grow": 1,
+              "margin": [2, 4, 2, 4],
+              "borderRadius": 4,
+              "paddingEnd": 8
+            },
+            "when": [
+              {"if": ["hovered"], "style": {"background": "$subtleSecondary"}},
+              {"if": ["pressed"], "style": {"background": "$subtleTertiary"}},
+              {"if": ["selected"], "style": {"background": "$subtleSecondary"}},
+              {"if": ["disabled"], "style": {"opacity": 0.3}}
+            ],
+            "parts": [
+              {
+                "name": "indicator",
+                "only": ["selected"],
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": {
+                    "kind": "lengthExpression",
+                    "expression": {
+                      "kind": "sum",
+                      "terms": [
+                        {"kind": "dimension", "value": 50, "unit": "percent"},
+                        {"kind": "dimension", "value": -8, "unit": "dp"}
+                      ]
+                    }
+                  },
+                  "width": 3,
+                  "height": 16,
+                  "borderRadius": 1.5,
+                  "background": "$accent"
+                }
+              },
+              {
+                "name": "icon-box",
+                "only": ["slot:icon"],
+                "style": {"alignItems": "center", "justifyContent": "center", "width": 40, "height": 36},
+                "parts": [{"name": "icon", "style": {"square": 16}, "slot": "icon"}]
+              },
+              {
+                "name": "label",
+                "type": "body",
+                "style": {"whiteSpace": "nowrap", "paddingStart": 12},
+                "when": [{"if": ["slot:icon"], "style": {"paddingStart": 4}}],
+                "slot": "label"
+              },
+              {
+                "name": "content",
+                "type": "body",
+                "style": {"whiteSpace": "nowrap", "paddingStart": 12},
+                "when": [{"if": ["slot:icon"], "style": {"paddingStart": 4}}],
+                "slot": "content"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "number-field": {
+      "source": "NumberBox",
+      "open": [
+        {
+          "if": ["variant:inline"],
+          "what": "The outline of the Segoe Fluent icon; an equivalent simple shape is drawn"
+        }
+      ],
+      "root": {
+        "name": "root",
+        "style": {"direction": "column", "minWidth": 120, "color": "$textPrimary"},
+        "parts": [
+          {"name": "header", "type": "body", "style": {"marginBottom": 8}, "slot": "label"},
+          {
+            "name": "box",
+            "style": {
+              "alignItems": "center",
+              "minHeight": 32,
+              "borderRadius": 4,
+              "border": 1,
+              "borderColor": "$controlStrokeDefault",
+              "borderBottomColor": "$controlStrongStrokeDefault",
+              "background": "$controlDefault",
+              "color": "$textPrimary"
+            },
+            "when": [
+              {"if": ["hovered"], "style": {"background": "$controlSecondary"}},
+              {
+                "if": ["focused"],
+                "style": {
+                  "background": "$controlInputActive",
+                  "borderBottomWidth": 2,
+                  "borderBottomColor": "$accent"
+                }
+              },
+              {
+                "if": ["disabled"],
+                "style": {
+                  "background": "$controlDisabled",
+                  "color": "$textDisabled",
+                  "borderColor": "$controlStrokeDefault"
+                }
+              }
+            ],
+            "parts": [
+              {
+                "name": "text",
+                "type": "body",
+                "style": {"grow": 1, "shrink": 1, "minWidth": 0, "padding": [5, 6, 6, 10]},
+                "slot": "text"
+              },
+              {
+                "name": "content",
+                "type": "body",
+                "style": {"grow": 1, "shrink": 1, "minWidth": 0, "padding": [5, 6, 6, 10]},
+                "slot": "content"
+              },
+              {
+                "name": "placeholder",
+                "type": "body",
+                "only": ["!slot:text|content"],
+                "style": {
+                  "grow": 1,
+                  "shrink": 1,
+                  "minWidth": 0,
+                  "padding": [5, 6, 6, 10],
+                  "color": "$textSecondary"
+                },
+                "when": [{"if": ["disabled"], "style": {"color": "$textDisabled"}}],
+                "slot": "placeholder"
+              },
+              {
+                "name": "empty",
+                "only": ["!slot:text|content|placeholder"],
+                "style": {"grow": 1, "height": 20}
+              },
+              {
+                "name": "up",
+                "only": ["variant:inline"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "width": 32,
+                  "height": 24,
+                  "color": "$textSecondary"
+                },
+                "parts": [{"name": "i", "style": {"square": 12}, "glyph": "chevronUp"}]
+              },
+              {
+                "name": "down",
+                "only": ["variant:inline"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "width": 32,
+                  "height": 24,
+                  "color": "$textSecondary"
+                },
+                "parts": [{"name": "i", "style": {"square": 12}, "glyph": "chevronDown"}]
+              }
+            ]
+          },
+          {
+            "name": "description",
+            "type": "caption",
+            "style": {"marginTop": 4, "color": "$textSecondary"},
+            "slot": "supporting-text"
+          }
+        ]
+      }
+    },
+    "page-indicator": {
+      "source": "PipsPager",
+      "defaults": {"index": 0},
+      "root": {
+        "name": "row",
+        "style": {"alignItems": "center"},
+        "parts": [
+          {
+            "name": "pip",
+            "style": {"alignItems": "center", "justifyContent": "center", "width": 12, "height": 24},
+            "repeat": "count",
+            "parts": [
+              {
+                "name": "dot",
+                "style": {"square": 4, "borderRadius": 3, "background": "$controlStrongDefault"},
+                "when": [{"if": ["current"], "style": {"square": 6}}]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "pagination": {
+      "source": "PagerControl",
+      "defaults": {"index": 0},
+      "open": [{"what": "The outline of the Segoe Fluent icon; an equivalent simple shape is drawn"}],
+      "root": {
+        "name": "row",
+        "style": {"alignItems": "center", "gap": 4, "color": "$textPrimary"},
+        "parts": [
+          {
+            "name": "previous",
+            "style": {
+              "alignItems": "center",
+              "justifyContent": "center",
+              "square": 32,
+              "color": "$textSecondary"
+            },
+            "parts": [{"name": "i", "style": {"square": 12}, "glyph": "chevronLeft"}]
+          },
+          {
+            "name": "page",
+            "type": "body",
+            "style": {
+              "alignItems": "center",
+              "justifyContent": "center",
+              "minWidth": 32,
+              "height": 32,
+              "borderRadius": 4
+            },
+            "when": [{"if": ["current"], "style": {"background": "$subtleSecondary"}}],
+            "repeat": "count",
+            "text": "{n}"
+          },
+          {
+            "name": "next",
+            "style": {
+              "alignItems": "center",
+              "justifyContent": "center",
+              "square": 32,
+              "color": "$textSecondary"
+            },
+            "parts": [{"name": "i", "style": {"square": 12}, "glyph": "chevronRight"}]
+          }
+        ]
+      }
+    },
+    "paragraph": {
+      "source": "type",
+      "root": {
+        "name": "text",
+        "type": "body",
+        "style": {"color": "$textPrimary"},
+        "parts": [{"name": "content", "slot": "content"}]
+      }
+    },
+    "password-field": {
+      "source": "PasswordBox",
+      "open": [
+        {
+          "if": ["focused"],
+          "what": "The outline of the Segoe Fluent icon; an equivalent simple shape is drawn"
+        }
+      ],
+      "root": {
+        "name": "root",
+        "style": {"direction": "column", "minWidth": 64, "color": "$textPrimary"},
+        "parts": [
+          {"name": "header", "type": "body", "style": {"marginBottom": 8}, "slot": "label"},
+          {
+            "name": "box",
+            "style": {
+              "alignItems": "center",
+              "minHeight": 32,
+              "borderRadius": 4,
+              "border": 1,
+              "borderColor": "$controlStrokeDefault",
+              "borderBottomColor": "$controlStrongStrokeDefault",
+              "background": "$controlDefault",
+              "color": "$textPrimary"
+            },
+            "when": [
+              {"if": ["hovered"], "style": {"background": "$controlSecondary"}},
+              {
+                "if": ["focused"],
+                "style": {
+                  "background": "$controlInputActive",
+                  "borderBottomWidth": 2,
+                  "borderBottomColor": "$accent"
+                }
+              },
+              {
+                "if": ["disabled"],
+                "style": {
+                  "background": "$controlDisabled",
+                  "color": "$textDisabled",
+                  "borderColor": "$controlStrokeDefault"
+                }
+              }
+            ],
+            "parts": [
+              {
+                "name": "text",
+                "type": "body",
+                "style": {"grow": 1, "shrink": 1, "minWidth": 0, "padding": [5, 6, 6, 10]},
+                "slot": "text"
+              },
+              {
+                "name": "content",
+                "type": "body",
+                "style": {"grow": 1, "shrink": 1, "minWidth": 0, "padding": [5, 6, 6, 10]},
+                "slot": "content"
+              },
+              {
+                "name": "placeholder",
+                "type": "body",
+                "only": ["!slot:text|content"],
+                "style": {
+                  "grow": 1,
+                  "shrink": 1,
+                  "minWidth": 0,
+                  "padding": [5, 6, 6, 10],
+                  "color": "$textSecondary"
+                },
+                "when": [{"if": ["disabled"], "style": {"color": "$textDisabled"}}],
+                "slot": "placeholder"
+              },
+              {
+                "name": "empty",
+                "only": ["!slot:text|content|placeholder"],
+                "style": {"grow": 1, "height": 20}
+              },
+              {
+                "name": "reveal",
+                "only": ["focused", "slot:text"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "width": 30,
+                  "height": 24,
+                  "color": "$textSecondary"
+                },
+                "parts": [{"name": "i", "style": {"square": 12}, "glyph": "reveal"}]
+              }
+            ]
+          },
+          {
+            "name": "description",
+            "type": "caption",
+            "style": {"marginTop": 4, "color": "$textSecondary"},
+            "slot": "supporting-text"
+          }
+        ]
+      }
+    },
+    "popover": {
+      "source": "FlyoutPresenter",
+      "open": [
+        {"what": "The acrylic material; its published fallback color is drawn"},
+        {"what": "The exact shadow of a popup"}
+      ],
+      "root": {
+        "name": "container",
+        "style": {
+          "direction": "column",
+          "minWidth": 96,
+          "maxWidth": 456,
+          "minHeight": 40,
+          "padding": 16,
+          "border": 1,
+          "borderColor": "$surfaceStrokeFlyout",
+          "borderRadius": 8,
+          "background": "$acrylic",
+          "color": "$textPrimary",
+          "boxShadow": "0px 8px 16px 0px #00000024"
+        },
+        "parts": [{"name": "content", "type": "body", "style": {"direction": "column"}, "slot": "content"}]
+      }
+    },
+    "progress-bar": {
+      "source": "ProgressBar",
+      "defaults": {"value": 0, "maximum": 100},
+      "open": [{"if": ["indeterminate"], "what": "The moving indicator of an unknown progress is motion"}],
+      "root": {
+        "name": "root",
+        "style": {"alignItems": "center", "height": 3, "width": "fill", "minWidth": 60},
+        "parts": [
+          {
+            "name": "track",
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "right": 0,
+              "top": 1,
+              "height": 1,
+              "borderRadius": 0.5,
+              "background": "$controlStrongStrokeDefault"
+            }
+          },
+          {
+            "name": "fill",
+            "only": ["has:value", "!indeterminate"],
+            "style": {
+              "height": 3,
+              "borderRadius": 1.5,
+              "width": {"times": "value", "percent": 100},
+              "background": "$accent"
+            },
+            "when": [{"if": ["error"], "style": {"background": "$systemCritical"}}]
+          }
+        ]
+      }
+    },
+    "progress-ring": {
+      "source": "ProgressRing",
+      "defaults": {"maximum": 100},
+      "open": [
+        {"if": ["indeterminate"], "what": "The turning arc of an unknown progress is motion"},
+        {"if": ["!has:value", "!indeterminate"], "what": "The progress value is not known"}
+      ],
+      "root": {
+        "name": "ring",
+        "style": {"square": 32, "color": "$accent"},
+        "parts": [
+          {
+            "name": "arc",
+            "only": ["has:value", "!indeterminate"],
+            "style": {"inset": 0},
+            "arc": {"size": 32, "stroke": 4, "from": 0, "to": {"times": "value"}, "round": true}
+          }
+        ]
+      }
+    },
+    "radio-button": {
+      "source": "RadioButton",
+      "root": {
+        "name": "root",
+        "style": {"minHeight": 32, "minWidth": 120, "color": "$textPrimary", "alignItems": "start"},
+        "when": [{"if": ["disabled"], "style": {"color": "$textDisabled"}}],
+        "parts": [
+          {
+            "name": "ring",
+            "style": {
+              "alignItems": "center",
+              "justifyContent": "center",
+              "square": 20,
+              "marginTop": 6,
+              "borderRadius": 10,
+              "border": 1,
+              "borderColor": "$controlStrongStrokeDefault",
+              "background": "$controlAltSecondary"
+            },
+            "when": [
+              {"if": ["checked"], "style": {"background": "$accent", "borderColor": "$accent"}},
+              {
+                "if": ["disabled"],
+                "style": {"background": "$controlAltDisabled", "borderColor": "$controlStrongStrokeDisabled"}
+              },
+              {
+                "if": ["disabled", "checked"],
+                "style": {"background": "$accentDisabled", "borderColor": "$accentDisabled"}
+              }
+            ],
+            "parts": [
+              {
+                "name": "dot",
+                "only": ["checked"],
+                "style": {"square": 12, "borderRadius": 6, "background": "$textOnAccentPrimary"}
+              }
+            ]
+          },
+          {"name": "content", "type": "body", "style": {"padding": [6, 0, 0, 8]}, "slot": "content"},
+          {"name": "label", "type": "body", "style": {"padding": [6, 0, 0, 8]}, "slot": "label"}
+        ]
+      }
+    },
+    "rating-bar": {
+      "source": "RatingControl",
+      "defaults": {"count": 5},
+      "open": [
+        {"what": "The outline of the Segoe Fluent icon; an equivalent simple shape is drawn"},
+        {"what": "A star that is partly filled"}
+      ],
+      "root": {
+        "name": "row",
+        "style": {"alignItems": "center", "gap": 8, "height": 32},
+        "parts": [
+          {
+            "name": "star",
+            "style": {"square": 16, "color": "$textSecondary"},
+            "when": [
+              {"if": ["filled"], "style": {"color": "$accent"}},
+              {"if": ["filled", "disabled"], "style": {"color": "$textDisabled"}}
+            ],
+            "glyph": "star",
+            "repeat": "count"
+          }
+        ]
+      }
+    },
+    "refresh-indicator": {
+      "source": "RefreshVisualizer",
+      "open": [
+        {"what": "The outline of the Segoe Fluent icon; an equivalent simple shape is drawn"},
+        {"what": "The size of the icon"}
+      ],
+      "root": {
+        "name": "box",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "width": "fill",
+          "height": 100,
+          "color": "$refresh"
+        },
+        "parts": [{"name": "i", "style": {"square": 16}, "glyph": "refresh"}]
+      }
+    },
+    "scrollbar": {
+      "source": "ScrollBar",
+      "open": [{"what": "Where the thumb stands follows the scroll position"}],
+      "root": {
+        "name": "box",
+        "style": {"width": "fill", "direction": "column"},
+        "parts": [
+          {"name": "content", "style": {"direction": "column"}, "slot": "content"},
+          {
+            "name": "thumb",
+            "only": ["has:extent"],
+            "style": {
+              "position": "absolute",
+              "right": 5,
+              "top": 0,
+              "width": 2,
+              "height": {"times": "extent", "percent": 100},
+              "borderRadius": 3,
+              "background": "$controlStrongDefault"
+            }
+          }
+        ]
+      }
+    },
+    "search-field": {
+      "source": "AutoSuggestBox",
+      "open": [{"what": "The outline of the Segoe Fluent icon; an equivalent simple shape is drawn"}],
+      "root": {
+        "name": "root",
+        "style": {"direction": "column", "minWidth": 64, "color": "$textPrimary"},
+        "parts": [
+          {"name": "header", "type": "body", "style": {"marginBottom": 8}, "slot": "label"},
+          {
+            "name": "box",
+            "style": {
+              "alignItems": "center",
+              "minHeight": 32,
+              "borderRadius": 4,
+              "border": 1,
+              "borderColor": "$controlStrokeDefault",
+              "borderBottomColor": "$controlStrongStrokeDefault",
+              "background": "$controlDefault",
+              "color": "$textPrimary"
+            },
+            "when": [
+              {"if": ["hovered"], "style": {"background": "$controlSecondary"}},
+              {
+                "if": ["focused"],
+                "style": {
+                  "background": "$controlInputActive",
+                  "borderBottomWidth": 2,
+                  "borderBottomColor": "$accent"
+                }
+              },
+              {
+                "if": ["disabled"],
+                "style": {
+                  "background": "$controlDisabled",
+                  "color": "$textDisabled",
+                  "borderColor": "$controlStrokeDefault"
+                }
+              }
+            ],
+            "parts": [
+              {
+                "name": "text",
+                "type": "body",
+                "style": {"grow": 1, "shrink": 1, "minWidth": 0, "padding": [5, 6, 6, 10]},
+                "slot": "text"
+              },
+              {
+                "name": "content",
+                "type": "body",
+                "style": {"grow": 1, "shrink": 1, "minWidth": 0, "padding": [5, 6, 6, 10]},
+                "slot": "content"
+              },
+              {
+                "name": "placeholder",
+                "type": "body",
+                "only": ["!slot:text|content"],
+                "style": {
+                  "grow": 1,
+                  "shrink": 1,
+                  "minWidth": 0,
+                  "padding": [5, 6, 6, 10],
+                  "color": "$textSecondary"
+                },
+                "when": [{"if": ["disabled"], "style": {"color": "$textDisabled"}}],
+                "slot": "placeholder"
+              },
+              {
+                "name": "empty",
+                "only": ["!slot:text|content|placeholder"],
+                "style": {"grow": 1, "height": 20}
+              },
+              {
+                "name": "query",
+                "only": ["!variant:plain"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "width": 30,
+                  "height": 24,
+                  "color": "$textSecondary"
+                },
+                "parts": [{"name": "i", "style": {"square": 12}, "glyph": "search"}]
+              }
+            ]
+          },
+          {
+            "name": "description",
+            "type": "caption",
+            "style": {"marginTop": 4, "color": "$textSecondary"},
+            "slot": "supporting-text"
+          }
+        ]
+      }
+    },
+    "slider": {
+      "source": "Slider",
+      "defaults": {"value": 0, "maximum": 100},
+      "root": {
+        "name": "root",
+        "style": {"direction": "column", "width": "fill", "minWidth": 120, "color": "$textPrimary"},
+        "parts": [
+          {"name": "header", "type": "body", "style": {"marginBottom": 4}, "slot": "label"},
+          {
+            "name": "area",
+            "style": {"height": 32},
+            "parts": [
+              {
+                "name": "track",
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "right": 0,
+                  "top": 14,
+                  "height": 4,
+                  "borderRadius": 2,
+                  "background": "$controlStrongDefault"
+                },
+                "when": [{"if": ["disabled"], "style": {"background": "$controlStrongDisabled"}}]
+              },
+              {
+                "name": "fill",
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 14,
+                  "height": 4,
+                  "borderRadius": 2,
+                  "width": {"times": "value", "percent": 100},
+                  "background": "$accent"
+                },
+                "when": [{"if": ["disabled"], "style": {"background": "$accentDisabled"}}]
+              },
+              {
+                "name": "thumb",
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "top": 7,
+                  "left": {"times": "value", "percent": 100, "dp": -18},
+                  "square": 18,
+                  "borderRadius": 10,
+                  "background": "$controlSolidDefault",
+                  "border": 1,
+                  "borderColor": "$controlStrokeDefault"
+                },
+                "when": [
+                  {
+                    "if": ["!disabled", "!scheme:dark"],
+                    "style": {"borderBottomColor": "$controlStrokeSecondary"}
+                  },
+                  {
+                    "if": ["!disabled", "scheme:dark"],
+                    "style": {"borderTopColor": "$controlStrokeSecondary"}
+                  }
+                ],
+                "parts": [
+                  {
+                    "name": "inner",
+                    "style": {"square": 12, "borderRadius": 6, "background": "$accent"},
+                    "when": [{"if": ["disabled"], "style": {"background": "$accentDisabled"}}]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "split-button": {
+      "source": "SplitButton",
+      "open": [{"what": "The outline of the Segoe Fluent icon; an equivalent simple shape is drawn"}],
+      "root": {
+        "name": "container",
+        "type": "body",
+        "style": {
+          "alignItems": "stretch",
+          "justifyContent": "start",
+          "minHeight": 32,
+          "paddingX": 0,
+          "gap": 0,
+          "borderRadius": 4,
+          "border": 1,
+          "borderColor": "$controlStrokeDefault",
+          "background": "$controlDefault",
+          "color": "$textPrimary"
+        },
+        "when": [
+          {
+            "if": ["!disabled", "!scheme:dark"],
+            "style": {"borderBottomColor": "$controlStrokeSecondary"}
+          },
+          {
+            "if": ["!disabled", "scheme:dark"],
+            "style": {"borderTopColor": "$controlStrokeSecondary"}
+          },
+          {"if": ["hovered"], "style": {"background": "$controlSecondary"}},
+          {
+            "if": ["pressed"],
+            "style": {"background": "$controlTertiary", "color": "$textSecondary"}
+          },
+          {
+            "if": ["disabled"],
+            "style": {"background": "$controlDisabled", "color": "$textDisabled"}
+          },
+          {
+            "if": ["checked"],
+            "style": {
+              "background": "$accent",
+              "color": "$textOnAccentPrimary",
+              "borderColor": "$controlStrokeOnAccentDefault",
+              "borderBottomColor": "$controlStrokeOnAccentSecondary"
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "primary",
+            "style": {
+              "alignItems": "center",
+              "justifyContent": "center",
+              "minWidth": 35,
+              "paddingX": 11,
+              "gap": 8
+            },
+            "parts": [
+              {"name": "icon", "style": {"square": 16}, "slot": "icon"},
+              {
+                "name": "content",
+                "type": "body",
+                "style": {"whiteSpace": "nowrap"},
+                "slot": "content"
+              },
+              {"name": "label", "type": "body", "style": {"whiteSpace": "nowrap"}, "slot": "label"}
+            ]
+          },
+          {"name": "divider", "style": {"width": 1, "background": "$controlStrokeDefault"}},
+          {
+            "name": "secondary",
+            "style": {
+              "alignItems": "center",
+              "justifyContent": "center",
+              "width": 35,
+              "color": "$textSecondary"
+            },
+            "parts": [{"name": "chevron", "style": {"square": 12}, "glyph": "chevronDown"}]
+          }
+        ]
+      }
+    },
+    "split-view": {
+      "source": "SplitView",
+      "root": {
+        "name": "view",
+        "style": {"width": "fill", "height": "fill"},
+        "parts": [
+          {
+            "name": "pane",
+            "only": ["expanded"],
+            "style": {"width": 320, "direction": "column", "background": "$acrylic"},
+            "slot": "pane"
+          },
+          {
+            "name": "content",
+            "style": {"grow": 1, "shrink": 1, "direction": "column"},
+            "slot": "content"
+          }
+        ]
+      }
+    },
+    "swipe-action": {
+      "source": "SwipeControl",
+      "open": [{"what": "The space between the icon and the text of a swipe item"}],
+      "root": {
+        "name": "item",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "direction": "column",
+          "minWidth": 68,
+          "minHeight": 40,
+          "height": "fill",
+          "gap": 4,
+          "background": "$controlTertiary",
+          "color": "$textPrimary"
+        },
+        "when": [
+          {"if": ["pressed"], "style": {"background": "$controlAltQuarternary"}},
+          {
+            "if": ["variant:execute"],
+            "style": {"background": "$accent", "color": "$textOnAccentPrimary"}
+          }
+        ],
+        "parts": [
+          {"name": "icon", "style": {"square": 16}, "slot": "icon"},
+          {"name": "label", "type": "caption", "style": {"whiteSpace": "nowrap"}, "slot": "label"},
+          {
+            "name": "content",
+            "type": "caption",
+            "style": {"whiteSpace": "nowrap"},
+            "slot": "content"
+          }
+        ]
+      }
+    },
+    "swipe-actions": {
+      "source": "SwipeControl",
+      "root": {
+        "name": "row",
+        "style": {"height": "fill", "minHeight": 40},
+        "parts": [{"name": "content", "style": {"height": "fill"}, "slot": "content"}]
+      }
+    },
+    "switch": {
+      "source": "ToggleSwitch",
+      "root": {
+        "name": "root",
+        "style": {"direction": "column", "color": "$textPrimary", "minWidth": 48},
+        "when": [{"if": ["disabled"], "style": {"color": "$textDisabled"}}],
+        "parts": [
+          {"name": "header", "type": "body", "style": {"marginBottom": 4}, "slot": "label"},
+          {
+            "name": "row",
+            "style": {"alignItems": "center", "height": 40, "gap": 12},
+            "parts": [
+              {
+                "name": "track",
+                "style": {
+                  "width": 40,
+                  "height": 20,
+                  "borderRadius": 10,
+                  "border": 1,
+                  "borderColor": "$controlStrongStrokeDefault",
+                  "background": "$controlAltSecondary"
+                },
+                "when": [
+                  {"if": ["checked"], "style": {"background": "$accent", "borderColor": "$accent"}},
+                  {
+                    "if": ["disabled"],
+                    "style": {
+                      "background": "$controlAltDisabled",
+                      "borderColor": "$controlStrongStrokeDisabled"
+                    }
+                  },
+                  {
+                    "if": ["disabled", "checked"],
+                    "style": {"background": "$accentDisabled", "borderColor": "$accentDisabled"}
+                  }
+                ],
+                "parts": [
+                  {
+                    "name": "knob",
+                    "style": {
+                      "position": "absolute",
+                      "top": 3,
+                      "left": 3,
+                      "square": 12,
+                      "borderRadius": 7,
+                      "background": "$textSecondary"
+                    },
+                    "when": [
+                      {
+                        "if": ["checked"],
+                        "style": {"left": 23, "background": "$textOnAccentPrimary"}
+                      },
+                      {"if": ["hovered"], "style": {"top": 2, "left": 2, "square": 14}},
+                      {"if": ["hovered", "checked"], "style": {"left": 22}},
+                      {"if": ["disabled"], "style": {"background": "$textDisabled"}},
+                      {
+                        "if": ["disabled", "checked"],
+                        "style": {"background": "$textOnAccentDisabled"}
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "on",
+                "type": "body",
+                "only": ["checked"],
+                "style": {"whiteSpace": "nowrap"},
+                "slot": "on-text",
+                "text": "On"
+              },
+              {
+                "name": "off",
+                "type": "body",
+                "only": ["!checked"],
+                "style": {"whiteSpace": "nowrap"},
+                "slot": "off-text",
+                "text": "Off"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "tab": {
+      "source": "TabView",
+      "open": [
+        {
+          "if": ["selected", "!variant:selector-bar|pivot"],
+          "what": "The outward curves at the foot of the selected tab"
+        },
+        {
+          "if": ["!variant:selector-bar|pivot"],
+          "what": "The outline of the Segoe Fluent icon; an equivalent simple shape is drawn"
+        }
+      ],
+      "root": {
+        "name": "container",
+        "style": {
+          "alignItems": "center",
+          "minHeight": 32,
+          "minWidth": 100,
+          "padding": [3, 4, 3, 8],
+          "border": [1, 1, 0, 1],
+          "borderColor": "#00000000",
+          "borderTopLeftRadius": 8,
+          "borderTopRightRadius": 8,
+          "color": "$textSecondary"
+        },
+        "when": [
+          {
+            "if": ["selected"],
+            "style": {
+              "background": "$solidBackgroundTertiary",
+              "color": "$textPrimary",
+              "borderColor": "$cardStrokeDefault",
+              "borderBottomColor": "#00000000"
+            }
+          },
+          {"if": ["disabled"], "style": {"color": "$textDisabled"}},
+          {"if": ["slot:icon"], "style": {"gap": 10}},
+          {
+            "if": ["variant:selector-bar"],
+            "style": {
+              "minWidth": 0,
+              "padding": [10, 12, 7, 12],
+              "border": 0,
+              "background": "#00000000",
+              "color": "$textPrimary"
+            }
+          },
+          {
+            "if": ["variant:pivot"],
+            "style": {
+              "minWidth": 0,
+              "height": 48,
+              "padding": [0, 12, 0, 12],
+              "border": 0,
+              "background": "#00000000",
+              "color": "$textPrimary"
+            }
+          }
+        ],
+        "parts": [
+          {"name": "icon", "style": {"square": 16}, "slot": "icon"},
+          {
+            "name": "label",
+            "type": "caption",
+            "style": {"whiteSpace": "nowrap", "grow": 1},
+            "slot": "label"
+          },
+          {
+            "name": "content",
+            "type": "caption",
+            "style": {"whiteSpace": "nowrap", "grow": 1},
+            "slot": "content"
+          },
+          {
+            "name": "close",
+            "only": ["!has:fixed", "!variant:selector-bar|pivot"],
+            "style": {
+              "alignItems": "center",
+              "justifyContent": "center",
+              "width": 32,
+              "height": 24,
+              "marginStart": 4
+            },
+            "parts": [{"name": "i", "style": {"square": 12}, "glyph": "close"}]
+          },
+          {
+            "name": "pill",
+            "only": ["selected", "variant:selector-bar|pivot"],
+            "style": {
+              "position": "absolute",
+              "bottom": 0,
+              "left": 12,
+              "right": 12,
+              "height": 3,
+              "borderRadius": 1.5,
+              "background": "$accent"
+            }
+          }
+        ]
+      }
+    },
+    "tab-strip": {
+      "source": "TabView",
+      "root": {
+        "name": "strip",
+        "style": {
+          "width": "fill",
+          "paddingTop": 8,
+          "paddingX": 8,
+          "alignItems": "end",
+          "background": "$subtleTransparent",
+          "borderBottom": 1,
+          "borderBottomColor": "$cardStrokeDefault"
+        },
+        "when": [
+          {"if": ["variant:selector-bar"], "style": {"paddingTop": 0, "borderBottomWidth": 0}},
+          {"if": ["variant:pivot"], "style": {"paddingTop": 0, "borderBottomWidth": 0}}
+        ],
+        "parts": [
+          {
+            "name": "tab",
+            "style": {"maxWidth": 240, "shrink": 1, "marginBottom": -1},
+            "repeat": "slot:content",
+            "slot": "item"
+          }
+        ]
+      }
+    },
+    "teaching-tip": {
+      "source": "TeachingTip",
+      "open": [
+        {"what": "The tail that points at the target"},
+        {"what": "The outline of the Segoe Fluent icon; an equivalent simple shape is drawn"}
+      ],
+      "root": {
+        "name": "container",
+        "style": {
+          "minWidth": 320,
+          "maxWidth": 336,
+          "minHeight": 40,
+          "padding": 12,
+          "direction": "column",
+          "border": 1,
+          "borderColor": "$surfaceStrokeDefault",
+          "borderRadius": 8,
+          "background": "$solidBackgroundTertiary",
+          "color": "$textPrimary",
+          "boxShadow": "0px 8px 16px 0px #00000024"
+        },
+        "parts": [
+          {
+            "name": "head",
+            "style": {"alignItems": "start"},
+            "parts": [
+              {"name": "icon", "style": {"square": 20, "marginEnd": 12}, "slot": "icon"},
+              {
+                "name": "texts",
+                "style": {"direction": "column", "grow": 1, "shrink": 1},
+                "parts": [
+                  {"name": "title", "type": "bodyStrong", "slot": "title"},
+                  {"name": "subtitle", "type": "body", "slot": "subtitle"}
+                ]
+              },
+              {
+                "name": "close",
+                "style": {"alignItems": "center", "justifyContent": "center", "square": 16},
+                "parts": [{"name": "i", "style": {"square": 12}, "glyph": "close"}]
+              }
+            ]
+          },
+          {
+            "name": "content",
+            "type": "body",
+            "style": {"direction": "column", "marginTop": 12},
+            "slot": "content"
+          },
+          {
+            "name": "actions",
+            "only": ["slot:actions"],
+            "style": {"gap": 8, "marginTop": 12},
+            "parts": [
+              {
+                "name": "action",
+                "style": {"grow": 1, "direction": "column"},
+                "repeat": "slot:actions",
+                "slot": "item",
+                "stretch": true
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "text-area": {
+      "source": "RichEditBox",
+      "root": {
+        "name": "root",
+        "style": {"direction": "column", "minWidth": 64, "color": "$textPrimary"},
+        "parts": [
+          {"name": "header", "type": "body", "style": {"marginBottom": 8}, "slot": "label"},
+          {
+            "name": "box",
+            "style": {
+              "alignItems": "start",
+              "minHeight": 32,
+              "borderRadius": 4,
+              "border": 1,
+              "borderColor": "$controlStrokeDefault",
+              "borderBottomColor": "$controlStrongStrokeDefault",
+              "background": "$controlDefault",
+              "color": "$textPrimary"
+            },
+            "when": [
+              {"if": ["hovered"], "style": {"background": "$controlSecondary"}},
+              {
+                "if": ["focused"],
+                "style": {
+                  "background": "$controlInputActive",
+                  "borderBottomWidth": 2,
+                  "borderBottomColor": "$accent"
+                }
+              },
+              {
+                "if": ["disabled"],
+                "style": {
+                  "background": "$controlDisabled",
+                  "color": "$textDisabled",
+                  "borderColor": "$controlStrokeDefault"
+                }
+              }
+            ],
+            "parts": [
+              {
+                "name": "text",
+                "type": "body",
+                "style": {"grow": 1, "shrink": 1, "minWidth": 0, "padding": [5, 6, 6, 10]},
+                "slot": "text"
+              },
+              {
+                "name": "content",
+                "type": "body",
+                "style": {"grow": 1, "shrink": 1, "minWidth": 0, "padding": [5, 6, 6, 10]},
+                "slot": "content"
+              },
+              {
+                "name": "placeholder",
+                "type": "body",
+                "only": ["!slot:text|content"],
+                "style": {
+                  "grow": 1,
+                  "shrink": 1,
+                  "minWidth": 0,
+                  "padding": [5, 6, 6, 10],
+                  "color": "$textSecondary"
+                },
+                "when": [{"if": ["disabled"], "style": {"color": "$textDisabled"}}],
+                "slot": "placeholder"
+              },
+              {
+                "name": "empty",
+                "only": ["!slot:text|content|placeholder"],
+                "style": {"grow": 1, "height": 20}
+              }
+            ]
+          },
+          {
+            "name": "description",
+            "type": "caption",
+            "style": {"marginTop": 4, "color": "$textSecondary"},
+            "slot": "supporting-text"
+          }
+        ]
+      }
+    },
+    "text-field": {
+      "source": "TextBox",
+      "root": {
+        "name": "root",
+        "style": {"direction": "column", "minWidth": 64, "color": "$textPrimary"},
+        "parts": [
+          {"name": "header", "type": "body", "style": {"marginBottom": 8}, "slot": "label"},
+          {
+            "name": "box",
+            "style": {
+              "alignItems": "center",
+              "minHeight": 32,
+              "borderRadius": 4,
+              "border": 1,
+              "borderColor": "$controlStrokeDefault",
+              "borderBottomColor": "$controlStrongStrokeDefault",
+              "background": "$controlDefault",
+              "color": "$textPrimary"
+            },
+            "when": [
+              {"if": ["hovered"], "style": {"background": "$controlSecondary"}},
+              {
+                "if": ["focused"],
+                "style": {
+                  "background": "$controlInputActive",
+                  "borderBottomWidth": 2,
+                  "borderBottomColor": "$accent"
+                }
+              },
+              {
+                "if": ["disabled"],
+                "style": {
+                  "background": "$controlDisabled",
+                  "color": "$textDisabled",
+                  "borderColor": "$controlStrokeDefault"
+                }
+              }
+            ],
+            "parts": [
+              {
+                "name": "text",
+                "type": "body",
+                "style": {"grow": 1, "shrink": 1, "minWidth": 0, "padding": [5, 6, 6, 10]},
+                "slot": "text"
+              },
+              {
+                "name": "content",
+                "type": "body",
+                "style": {"grow": 1, "shrink": 1, "minWidth": 0, "padding": [5, 6, 6, 10]},
+                "slot": "content"
+              },
+              {
+                "name": "placeholder",
+                "type": "body",
+                "only": ["!slot:text|content"],
+                "style": {
+                  "grow": 1,
+                  "shrink": 1,
+                  "minWidth": 0,
+                  "padding": [5, 6, 6, 10],
+                  "color": "$textSecondary"
+                },
+                "when": [{"if": ["disabled"], "style": {"color": "$textDisabled"}}],
+                "slot": "placeholder"
+              },
+              {
+                "name": "empty",
+                "only": ["!slot:text|content|placeholder"],
+                "style": {"grow": 1, "height": 20}
+              }
+            ]
+          },
+          {
+            "name": "description",
+            "type": "caption",
+            "style": {"marginTop": 4, "color": "$textSecondary"},
+            "slot": "supporting-text"
+          }
+        ]
+      }
+    },
+    "text-label": {
+      "source": "type",
+      "root": {
+        "name": "text",
+        "type": "body",
+        "style": {"color": "$textPrimary"},
+        "parts": [{"name": "content", "slot": "content"}]
+      }
+    },
+    "text-selection-button": {
+      "source": "CommandBarFlyout",
+      "root": {
+        "name": "button",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "minWidth": 36,
+          "height": 36,
+          "margin": 2,
+          "gap": 8,
+          "borderRadius": 4
+        },
+        "when": [
+          {"if": ["hovered"], "style": {"background": "$subtleSecondary"}},
+          {"if": ["pressed"], "style": {"background": "$subtleTertiary", "color": "$textSecondary"}},
+          {"if": ["checked"], "style": {"background": "$accent", "color": "$textOnAccentPrimary"}},
+          {"if": ["disabled"], "style": {"color": "$textDisabled"}}
+        ],
+        "parts": [
+          {"name": "icon", "style": {"square": 16}, "slot": "icon"},
+          {
+            "name": "label",
+            "type": "body",
+            "style": {"whiteSpace": "nowrap", "paddingX": 8},
+            "slot": "label"
+          },
+          {
+            "name": "content",
+            "type": "body",
+            "style": {"whiteSpace": "nowrap", "paddingX": 8},
+            "slot": "content"
+          }
+        ]
+      }
+    },
+    "text-selection-toolbar": {
+      "source": "CommandBarFlyout",
+      "open": [
+        {"what": "The acrylic material; its published fallback color is drawn"},
+        {"what": "The exact shadow of a popup"}
+      ],
+      "root": {
+        "name": "bar",
+        "style": {
+          "alignItems": "center",
+          "minHeight": 40,
+          "border": 1,
+          "borderColor": "$controlStrokeDefault",
+          "borderRadius": 8,
+          "background": "$acrylic",
+          "color": "$textPrimary",
+          "boxShadow": "0px 8px 16px 0px #00000024"
+        },
+        "parts": [{"name": "content", "style": {"alignItems": "center"}, "slot": "content"}]
+      }
+    },
+    "time-picker": {
+      "source": "TimePicker",
+      "root": {
+        "name": "root",
+        "style": {"direction": "column", "color": "$textPrimary"},
+        "parts": [
+          {"name": "header", "type": "body", "style": {"marginBottom": 8}, "slot": "label"},
+          {
+            "name": "box",
+            "style": {
+              "alignItems": "stretch",
+              "justifyContent": "center",
+              "minHeight": 32,
+              "paddingX": 0,
+              "gap": 0,
+              "borderRadius": 4,
+              "border": 1,
+              "borderColor": "$controlStrokeDefault",
+              "background": "$controlDefault",
+              "color": "$textPrimary",
+              "minWidth": 242
+            },
+            "when": [
+              {
+                "if": ["!disabled", "!scheme:dark"],
+                "style": {"borderBottomColor": "$controlStrokeSecondary"}
+              },
+              {
+                "if": ["!disabled", "scheme:dark"],
+                "style": {"borderTopColor": "$controlStrokeSecondary"}
+              },
+              {"if": ["hovered"], "style": {"background": "$controlSecondary"}},
+              {
+                "if": ["pressed"],
+                "style": {"background": "$controlTertiary", "color": "$textSecondary"}
+              },
+              {
+                "if": ["disabled"],
+                "style": {"background": "$controlDisabled", "color": "$textDisabled"}
+              }
+            ],
+            "parts": [
+              {
+                "name": "hour",
+                "type": "body",
+                "style": {
+                  "grow": 1,
+                  "flexBasis": 0,
+                  "shrink": 1,
+                  "padding": [5, 0, 6, 0],
+                  "justifyContent": "center"
+                },
+                "when": [{"if": ["!slot:hour"], "style": {"color": "$textSecondary"}}],
+                "slot": "hour",
+                "text": "hour"
+              },
+              {"name": "spacer", "style": {"width": 1, "background": "$controlStrokeDefault"}},
+              {
+                "name": "minute",
+                "type": "body",
+                "style": {
+                  "grow": 1,
+                  "flexBasis": 0,
+                  "shrink": 1,
+                  "padding": [5, 0, 6, 0],
+                  "justifyContent": "center"
+                },
+                "when": [{"if": ["!slot:minute"], "style": {"color": "$textSecondary"}}],
+                "slot": "minute",
+                "text": "minute"
+              },
+              {"name": "spacer", "style": {"width": 1, "background": "$controlStrokeDefault"}},
+              {
+                "name": "period",
+                "type": "body",
+                "style": {
+                  "grow": 1,
+                  "flexBasis": 0,
+                  "shrink": 1,
+                  "padding": [5, 0, 6, 0],
+                  "justifyContent": "center"
+                },
+                "when": [{"if": ["!slot:period"], "style": {"color": "$textSecondary"}}],
+                "slot": "period",
+                "text": "AM"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "title-bar": {
+      "source": "TitleBar",
+      "open": [{"what": "The caption buttons, which the window draws"}],
+      "root": {
+        "name": "bar",
+        "style": {
+          "alignItems": "center",
+          "height": 32,
+          "width": "fill",
+          "paddingStart": 16,
+          "color": "$textPrimary"
+        },
+        "when": [
+          {"if": ["slot:icon"], "style": {"gap": 16}},
+          {"if": ["slot:content"], "style": {"height": 48}}
+        ],
+        "parts": [
+          {"name": "icon", "style": {"square": 16}, "slot": "icon"},
+          {
+            "name": "title",
+            "type": "caption",
+            "style": {"marginEnd": 8, "whiteSpace": "nowrap"},
+            "slot": "title"
+          },
+          {
+            "name": "subtitle",
+            "type": "caption",
+            "style": {"color": "$textSecondary"},
+            "slot": "subtitle"
+          },
+          {"name": "content", "style": {"grow": 1, "justifyContent": "center"}, "slot": "content"}
+        ]
+      }
+    },
+    "toggle-button": {
+      "source": "ToggleButton",
+      "root": {
+        "name": "container",
+        "type": "body",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "minHeight": 32,
+          "paddingX": 11,
+          "gap": 8,
+          "borderRadius": 4,
+          "border": 1,
+          "borderColor": "$controlStrokeDefault",
+          "background": "$controlDefault",
+          "color": "$textPrimary"
+        },
+        "when": [
+          {
+            "if": ["!disabled", "!scheme:dark"],
+            "style": {"borderBottomColor": "$controlStrokeSecondary"}
+          },
+          {
+            "if": ["!disabled", "scheme:dark"],
+            "style": {"borderTopColor": "$controlStrokeSecondary"}
+          },
+          {"if": ["hovered"], "style": {"background": "$controlSecondary"}},
+          {
+            "if": ["pressed"],
+            "style": {"background": "$controlTertiary", "color": "$textSecondary"}
+          },
+          {
+            "if": ["disabled"],
+            "style": {"background": "$controlDisabled", "color": "$textDisabled"}
+          },
+          {
+            "if": ["checked", "!disabled"],
+            "style": {
+              "background": "$accent",
+              "color": "$textOnAccentPrimary",
+              "borderColor": "$controlStrokeOnAccentDefault",
+              "borderBottomColor": "$controlStrokeOnAccentSecondary"
+            }
+          },
+          {
+            "if": ["checked", "disabled"],
+            "style": {
+              "background": "$accentDisabled",
+              "color": "$textOnAccentDisabled",
+              "borderColor": "#00000000"
+            }
+          }
+        ],
+        "parts": [
+          {"name": "icon", "style": {"square": 16}, "slot": "icon"},
+          {"name": "content", "type": "body", "style": {"whiteSpace": "nowrap"}, "slot": "content"},
+          {"name": "label", "type": "body", "style": {"whiteSpace": "nowrap"}, "slot": "label"}
+        ]
+      }
+    },
+    "toolbar": {
+      "source": "CommandBar",
+      "root": {
+        "name": "bar",
+        "style": {
+          "alignItems": "center",
+          "minHeight": 48,
+          "width": "fill",
+          "justifyContent": "end",
+          "color": "$textPrimary"
+        },
+        "parts": [
+          {"name": "content", "style": {"alignItems": "center", "grow": 1}, "slot": "leading"},
+          {"name": "items", "style": {"alignItems": "center"}, "slot": "content"},
+          {
+            "name": "more",
+            "only": ["has:overflow"],
+            "style": {
+              "alignItems": "center",
+              "justifyContent": "center",
+              "width": 44,
+              "height": 36,
+              "margin": [6, 6, 6, 2]
+            },
+            "parts": [{"name": "i", "style": {"square": 16}, "glyph": "more"}]
+          }
+        ]
+      }
+    },
+    "toolbar-button": {
+      "source": "AppBarButton",
+      "root": {
+        "name": "container",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "direction": "column",
+          "minWidth": 40,
+          "height": 36,
+          "margin": [6, 2, 6, 2],
+          "paddingX": 8,
+          "gap": 6,
+          "borderRadius": 4,
+          "color": "$textPrimary"
+        },
+        "when": [
+          {"if": ["slot:label", "slot:icon"], "style": {"width": 64, "height": 52, "paddingX": 2}},
+          {"if": ["hovered"], "style": {"background": "$subtleSecondary"}},
+          {"if": ["checked"], "style": {"background": "$accent", "color": "$textOnAccentPrimary"}},
+          {"if": ["disabled"], "style": {"color": "$textDisabled"}}
+        ],
+        "parts": [
+          {"name": "icon", "style": {"square": 16}, "slot": "icon"},
+          {"name": "label", "type": "caption", "style": {"whiteSpace": "nowrap"}, "slot": "label"},
+          {
+            "name": "content",
+            "type": "caption",
+            "style": {"whiteSpace": "nowrap"},
+            "slot": "content"
+          }
+        ]
+      }
+    },
+    "tooltip": {
+      "source": "ToolTip",
+      "open": [{"what": "The acrylic material; its published fallback color is drawn"}],
+      "root": {
+        "name": "container",
+        "style": {
+          "maxWidth": 320,
+          "padding": [6, 9, 8, 9],
+          "border": 1,
+          "borderColor": "$surfaceStrokeFlyout",
+          "borderRadius": 4,
+          "background": "$acrylic",
+          "color": "$textPrimary"
+        },
+        "parts": [
+          {"name": "text", "type": "caption", "slot": "text"},
+          {"name": "content", "type": "caption", "slot": "content"}
+        ]
+      }
+    },
+    "tree": {
+      "source": "TreeView",
+      "root": {
+        "name": "tree",
+        "style": {"direction": "column", "width": "fill"},
+        "parts": [{"name": "items", "style": {"direction": "column"}, "slot": "content"}]
+      }
+    },
+    "tree-item": {
+      "source": "TreeView",
+      "defaults": {"depth": 0},
+      "open": [
+        {
+          "if": ["expanded"],
+          "what": "The outline of the Segoe Fluent icon; an equivalent simple shape is drawn"
+        }
+      ],
+      "root": {
+        "name": "outer",
+        "style": {"width": "fill", "color": "$textPrimary", "direction": "column"},
+        "parts": [
+          {
+            "name": "container",
+            "style": {
+              "alignItems": "center",
+              "minHeight": 28,
+              "margin": [2, 4, 2, 4],
+              "paddingStart": {"times": "depth", "by": 16, "plus": 12},
+              "paddingEnd": 12,
+              "gap": 8,
+              "borderRadius": 4
+            },
+            "when": [
+              {"if": ["hovered"], "style": {"background": "$subtleSecondary"}},
+              {"if": ["pressed"], "style": {"background": "$subtleTertiary"}},
+              {"if": ["selected"], "style": {"background": "$subtleSecondary"}},
+              {"if": ["disabled"], "style": {"opacity": 0.3}}
+            ],
+            "parts": [
+              {
+                "name": "indicator",
+                "only": ["selected"],
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": {
+                    "kind": "lengthExpression",
+                    "expression": {
+                      "kind": "sum",
+                      "terms": [
+                        {"kind": "dimension", "value": 50, "unit": "percent"},
+                        {"kind": "dimension", "value": -8, "unit": "dp"}
+                      ]
+                    }
+                  },
+                  "width": 3,
+                  "height": 16,
+                  "borderRadius": 1.5,
+                  "background": "$accent"
+                }
+              },
+              {
+                "name": "chevron",
+                "only": ["expanded"],
+                "style": {"square": 12, "color": "$textSecondary"},
+                "glyph": "chevronDown"
+              },
+              {
+                "name": "closed",
+                "only": ["!expanded", "has:children"],
+                "style": {"square": 12, "color": "$textSecondary"},
+                "glyph": "chevronRight"
+              },
+              {"name": "space", "only": ["!expanded", "!has:children"], "style": {"square": 12}},
+              {"name": "icon", "style": {"square": 16}, "slot": "icon"},
+              {"name": "label", "type": "body", "style": {"whiteSpace": "nowrap"}, "slot": "label"},
+              {
+                "name": "content",
+                "type": "body",
+                "style": {"whiteSpace": "nowrap"},
+                "slot": "content"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "video-player": {
+      "source": "MediaTransportControls",
+      "open": [{"what": "The frame of the video"}],
+      "root": {
+        "name": "player",
+        "style": {
+          "direction": "column",
+          "justifyContent": "end",
+          "width": "fill",
+          "height": "fill",
+          "minHeight": 128,
+          "background": "#000000"
+        },
+        "parts": [
+          {
+            "name": "content",
+            "style": {"position": "absolute", "inset": 0, "direction": "column"},
+            "slot": "content"
+          },
+          {
+            "name": "controls",
+            "only": ["has:controls"],
+            "style": {"direction": "column"},
+            "use": {"kind": "media-controls"}
+          }
+        ]
+      }
+    }
+  }
+}

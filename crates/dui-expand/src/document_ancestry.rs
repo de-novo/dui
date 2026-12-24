@@ -5,7 +5,7 @@
 //! the target expansion must be the same route and pre-script state, and the state-specific
 //! expanded tree must still contain exactly one occurrence of both intrinsic endpoints.
 
-use crate::InputValues;
+use crate::options::InputValues;
 use dui_core::source_model as sm;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -134,6 +134,7 @@ fn inert_external_element(element: &sm::Element) -> bool {
         && element.unresolved_style.is_empty()
         && element.unmodeled_style.is_empty()
         && element.generated_text.is_none()
+        && element.generated_boxes.is_none()
         && element.children.len() == 1
         && element.omitted_component_ancestors.is_empty()
 }
@@ -180,149 +181,169 @@ pub(crate) fn apply_document_ancestry_proofs(
         return outcome;
     }
     let route = unique_route(model, component);
-    let edge_or_motion: BTreeSet<&str> = model
-        .edges
-        .iter()
-        .map(|edge| edge.from.as_str())
-        .chain(model.motion.iter().map(|motion| motion.target.as_str()))
-        .collect();
-    let files: BTreeMap<&str, &str> = model
-        .files
-        .iter()
-        .map(|file| (file.path.as_str(), file.sha256.as_str()))
-        .collect();
+    let scope = ProofScope {
+        values,
+        settled_execution,
+        edge_or_motion: model
+            .edges
+            .iter()
+            .map(|edge| edge.from.as_str())
+            .chain(model.motion.iter().map(|motion| motion.target.as_str()))
+            .chain(
+                model
+                    .animations
+                    .iter()
+                    .map(|animation| animation.target.as_str()),
+            )
+            .collect(),
+        files: model
+            .files
+            .iter()
+            .map(|file| (file.path.as_str(), file.sha256.as_str()))
+            .collect(),
+    };
     for proof in &model.document_ancestry {
         if route.as_deref() != Some(proof.route.as_str()) {
             continue;
         }
-        if settled_execution {
-            outcome.reject("settled-execution");
-            continue;
-        }
-        if values.state.as_deref() != Some(proof.initial_state.as_str()) {
-            outcome.reject("state-mismatch");
-            continue;
-        }
-        if !values.slots.is_empty() || !values.expressions.is_empty() {
-            outcome.reject("state-values-unproven");
-            continue;
-        }
-        let distinct_inputs = proof
-            .build
-            .inputs
-            .iter()
-            .map(|input| input.path.as_str())
-            .collect::<BTreeSet<_>>();
-        if proof.build.inputs.len() != files.len()
-            || distinct_inputs.len() != proof.build.inputs.len()
-            || !proof
-                .build
-                .inputs
-                .iter()
-                .all(|input| files.get(input.path.as_str()).copied() == Some(input.sha256.as_str()))
-        {
-            outcome.reject("stale-build-input");
-            continue;
-        }
-        let mut parents = Vec::new();
-        let mut children = Vec::new();
-        collect_occurrences(
-            root,
-            &mut Vec::new(),
-            &proof.parent.element,
-            &proof.child.element,
-            &mut parents,
-            &mut children,
-        );
-        if parents.is_empty() || children.is_empty() {
-            outcome.reject("missing-endpoint-occurrence");
-            continue;
-        }
-        if parents.len() != 1 || children.len() != 1 {
-            outcome.reject("ambiguous-endpoint-occurrence");
-            continue;
-        }
-        let parent_path = parents[0].clone();
-        let child_path = children[0].clone();
-        if !strict_prefix(&parent_path, &child_path) {
-            outcome.reject("endpoint-ancestry-missing");
-            continue;
-        }
-        let Some(parent_index) = proof
-            .source_instance_path
-            .iter()
-            .position(|id| id == &proof.parent.element)
-        else {
-            outcome.reject("source-path-mismatch");
-            continue;
-        };
-        let Some(child_index) = proof
-            .source_instance_path
-            .iter()
-            .position(|id| id == &proof.child.element)
-        else {
-            outcome.reject("source-path-mismatch");
-            continue;
-        };
-        if parent_index >= child_index {
-            outcome.reject("source-path-mismatch");
-            continue;
-        }
-        let expected_intermediates = &proof.source_instance_path[parent_index + 1..child_index];
-        let intermediate_len = child_path.len().saturating_sub(parent_path.len() + 1);
-        if intermediate_len != expected_intermediates.len() {
-            outcome.reject("source-path-mismatch");
-            continue;
-        }
-        let mut intermediates = Vec::new();
-        let mut invalid = None;
-        for (position, expected) in expected_intermediates.iter().enumerate() {
-            let path = &child_path[..parent_path.len() + 1 + position];
-            let Some(sm::Node::Element(element)) = node_at_path(root, path) else {
-                invalid = Some("intervening-intrinsic");
-                break;
-            };
-            if expanded_source_id(&element.id) != Some(expected.as_str()) {
-                invalid = Some("source-path-mismatch");
-                break;
-            }
-            if !inert_external_element(element) {
-                invalid = Some("effectful-external-boundary");
-                break;
-            }
-            if edge_or_motion.contains(expected.as_str()) {
-                invalid = Some("effectful-external-boundary");
-                break;
-            }
-            intermediates.push(sm::OmittedComponentAncestor {
-                id: expected.clone(),
-                tag: element.tag.clone(),
-                module: element.module.clone(),
-                package: element.package.clone(),
-                location: element.location.clone(),
-            });
-        }
-        if let Some(reason) = invalid {
-            outcome.reject(reason);
-            continue;
-        }
-        let endpoint_is_element =
-            matches!(node_at_path(root, &parent_path), Some(sm::Node::Element(_)))
-                && matches!(node_at_path(root, &child_path), Some(sm::Node::Element(_)));
-        if !endpoint_is_element {
-            outcome.reject("intervening-intrinsic");
-            continue;
-        }
-        if let Some(sm::Node::Element(child)) = node_at_path_mut(root, &child_path) {
-            child.omitted_component_ancestors.extend(intermediates);
-        }
-        if flatten_direct_chain(root, &parent_path, &child_path) {
-            outcome.applied += 1;
-        } else {
-            outcome.reject("endpoint-ancestry-missing");
+        match scope.apply(root, proof) {
+            Ok(()) => outcome.applied += 1,
+            Err(reason) => outcome.reject(reason),
         }
     }
     outcome
+}
+
+/// What a proof has to agree with.
+struct ProofScope<'a> {
+    values: &'a InputValues,
+    settled_execution: bool,
+    edge_or_motion: BTreeSet<&'a str>,
+    files: BTreeMap<&'a str, &'a str>,
+}
+
+impl ProofScope<'_> {
+    /// Removes the external components between the two proven elements, or says why the proof
+    /// cannot be used.
+    fn apply(
+        &self,
+        root: &mut sm::Node,
+        proof: &sm::DocumentAncestryProof,
+    ) -> Result<(), &'static str> {
+        self.check_state(proof)?;
+        self.check_build_inputs(proof)?;
+        let (parent, child) = endpoint_paths(root, proof)?;
+        let intermediates = self.omitted_ancestors(root, proof, &parent, &child)?;
+        let is_element =
+            |path: &[usize]| matches!(node_at_path(root, path), Some(sm::Node::Element(_)));
+        if !is_element(&parent) || !is_element(&child) {
+            return Err("intervening-intrinsic");
+        }
+        if let Some(sm::Node::Element(child)) = node_at_path_mut(root, &child) {
+            child.omitted_component_ancestors.extend(intermediates);
+        }
+        if flatten_direct_chain(root, &parent, &child) {
+            Ok(())
+        } else {
+            Err("endpoint-ancestry-missing")
+        }
+    }
+
+    fn check_state(&self, proof: &sm::DocumentAncestryProof) -> Result<(), &'static str> {
+        if self.settled_execution {
+            return Err("settled-execution");
+        }
+        if self.values.state.as_deref() != Some(proof.initial_state.as_str()) {
+            return Err("state-mismatch");
+        }
+        if !self.values.slots.is_empty() || !self.values.expressions.is_empty() {
+            return Err("state-values-unproven");
+        }
+        Ok(())
+    }
+
+    fn check_build_inputs(&self, proof: &sm::DocumentAncestryProof) -> Result<(), &'static str> {
+        let inputs = &proof.build.inputs;
+        let distinct: BTreeSet<&str> = inputs.iter().map(|input| input.path.as_str()).collect();
+        let current = inputs.len() == self.files.len()
+            && distinct.len() == inputs.len()
+            && inputs.iter().all(|input| {
+                self.files.get(input.path.as_str()).copied() == Some(input.sha256.as_str())
+            });
+        if current {
+            Ok(())
+        } else {
+            Err("stale-build-input")
+        }
+    }
+
+    /// The inert external components between the endpoints, exactly as the source names them.
+    fn omitted_ancestors(
+        &self,
+        root: &sm::Node,
+        proof: &sm::DocumentAncestryProof,
+        parent: &[usize],
+        child: &[usize],
+    ) -> Result<Vec<sm::OmittedComponentAncestor>, &'static str> {
+        let position = |id: &str| proof.source_instance_path.iter().position(|it| it == id);
+        let expected = position(&proof.parent.element)
+            .zip(position(&proof.child.element))
+            .and_then(|(parent, child)| proof.source_instance_path.get(parent + 1..child))
+            .filter(|expected| expected.len() == child.len().saturating_sub(parent.len() + 1))
+            .ok_or("source-path-mismatch")?;
+        expected
+            .iter()
+            .enumerate()
+            .map(|(position, expected)| {
+                let path = &child[..parent.len() + 1 + position];
+                let Some(sm::Node::Element(element)) = node_at_path(root, path) else {
+                    return Err("intervening-intrinsic");
+                };
+                if expanded_source_id(&element.id) != Some(expected.as_str()) {
+                    return Err("source-path-mismatch");
+                }
+                if !inert_external_element(element)
+                    || self.edge_or_motion.contains(expected.as_str())
+                {
+                    return Err("effectful-external-boundary");
+                }
+                Ok(sm::OmittedComponentAncestor {
+                    id: expected.clone(),
+                    tag: element.tag.clone(),
+                    module: element.module.clone(),
+                    package: element.package.clone(),
+                    location: element.location.clone(),
+                })
+            })
+            .collect()
+    }
+}
+
+/// Where the only occurrence of the parent and of the child inside it are.
+fn endpoint_paths(
+    root: &sm::Node,
+    proof: &sm::DocumentAncestryProof,
+) -> Result<(Vec<usize>, Vec<usize>), &'static str> {
+    let mut parents = Vec::new();
+    let mut children = Vec::new();
+    collect_occurrences(
+        root,
+        &mut Vec::new(),
+        &proof.parent.element,
+        &proof.child.element,
+        &mut parents,
+        &mut children,
+    );
+    if parents.is_empty() || children.is_empty() {
+        return Err("missing-endpoint-occurrence");
+    }
+    let ([parent], [child]) = (parents.as_slice(), children.as_slice()) else {
+        return Err("ambiguous-endpoint-occurrence");
+    };
+    if !strict_prefix(parent, child) {
+        return Err("endpoint-ancestry-missing");
+    }
+    Ok((parent.clone(), child.clone()))
 }
 
 #[cfg(test)]

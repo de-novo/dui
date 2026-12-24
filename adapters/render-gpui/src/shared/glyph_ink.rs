@@ -1,0 +1,202 @@
+//! The ink of a line of text: its fill and its stroke, in the order `paint-order` names (CSS
+//! Fill and Stroke 3 §5 applies SVG 2 §13.8 to text).
+//!
+//! GPUI draws a glyph as its font has it. Glyphs in another form, strokes and text without
+//! subpixel smoothing are drawn from the outlines of the glyphs where those are known, and
+//! from their coverage elsewhere.
+
+use super::style_values::{Values, color_value, keyword, with_opacity};
+use crate::{
+    glyph_outline::{self, Form, Ink, Line, Synthesis},
+    glyph_paint::Edges,
+    glyph_tone::thickened_by_gpui,
+    hsla,
+};
+use dui_layout::TextStyle;
+use gpui::{App, Font, FontId, Pixels, Point, ShapedLine, TextRun, Window};
+
+/// The largest text, in device pixels, that Chrome draws from cached glyphs with the tone of
+/// text. It fills the outlines of larger glyphs like any other shape.
+pub(crate) const LARGEST_GLYPH: f32 = 256.0;
+
+pub(super) struct GlyphInk<'a> {
+    pub line: &'a ShapedLine,
+    /// The runs the line was shaped from.
+    pub runs: &'a [TextRun],
+    pub style: &'a TextStyle,
+    /// The style of the element the text belongs to.
+    pub owner: &'a Values,
+    pub origin: Point<Pixels>,
+    pub opacity: f32,
+    /// The text color, which a stroke without a color of its own takes.
+    pub color: u32,
+    pub fill: u32,
+    /// The painted size of one CSS pixel.
+    pub scale: f32,
+}
+
+/// The faces of the runs of a line, and the form each run is drawn in when it is not the
+/// one of its face.
+struct Outlines {
+    fonts: Vec<(FontId, Font)>,
+    forms: Option<Vec<Form>>,
+}
+
+impl Outlines {
+    fn new(
+        (line, runs): (&ShapedLine, &[TextRun]),
+        style: &TextStyle,
+        synthesis: Synthesis,
+        device: f32,
+        (window, cx): (&Window, &App),
+    ) -> Self {
+        let system = window.text_system();
+        let fonts: Vec<_> = runs
+            .iter()
+            .map(|run| (system.resolve_font(&run.font), run.font.clone()))
+            .collect();
+        let font = &style.font;
+        let wanted = (font.weight, font.italic);
+        let forms = glyph_outline::forms(line, &fonts, font.glyphs, synthesis, wanted, device, cx);
+        Self { fonts, forms }
+    }
+}
+
+/// Whether a line may have glyphs in another form than the one of their face, whatever the
+/// style lets a missing face be made up from.
+pub(super) fn may_change_form(
+    line: (&ShapedLine, &[TextRun]),
+    style: &TextStyle,
+    device: f32,
+    window: (&Window, &App),
+) -> bool {
+    let any = Synthesis {
+        bold: true,
+        italic: true,
+    };
+    Outlines::new(line, style, any, device, window)
+        .forms
+        .is_some()
+}
+
+impl GlyphInk<'_> {
+    pub(super) fn paint(&self, window: &mut Window, cx: &mut App) {
+        let outlines = Outlines::new(
+            (self.line, self.runs),
+            self.style,
+            synthesis(self.owner),
+            window.scale_factor(),
+            (window, cx),
+        );
+        let stroke_first = crate::effects::stroke_first(self.owner);
+        if stroke_first {
+            self.paint_stroke(&outlines, window, cx);
+        }
+        if !self.paint_own_fill(&outlines, window, cx) {
+            let height = self.line.ascent + self.line.descent;
+            let ink = with_opacity(hsla(self.fill), self.opacity);
+            crate::transform::line(self.line, self.origin, height, ink, window, cx);
+        }
+        if !stroke_first {
+            self.paint_stroke(&outlines, window, cx);
+        }
+    }
+
+    /// Fills the glyphs when they are not simply those of the font. Returns whether it did.
+    fn paint_own_fill(&self, outlines: &Outlines, window: &mut Window, cx: &App) -> bool {
+        let ink = self.packed(self.fill);
+        if let Some(forms) = &outlines.forms {
+            let form = forms
+                .iter()
+                .find(|form| **form != Form::default())
+                .copied()
+                .unwrap_or_default();
+            return self.paint_outlines(outlines, Ink::Fill, ink, window, cx)
+                || glyph_outline::paint_coverage(self.line, form, self.origin, ink, window, cx);
+        }
+        // GPUI puts a glyph on the nearest quarter of a pixel, as Core Graphics does while it
+        // quantizes. An outline is drawn where the glyph is, as thick as GPUI's glyphs are.
+        if keyword(self.owner, "glyphPlacement") == Some("subpixel")
+            && !crate::transform::active()
+            && self.paint_outlines(outlines, Ink::Text, ink, window, cx)
+        {
+            return true;
+        }
+        let edges = match keyword(self.owner, "glyphSmoothing") {
+            Some("none") => Edges::Hard,
+            Some("grayscale") => Edges::Plain,
+            Some(_) | None
+                if f32::from(self.line.font_size) * window.scale_factor() > LARGEST_GLYPH =>
+            {
+                Edges::Plain
+            }
+            Some(_) | None if thickened_by_gpui(ink) => Edges::Toned,
+            Some(_) | None => return false,
+        };
+        if crate::transform::active() {
+            return false;
+        }
+        (edges == Edges::Plain && self.paint_outlines(outlines, Ink::Fill, ink, window, cx))
+            || crate::glyph_paint::paint_glyphs(self.line, edges, self.origin, ink, window, cx)
+    }
+
+    fn paint_stroke(&self, outlines: &Outlines, window: &mut Window, cx: &App) {
+        let width = match self.owner.get("textStrokeWidth") {
+            Some(crate::RValue::Length(crate::LengthValue::Px(width))) if *width > 0.0 => {
+                *width * self.scale
+            }
+            Some(_) | None => return,
+        };
+        let color = color_value(self.owner, "textStrokeColor").unwrap_or(self.color);
+        let color = self.packed(color);
+        if !self.paint_outlines(
+            outlines,
+            Ink::Stroke(Line::mitered(width)),
+            color,
+            window,
+            cx,
+        ) {
+            crate::glyph_paint::paint_stroke(self.line, self.origin, width, color, window, cx);
+        }
+    }
+
+    fn paint_outlines(
+        &self,
+        outlines: &Outlines,
+        ink: Ink,
+        color: u32,
+        window: &mut Window,
+        cx: &App,
+    ) -> bool {
+        glyph_outline::paint(
+            self.line,
+            &outlines.fonts,
+            outlines.forms.as_deref(),
+            ink,
+            self.origin,
+            color,
+            window,
+            cx,
+        )
+    }
+
+    /// A color with the opacity of the text in its alpha.
+    fn packed(&self, color: u32) -> u32 {
+        let alpha = f32::from(color as u8) * self.opacity.clamp(0.0, 1.0);
+        (color & 0xffffff00) | alpha.round() as u32
+    }
+}
+
+/// What the style lets a missing face be made up from.
+fn synthesis(owner: &Values) -> Synthesis {
+    Synthesis {
+        bold: keyword(owner, "fontSynthesisWeight") != Some("none"),
+        italic: match keyword(owner, "fontSynthesisStyle") {
+            Some("none") => false,
+            Some("oblique-only") => {
+                keyword(owner, "fontStyle").is_some_and(|style| style != "italic")
+            }
+            Some(_) | None => true,
+        },
+    }
+}
