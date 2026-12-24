@@ -27,6 +27,7 @@ pub(crate) use archive::{ARCHIVE_FILE, hydrate_archive_assets, store_archive};
 use assets::{attach_static_assets, input_file, rewrite_declared_file_assets};
 use authenticated_state::add_authenticated_session_state;
 pub(crate) use compiler_answers::compiler_state_domains;
+pub(crate) use config::check_given_answers;
 use config::normalized;
 use default_state::{generated_default_state, with_generated_default};
 use dui_core::source_model::SourceModel;

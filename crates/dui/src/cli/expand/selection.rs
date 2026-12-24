@@ -108,6 +108,9 @@ pub(super) fn read_inputs(
     };
     let bytes = fs::read(path).map_err(|e| failure(2, &e.to_string()))?;
     let mut inputs = serde_json::from_slice(&bytes).map_err(|e| failure(2, &e.to_string()))?;
+    if given.is_some() {
+        source_inputs::check_given_answers(&inputs)?;
+    }
     source_inputs::hydrate_archive_assets(path, &mut inputs)?;
     Ok(Some(inputs))
 }

@@ -76,6 +76,25 @@ pub(super) fn normalized(value: &Value) -> Checked<Value> {
     Ok(Value::Object(clean))
 }
 
+/// Checks the answers in the states of an inputs file by the rules of `dui.json`. A state that dui
+/// generated itself is not checked again.
+pub(crate) fn check_given_answers(inputs: &Value) -> Checked<()> {
+    let root = Section::new(inputs, "inputs".into())?;
+    let Some(states) = root.child("states")? else {
+        return Ok(());
+    };
+    for (name, raw) in states.fields {
+        let state = Section::new(raw, format!("{}.{name}", states.path))?;
+        if state.fields.get("generated") == Some(&Value::Bool(true)) {
+            continue;
+        }
+        if let Some(execution) = state.child("execution")? {
+            check_answers(name, &execution)?;
+        }
+    }
+    Ok(())
+}
+
 fn declared_default<'a>(root: &Section<'a>, states: &Section<'_>) -> Checked<Option<&'a str>> {
     let Some(value) = root.fields.get("defaultState") else {
         return Ok(None);
@@ -105,6 +124,7 @@ fn normalized_state(state: &str, entry: &Section<'_>) -> Checked<Value> {
         "provenance",
         "environment",
         "textSelection",
+        "execution",
     ]
     .iter()
     .any(|field| entry.fields.contains_key(*field))
@@ -251,6 +271,11 @@ fn check_execution(state: &str, execution: &Section<'_>) -> Checked<()> {
             }
         }
     }
+    check_answers(state, execution)
+}
+
+/// Checks the answers that a state writes down for the requests of its screen.
+fn check_answers(state: &str, execution: &Section<'_>) -> Checked<()> {
     let Some(resources) = execution.child("resources")? else {
         return Ok(());
     };
@@ -302,7 +327,7 @@ fn check_provenance(state: &str, provenance: &Section<'_>) -> Checked<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::normalized;
+    use super::{check_given_answers, normalized};
     use serde_json::{Value, json};
 
     #[test]
@@ -313,6 +338,26 @@ mod tests {
             normalized(&json!({"defaultState":"missing","states":{"populated":{"slots":{"a":1}}}}))
                 .is_err()
         );
+    }
+
+    #[test]
+    fn a_state_can_supply_an_execution_alone() {
+        let state = |execution: Value| json!({"states":{"in":{"execution":execution}}});
+        assert!(normalized(&state(json!({"storage":{"token":"t"}}))).is_ok());
+        assert!(normalized(&state(json!({"storage":{"token":1}}))).is_err());
+    }
+
+    #[test]
+    fn the_answers_of_an_inputs_file_are_checked_like_those_of_the_project() {
+        let inputs = |answer: Value, generated: bool| {
+            json!({"states":{"in":{
+            "generated":generated,"execution":{"resources":{"/items":answer}}}}})
+        };
+        let wrong = json!({"body":[],"stauts":500});
+        assert!(check_given_answers(&inputs(json!({"body":[],"status":500}), false)).is_ok());
+        assert!(check_given_answers(&inputs(wrong.clone(), false)).is_err());
+        assert!(check_given_answers(&inputs(wrong, true)).is_ok());
+        assert!(check_given_answers(&json!({"values":{}})).is_ok());
     }
 
     #[test]
