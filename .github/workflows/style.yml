@@ -142,6 +142,7 @@ jobs:
           npm run check:viewer
           npm run check:viewer-renders
           node scripts/check-responsive-preview.mts
+          npm run build:site
           node scripts/verify-pages-demo.mts --layout-only
           npm run check:example
           npm run check:transitions
