@@ -1601,6 +1601,21 @@
       "dark": "#0f110f",
       "source": "measured"
     },
+    "sheetEdge0": {
+      "light": "#fffffff0",
+      "dark": "#6a6a6ab0",
+      "source": "measured"
+    },
+    "sheetEdge1": {
+      "light": "#ffffffdc",
+      "dark": "#555555b5",
+      "source": "measured"
+    },
+    "sheetEdge2": {
+      "light": "#fcfcfcc8",
+      "dark": "#3e3e3ebc",
+      "source": "measured"
+    },
     "sheetGlass": {
       "light": "#fbfbfbaf",
       "dark": "#272727c4",
@@ -1611,14 +1626,9 @@
       "dark": "#616168",
       "source": "measured"
     },
-    "sheetGrabberFilled": {
-      "light": "#7aadff",
-      "dark": "#7aadff",
-      "source": "measured"
-    },
-    "sheetGrabberFloating": {
-      "light": "#b0b0b4",
-      "dark": "#646468",
+    "sheetGrabberLight": {
+      "light": "#c3c3c7",
+      "dark": "#46464a",
       "source": "measured"
     },
     "sheetInk": {
@@ -1629,21 +1639,6 @@
     "sheetPage": {
       "light": "#ffffff",
       "dark": "#1c1c1e",
-      "source": "measured"
-    },
-    "sheetRim0": {
-      "light": "#fcfcfc",
-      "dark": "#494949",
-      "source": "measured"
-    },
-    "sheetRim1": {
-      "light": "#f8f8f8",
-      "dark": "#3c3c3c",
-      "source": "measured"
-    },
-    "sheetRim2": {
-      "light": "#f2f2f2",
-      "dark": "#2e2e2e",
       "source": "measured"
     },
     "sheetScrim": {
@@ -16654,13 +16649,7 @@
             "has:grabber",
             "slot:background"
           ],
-          "what": "The bar on a page of the application's own color, which iOS makes from that color; the look has the one on the measured blue"
-        },
-        {
-          "if": [
-            "has:height|fraction"
-          ],
-          "what": "The light in the edge of a dark sheet over a page that is not black: it brightens what is behind it, by more than one color over the glass can"
+          "what": "The bar on a page of a light color, where iOS takes light away; the look adds light on every page of the application's own"
         },
         {
           "what": "The size of the sheet on a screen of another width than the 402 points of the pictures"
@@ -16690,6 +16679,422 @@
               "bottom": 0,
               "background": "$sheetScrim"
             }
+          },
+          {
+            "name": "glass",
+            "only": [
+              "has:height|fraction",
+              "!slot:background"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": 8,
+              "right": 8,
+              "bottom": 8,
+              "height": 0,
+              "borderTopLeftRadius": 36.49,
+              "borderTopRightRadius": 36.49,
+              "borderBottomLeftRadius": 0,
+              "borderBottomRightRadius": 0,
+              "cornerTopLeftShape": "continuous",
+              "cornerTopRightShape": "continuous",
+              "cornerBottomRightShape": "continuous",
+              "cornerBottomLeftShape": "continuous",
+              "boxShadow": "0px 8px 32px 0px #00000017"
+            },
+            "when": [
+              {
+                "if": [
+                  "has:fraction"
+                ],
+                "style": {
+                  "height": {
+                    "times": "fraction",
+                    "percent": 96.01990049751244,
+                    "plus": {
+                      "times": "fraction",
+                      "dp": -101.78109452736318,
+                      "plus": 32.646766169154226
+                    }
+                  }
+                }
+              },
+              {
+                "if": [
+                  "has:fraction",
+                  "has:full"
+                ],
+                "style": {
+                  "height": {
+                    "times": "fraction",
+                    "percent": 96.01990049751244,
+                    "plus": {
+                      "times": "fraction",
+                      "dp": -92.17910447761193,
+                      "plus": 32.646766169154226
+                    }
+                  }
+                }
+              },
+              {
+                "if": [
+                  "has:height"
+                ],
+                "style": {
+                  "height": {
+                    "times": "height",
+                    "dp": 0.9601990049751243,
+                    "plus": 32.646766169154226
+                  }
+                }
+              },
+              {
+                "if": [
+                  "has:fraction"
+                ],
+                "style": {
+                  "borderBottomLeftRadius": {
+                    "times": "fraction",
+                    "dp": 13.1706,
+                    "plus": 46.5331
+                  },
+                  "borderBottomRightRadius": {
+                    "times": "fraction",
+                    "dp": 13.1706,
+                    "plus": 46.5331
+                  }
+                }
+              },
+              {
+                "if": [
+                  "has:fraction",
+                  "has:full"
+                ],
+                "style": {
+                  "borderBottomLeftRadius": {
+                    "times": "fraction",
+                    "dp": 13.342,
+                    "plus": 46.5331
+                  },
+                  "borderBottomRightRadius": {
+                    "times": "fraction",
+                    "dp": 13.342,
+                    "plus": 46.5331
+                  }
+                }
+              },
+              {
+                "if": [
+                  "has:height"
+                ],
+                "style": {
+                  "borderBottomLeftRadius": {
+                    "times": "height",
+                    "dp": 0.0171,
+                    "plus": 46.5331
+                  },
+                  "borderBottomRightRadius": {
+                    "times": "height",
+                    "dp": 0.0171,
+                    "plus": 46.5331
+                  }
+                }
+              }
+            ],
+            "parts": [
+              {
+                "name": "rim0",
+                "style": {
+                  "position": "absolute",
+                  "left": 0.3333,
+                  "top": 0.3333,
+                  "right": 0.3333,
+                  "bottom": 0.3333,
+                  "borderTopLeftRadius": 36.15,
+                  "borderTopRightRadius": 36.15,
+                  "borderBottomLeftRadius": 0,
+                  "borderBottomRightRadius": 0,
+                  "cornerTopLeftShape": "continuous",
+                  "cornerTopRightShape": "continuous",
+                  "cornerBottomRightShape": "continuous",
+                  "cornerBottomLeftShape": "continuous",
+                  "boxShadow": "0px 0px 0px 0.3333px $sheetEdge0"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "has:fraction"
+                    ],
+                    "style": {
+                      "borderBottomLeftRadius": {
+                        "times": "fraction",
+                        "dp": 13.1706,
+                        "plus": 46.1998
+                      },
+                      "borderBottomRightRadius": {
+                        "times": "fraction",
+                        "dp": 13.1706,
+                        "plus": 46.1998
+                      }
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:fraction",
+                      "has:full"
+                    ],
+                    "style": {
+                      "borderBottomLeftRadius": {
+                        "times": "fraction",
+                        "dp": 13.342,
+                        "plus": 46.1998
+                      },
+                      "borderBottomRightRadius": {
+                        "times": "fraction",
+                        "dp": 13.342,
+                        "plus": 46.1998
+                      }
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:height"
+                    ],
+                    "style": {
+                      "borderBottomLeftRadius": {
+                        "times": "height",
+                        "dp": 0.0171,
+                        "plus": 46.1998
+                      },
+                      "borderBottomRightRadius": {
+                        "times": "height",
+                        "dp": 0.0171,
+                        "plus": 46.1998
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "rim1",
+                "style": {
+                  "position": "absolute",
+                  "left": 0.6666,
+                  "top": 0.6666,
+                  "right": 0.6666,
+                  "bottom": 0.6666,
+                  "borderTopLeftRadius": 35.82,
+                  "borderTopRightRadius": 35.82,
+                  "borderBottomLeftRadius": 0,
+                  "borderBottomRightRadius": 0,
+                  "cornerTopLeftShape": "continuous",
+                  "cornerTopRightShape": "continuous",
+                  "cornerBottomRightShape": "continuous",
+                  "cornerBottomLeftShape": "continuous",
+                  "boxShadow": "0px 0px 0px 0.3333px $sheetEdge1"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "has:fraction"
+                    ],
+                    "style": {
+                      "borderBottomLeftRadius": {
+                        "times": "fraction",
+                        "dp": 13.1706,
+                        "plus": 45.8665
+                      },
+                      "borderBottomRightRadius": {
+                        "times": "fraction",
+                        "dp": 13.1706,
+                        "plus": 45.8665
+                      }
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:fraction",
+                      "has:full"
+                    ],
+                    "style": {
+                      "borderBottomLeftRadius": {
+                        "times": "fraction",
+                        "dp": 13.342,
+                        "plus": 45.8665
+                      },
+                      "borderBottomRightRadius": {
+                        "times": "fraction",
+                        "dp": 13.342,
+                        "plus": 45.8665
+                      }
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:height"
+                    ],
+                    "style": {
+                      "borderBottomLeftRadius": {
+                        "times": "height",
+                        "dp": 0.0171,
+                        "plus": 45.8665
+                      },
+                      "borderBottomRightRadius": {
+                        "times": "height",
+                        "dp": 0.0171,
+                        "plus": 45.8665
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "rim2",
+                "style": {
+                  "position": "absolute",
+                  "left": 1,
+                  "top": 1,
+                  "right": 1,
+                  "bottom": 1,
+                  "borderTopLeftRadius": 35.49,
+                  "borderTopRightRadius": 35.49,
+                  "borderBottomLeftRadius": 0,
+                  "borderBottomRightRadius": 0,
+                  "cornerTopLeftShape": "continuous",
+                  "cornerTopRightShape": "continuous",
+                  "cornerBottomRightShape": "continuous",
+                  "cornerBottomLeftShape": "continuous",
+                  "boxShadow": "0px 0px 0px 0.3333px $sheetEdge2"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "has:fraction"
+                    ],
+                    "style": {
+                      "borderBottomLeftRadius": {
+                        "times": "fraction",
+                        "dp": 13.1706,
+                        "plus": 45.5331
+                      },
+                      "borderBottomRightRadius": {
+                        "times": "fraction",
+                        "dp": 13.1706,
+                        "plus": 45.5331
+                      }
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:fraction",
+                      "has:full"
+                    ],
+                    "style": {
+                      "borderBottomLeftRadius": {
+                        "times": "fraction",
+                        "dp": 13.342,
+                        "plus": 45.5331
+                      },
+                      "borderBottomRightRadius": {
+                        "times": "fraction",
+                        "dp": 13.342,
+                        "plus": 45.5331
+                      }
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:height"
+                    ],
+                    "style": {
+                      "borderBottomLeftRadius": {
+                        "times": "height",
+                        "dp": 0.0171,
+                        "plus": 45.5331
+                      },
+                      "borderBottomRightRadius": {
+                        "times": "height",
+                        "dp": 0.0171,
+                        "plus": 45.5331
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "fill",
+                "style": {
+                  "position": "absolute",
+                  "left": 1,
+                  "top": 1,
+                  "right": 1,
+                  "bottom": 1,
+                  "borderTopLeftRadius": 35.49,
+                  "borderTopRightRadius": 35.49,
+                  "borderBottomLeftRadius": 0,
+                  "borderBottomRightRadius": 0,
+                  "cornerTopLeftShape": "continuous",
+                  "cornerTopRightShape": "continuous",
+                  "cornerBottomRightShape": "continuous",
+                  "cornerBottomLeftShape": "continuous",
+                  "background": "$sheetGlass"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "has:fraction"
+                    ],
+                    "style": {
+                      "borderBottomLeftRadius": {
+                        "times": "fraction",
+                        "dp": 13.1706,
+                        "plus": 45.5331
+                      },
+                      "borderBottomRightRadius": {
+                        "times": "fraction",
+                        "dp": 13.1706,
+                        "plus": 45.5331
+                      }
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:fraction",
+                      "has:full"
+                    ],
+                    "style": {
+                      "borderBottomLeftRadius": {
+                        "times": "fraction",
+                        "dp": 13.342,
+                        "plus": 45.5331
+                      },
+                      "borderBottomRightRadius": {
+                        "times": "fraction",
+                        "dp": 13.342,
+                        "plus": 45.5331
+                      }
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:height"
+                    ],
+                    "style": {
+                      "borderBottomLeftRadius": {
+                        "times": "height",
+                        "dp": 0.0171,
+                        "plus": 45.5331
+                      },
+                      "borderBottomRightRadius": {
+                        "times": "height",
+                        "dp": 0.0171,
+                        "plus": 45.5331
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
           },
           {
             "name": "sheet",
@@ -16783,14 +17188,6 @@
                   "has:height|fraction"
                 ],
                 "style": {
-                  "borderTopLeftRadius": 38,
-                  "borderTopRightRadius": 38,
-                  "borderBottomLeftRadius": 56.24,
-                  "borderBottomRightRadius": 56.24,
-                  "cornerTopLeftShape": "continuous",
-                  "cornerTopRightShape": "continuous",
-                  "cornerBottomRightShape": "continuous",
-                  "cornerBottomLeftShape": "continuous",
                   "marginBottom": 8,
                   "transformOriginX": "50%",
                   "transformOriginY": "100%",
@@ -16805,8 +17202,59 @@
                       }
                     ]
                   },
-                  "background": "$sheetGlass",
-                  "boxShadow": "inset 0px 0px 0px 0.33px $sheetRim0, inset 0px 0px 0px 0.67px $sheetRim1, inset 0px 0px 0px 1px $sheetRim2, 0px 8px 32px 0px #00000017"
+                  "background": "#00000000"
+                }
+              },
+              {
+                "if": [
+                  "has:fraction"
+                ],
+                "style": {
+                  "borderBottomLeftRadius": {
+                    "times": "fraction",
+                    "dp": 13.7165,
+                    "plus": 48.4619
+                  },
+                  "borderBottomRightRadius": {
+                    "times": "fraction",
+                    "dp": 13.7165,
+                    "plus": 48.4619
+                  }
+                }
+              },
+              {
+                "if": [
+                  "has:fraction",
+                  "has:full"
+                ],
+                "style": {
+                  "borderBottomLeftRadius": {
+                    "times": "fraction",
+                    "dp": 13.8951,
+                    "plus": 48.4619
+                  },
+                  "borderBottomRightRadius": {
+                    "times": "fraction",
+                    "dp": 13.8951,
+                    "plus": 48.4619
+                  }
+                }
+              },
+              {
+                "if": [
+                  "has:height"
+                ],
+                "style": {
+                  "borderBottomLeftRadius": {
+                    "times": "height",
+                    "dp": 0.0179,
+                    "plus": 48.4619
+                  },
+                  "borderBottomRightRadius": {
+                    "times": "height",
+                    "dp": 0.0179,
+                    "plus": 48.4619
+                  }
                 }
               },
               {
@@ -16815,7 +17263,6 @@
                   "slot:background"
                 ],
                 "style": {
-                  "background": "#00000000",
                   "boxShadow": "0px 8px 32px 0px #00000017"
                 }
               },
@@ -16884,7 +17331,8 @@
               {
                 "name": "grabber",
                 "only": [
-                  "has:grabber"
+                  "has:grabber",
+                  "!has:height|fraction"
                 ],
                 "style": {
                   "position": "absolute",
@@ -16895,23 +17343,101 @@
                   "height": 5,
                   "borderRadius": 2.5,
                   "background": "$sheetGrabber"
+                }
+              }
+            ]
+          },
+          {
+            "name": "pull",
+            "only": [
+              "has:grabber",
+              "has:height|fraction"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": 8,
+              "right": 8,
+              "bottom": 8,
+              "height": 0
+            },
+            "when": [
+              {
+                "if": [
+                  "has:fraction"
+                ],
+                "style": {
+                  "height": {
+                    "times": "fraction",
+                    "percent": 96.01990049751244,
+                    "plus": {
+                      "times": "fraction",
+                      "dp": -101.78109452736318,
+                      "plus": 32.646766169154226
+                    }
+                  }
+                }
+              },
+              {
+                "if": [
+                  "has:fraction",
+                  "has:full"
+                ],
+                "style": {
+                  "height": {
+                    "times": "fraction",
+                    "percent": 96.01990049751244,
+                    "plus": {
+                      "times": "fraction",
+                      "dp": -92.17910447761193,
+                      "plus": 32.646766169154226
+                    }
+                  }
+                }
+              },
+              {
+                "if": [
+                  "has:height"
+                ],
+                "style": {
+                  "height": {
+                    "times": "height",
+                    "dp": 0.9601990049751243,
+                    "plus": 32.646766169154226
+                  }
+                }
+              }
+            ],
+            "parts": [
+              {
+                "name": "grabber",
+                "style": {
+                  "position": "absolute",
+                  "left": "50%",
+                  "marginStart": -17.33,
+                  "top": 4.64,
+                  "width": 34.67,
+                  "height": 5,
+                  "borderRadius": 2.5,
+                  "background": "$sheetGrabberLight",
+                  "blendMode": "plus-darker"
                 },
                 "when": [
                   {
                     "if": [
-                      "has:height|fraction"
+                      "scheme:dark"
                     ],
                     "style": {
-                      "background": "$sheetGrabberFloating"
+                      "background": "#46464a",
+                      "blendMode": "plus-lighter"
                     }
                   },
                   {
                     "if": [
-                      "has:height|fraction",
                       "slot:background"
                     ],
                     "style": {
-                      "background": "$sheetGrabberFilled"
+                      "background": "#46464a",
+                      "blendMode": "plus-lighter"
                     }
                   }
                 ]
