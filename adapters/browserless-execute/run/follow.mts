@@ -3,7 +3,13 @@
 import { out } from "../host/options.mjs";
 import { window } from "../host/sandbox.mjs";
 import { wallClockNow } from "../host/wall-clock.mjs";
-import { connections, serverSpoke, takeServerEvents } from "../network/live-connections.mts";
+import {
+  connections,
+  serverLost,
+  serverSpoke,
+  takeServerEvents,
+} from "../network/live-connections.mts";
+import { serverReturned } from "../network/lost-server.mts";
 import { servedStatistics } from "../network/served-origin.mts";
 import { noteStyleInputChange } from "../time/clock.mjs";
 import { settleAgain } from "../time/time-states.mjs";
@@ -51,6 +57,11 @@ export async function followServer(progress: object, write: Write) {
     noteStyleInputChange();
     changed = false;
     const events = takeServerEvents();
+    if (serverLost()) {
+      say({ follow: "lost", events, connections });
+      await serverReturned();
+      return say({ follow: "reload" });
+    }
     await settleDocument(progress);
     const facts = {
       events,

@@ -327,3 +327,5 @@ An update that the server announces often needs one more request, for the change
 It carries the headers that the page sets and no cookie. A redirect to another origin is an error. Each request is recorded in the network evidence with the source `local-server` and its address. One risk remains: an application address directly beside the scripts, asked for while an update is applied, also meets rule 4; the evidence makes it visible.
 
 A dev server that renders on the server may itself read a real backend with `GET` when it is asked for an update, exactly as when the developer has the page open in a browser.
+
+When the server ends the last open connection, the page is reported as lost: its picture may be old. The page's own attempts to connect again are not run, because its waiting times are virtual. The runtime only checks whether the address listens, without a request, and has the page opened afresh when it does. A server that restarts itself after a change of its configuration is covered by this. A server that ignores such a change says nothing, to a browser or to dui.
