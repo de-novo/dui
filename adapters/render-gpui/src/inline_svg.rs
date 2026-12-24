@@ -13,6 +13,7 @@ mod fixed_stroke;
 pub(crate) mod linear_light;
 pub(crate) mod object_box;
 pub(crate) mod offset;
+pub(crate) mod page_references;
 pub(crate) mod read_styles;
 mod stroke_alignment;
 pub(crate) mod stroke_apart;
@@ -661,106 +662,6 @@ pub(crate) fn report(node: &Value, env: &crate::RenderEnv, report: &mut crate::R
     }
 }
 
-/// Report every reference inside a drawing whose target is outside it. Chrome resolves an
-/// id to the first element with it in the whole document (DOM §4.2.4), so a sprite or a
-/// gradient in another drawing is used, and a later local duplicate is not; each drawing
-/// is rasterized on its own, which draws neither.
-pub(crate) fn report_foreign_references(root: &Value, report: &mut crate::RenderReport) {
-    let mut first = BTreeMap::new();
-    let mut drawings = Vec::new();
-    index_document(root, None, &mut first, &mut drawings);
-    for (index, drawing) in drawings.iter().enumerate() {
-        let mut references = std::collections::BTreeSet::new();
-        references_in(drawing, &mut references);
-        for id in references {
-            if first.get(&id).is_some_and(|owner| *owner != Some(index)) {
-                report.push(crate::unsupported(
-                    "svg",
-                    &format!(
-                        "the reference #{id} resolves to an element outside this drawing, which is not drawn"
-                    ),
-                ));
-            }
-        }
-    }
-}
-
-/// The owner drawing of the first element with each id, in document order.
-fn index_document<'a>(
-    node: &'a Value,
-    drawing: Option<usize>,
-    first: &mut BTreeMap<String, Option<usize>>,
-    drawings: &mut Vec<&'a Value>,
-) {
-    let drawing = match drawing {
-        None if node["kind"] == "element" && node["tag"] == "svg" => {
-            drawings.push(node);
-            Some(drawings.len() - 1)
-        }
-        other => other,
-    };
-    if let Some(Value::String(id)) = crate::literal_prop(node, "id")
-        && !id.is_empty()
-    {
-        first.entry(id).or_insert(drawing);
-    }
-    for child in crate::drawn_children(node) {
-        index_document(child, drawing, first, drawings);
-    }
-}
-
-/// The ids that `node` and its descendants refer to with `href` or `url(#…)`.
-fn references_in(node: &Value, out: &mut std::collections::BTreeSet<String>) {
-    // A bare fragment is a reference only in `href` and the typed marker properties;
-    // elsewhere `#` starts a color.
-    let mut text = |value: &str, bare: bool| {
-        let value = value.trim();
-        if bare && let Some(id) = value.strip_prefix('#') {
-            out.insert(id.to_owned());
-        }
-        let mut rest = value;
-        while let Some(start) = rest.find("url(") {
-            rest = &rest[start + 4..];
-            let inner = rest.split(')').next().unwrap_or_default();
-            let inner = inner.trim().trim_matches(['"', '\'']);
-            if let Some(id) = inner.strip_prefix('#') {
-                out.insert(id.to_owned());
-            }
-        }
-    };
-    if let Some(props) = node["props"].as_object() {
-        for (name, _) in props {
-            match crate::literal_prop(node, name) {
-                Some(Value::String(value)) if name != "id" => text(
-                    &value,
-                    matches!(name.as_str(), "href" | "xlink:href" | "xlinkHref"),
-                ),
-                Some(Value::Object(style)) => {
-                    for value in style.values().filter_map(Value::as_str) {
-                        text(value, false);
-                    }
-                }
-                Some(_) | None => {}
-            }
-        }
-    }
-    for declaration in node["style"].as_array().into_iter().flatten() {
-        let marker = declaration["property"]
-            .as_str()
-            .is_some_and(|property| property.starts_with("pathMarker"));
-        if marker && let Some(value) = declaration["value"]["value"].as_str() {
-            text(value, true);
-        }
-        if let Some(value) = declaration["from"]["text"].as_str() {
-            let value = value.split_once(':').map_or(value, |(_, value)| value);
-            text(value, false);
-        }
-    }
-    for child in crate::drawn_children(node) {
-        references_in(child, out);
-    }
-}
-
 /// Whether a declaration of `property` is drawn by the transform composition.
 pub(crate) fn transform_property(property: &str) -> bool {
     matches!(
@@ -1329,46 +1230,6 @@ mod tests {
             svg.contains("marker-end=\"url(#m)\"") && svg.contains("x=\"8\""),
             "{svg}"
         );
-    }
-
-    /// Chrome draws `<use href="#i">` from a sprite in another inline svg; each drawing is
-    /// rasterized alone, so the reference is reported.
-    #[test]
-    fn a_reference_into_another_drawing_is_reported() {
-        let sprite = el(
-            "svg",
-            json!({"width":0,"height":0}),
-            json!({}),
-            vec![el(
-                "symbol",
-                json!({"id":"i"}),
-                json!({}),
-                vec![rect(4.0, 4.0)],
-            )],
-        );
-        let icon = drawing(vec![el("use", json!({"href":"#i"}), json!({}), vec![])]);
-        let mut report = crate::RenderReport::default();
-        let page = el("div", json!({}), json!({}), vec![sprite, icon.clone()]);
-        super::report_foreign_references(&page, &mut report);
-        assert_eq!(report.unrenderable.len(), 1, "{:?}", report.unrenderable);
-        // A local target and a color are no foreign references.
-        let mut report = crate::RenderReport::default();
-        let page = el(
-            "div",
-            json!({}),
-            json!({}),
-            vec![drawing(vec![
-                el("symbol", json!({"id":"i"}), json!({}), vec![]),
-                el(
-                    "use",
-                    json!({"href":"#i","fill":"#ff0000"}),
-                    json!({}),
-                    vec![],
-                ),
-            ])],
-        );
-        super::report_foreign_references(&page, &mut report);
-        assert!(report.unrenderable.is_empty(), "{:?}", report.unrenderable);
     }
 
     /// Chrome clips the rect of an objectBoundingBox clip path against the box of every

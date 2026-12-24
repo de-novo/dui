@@ -1,9 +1,9 @@
 //! Glyphs drawn from their outlines: strokes, made-up bold and slanted faces, stretched and
 //! slanted glyphs. GPUI only draws a glyph as its font has it.
 //!
-//! GPUI does not tell which file a shaped glyph comes from, so the face is found among the
-//! installed ones by its metrics and by the size of the glyphs of the line. Without a face,
-//! as in the browser, the coverage GPUI's text system gives is reshaped instead.
+//! The outlines come from the font file of the glyph ([`faces`]). Without one, as for every
+//! font in the browser that the page does not declare, the coverage GPUI's text system gives
+//! is reshaped instead.
 use crate::glyph_hinting::Hinting;
 use crate::glyph_tone::Tone;
 use crate::raster::{self, Raster};
@@ -49,161 +49,8 @@ fn extra(size: f32) -> f32 {
     size * (1.0 / 24.0 + along * (1.0 / 32.0 - 1.0 / 24.0))
 }
 
-#[cfg(not(target_family = "wasm"))]
+mod faces;
 mod same_face;
-
-#[cfg(not(target_family = "wasm"))]
-mod installed {
-    use super::same_face::same;
-    use super::*;
-    use crate::glyph_hinting::Fitted;
-    use crate::shared::installed_fonts;
-    use gpui::PlatformTextSystem;
-    use resvg::tiny_skia::{Path, PathBuilder};
-    use std::{cell::RefCell, collections::HashMap};
-    use ttf_parser::{Face, GlyphId, OutlineBuilder};
-    use usvg::fontdb::{ID, Style};
-
-    #[derive(Clone, Copy)]
-    pub(super) struct Found {
-        id: ID,
-        pub no_bold: bool,
-        pub no_italic: bool,
-    }
-
-    thread_local! {
-        static KNOWN: RefCell<HashMap<FontId, Option<Found>>> = RefCell::default();
-    }
-
-    /// The installed face of a font, given glyphs of it that have ink.
-    pub(super) fn find(
-        font: FontId,
-        named: Option<&Font>,
-        glyphs: &[u32],
-        system: &dyn PlatformTextSystem,
-    ) -> Option<Found> {
-        if let Some(known) = KNOWN.with(|known| known.borrow().get(&font).copied()) {
-            return known;
-        }
-        if glyphs.is_empty() {
-            return None;
-        }
-        let of_family = |face: &usvg::fontdb::FaceInfo, family: &str| {
-            face.families.iter().any(|(name, _)| name == family)
-        };
-        let ours = |face: &usvg::fontdb::FaceInfo| {
-            named.is_some_and(|font| of_family(face, font.family.as_ref()))
-        };
-        let matches = |face: &&usvg::fontdb::FaceInfo| {
-            installed_fonts()
-                .with_face_data(face.id, |data, index| {
-                    Face::parse(data, index).is_ok_and(|face| same(&face, font, glyphs, system))
-                })
-                .unwrap_or(false)
-        };
-        let found = installed_fonts()
-            .faces()
-            .filter(|face| ours(face))
-            .find(matches)
-            .or_else(|| {
-                installed_fonts()
-                    .faces()
-                    .filter(|face| !ours(face))
-                    .find(matches)
-            })
-            .map(|face| {
-                let family = face.families.first().map(|(name, _)| name.as_str());
-                let siblings: Vec<_> = installed_fonts()
-                    .faces()
-                    .filter(|other| family.is_some_and(|family| of_family(other, family)))
-                    .collect();
-                Found {
-                    id: face.id,
-                    no_bold: !siblings.iter().any(|face| face.weight.0 >= 600),
-                    no_italic: !siblings.iter().any(|face| face.style != Style::Normal),
-                }
-            });
-        KNOWN.with(|known| known.borrow_mut().insert(font, found));
-        found
-    }
-
-    struct Pen {
-        path: PathBuilder,
-        origin: (f32, f32),
-        scale: f32,
-        form: Form,
-    }
-
-    impl Pen {
-        fn at(&self, x: f32, y: f32) -> (f32, f32) {
-            let (x, y) = (x * self.scale, y * self.scale);
-            (
-                self.origin.0 + x * self.form.scale_x + y * self.form.skew_x,
-                self.origin.1 - y,
-            )
-        }
-    }
-
-    impl OutlineBuilder for Pen {
-        fn move_to(&mut self, x: f32, y: f32) {
-            let (x, y) = self.at(x, y);
-            self.path.move_to(x, y);
-        }
-        fn line_to(&mut self, x: f32, y: f32) {
-            let (x, y) = self.at(x, y);
-            self.path.line_to(x, y);
-        }
-        fn quad_to(&mut self, x1: f32, y1: f32, x: f32, y: f32) {
-            let ((x1, y1), (x, y)) = (self.at(x1, y1), self.at(x, y));
-            self.path.quad_to(x1, y1, x, y);
-        }
-        fn curve_to(&mut self, x1: f32, y1: f32, x2: f32, y2: f32, x: f32, y: f32) {
-            let ((x1, y1), (x2, y2), (x, y)) = (self.at(x1, y1), self.at(x2, y2), self.at(x, y));
-            self.path.cubic_to(x1, y1, x2, y2, x, y);
-        }
-        fn close(&mut self) {
-            self.path.close();
-        }
-    }
-
-    /// The outline of one glyph with its origin at `origin`, `None` when it has no ink.
-    pub(super) fn outline(
-        found: Found,
-        glyph: u32,
-        origin: (f32, f32),
-        font_size: f32,
-        form: Form,
-        (hinting, fitted): (Hinting, &mut HashMap<ID, Option<Fitted>>),
-    ) -> Option<Path> {
-        installed_fonts().with_face_data(found.id, |data, index| {
-            if hinting != Hinting::None {
-                let fitted = fitted
-                    .entry(found.id)
-                    .or_insert_with(|| Fitted::new(data, index, font_size, hinting));
-                // A face without outlines to fit is drawn as it is.
-                if let Some(fitted) = fitted {
-                    let mut pen = Pen {
-                        path: PathBuilder::new(),
-                        origin,
-                        scale: 1.0,
-                        form,
-                    };
-                    fitted.outline(data, index, glyph, &mut pen)?;
-                    return pen.path.finish();
-                }
-            }
-            let face = Face::parse(data, index).ok()?;
-            let mut pen = Pen {
-                path: PathBuilder::new(),
-                origin,
-                scale: font_size / f32::from(face.units_per_em()),
-                form,
-            };
-            face.outline_glyph(GlyphId(glyph as u16), &mut pen)?;
-            pen.path.finish()
-        })?
-    }
-}
 
 /// The form each run of a line needs: what the style asks for, and what the face lacks.
 pub(crate) fn forms(
@@ -270,32 +117,30 @@ fn lacking(run: &gpui::ShapedRun, fonts: &[(FontId, Font)], cx: &App) -> (bool, 
     face(run, fonts, cx).map_or((false, false), |found| (found.no_bold, found.no_italic))
 }
 
-/// The faces the viewer loads are Roboto, which has both, and Droid Sans Fallback.
+/// Besides those of the page, which are prepared bold and slanted, the viewer loads the faces
+/// of Roboto, which has both, and of Droid Sans Fallback.
 #[cfg(target_family = "wasm")]
-fn lacking(run: &gpui::ShapedRun, fonts: &[(FontId, Font)], _: &App) -> (bool, bool) {
+fn lacking(run: &gpui::ShapedRun, fonts: &[(FontId, Font)], cx: &App) -> (bool, bool) {
+    if let Some(found) = face(run, fonts, cx) {
+        return (found.no_bold, found.no_italic);
+    }
     let roboto = fonts
         .iter()
         .any(|(id, font)| *id == run.font_id && font.family.as_ref() == "Roboto");
     (!roboto, !roboto)
 }
 
-#[cfg(not(target_family = "wasm"))]
-fn face(run: &gpui::ShapedRun, fonts: &[(FontId, Font)], cx: &App) -> Option<installed::Found> {
+fn face(run: &gpui::ShapedRun, fonts: &[(FontId, Font)], cx: &App) -> Option<faces::Found> {
     let system = crate::text_shadow::platform_fonts(cx)?;
     let mut glyphs: Vec<u32> = run.glyphs.iter().map(|glyph| glyph.id.0).collect();
     glyphs.sort_unstable();
     glyphs.dedup();
     glyphs.truncate(16);
-    let named = fonts
-        .iter()
-        .find(|(id, _)| *id == run.font_id)
-        .map(|(_, font)| font);
-    installed::find(run.font_id, named, &glyphs, system.as_ref())
+    faces::find(run.font_id, fonts, &glyphs, system.as_ref())
 }
 
 /// Whether the font files of all glyphs of a line are known. An emoji is a picture, which has
 /// no outline.
-#[cfg(not(target_family = "wasm"))]
 pub(crate) fn knows_faces(line: &ShapedLine, fonts: &[(FontId, Font)], cx: &App) -> bool {
     line.runs
         .iter()
@@ -344,9 +189,8 @@ pub(crate) enum Ink {
 }
 
 /// The glyphs of a line on the pixels they are drawn on.
-#[cfg(not(target_family = "wasm"))]
 struct Placed {
-    glyphs: Vec<(installed::Found, u32, (f32, f32), Form)>,
+    glyphs: Vec<(faces::Found, u32, (f32, f32), Form)>,
     font_size: f32,
     device: f32,
     hinting: Hinting,
@@ -354,7 +198,6 @@ struct Placed {
     key: String,
 }
 
-#[cfg(not(target_family = "wasm"))]
 impl Placed {
     /// The glyphs of a line whose baseline starts at `(start, baseline)` in device pixels, or
     /// `None` when the outlines of one are not known.
@@ -409,12 +252,12 @@ impl Placed {
             Ink::Text => crate::svg_glyphs::grown(self.font_size, level),
             Ink::Fill | Ink::Stroke(_) => 0.0,
         };
-        let mut fitted = Default::default();
+        let mut fitted = faces::FittedFaces::default();
         let outlines: Vec<_> = self
             .glyphs
             .iter()
             .filter_map(|&(found, glyph, at, form)| {
-                let path = installed::outline(
+                let path = faces::outline(
                     found,
                     glyph,
                     at,
@@ -556,7 +399,6 @@ fn draw_outline(
 
 /// Where a baseline at `exact` device pixels is drawn: on a whole row, or with `free` at the
 /// nearest quarter of one, as the glyphs stand across.
-#[cfg(not(target_family = "wasm"))]
 fn row(exact: f32, free: bool) -> f32 {
     let steps = if free { 4.0 } else { 1.0 };
     (exact * steps).round() / steps
@@ -565,7 +407,6 @@ fn row(exact: f32, free: bool) -> f32 {
 /// Draw the glyphs of a line in one color, those of [`Ink::Text`] exactly at their places and
 /// all others at the quarters of a pixel. Returns `false`, and draws nothing, when the
 /// outlines of a glyph are not known.
-#[cfg(not(target_family = "wasm"))]
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn paint(
     line: &ShapedLine,
@@ -598,7 +439,6 @@ pub(crate) fn paint(
 /// The strokes of the glyphs of a line in one color, at `scale` pixels per unit of its font
 /// size and of the width of `pen`, the line's baseline starting at `at`. `None` when the
 /// outlines of a glyph are not known.
-#[cfg(not(target_family = "wasm"))]
 pub(crate) fn stroked(
     (line, fonts): (&ShapedLine, &[(FontId, Font)]),
     pen: Line,
@@ -608,18 +448,6 @@ pub(crate) fn stroked(
 ) -> Option<Raster> {
     Placed::new(line, fonts, None, at, (scale, false, Hinting::None), cx)?
         .draw(Ink::Stroke(pen), color)
-}
-
-/// The browser gives no outlines.
-#[cfg(target_family = "wasm")]
-pub(crate) fn stroked(
-    _: (&ShapedLine, &[(FontId, Font)]),
-    _: Line,
-    _: (f32, f32),
-    _: (u32, f32),
-    _: &App,
-) -> Option<Raster> {
-    None
 }
 
 /// How much of a line along an outline each quarter of a pixel gives to a pixel, from the
@@ -667,22 +495,6 @@ fn clamp_span(from: f32, to: f32, start: i32, length: i32) -> std::ops::Range<us
     let from = (from.floor() as i32 - start).clamp(0, length);
     let to = (to.ceil() as i32 - start).clamp(from, length);
     from as usize..to as usize
-}
-
-/// The browser gives no outlines.
-#[cfg(target_family = "wasm")]
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn paint(
-    _: &ShapedLine,
-    _: &[(FontId, Font)],
-    _: Option<&[Form]>,
-    _: (Ink, Hinting, bool),
-    _: Point<Pixels>,
-    _: u32,
-    _: &mut Window,
-    _: &App,
-) -> bool {
-    false
 }
 
 /// Samples of the coverage in each direction of a device pixel.

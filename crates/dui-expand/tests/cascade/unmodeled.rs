@@ -113,3 +113,30 @@ fn winners_with_an_existing_or_no_effect_leave_only_inert_evidence() {
     assert!(isolation(&elements[2]).is_some_and(|value| value.contains("isolate")));
     assert_eq!(isolation(&elements[3]), None);
 }
+
+#[test]
+fn an_inherited_font_size_adjust_nothing_sets_is_its_initial_value() {
+    let adjust = |css: &str| {
+        let elements = expand_stylesheet(css, &["button"]);
+        let button = &elements[0];
+        let value = style_of(button, sm::StyleProperty::FontSizeAdjust).cloned();
+        let reported = button
+            .unmodeled_style
+            .iter()
+            .any(|entry| entry.css_property == "font-size-adjust");
+        (value, reported)
+    };
+    let none = sm::StyleValue::Keyword {
+        value: "none".into(),
+    };
+    for css in [
+        ".button { font: inherit }",
+        ".button { font: unset }",
+        "main { font: 14px serif } .button { font: inherit }",
+    ] {
+        assert_eq!(adjust(css), (Some(none.clone()), false), "{css}");
+    }
+    // Another element may pass its own value on.
+    let set = "main { font-size-adjust: 0.5 } .button { font: inherit }";
+    assert_eq!(adjust(set), (None, true), "{set}");
+}

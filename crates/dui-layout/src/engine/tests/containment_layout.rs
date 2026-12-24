@@ -219,7 +219,7 @@ fn inline_size_containment_of_a_box_with_block_children_is_reported() {
         box_by_id(&tree, "b")
             .unresolved
             .iter()
-            .any(|reason| reason == containment::INLINE_SIZE_UNSUPPORTED),
+            .any(|reason| reason == containment::INLINE_SIZE_UNSUPPORTED[0]),
         "{:?}",
         box_by_id(&tree, "b").unresolved
     );
@@ -677,7 +677,7 @@ fn inline_containment_empty_contents_are_distinct_from_unmeasured_text() {
 #[test]
 fn inline_containment_unsupported_boundaries_retain_ordinary_layout() {
     use sm::StyleProperty as P;
-    for mode in ["nested", "baseline", "ratio", "fixed", "absolute"] {
+    for mode in ["baseline", "ratio", "fixed", "absolute"] {
         let mut root = contained_grid_case(false);
         let sm::Node::Element(grid) = &mut root.children[0] else {
             panic!("grid")
@@ -685,12 +685,7 @@ fn inline_containment_unsupported_boundaries_retain_ordinary_layout() {
         let sm::Node::Element(child) = &mut grid.children[0] else {
             panic!("child")
         };
-        let mut ids = vec!["contained"];
         match mode {
-            "nested" => {
-                child.style.push(declaration(P::Display, keyword("grid")));
-                ids.push("wide");
-            }
             "baseline" => root
                 .style
                 .push(declaration(P::AlignItems, keyword("baseline"))),
@@ -701,8 +696,86 @@ fn inline_containment_unsupported_boundaries_retain_ordinary_layout() {
             _ => child.style.push(declaration(P::Position, keyword(mode))),
         }
         let normal = layout_test_tree(root.clone());
-        let (tree, facts) = contained_layout(root, &ids);
+        let (tree, facts) = contained_layout(root, &["contained"]);
         assert_eq!(tree, normal, "{mode}");
         assert!(!facts["contained"].inline_size_contained, "{mode}");
     }
+}
+
+/// A page as wide as 300 with a centred item that holds a query container, with wide
+/// contents and an inner container of its own.
+fn centred_container(kind: &str) -> sm::Element {
+    use sm::StyleProperty as P;
+    let wide = styled(
+        element("wide", "div", vec![]),
+        vec![(P::Width, px(400.0)), (P::Height, px(30.0))],
+    );
+    let inner = styled(
+        element("inner", "div", vec![sm::Node::Element(wide)]),
+        vec![
+            (P::ContainerType, keyword("inline-size")),
+            (P::PaddingTop, px(5.0)),
+        ],
+    );
+    let label = styled(
+        element("label", "div", vec![]),
+        vec![
+            (P::Width, px(50.0)),
+            (P::Height, px(10.0)),
+            (P::MarginTop, px(7.0)),
+        ],
+    );
+    let outer = styled(
+        element(
+            "outer",
+            "div",
+            vec![sm::Node::Element(label), sm::Node::Element(inner)],
+        ),
+        vec![(P::ContainerType, keyword(kind))],
+    );
+    let title = styled(
+        element("title", "div", vec![]),
+        vec![(P::Width, px(120.0)), (P::Height, px(20.0))],
+    );
+    let item = element(
+        "item",
+        "div",
+        vec![sm::Node::Element(title), sm::Node::Element(outer)],
+    );
+    styled(
+        element("page", "div", vec![sm::Node::Element(item)]),
+        vec![
+            (P::Display, keyword("flex")),
+            (P::Direction, keyword("column")),
+            (P::AlignItems, keyword("center")),
+            (P::Width, px(300.0)),
+        ],
+    )
+}
+
+#[test]
+fn the_contents_of_a_query_container_do_not_widen_the_boxes_around_it() {
+    let tree = layout_test_tree(centred_container("inline-size"));
+    let place = |id: &str| {
+        let found = box_by_id(&tree, id);
+        (found.x, found.y, found.width, found.height)
+    };
+    // The title alone sizes the item. The containers fill it and keep their height, and the
+    // margin of the label stays inside its container.
+    assert_eq!(place("item"), (90.0, 0.0, 120.0, 72.0));
+    assert_eq!(place("outer"), (90.0, 20.0, 120.0, 52.0));
+    assert_eq!(place("label"), (90.0, 27.0, 50.0, 10.0));
+    assert_eq!(place("inner"), (90.0, 37.0, 120.0, 35.0));
+    assert_eq!(place("wide"), (90.0, 42.0, 400.0, 30.0));
+    for id in ["outer", "inner"] {
+        assert!(box_by_id(&tree, id).unresolved.is_empty(), "{id}");
+    }
+}
+
+#[test]
+fn a_box_that_is_no_query_container_takes_the_width_of_its_contents() {
+    let tree = layout_test_tree(centred_container("normal"));
+    assert_eq!(box_by_id(&tree, "item").width, 120.0);
+    let tree = layout_test_tree(centred_container("size"));
+    assert_eq!(box_by_id(&tree, "outer").height, 0.0);
 }

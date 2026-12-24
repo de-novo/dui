@@ -596,3 +596,56 @@ fn atomic_inline_shrink_to_fit_subtracts_horizontal_margins() {
         "{margined:?}"
     );
 }
+
+#[test]
+fn a_relatively_positioned_inline_box_moves_with_its_text_and_leaves_its_place() {
+    use sm::StyleProperty as P;
+    let line = |moved: bool| {
+        let mut style = vec![
+            (P::Top, length(-0.5, sm::LengthUnit::Em)),
+            (P::Left, px(3.0)),
+        ];
+        if moved {
+            style.push((P::Position, keyword("relative")));
+        }
+        let sup = styled("sup", "sup", style, vec![text("sup/text", "1")]);
+        let link = styled(
+            "link",
+            "a",
+            vec![
+                (P::Position, keyword("relative")),
+                (P::Bottom, px(if moved { 2.0 } else { 0.0 })),
+            ],
+            vec![text("link/text", "note"), sm::Node::Element(sup)],
+        );
+        layout_test_tree(element(
+            "line",
+            "p",
+            vec![sm::Node::Element(link), text("rest", "after")],
+        ))
+    };
+    let (still, moved) = (line(false), line(true));
+    let shift = |id: &str| {
+        let (before, after) = (box_by_id(&still, id), box_by_id(&moved, id));
+        (after.x - before.x, after.y - before.y)
+    };
+    assert_eq!(shift("line"), (0.0, 0.0));
+    assert_eq!(shift("link"), (0.0, -2.0));
+    // Half of the 16 px font size, and the 2 px of the link around it.
+    assert_eq!(shift("sup"), (3.0, -10.0));
+    let text = |tree: &BoxTree, id: &str| {
+        let line = box_by_id(tree, "line").text_lines.iter();
+        line.clone()
+            .find(|line| line.node_id.as_deref() == Some(id))
+            .map(|line| (line.x, line.baseline))
+            .expect("text")
+    };
+    for (id, x, y) in [
+        ("sup/text", 3.0, -10.0),
+        ("link/text", 0.0, -2.0),
+        ("rest", 0.0, 0.0),
+    ] {
+        let (before, after) = (text(&still, id), text(&moved, id));
+        assert_eq!((after.0 - before.0, after.1 - before.1), (x, y), "{id}");
+    }
+}
