@@ -128,3 +128,24 @@ fn permits_type_algebra_that_cancels_to_length() {
     assert!(length_expression("calc(1px * 2px / 1px)").is_ok());
     assert!(length_expression("calc(100% / 2)").is_ok());
 }
+
+#[test]
+fn infinity_is_a_length_longer_than_any_box() {
+    // Regression: Tailwind 4 writes `calc(infinity * 1px)` for `rounded-full`, which only a
+    // minified build turns into a number. A development server gave square corners.
+    let factor = |raw: &str| {
+        let Node::Product { factors } = parse(raw) else {
+            panic!("expected product: {raw}");
+        };
+        let [Node::Number { value }, _] = factors.as_slice() else {
+            panic!("expected a number first: {raw}");
+        };
+        *value
+    };
+    assert!(factor("calc(infinity * 1px)") >= 1e9);
+    assert!(factor("calc(Infinity * 1rem)") >= 1e9);
+    assert!(factor("calc(-infinity * 1px)") <= -1e9);
+    // In the numbers of the painter it stays finite, with room for a root font size.
+    assert!((factor("calc(infinity * 1rem)") * 1e4) as f32 <= f32::MAX);
+    assert!(length_expression("calc(nan * 1px)").is_err());
+}
