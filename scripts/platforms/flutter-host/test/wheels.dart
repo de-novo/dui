@@ -102,9 +102,9 @@ final List<Spec> wheelSpecs = [
     _wheels('time-picker', mode.name, 'CupertinoTimerPicker(mode: ${mode.name})',
         () => CupertinoTimerPicker(mode: mode, initialTimerDuration: const Duration(minutes: 5, seconds: 20), onTimerDurationChanged: _ignore),
         {
-          if (mode == CupertinoTimerPickerMode.hm) ...{'hour': _run(0, 4), 'hour-label': const ['hours']},
-          'minute': _run(1, 9), 'minute-label': const ['min.'],
-          if (mode == CupertinoTimerPickerMode.ms) ...{'second': _run(16, 24), 'second-label': const ['sec.']},
+          if (mode == CupertinoTimerPickerMode.hm) ...{'hour': _run(0, 4), 'hour-label': const ['hours'], 'hour-widest': const ['hours']},
+          'minute': _run(1, 9), 'minute-label': const ['min.'], 'minute-widest': const ['min.'],
+          if (mode == CupertinoTimerPickerMode.ms) ...{'second': _run(16, 24), 'second-label': const ['sec.'], 'second-widest': const ['sec.']},
         },
         {if (mode == CupertinoTimerPickerMode.hm) 'hour-row': 0, 'minute-row': 4, if (mode == CupertinoTimerPickerMode.ms) 'second-row': 4}),
   for (final (name, minutes, seconds) in [(null, 1, 1), ('steps', 5, 10)])
@@ -116,9 +116,9 @@ final List<Spec> wheelSpecs = [
               onTimerDurationChanged: _ignore,
             ),
         {
-          'hour': _run(0, 5), 'hour-label': const ['hour'],
-          'minute': minutes == 1 ? _run(1, 9) : const ['45', '50', '55', '0', '5', '10', '15', '20', '25'], 'minute-label': const ['min.'],
-          'second': seconds == 1 ? _run(16, 24) : const ['40', '50', '0', '10', '20', '30', '40', '50', '0'], 'second-label': const ['sec.'],
+          'hour': _run(0, 5), 'hour-label': const ['hour'], 'hour-widest': const ['hours'],
+          'minute': minutes == 1 ? _run(1, 9) : const ['45', '50', '55', '0', '5', '10', '15', '20', '25'], 'minute-label': const ['min.'], 'minute-widest': const ['min.'],
+          'second': seconds == 1 ? _run(16, 24) : const ['40', '50', '0', '10', '20', '30', '40', '50', '0'], 'second-label': const ['sec.'], 'second-widest': const ['sec.'],
         },
         const {'hour-row': 1, 'minute-row': 4, 'second-row': 4}),
 ];

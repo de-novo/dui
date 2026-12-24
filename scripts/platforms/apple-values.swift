@@ -110,6 +110,21 @@ for (name, style) in swiftColors {
   }
 }
 
+/// The color that a style draws, for a style that names no color of its own.
+@MainActor func drawn(_ style: some ShapeStyle, _ key: String) -> [Int]? {
+  let scheme: ColorScheme = key.hasPrefix("dark") ? .dark : .light
+  let view = Color.clear.frame(width: 4, height: 4).background(style).environment(\.colorScheme, scheme)
+  guard let picture = ImageRenderer(content: view).cgImage, let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+  var pixel = [UInt8](repeating: 0, count: 4)
+  let info = CGImageAlphaInfo.premultipliedLast.rawValue
+  let context = CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: space, bitmapInfo: info)
+  context?.draw(picture, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+  return pixel.map(Int.init)
+}
+colors["SwiftUICore.ShapeStyle.background"] = variants { key in
+  key.contains("/") ? nil : MainActor.assumeIsolated { drawn(.background, key) }
+}
+
 func axes(_ font: PlatformFont) -> [String: Double] {
   var output: [String: Double] = [:]
   let variation = CTFontCopyVariation(font as CTFont) as? [NSNumber: NSNumber] ?? [:]

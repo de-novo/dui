@@ -42271,6 +42271,29 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/QuartzCore.CALayer.isGeometryFlipped",
+  "on": "content",
+  "value": true,
+  "style": [
+   [
+    "transform",
+    {
+     "kind": "transforms",
+     "operations": [
+      {
+       "scale": {
+        "x": 1,
+        "y": -1,
+        "z": 1
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/QuartzCore.CALayer.isHidden",
   "value": true,
   "style": [
@@ -43022,6 +43045,153 @@
     {
      "kind": "keyword",
      "value": "auto"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/QuartzCore.CATextLayer.font",
+  "value": {
+   "familyName": {
+    "value": "Inter"
+   }
+  },
+  "style": [
+   [
+    "fontFamily",
+    {
+     "kind": "keyword",
+     "value": "Inter"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/QuartzCore.CATextLayer.font",
+  "value": {
+   "families": {
+    "value": [
+     "Noto Sans",
+     "serif"
+    ]
+   }
+  },
+  "style": [
+   [
+    "fontFamily",
+    {
+     "kind": "keyword",
+     "value": "\"Noto Sans\", serif"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/QuartzCore.CATextLayer.font",
+  "value": {
+   "design": {
+    "value": "default"
+   }
+  },
+  "style": [
+   [
+    "fontFamily",
+    {
+     "kind": "keyword",
+     "value": "system-ui"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/QuartzCore.CATextLayer.font",
+  "value": {
+   "weight": {
+    "value": "ultraLight"
+   }
+  },
+  "style": [
+   [
+    "fontWeight",
+    {
+     "kind": "number",
+     "value": 100
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/QuartzCore.CATextLayer.font",
+  "value": {
+   "width": {
+    "value": "compressed"
+   }
+  },
+  "style": [
+   [
+    "fontVariationAxes",
+    {
+     "kind": "fontVariationAxes",
+     "axes": [
+      {
+       "tag": "wdth",
+       "value": 47,
+       "origin": "explicit"
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/QuartzCore.CATextLayer.font",
+  "value": {
+   "italic": {
+    "value": true
+   }
+  },
+  "style": [
+   [
+    "fontStyle",
+    {
+     "kind": "keyword",
+     "value": "italic"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/QuartzCore.CATextLayer.font",
+  "value": {
+   "features": {
+    "value": {
+     "smcp": true,
+     "ss01": 2
+    }
+   }
+  },
+  "style": [
+   [
+    "fontFeatures",
+    {
+     "kind": "fontFeatures",
+     "settings": [
+      {
+       "tag": "smcp",
+       "value": 1
+      },
+      {
+       "tag": "ss01",
+       "value": 2
+      }
+     ]
     }
    ]
   ],
@@ -44857,6 +45027,24 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/SwiftUICore.Image.init(_:scale:orientation:label:)",
+  "value": {
+   "orientation": {
+    "value": "up"
+   }
+  },
+  "style": [
+   [
+    "imageOrientation",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/SwiftUICore.Image.init(decorative:scale:orientation:)",
   "value": {
    "scale": {
@@ -44869,6 +45057,24 @@
     {
      "kind": "number",
      "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.Image.init(decorative:scale:orientation:)",
+  "value": {
+   "orientation": {
+    "value": "up"
+   }
+  },
+  "style": [
+   [
+    "imageOrientation",
+    {
+     "kind": "keyword",
+     "value": "none"
     }
    ]
   ],
@@ -45449,6 +45655,190 @@
     {
      "kind": "keyword",
      "value": "auto"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.Shape.path(in:)",
+  "value": {
+   "self": {
+    "value": {
+     "api": "SwiftUICore.Capsule.inset(by:)",
+     "args": {
+      "self": {
+       "value": {
+        "api": "SwiftUICore.Shape.capsule"
+       }
+      },
+      "amount": {
+       "value": 5,
+       "unit": "dp"
+      }
+     }
+    }
+   },
+   "rect": {
+    "value": {
+     "x": 0,
+     "y": 0,
+     "width": 100,
+     "height": 60
+    }
+   }
+  },
+  "style": [
+   [
+    "pathData",
+    {
+     "kind": "clipShape",
+     "clips": [
+      {
+       "shape": {
+        "path": {
+         "segments": [
+          {
+           "kind": "move",
+           "x": 95,
+           "y": 30
+          },
+          {
+           "kind": "line",
+           "x": 95,
+           "y": 30
+          },
+          {
+           "kind": "cubic",
+           "x1": 95,
+           "y1": 31,
+           "x2": 95,
+           "y2": 34.5,
+           "x": 93.127225,
+           "y": 39.21265
+          },
+          {
+           "kind": "cubic",
+           "x1": 90.7735,
+           "y1": 45.6794,
+           "x2": 85.6794,
+           "y2": 50.7735,
+           "x": 79.21265,
+           "y": 53.127225
+          },
+          {
+           "kind": "cubic",
+           "x1": 73.28982500000001,
+           "y1": 55,
+           "x2": 67.78775,
+           "y2": 55,
+           "x": 56.783375,
+           "y": 55
+          },
+          {
+           "kind": "line",
+           "x": 43.216625,
+           "y": 55
+          },
+          {
+           "kind": "cubic",
+           "x1": 32.21225,
+           "y1": 55,
+           "x2": 26.710175,
+           "y2": 55,
+           "x": 20.78735,
+           "y": 53.127225
+          },
+          {
+           "kind": "cubic",
+           "x1": 14.320599999999999,
+           "y1": 50.7735,
+           "x2": 9.2265,
+           "y2": 45.6794,
+           "x": 6.872775,
+           "y": 39.21265
+          },
+          {
+           "kind": "cubic",
+           "x1": 5,
+           "y1": 34.5,
+           "x2": 5,
+           "y2": 31,
+           "x": 5,
+           "y": 30
+          },
+          {
+           "kind": "line",
+           "x": 5,
+           "y": 30
+          },
+          {
+           "kind": "cubic",
+           "x1": 5,
+           "y1": 29,
+           "x2": 5,
+           "y2": 25.5,
+           "x": 6.872775,
+           "y": 20.78735
+          },
+          {
+           "kind": "cubic",
+           "x1": 9.2265,
+           "y1": 14.320599999999999,
+           "x2": 14.320599999999999,
+           "y2": 9.2265,
+           "x": 20.78735,
+           "y": 6.872775
+          },
+          {
+           "kind": "cubic",
+           "x1": 26.710175,
+           "y1": 5,
+           "x2": 32.21225,
+           "y2": 5,
+           "x": 43.216625,
+           "y": 5
+          },
+          {
+           "kind": "line",
+           "x": 56.783375,
+           "y": 5
+          },
+          {
+           "kind": "cubic",
+           "x1": 67.78775,
+           "y1": 5,
+           "x2": 73.28982500000001,
+           "y2": 5,
+           "x": 79.21265,
+           "y": 6.872775
+          },
+          {
+           "kind": "cubic",
+           "x1": 85.6794,
+           "y1": 9.2265,
+           "x2": 90.7735,
+           "y2": 14.320599999999999,
+           "x": 93.127225,
+           "y": 20.78735
+          },
+          {
+           "kind": "cubic",
+           "x1": 95,
+           "y1": 25.5,
+           "x2": 95,
+           "y2": 29,
+           "x": 95,
+           "y": 30
+          },
+          {
+           "kind": "close"
+          }
+         ]
+        }
+       }
+      }
+     ]
     }
    ]
   ],
@@ -46519,6 +46909,13 @@
      "kind": "keyword",
      "value": "ultra-thin"
     }
+   ],
+   [
+    "surfaceMaterialSystem",
+    {
+     "kind": "keyword",
+     "value": "ios"
+    }
    ]
   ],
   "unresolved": 0
@@ -47072,6 +47469,13 @@
      "kind": "keyword",
      "value": "ultra-thin"
     }
+   ],
+   [
+    "surfaceMaterialSystem",
+    {
+     "kind": "keyword",
+     "value": "ios"
+    }
    ]
   ],
   "unresolved": 0
@@ -47150,6 +47554,432 @@
     {
      "kind": "keyword",
      "value": "continuous"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.View.background(_:in:fillStyle:)",
+  "size": {
+   "width": 100,
+   "height": 60
+  },
+  "value": {
+   "shape": {
+    "value": {
+     "api": "SwiftUICore.Capsule.inset(by:)",
+     "args": {
+      "self": {
+       "value": {
+        "api": "SwiftUICore.Shape.capsule"
+       }
+      },
+      "amount": {
+       "value": 5,
+       "unit": "dp"
+      }
+     }
+    }
+   }
+  },
+  "style": [
+   [
+    "boxShape",
+    {
+     "kind": "clipShape",
+     "clips": [
+      {
+       "shape": {
+        "boxPath": {
+         "segments": [
+          {
+           "kind": "move",
+           "x": {
+            "value": 95,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 50,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "line",
+           "x": {
+            "value": 95,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 50,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "cubic",
+           "x1": {
+            "value": 95,
+            "unit": "percent"
+           },
+           "y1": {
+            "value": 51.666667,
+            "unit": "percent"
+           },
+           "x2": {
+            "value": 95,
+            "unit": "percent"
+           },
+           "y2": {
+            "value": 57.5,
+            "unit": "percent"
+           },
+           "x": {
+            "value": 93.127225,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 65.354417,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "cubic",
+           "x1": {
+            "value": 90.7735,
+            "unit": "percent"
+           },
+           "y1": {
+            "value": 76.132333,
+            "unit": "percent"
+           },
+           "x2": {
+            "value": 85.6794,
+            "unit": "percent"
+           },
+           "y2": {
+            "value": 84.6225,
+            "unit": "percent"
+           },
+           "x": {
+            "value": 79.21265,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 88.545375,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "cubic",
+           "x1": {
+            "value": 73.289825,
+            "unit": "percent"
+           },
+           "y1": {
+            "value": 91.666667,
+            "unit": "percent"
+           },
+           "x2": {
+            "value": 67.78775,
+            "unit": "percent"
+           },
+           "y2": {
+            "value": 91.666667,
+            "unit": "percent"
+           },
+           "x": {
+            "value": 56.783375,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 91.666667,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "line",
+           "x": {
+            "value": 43.216625,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 91.666667,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "cubic",
+           "x1": {
+            "value": 32.21225,
+            "unit": "percent"
+           },
+           "y1": {
+            "value": 91.666667,
+            "unit": "percent"
+           },
+           "x2": {
+            "value": 26.710175,
+            "unit": "percent"
+           },
+           "y2": {
+            "value": 91.666667,
+            "unit": "percent"
+           },
+           "x": {
+            "value": 20.78735,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 88.545375,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "cubic",
+           "x1": {
+            "value": 14.3206,
+            "unit": "percent"
+           },
+           "y1": {
+            "value": 84.6225,
+            "unit": "percent"
+           },
+           "x2": {
+            "value": 9.2265,
+            "unit": "percent"
+           },
+           "y2": {
+            "value": 76.132333,
+            "unit": "percent"
+           },
+           "x": {
+            "value": 6.872775,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 65.354417,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "cubic",
+           "x1": {
+            "value": 5,
+            "unit": "percent"
+           },
+           "y1": {
+            "value": 57.5,
+            "unit": "percent"
+           },
+           "x2": {
+            "value": 5,
+            "unit": "percent"
+           },
+           "y2": {
+            "value": 51.666667,
+            "unit": "percent"
+           },
+           "x": {
+            "value": 5,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 50,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "line",
+           "x": {
+            "value": 5,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 50,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "cubic",
+           "x1": {
+            "value": 5,
+            "unit": "percent"
+           },
+           "y1": {
+            "value": 48.333333,
+            "unit": "percent"
+           },
+           "x2": {
+            "value": 5,
+            "unit": "percent"
+           },
+           "y2": {
+            "value": 42.5,
+            "unit": "percent"
+           },
+           "x": {
+            "value": 6.872775,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 34.645583,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "cubic",
+           "x1": {
+            "value": 9.2265,
+            "unit": "percent"
+           },
+           "y1": {
+            "value": 23.867667,
+            "unit": "percent"
+           },
+           "x2": {
+            "value": 14.3206,
+            "unit": "percent"
+           },
+           "y2": {
+            "value": 15.3775,
+            "unit": "percent"
+           },
+           "x": {
+            "value": 20.78735,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 11.454625,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "cubic",
+           "x1": {
+            "value": 26.710175,
+            "unit": "percent"
+           },
+           "y1": {
+            "value": 8.333333,
+            "unit": "percent"
+           },
+           "x2": {
+            "value": 32.21225,
+            "unit": "percent"
+           },
+           "y2": {
+            "value": 8.333333,
+            "unit": "percent"
+           },
+           "x": {
+            "value": 43.216625,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 8.333333,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "line",
+           "x": {
+            "value": 56.783375,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 8.333333,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "cubic",
+           "x1": {
+            "value": 67.78775,
+            "unit": "percent"
+           },
+           "y1": {
+            "value": 8.333333,
+            "unit": "percent"
+           },
+           "x2": {
+            "value": 73.289825,
+            "unit": "percent"
+           },
+           "y2": {
+            "value": 8.333333,
+            "unit": "percent"
+           },
+           "x": {
+            "value": 79.21265,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 11.454625,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "cubic",
+           "x1": {
+            "value": 85.6794,
+            "unit": "percent"
+           },
+           "y1": {
+            "value": 15.3775,
+            "unit": "percent"
+           },
+           "x2": {
+            "value": 90.7735,
+            "unit": "percent"
+           },
+           "y2": {
+            "value": 23.867667,
+            "unit": "percent"
+           },
+           "x": {
+            "value": 93.127225,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 34.645583,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "cubic",
+           "x1": {
+            "value": 95,
+            "unit": "percent"
+           },
+           "y1": {
+            "value": 42.5,
+            "unit": "percent"
+           },
+           "x2": {
+            "value": 95,
+            "unit": "percent"
+           },
+           "y2": {
+            "value": 48.333333,
+            "unit": "percent"
+           },
+           "x": {
+            "value": 95,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 50,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "close"
+          }
+         ]
+        }
+       }
+      }
+     ]
     }
    ]
   ],
@@ -47513,6 +48343,432 @@
  },
  {
   "input": "iOS/SwiftUICore.View.clipShape(_:style:)",
+  "size": {
+   "width": 100,
+   "height": 60
+  },
+  "value": {
+   "shape": {
+    "value": {
+     "api": "SwiftUICore.Capsule.inset(by:)",
+     "args": {
+      "self": {
+       "value": {
+        "api": "SwiftUICore.Shape.capsule"
+       }
+      },
+      "amount": {
+       "value": 5,
+       "unit": "dp"
+      }
+     }
+    }
+   }
+  },
+  "style": [
+   [
+    "clipShape",
+    {
+     "kind": "clipShape",
+     "clips": [
+      {
+       "shape": {
+        "boxPath": {
+         "segments": [
+          {
+           "kind": "move",
+           "x": {
+            "value": 95,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 50,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "line",
+           "x": {
+            "value": 95,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 50,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "cubic",
+           "x1": {
+            "value": 95,
+            "unit": "percent"
+           },
+           "y1": {
+            "value": 51.666667,
+            "unit": "percent"
+           },
+           "x2": {
+            "value": 95,
+            "unit": "percent"
+           },
+           "y2": {
+            "value": 57.5,
+            "unit": "percent"
+           },
+           "x": {
+            "value": 93.127225,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 65.354417,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "cubic",
+           "x1": {
+            "value": 90.7735,
+            "unit": "percent"
+           },
+           "y1": {
+            "value": 76.132333,
+            "unit": "percent"
+           },
+           "x2": {
+            "value": 85.6794,
+            "unit": "percent"
+           },
+           "y2": {
+            "value": 84.6225,
+            "unit": "percent"
+           },
+           "x": {
+            "value": 79.21265,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 88.545375,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "cubic",
+           "x1": {
+            "value": 73.289825,
+            "unit": "percent"
+           },
+           "y1": {
+            "value": 91.666667,
+            "unit": "percent"
+           },
+           "x2": {
+            "value": 67.78775,
+            "unit": "percent"
+           },
+           "y2": {
+            "value": 91.666667,
+            "unit": "percent"
+           },
+           "x": {
+            "value": 56.783375,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 91.666667,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "line",
+           "x": {
+            "value": 43.216625,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 91.666667,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "cubic",
+           "x1": {
+            "value": 32.21225,
+            "unit": "percent"
+           },
+           "y1": {
+            "value": 91.666667,
+            "unit": "percent"
+           },
+           "x2": {
+            "value": 26.710175,
+            "unit": "percent"
+           },
+           "y2": {
+            "value": 91.666667,
+            "unit": "percent"
+           },
+           "x": {
+            "value": 20.78735,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 88.545375,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "cubic",
+           "x1": {
+            "value": 14.3206,
+            "unit": "percent"
+           },
+           "y1": {
+            "value": 84.6225,
+            "unit": "percent"
+           },
+           "x2": {
+            "value": 9.2265,
+            "unit": "percent"
+           },
+           "y2": {
+            "value": 76.132333,
+            "unit": "percent"
+           },
+           "x": {
+            "value": 6.872775,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 65.354417,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "cubic",
+           "x1": {
+            "value": 5,
+            "unit": "percent"
+           },
+           "y1": {
+            "value": 57.5,
+            "unit": "percent"
+           },
+           "x2": {
+            "value": 5,
+            "unit": "percent"
+           },
+           "y2": {
+            "value": 51.666667,
+            "unit": "percent"
+           },
+           "x": {
+            "value": 5,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 50,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "line",
+           "x": {
+            "value": 5,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 50,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "cubic",
+           "x1": {
+            "value": 5,
+            "unit": "percent"
+           },
+           "y1": {
+            "value": 48.333333,
+            "unit": "percent"
+           },
+           "x2": {
+            "value": 5,
+            "unit": "percent"
+           },
+           "y2": {
+            "value": 42.5,
+            "unit": "percent"
+           },
+           "x": {
+            "value": 6.872775,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 34.645583,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "cubic",
+           "x1": {
+            "value": 9.2265,
+            "unit": "percent"
+           },
+           "y1": {
+            "value": 23.867667,
+            "unit": "percent"
+           },
+           "x2": {
+            "value": 14.3206,
+            "unit": "percent"
+           },
+           "y2": {
+            "value": 15.3775,
+            "unit": "percent"
+           },
+           "x": {
+            "value": 20.78735,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 11.454625,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "cubic",
+           "x1": {
+            "value": 26.710175,
+            "unit": "percent"
+           },
+           "y1": {
+            "value": 8.333333,
+            "unit": "percent"
+           },
+           "x2": {
+            "value": 32.21225,
+            "unit": "percent"
+           },
+           "y2": {
+            "value": 8.333333,
+            "unit": "percent"
+           },
+           "x": {
+            "value": 43.216625,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 8.333333,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "line",
+           "x": {
+            "value": 56.783375,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 8.333333,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "cubic",
+           "x1": {
+            "value": 67.78775,
+            "unit": "percent"
+           },
+           "y1": {
+            "value": 8.333333,
+            "unit": "percent"
+           },
+           "x2": {
+            "value": 73.289825,
+            "unit": "percent"
+           },
+           "y2": {
+            "value": 8.333333,
+            "unit": "percent"
+           },
+           "x": {
+            "value": 79.21265,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 11.454625,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "cubic",
+           "x1": {
+            "value": 85.6794,
+            "unit": "percent"
+           },
+           "y1": {
+            "value": 15.3775,
+            "unit": "percent"
+           },
+           "x2": {
+            "value": 90.7735,
+            "unit": "percent"
+           },
+           "y2": {
+            "value": 23.867667,
+            "unit": "percent"
+           },
+           "x": {
+            "value": 93.127225,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 34.645583,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "cubic",
+           "x1": {
+            "value": 95,
+            "unit": "percent"
+           },
+           "y1": {
+            "value": 42.5,
+            "unit": "percent"
+           },
+           "x2": {
+            "value": 95,
+            "unit": "percent"
+           },
+           "y2": {
+            "value": 48.333333,
+            "unit": "percent"
+           },
+           "x": {
+            "value": 95,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 50,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "close"
+          }
+         ]
+        }
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.View.clipShape(_:style:)",
   "value": {
    "shape": {
     "value": {
@@ -47691,6 +48947,20 @@
     {
      "kind": "keyword",
      "value": "light"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.View.compositingGroup()",
+  "value": {},
+  "style": [
+   [
+    "isolation",
+    {
+     "kind": "keyword",
+     "value": "isolate"
     }
    ]
   ],
@@ -49265,6 +50535,610 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/SwiftUICore.View.mask(_:)",
+  "value": {
+   "mask": {
+    "value": {
+     "api": "SwiftUICore.RoundedRectangle.init(cornerRadius:style:)",
+     "args": {
+      "cornerRadius": {
+       "value": 6,
+       "unit": "dp"
+      }
+     }
+    }
+   }
+  },
+  "style": [
+   [
+    "borderTopLeftRadius",
+    {
+     "kind": "length",
+     "value": 6,
+     "unit": "dp"
+    }
+   ],
+   [
+    "borderTopRightRadius",
+    {
+     "kind": "length",
+     "value": 6,
+     "unit": "dp"
+    }
+   ],
+   [
+    "borderBottomRightRadius",
+    {
+     "kind": "length",
+     "value": 6,
+     "unit": "dp"
+    }
+   ],
+   [
+    "borderBottomLeftRadius",
+    {
+     "kind": "length",
+     "value": 6,
+     "unit": "dp"
+    }
+   ],
+   [
+    "cornerTopLeftShape",
+    {
+     "kind": "keyword",
+     "value": "continuous"
+    }
+   ],
+   [
+    "cornerTopRightShape",
+    {
+     "kind": "keyword",
+     "value": "continuous"
+    }
+   ],
+   [
+    "cornerBottomRightShape",
+    {
+     "kind": "keyword",
+     "value": "continuous"
+    }
+   ],
+   [
+    "cornerBottomLeftShape",
+    {
+     "kind": "keyword",
+     "value": "continuous"
+    }
+   ],
+   [
+    "overflowX",
+    {
+     "kind": "keyword",
+     "value": "clip"
+    }
+   ],
+   [
+    "overflowY",
+    {
+     "kind": "keyword",
+     "value": "clip"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.View.mask(_:)",
+  "value": {
+   "mask": {
+    "value": {
+     "api": "SwiftUICore.Circle.init()"
+    }
+   }
+  },
+  "style": [
+   [
+    "clipShape",
+    {
+     "kind": "clipShape",
+     "clips": [
+      {
+       "shape": {
+        "circle": {
+         "radius": "closestSide"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.View.mask(_:)",
+  "size": {
+   "width": 100,
+   "height": 60
+  },
+  "value": {
+   "mask": {
+    "value": {
+     "api": "SwiftUICore.Capsule.inset(by:)",
+     "args": {
+      "self": {
+       "value": {
+        "api": "SwiftUICore.Shape.capsule"
+       }
+      },
+      "amount": {
+       "value": 5,
+       "unit": "dp"
+      }
+     }
+    }
+   }
+  },
+  "style": [
+   [
+    "clipShape",
+    {
+     "kind": "clipShape",
+     "clips": [
+      {
+       "shape": {
+        "boxPath": {
+         "segments": [
+          {
+           "kind": "move",
+           "x": {
+            "value": 95,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 50,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "line",
+           "x": {
+            "value": 95,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 50,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "cubic",
+           "x1": {
+            "value": 95,
+            "unit": "percent"
+           },
+           "y1": {
+            "value": 51.666667,
+            "unit": "percent"
+           },
+           "x2": {
+            "value": 95,
+            "unit": "percent"
+           },
+           "y2": {
+            "value": 57.5,
+            "unit": "percent"
+           },
+           "x": {
+            "value": 93.127225,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 65.354417,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "cubic",
+           "x1": {
+            "value": 90.7735,
+            "unit": "percent"
+           },
+           "y1": {
+            "value": 76.132333,
+            "unit": "percent"
+           },
+           "x2": {
+            "value": 85.6794,
+            "unit": "percent"
+           },
+           "y2": {
+            "value": 84.6225,
+            "unit": "percent"
+           },
+           "x": {
+            "value": 79.21265,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 88.545375,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "cubic",
+           "x1": {
+            "value": 73.289825,
+            "unit": "percent"
+           },
+           "y1": {
+            "value": 91.666667,
+            "unit": "percent"
+           },
+           "x2": {
+            "value": 67.78775,
+            "unit": "percent"
+           },
+           "y2": {
+            "value": 91.666667,
+            "unit": "percent"
+           },
+           "x": {
+            "value": 56.783375,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 91.666667,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "line",
+           "x": {
+            "value": 43.216625,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 91.666667,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "cubic",
+           "x1": {
+            "value": 32.21225,
+            "unit": "percent"
+           },
+           "y1": {
+            "value": 91.666667,
+            "unit": "percent"
+           },
+           "x2": {
+            "value": 26.710175,
+            "unit": "percent"
+           },
+           "y2": {
+            "value": 91.666667,
+            "unit": "percent"
+           },
+           "x": {
+            "value": 20.78735,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 88.545375,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "cubic",
+           "x1": {
+            "value": 14.3206,
+            "unit": "percent"
+           },
+           "y1": {
+            "value": 84.6225,
+            "unit": "percent"
+           },
+           "x2": {
+            "value": 9.2265,
+            "unit": "percent"
+           },
+           "y2": {
+            "value": 76.132333,
+            "unit": "percent"
+           },
+           "x": {
+            "value": 6.872775,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 65.354417,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "cubic",
+           "x1": {
+            "value": 5,
+            "unit": "percent"
+           },
+           "y1": {
+            "value": 57.5,
+            "unit": "percent"
+           },
+           "x2": {
+            "value": 5,
+            "unit": "percent"
+           },
+           "y2": {
+            "value": 51.666667,
+            "unit": "percent"
+           },
+           "x": {
+            "value": 5,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 50,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "line",
+           "x": {
+            "value": 5,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 50,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "cubic",
+           "x1": {
+            "value": 5,
+            "unit": "percent"
+           },
+           "y1": {
+            "value": 48.333333,
+            "unit": "percent"
+           },
+           "x2": {
+            "value": 5,
+            "unit": "percent"
+           },
+           "y2": {
+            "value": 42.5,
+            "unit": "percent"
+           },
+           "x": {
+            "value": 6.872775,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 34.645583,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "cubic",
+           "x1": {
+            "value": 9.2265,
+            "unit": "percent"
+           },
+           "y1": {
+            "value": 23.867667,
+            "unit": "percent"
+           },
+           "x2": {
+            "value": 14.3206,
+            "unit": "percent"
+           },
+           "y2": {
+            "value": 15.3775,
+            "unit": "percent"
+           },
+           "x": {
+            "value": 20.78735,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 11.454625,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "cubic",
+           "x1": {
+            "value": 26.710175,
+            "unit": "percent"
+           },
+           "y1": {
+            "value": 8.333333,
+            "unit": "percent"
+           },
+           "x2": {
+            "value": 32.21225,
+            "unit": "percent"
+           },
+           "y2": {
+            "value": 8.333333,
+            "unit": "percent"
+           },
+           "x": {
+            "value": 43.216625,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 8.333333,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "line",
+           "x": {
+            "value": 56.783375,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 8.333333,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "cubic",
+           "x1": {
+            "value": 67.78775,
+            "unit": "percent"
+           },
+           "y1": {
+            "value": 8.333333,
+            "unit": "percent"
+           },
+           "x2": {
+            "value": 73.289825,
+            "unit": "percent"
+           },
+           "y2": {
+            "value": 8.333333,
+            "unit": "percent"
+           },
+           "x": {
+            "value": 79.21265,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 11.454625,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "cubic",
+           "x1": {
+            "value": 85.6794,
+            "unit": "percent"
+           },
+           "y1": {
+            "value": 15.3775,
+            "unit": "percent"
+           },
+           "x2": {
+            "value": 90.7735,
+            "unit": "percent"
+           },
+           "y2": {
+            "value": 23.867667,
+            "unit": "percent"
+           },
+           "x": {
+            "value": 93.127225,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 34.645583,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "cubic",
+           "x1": {
+            "value": 95,
+            "unit": "percent"
+           },
+           "y1": {
+            "value": 42.5,
+            "unit": "percent"
+           },
+           "x2": {
+            "value": 95,
+            "unit": "percent"
+           },
+           "y2": {
+            "value": 48.333333,
+            "unit": "percent"
+           },
+           "x": {
+            "value": 95,
+            "unit": "percent"
+           },
+           "y": {
+            "value": 50,
+            "unit": "percent"
+           }
+          },
+          {
+           "kind": "close"
+          }
+         ]
+        }
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.View.mask(_:)",
+  "value": {
+   "mask.linearGradient": {
+    "value": {
+     "colors": [
+      [
+       255,
+       0,
+       0,
+       255
+      ],
+      [
+       0,
+       0,
+       255,
+       255
+      ]
+     ],
+     "stops": null,
+     "begin": {
+      "x": 0.5,
+      "y": 0
+     },
+     "end": {
+      "x": 0.5,
+      "y": 1
+     }
+    }
+   }
+  },
+  "style": [
+   [
+    "maskLayers",
+    {
+     "kind": "fillLayers",
+     "layers": [
+      {
+       "paint": {
+        "kind": "linearGradient",
+        "angle": 180,
+        "stops": [
+         {
+          "color": "#000000ff"
+         },
+         {
+          "color": "#000000ff"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/SwiftUICore.View.materialActiveAppearance(_:)",
   "value": "automatic",
   "style": [
@@ -49449,6 +51323,13 @@
   "input": "iOS/SwiftUICore.View.opacity(_:)",
   "value": 0.5,
   "style": [
+   [
+    "opacityCompositing",
+    {
+     "kind": "keyword",
+     "value": "per-draw"
+    }
+   ],
    [
     "opacity",
     {
@@ -53556,6 +55437,20 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/UIKit.UIImage.imageOrientation",
+  "value": "up",
+  "style": [
+   [
+    "imageOrientation",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/UIKit.UIImage.imageWithoutBaseline()",
   "value": {},
   "style": [
@@ -53588,6 +55483,24 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/UIKit.UIImage.init(CGImage:scale:orientation:)",
+  "value": {
+   "orientation": {
+    "value": "up"
+   }
+  },
+  "style": [
+   [
+    "imageOrientation",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/UIKit.UIImage.init(CIImage:scale:orientation:)",
   "value": {
    "scale": {
@@ -53600,6 +55513,24 @@
     {
      "kind": "number",
      "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIImage.init(CIImage:scale:orientation:)",
+  "value": {
+   "orientation": {
+    "value": "up"
+   }
+  },
+  "style": [
+   [
+    "imageOrientation",
+    {
+     "kind": "keyword",
+     "value": "none"
     }
    ]
   ],
@@ -53624,6 +55555,24 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/UIKit.UIImage.init(cgImage:scale:orientation:)",
+  "value": {
+   "orientation": {
+    "value": "up"
+   }
+  },
+  "style": [
+   [
+    "imageOrientation",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/UIKit.UIImage.init(ciImage:scale:orientation:)",
   "value": {
    "scale": {
@@ -53636,6 +55585,24 @@
     {
      "kind": "number",
      "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIImage.init(ciImage:scale:orientation:)",
+  "value": {
+   "orientation": {
+    "value": "up"
+   }
+  },
+  "style": [
+   [
+    "imageOrientation",
+    {
+     "kind": "keyword",
+     "value": "none"
     }
    ]
   ],
@@ -54075,6 +56042,34 @@
     {
      "kind": "keyword",
      "value": "Inter"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UILabel.font",
+  "value": {
+   "families": {
+    "value": [
+     "Noto Sans",
+     "serif"
+    ]
+   }
+  },
+  "style": [
+   [
+    "fontLeading",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
+    "fontFamily",
+    {
+     "kind": "keyword",
+     "value": "\"Noto Sans\", serif"
     }
    ]
   ],
@@ -54593,11 +56588,199 @@
  },
  {
   "input": "iOS/UIKit.UIPopoverBackgroundViewMethods.arrowHeight()",
+  "with": [
+   [
+    "iOS/UIKit.UIPopoverPresentationController.permittedArrowDirections",
+    "up"
+   ]
+  ],
   "value": 2,
   "unit": "dp",
   "style": [
    [
+    "anchorPlacement",
+    {
+     "kind": "keyword",
+     "value": "bottom"
+    }
+   ],
+   [
+    "popoverArrowEdge",
+    {
+     "kind": "keyword",
+     "value": "top"
+    }
+   ],
+   [
+    "placementFallbacks",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
     "popoverArrowHeight",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIPopoverBackgroundViewMethods.arrowHeight()",
+  "with": [
+   [
+    "iOS/UIKit.UIPopoverPresentationController.permittedArrowDirections",
+    "down"
+   ]
+  ],
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "anchorPlacement",
+    {
+     "kind": "keyword",
+     "value": "top"
+    }
+   ],
+   [
+    "popoverArrowEdge",
+    {
+     "kind": "keyword",
+     "value": "bottom"
+    }
+   ],
+   [
+    "placementFallbacks",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
+    "popoverArrowHeight",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIPopoverBackgroundViewMethods.arrowHeight()",
+  "with": [
+   [
+    "iOS/UIKit.UIPopoverPresentationController.permittedArrowDirections",
+    "left"
+   ]
+  ],
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "anchorPlacement",
+    {
+     "kind": "keyword",
+     "value": "right"
+    }
+   ],
+   [
+    "popoverArrowEdge",
+    {
+     "kind": "keyword",
+     "value": "left"
+    }
+   ],
+   [
+    "placementFallbacks",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
+    "popoverArrowHeight",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIPopoverBackgroundViewMethods.arrowHeight()",
+  "with": [
+   [
+    "iOS/UIKit.UIPopoverPresentationController.permittedArrowDirections",
+    "right"
+   ]
+  ],
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "anchorPlacement",
+    {
+     "kind": "keyword",
+     "value": "left"
+    }
+   ],
+   [
+    "popoverArrowEdge",
+    {
+     "kind": "keyword",
+     "value": "right"
+    }
+   ],
+   [
+    "placementFallbacks",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
+    "popoverArrowHeight",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginEnd",
     {
      "kind": "length",
      "value": 2,
@@ -54917,6 +57100,13 @@
     {
      "kind": "keyword",
      "value": "top"
+    }
+   ],
+   [
+    "placementFallbacks",
+    {
+     "kind": "keyword",
+     "value": "none"
     }
    ]
   ],
@@ -57068,6 +59258,223 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/UIKit.UIViewController.preferredContentSize",
+  "value": {
+   "width": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "boxSizing",
+    {
+     "kind": "keyword",
+     "value": "content-box"
+    }
+   ],
+   [
+    "anchorPlacement",
+    {
+     "kind": "keyword",
+     "value": "bottom"
+    }
+   ],
+   [
+    "popoverArrowEdge",
+    {
+     "kind": "keyword",
+     "value": "top"
+    }
+   ],
+   [
+    "placementFallbacks",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
+    "placementMarginTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "maxWidth",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "dimension",
+        "value": 100,
+        "unit": "percent"
+       },
+       {
+        "kind": "dimension",
+        "value": -13,
+        "unit": "px"
+       },
+       {
+        "kind": "product",
+        "factors": [
+         {
+          "kind": "number",
+          "value": 0.5
+         },
+         {
+          "kind": "anchor",
+          "size": true,
+          "side": "width"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "maxHeight",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "dimension",
+        "value": 100,
+        "unit": "percent"
+       },
+       {
+        "kind": "dimension",
+        "value": -13,
+        "unit": "px"
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "width",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIViewController.preferredContentSize",
+  "value": {
+   "height": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "anchorPlacement",
+    {
+     "kind": "keyword",
+     "value": "bottom"
+    }
+   ],
+   [
+    "popoverArrowEdge",
+    {
+     "kind": "keyword",
+     "value": "top"
+    }
+   ],
+   [
+    "placementFallbacks",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
+    "placementMarginTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "maxWidth",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "dimension",
+        "value": 100,
+        "unit": "percent"
+       },
+       {
+        "kind": "dimension",
+        "value": -13,
+        "unit": "px"
+       },
+       {
+        "kind": "product",
+        "factors": [
+         {
+          "kind": "number",
+          "value": 0.5
+         },
+         {
+          "kind": "anchor",
+          "size": true,
+          "side": "width"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "maxHeight",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "dimension",
+        "value": 100,
+        "unit": "percent"
+       },
+       {
+        "kind": "dimension",
+        "value": -13,
+        "unit": "px"
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "height",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/UIKit.UIVisualEffectView.effect",
   "value": {
    "blurEffect.style": {
@@ -57080,6 +59487,13 @@
     {
      "kind": "keyword",
      "value": "ultra-thin"
+    }
+   ],
+   [
+    "surfaceMaterialSystem",
+    {
+     "kind": "keyword",
+     "value": "ios"
     }
    ]
   ],
@@ -57098,6 +59512,13 @@
     {
      "kind": "keyword",
      "value": "ultra-thin"
+    }
+   ],
+   [
+    "surfaceMaterialSystem",
+    {
+     "kind": "keyword",
+     "value": "ios"
     }
    ],
    [
@@ -57159,6 +59580,41 @@
     {
      "kind": "keyword",
      "value": "label"
+    }
+   ],
+   [
+    "surfaceMaterialSystem",
+    {
+     "kind": "keyword",
+     "value": "ios"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/AppKit.NSAppearanceCustomization.appearance",
+  "value": "aqua",
+  "style": [
+   [
+    "colorScheme",
+    {
+     "kind": "keyword",
+     "value": "light"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/AppKit.NSApplication.appearance",
+  "value": "aqua",
+  "style": [
+   [
+    "colorScheme",
+    {
+     "kind": "keyword",
+     "value": "light"
     }
    ]
   ],
@@ -57821,6 +60277,20 @@
   "unresolved": 0
  },
  {
+  "input": "macOS/AppKit.NSGridCell.rowAlignment",
+  "value": "firstBaseline",
+  "style": [
+   [
+    "alignSelf",
+    {
+     "kind": "keyword",
+     "value": "baseline"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "macOS/AppKit.NSGridCell.xPlacement",
   "value": "leading",
   "style": [
@@ -57881,6 +60351,29 @@
   "unresolved": 0
  },
  {
+  "input": "macOS/AppKit.NSGridColumn.width",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "boxSizing",
+    {
+     "kind": "keyword",
+     "value": "border-box"
+    }
+   ],
+   [
+    "width",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "macOS/AppKit.NSGridColumn.xPlacement",
   "value": "leading",
   "style": [
@@ -57928,6 +60421,20 @@
      "kind": "length",
      "value": 2,
      "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/AppKit.NSGridRow.rowAlignment",
+  "value": "firstBaseline",
+  "style": [
+   [
+    "alignItems",
+    {
+     "kind": "keyword",
+     "value": "baseline"
     }
    ]
   ],
@@ -59853,6 +62360,132 @@
   "unresolved": 0
  },
  {
+  "input": "macOS/QuartzCore.CATextLayer.font",
+  "value": {
+   "familyName": {
+    "value": "Inter"
+   }
+  },
+  "style": [
+   [
+    "fontFamily",
+    {
+     "kind": "keyword",
+     "value": "Inter"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/QuartzCore.CATextLayer.font",
+  "value": {
+   "design": {
+    "value": "default"
+   }
+  },
+  "style": [
+   [
+    "fontFamily",
+    {
+     "kind": "keyword",
+     "value": "system-ui"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/QuartzCore.CATextLayer.font",
+  "value": {
+   "weight": {
+    "value": "ultraLight"
+   }
+  },
+  "style": [
+   [
+    "fontWeight",
+    {
+     "kind": "number",
+     "value": 100
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/QuartzCore.CATextLayer.font",
+  "value": {
+   "width": {
+    "value": "compressed"
+   }
+  },
+  "style": [
+   [
+    "fontVariationAxes",
+    {
+     "kind": "fontVariationAxes",
+     "axes": [
+      {
+       "tag": "wdth",
+       "value": 47,
+       "origin": "explicit"
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/QuartzCore.CATextLayer.font",
+  "value": {
+   "italic": {
+    "value": true
+   }
+  },
+  "style": [
+   [
+    "fontStyle",
+    {
+     "kind": "keyword",
+     "value": "italic"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/QuartzCore.CATextLayer.font",
+  "value": {
+   "features": {
+    "value": {
+     "smcp": true,
+     "ss01": 2
+    }
+   }
+  },
+  "style": [
+   [
+    "fontFeatures",
+    {
+     "kind": "fontFeatures",
+     "settings": [
+      {
+       "tag": "smcp",
+       "value": 1
+      },
+      {
+       "tag": "ss01",
+       "value": 2
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "macOS/SwiftUI._ScrollViewConfig.contentInsets",
   "value": {
    "top": {
@@ -61591,6 +64224,13 @@
   "input": "macOS/SwiftUICore.View.opacity(_:)",
   "value": 0.5,
   "style": [
+   [
+    "opacityCompositing",
+    {
+     "kind": "keyword",
+     "value": "per-draw"
+    }
+   ],
    [
     "opacity",
     {

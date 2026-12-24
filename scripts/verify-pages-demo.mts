@@ -1015,7 +1015,6 @@ async function verifyDemo(port: number, width: number, height: number) {
       });
     }
     page.chrome.stderr.destroy();
-    fs.rmSync(page.userDataDir, { recursive: true, force: true, maxRetries: 4 });
   }
 }
 

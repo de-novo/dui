@@ -10,7 +10,9 @@ use crate::{
         document_scope::DocumentScope,
         fitting_alternative, intrinsic_limits, lane_grid,
         leaf_context::LeafContext,
-        margin_trim, orthogonal,
+        margin_trim,
+        optical_insets::OpticalInsets,
+        orthogonal,
         output::LayoutFacts,
         safe_area, slot_placement, static_position, table, units, vertical_reach,
         writing_mode::{WritingModeOrientation, collect_writing_mode_evidence},
@@ -69,6 +71,8 @@ pub(in crate::engine) struct Builder<'a> {
     pub(in crate::engine) fitting_alternatives: BTreeMap<String, fitting_alternative::Axes>,
     /// The elements whose margins could not take off their optical insets.
     pub(in crate::engine) optical_frames_kept: BTreeSet<String>,
+    /// The insets of the boxes that have some, by model id.
+    pub(in crate::engine) optical_insets: BTreeMap<String, OpticalInsets>,
     /// The elements whose computed `pixelSnapping` is not `auto`.
     pub(in crate::engine) pixel_snapping: BTreeMap<String, PixelSnapping>,
     /// The boxes whose children are rows of a wheel or under a lens ([`crate::wheel`]).
@@ -154,6 +158,7 @@ impl<'a> Builder<'a> {
             box_rules: BTreeMap::new(),
             fitting_alternatives: BTreeMap::new(),
             optical_frames_kept: BTreeSet::new(),
+            optical_insets: BTreeMap::new(),
             pixel_snapping: BTreeMap::new(),
             wheels: BTreeMap::new(),
             replicators: BTreeMap::new(),

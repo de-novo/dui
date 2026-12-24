@@ -61,6 +61,7 @@ pub(super) fn el(
         control: None,
         symbol: None,
         particles: None,
+        embedded_document: None,
         children,
         shadow_root: None,
         location: loc(),

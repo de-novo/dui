@@ -233,6 +233,7 @@ pub(crate) fn plain_element(
         control: None,
         symbol: None,
         particles: None,
+        embedded_document: None,
         children,
         shadow_root: None,
         location,

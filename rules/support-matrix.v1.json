@@ -8,6 +8,7 @@
       "rules/input/core-image.v1.json",
       "rules/input/drawing.v1.json",
       "rules/input/flutter-typography.v1.json",
+      "rules/input/flutter-words.v1.json",
       "rules/input/material-shapes.v1.json",
       "rules/input/motion-inputs.v1.json",
       "rules/input/motion.v1.json",
@@ -31006,7 +31007,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 7,
           "total": 13
         },
         "gtk": {
@@ -31090,7 +31091,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 8,
           "total": 12
         },
         "gtk": {
@@ -31678,7 +31679,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 4,
+          "supported": 5,
           "total": 7
         },
         "gtk": {
@@ -32266,7 +32267,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 5,
           "total": 9
         },
         "gtk": {
@@ -32392,7 +32393,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 24,
+          "supported": 25,
           "total": 37
         },
         "gtk": {
@@ -35470,7 +35471,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 24,
+          "supported": 25,
           "total": 37
         },
         "gtk": {
@@ -35942,7 +35943,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 2,
           "total": 5
         },
         "gtk": {
@@ -36556,7 +36557,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 24,
+          "supported": 25,
           "total": 36
         },
         "gtk": {
@@ -36598,7 +36599,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 24,
+          "supported": 25,
           "total": 36
         },
         "gtk": {
@@ -38522,7 +38523,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 1,
           "total": 5
         },
         "gtk": {
@@ -38564,7 +38565,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 26,
+          "supported": 27,
           "total": 42
         },
         "gtk": {
@@ -38775,6 +38776,48 @@
         },
         "gpui": {
           "supported": 0,
+          "total": 5
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 0
+        },
+        "ios": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 0
+        },
+        "web": {
+          "supported": 0,
+          "total": 5
+        }
+      },
+      "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": false,
+      "canonicalCssProperty": null,
+      "cssInputNames": [],
+      "directChromeCssInputNames": [],
+      "effectClasses": [],
+      "effectDetails": [],
+      "effectiveChromeCssInputNames": [],
+      "inherited": true,
+      "property": "surfaceMaterialSystem",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 0
+        },
+        "gpui": {
+          "supported": 3,
           "total": 5
         },
         "gtk": {
@@ -39152,7 +39195,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 3,
           "total": 5
         },
         "gtk": {
@@ -40118,7 +40161,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 3,
           "total": 6
         },
         "gtk": {
@@ -40370,7 +40413,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 24,
+          "supported": 25,
           "total": 36
         },
         "gtk": {
@@ -42871,17 +42914,17 @@
   ],
   "summary": {
     "chromePropertiesMeasured": 733,
-    "inputConverterRegistryEntries": 14,
-    "modelProperties": 544,
-    "modelPropertiesWithoutRendererSupport": 72,
+    "inputConverterRegistryEntries": 15,
+    "modelProperties": 545,
+    "modelPropertiesWithoutRendererSupport": 65,
     "renderers": {
       "android": {
         "supported": 211,
         "total": 1623
       },
       "gpui": {
-        "supported": 6767,
-        "total": 8847
+        "supported": 6806,
+        "total": 8852
       },
       "gtk": {
         "supported": 448,
@@ -42901,7 +42944,7 @@
       },
       "web": {
         "supported": 5791,
-        "total": 8847
+        "total": 8852
       }
     },
     "unmappedChromeProperties": 134

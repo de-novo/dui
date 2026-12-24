@@ -2,7 +2,8 @@
 // Drawings). A paint's `shader` is one of
 //   { kind: linear, from, to, colors, stops } | { kind: radial, center, radius, colors,
 //     stops } | { kind: sweep, center, colors, stops }, with a `tileMode` (Compose,
-//     Flutter) or `options` (SwiftUI `GradientOptions`)
+//     Flutter) or `options` (SwiftUI `GradientOptions`). A SwiftUI radial gradient has a
+//     `startRadius`, a conic one the `angle` it starts at, in radians.
 //   { kind: image, image: <picture>, tileX, tileY, matrix, filterQuality }
 //                                        Compose and Android `ImageShader`, `BitmapShader`
 //   { kind: tiledImage, image: <picture>, origin, unitRect, scale }
@@ -76,13 +77,13 @@ function gradient(shader) {
         kind: "radialGradient",
         x0: x,
         y0: y,
-        r0: 0,
+        r0: shader.startRadius ?? 0,
         x1: x,
         y1: y,
         r1: shader.radius,
         ...more,
       }
-    : { kind: "conicGradient", angle: 0, x, y, ...more };
+    : { kind: "conicGradient", angle: shader.angle ?? 0, x, y, ...more };
 }
 
 /** The interpolation of a filter quality as the model names it, when it is not the default. */

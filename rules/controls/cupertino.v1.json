@@ -554,6 +554,7 @@
     "date-picker": {
       "source": "measured",
       "defaults": {
+        "period-first": 0,
         "month-at": 0,
         "day-at": 1,
         "year-at": 2,
@@ -816,6 +817,7 @@
           },
           {
             "name": "hour",
+            "place": 1,
             "only": ["slot:hour"],
             "style": {
               "direction": "column",
@@ -825,7 +827,9 @@
               "wheelCompactness": 1.25,
               "lensMagnification": 1.119
             },
-            "when": [{"if": ["!slot:date"], "style": {"grow": 1, "wheelOffAxis": -0.45}}],
+            "when": [{"if": ["!slot:date"], "style": {"grow": 1, "wheelOffAxis": -0.45}},
+              {"if": ["!slot:date", "is:period-first=1"], "style": {"grow": 0, "wheelOffAxis": 0}},
+              {"if": ["slot:date", "is:period-first=1"], "style": {"wheelOffAxis": 0.45}}],
             "parts": [
               {
                 "name": "hour-row",
@@ -864,6 +868,7 @@
           },
           {
             "name": "minute",
+            "place": 1,
             "only": ["slot:minute"],
             "style": {
               "direction": "column",
@@ -876,7 +881,8 @@
             },
             "when": [
               {"if": ["!slot:date", "slot:period"], "style": {"wheelOffAxis": 0}},
-              {"if": ["!slot:period"], "style": {"grow": 1}}
+              {"if": ["!slot:period"], "style": {"grow": 1}},
+              {"if": ["is:period-first=1"], "style": {"grow": 1, "wheelOffAxis": 0.45}}
             ],
             "parts": [
               {
@@ -894,7 +900,8 @@
                     "if": ["has:minute-closed-2", "!before:minute-closed-2", "!after:minute-closed-2-end"],
                     "style": {"color": "$inactiveGray"}
                   },
-                  {"if": ["!slot:period"], "style": {"justifyContent": "start"}}
+                  {"if": ["!slot:period"], "style": {"justifyContent": "start"}},
+                  {"if": ["is:period-first=1"], "style": {"justifyContent": "start"}}
                 ],
                 "repeat": "slot:minute",
                 "parts": [
@@ -917,6 +924,11 @@
           },
           {
             "name": "period",
+            "place": {"times": "period-first", "by": -1, "plus": 1},
+            "when": [
+              {"if": ["is:period-first=1"], "style": {"wheelOffAxis": -0.45}},
+              {"if": ["is:period-first=1", "slot:date"], "style": {"grow": 0, "wheelOffAxis": 0}}
+            ],
             "only": ["slot:period"],
             "style": {
               "direction": "column",
@@ -934,6 +946,7 @@
                 "type": "datePicker",
                 "style": {"alignItems": "center", "height": 32, "justifyContent": "start", "paddingX": 12},
                 "when": [
+                  {"if": ["is:period-first=1"], "style": {"justifyContent": "end"}},
                   {"if": ["!current:period-row"], "style": {"opacity": 0.447}},
                   {"if": ["first"], "style": {"marginTop": {"times": "period-row", "by": -32, "plus": 92}}},
                   {
@@ -2760,7 +2773,7 @@
               {
                 "name": "hour-row",
                 "type": "timer",
-                "style": {"alignItems": "center", "height": 32, "justifyContent": "end", "paddingEnd": 49.15},
+                "style": {"alignItems": "center", "height": 32},
                 "when": [
                   {"if": ["!current:hour-row"], "style": {"opacity": 0.447}},
                   {"if": ["first"], "style": {"marginTop": {"times": "hour-row", "by": -32, "plus": 92}}},
@@ -2772,10 +2785,35 @@
                     "if": ["has:hour-closed-2", "!before:hour-closed-2", "!after:hour-closed-2-end"],
                     "style": {"color": "$inactiveGray"}
                   },
-                  {"if": ["!slot:second"], "style": {"paddingEnd": 66.29}}
+                  {"if": ["!slot:second"], "style": {"paddingEnd": 4}}
                 ],
                 "repeat": "slot:hour",
-                "parts": [{"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "item"}]
+                "parts": [
+                  {"name": "start", "only": ["slot:second"], "style": {"shrink": 0, "width": 30}},
+                  {
+                    "name": "start",
+                    "only": ["!slot:second"],
+                    "style": {"shrink": 0, "grow": 1, "flexBasis": 0, "minWidth": 30}
+                  },
+                  {
+                    "name": "number",
+                    "style": {"justifyContent": "end", "width": 27.52, "shrink": 0},
+                    "parts": [{"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "item"}]
+                  },
+                  {
+                    "name": "name",
+                    "style": {"shrink": 0, "marginStart": 6},
+                    "parts": [
+                      {
+                        "name": "room",
+                        "type": "timer",
+                        "style": {"height": 0, "visibility": "hidden", "whiteSpace": "nowrap"},
+                        "slot": "hour-widest",
+                        "copies": true
+                      }
+                    ]
+                  }
+                ]
               }
             ]
           },
@@ -2801,7 +2839,7 @@
               {
                 "name": "minute-row",
                 "type": "timer",
-                "style": {"alignItems": "center", "height": 32, "justifyContent": "end", "paddingEnd": 63.66},
+                "style": {"alignItems": "center", "height": 32},
                 "when": [
                   {"if": ["!current:minute-row"], "style": {"opacity": 0.447}},
                   {"if": ["first"], "style": {"marginTop": {"times": "minute-row", "by": -32, "plus": 92}}},
@@ -2813,11 +2851,36 @@
                     "if": ["has:minute-closed-2", "!before:minute-closed-2", "!after:minute-closed-2-end"],
                     "style": {"color": "$inactiveGray"}
                   },
-                  {"if": ["!slot:second"], "style": {"paddingEnd": 128.48}},
-                  {"if": ["!slot:hour"], "style": {"paddingEnd": 52.17}}
+                  {"if": ["slot:hour", "slot:second"], "style": {"justifyContent": "center"}},
+                  {"if": ["!slot:hour"], "style": {"paddingEnd": 4}}
                 ],
                 "repeat": "slot:minute",
-                "parts": [{"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "item"}]
+                "parts": [
+                  {
+                    "name": "start",
+                    "only": ["!slot:hour"],
+                    "style": {"shrink": 0, "grow": 1, "flexBasis": 0, "minWidth": 30}
+                  },
+                  {"name": "start", "only": ["!slot:second"], "style": {"shrink": 0, "width": 4}},
+                  {
+                    "name": "number",
+                    "style": {"justifyContent": "end", "width": 27.52, "shrink": 0},
+                    "parts": [{"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "item"}]
+                  },
+                  {
+                    "name": "name",
+                    "style": {"shrink": 0, "marginStart": 6},
+                    "parts": [
+                      {
+                        "name": "room",
+                        "type": "timer",
+                        "style": {"height": 0, "visibility": "hidden", "whiteSpace": "nowrap"},
+                        "slot": "minute-widest",
+                        "copies": true
+                      }
+                    ]
+                  }
+                ]
               }
             ]
           },
@@ -2840,7 +2903,7 @@
               {
                 "name": "second-row",
                 "type": "timer",
-                "style": {"alignItems": "center", "height": 32, "justifyContent": "end", "paddingEnd": 77.14},
+                "style": {"alignItems": "center", "height": 32},
                 "when": [
                   {"if": ["!current:second-row"], "style": {"opacity": 0.447}},
                   {"if": ["first"], "style": {"marginTop": {"times": "second-row", "by": -32, "plus": 92}}},
@@ -2852,10 +2915,31 @@
                     "if": ["has:second-closed-2", "!before:second-closed-2", "!after:second-closed-2-end"],
                     "style": {"color": "$inactiveGray"}
                   },
-                  {"if": ["!slot:hour"], "style": {"paddingEnd": 129.52}}
+                  {"if": ["slot:hour"], "style": {"paddingEnd": 30}}
                 ],
                 "repeat": "slot:second",
-                "parts": [{"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "item"}]
+                "parts": [
+                  {"name": "start", "only": ["slot:hour"], "style": {"shrink": 0, "grow": 1, "flexBasis": 0}},
+                  {"name": "start", "only": ["!slot:hour"], "style": {"shrink": 0, "width": 2.96}},
+                  {
+                    "name": "number",
+                    "style": {"justifyContent": "end", "width": 27.52, "shrink": 0},
+                    "parts": [{"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "item"}]
+                  },
+                  {
+                    "name": "name",
+                    "style": {"shrink": 0, "marginStart": 6},
+                    "parts": [
+                      {
+                        "name": "room",
+                        "type": "timer",
+                        "style": {"height": 0, "visibility": "hidden", "whiteSpace": "nowrap"},
+                        "slot": "second-widest",
+                        "copies": true
+                      }
+                    ]
+                  }
+                ]
               }
             ]
           },
@@ -2872,28 +2956,107 @@
             }
           },
           {
-            "name": "hour-label",
-            "type": "timerLabel",
-            "style": {"position": "absolute", "left": 63.52, "top": 100.1, "whiteSpace": "nowrap"},
-            "when": [{"if": ["!slot:second"], "style": {"left": 99.71}}],
-            "slot": "hour-label"
-          },
-          {
-            "name": "minute-label",
-            "type": "timerLabel",
-            "style": {"position": "absolute", "left": 155.67, "top": 100.1, "whiteSpace": "nowrap"},
+            "name": "hour-name",
+            "only": ["slot:hour"],
+            "style": {"overflow": "hidden", "position": "absolute", "left": 0, "top": 100.1, "width": 106.67},
             "when": [
-              {"if": ["!slot:second"], "style": {"left": 197.52}},
-              {"if": ["!slot:hour"], "style": {"left": 113.83}}
+              {"if": ["!slot:second"], "style": {"width": 160}},
+              {"if": ["!slot:second"], "style": {"paddingEnd": 4}}
             ],
-            "slot": "minute-label"
+            "parts": [
+              {"name": "start", "only": ["slot:second"], "style": {"shrink": 0, "width": 30}},
+              {
+                "name": "start",
+                "only": ["!slot:second"],
+                "style": {"shrink": 0, "grow": 1, "flexBasis": 0, "minWidth": 30}
+              },
+              {
+                "name": "name",
+                "style": {"direction": "column", "alignItems": "start", "shrink": 0, "marginStart": 33.52},
+                "parts": [
+                  {
+                    "name": "room",
+                    "type": "timer",
+                    "style": {"height": 0, "visibility": "hidden", "whiteSpace": "nowrap"},
+                    "slot": "hour-widest"
+                  },
+                  {
+                    "name": "hour-label",
+                    "type": "timerLabel",
+                    "style": {"whiteSpace": "nowrap"},
+                    "slot": "hour-label"
+                  }
+                ]
+              }
+            ]
           },
           {
-            "name": "second-label",
-            "type": "timerLabel",
-            "style": {"position": "absolute", "left": 248.86, "top": 100.1, "whiteSpace": "nowrap"},
-            "when": [{"if": ["!slot:hour"], "style": {"left": 196.48}}],
-            "slot": "second-label"
+            "name": "minute-name",
+            "only": ["slot:minute"],
+            "style": {"overflow": "hidden", "position": "absolute", "left": 106.67, "top": 100.1, "width": 106.67},
+            "when": [
+              {"if": ["!slot:second"], "style": {"left": 160, "width": 160}},
+              {"if": ["!slot:hour"], "style": {"left": 0, "width": 160}},
+              {"if": ["slot:hour", "slot:second"], "style": {"justifyContent": "center"}},
+              {"if": ["!slot:hour"], "style": {"paddingEnd": 4}}
+            ],
+            "parts": [
+              {
+                "name": "start",
+                "only": ["!slot:hour"],
+                "style": {"shrink": 0, "grow": 1, "flexBasis": 0, "minWidth": 30}
+              },
+              {"name": "start", "only": ["!slot:second"], "style": {"shrink": 0, "width": 4}},
+              {
+                "name": "name",
+                "style": {"direction": "column", "alignItems": "start", "shrink": 0, "marginStart": 33.52},
+                "parts": [
+                  {
+                    "name": "room",
+                    "type": "timer",
+                    "style": {"height": 0, "visibility": "hidden", "whiteSpace": "nowrap"},
+                    "slot": "minute-widest"
+                  },
+                  {
+                    "name": "minute-label",
+                    "type": "timerLabel",
+                    "style": {"whiteSpace": "nowrap"},
+                    "slot": "minute-label"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "second-name",
+            "only": ["slot:second"],
+            "style": {"overflow": "hidden", "position": "absolute", "left": 213.34, "top": 100.1, "width": 106.67},
+            "when": [
+              {"if": ["!slot:hour"], "style": {"left": 160, "width": 160}},
+              {"if": ["slot:hour"], "style": {"paddingEnd": 30}}
+            ],
+            "parts": [
+              {"name": "start", "only": ["slot:hour"], "style": {"shrink": 0, "grow": 1, "flexBasis": 0}},
+              {"name": "start", "only": ["!slot:hour"], "style": {"shrink": 0, "width": 2.96}},
+              {
+                "name": "name",
+                "style": {"direction": "column", "alignItems": "start", "shrink": 0, "marginStart": 33.52},
+                "parts": [
+                  {
+                    "name": "room",
+                    "type": "timer",
+                    "style": {"height": 0, "visibility": "hidden", "whiteSpace": "nowrap"},
+                    "slot": "second-widest"
+                  },
+                  {
+                    "name": "second-label",
+                    "type": "timerLabel",
+                    "style": {"whiteSpace": "nowrap"},
+                    "slot": "second-label"
+                  }
+                ]
+              }
+            ]
           }
         ]
       }

@@ -15,8 +15,9 @@ import measured from "../../rules/input/native-values/apple-measured.v1.json" wi
 import { throughFamilies } from "./native-inputs.mjs";
 import { hasOnly, isColor } from "./native-shapes.mjs";
 import { problem, problemOf, typed, typeOf } from "./value-types.mjs";
+import { FONT_RECIPES } from "./apple-fonts.mjs";
+import { SYMBOL_RECIPES } from "./symbol-configurations.mjs";
 import { textTab } from "./tab-stops.mjs";
-import { gapAt, gapWith, styleGap } from "./text-style-gaps.mjs";
 import { concat, identity, invert, rotation, scaling, translation } from "./native-matrix.mjs";
 import { meshLayers, meshPoints } from "./mesh-gradient.mjs";
 
@@ -112,77 +113,6 @@ function variantOf(variants, environment, follows) {
   return found && typed("color", [...found]);
 }
 
-// --- Fonts ---
-
-// CSS weights of the SDK's weight names, measured with the system's own HTML reader.
-export const WEIGHTS = {
-  ultraLight: 100,
-  thin: 200,
-  light: 300,
-  regular: 400,
-  medium: 500,
-  semibold: 600,
-  bold: 700,
-  heavy: 800,
-  black: 900,
-};
-const weightName = (platform, trait) => {
-  const weights = measured.platforms[platform].fontWeights;
-  return Object.keys(weights).find((name) => Math.abs(weights[name].value - trait) < 0.005);
-};
-// A font record. `boldWeight` is what `bold()` turns the weight into, which Apple defines
-// per text style ("emphasized weight") and is not always bold. `textStyle` names the style.
-function font(fields) {
-  const record = {};
-  for (const [name, arg] of Object.entries(fields)) if (arg !== undefined) record[name] = arg;
-  return typed("font", record);
-}
-function textStyle(platform, style, environment, fields = {}) {
-  const table = measured.platforms[platform].textStyles;
-  const alias = { title: "title1", caption: "caption1" }[style] ?? style;
-  if (!Object.hasOwn(table, alias)) return;
-  const sizes = table[alias];
-  // Text styles follow the reader's text size on iOS. macOS has one fixed set.
-  const category = platform === "macOS" ? "large" : environment.contentSize;
-  if (!Object.hasOwn(sizes, category ?? ""))
-    return problem("The text style depends on the environment: contentSize");
-  const { size, weight } = sizes[category];
-  const swift = { title1: "title", caption1: "caption" }[alias] ?? alias;
-  const bold = measured.platforms[platform].swiftWeights[swift]?.[1];
-  return font({
-    size: dp(size),
-    design: { value: "default" },
-    weight: { value: weightName(platform, weight) },
-    boldWeight: bold === undefined ? undefined : { value: weightName(platform, bold) },
-    textStyle: { value: alias },
-    leading: styleGap(sizes[category], fields.design?.value),
-    ...fields,
-  });
-}
-function systemFont(platform, { size, weight, width, design, italic, features }) {
-  if (!size || size.unit !== "dp" || !(size.value > 0)) return;
-  const named = optional(weight);
-  if (named && !Object.hasOwn(WEIGHTS, named.value)) return;
-  const table = measured.platforms[platform].swiftWeights;
-  const plain = !named || named.value === "regular";
-  const [, bold] = optional(design) ? table.systemDesign : table.system;
-  return font({
-    size,
-    design: optional(design) ?? { value: "default" },
-    weight: named ?? { value: "regular" },
-    boldWeight: plain ? { value: weightName(platform, bold) } : undefined,
-    width: optional(width),
-    italic: optional(italic),
-    features: optional(features),
-  });
-}
-const FEATURES = {
-  monospacedDigit: { tnum: 1 },
-  smallCaps: { smcp: 1, c2sc: 1 },
-  lowercaseSmallCaps: { smcp: 1 },
-  uppercaseSmallCaps: { c2sc: 1 },
-};
-
 // --- Gradients ---
 
 const gradientOf = (arg) => (arg && typeOf(arg.value) === "gradient" ? arg.value : undefined);
@@ -246,61 +176,21 @@ const RECIPES = {
   // The arguments themselves, under the names of the type's members.
   record: (args, { type }) => typed(type, args),
   textTab,
+  ...FONT_RECIPES,
+  ...SYMBOL_RECIPES,
   // A record whose members all take one argument.
   uniform: ({ value }, { type, members }) =>
     value && typed(type, Object.fromEntries(members.map((name) => [name, value]))),
-  union: ({ values }) => values && { value: values.value },
-  list: ({ values }) => values && { value: values.value },
-  textStyle: ({ style, design, weight }, { platform, environment }) =>
-    textStyle(platform, style?.value, environment, {
-      ...(optional(design) ? { design } : {}),
-      ...(optional(weight) ? { weight, boldWeight: undefined } : {}),
-    }),
-  systemFont: (args, { platform }) => systemFont(platform, args),
-  // A font with one trait changed.
-  fontWith: (args, { set }) => {
-    const base = own(args)?.value;
-    if (typeOf(base) !== "font") return;
-    if (args.isActive?.value === false) return { value: base };
-    // Only text styles come in several leadings; a font of a given size stays as it is.
-    if (set.leading)
-      return base.textStyle
-        ? font({ ...base, leading: gapWith(base.leading, base.textStyle.value, args.leading?.value) })
-        : { value: base };
-    const next = { ...base };
-    for (const [field, from] of Object.entries(set)) {
-      if (field === "features") {
-        next.features = { value: { ...base.features?.value, ...FEATURES[from] } };
-        continue;
-      }
-      const given = typeof from === "string" ? args[from] : { value: from.is };
-      if (!given || given.value === null) return;
-      next[field] = given;
-    }
-    if (set.weight) delete next.boldWeight;
-    return font(next);
+  // A call that hands on the one value it takes.
+  passed: ({ value }) => value,
+  // `ButtonShape`: the border shape the buttons around it take, and a capsule where none is set
+  // (measured with ImageRenderer, macOS 26.5). `buttonBorderShape` is a shape or null.
+  buttonBorder: (_, { platform, environment }) => {
+    const { buttonBorderShape: set } = environment;
+    if (set === undefined) return problem("The shape depends on the environment: buttonBorderShape");
+    return resolveArg({ value: set ?? { api: "SwiftUICore.Shape.capsule" } }, platform, {}, 0);
   },
-  boldFont: (args) => {
-    const base = own(args)?.value;
-    if (typeOf(base) !== "font") return;
-    if (args.isActive?.value === false) return { value: base };
-    if (!base.boldWeight) return problem("The bold weight of this font is not known");
-    const { boldWeight, ...rest } = base;
-    return font({ ...rest, weight: boldWeight });
-  },
-  scaleFont: (args) => {
-    const base = own(args)?.value;
-    const factor = finite(args.factor);
-    if (typeOf(base) !== "font" || !(factor > 0) || base.size?.unit !== "dp") return;
-    return font({ ...base, size: dp(base.size.value * factor), leading: gapAt(base.leading, factor) });
-  },
-  // A font for a descriptor. A size of 0 keeps the descriptor's own size (UIFont.h).
-  descriptorFont: (args) => {
-    const base = args.descriptor?.value;
-    if (typeOf(base) !== "font" || args.size?.unit !== "dp" || !(args.size.value >= 0)) return;
-    if (args.size.value === 0) return font(base);
-    return font({ ...base, size: args.size, leading: gapAt(base.leading, args.size.value / base.size?.value) });
-  },
+  containerRelative: (_, { environment }) => containerRelative(environment.containerShape),
   glassTint: (args) => {
     const base = own(args)?.value;
     return typeOf(base) === "glass" && args.color ? typed("glass", { ...base, tint: args.color }) : undefined;
@@ -333,28 +223,6 @@ const RECIPES = {
     const radius = optional(maximumRadius) ?? dp(9999);
     if (radius.unit !== "dp" || radius.value < 0) return;
     return typed("box", { kind: { value: "roundedRectangle" }, cornerRadius: radius });
-  },
-  // `UIImage.SymbolConfiguration` as one record. Settings add up, and the later one wins.
-  symbolConfiguration: (args) => {
-    const { self, other, font: given, textStyle: styled, paletteColors, hierarchicalColor, mode, ...rest } = args;
-    const base = [self, other].filter(Boolean).map((arg) => (typeOf(arg.value) === "symbolConfiguration" ? arg.value : undefined));
-    if (base.includes(undefined)) return;
-    const members = Object.assign({}, ...base, rest);
-    const from = given ?? styled;
-    if (from) {
-      if (typeOf(from.value) !== "font") return;
-      members.pointSize = from.value.size;
-      members.weight = from.value.weight ?? { value: "regular" };
-    }
-    if (hierarchicalColor) Object.assign(members, { mode: { value: "hierarchical" }, primary: hierarchicalColor });
-    if (paletteColors) {
-      const list = paletteColors.value;
-      if (!Array.isArray(list) || !list.length || list.length > 3 || !list.every(isColor)) return;
-      members.mode = { value: "palette" };
-      ["primary", "secondary", "tertiary"].forEach((name, k) => list[k] && (members[name] = { value: list[k] }));
-    }
-    if (mode) members.mode = mode;
-    return typed("symbolConfiguration", members);
   },
   affine: (args) => {
     const values = ["a", "b", "c", "d", "tx", "ty"].map((n) => finite(args[n]) ?? (args[n]?.unit === "dp" ? args[n].value : undefined));
@@ -482,6 +350,18 @@ const RECIPES = {
     return typed(["circle", "ellipse"].includes(shape) ? "inscribed" : "box", { kind: { value: shape }, ...members });
   },
 };
+
+// `ContainerRelativeShape`: the rounded rectangle of the container with radii less by the smallest
+// of the four distances to its edges, and a rectangle where no container has a shape (measured
+// with ImageRenderer, macOS 26.5). `containerShape` is `{ cornerRadius, style, distance }` or null.
+function containerRelative(container) {
+  if (container === undefined) return problem("The shape depends on the environment: containerShape");
+  if (container === null) return typed("box", { kind: { value: "rectangle" } });
+  const [radius, distance] = [container.cornerRadius, container.distance];
+  if (![radius, distance].every((length) => length?.unit === "dp" && Number.isFinite(length.value))) return;
+  const style = container.style === undefined ? {} : { style: { value: container.style } };
+  return typed("box", { kind: { value: "roundedRectangle" }, cornerRadius: dp(Math.max(0, radius.value - distance.value)), ...style });
+}
 
 const LOGICAL_CORNERS = ["topLeading", "topTrailing", "bottomTrailing", "bottomLeading"];
 const PHYSICAL_CORNERS = ["topLeft", "topRight", "bottomRight", "bottomLeft"];
@@ -676,6 +556,11 @@ export function fitArguments(fact, known) {
   const flat = {};
   const reads = (name) => [...known].some((field) => field.startsWith(name + "."));
   const add = (name, arg) => {
+    // The reason why a value is not known is no member of it, and goes on with the fact.
+    if (problemOf(arg?.value)) {
+      flat[name] = arg;
+      return;
+    }
     const type = typeOf(arg?.value) ?? (isColor(arg?.value) ? "color" : undefined);
     if (!known.has(name) && type && known.has(name + "." + type)) flat[name + "." + type] = arg;
     else if ((known.has(name) ? !type && reads(name) : type || reads(name)) && isRecord(arg.value) && Object.values(arg.value).every((v) => isRecord(v) && Object.hasOwn(v, "value")))

@@ -81,6 +81,10 @@
      "dark": [ 255, 214, 0, 255 ],
      "light": [ 255, 204, 0, 255 ]
     },
+    "SwiftUICore.ShapeStyle.background": {
+     "dark": [ 0, 0, 0, 255 ],
+     "light": [ 255, 255, 255, 255 ]
+    },
     "UIKit.UIColor.black": {
      "dark": [ 0, 0, 0, 255 ],
      "light": [ 0, 0, 0, 255 ]
@@ -1852,6 +1856,10 @@
     "SwiftUICore.Color.yellow": {
      "dark": [ 255, 214, 0, 255 ],
      "light": [ 255, 204, 0, 255 ]
+    },
+    "SwiftUICore.ShapeStyle.background": {
+     "dark": [ 46, 46, 46, 255 ],
+     "light": [ 255, 255, 255, 255 ]
     }
    },
    "accentDependent": [

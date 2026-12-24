@@ -47,7 +47,7 @@ test("a picture that the application makes has the pixels of its context", () =>
   for (const { name, scale, size: [width, height], off } of measured("images").rows) {
     assert.equal(off, 0, name);
     const [{ op, image }] = draw("UIKit.UIImage.draw(at:)", { point: { x: 0, y: 0 }, drawing: { facts, width, height, pixelsPerUnit: scale } });
-    assert.deepEqual([op, image.kind, image.pixelsPerUnit, image.drawing.commands.length], ["image", "drawing", scale, 1], name);
+    assert.deepEqual([op, image.kind, image.pixelsPerUnit, image.drawing.commands.length], ["image", "drawing", scale, 2], name);
   }
   assert.match(draw("UIKit.UIImage.draw(at:)", { point: { x: 0, y: 0 } })[0].reason, /the picture was not recorded/);
 });

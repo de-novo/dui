@@ -30,6 +30,13 @@ function mostCommon(colors) {
   return color.split(",").map(Number);
 }
 
+/** How many rows of pixels in a frame show ink. */
+function inkRows(picture, frame, ground, ink) {
+  const top = Math.max(Math.round(frame.y), 0);
+  const rows = Array.from({ length: Math.max(0, Math.min(Math.round(frame.y + frame.height), picture.height) - top) }, (_, at) => colorsIn(picture, { ...frame, y: top + at, height: 1 }));
+  return rows.filter((colors) => inked(colors, ground, ink) > 0).length;
+}
+
 /** The colors just outside a frame. A frame that is `tight` around its ink may hold more ink
  * than ground, so its ground is read there. */
 function around(picture, { x, y, width, height }) {
@@ -53,9 +60,45 @@ const FEWEST = 4;
  * from 0.46 of it (a faint row of a wheel) to 1.6. */
 const PART = 0.25;
 
+const minus = (color, ground) => color.map((value, at) => value - ground[at]);
+const dot = (a, b) => a.reduce((sum, value, at) => sum + value * b[at], 0);
+
+/** The parts of a text's ink that may be there in one picture only when its color is the same:
+ * the glyphs of two rasterizers cover 0.95 to 1.06 of each other. */
+const SAME_COVER = 1.25;
+/** The fewest rows of ink in which a color can be told: the last row of a wheel is squeezed to three,
+ * and its strokes lie between the pixels. */
+const FEWEST_ROWS = 4;
+
+/** Whether the ink of two texts at one place is of two colors. The darkest pixel of a thin glyph
+ * depends on the rasterizer: a colon of AppKit is 53 in one picture and 103 in the other, with the
+ * same ink in all. A color that is fainter by a factor makes all of the ink fainter by it. So
+ * the inks differ when no factor makes one of the other, or when the factor explains how much
+ * ink there is better than equal colors do. `all` are the colors of the whole place, whose
+ * outermost columns the first two leave out. */
+function isRecolored([ours, theirs], all, grounds, limit) {
+  const [[ownInk, ink], [own, ground]] = [[ours, theirs].map((colors, at) => furthest(colors, grounds[at])), grounds];
+  // A line or an edge in the place of the text can be the strongest ink too, in one picture a
+  // pixel further out than in the other.
+  const shows = (colors, one) => colors.some((color) => spread(color, one) <= limit);
+  if (shows(all[1], ownInk) && shows(all[0], ink)) return false;
+  const [way, hostWay] = [minus(ownInk, own), minus(ink, ground)];
+  const factor = dot(way, hostWay) / dot(hostWay, hostWay);
+  if (spread(way, hostWay.map((value) => value * factor)) > limit) return true;
+  const whole = (colors, from) => colors.reduce((sum, color) => sum + Math.max(0, dot(minus(color, from), hostWay)), 0);
+  const amount = whole(ours, own) / whole(theirs, ground);
+  const away = (part) => Math.abs(Math.log(part));
+  return away(amount / factor) < Math.min(away(amount), Math.log(SAME_COVER));
+}
+
+/** A frame without its outermost columns, into which the edge of what stands beside the text can
+ * reach. */
+const within = (frame) => (frame.tight || frame.width < 4 ? frame : { ...frame, x: Math.round(frame.x) + 1, width: Math.round(frame.x + frame.width) - Math.round(frame.x) - 2 });
+
 /** What our picture lacks of the text in a frame, or undefined. `faintest` is the smallest
- * difference from the ground that counts as ink. */
-function lacks(ours, theirs, frame, faintest) {
+ * difference from the ground that counts as ink, and `limit` the largest between two colors
+ * that count as one. */
+function lacks(ours, theirs, frame, { faintest, limit }) {
   const [mine, host] = [ours, theirs].map((picture) => colorsIn(picture, frame));
   if (!host.length) return;
   const [own, ground] = [ours, theirs].map((picture, at) => mostCommon(frame.tight ? around(picture, frame) : [mine, host][at]));
@@ -63,7 +106,11 @@ function lacks(ours, theirs, frame, faintest) {
   const drawn = spread(ownInk, own) > faintest ? inked(mine, own, ownInk) : 0;
   if (spread(ink, ground) <= faintest) return drawn < FEWEST ? undefined : "only in ours";
   const needed = inked(host, ground, ink) * PART;
-  if (needed < FEWEST * PART || inked(mine, own, ink) >= needed) return;
+  if (needed < FEWEST * PART) return;
+  if (inked(mine, own, ink) >= needed) {
+    const isTold = inkRows(theirs, frame, ground, ink) >= FEWEST_ROWS;
+    return isTold && isRecolored([ours, theirs].map((picture) => colorsIn(picture, within(frame))), [mine, host], [own, ground], limit) ? "another color" : undefined;
+  }
   return drawn >= needed ? "another color" : "not drawn";
 }
 
@@ -125,14 +172,14 @@ const written = (node) => [
 /** Compares the texts of one case: `missing` are those the model has no place for and those
  * that show in one picture only, `recolored` those in another color, and `unchecked` counts
  * the texts whose place the host did not record, but for those it says are not shown. */
-export function compareTexts(one, node, [ours, theirs], { margin, scale = 1, faintest = 12 }) {
+export function compareTexts(one, node, [ours, theirs], { margin, scale = 1, faintest = 12, limit = 24 }) {
   const model = written(node);
   const [frames, described, given] = [textFrames(one, margin, scale), describedTexts(one), textsOf(one)];
   const missing = given.filter((text) => text && !model.includes(text)).map((text) => ({ text, why: "no place in the model" }));
   const recolored = [];
   const places = [...frames.map((frame) => ({ frame })), ...described.map(({ text, frame }) => ({ text, frame: inPixels(frame, margin, scale) }))];
   for (const { text, frame } of places) {
-    const why = lacks(ours, theirs, frame, faintest);
+    const why = lacks(ours, theirs, frame, { faintest, limit });
     if (why) (why === "another color" ? recolored : missing).push({ ...(text ? { text } : {}), frame, why });
   }
   return { missing, recolored, unchecked: Math.max(0, given.length - (one.unshown ?? 0) - places.length) };

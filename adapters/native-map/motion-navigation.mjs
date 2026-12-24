@@ -61,14 +61,14 @@ function aroundTracks(fact, given) {
 }
 
 /** How long an animator runs, with its start delay, once or with its repeats. */
-function animatorLength({ type, arguments: given = {}, children = [] }) {
+export function animatorLength({ type, arguments: given = {}, children = [] }) {
   if (type === "set") return setStarts(given, children).reduce((most, { start, child }) => Math.max(most, start + animatorLength(child)), 0);
   if (given.repeatCount === -1) return gap("An animator that repeats without end has no end that the next one starts at");
   return (given.startOffset ?? 0) + (given.duration ?? 300) * ((given.repeatCount ?? 0) + 1);
 }
 
 /** When each child of an animator set starts: all at once, or one after the other (`ordering`). */
-function setStarts(given, children) {
+export function setStarts(given, children) {
   let start = 0;
   return children.map((child) => {
     const at = given.ordering === "sequentially" ? start : 0;

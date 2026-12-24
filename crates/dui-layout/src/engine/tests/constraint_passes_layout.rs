@@ -157,6 +157,34 @@ fn the_last_baseline_is_the_one_of_the_last_line() {
     assert_eq!(last("name"), last("note"));
 }
 
+#[test]
+fn rules_place_the_alignment_rectangle_of_a_box() {
+    let insets = vec![
+        declaration(P::Width, px(40.0)),
+        declaration(P::Height, px(40.0)),
+        declaration(P::OpticalInsetTop, px(4.0)),
+        declaration(P::OpticalInsetStart, px(6.0)),
+        declaration(P::OpticalInsetBottom, px(2.0)),
+        declaration(P::OpticalInsetEnd, px(8.0)),
+    ];
+    let small = |id: &str, rules: &str| {
+        let size = vec![
+            declaration(P::Width, px(30.0)),
+            declaration(P::Height, px(30.0)),
+        ];
+        ruled(id, rules, size, Vec::new())
+    };
+    let children = vec![
+        ruled("outer", "left = 16, top = 16", insets, Vec::new()),
+        small("beside", "left = #outer.right, top = #outer.top"),
+        small("below", "left = #outer.left, top = #outer.bottom"),
+    ];
+    let tree = tree(100.0, Some(100.0), children);
+    assert_eq!(frame(&tree, "outer"), (10.0, 12.0, 40.0, 40.0));
+    assert_eq!(frame(&tree, "beside"), (42.0, 16.0, 30.0, 30.0));
+    assert_eq!(frame(&tree, "below"), (16.0, 50.0, 30.0, 30.0));
+}
+
 /// The same file is checked against the reader of iOS trees in
 /// `scripts/platforms/auto-layout-tree.test.mjs`, so this goes from the constraints that a
 /// source writes, and sets later, to the frames.

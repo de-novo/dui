@@ -1220,7 +1220,8 @@
       "SwiftUICore.Capsule.init(style:)",
       "SwiftUICore.Shape.capsule",
       "SwiftUICore.Shape.capsule(style:)",
-      "SwiftUI.ButtonBorderShape.capsule"
+      "SwiftUI.ButtonBorderShape.capsule",
+      "SwiftUICore.DefaultGlassEffectShape.init()"
      ]
     },
     {
@@ -1263,6 +1264,362 @@
      "inputs": [
       "SwiftUICore.UnevenRoundedRectangle.init(topLeadingRadius:bottomLeadingRadius:bottomTrailingRadius:topTrailingRadius:style:)",
       "SwiftUICore.UnevenRoundedRectangle.init(cornerRadii:style:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "outline",
+     "given": {
+      "step": "inset"
+     },
+     "args": {
+      "of": "self",
+      "by": "amount"
+     },
+     "points": [
+      "by"
+     ],
+     "inputs": [
+      "SwiftUICore.Rectangle.inset(by:)",
+      "SwiftUICore.Circle.inset(by:)",
+      "SwiftUICore.Ellipse.inset(by:)",
+      "SwiftUICore.Capsule.inset(by:)",
+      "SwiftUICore.RoundedRectangle.inset(by:)",
+      "SwiftUICore.UnevenRoundedRectangle.inset(by:)",
+      "SwiftUICore.OffsetShape.inset(by:)",
+      "SwiftUICore.RotatedShape.inset(by:)",
+      "SwiftUICore.ContainerRelativeShape.inset(by:)",
+      "SwiftUICore.InsettableShape.inset(by:)",
+      "SwiftUI.ButtonBorderShape.inset(by:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "outline",
+     "given": {
+      "step": "offset",
+      "x": {
+       "value": 0,
+       "unit": "dp"
+      },
+      "y": {
+       "value": 0,
+       "unit": "dp"
+      }
+     },
+     "args": {
+      "of": "self"
+     },
+     "points": [
+      "x",
+      "y"
+     ],
+     "inputs": [
+      "SwiftUICore.Shape.offset(_:)",
+      "SwiftUICore.Shape.offset(x:y:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "outline",
+     "given": {
+      "step": "offset"
+     },
+     "args": {
+      "of": "shape"
+     },
+     "inputs": [
+      "SwiftUICore.OffsetShape.init(shape:offset:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "outline",
+     "given": {
+      "step": "rotation",
+      "anchor": {
+       "value": {
+        "x": {
+         "value": 0.5
+        },
+        "y": {
+         "value": 0.5
+        }
+       }
+      }
+     },
+     "args": {
+      "of": "self"
+     },
+     "inputs": [
+      "SwiftUICore.Shape.rotation(_:anchor:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "outline",
+     "given": {
+      "step": "rotation",
+      "anchor": {
+       "value": {
+        "x": {
+         "value": 0.5
+        },
+        "y": {
+         "value": 0.5
+        }
+       }
+      }
+     },
+     "args": {
+      "of": "shape"
+     },
+     "inputs": [
+      "SwiftUICore.RotatedShape.init(shape:angle:anchor:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "outline",
+     "given": {
+      "step": "scale",
+      "anchor": {
+       "value": {
+        "x": {
+         "value": 0.5
+        },
+        "y": {
+         "value": 0.5
+        }
+       }
+      }
+     },
+     "args": {
+      "of": "self",
+      "by": "scale"
+     },
+     "inputs": [
+      "SwiftUICore.Shape.scale(_:anchor:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "outline",
+     "given": {
+      "step": "scale",
+      "x": {
+       "value": 1
+      },
+      "y": {
+       "value": 1
+      },
+      "anchor": {
+       "value": {
+        "x": {
+         "value": 0.5
+        },
+        "y": {
+         "value": 0.5
+        }
+       }
+      }
+     },
+     "args": {
+      "of": "self"
+     },
+     "inputs": [
+      "SwiftUICore.Shape.scale(x:y:anchor:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "outline",
+     "given": {
+      "step": "scale",
+      "anchor": {
+       "value": {
+        "x": {
+         "value": 0.5
+        },
+        "y": {
+         "value": 0.5
+        }
+       }
+      }
+     },
+     "args": {
+      "of": "shape"
+     },
+     "inputs": [
+      "SwiftUICore.ScaledShape.init(shape:scale:anchor:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "outline",
+     "given": {
+      "step": "transform"
+     },
+     "args": {
+      "of": "self",
+      "matrix": "transform"
+     },
+     "inputs": [
+      "SwiftUICore.Shape.transform(_:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "outline",
+     "given": {
+      "step": "transform"
+     },
+     "args": {
+      "of": "shape",
+      "matrix": "transform"
+     },
+     "inputs": [
+      "SwiftUICore.TransformedShape.init(shape:transform:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "outline",
+     "given": {
+      "step": "size",
+      "anchor": {
+       "value": {
+        "x": {
+         "value": 0
+        },
+        "y": {
+         "value": 0
+        }
+       }
+      }
+     },
+     "args": {
+      "of": "self"
+     },
+     "points": [
+      "width",
+      "height"
+     ],
+     "inputs": [
+      "SwiftUICore.Shape.size(_:)",
+      "SwiftUICore.Shape.size(_:anchor:)",
+      "SwiftUICore.Shape.size(width:height:)",
+      "SwiftUICore.Shape.size(width:height:anchor:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "outline",
+     "given": {
+      "step": "union"
+     },
+     "args": {
+      "of": "self"
+     },
+     "inputs": [
+      "SwiftUICore.Shape.union(_:eoFill:)",
+      "SwiftUICore.Path.union(_:eoFill:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "outline",
+     "given": {
+      "step": "intersection"
+     },
+     "args": {
+      "of": "self"
+     },
+     "inputs": [
+      "SwiftUICore.Shape.intersection(_:eoFill:)",
+      "SwiftUICore.Path.intersection(_:eoFill:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "outline",
+     "given": {
+      "step": "subtracting"
+     },
+     "args": {
+      "of": "self"
+     },
+     "inputs": [
+      "SwiftUICore.Shape.subtracting(_:eoFill:)",
+      "SwiftUICore.Path.subtracting(_:eoFill:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "outline",
+     "given": {
+      "step": "trim",
+      "from": {
+       "value": 0
+      },
+      "to": {
+       "value": 1
+      }
+     },
+     "args": {
+      "of": "self",
+      "from": "startFraction",
+      "to": "endFraction"
+     },
+     "inputs": [
+      "SwiftUICore.Shape.trim(from:to:)"
+     ]
+    },
+    {
+     "make": "buttonBorder",
+     "inputs": [
+      "SwiftUI.Shape.buttonBorder"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "outline",
+     "given": {
+      "step": "symmetricDifference"
+     },
+     "args": {
+      "of": "self"
+     },
+     "inputs": [
+      "SwiftUICore.Shape.symmetricDifference(_:eoFill:)",
+      "SwiftUICore.Path.symmetricDifference(_:eoFill:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "outline",
+     "args": {
+      "path": "path"
+     },
+     "inputs": [
+      "SwiftUICore.Shape.path(in:)",
+      "SwiftUICore.Path.path(in:)"
+     ]
+    },
+    {
+     "make": "passed",
+     "args": {
+      "value": "shape"
+     },
+     "inputs": [
+      "SwiftUICore.AnyShape.init(_:)"
+     ]
+    },
+    {
+     "make": "containerRelative",
+     "inputs": [
+      "SwiftUICore.ContainerRelativeShape.init()",
+      "SwiftUICore.Shape.containerRelative"
      ]
     },
     {
@@ -1510,6 +1867,17 @@
      "inputs": [
       "SwiftUICore.Font.leading(_:)"
      ]
+    },
+    {
+     "make": "scaledMetric",
+     "args": {
+      "value": "wrappedValue",
+      "style": "textStyle"
+     },
+     "inputs": [
+      "SwiftUICore.ScaledMetric.init(wrappedValue:)",
+      "SwiftUICore.ScaledMetric.init(wrappedValue:relativeTo:)"
+     ]
     }
    ]
   },
@@ -1643,7 +2011,9 @@
       "title2",
       "title3",
       "largeTitle",
-      "body"
+      "body",
+      "extraLargeTitle",
+      "extraLargeTitle2"
      ]
     },
     {
@@ -1677,6 +2047,16 @@
     },
     {
      "type": "UIKit.NSDirectionalRectEdge",
+     "names": [
+      "top",
+      "leading",
+      "bottom",
+      "trailing",
+      "all"
+     ]
+    },
+    {
+     "type": "UIKit.UIDirectionalRectEdge",
      "names": [
       "top",
       "leading",
@@ -2104,6 +2484,27 @@
       "layerRightEdge",
       "layerBottomEdge",
       "layerTopEdge"
+     ]
+    },
+    {
+     "type": "UIKit.UIFontDescriptor.SymbolicTraits",
+     "names": [
+      "traitBold",
+      "traitItalic",
+      "traitCondensed",
+      "traitExpanded",
+      "traitMonoSpace",
+      "traitUIOptimized",
+      "classClarendonSerifs",
+      "classFreeformSerifs",
+      "classModernSerifs",
+      "classOldStyleSerifs",
+      "classOrnamentals",
+      "classSansSerif",
+      "classScripts",
+      "classSlabSerifs",
+      "classSymbolic",
+      "classTransitionalSerifs"
      ]
     },
     {
@@ -3018,9 +3419,137 @@
      ]
     },
     {
+     "make": "symbolConfiguration",
+     "inputs": [
+      "UIKit.UIImage.SymbolConfiguration.init(textStyle:)",
+      "UIKit.UIImage.SymbolConfiguration.init(textStyle:scale:)"
+     ]
+    },
+    {
+     "make": "symbolConfiguration",
+     "given": {
+      "without": "pointSizeAndWeight"
+     },
+     "inputs": [
+      "UIKit.UIImage.SymbolConfiguration.configurationWithoutPointSizeAndWeight()"
+     ]
+    },
+    {
+     "make": "symbolConfiguration",
+     "given": {
+      "without": "scale"
+     },
+     "inputs": [
+      "UIKit.UIImage.SymbolConfiguration.configurationWithoutScale()"
+     ]
+    },
+    {
+     "make": "symbolConfiguration",
+     "given": {
+      "without": "textStyle"
+     },
+     "inputs": [
+      "UIKit.UIImage.SymbolConfiguration.configurationWithoutTextStyle()"
+     ]
+    },
+    {
+     "make": "symbolConfiguration",
+     "given": {
+      "without": "weight"
+     },
+     "inputs": [
+      "UIKit.UIImage.SymbolConfiguration.configurationWithoutWeight()"
+     ]
+    },
+    {
      "make": "textTab",
      "inputs": [
       "UIKit.NSTextTab.init(textAlignment:location:options:)"
+     ]
+    },
+    {
+     "make": "namedFont",
+     "inputs": [
+      "UIKit.UIFont.init(name:size:)",
+      "UIKit.UIFontDescriptor.init(name:size:)",
+      "UIKit.UIFontDescriptor.init(name:matrix:)"
+     ]
+    },
+    {
+     "make": "fontTraits",
+     "inputs": [
+      "UIKit.UIFontDescriptor.withSymbolicTraits(_:)"
+     ]
+    },
+    {
+     "make": "fontAttributes",
+     "args": {
+      "attributes": "fontAttributes"
+     },
+     "inputs": [
+      "UIKit.UIFontDescriptor.init(fontAttributes:)"
+     ]
+    },
+    {
+     "make": "fontAttributes",
+     "inputs": [
+      "UIKit.UIFontDescriptor.addingAttributes(_:)"
+     ]
+    },
+    {
+     "make": "fontAttribute",
+     "attribute": "family",
+     "args": {
+      "value": "newFamily"
+     },
+     "inputs": [
+      "UIKit.UIFontDescriptor.withFamily(_:)"
+     ]
+    },
+    {
+     "make": "fontAttribute",
+     "attribute": "face",
+     "args": {
+      "value": "newFace"
+     },
+     "inputs": [
+      "UIKit.UIFontDescriptor.withFace(_:)"
+     ]
+    },
+    {
+     "make": "fontAttribute",
+     "attribute": "matrix",
+     "args": {
+      "value": "matrix"
+     },
+     "inputs": [
+      "UIKit.UIFontDescriptor.withMatrix(_:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "fontMetrics",
+     "args": {
+      "style": "textStyle"
+     },
+     "inputs": [
+      "UIKit.UIFontMetrics.init(forTextStyle:)"
+     ]
+    },
+    {
+     "make": "scaledFont",
+     "inputs": [
+      "UIKit.UIFontMetrics.scaledFont(for:)",
+      "UIKit.UIFontMetrics.scaledFont(for:compatibleWith:)",
+      "UIKit.UIFontMetrics.scaledFont(for:maximumPointSize:)",
+      "UIKit.UIFontMetrics.scaledFont(for:maximumPointSize:compatibleWith:)"
+     ]
+    },
+    {
+     "make": "scaledValue",
+     "inputs": [
+      "UIKit.UIFontMetrics.scaledValue(for:)",
+      "UIKit.UIFontMetrics.scaledValue(for:compatibleWith:)"
      ]
     },
     {
@@ -3452,6 +3981,19 @@
      },
      "inputs": [
       "SwiftUI.Color.init(nsColor:)"
+     ]
+    },
+    {
+     "make": "shape",
+     "shape": "roundedRectangle",
+     "given": {
+      "cornerRadius": {
+       "value": 7,
+       "unit": "dp"
+      }
+     },
+     "inputs": [
+      "SwiftUI.ButtonBorderShape.roundedRectangle"
      ]
     },
     {

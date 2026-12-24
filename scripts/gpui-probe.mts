@@ -1,7 +1,6 @@
 // Read the GPUI WebAssembly viewer's state probe (`data-dui-gpui` on the document element) in a
 // Chrome with WebGPU/WebGL2. The launcher records page errors, HTTP errors and any PNG request.
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import { launchChrome } from "../adapters/render-gpui/scripts/chromium.mts";
 
 export type GpuiState = {
@@ -49,7 +48,5 @@ export async function readGpuiState(
     page.ws.close();
     page.chrome.kill("SIGTERM");
     page.chrome.stderr?.destroy();
-    await new Promise((resolve) => setTimeout(resolve, 250));
-    fs.rmSync(page.userDataDir, { recursive: true, force: true, maxRetries: 3 });
   }
 }

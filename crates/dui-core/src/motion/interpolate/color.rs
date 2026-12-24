@@ -61,8 +61,13 @@ pub(super) fn blend(from: Rgba, to: Rgba, p: f64, how: Option<ColorBlend>) -> Op
             hue: None,
         },
         separate_alpha: false,
+        gamma: None,
     });
     let space = how.space.space;
+    if let Some(gamma) = how.gamma {
+        return (space == FillColorSpace::Srgb && gamma > 0.0)
+            .then(|| powered(from, to, p, gamma, how.separate_alpha));
+    }
     let mut a = into(space, [from[0], from[1], from[2]])?;
     let mut b = into(space, [to[0], to[1], to[2]])?;
     let hue = hue_index(space);
@@ -96,6 +101,28 @@ pub(super) fn blend(from: Rgba, to: Rgba, p: f64, how: Option<ColorBlend>) -> Op
     }
     let [red, green, blue] = out_of(space, out)?;
     Some([red, green, blue, alpha])
+}
+
+/// The channels blend raised to `gamma` and come back by its inverse (Android's
+/// `ArgbEvaluator`, with 2.2 and the alpha apart).
+fn powered(from: Rgba, to: Rgba, p: f64, gamma: f64, separate_alpha: bool) -> Rgba {
+    let alpha = (from[3] + (to[3] - from[3]) * p).clamp(0.0, 1.0);
+    let (weight_a, weight_b, total) = if separate_alpha {
+        (1.0, 1.0, 1.0)
+    } else {
+        (from[3], to[3], alpha)
+    };
+    if total == 0.0 {
+        return [0.0; 4];
+    }
+    let channel = |index: usize| {
+        let (a, b) = (
+            from[index].powf(gamma) * weight_a,
+            to[index].powf(gamma) * weight_b,
+        );
+        ((a + (b - a) * p) / total).max(0.0).powf(1.0 / gamma)
+    };
+    [channel(0), channel(1), channel(2), alpha]
 }
 
 fn is_grey(color: Rgba) -> bool {
@@ -467,6 +494,7 @@ mod tests {
         Some(ColorBlend {
             space: FillInterpolation { space, hue },
             separate_alpha: false,
+            gamma: None,
         })
     }
 
@@ -481,8 +509,32 @@ mod tests {
                 hue: None,
             },
             separate_alpha: true,
+            gamma: None,
         });
         assert_eq!(mix("#00000000", "#ff0000", 0.5, separate), "#80000080");
+    }
+
+    /// Android's `ArgbEvaluator` from `#2196f3` to `#ff572240` a twentieth of the way, as the
+    /// host recorded it (`vector-argb` in fixtures/native-motion/android.json): 245 71 148 237.
+    #[test]
+    fn a_gamma_raises_the_channels_before_they_blend() {
+        let android = Some(ColorBlend {
+            space: FillInterpolation {
+                space: FillColorSpace::Srgb,
+                hue: None,
+            },
+            separate_alpha: true,
+            gamma: Some(2.2),
+        });
+        assert_eq!(mix("#2196f3", "#ff572240", 0.05, android), "#4794edf5");
+        let lab = ColorBlend {
+            space: FillInterpolation {
+                space: FillColorSpace::Lab,
+                hue: None,
+            },
+            ..android.expect("a blend")
+        };
+        assert_eq!(blend([0.0; 4], [1.0; 4], 0.5, Some(lab)), None);
     }
 
     /// Values of `color-mix(in <space>, red, blue)` in Chrome.

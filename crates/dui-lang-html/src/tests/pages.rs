@@ -714,3 +714,30 @@ fn dialogs_whose_ids_give_the_same_name_are_told_apart() {
     assert!(screen_content(&model, "/#overlay:dialog").contains("One"));
     assert!(screen_content(&model, "/#overlay:info").contains("Three"));
 }
+
+#[test]
+fn the_text_of_a_frame_is_a_document_of_its_own() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    let root = temp.path();
+    super::page(
+        root,
+        "index.html",
+        "<style>p{color:red}</style>",
+        "<iframe srcdoc='<style>i{color:lime}</style><p>In<iframe srcdoc=\"<b>Deep</b>\"></iframe>'></iframe><iframe src='other.html'></iframe>",
+    );
+    let model = extract_with_assets(root, Path::new("index.html"))
+        .expect("page")
+        .model;
+    let frame = find_tag(&model.components[0].root, "iframe").expect("frame");
+    let inside = frame.embedded_document.as_deref().expect("document");
+    assert!(inside.files[0].path.starts_with("index.html#srcdoc-"));
+    let rules = &inside.built_css_cascade.as_ref().expect("rules");
+    assert!(cascade_has_css_property(rules, "i", "color"));
+    assert!(!cascade_has_css_property(rules, "p", "color"));
+    let root = &inside.components[0].root;
+    assert!(find_tag(root, "p").is_some());
+    let deep = find_tag(root, "iframe").expect("inner frame");
+    let deep = deep.embedded_document.as_deref().expect("inner document");
+    assert!(find_tag(&deep.components[0].root, "b").is_some());
+    m::validate(&model).expect("valid with both documents");
+}

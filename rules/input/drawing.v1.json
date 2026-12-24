@@ -613,8 +613,25 @@
    "op": "saveLayer"
   },
   {
+   "input": "iOS/SwiftUICore.GraphicsContext.fill(_:with:style:)",
+   "op": "path"
+  },
+  {
+   "input": "iOS/SwiftUICore.GraphicsContext.rotate(by:)",
+   "op": "rotate",
+   "angles": "radians"
+  },
+  {
    "input": "iOS/SwiftUICore.GraphicsContext.scaleBy(x:y:)",
    "op": "scale"
+  },
+  {
+   "input": "iOS/SwiftUICore.GraphicsContext.stroke(_:with:lineWidth:)",
+   "op": "strokePath"
+  },
+  {
+   "input": "iOS/SwiftUICore.GraphicsContext.stroke(_:with:style:)",
+   "op": "strokePath"
   },
   {
    "input": "iOS/SwiftUICore.GraphicsContext.translateBy(x:y:)",
@@ -701,6 +718,39 @@
    "op": "clipPath"
   },
   {
+   "input": "iOS/UIKit.UIBezierPath.fill()",
+   "op": "path"
+  },
+  {
+   "input": "iOS/UIKit.UIBezierPath.fill(with:alpha:)",
+   "op": "path"
+  },
+  {
+   "input": "iOS/UIKit.UIBezierPath.stroke()",
+   "op": "strokePath"
+  },
+  {
+   "input": "iOS/UIKit.UIBezierPath.stroke(with:alpha:)",
+   "op": "strokePath"
+  },
+  {
+   "input": "iOS/UIKit.UIGraphicsRendererContext.fill(_:)",
+   "op": "rect",
+   "blend": "copy"
+  },
+  {
+   "input": "iOS/UIKit.UIGraphicsRendererContext.fill(_:blendMode:)",
+   "op": "rect"
+  },
+  {
+   "input": "iOS/UIKit.UIGraphicsRendererContext.stroke(_:)",
+   "op": "rectFrame"
+  },
+  {
+   "input": "iOS/UIKit.UIGraphicsRendererContext.stroke(_:blendMode:)",
+   "op": "rectFrame"
+  },
+  {
    "input": "iOS/UIKit.UIImage.draw(at:)",
    "op": "image"
   },
@@ -730,7 +780,8 @@
   },
   {
    "input": "iOS/UIKit.UIRectFill(_:)",
-   "op": "rect"
+   "op": "rect",
+   "blend": "copy"
   },
   {
    "input": "iOS/UIKit.UIRectFillUsingBlendMode(_:_:)",
@@ -761,8 +812,20 @@
    "op": "clipRect"
   },
   {
+   "input": "macOS/AppKit.CoreFoundation.CGRect.fill(using:)",
+   "op": "rect"
+  },
+  {
+   "input": "macOS/AppKit.CoreFoundation.CGRect.frame(withWidth:using:)",
+   "op": "rectFrame"
+  },
+  {
    "input": "macOS/AppKit.Swift.Sequence.clip()",
    "op": "clipRect"
+  },
+  {
+   "input": "macOS/AppKit.Swift.Sequence.fill(using:)",
+   "op": "path"
   },
   {
    "input": "macOS/SwiftUICore.Canvas.colorMode",
@@ -805,8 +868,25 @@
    "op": "saveLayer"
   },
   {
+   "input": "macOS/SwiftUICore.GraphicsContext.fill(_:with:style:)",
+   "op": "path"
+  },
+  {
+   "input": "macOS/SwiftUICore.GraphicsContext.rotate(by:)",
+   "op": "rotate",
+   "angles": "radians"
+  },
+  {
    "input": "macOS/SwiftUICore.GraphicsContext.scaleBy(x:y:)",
    "op": "scale"
+  },
+  {
+   "input": "macOS/SwiftUICore.GraphicsContext.stroke(_:with:lineWidth:)",
+   "op": "strokePath"
+  },
+  {
+   "input": "macOS/SwiftUICore.GraphicsContext.stroke(_:with:style:)",
+   "op": "strokePath"
   },
   {
    "input": "macOS/SwiftUICore.GraphicsContext.translateBy(x:y:)",

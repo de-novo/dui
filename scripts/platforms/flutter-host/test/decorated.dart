@@ -22,7 +22,6 @@ Spec _field(String? variant, String name, InputDecoration decoration, List<Piece
         TextField(
           enabled: !states.contains('disabled'),
           autofocus: states.contains('focused'),
-          showCursor: false,
           controller: TextEditingController(text: 'Ada'),
           decoration: decoration,
         ),

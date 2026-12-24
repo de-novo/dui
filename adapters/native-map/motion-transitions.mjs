@@ -70,6 +70,9 @@ function sizeEffect(rule, values, phase, end, context) {
 }
 
 function endOf(rule, values, phase) {
+  // `offset(x:y:)` gives the axes that `offset(_:)` gives together.
+  const axes = rule.axes?.map((name) => values[name]);
+  if (axes?.some((value) => value !== undefined)) return axes.map((value) => value ?? 0);
   const field = rule.end ?? rule[phase];
   const value = typeof field === "string" && field in values ? values[field] : field;
   if (typeof value === "string" && value === rule.end) gap("A motion value is not known", value);

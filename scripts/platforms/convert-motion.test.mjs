@@ -176,6 +176,22 @@ test("SwiftUI transitions move by the node's own size", () => {
   assert.match(reason({ platform: "iOS", motion: "transition", transition: "opacity" }), /no animation of its own/);
 });
 
+test("the types of SwiftUI's transitions are their functions", () => {
+  const made = (value) => animations({ platform: "macOS", motion: "transition", transition: value, spec: "default" });
+  const edge = { edge: ".bottom" };
+  for (const [type, name, given] of [["OpacityTransition", "opacity"], ["SlideTransition", "slide"], ["MoveTransition", "move", edge], ["PushTransition", "push", edge]])
+    assert.deepEqual(made(call(type, given)), made(call(name, given)), type);
+  assert.deepEqual(made(call("IdentityTransition")), []);
+  const sides = { insertion: "opacity", removal: call("OffsetTransition", { offset: { width: 0, height: 10 } }) };
+  assert.deepEqual(made(call("AsymmetricTransition", sides)), made(call("asymmetric", { ...sides, removal: call("offset", { y: 10 }) })));
+});
+
+test("a value function makes a transform", () => {
+  const moved = (input) => ({ platform: "iOS", motion: "animate", input, values: { from: 0, to: 1 }, spec: call("CABasicAnimation", { duration: 1, valueFunction: "CAValueFunctionName.rotateX" }) });
+  assert.deepEqual(values(animations(moved("transform"))[0].tracks[0])[1], [1, [{ rotate3d: { x: 1, y: 0, z: 0, degrees: 180 / Math.PI } }]]);
+  assert.match(reason(moved("opacity")), /values of a transform only/);
+});
+
 test("a transition of the application starts and ends as its body drew it", () => {
   const combined = (...transitions) => call("combined", { transitions });
   const ends = { willAppear: combined(call("offset", { offset: [-20, 0] }), call("opacity", { opacity: 0.25 })), didDisappear: combined(call("scale", { scale: 0.5 })) };

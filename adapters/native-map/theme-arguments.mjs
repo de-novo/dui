@@ -101,7 +101,7 @@ function entered(rules, nameOf, args, scope) {
   return part ? partTheme(rules, part, args, scope, MERGE.test(name)) : { args, scope };
 }
 const isKnown = ({ parts, everywhere, usual = {}, defaults = {} }, name, value) =>
-  Object.hasOwn(parts, name) || everywhere.includes(name) || own(usual, name) === value || Object.values(defaults).some(({ by }) => by === name);
+  Object.hasOwn(parts, name) || everywhere.includes(name) || own(usual, name) === value || Object.hasOwn(defaults, name) || Object.values(defaults).some(({ by }) => by === name);
 const unread = ({ parts }, part, theme) => Object.keys(factsOf(parts[part], theme)).filter((name) => !parts[part].gives.includes(name));
 
 /** What a theme of one kind of widget says, which some keep in a style of their own. */

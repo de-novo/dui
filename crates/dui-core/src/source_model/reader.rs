@@ -58,6 +58,8 @@ pub enum ReaderFeature {
     Symbol,
     /// `Element.particles`.
     Particles,
+    /// `Element.embeddedDocument`.
+    EmbeddedDocument,
     /// The `textSelection` input state and the `highlight` declaration condition.
     TextSelection,
 }
@@ -207,6 +209,7 @@ impl ReaderCapabilities {
             ReaderFeature::PlatformControl,
             ReaderFeature::Symbol,
             ReaderFeature::Particles,
+            ReaderFeature::EmbeddedDocument,
             ReaderFeature::TextSelection,
         ] {
             capabilities.features.insert(feature);

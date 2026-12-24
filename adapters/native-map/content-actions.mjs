@@ -28,6 +28,7 @@ import { columns, rows, table } from "./table-rows.mjs";
 import { formatFacts, formatRows, formatWord } from "./text-formats.mjs";
 import { decorations } from "./window-decorations.mjs";
 import { fieldLinesActions } from "./field-lines.mjs";
+import { shortcutText } from "./flutter-shortcuts.mjs";
 import { gtkShortcutsActions } from "./gtk-shortcuts.mjs";
 import { hosted, windowTabs } from "./window-tabs.mjs";
 import { runs } from "./text-runs.mjs";
@@ -162,7 +163,7 @@ export const ACTIONS = {
   // A view that fills the widget behind all that it shows.
   behind(found, value) {
     if (!isNode(value)) return false;
-    found.children = [overlay("behind", [value]), { type: "content", declares: [["position", "relative"]], children: found.children }];
+    found.children = [overlay("filled", [value]), { type: "content", declares: [["position", "relative"]], children: found.children }];
     found.style.push(["position", "relative"]);
   },
   // A bar that takes room from what the widget shows, at the edge that another argument names.
@@ -266,6 +267,12 @@ export const ACTIONS = {
     const keys = acceleratorKeys(acceleratorOf(value, given[rule.shortcut]));
     if (!keys) return false;
     found.children.push(keys.join("+"));
+  },
+  // The same for a menu of Flutter, from the object that names the keys.
+  activator(found, value, { rule, speaker }) {
+    const text = shortcutText(value ?? undefined, speaker);
+    if (text === undefined) return false;
+    put(found, rule.activator, [text]);
   },
   // The same for a menu of macOS, which writes the modifiers as signs.
   signs(found, value, { rule, given }) {
@@ -381,9 +388,9 @@ export const ACTIONS = {
     });
   },
   // Content in a named place of the control.
-  slot(found, written, { rule, given }) {
+  slot(found, written, { rule, given, speaker }) {
     // A title that is too long for its place gives way to a word of the platform.
-    const value = isText(written) && written.length > rule.atMost ? rule.longer : written;
+    const value = isText(written) && written.length > rule.atMost ? speaker.say(rule.longer) : written;
     const items = value === null ? [] : list(ungrouped(value, rule.groups));
     if (!items || (rule.needed && !items.length)) return false;
     // A number that the control writes as well.
@@ -405,7 +412,8 @@ export const ACTIONS = {
     if (rule.fitted && !fit) return false;
     if (fit) items.splice(0, items.length, ...items.map((item) => fitted(item, fit)));
     // An entry that is an object, not a widget, shows one of its arguments.
-    const shown = rule.entry ? items.map((item) => (isNode(item) && Object.hasOwn(item.arguments ?? {}, rule.entry) ? item.arguments[rule.entry] : item)) : items;
+    const said = rule.words ? items.map((item) => (isNode(item) ? speaker.complete(item, rule.words) : item)) : items;
+    const shown = rule.entry ? said.map((item) => (isNode(item) && Object.hasOwn(item.arguments ?? {}, rule.entry) ? item.arguments[rule.entry] : item)) : items;
     for (const item of shown) put(found, placeOf(item), [rule.item ? partOf(item, rule.item) : item]);
     // The one entry of another sort, such as the one that deletes, by its place.
     for (const [number, [argument, sort]] of Object.entries(rule.numbered ?? {})) {

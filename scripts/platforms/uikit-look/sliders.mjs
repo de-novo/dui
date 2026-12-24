@@ -1,6 +1,6 @@
 // The slider: its track and thumb, the ticks under it, and what stands at its ends.
 import { round } from "../look-facts.mjs";
-import { opacity, seen, text, tinted } from "./shared.mjs";
+import { chosen, opacity, seen, text, tinted } from "./shared.mjs";
 
 const end = ({ x, width }) => x + width;
 
@@ -28,25 +28,36 @@ function fills(bar, half, background) {
   ];
 }
 
-function ticks(facts) {
+/// The marks under the track: those with places of their own, and a number of them at equal
+/// steps. A place counts along the way of the thumb.
+function ticks(facts, { width: thumb }) {
   const runs = facts.probe("slider.ticks", "ticks");
   const tick = facts.probe("slider.ticks", "tick");
   const { width } = facts.frame("slider.ticks");
-  const side = round((runs[0][0] + width - runs.at(-1)[0] - runs.at(-1)[1]) / 2);
-  return {
+  const [first, last] = [runs[0], runs.at(-1)];
+  const row = { position: "absolute", top: tick.y, height: tick.height };
+  const dot = { width: tick.width, height: tick.height, borderRadius: tick.height / 2, background: facts.color("sliderTick", "slider.ticks", "tick", "color") };
+  const places = {
+    name: "tick-places",
+    only: ["has:mark-after-1"],
+    style: { ...row, left: 0, right: thumb },
+    parts: [{ name: "tick", repeat: "each:mark-after", style: { position: "absolute", left: { times: "each", percent: 100, plus: first[0] }, ...dot } }],
+  };
+  const even = {
     name: "ticks",
     only: ["has:tickMarks"],
-    style: { position: "absolute", left: side, right: side, top: tick.y, height: tick.height },
+    style: { ...row, left: first[0], right: round(width - last[0] - last[1]) },
     parts: [
       {
         name: "space",
         repeat: "tickMarks",
         style: { alignItems: "center", grow: 1, shrink: 1, flexBasis: 0 },
         when: [{ if: ["last"], style: { grow: 0, flexBasis: tick.width } }],
-        parts: [{ name: "tick", style: { width: tick.width, height: tick.height, borderRadius: tick.height / 2, background: facts.color("sliderTick", "slider.ticks", "tick", "color") } }],
+        parts: [{ name: "tick", style: dot }],
       },
     ],
   };
+  return [places, even];
 }
 
 /// The track UIKit's `trackRect` gives, filled up to the thumb, and the thumb at `thumbRect`,
@@ -58,8 +69,8 @@ function rail(facts, height) {
     name: "rail",
     style: { position: "relative", height, grow: 1, shrink: 1, minWidth: 0 },
     parts: [
-      ticks(facts),
-      { name: "track", style: { ...bar, left: 0, right: 0, background: facts.color("sliderTrack", "slider", "empty", "color") } },
+      ...ticks(facts, thumb),
+      { name: "track", style: { ...bar, left: 0, right: 0, background: chosen("controlTrackColor", facts.color("sliderTrack", "slider", "empty", "color")) } },
       {
         name: "space",
         style: { position: "absolute", left: 0, right: thumb.width, top: 0, height },
@@ -67,7 +78,7 @@ function rail(facts, height) {
           ...fills(bar, thumb.width / 2, facts.color("sliderFill", "slider", "filled", "color")),
           {
             name: "thumb",
-            style: { position: "absolute", left: { times: "value", percent: 100 }, top: thumb.y, width: thumb.width, height: thumb.height, borderRadius: thumb.height / 2, background: facts.color("sliderThumb", "slider", "thumb", "color") },
+            style: { position: "absolute", left: { times: "value", percent: 100 }, top: thumb.y, width: thumb.width, height: thumb.height, borderRadius: thumb.height / 2, background: chosen("controlThumbColor", facts.color("sliderThumb", "slider", "thumb", "color")) },
           },
         ],
       },

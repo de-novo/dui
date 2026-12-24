@@ -11,6 +11,7 @@ use super::drawing::Drawing;
 use super::environment::{ColorScheme, EnvironmentFact};
 use super::length::Length;
 use super::list_marker::ListMarker;
+use super::model::SourceModel;
 use super::particles::Particles;
 use super::property::StyleProperty;
 use super::role::{ElementRole, ElementRoleProvenance};
@@ -482,6 +483,10 @@ pub struct Element {
     /// Particles over the background of this element and under its content.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub particles: Option<Box<Particles>>,
+    /// The document inside a frame (HTML `iframe`), as a model of its own: it inherits
+    /// nothing from the page and its viewport is the content box of this element.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub embedded_document: Option<Box<SourceModel>>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<Node>,
     /// Shadow-root evidence attached to this element at the documented observation time.

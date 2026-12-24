@@ -15,6 +15,8 @@ import 'search.dart';
 import 'steps.dart';
 import 'surfaces.dart';
 import 'wheels.dart';
+import 'tooltips.dart';
+import 'words.dart';
 
 /// The look a case is compared with: Flutter's Material 3 or Cupertino widgets.
 enum Look { material3, cupertino }
@@ -135,6 +137,8 @@ final List<Spec> specs = [
   ...pagedSpecs,
   ...searchSpecs,
   ...wheelSpecs,
+  ...wordSpecs,
+  ...tooltipSpecs,
   ...optionSpecs,
   ...rangeSpecs,
   ...surfaceSpecs,
