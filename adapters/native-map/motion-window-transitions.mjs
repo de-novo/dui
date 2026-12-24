@@ -96,6 +96,9 @@ export function schedule(node, views, context, at, delay) {
     if (taken.some(({ differs = [] }) => differs.includes(node.type))) gap("The views of the two scenes differ in what this transition changes", node.type);
     return { animators: [], end: at };
   }
+  // A transition of its own class that the caller knows, such as the reveal of a popup.
+  const custom = node.type === "transition" && context.leaves?.[node.class];
+  if (custom) return custom({ ...node, startDelay: wait }, taken, at);
   if (!VISIBILITY.includes(node.type)) gap(node.type === "transition" ? "A transition of its own class is code that the resource names" : "The transition is not known", node.class ?? node.type);
   const animators = leafAnimators(context.scene, { ...node, startDelay: wait }, taken.filter(({ moved, stays }) => !moved && !stays), context.phase).map((animator) => ({ ...animator, delay: at + animator.delay }));
   return { animators, end: animators.length ? Math.max(...animators.map(({ delay: start, duration }) => start + duration)) : at };

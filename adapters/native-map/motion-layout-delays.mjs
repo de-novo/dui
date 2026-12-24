@@ -22,7 +22,7 @@ function shareOf(value) {
 }
 
 /** The output of an Android interpolator at a share of its input. */
-function eased(easing, share) {
+export function eased(easing, share) {
   if (!easing || easing.kind === "linear") return share;
   if (easing.kind === "halfCosine") return (1 - Math.cos(Math.PI * share)) / 2;
   if (easing.kind === "power") return share ** easing.exponent;
@@ -34,7 +34,7 @@ function eased(easing, share) {
     const [one, other] = [easing.points[next - 1], easing.points[next]];
     return one.output + ((share - one.input) / (other.input - one.input)) * (other.output - one.output);
   }
-  return gap("The interpolator of the layout animation's delays is not read", easing.kind);
+  return gap("The interpolator is not read here", easing.kind);
 }
 
 /** How long the animation of a child runs, as its set says (AnimationSet.getDuration): its own

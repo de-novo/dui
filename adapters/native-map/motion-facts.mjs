@@ -31,7 +31,8 @@
 //   (motion-navigation.mjs), and `windowTransition`: its views do by the transition of a side of
 //   the navigation (motion-window-transitions.mjs);
 // - `sceneTransition`: the views of an Android scene root change to those of another scene
-//   (motion-scene-transitions.mjs).
+//   (motion-scene-transitions.mjs), and `popupTransition`: an Android popup comes or goes by the
+//   transition of its style (motion-popup-transitions.mjs).
 // `given` has the values that the source reads from the running application (motion-given.mjs).
 import { argumentsOf, gap, isRecord, MotionGap, motionTable, numberOf, own, ruleOf } from "./motion-table.mjs";
 import { bodyMotion } from "./motion-bodies.mjs";
@@ -64,6 +65,7 @@ import { complexOf } from "./android-complex.mjs";
 import { navigationMotion } from "./motion-navigation.mjs";
 import { layoutDelay } from "./motion-layout-delays.mjs";
 import { windowTransitionMotion } from "./motion-window-transitions.mjs";
+import { popupTransitionMotion } from "./motion-popup-transitions.mjs";
 import { sharedTransitionMotion } from "./motion-shared-transitions.mjs";
 import { sceneMotion } from "./motion-scene-transitions.mjs";
 import { symbolMotion } from "./motion-symbols.mjs";
@@ -373,7 +375,9 @@ const windowTransition = (fact, options) =>
 
 const sceneTransition = (fact, options) => sceneMotion(fact, { animate: (inner) => animate(inner, options), shared: (inner) => shared(inner, options) });
 
-const KINDS = { change, animate, started, navigation, windowTransition, sceneTransition, phases: throughPhases, group, transition, widget, shared, effect, bodies, scroll, scrollTo, symbol, pictures: pictureMotion };
+const popupTransition = (fact, options) => popupTransitionMotion(fact, { animate: (inner) => animate(inner, options) });
+
+const KINDS = { change, animate, started, navigation, windowTransition, sceneTransition, popupTransition, phases: throughPhases, group, transition, widget, shared, effect, bodies, scroll, scrollTo, symbol, pictures: pictureMotion };
 
 /** The animations of one element and the nodes that the platform adds for them:
  * `{ animations, parts, unresolved }`. A part has a `place`: last `inside` the element,

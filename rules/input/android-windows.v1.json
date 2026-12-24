@@ -1,10 +1,11 @@
 {
   "schemaVersion": 1,
-  "description": "The window animation styles of Android's themes and the animation and animator resources they name, as elements with their attributes: `effect` facts for view animations, and `objectAnimator` sets that the motion converter reads as animators. `themes` has the transition items of the framework's themes, with those of their parents, and `transitions` the transition resources. Written by scripts/platforms/android_windows.py from the platform resources that layoutlib ships.",
+  "description": "The window animation styles of Android's themes and the animation and animator resources they name, as elements with their attributes: `effect` facts for view animations, and `objectAnimator` sets that the motion converter reads as animators. `themes` has the transition items of the framework's themes, with those of their parents, `popups` the popup items of the styles that each theme names for its kinds of popup (elevations in dp), and `transitions` the transition resources. Written by scripts/platforms/android_windows.py from the platform resources that layoutlib ships.",
   "sources": {
     "styles": "https://android.googlesource.com/platform/frameworks/base/+/main/core/res/res/values/styles.xml",
     "anim": "https://android.googlesource.com/platform/frameworks/base/+/main/core/res/res/anim/",
     "themes": "https://android.googlesource.com/platform/frameworks/base/+/main/core/res/res/values/themes_material.xml",
+    "popups": "https://android.googlesource.com/platform/frameworks/base/+/main/core/res/res/values/styles_material.xml",
     "transition": "https://android.googlesource.com/platform/frameworks/base/+/main/core/res/res/transition/"
   },
   "themes": {
@@ -39,6 +40,146 @@
       "windowEnterTransition": "@android:transition/fade",
       "windowSharedElementEnterTransition": "@android:transition/move",
       "windowSharedElementExitTransition": "@android:transition/move"
+    }
+  },
+  "popups": {
+    "Theme": {
+      "popupWindowStyle": {
+        "popupAnimationStyle": "@style/Animation.PopupWindow"
+      },
+      "listPopupWindowStyle": {},
+      "popupMenuStyle": {},
+      "contextPopupMenuStyle": {},
+      "dropDownSpinnerStyle": {},
+      "autoCompleteTextViewStyle": {}
+    },
+    "Theme.Material": {
+      "popupWindowStyle": {
+        "popupAnimationStyle": "@style/Animation.PopupWindow"
+      },
+      "listPopupWindowStyle": {
+        "popupElevation": 16,
+        "popupAnimationStyle": "@empty",
+        "popupEnterTransition": "@android:transition/popup_window_enter",
+        "popupExitTransition": "@android:transition/popup_window_exit"
+      },
+      "popupMenuStyle": {
+        "popupElevation": 16,
+        "popupAnimationStyle": "@empty",
+        "popupEnterTransition": "@android:transition/popup_window_enter",
+        "popupExitTransition": "@android:transition/popup_window_exit"
+      },
+      "contextPopupMenuStyle": {
+        "popupElevation": 16,
+        "popupAnimationStyle": "@empty",
+        "popupEnterTransition": "@android:transition/popup_window_enter",
+        "popupExitTransition": "@android:transition/popup_window_exit"
+      },
+      "dropDownSpinnerStyle": {
+        "popupElevation": 16,
+        "popupAnimationStyle": "@empty",
+        "popupEnterTransition": "@android:transition/popup_window_enter",
+        "popupExitTransition": "@android:transition/popup_window_exit"
+      },
+      "autoCompleteTextViewStyle": {
+        "popupElevation": 16
+      }
+    },
+    "Theme.Material.Light": {
+      "popupWindowStyle": {
+        "popupAnimationStyle": "@style/Animation.PopupWindow"
+      },
+      "listPopupWindowStyle": {
+        "popupElevation": 16,
+        "popupAnimationStyle": "@empty",
+        "popupEnterTransition": "@android:transition/popup_window_enter",
+        "popupExitTransition": "@android:transition/popup_window_exit"
+      },
+      "popupMenuStyle": {
+        "popupElevation": 16,
+        "popupAnimationStyle": "@empty",
+        "popupEnterTransition": "@android:transition/popup_window_enter",
+        "popupExitTransition": "@android:transition/popup_window_exit"
+      },
+      "contextPopupMenuStyle": {
+        "popupElevation": 16,
+        "popupAnimationStyle": "@empty",
+        "popupEnterTransition": "@android:transition/popup_window_enter",
+        "popupExitTransition": "@android:transition/popup_window_exit"
+      },
+      "dropDownSpinnerStyle": {
+        "popupElevation": 16,
+        "popupAnimationStyle": "@empty",
+        "popupEnterTransition": "@android:transition/popup_window_enter",
+        "popupExitTransition": "@android:transition/popup_window_exit"
+      },
+      "autoCompleteTextViewStyle": {
+        "popupElevation": 16
+      }
+    },
+    "Theme.DeviceDefault": {
+      "popupWindowStyle": {
+        "popupAnimationStyle": "@style/Animation.PopupWindow"
+      },
+      "listPopupWindowStyle": {
+        "popupElevation": 16,
+        "popupAnimationStyle": "@empty",
+        "popupEnterTransition": "@android:transition/popup_window_enter",
+        "popupExitTransition": "@android:transition/popup_window_exit"
+      },
+      "popupMenuStyle": {
+        "popupElevation": 16,
+        "popupAnimationStyle": "@empty",
+        "popupEnterTransition": "@android:transition/popup_window_enter",
+        "popupExitTransition": "@android:transition/popup_window_exit"
+      },
+      "contextPopupMenuStyle": {
+        "popupElevation": 16,
+        "popupAnimationStyle": "@empty",
+        "popupEnterTransition": "@android:transition/popup_window_enter",
+        "popupExitTransition": "@android:transition/popup_window_exit"
+      },
+      "dropDownSpinnerStyle": {
+        "popupElevation": 16,
+        "popupAnimationStyle": "@empty",
+        "popupEnterTransition": "@android:transition/popup_window_enter",
+        "popupExitTransition": "@android:transition/popup_window_exit"
+      },
+      "autoCompleteTextViewStyle": {
+        "popupElevation": 16
+      }
+    },
+    "Theme.DeviceDefault.Light": {
+      "popupWindowStyle": {
+        "popupAnimationStyle": "@style/Animation.PopupWindow"
+      },
+      "listPopupWindowStyle": {
+        "popupElevation": 16,
+        "popupAnimationStyle": "@empty",
+        "popupEnterTransition": "@android:transition/popup_window_enter",
+        "popupExitTransition": "@android:transition/popup_window_exit"
+      },
+      "popupMenuStyle": {
+        "popupElevation": 16,
+        "popupAnimationStyle": "@empty",
+        "popupEnterTransition": "@android:transition/popup_window_enter",
+        "popupExitTransition": "@android:transition/popup_window_exit"
+      },
+      "contextPopupMenuStyle": {
+        "popupElevation": 16,
+        "popupAnimationStyle": "@empty",
+        "popupEnterTransition": "@android:transition/popup_window_enter",
+        "popupExitTransition": "@android:transition/popup_window_exit"
+      },
+      "dropDownSpinnerStyle": {
+        "popupElevation": 16,
+        "popupAnimationStyle": "@empty",
+        "popupEnterTransition": "@android:transition/popup_window_enter",
+        "popupExitTransition": "@android:transition/popup_window_exit"
+      },
+      "autoCompleteTextViewStyle": {
+        "popupElevation": 16
+      }
     }
   },
   "styles": {
