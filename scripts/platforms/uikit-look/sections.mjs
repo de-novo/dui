@@ -65,7 +65,7 @@ function line(facts, name, id, token, only, ofItem = true) {
   return {
     name,
     only,
-    style: { position: "absolute", left: left(x - row.x), right: round(row.x + row.width - x - width), bottom: 0, height, background: facts.color(token, id, "line", "color") },
+    style: { position: "absolute", left: left(x - row.x), right: round(row.x + row.width - x - width), bottom: 0, height, background: facts.color(token, id, "line", "color", pair(facts, id, "row")) },
     // It begins under the text of a label, not under its icon.
     when: !ofItem ? [] : [{ if: ["item:has:labelled"], style: { left: left(x - row.x + LABEL_COLUMN.width + LABEL_COLUMN.gap) } }],
   };
@@ -75,7 +75,7 @@ function line(facts, name, id, token, only, ofItem = true) {
 const edge = (facts, only, side) => ({
   name: "edge",
   only: ["variant:grouped", only],
-  style: { position: "absolute", left: 0, right: 0, ...side, height: facts.probe(GROUPED, "bottom", "dark").height, background: "$groupedTableLine" },
+  style: { position: "absolute", left: 0, right: 0, ...side, height: facts.probe(GROUPED, "bottom", "dark").height, background: facts.color("groupedTableLine", GROUPED, "line", "color", pair(facts, GROUPED, "row")) },
 });
 
 /// What a row that stands in such a section (`has:sectioned`) has of its own.
