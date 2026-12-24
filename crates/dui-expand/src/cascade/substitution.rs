@@ -70,6 +70,11 @@ impl ElementCascadeCtx<'_> {
     }
 }
 
+/// The colour of one or more border sides, named by the page's or the text's directions.
+fn is_border_color(css_property: &str) -> bool {
+    css_property.starts_with("border-") && css_property.ends_with("-color")
+}
+
 /// A winning declaration whose text has its `var()` references replaced.
 struct SubstitutedDeclaration<'a> {
     /// The model property the decision is for.
@@ -176,16 +181,12 @@ impl SubstitutedDeclaration<'_> {
                 | "grid-auto-rows"
                 | "color"
                 | "background-color"
-                | "border-color"
-                | "border-top-color"
-                | "border-right-color"
-                | "border-bottom-color"
-                | "border-left-color"
                 | "border-image-slice"
                 | "border-image-width"
                 | "border-image-outset"
                 | "border-image-repeat"
-        ) {
+        ) || is_border_color(self.css_property)
+        {
             return Some(dui_css::cascade::typed_value(self.css_property, text));
         }
         self.fitting_parse(text, exact_typed)

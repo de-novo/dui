@@ -174,7 +174,7 @@ impl Viewer {
     }
 
     /// Draws one of the screens that came into view without a picture; another frame draws the
-    /// next one, so that the map stays usable meanwhile.
+    /// next one, so that the map stays usable meanwhile. None is drawn while the map moves.
     pub(super) fn draw_waiting(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let rect_at = self.card_rects();
         let mut in_view: Vec<_> = self
@@ -186,7 +186,7 @@ impl Viewer {
             .collect();
         in_view.sort_by_key(|card| Some(*card) != self.selected);
         self.archive.show(in_view);
-        if self.archive.draw_next(&self.env, &(&*window).into()) {
+        if self.map_rests(cx) && self.archive.draw_next(&self.env, &(&*window).into()) {
             // What is asked for while a frame is made does not make another one.
             cx.on_next_frame(window, |_, _, cx| cx.notify());
         }

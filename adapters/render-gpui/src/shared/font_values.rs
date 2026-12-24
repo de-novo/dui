@@ -115,11 +115,16 @@ fn add_unresolved(report: &mut RenderReport, node: &BoxNode, parent: &[String]) 
     }
 }
 
-/// Whether a legacy-reader issue for `property` of `node` is a length the shared layout
-/// resolves itself: a font-relative or container-query unit in a font property. A report
-/// made without a layout uses it; [`report_layout`] says what the layout really resolved.
+/// Styles with a value of their own kind, which only the shared layout reads.
+const LAYOUT_VALUES: [&str; 2] = ["borderSpacing", "fontVariationAxes"];
+
+/// Whether a legacy-reader issue for `property` of `node` is a value the shared layout
+/// reads itself: a font-relative or container-query unit in a font property, or one of
+/// [`LAYOUT_VALUES`]. A report made without a layout uses it; [`report_layout`] says what the
+/// layout really resolved.
 pub(crate) fn layout_resolves(node: &Value, property: &str) -> bool {
-    if !FONT_PROPERTIES.contains(&property) {
+    let own_kind = LAYOUT_VALUES.contains(&property);
+    if !own_kind && !FONT_PROPERTIES.contains(&property) {
         return false;
     }
     let winner = node
@@ -132,6 +137,9 @@ pub(crate) fn layout_resolves(node: &Value, property: &str) -> bool {
     let Some(value) = winner.and_then(|declaration| declaration.get("value")) else {
         return false;
     };
+    if own_kind {
+        return value["kind"] == property;
+    }
     value.get("kind").and_then(Value::as_str) == Some("length")
         && value
             .get("unit")
