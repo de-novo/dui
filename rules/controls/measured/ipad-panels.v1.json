@@ -298,14 +298,38 @@
      "window": "#ffffff",
      "measured": {
       "panel": "#efefef",
-      "page": "#cccccc"
+      "page": "#cccccc",
+      "title": {
+       "x": 497.5,
+       "y": 16,
+       "width": 38,
+       "height": 15.5,
+       "area": 206.6287,
+       "leftY": 22.0106,
+       "rightY": 23.2373,
+       "topX": 500.5615,
+       "bottomX": 520.8413,
+       "color": "#000000"
+      }
      }
     },
     "dark": {
      "window": "#000000",
      "measured": {
       "panel": "#0f0f0f",
-      "page": "#000000"
+      "page": "#000000",
+      "title": {
+       "x": 497.5,
+       "y": 16,
+       "width": 38,
+       "height": 15.5,
+       "area": 206.438,
+       "leftY": 22.0108,
+       "rightY": 23.2305,
+       "topX": 500.5594,
+       "bottomX": 520.8365,
+       "color": "#858585"
+      }
      }
     }
    }
@@ -923,6 +947,325 @@
     "frame": {
      "width": 1032,
      "height": 1344
+    }
+   },
+   "points": {},
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {}
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {}
+    }
+   }
+  },
+  "tabs-top": {
+   "source": "UITabBarController.mode",
+   "states": [],
+   "kind": "tab-bar",
+   "numbers": {
+    "top-tabs": 1,
+    "sidebar-button": 1
+   },
+   "slots": {
+    "content": [
+     {
+      "kind": "tab-bar-item",
+      "slots": {
+       "label": [
+        "One"
+       ]
+      },
+      "state": [
+       "selected"
+      ]
+     },
+     {
+      "kind": "tab-bar-item",
+      "slots": {
+       "label": [
+        "Two"
+       ]
+      }
+     },
+     {
+      "kind": "tab-bar-item",
+      "slots": {
+       "label": [
+        "Three"
+       ]
+      }
+     }
+    ]
+   },
+   "parts": {
+    "labels": [
+     {
+      "text": "One",
+      "frame": {
+       "height": 20.5,
+       "y": 12,
+       "x": 456.75,
+       "width": 32.5
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "semibold"
+      }
+     },
+     {
+      "text": "Two",
+      "frame": {
+       "width": 32.5,
+       "height": 20.5,
+       "y": 12,
+       "x": 521.25
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "medium"
+      }
+     },
+     {
+      "text": "Three",
+      "frame": {
+       "width": 45.5,
+       "height": 20.5,
+       "x": 585.75,
+       "y": 12
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "medium"
+      }
+     }
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 1032,
+     "height": 60
+    }
+   },
+   "points": {
+    "fill": {
+     "x": 430,
+     "y": 4
+    },
+    "rim.0": {
+     "x": 500,
+     "y": 0.25
+    },
+    "rim.1": {
+     "x": 500,
+     "y": 0.75
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "fill": "#fdfdfd",
+      "rim.0": "#ffffff",
+      "rim.1": "#ffffff"
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "fill": "#131313",
+      "rim.0": "#2d2d2d",
+      "rim.1": "#222222"
+     }
+    }
+   }
+  },
+  "tabs-top-sidebar": {
+   "source": "UITab.preferredPlacement",
+   "states": [],
+   "kind": "tab-bar",
+   "numbers": {
+    "top-tabs": 1,
+    "sidebar-button": 1
+   },
+   "slots": {
+    "content": [
+     {
+      "kind": "tab-bar-item",
+      "slots": {
+       "label": [
+        "One"
+       ]
+      },
+      "state": [
+       "selected"
+      ]
+     },
+     {
+      "kind": "tab-bar-item",
+      "slots": {
+       "label": [
+        "Three"
+       ]
+      }
+     }
+    ]
+   },
+   "parts": {
+    "labels": [
+     {
+      "text": "One",
+      "frame": {
+       "y": 12,
+       "width": 32.5,
+       "x": 489,
+       "height": 20.5
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "semibold"
+      }
+     },
+     {
+      "text": "Three",
+      "frame": {
+       "x": 553.5,
+       "y": 12,
+       "width": 45.5,
+       "height": 20.5
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "medium"
+      }
+     }
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 1032,
+     "height": 60
+    }
+   },
+   "points": {},
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "toggle": {
+       "x": 435,
+       "y": 14.5,
+       "width": 20,
+       "height": 15.5,
+       "area": 124.5366,
+       "leftY": 22.252,
+       "rightY": 22.2533,
+       "topX": 444.8688,
+       "bottomX": 444.8649,
+       "color": "#000000"
+      }
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "toggle": {
+       "x": 435,
+       "y": 14.5,
+       "width": 20,
+       "height": 15.5,
+       "area": 124.6217,
+       "leftY": 22.2523,
+       "rightY": 22.2537,
+       "topX": 444.8698,
+       "bottomX": 444.8765,
+       "color": "#f3f3f3"
+      }
+     }
+    }
+   }
+  },
+  "tabs-top-pinned": {
+   "source": "UITab.preferredPlacement",
+   "states": [],
+   "kind": "tab-bar",
+   "numbers": {
+    "top-tabs": 1,
+    "sidebar-button": 1
+   },
+   "slots": {
+    "content": [
+     {
+      "kind": "tab-bar-item",
+      "slots": {
+       "label": [
+        "One"
+       ]
+      },
+      "state": [
+       "selected"
+      ]
+     },
+     {
+      "kind": "tab-bar-item",
+      "slots": {
+       "label": [
+        "Three"
+       ]
+      }
+     },
+     {
+      "kind": "tab-bar-item",
+      "variant": "pinned",
+      "slots": {
+       "icon": [
+        {
+         "box": [
+          20,
+          20
+         ]
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "parts": {
+    "labels": [
+     {
+      "text": "One",
+      "frame": {
+       "y": 12,
+       "x": 464,
+       "width": 32.5,
+       "height": 20.5
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "semibold"
+      }
+     },
+     {
+      "text": "Three",
+      "frame": {
+       "x": 528.5,
+       "height": 20.5,
+       "width": 45.5,
+       "y": 12
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "medium"
+      }
+     }
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 1032,
+     "height": 60
     }
    },
    "points": {},

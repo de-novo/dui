@@ -38,9 +38,24 @@ const caseIds = () => [...SOURCES.map((file) => readFileSync(file, "utf8")).join
 
 const pictureOf = (id, scheme) => `${TARGET}screens/${id}-${scheme}.png`;
 
+/// How long the simulator may take to open the application, which it now and then never answers for.
+const OPENS = { tries: 3, timeout: 60_000 };
+
+/// Opens the application anew, with a panel when `env` names one.
+function open(device, env = {}) {
+  for (let left = OPENS.tries; left > 0; left -= 1) {
+    try {
+      run("xcrun", ["simctl", "launch", "--terminate-running-process", device, APP], { env: { ...process.env, ...env }, timeout: OPENS.timeout });
+      return;
+    } catch (error) {
+      if (error.code !== "ETIMEDOUT" || left === 1) throw error;
+    }
+  }
+}
+
 /// A picture of the page without a panel, which a panel that is late still shows.
 function emptyPage(device) {
-  run("xcrun", ["simctl", "launch", "--terminate-running-process", device, APP]);
+  open(device);
   let last;
   for (let count = 1; count <= 20; count += 1) {
     wait(700);
@@ -61,7 +76,7 @@ function picture(device) {
 function take(device, data, id, scheme, empty) {
   const [facts, thrown] = ["json", "txt"].map((end) => `${data}/Documents/${id}.${end}`);
   for (const file of [facts, thrown]) rmSync(file, { force: true });
-  run("xcrun", ["simctl", "launch", "--terminate-running-process", device, APP], { env: { ...process.env, SIMCTL_CHILD_DUI_PANEL: id } });
+  open(device, { SIMCTL_CHILD_DUI_PANEL: id });
   let last;
   for (let count = 1; count <= 20; count += 1) {
     wait(700);

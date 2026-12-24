@@ -21,6 +21,12 @@ const SHEETS = {
   "sheet-large-grabber": sheet({ ...CORNER, ...numbers({ full: 1, grabber: 1 }), marks: { grabber: [170, 64, 62, 12] } }),
   "sheet-medium": sheet({ ...CORNER, ...numbers({ full: 1, fraction: 0.56 }), points: { sheet: [201, 640], ...RIM } }),
   "sheet-height": sheet({ ...CORNER, ...numbers({ full: 1, height: 300 }) }),
+  // Several sizes: SwiftUI shows then that the sheet can be pulled, and UIKit only when it is told to.
+  "sheet-both": sheet({ ...CORNER, ...numbers({ full: 1, fraction: 0.56 }) }),
+  "sheet-swiftui-both": sheet({ ...MIDDLE, ...numbers({ fraction: 0.56, grabber: 1 }) }),
+  "sheet-height-low": sheet({ ...CORNER, ...numbers({ full: 1, height: 120 }) }),
+  "sheet-height-half": sheet({ ...CORNER, ...numbers({ full: 1, height: 500 }) }),
+  "sheet-height-tall": sheet({ ...CORNER, ...numbers({ full: 1, height: 620 }) }),
   "sheet-fraction": sheet({ ...CORNER, ...numbers({ full: 1, fraction: 0.25 }) }),
   "sheet-grabber": sheet({ ...CORNER, ...numbers({ full: 1, fraction: 0.56, grabber: 1 }), marks: { grabber: [170, 417, 62, 11] } }),
   "sheet-filled": sheet({ ...numbers({ full: 1, fraction: 0.56, grabber: 1 }), slots: { background: [{ cover: BLUE }], ...CORNER.slots }, marks: { grabber: [170, 417, 62, 11] } }),
@@ -52,12 +58,21 @@ const ALERTS = {
   "alert-disabled": alert(152, [["Cancel", "default", "disabled"], ["Delete", "destructive", "disabled"]], { words: { cancel: [56, 100, 60, 24], delete: [205, 100, 60, 24] } }),
   "alert-preferred-disabled": alert(152, [["Cancel", "default", "disabled"], ["OK", "preferred", "disabled"]], { points: { preferred: [180, 112] }, words: { ok: [216, 100, 40, 24] } }),
   "alert-title": alert(126, [["OK"]], { slots: { title: ["Title"], actions: [action("OK")] } }),
+  // The way out stands first beside one other action, and last under several, wherever it was added.
+  "alert-order": alert(152, PAIR),
+  "alert-many-order": alert(264, [["One"], ["Two"], ["Cancel", "default"]]),
+  "action-sheet-order": alert(264, [["One"], ["Two"], ["Cancel", "default"]], { kind: "action-sheet" }),
   // iOS 26 shows the sheet of actions on the panel of an alert.
   "action-sheet": alert(264, [["One"], ["Delete", "destructive"], ["Cancel", "default"]], { kind: "action-sheet" }),
   // SwiftUI shows its question in a bubble over the view that asks, on the page as it is.
   "confirmation-dialog": alert(208, [["One"], ["Delete", "destructive"]], {
     kind: "action-sheet", frame: { x: 81, y: 215, width: 240, height: 208 }, margin: 0, page: WHITE, numbers: { anchored: 1 },
     points: { surface: [120, 85], button: [60, 95], "rim.0": [120, 0.17], "rim.1": [120, 0.5], "rim.2": [120, 0.83] }, words: { title: [28, 22, 60, 22], message: [28, 48, 80, 22], one: [90, 98, 60, 28], delete: [85, 154, 70, 28] },
+  }),
+  // It shows no way out: a touch beside the bubble closes it.
+  "confirmation-dialog-cancel": alert(208, [["One"], ["Delete", "destructive"]], {
+    kind: "action-sheet", frame: { x: 81, y: 215, width: 240, height: 208 }, margin: 0, page: WHITE, numbers: { anchored: 1 },
+    words: { title: [28, 22, 60, 22], message: [28, 48, 80, 22], one: [90, 98, 60, 28], delete: [85, 154, 70, 28] },
   }),
 };
 

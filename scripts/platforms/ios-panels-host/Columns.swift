@@ -6,6 +6,12 @@ import UIKit
 
 private let blue = UIColor(red: 0.2, green: 0.4, blue: 1, alpha: 1)
 
+/// A picture whose ends say where the bar puts it.
+@MainActor private func square() -> UIImage {
+  let size = CGSize(width: 20, height: 20)
+  return UIGraphicsImageRenderer(size: size).image { $0.fill(CGRect(origin: .zero, size: size)) }.withRenderingMode(.alwaysTemplate)
+}
+
 @MainActor private func column(_ title: String, _ color: UIColor?) -> UIViewController {
   let page = UIViewController()
   page.title = title
@@ -63,6 +69,26 @@ private struct OlderFolders: View {
   }
 }
 
+/// The tabs of SwiftUI with what they say about their place, in the style that can show a sidebar.
+private struct PlacedTabs: View {
+  var isGrouped = false
+  var body: some View {
+    TabView {
+      Tab("One", systemImage: "star") { Text("Page") }
+      if isGrouped {
+        TabSection("More") {
+          Tab("Two", systemImage: "star") { Text("Page") }
+          Tab("Three", systemImage: "star") { Text("Page") }
+        }
+      } else {
+        Tab("Two", systemImage: "star") { Text("Page") }.tabPlacement(.sidebarOnly)
+        Tab("Three", systemImage: "star") { Text("Page") }.tabPlacement(.pinned)
+        Tab("Four", systemImage: "star") { Text("Page") }
+      }
+    }.tabViewStyle(.sidebarAdaptable)
+  }
+}
+
 private struct Tabs: View {
   var body: some View {
     TabView {
@@ -89,7 +115,7 @@ private struct Tabs: View {
   PanelCase(id: "columns-three-button", source: "UISplitViewController.showsSecondaryOnlyButton", isFull: true) { split(.tripleColumn, .oneBesideSecondary) { $0.showsSecondaryOnlyButton = true } },
   PanelCase(id: "columns-wide", source: "UISplitViewController.preferredPrimaryColumnWidth", isFull: true) { split { $0.preferredPrimaryColumnWidth = 250 } },
   PanelCase(id: "tabs-top", source: "UITabBarController.mode", isFull: true) { placed() },
-  PanelCase(id: "tabs-top-pinned", source: "UITab.preferredPlacement", isFull: true) { placed { $0[1].preferredPlacement = .pinned } },
+  PanelCase(id: "tabs-top-pinned", source: "UITab.preferredPlacement", isFull: true) { placed { $0[1].preferredPlacement = .pinned; $0[1].image = square() } },
   PanelCase(id: "tabs-top-sidebar", source: "UITab.preferredPlacement", isFull: true) { placed { $0[1].preferredPlacement = .sidebarOnly } },
   PanelCase(id: "tabs-top-plain", source: "UITabBarController.Mode.tabBar", isFull: true) { placed(.tabBar) },
   PanelCase(id: "tabs-top-usual", source: "UITabBarController.Mode.automatic", isFull: true) { placed(.automatic) },
@@ -97,6 +123,9 @@ private struct Tabs: View {
   PanelCase(id: "tabs-top-states", source: "UITab.badgeValue", isFull: true) { placed(.tabBar) { $0[1].badgeValue = "3"; $0[2].isEnabled = false } },
   PanelCase(id: "tabs-top-search", source: "UISearchTab", isFull: true) { placed(.tabBar, bar: { $0.tabs.append(UISearchTab { _ in column("Search", .systemBackground) }) }) },
   PanelCase(id: "tabs-top-swiftui", source: "SwiftUI.TabView", isFull: true) { UIHostingController(rootView: Tabs()) },
+  PanelCase(id: "tabs-top-optional", source: "UITab.Placement.optional", isFull: true) { placed { $0[1].preferredPlacement = .optional } },
+  PanelCase(id: "tabs-top-placed", source: "SwiftUI.TabContent.tabPlacement(_:)", isFull: true) { UIHostingController(rootView: PlacedTabs()) },
+  PanelCase(id: "tabs-top-grouped", source: "SwiftUI.TabSection", isFull: true) { UIHostingController(rootView: PlacedTabs(isGrouped: true)) },
   PanelCase(id: "tabs-sidebar", source: "UITabBarController.Sidebar.preferredLayout", isFull: true) { placed(bar: { $0.sidebar.isHidden = false }) },
   PanelCase(id: "tabs-sidebar-tile", source: "UITabBarController.Sidebar.preferredLayout", isFull: true) { placed(bar: { $0.sidebar.preferredLayout = .tile; $0.sidebar.isHidden = false }) },
   PanelCase(id: "tabs-sidebar-overlap", source: "UITabBarController.Sidebar.preferredLayout", isFull: true) { placed(bar: { $0.sidebar.preferredLayout = .overlap; $0.sidebar.isHidden = false }) },

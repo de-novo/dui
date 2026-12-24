@@ -18,7 +18,7 @@ const TARGET = path("target/ios-panels/");
 /// The screens, with the places that are read and the pixels of one point.
 const SCREENS = {
   "ios-panels": { places: PANELS, scale: 3, device: "iPhone 17, 402 points wide," },
-  "ipad-panels": { places: COLUMN_PLACES, scale: 2, device: "iPad Pro of 13 inches, 1032 points wide," },
+  "ipad-panels": { places: COLUMN_PLACES, scale: 2, device: "iPad Pro of 13 inches, 1032 points wide,", grip: { x: 1002, y: 1346, width: 27, height: 27 } },
 };
 
 /// The part of a picture inside a rect in points, as RGBA.
@@ -59,6 +59,19 @@ function withoutStatusBar({ wide, high, out }, rows) {
   return { wide, high, out };
 }
 
+/// The picture of a screen without the grip with which iPadOS lets a person size the window: the page
+/// at its start goes on over it.
+function withoutGrip(picture, scale, grip) {
+  if (!grip) return picture;
+  const [left, top, wide, high] = [grip.x, grip.y, grip.width, grip.height].map((value) => value * scale);
+  for (let row = top; row < top + high; row += 1) {
+    const from = (row * picture.width + left - 1) * picture.channels;
+    const page = picture.pixels.subarray(from, from + picture.channels);
+    for (let column = left; column < left + wide; column += 1) page.copy(picture.pixels, (row * picture.width + column) * picture.channels);
+  }
+  return picture;
+}
+
 /// The weights of the system font by what UIKit answers for them.
 const WEIGHTS = { 0: "regular", 0.23: "medium", 0.3: "semibold", 0.4: "bold" };
 /// The labels of the panel as the UIKit host records them, in points from the corner of the panel.
@@ -74,11 +87,11 @@ function labelsIn(labels, corner) {
 /// The rect of a picture around a panel.
 const around = ({ x, y, width, height }, margin) => ({ x: x - margin, y: y - margin, width: width + 2 * margin, height: height + 2 * margin });
 
-function record([id, one], { scale, pictures }) {
+function record([id, one], { scale, pictures, grip }) {
   const { frame, window: _window, page: _page, screen: _screen, statusBar = 0, points = {}, marks: _marks, words: _words, ...given } = one;
   const scenes = {};
   for (const scheme of SCHEMES) {
-    const picture = readPng(screenOf(id, one, scheme));
+    const picture = withoutGrip(readPng(screenOf(id, one, scheme)), scale, grip);
     try {
       scenes[scheme] = sceneOf(picture, scale, scheme, one);
     } catch (error) {
@@ -102,14 +115,14 @@ const SCHEMES = ["light", "dark"];
 
 /// Records the cases of one screen. A panel that misses the picture of either appearance stays as it
 /// was recorded.
-function measure(name, { places, scale, device }) {
+function measure(name, { places, scale, device, grip }) {
   const [output, pictures] = [path(`rules/controls/measured/${name}.v1.json`), path(`target/${name}/pictures`)];
   rmSync(pictures, { recursive: true, force: true });
   mkdirSync(pictures, { recursive: true });
   const recorded = existsSync(output) ? JSON.parse(readFileSync(output, "utf8")).cases : {};
   const isTaken = (id) => SCHEMES.every((scheme) => existsSync(screenOf(id, places[id], scheme)));
   const known = Object.entries(places).filter(([id]) => isTaken(id) || recorded[id]);
-  const cases = Object.fromEntries(known.map((entry) => (isTaken(entry[0]) ? record(entry, { scale, pictures }) : [entry[0], recorded[entry[0]]])));
+  const cases = Object.fromEntries(known.map((entry) => (isTaken(entry[0]) ? record(entry, { scale, pictures, grip }) : [entry[0], recorded[entry[0]]])));
   const source = `Read by scripts/platforms/ios-panels-measure.mjs from pictures that scripts/platforms/ios-panels.mjs took of the screen of a simulated ${device} with iOS 26.5 in English`;
   writeFileSync(output, `${JSON.stringify({ schemaVersion: 1, source, cases }, null, 1)}\n`);
   const names = (test) => Object.keys(places).filter(test).join(", ") || "none";

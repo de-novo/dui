@@ -6259,6 +6259,118 @@
     }
    }
   },
+  "sheet-both": {
+   "source": "UISheetPresentationController.detents",
+   "states": [],
+   "kind": "bottom-sheet",
+   "slots": {
+    "content": [
+     {
+      "at": [
+       40,
+       60
+      ],
+      "block": {
+       "color": "#000000",
+       "width": 20,
+       "height": 20
+      }
+     }
+    ]
+   },
+   "numbers": {
+    "full": 1,
+    "fraction": 0.56
+   },
+   "parts": {
+    "panel": {
+     "width": 386,
+     "height": 450.973,
+     "x": 8,
+     "y": 415.027
+    }
+   },
+   "geometry": {
+    "frame": {
+     "width": 402,
+     "height": 874
+    }
+   },
+   "points": {
+    "scrim": {
+     "x": 201,
+     "y": 100
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "scrim": "#cccccc"
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "scrim": "#000000"
+     }
+    }
+   }
+  },
+  "sheet-swiftui-both": {
+   "source": "SwiftUI.View.presentationDetents(_:)",
+   "states": [],
+   "kind": "bottom-sheet",
+   "slots": {
+    "content": [
+     {
+      "block": {
+       "color": "#000000",
+       "width": 120,
+       "height": 80
+      }
+     }
+    ]
+   },
+   "numbers": {
+    "fraction": 0.56,
+    "grabber": 1
+   },
+   "parts": {
+    "panel": {
+     "height": 874,
+     "x": 0,
+     "y": 0,
+     "width": 402
+    }
+   },
+   "geometry": {
+    "frame": {
+     "width": 402,
+     "height": 874
+    }
+   },
+   "points": {
+    "scrim": {
+     "x": 201,
+     "y": 100
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "scrim": "#cccccc"
+     }
+    },
+    "dark": {
+     "window": "#ffffff",
+     "measured": {
+      "scrim": "#858585"
+     }
+    }
+   }
+  },
   "sheet-fraction": {
    "source": "UISheetPresentationController.Detent.custom(identifier:resolver:)",
    "states": [],
@@ -8170,6 +8282,157 @@
       "rim.0": "#969696",
       "rim.1": "#8c8c8c",
       "rim.2": "#6e6e6e",
+      "words.title": {
+       "x": 30.6667,
+       "y": 25.3333,
+       "width": 33.6667,
+       "height": 13.3333,
+       "area": 164.1772,
+       "leftY": 27.2612,
+       "rightY": 33.5759,
+       "topX": 42.6585,
+       "bottomX": 59.1899,
+       "color": "#f7f7f7"
+      },
+      "words.message": {
+       "x": 31.3333,
+       "y": 53.6667,
+       "width": 59.6667,
+       "height": 13.6667,
+       "area": 212.3211,
+       "leftY": 59.0463,
+       "rightY": 60.1795,
+       "topX": 36.5486,
+       "bottomX": 78.7525,
+       "color": "#bdbdbd"
+      },
+      "words.one": {
+       "x": 105,
+       "y": 106.3333,
+       "width": 31,
+       "height": 12.6667,
+       "area": 136.482,
+       "leftY": 112.6741,
+       "rightY": 114.1959,
+       "topX": 110.6044,
+       "bottomX": 116.0166,
+       "color": "#ffffff"
+      },
+      "words.delete": {
+       "x": 96,
+       "y": 162,
+       "width": 49,
+       "height": 13,
+       "area": 231.2222,
+       "leftY": 168.6776,
+       "rightY": 170.1959,
+       "topX": 118.2853,
+       "bottomX": 126.309,
+       "color": "#ff4245"
+      }
+     }
+    }
+   }
+  },
+  "confirmation-dialog-cancel": {
+   "source": "SwiftUICore.ButtonRole.cancel",
+   "states": [],
+   "kind": "action-sheet",
+   "margin": 0,
+   "slots": {
+    "title": [
+     "Title"
+    ],
+    "text": [
+     "Message"
+    ],
+    "actions": [
+     {
+      "kind": "dialog-action",
+      "slots": {
+       "label": [
+        "One"
+       ]
+      }
+     },
+     {
+      "kind": "dialog-action",
+      "variant": "destructive",
+      "slots": {
+       "label": [
+        "Delete"
+       ]
+      }
+     }
+    ]
+   },
+   "numbers": {
+    "anchored": 1
+   },
+   "geometry": {
+    "frame": {
+     "width": 240,
+     "height": 208
+    }
+   },
+   "points": {},
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "words.title": {
+       "x": 30.6667,
+       "y": 25.3333,
+       "width": 33.6667,
+       "height": 13.3333,
+       "area": 164.2549,
+       "leftY": 27.2614,
+       "rightY": 33.5703,
+       "topX": 42.6568,
+       "bottomX": 59.1955,
+       "color": "#000000"
+      },
+      "words.message": {
+       "x": 31.3333,
+       "y": 53.6667,
+       "width": 59.6667,
+       "height": 13.6667,
+       "area": 212.4016,
+       "leftY": 59.048,
+       "rightY": 60.1808,
+       "topX": 36.5518,
+       "bottomX": 78.7559,
+       "color": "#6f6e6e"
+      },
+      "words.one": {
+       "x": 105,
+       "y": 106.3333,
+       "width": 31,
+       "height": 12.6667,
+       "area": 136.4763,
+       "leftY": 112.6771,
+       "rightY": 114.1992,
+       "topX": 110.6029,
+       "bottomX": 116.014,
+       "color": "#000000"
+      },
+      "words.delete": {
+       "x": 96,
+       "y": 162,
+       "width": 49,
+       "height": 13,
+       "area": 231.2049,
+       "leftY": 168.6768,
+       "rightY": 170.194,
+       "topX": 118.2845,
+       "bottomX": 126.3115,
+       "color": "#ff383c"
+      }
+     }
+    },
+    "dark": {
+     "window": "#ffffff",
+     "measured": {
       "words.title": {
        "x": 30.6667,
        "y": 25.3333,
