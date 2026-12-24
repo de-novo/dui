@@ -106,6 +106,10 @@ fn a_script_may_change_a_static_document_as_it_likes() {
             "link",
         ),
         (
+            "const s=document.createElement('script');s.type='application/json';document.head.append(s);",
+            "script",
+        ),
+        (
             "const f=document.createElement('fieldset');document.querySelector('p').replaceWith(f);",
             "fieldset",
         ),
@@ -121,13 +125,13 @@ fn a_script_may_change_a_static_document_as_it_likes() {
         let page = executed(script, "<p>Shipped <i class=\"symbol\"></i></p>");
         let main = find_element_by_tag(&page.report["tree"], "main").expect("main");
         assert_eq!(main["shippedXpath"], "/html[1]/body[1]/main[1]", "{script}");
-        let added = collect_elements_by_tag(&page.root, tag);
+        // The drawn tree leaves out what only the head holds.
+        let elements = collect_elements_by_tag(&page.report["tree"], tag);
         assert!(
-            added
+            elements
                 .iter()
-                .any(|node| node["props"].get(ADDED_IN).is_some()),
-            "{script} {}",
-            page.root
+                .any(|node| node["provenance"]["runtimeOnly"] == true),
+            "{script} {elements:?}"
         );
         assert_eq!(page.report["secondRun"]["same"], true, "{script}");
     }
@@ -155,13 +159,13 @@ fn a_document_that_its_scripts_leave_alone_runs_once() {
 
 #[test]
 fn a_page_that_comes_out_otherwise_the_second_time_says_what_differs() {
-    // No seed reaches the numbers of a generated RSA key.
+    // No seed reaches an RSA key of this length: its primes come from the system.
     let page = executed(
         r#"const note = document.createElement('p');
            note.id = 'key';
            document.body.append(note);
            crypto.subtle.generateKey(
-             { name: 'RSA-PSS', modulusLength: 1024, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
+             { name: 'RSA-PSS', modulusLength: 1032, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
              true, ['sign', 'verify'],
            ).then((pair) => crypto.subtle.exportKey('jwk', pair.publicKey))
             .then((key) => { note.textContent = key.n; });"#,

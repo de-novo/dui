@@ -411,43 +411,27 @@ fn static_document_cssom_changes_replace_selector_results_but_keep_inline_style(
 }
 
 #[test]
-fn static_document_generated_css_requires_a_readable_head_owner() {
-    for (script, expected) in [
-        (
-            "const s=document.createElement('style'); s.textContent='#tab{color:rgb(1,2,3)}';document.head.append(s);",
-            "executed",
-        ),
-        (
-            "const s=document.createElement('style'); s.textContent='#tab{color:red}';document.body.append(s);",
-            "execution-failed",
-        ),
-        (
-            "const s=document.createElement('script'); s.type='application/json';document.head.append(s);",
-            "execution-failed",
-        ),
-        (
-            "const n=document.createElement('div'); document.body.append(n);setTimeout(()=>n.remove(), 15);",
-            "execution-failed",
-        ),
-    ] {
+fn a_style_element_that_a_script_adds_counts_wherever_it_is() {
+    for place in ["head", "body"] {
+        let script = format!(
+            "const s=document.createElement('style'); s.textContent='#tab{{color:rgb(1,2,3)}}';document.{place}.append(s);"
+        );
         let dir = tempfile::tempdir().expect("dir");
-        write_static_fixture(dir.path(), script, r#"<script src="./site.js"></script>"#);
+        write_static_fixture(dir.path(), &script, r#"<script src="./site.js"></script>"#);
         let out = dir.path().join("out.json");
         let (response, stderr) = run_static_expand(dir.path(), &out, &["--execute"]);
         assert_eq!(
-            response["execution"]["status"], expected,
+            response["execution"]["status"], "executed",
             "{script} {response} {stderr}"
         );
-        if expected == "executed" {
-            let root = expanded_root(&out, "index.html#document");
-            let button = find_element_by_tag(&root, "button").expect("button");
-            assert!(
-                button["style"].as_array().is_some_and(|v| v
-                    .iter()
-                    .any(|d| d["property"] == "color" && d["value"]["kind"] == "color")),
-                "{button}"
-            );
-        }
+        let root = expanded_root(&out, "index.html#document");
+        let button = find_element_by_tag(&root, "button").expect("button");
+        assert!(
+            style_entries(button, "color")
+                .iter()
+                .any(|entry| entry["value"]["kind"] == "color"),
+            "{button}"
+        );
     }
 }
 
