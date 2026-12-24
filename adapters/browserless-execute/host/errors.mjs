@@ -5,6 +5,9 @@ import { window } from './sandbox.mjs';
 
 export const errors = [];
 export const uncaughtErrors = [];
+// What the page handed to `reportError()` itself. It dealt with these and went on, so they end nothing:
+// https://html.spec.whatwg.org/multipage/webappapis.html#dom-reporterror
+export const reportedErrors = [];
 export let moduleError = null;
 export function setModuleError(error) {
   moduleError = error;
@@ -43,10 +46,33 @@ export function installHostErrorHandlers() {
   });
 }
 
+let reportedNow = null;
+function observeReportedErrors() {
+  window.reportError = new Proxy(window.reportError, {
+    apply(report, self, args) {
+      const outer = reportedNow;
+      reportedNow = { error: args[0] };
+      try {
+        return Reflect.apply(report, self, args);
+      } finally {
+        reportedNow = outer;
+      }
+    },
+  });
+}
+
 export function installWindowErrorHandlers() {
+  observeReportedErrors();
   window.addEventListener('error', (event) => {
     event.preventDefault();
-    recordUncaughtError('error', event.error ?? event.message);
+    const error = event.error ?? event.message;
+    if (reportedNow && Object.is(event.error, reportedNow.error)) {
+      const reported = serializeError(error, { type: 'reported-error' });
+      errors.push(reported);
+      reportedErrors.push(reported);
+      return;
+    }
+    recordUncaughtError('error', error);
   });
   window.addEventListener('unhandledrejection', (event) => {
     event.preventDefault();

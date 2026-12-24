@@ -267,3 +267,54 @@ throw new TypeError('sync module render failure');
         );
     }
 }
+
+/// A framework that draws a part again after a fault hands the fault to `reportError()` and goes
+/// on. A browser shows the page it ends with.
+#[test]
+fn an_error_that_the_page_reports_itself_does_not_end_it() {
+    let page = r#"
+const root = document.getElementById('root');
+const main = document.createElement('main');
+main.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+main.textContent = 'text of the server';
+root.appendChild(main);
+reportError(new Error('texts differ'));
+main.textContent = 'text of the page';
+"#;
+    let dir = tempfile::tempdir().expect("tempdir");
+    write_fixture(dir.path(), page);
+    let out = dir.path().join("out.json");
+    let (result, stderr) = run_expand(dir.path(), &out, &["--execute"]);
+    assert_eq!(
+        result["execution"]["status"], "executed",
+        "{stderr} {result}"
+    );
+    let expanded = fs::read_to_string(&out).expect("expanded model");
+    assert!(expanded.contains("text of the page"));
+    let model: Value = serde_json::from_str(&expanded).expect("model json");
+    let note = model["diagnostics"]
+        .as_array()
+        .expect("diagnostics")
+        .iter()
+        .find(|entry| entry["code"] == "page-reported-errors")
+        .expect("a note about the error");
+    let message = note["message"].as_str().expect("message");
+    assert!(message.ends_with("Error: texts differ"), "{message}");
+}
+
+#[test]
+fn a_page_that_reports_an_error_and_draws_nothing_tells_the_error() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        dir.path(),
+        "reportError(new TypeError('label is undefined'));",
+    );
+    let (result, _) = run_expand(dir.path(), &dir.path().join("out.json"), &["--execute"]);
+    let execution = &result["execution"];
+    assert_eq!(execution["status"], "execution-failed", "{execution}");
+    let reason = execution["reason"].as_str().expect("reason");
+    assert!(
+        reason.contains("the page reported TypeError: label is undefined"),
+        "{reason}"
+    );
+}

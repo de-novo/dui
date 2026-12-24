@@ -58,6 +58,7 @@ mod probe;
 mod probe_context;
 mod rectangle_retry;
 mod remote_fonts;
+mod reported_errors;
 mod request;
 mod routes;
 mod runtime_fonts;

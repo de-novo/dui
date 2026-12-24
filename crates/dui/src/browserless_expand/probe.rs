@@ -6,6 +6,7 @@ use super::{
     execution_evidence::{add_server_evidence, bind_executed_styles},
     navigation::navigation_destination,
     probe_context::{ProbeContext, ProbeFailure},
+    reported_errors::{reported_errors_diagnostic, with_reported_error},
     routes::{RedirectExpectation, screen_matches_route, settled_route_from_execution},
     session_evidence::{attach_session_evidence, confirmed_fixture},
     tree_validation::{
@@ -172,7 +173,10 @@ pub(super) fn converted_output(
     };
     let route_provenance = match validated {
         Ok(provenance) => provenance,
-        Err(reason) => return Err(ProbeFailure::with_output(reason, output, None)),
+        Err(reason) => {
+            let reason = with_reported_error(reason, &output);
+            return Err(ProbeFailure::with_output(reason, output, None));
+        }
     };
     if let Some(there) = &destination {
         output["metrics"]["archiveDestination"] = json!(there.route);
@@ -238,6 +242,9 @@ fn model_of_output(
     }
     bind_executed_styles(&mut converted, output, context);
     report_unavailable_resources(&mut converted, &context.remote_unavailable);
+    converted
+        .diagnostics
+        .extend(reported_errors_diagnostic(output));
     Ok(converted)
 }
 
