@@ -5,9 +5,30 @@ import { checkbox, radio, segment, segments, toggle } from "./choices.mjs";
 import { numberField, passwordField, searchField, textArea, textField } from "./fields.mjs";
 import { list, listRow, table, tableRow, treeItem } from "./lists.mjs";
 import { alertDialog, dialogAction, menu, menuBar, menuBarItem, menuItem, menuSeparator, popover } from "./overlays.mjs";
-import { divider, expander, groupBox, image, label, messageBar, page, sidebar, sidebarItem, statusBar, tab, tabStrip, titleBar, toolbar, windowControls } from "./panes.mjs";
+import { divider, expander, groupBox, image, label, messageBar, page, paneDivider, sidebar, sidebarItem, statusBar, tab, tabStrip, titleBar, toolbar, windowControls } from "./panes.mjs";
 import { calendar, palette } from "./pickers.mjs";
+import { shortcutLabel, shortcutsColumn, shortcutsGroup, shortcutsRow, shortcutsSection, shortcutsWindow } from "./shortcuts.mjs";
+import { mark } from "./shared.mjs";
 import { gauge, progress, ring, scrollbar, slider } from "./ranges.mjs";
+
+const PAGES = "keyboard-shortcuts-window-height-6";
+/// A key is filled as a button is and has a darker line at its lower edge.
+const keyCap = (facts) => ({ borderRadius: facts.radius(PAGES, "keyRadius"), background: facts.paint(PAGES, "key", "$text/0.1", { ground: "$window" }), boxShadow: `inset 0px -${facts.probe(PAGES, "keyLines.1.1")}px 0px 0px #00000010` });
+
+function keysWindow(facts) {
+  const [button, icon] = [facts.node(PAGES, "button", 3), 16];
+  facts.paint(PAGES, "header", "$window");
+  const bar = titleBar(facts).root;
+  return shortcutsWindow(facts, {
+    // The header of this window has no color and no line of its own.
+    bar: { ...bar, style: { alignItems: "center", height: bar.style.height, width: "fill", paddingX: button.x - facts.node(PAGES, "headerbar").x, gap: 6 }, when: undefined },
+    controls: windowControls(facts).root,
+    find: { name: "find", style: { alignItems: "center", justifyContent: "center", square: button.width }, parts: [mark("search", "search", { square: icon })] },
+    page: { type: "bold", style: { background: facts.paint(PAGES, "pageOff", "$text/0.1", { ground: "$window" }) }, on: { background: facts.paint(PAGES, "pageOn", "$text/0.3", { ground: "$window" }) } },
+    line: "$border",
+    inside: "$header",
+  });
+}
 
 export const CONTROLS = {
   "alert-dialog": alertDialog,
@@ -24,6 +45,12 @@ export const CONTROLS = {
   "group-box": groupBox,
   icon: image,
   "icon-button": (facts) => button(facts),
+  "keyboard-shortcut-label": (facts) => shortcutLabel(facts, keyCap(facts)),
+  "keyboard-shortcuts-column": shortcutsColumn,
+  "keyboard-shortcuts-group": shortcutsGroup,
+  "keyboard-shortcuts-row": (facts) => shortcutsRow(facts, keyCap(facts)),
+  "keyboard-shortcuts-section": shortcutsSection,
+  "keyboard-shortcuts-window": keysWindow,
   link,
   list,
   "list-row": listRow,
@@ -38,6 +65,7 @@ export const CONTROLS = {
   "navigation-sidebar-item": sidebarItem,
   "number-field": numberField,
   page,
+  "pane-divider": (facts) => paneDivider(facts),
   "password-field": passwordField,
   popover,
   "progress-bar": progress,
@@ -72,6 +100,5 @@ const wide = (entry) => ({ ...entry, root: { ...entry.root, style: { ...entry.ro
 export const ALIKE = {
   dialog: ["alert-dialog", (entry) => entry],
   "font-button": ["button", (entry) => ({ ...entry, root: { ...entry.root, parts: [{ name: "label", style: { whiteSpace: "nowrap" }, slot: "label", text: "None" }, { name: "size", slot: "size", text: "10" }] } })],
-  "pane-divider": ["divider", (entry) => entry],
   "wide-button": ["button", wide],
 };

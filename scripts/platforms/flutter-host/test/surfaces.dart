@@ -179,6 +179,9 @@ final List<Spec> surfaceSpecs = [
       content: const [{'block': 24}],
       build: (_) => FloatingActionButton(mini: mini, onPressed: noop, child: const Ink(24)),
     ),
+  for (final (variant, button) in const [('close', CloseButton(onPressed: noop)), ('menu', DrawerButton(onPressed: noop))])
+    Spec(kind: 'icon-button', variant: variant, look: Look.material3, source: '${button.runtimeType}', states: _enabled, build: (_) => button),
+  Spec(kind: 'back-button', look: Look.material3, source: 'BackButton', states: _enabled, build: (_) => const BackButton(onPressed: noop)),
   for (final isExpanded in [false, true])
     Spec(
       kind: 'icon-button',

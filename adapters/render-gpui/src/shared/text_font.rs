@@ -2,7 +2,7 @@
 //! decides both. GPUI picks faces with its own rules and gives raw metrics.
 
 use super::{font_families::exact_gpui_font, style_values::Values, text_runs::styled_runs};
-use dui_layout::TextStyle;
+use dui_layout::{MetricsRounding, TextStyle};
 use gpui::{Font, FontId, WindowTextSystem, px};
 use std::{cell::RefCell, collections::BTreeMap};
 
@@ -120,6 +120,7 @@ pub(super) struct Metrics {
     pub ascent: f64,
     pub descent: f64,
     pub gap: f64,
+    pub rounding: MetricsRounding,
     /// Room under the line that is not rounded: the gap where `fontLeading` is `below`.
     pub below: f64,
 }
@@ -140,26 +141,37 @@ impl Metrics {
     }
 
     /// The line gap as the style places it: nowhere (`fontLeading: none`), or whole and under
-    /// the line (`below`).
-    fn with_gap_of(self, style: &TextStyle) -> Self {
+    /// the line (`below`). The other two metrics are rounded as the style says.
+    fn styled(self, style: &TextStyle) -> Self {
         let glyphs = style.font.glyphs.unwrap_or_default();
         let (gap, below) = match (glyphs.without_line_gap, glyphs.line_gap_below) {
             (true, _) => (0.0, 0.0),
             (false, true) => (0.0, self.gap),
             (false, false) => (self.gap, 0.0),
         };
-        Self { gap, below, ..self }
+        Self {
+            gap,
+            below,
+            rounding: glyphs.metrics,
+            ..self
+        }
+    }
+
+    /// The ascent and the descent as the lines of the text count them.
+    pub fn rounded(self) -> (f64, f64) {
+        (
+            self.rounding.apply(self.ascent),
+            self.rounding.apply(self.descent),
+        )
     }
 
     /// The part above and below the baseline of a line with `line-height: normal`. Chrome
     /// rounds the three metrics on their own and puts the larger half of the gap below.
     fn line(self) -> (f64, f64) {
+        let (ascent, descent) = self.rounded();
         let gap = self.gap.round();
         let over = (gap / 2.0).floor();
-        (
-            self.ascent.round() + over,
-            self.descent.round() + gap - over + self.below,
-        )
+        (ascent + over, descent + gap - over + self.below)
     }
 }
 
@@ -181,6 +193,7 @@ fn raw_metrics(system: &WindowTextSystem, id: gpui::FontId, size: f64) -> Metric
         // The font tables measure the descent upwards, so it is negative.
         descent: f64::from(f32::from(system.descent(id, pixels))).abs(),
         gap: if gap.is_finite() { gap.max(0.0) } else { 0.0 },
+        rounding: MetricsRounding::Nearest,
         below: 0.0,
     }
 }
@@ -194,9 +207,10 @@ pub(super) fn first_metrics(system: &WindowTextSystem, style: &TextStyle, web: b
             ascent: 0.0,
             descent: 0.0,
             gap: 0.0,
+            rounding: MetricsRounding::Nearest,
             below: 0.0,
         },
-        |run| metrics(system, &run.font, size),
+        |run| metrics(system, &run.font, size).styled(style),
     )
 }
 
@@ -222,9 +236,9 @@ pub(super) fn line_extent(
             Some(run) => metrics(system, &run.font, size),
             None => raw_metrics(system, shaped.font_id, size),
         };
-        font.with_gap_of(style)
+        font.styled(style)
     });
-    let first = first_metrics(system, style, web).with_gap_of(style);
+    let first = first_metrics(system, style, web);
     joined(std::iter::once(first).chain(parts))
 }
 
@@ -237,6 +251,7 @@ fn emoji_metrics(size: f64) -> Metrics {
         ascent: em,
         descent: em * 0.3125,
         gap: 0.0,
+        rounding: MetricsRounding::Nearest,
         below: 0.0,
     }
 }
@@ -247,7 +262,7 @@ pub(super) fn first_line_extent(
     style: &TextStyle,
     web: bool,
 ) -> (f64, f64) {
-    first_metrics(system, style, web).with_gap_of(style).line()
+    first_metrics(system, style, web).line()
 }
 
 /// The x-height of a font in px. Chrome 161 takes the top of the glyph `x`, which is not
@@ -329,10 +344,16 @@ pub(super) fn field_character_widths(
     Some((average.max(average.round()), ascent))
 }
 
-/// The size at which the glyphs of a style are drawn.
-pub(super) fn glyph_size(style: &TextStyle) -> f32 {
+/// The size at which the glyphs of a style are drawn. Chrome cuts it to hundredths of a pixel
+/// (measured with 14 sizes in three fonts): text of 13.3333px advances as at 13.33px.
+/// It cuts the size before `textFit` scales the text, and not after.
+pub(super) fn glyph_size(style: &TextStyle, web: bool) -> f32 {
     let part = style.font.glyphs.map_or(1.0, |shape| shape.size);
-    (style.font.size * part).max(0.0) as f32
+    let size = (style.font.size * part).max(0.0);
+    // The noise of the factors of a size must not take a whole hundredth away.
+    let fit = style.font.fit_scale.filter(|fit| *fit > 0.0).unwrap_or(1.0);
+    let cut = |size: f64| (size / fit * 100.0 + 1e-3).floor() / 100.0 * fit;
+    (if web { cut(size) } else { size }) as f32
 }
 
 /// Whether an OpenType feature gives a character another glyph.
@@ -658,6 +679,7 @@ mod tests {
                 ascent: ascent * size,
                 descent: descent * size,
                 gap: gap * size,
+                rounding: MetricsRounding::Nearest,
                 below: 0.0,
             }
             .corrected(family)
@@ -689,6 +711,7 @@ mod tests {
             descent: 0.213 * 17.0,
             gap: 0.0,
             below: 0.028 * 17.0,
+            rounding: MetricsRounding::Nearest,
         };
         let (over, under) = font.line();
         assert_eq!(over, 16.0);
@@ -723,6 +746,32 @@ mod tests {
         assert_eq!(lighter_family("Hiragino Sans", 300.0), Some(400.0));
         assert_eq!(lighter_family("Heiti SC", 400.0), Some(700.0));
         assert_eq!(lighter_family("Arial", 400.0), None);
+    }
+
+    #[test]
+    fn chrome_draws_glyphs_at_hundredths_of_a_pixel() {
+        let size = |size: f64, web| {
+            let mut style = TextStyle::default();
+            style.font.size = size;
+            glyph_size(&style, web)
+        };
+        for (own, chrome) in [
+            (13.3333, 13.33),
+            (13.31, 13.31),
+            (13.35, 13.35),
+            (15.678, 15.67),
+            (100.777, 100.77),
+            (16.0, 16.0),
+        ] {
+            assert_eq!(size(own, true), chrome);
+        }
+        assert_eq!(size(13.3333, false), 13.3333);
+        // Chrome 161: text of 19.996px that fits at 16.0384px advances as 19.99px does, scaled.
+        let mut fitted = TextStyle::default();
+        fitted.font.size = 16.0384;
+        fitted.font.fit_scale = Some(16.0384 / 19.996);
+        let expected = 19.99 * 16.0384 / 19.996;
+        assert!((f64::from(glyph_size(&fitted, true)) - expected).abs() < 1e-5);
     }
 
     #[test]

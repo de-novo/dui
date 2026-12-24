@@ -19,6 +19,7 @@ pub(super) mod line_box;
 pub(super) mod lines;
 pub(super) mod placed_content;
 pub(super) mod text_fragments;
+mod text_units;
 mod tokenize;
 pub(super) mod tokens;
 pub(super) mod truncation_line;

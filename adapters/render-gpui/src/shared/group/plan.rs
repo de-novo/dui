@@ -161,7 +161,7 @@ pub(in crate::shared) fn clip_areas(
 /// layer of its own inside that group.
 pub(in crate::shared) fn layer(painter: &SharedPainter<'_>, node: &BoxNode) -> bool {
     own(painter, node).is_some_and(|values| {
-        isolation::blend_mode(values).is_some() || Behind::of(values, painter.env) != Ok(None)
+        isolation::blend_mode(values).is_some() || Behind::at(painter, node, values) != Ok(None)
     })
 }
 

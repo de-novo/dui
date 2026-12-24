@@ -1,10 +1,18 @@
 # dui 源码模型
+> 2026-12-24：英文版新增了保存框架内文档的 `embeddedDocument` 的说明。本译文尚未同步。
+> 2026-12-24：英文版新增 Core Graphics 缩小图片方式（`stepped`）的实测说明，以及 GTK 的自动文字渲染等同于 `glyphHinting: slight` 的说明。本译文尚未同步。
+> 2026-12-24：英文版新增 `baselineChild` 的取值 `none`、`baselineGroupPosition` 与 `caretAspectRatio` 的整像素规则，以及 `glyphHinting`、`textBackgroundHeight` 的 GTK 4.24 实测说明。本译文尚未同步。
+> 2026-12-24：英文版新增了外观表的 `selection`（选中文字的样式）和滚动起始位置 `initialScrollOffsetX`、`initialScrollOffsetY`，`initialScrollTarget` 的 `into-view`，`listMarkerFormat` 的起始编号，以及把原生合成运算限制在图形之内的规则和 Apple 的绘图调用，以及 `imageSlice` 的 `repeatStart` 和 `repeatEnd`。本译文尚未同步。
+> 2026-12-24：英文版新增了外观表的 `selection`（选中文字的样式）和滚动起始位置 `initialScrollOffsetX`、`initialScrollOffsetY`，`initialScrollTarget` 的 `into-view`，以及 `listMarkerFormat` 的起始编号，还有轨道 `interpolation` 的 `gamma`（Android `ArgbEvaluator` 以 2.2 次幂混合）。本译文尚未同步。
+> 2026-12-24：英文版新增 iPhone 的系统材质（`surfaceMaterialSystem: ios`）及其亮度曲线和模糊值的表格，以及材质上内容颜色（`contentVibrancy`）的规则和表格。本译文尚未同步。
 > 2026-12-24：英文版新增了外观表的 `selection`（选中文字的样式）和滚动起始位置 `initialScrollOffsetX`、`initialScrollOffsetY`，`initialScrollTarget` 的 `into-view`，以及 `listMarkerFormat` 的起始编号。本译文尚未同步。
+> 2026-12-24：英文版的平台控件一节新增了 macOS 应用强调色（`NSAccentColorName`、`tint`、`accentColor`）分别作用于哪些控件的规则。本译文尚未同步。
 > 2026-12-24：英文版的平台控件一节新增了 iOS 应用色调（`tintColor`、`tint`）传到内部控件的规则。本译文尚未同步。
 > 2026-12-24：英文版细化了 `pixelSnapping`（`text-point` 的基线）和 `caretAspectRatio` 的说明。本译文尚未同步。
 > 2026-12-24：英文版更新了 `leadingDistribution`、`textScale`（数字）、`lineHeightMode`（`between`）和 `selectionHighlightHeight` 的说明。本译文尚未同步。
 > 2026-12-24：英文版的 `pixelSnapping` 新增 `text-point` 和 `text-pixel` 两个值。本译文尚未同步。
 > 2026-12-24：英文版的盒子变化（`geometry`）新增 `clipsFading`：在不透明度低于 1 期间按变化中的盒子裁剪内容。本译文尚未同步。
+> 2026-12-24：英文版的 `edgeConstraint` 新增 `last-baseline`、按规则给定的宽度重新测量高度，以及随子元素增长的父元素。本译文尚未同步。
 > 2026-12-24：英文版新增了遮盖文字的宽度规则与 `contentPrivacy`、填满最后一行的 `truncationPosition: end-filled`，以及样式 `controlSize` 成为平台控件尺寸的规则。本译文尚未同步。
 > 2026-12-24：英文版新增了滚动起始位置 `initialScrollOffsetX`、`initialScrollOffsetY`，以及 `initialScrollTarget` 的 `into-view`。本译文尚未同步。
 > 2026-12-24：英文版的平台控件表新增了 `colors`（按外观的令牌名记录应用主题的颜色）以及填写这些颜色的转换器说明。此译文尚未同步。
@@ -263,6 +271,9 @@
 > ⚠️ 本译文可能已过时，请以[英文原文](../en/source-model.md)为准。
 > 也未同步 browserless worker 的 V8 battery-saver 模式及大 jsdom 应用在机器负载下 CPU 预算消耗的测量策略说明（#975）。
 > 2026-12-09：英文版新增静态远程样式表证据说明（#969）。本译文尚未同步。
+> 2026-12-24：英文版更新了 `listMarkerSize` 的位置说明和 `textBackgroundJoin` 对行尾空格的说明。本译文尚未同步。
+> 2026-12-24：英文版新增 `fontMetricsRounding` 和 `glyphAdvanceRounding: whole`，并更新了 `tabStops`、`caretAspectRatio`、`textBackgroundHeight` 的说明。本译文尚未同步。
+> 2026-12-24：英文版新增 `glyphPlacement: free` 和 `flexShareRounding`。本译文尚未同步。
 > 也未同步执行路径将无 `Content-Type`、空 `Content-Type` 或 `application/x-unknown-content-type` 的远程样式表与远程 `@import` 保持为未知样式表的规则（#993）。
 > 也未同步样式表与内联 `style` declaration list 在 parse time 按 Chromium support baseline 丢弃未知非 custom property 名称的规则（#956）。
 > 也未同步 CSS `env()` 在展开捕获环境中的长度求值、safe-area inset 的 `0px` 矩形视口规则、fallback/invalid 规则以及声明级 `provenance: "environment"`（#955）。

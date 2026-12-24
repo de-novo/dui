@@ -29,6 +29,9 @@ struct Spec {
   var counts: Facts = [:]
   /// The color the application chose in it, `#rrggbb` or `#rrggbbaa`.
   var accent: String? = nil
+  /// What the application says about the color of everything in the view around it: `tint` or
+  /// `accentColor`, `#rrggbb`.
+  var said: [String: String] = [:]
   /// The font size the application chose for it, and that its font is the system's.
   var fontSize: CGFloat? = nil
   /// Where the texts stand in a control whose cell answers one title rect for all of itself.
@@ -79,11 +82,18 @@ enum Probe {
   /// A mark on a filled shape inside a rect, such as the arrow of a combo box's button: the
   /// background is the rect's most frequent color.
   case markOnFill(NSRect)
+  /// The color of the words inside a rect: the most frequent one that is far from the ground at
+  /// the rect's top left. Words of a normal weight reach it at two pixels per point.
+  case ink(NSRect)
   /// The edge of the drawn shape seen from one side of the frame, along the row or column
   /// at a point: its inset, width and color, and the color inside it.
   case edge(Side, along: CGFloat)
   /// The runs of ink down the column at `x`, from `top` to `bottom`.
   case runs(x: CGFloat, top: CGFloat, bottom: CGFloat)
+  /// The runs of ink along the row at this height.
+  case segments(CGFloat)
+  /// A text inside a rect that AppKit answers nothing about: its ink, size, weight and color.
+  case text(NSRect, String)
   /// The ticks that hang from a horizontal line whose lower edge is at `top`.
   case ticks(top: CGFloat, bottom: CGFloat)
 }
@@ -97,6 +107,9 @@ func apply(_ state: String, to view: NSView) -> Bool {
     control.isEnabled = false
   case ("disabled", let host as NSHostingView<AnyView>):
     host.rootView = AnyView(host.rootView.disabled(true))
+  // The application gives a view of SwiftUI its value before it is hosted.
+  case ("checked", is NSHostingView<AnyView>):
+    break
   case ("expanded", let host as NSHostingView<AnyView>):
     host.rootView = AnyView(host.rootView.environment(\.isDisclosed, true))
   case ("pressed", let control as NSControl):

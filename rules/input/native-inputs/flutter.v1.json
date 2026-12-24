@@ -6716,13 +6716,6 @@
         },
         {
           "reason": "context",
-          "needs": "the platform text theme it selects",
-          "inputs": [
-            "material.ThemeData.typography"
-          ]
-        },
-        {
-          "reason": "context",
           "needs": "the positions of both thumbs",
           "inputs": [
             "material.SliderThemeData.minThumbSeparation"
@@ -7509,6 +7502,7 @@
             "material.ThemeData.primaryColorDark",
             "material.ThemeData.primaryColorLight",
             "material.ThemeData.secondaryHeaderColor",
+            "material.ThemeData.typography",
             "material.ThemeData.useMaterial3",
             "material.Tooltip.positionDelegate",
             "painting.AutomaticNotchedShape.guest",

@@ -9,6 +9,7 @@ const colors = { value: [color, [0, 0, 255, 255]] };
 const center = api("SwiftUICore.UnitPoint.center");
 const degrees = (value) => api("SwiftUICore.Angle.degrees(_:)", { degrees: { value } });
 const isUIKit = (field) => field.startsWith("configuration.");
+const insetCapsule = api("SwiftUICore.Capsule.inset(by:)", { self: api("SwiftUICore.Shape.capsule"), amount: dp(5) });
 // Structures by the last part of the argument name that a write reads.
 const TYPED = {
   box: (field) =>
@@ -18,6 +19,7 @@ const TYPED = {
         })
       : api("SwiftUICore.RoundedRectangle.init(cornerRadius:style:)", { cornerRadius: dp(6) }),
   inscribed: () => api("SwiftUICore.Circle.init()"),
+  outline: () => insetCapsule,
   concentricShape: (field) =>
     isUIKit(field)
       ? api("UIKit.UICornerConfiguration.corners(radius:)", {
@@ -110,6 +112,14 @@ KINDS.gridItemGap = KINDS.gridItems;
 /** The sample of one value kind, or nothing for a kind of another platform. */
 export const appleSample = (kind) =>
   Object.hasOwn(KINDS, kind) ? structuredClone(KINDS[kind]) : undefined;
+
+/** The sample of one argument of a value that reads several. */
+export const appleRole = (kind, name) =>
+  kind === "shapePath" ? { shape: insetCapsule, rect: { value: { x: 0, y: 0, width: 100, height: 60 } } }[name] : undefined;
+
+/** The laid-out size that the value of a write follows from. */
+export const appleSize = (write) =>
+  ["outlineClip", "outlineBox"].includes(write.kind) ? { size: { width: 100, height: 60 } } : {};
 
 /** Facts next to a sample that its entry reads. */
 export const appleCompanions = (entry) =>

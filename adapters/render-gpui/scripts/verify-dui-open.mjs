@@ -15,7 +15,7 @@ for (const [width, height] of [
   [1440, 920],
   [390, 844],
 ]) {
-  const { ws, call, errors, chrome, userDataDir } = await launchChrome(width, height);
+  const { ws, call, errors, chrome } = await launchChrome(width, height);
   try {
     const requests = new Set();
     ws.addEventListener("message", ({ data }) => {
@@ -141,6 +141,5 @@ for (const [width, height] of [
     ws.close();
     chrome.kill();
     await new Promise((resolve) => chrome.once("exit", resolve));
-    fs.rmSync(userDataDir, { recursive: true, force: true });
   }
 }

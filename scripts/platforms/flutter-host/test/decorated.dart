@@ -22,7 +22,6 @@ Spec _field(String? variant, String name, InputDecoration decoration, List<Piece
         TextField(
           enabled: !states.contains('disabled'),
           autofocus: states.contains('focused'),
-          showCursor: false,
           controller: TextEditingController(text: 'Ada'),
           decoration: decoration,
         ),
@@ -53,9 +52,10 @@ DataColumn _column(String label) => DataColumn(label: Text(label), onSort: (_, _
 DataRow _row(String name, String count, {bool selected = false, bool placeholder = false}) =>
     DataRow(selected: selected, cells: [DataCell(Text(name)), DataCell(Text(count), placeholder: placeholder)]);
 
-Widget _table(bool ascending) => _box(
+Widget _table(bool ascending, {bool below = false}) => _box(
       320,
       DataTable(
+        showBottomBorder: below,
         sortColumnIndex: 0,
         sortAscending: ascending,
         columns: [_column('Name'), _column('Count')],
@@ -81,12 +81,13 @@ final List<Spec> decoratedSpecs = [
     inks: const {'secondary': Rect.fromLTWH(90, 23, 10, 2)},
     build: (states) => _box(200, Slider(value: 0.25, secondaryTrackValue: 0.6, onChanged: states.contains('disabled') ? null : ignore)),
   ),
-  for (final ascending in [true, false])
+  for (final (ascending, below) in [(true, false), (false, false), (true, true)])
     Spec(
       kind: 'table',
       look: Look.material3,
-      name: ascending ? 'ascending' : 'descending',
-      source: 'DataTable(sortAscending: $ascending)',
+      name: below ? 'lines-below' : ascending ? 'ascending' : 'descending',
+      numbers: {if (below) 'lines-below': 1},
+      source: 'DataTable(sortAscending: $ascending${below ? ', showBottomBorder: true' : ''})',
       states: const [[]],
       describes: true,
       content: [
@@ -94,7 +95,7 @@ final List<Spec> decoratedSpecs = [
         const {'kind': 'table-row', 'content': [{'text': 'Ada'}, {'text': '1', 'opacity': 0.6}]},
         const {'kind': 'table-row', 'states': ['selected'], 'content': [{'text': 'Bo'}, {'text': '2'}]},
       ],
-      build: (_) => _table(ascending),
+      build: (_) => _table(ascending, below: below),
     ),
   Spec(
     kind: 'navigation-bar',

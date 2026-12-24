@@ -97,6 +97,7 @@ export function groupBox(facts) {
             padding: parts.contentViewMargins.width,
             minHeight: area.height,
           },
+          when: [{ if: ["has:borderless"], style: { background: "#00000000" } }],
           parts: [{ name: "content", style: { direction: "column" }, slot: "content" }],
         },
       ],

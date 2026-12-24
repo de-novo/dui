@@ -109,5 +109,8 @@ export function tinted(facts, token, ...probe) {
   return name;
 }
 
+/// The color that an app gives this property of the control, or else the one of the look.
+export const chosen = (author, color) => ({ author, else: color });
+
 /// The light and dark colors of a color probe, to give as `under` of another color.
 export const pair = (facts, id, name) => ({ light: seen(facts, id, name), dark: seen(facts, id, name, "dark") });

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
+import { definingInput } from "../../adapters/native-map/native-inputs.mjs";
 import { convertCase, readSurroundings, surroundingFiles, surroundingProofs } from "./surroundings-proofs.mjs";
 
 const rules = JSON.parse(readFileSync(new URL("../../rules/input/native-surroundings.v1.json", import.meta.url), "utf8"));
@@ -48,4 +49,40 @@ test("the weights of a carousel share the viewport and grow with the scroll posi
   assert.deepEqual(lengths(0), [["before", 100], ["item-1", 200], ["item-2", 100]]);
   assert.deepEqual(lengths(0, [["material.CarouselView.consumeMaxWeight", false]]), [["item-1", 100], ["item-2", 200], ["item-3", 100]]);
   assert.deepEqual(lengths(150), [["item-1", 50], ["item-2", 150], ["item-3", 150], ["item-4", 50]]);
+});
+
+// What a rule names: every text in it, without the part of the control after `@`.
+const namesIn = (rule) => (typeof rule === "string" ? [rule.split("@")[0]] : rule && typeof rule === "object" ? Object.values(rule).flatMap(namesIn) : []);
+
+/// The platforms of each input that some platform converts.
+function platformsByInput() {
+  const known = new Map();
+  for (const { input } of JSON.parse(readFileSync(new URL("../../rules/input/native.v1.json", import.meta.url), "utf8")).entries) {
+    const at = input.indexOf("/");
+    const name = input.slice(at + 1);
+    known.set(name, (known.get(name) ?? new Set()).add(input.slice(0, at)));
+  }
+  return known;
+}
+// A name of a library that both platforms have, such as SwiftUICore, is the platform's own too.
+const borrowed = (known, platform, rule) =>
+  namesIn(rule).filter((name) => known.has(name) && !known.get(name).has(platform) && definingInput(`${platform}/${name}`) === `${platform}/${name}`);
+
+// Another platform can change what its input means without a look at this rule.
+test("a rule of a platform names no input of another one", () => {
+  const known = platformsByInput();
+  const found = Object.entries(rules.platforms).flatMap(([platform, group]) => group.rules.flatMap((rule) => borrowed(known, platform, rule).map((name) => `${platform} ${rule.by}: ${name}`)));
+  assert.deepEqual(found, []);
+  const line = rules.platforms.Android.rules.find(({ by }) => by === "languageLine");
+  assert.deepEqual(borrowed(known, "Android", line), []);
+  assert.deepEqual(borrowed(known, "Android", { ...line, gives: { height: "UIKit.NSParagraphStyle.minimumLineHeight@row" } }), ["UIKit.NSParagraphStyle.minimumLineHeight"]);
+});
+
+test("a stroke inside a filled shape needs its own node when it is not a plain ring", () => {
+  const self = { value: { api: "SwiftUICore.Rectangle.init()", args: {} } };
+  const fill = ["SwiftUICore.Shape.fill(_:style:)", { content: { value: [0, 0, 255, 255] } }];
+  const border = (style) => ["SwiftUICore.InsettableShape.strokeBorder(_:style:antialiased:)", { self, content: { value: [255, 0, 0, 255] }, style: { value: { lineWidth: { value: 4, unit: "dp" }, ...style } } }];
+  const convert = (...facts) => convertCase({ platform: "iOS", facts, around: [["SwiftUICore.GeometryProxy.size", { width: 80, height: 50 }]] })[0];
+  assert.deepEqual(convert(fill, border({ dash: { value: [4, 2], unit: "dp" } })).open, ["The stroke lies inside the filled shape, so it needs a node of its own"]);
+  assert.equal(convert(fill, border({})).open, undefined);
 });

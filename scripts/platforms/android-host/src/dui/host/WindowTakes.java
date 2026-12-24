@@ -63,7 +63,7 @@ final class WindowTakes {
   }
 
   /** The window animation styles that the themes of the framework name. */
-  private static final List<String> STYLES = List.of("Animation.Activity", "Animation.Dialog", "Animation.Toast", "Animation.InputMethod", "Animation.Translucent");
+  private static final List<String> STYLES = List.of("Animation.Activity", "Animation.Dialog", "Animation.Toast", "Animation.InputMethod", "Animation.Translucent", "Animation.DropDownDown", "Animation.DropDownUp");
 
   private WindowTakes() {}
 

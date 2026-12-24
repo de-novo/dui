@@ -25,6 +25,7 @@ mod shade;
 mod sheet;
 #[cfg(test)]
 mod sheet_tests;
+mod shrink;
 mod sources;
 #[cfg(test)]
 mod tests;

@@ -43,6 +43,7 @@ mod glass_shapes;
 mod isolation;
 mod masks;
 mod material;
+mod phone_material;
 mod plan;
 mod raised_shadow;
 mod ramp;
@@ -51,11 +52,11 @@ mod round_clip;
 mod shaped_box;
 mod subtree;
 mod turned;
+mod vibrancy;
 use behind::Behind;
 use blending::{blend_into, clip_into, over_into, sub_raster, work};
 pub(super) use box_paint::fill_ring;
 use description::{describe, key_rect};
-use filter_passes::backdrop;
 pub(super) use glass::is_drawn as draws_glass;
 use masks::reflection;
 pub(crate) use material::is_drawn as draws_material;
@@ -67,6 +68,7 @@ use plan::{
 pub(super) use ramp::support as ramp_support;
 use ramp::{Grain, Ramp};
 use refusals::{check, refusal};
+pub(super) use vibrancy::support as vibrancy_support;
 
 const TOO_LARGE: &str = "the effect group is too large for the CPU raster";
 const COARSE: &str = "the effect group is drawn below the device resolution to fit the CPU raster";
@@ -101,7 +103,7 @@ impl Glyphs for WindowGlyphs<'_> {
         (scale, start): (f32, f32),
     ) -> Option<(image::GrayImage, i32, i32, f32)> {
         let runs = styled_runs(self.window.text_system(), text, &fragment.style, self.web);
-        let font_size = text_font::glyph_size(&fragment.style);
+        let font_size = text_font::glyph_size(&fragment.style, self.web);
         let mut line = self.window.text_system().shape_line(
             SharedString::from(text.to_string()),
             px(font_size),
@@ -383,29 +385,12 @@ impl Drawer<'_, '_> {
             // The page root's group starts from the canvas, unless it blends with it.
             over_into(&mut layer, out, 1.0);
         }
-        let place = (border_box, painter.css_pixel(&node.id));
-        match Behind::of(raw, painter.env) {
-            Ok(Some(Behind::Filtered(filter))) if !root => {
-                backdrop(&mut layer, out, place, &values, &filter);
-            }
-            Ok(Some(Behind::Material(material))) if !root => {
-                let steps = material.steps(painter.dark(&node.id));
-                backdrop(&mut layer, out, place, &values, &steps);
-            }
-            Ok(Some(Behind::Glass(glass))) if !root => {
-                self.glass(&mut layer, out, node, glass);
-            }
-            Ok(Some(Behind::Lens(lens))) if !root => {
-                behind::magnify(&mut layer, out, place, &values, lens);
-            }
-            Ok(Some(Behind::Ramp(blur))) if !root => {
-                let on = ramp::Placed {
-                    frame: border_box,
-                    unit: place.1,
-                };
-                ramp::backdrop(&mut layer, out, on, &values, &blur);
-            }
-            Ok(_) | Err(()) => {}
+        let behind = Behind::at(painter, node, raw)
+            .ok()
+            .flatten()
+            .filter(|_| !root);
+        if let Some(behind) = &behind {
+            self.show_behind(&mut layer, out, node, behind);
         }
         match &node.edge_fade {
             Some(fade) => self.edge_faded(&mut layer, of, (fade, border_box), steps, glyphs)?,
@@ -425,6 +410,9 @@ impl Drawer<'_, '_> {
         } else {
             number(raw, "opacity").map_or(1.0, |value| value.clamp(0.0, 1.0) as f32)
         };
+        if let Some(Behind::Vibrancy(vibrancy)) = behind {
+            vibrancy.color(&mut filtered, out);
+        }
         self.shadow_apart(out, node, own_opacity)?;
         blend_into(out, &filtered, own_opacity, mode);
         Some(())

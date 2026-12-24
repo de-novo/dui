@@ -4,12 +4,17 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
+import 'areas.dart';
+import 'classics.dart';
 import 'decorated.dart';
 import 'entries.dart';
 import 'options.dart';
 import 'ranges.dart';
+import 'steps.dart';
 import 'surfaces.dart';
 import 'wheels.dart';
+import 'tooltips.dart';
+import 'words.dart';
 
 /// The look a case is compared with: Flutter's Material 3 or Cupertino widgets.
 enum Look { material3, cupertino }
@@ -128,9 +133,14 @@ final List<Spec> specs = [
   ...entrySpecs,
   ...decoratedSpecs,
   ...wheelSpecs,
+  ...wordSpecs,
+  ...tooltipSpecs,
   ...optionSpecs,
   ...rangeSpecs,
   ...surfaceSpecs,
+  ...classicSpecs,
+  ...areaSpecs,
+  ...stepSpecs,
   // Material 3.
   materialButton(null, 'FilledButton',
       (onPressed, states, child) => FilledButton(onPressed: onPressed, statesController: states, child: child)),

@@ -115,6 +115,23 @@ fn turned_text_breaks_at_the_height_of_its_parent() {
 }
 
 #[test]
+fn shares_are_rounded_down_and_leave_the_rest_free() {
+    let widths = |rounding: &str| {
+        let item = |id: &str| styled(id, &[(P::Grow, number(1.0))], vec![]);
+        let bar = [
+            (P::Display, keyword("flex")),
+            (P::Width, px(320.0)),
+            (P::FlexShareRounding, keyword(rounding)),
+        ];
+        let items = vec![item("a"), item("b"), item("c")];
+        let tree = page("column", None, vec![styled("bar", &bar, items)]);
+        ["b", "c"].map(|id| (box_by_id(&tree, id).x, box_by_id(&tree, id).width))
+    };
+    assert_eq!(widths("device-pixel"), [(106.0, 106.0), (212.0, 106.0)]);
+    assert!(widths("none")[1].0 > 213.0);
+}
+
+#[test]
 fn a_size_in_steps_is_rounded_up() {
     let steps = |width: f64, height: f64| {
         let steps = [(P::WidthStep, px(56.0)), (P::HeightStep, px(40.0))];
@@ -200,8 +217,22 @@ fn children_on_one_baseline_share_the_free_room() {
     };
     let (at_top, height) = top("top");
     assert_eq!(at_top, 0.0);
-    assert!(close(top("center").0, (100.0 - height) / 2.0));
-    assert!(close(top("bottom").0, 100.0 - height));
+    // The free room is shared in whole pixels.
+    assert!(close(top("center").0, ((100.0 - height) / 2.0).floor()));
+    assert!(close(top("bottom").0, (100.0 - height).floor()));
+}
+
+#[test]
+fn a_container_without_a_baseline_stands_in_the_middle() {
+    let row = [
+        (P::Height, px(100.0)),
+        (P::BaselineGroupPosition, keyword("top")),
+    ];
+    let tree = beside(&[(P::BaselineChild, keyword("none"))], &row);
+    let column = box_by_id(&tree, "column");
+    assert!(close(column.y, (100.0 - column.height) / 2.0));
+    // The other child keeps the baseline of the row to itself.
+    assert_eq!(box_by_id(&tree, "side").y, 0.0);
 }
 
 /// Labels of 10px and 30px in a container with these styles.
@@ -254,7 +285,7 @@ fn whole_points_put_the_baseline_on_the_rounded_ascents() {
     ];
     let plain = labels(&row[..2]);
     let own = |id: &str| baseline(&plain, id) - box_by_id(&plain, id).y;
-    let line = own("small").round().max(own("large").round());
+    let line = own("small").ceil().max(own("large").ceil());
     let tree = labels(&row);
     for id in ["small", "large"] {
         assert!(

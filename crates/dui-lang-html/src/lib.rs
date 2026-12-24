@@ -10,6 +10,7 @@ mod directory;
 mod document;
 mod dom;
 mod elements;
+mod embedded;
 mod external_styles;
 mod extraction;
 mod fonts;

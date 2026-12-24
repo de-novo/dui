@@ -270,7 +270,7 @@ function layerOf({ platform, rule, values }) {
   if (!Object.hasOwn(FILL_MODES, mode)) gap("The fill mode is not known", mode);
   const delayMs = some(begin * 1000 - (offset * 1000) / number("speed"));
   const [additive, cumulative] = [rule.additive, rule.cumulative].map((name) => values[name] === true);
-  return clean({ ...run, timing: clean({ ...run.timing, delayMs, fill: FILL_MODES[mode] ?? "none" }), smooth, additive, cumulative, along: along && { path: along, ...alongArguments(rule, values) } });
+  return clean({ ...run, timing: clean({ ...run.timing, delayMs, fill: FILL_MODES[mode] ?? "none" }), makes: values[rule.makes], smooth, additive, cumulative, along: along && { path: along, ...alongArguments(rule, values) } });
 }
 
 function alongArguments(rule, values) {

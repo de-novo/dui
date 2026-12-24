@@ -871,6 +871,8 @@ simple_styles! {
         SimpleValue::Keywords(&["auto", "match-window", "active", "inactive"]);
     MaterialEmphasis, "materialEmphasis", false, false, SimpleInitial::Keyword("normal"),
         SimpleValue::Keywords(&["normal", "emphasized"]);
+    SurfaceMaterialSystem, "surfaceMaterialSystem", true, false, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "ios"]);
     ImageMinification, "imageMinification", false, false, SimpleInitial::Keyword("auto"),
         SimpleValue::Keywords(&["auto", "smooth", "pixelated", "mipmap"]);
     ImageMinificationBias, "imageMinificationBias", false, false, SimpleInitial::Number(0.0),
@@ -880,7 +882,7 @@ simple_styles! {
     GlyphHinting, "glyphHinting", true, false, SimpleInitial::Keyword("auto"),
         SimpleValue::Keywords(&["auto", "none", "slight", "medium", "full"]);
     GlyphPlacement, "glyphPlacement", true, false, SimpleInitial::Keyword("auto"),
-        SimpleValue::Keywords(&["auto", "subpixel", "pixel"]);
+        SimpleValue::Keywords(&["auto", "subpixel", "pixel", "free"]);
     LensFocusOffsetX, "lensFocusOffsetX", false, false, SimpleInitial::Px(0.0),
         SimpleValue::Length { negative: true, percent: false, keywords: &[] };
     LensFocusOffsetY, "lensFocusOffsetY", false, false, SimpleInitial::Px(0.0),
@@ -892,11 +894,13 @@ simple_styles! {
     BaselineGroupPosition, "baselineGroupPosition", false, true, SimpleInitial::Keyword("auto"),
         SimpleValue::Keywords(&["auto", "top", "center", "bottom"]);
     BaselineChild, "baselineChild", false, true, SimpleInitial::Keyword("auto"),
-        SimpleValue::Number { min: 0.0, max: f64::MAX, integer: true, keywords: &["auto"] };
+        SimpleValue::Number { min: 0.0, max: f64::MAX, integer: true, keywords: &["auto", "none"] };
     ShadowOutline, "shadowOutline", false, false, SimpleInitial::Keyword("none"),
         SimpleValue::Shape { kind: ShapeKind::Path, keywords: &["none"] };
     CornerRadiusBasis, "cornerRadiusBasis", false, false, SimpleInitial::Keyword("axis"),
         SimpleValue::Keywords(&["axis", "short-side"]);
+    FlexShareRounding, "flexShareRounding", false, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Keywords(&["none", "device-pixel"]);
     WidthStep, "widthStep", false, true, SimpleInitial::Px(0.0),
         SimpleValue::Length { negative: false, percent: false, keywords: &[] };
     HeightStep, "heightStep", false, true, SimpleInitial::Px(0.0),
@@ -969,7 +973,9 @@ simple_styles! {
     ElevationUnderBox, "elevationUnderBox", false, false, SimpleInitial::Keyword("none"),
         SimpleValue::Keywords(&["none", "band", "whole"]);
     GlyphAdvanceRounding, "glyphAdvanceRounding", true, true, SimpleInitial::Keyword("none"),
-        SimpleValue::Keywords(&["none", "device-pixel"]);
+        SimpleValue::Keywords(&["none", "device-pixel", "whole"]);
+    FontMetricsRounding, "fontMetricsRounding", true, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "none", "whole"]);
     TextWidthRounding, "textWidthRounding", true, true, SimpleInitial::Keyword("none"),
         SimpleValue::Keywords(&["none", "device-pixel", "whole"]);
     ShrinkOrder, "shrinkOrder", false, true, SimpleInitial::Keyword("together"),

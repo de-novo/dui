@@ -22,11 +22,6 @@ struct Bitmap: Raster {
   }
 }
 
-func hex(_ bytes: [Int]) -> String {
-  let text = bytes.prefix(bytes[3] == 255 ? 3 : 4).map { String(format: "%02x", $0) }.joined()
-  return "#" + text
-}
-
 /// The smallest box around every pixel that differs from the background, in points from
 /// the control frame's top left.
 func inkBox(_ rep: NSBitmapImageRep, scale: CGFloat) -> Facts? {
@@ -141,10 +136,16 @@ func measure(_ probes: [String: Probe], in rep: NSBitmapImageRep, scale: CGFloat
       facts[name] = mark(Bitmap(rep: rep, scale: scale), in: rect, on: background, filled: true)
     case .markOnFill(let rect):
       facts[name] = mark(Bitmap(rep: rep, scale: scale), in: rect, on: (rect.minX, rect.minY), onFill: true)
+    case .ink(let rect):
+      let area = rect.offsetBy(dx: margin, dy: margin).applying(CGAffineTransform(scaleX: scale, y: scale)).integral
+      let rows = (Int(area.minY)..<Int(area.maxY)).flatMap { y in (Int(area.minX)..<Int(area.maxX)).map { pixel(rep, $0, y) } }
+      facts[name] = rows.first.flatMap { furthestColor(rows, from: $0) }
     case .edge(let side, let line):
       facts[name] = edge(Bitmap(rep: rep, scale: scale), from: side, along: line)
     case .runs(let x, let top, let bottom):
       facts[name] = runs(Bitmap(rep: rep, scale: scale), x: x, from: top, to: bottom)
+    case .segments(let y): facts[name] = segments(Bitmap(rep: rep, scale: scale), y: y)
+    case .text(let rect, let text): facts[name] = textInk(Bitmap(rep: rep, scale: scale), in: rect, text: text)
     case .ticks(let top, let bottom):
       facts[name] = ticks(Bitmap(rep: rep, scale: scale), under: top, to: bottom)
     }

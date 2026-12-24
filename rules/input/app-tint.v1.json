@@ -1,15 +1,18 @@
 {
   "schemaVersion": 1,
-  "description": "Where an app says the color that everything in a view is tinted with, and the colors of the look that change with it. `tokens` become the tint itself, and what the look makes from them follows. `shades` are the colors of glass and the grays that no mix of the tint and one color gives: a channel is `base`, plus `own` times that channel of the tint, `luma` times its luma and `gray` times the gray of its luminance, not above `most[0]` plus `most[1]` times the channel. A tint with a luma above `above` takes the values of `bright`. A string is one color for every tint.",
+  "description": "Where an app says the color that everything in a view is tinted with, and the colors of the look that change with it. `tokens` become the tint itself, and what the look makes from them follows. `shades` are the colors of glass and the grays that no mix of the tint and one color gives: a channel is `base`, plus `own` times that channel of the tint, `luma` times its luma and `gray` times the gray of its luminance, not above `most[0]` plus `most[1]` times the channel. A tint with a luma above `above`, or a gray above `aboveGray`, takes the values of `bright`. `turned` takes the tint as AppKit gives it to a picture: its pure hue turned by so many degrees, then its saturation around the mean of the channels, then its brightness. `veil` is how much white lies over what comes out. `both` is for light and dark. `with` names the `groups` that a way to say it changes too, and `yields` the ways that win when they are around it. A string is one color for every tint.",
   "sources": {
     "uikit": "https://developer.apple.com/documentation/uikit/uiview/tintcolor: a view without a color of its own has that of the view around it",
-    "swiftui": "https://developer.apple.com/documentation/swiftui/view/tint(_:)-93mfq: the tint within the view, over the accent color of the app. `accentColor(_:)` was drawn beside it in every case of the host: it colors what `tintColor` does, and leaves switches, activity rings, destructive prominent buttons, accessory gauges and the fill of bordered buttons as they are",
-    "shades": "rules/controls/measured/uikit-tints.v1.json: ten tints, met to 3 of 255 in every channel. The luma from which on a title turns dark lies between that of #c0c0c0 (192) and that of #ffc500 (195.1). A gray tint on glass is drawn lighter than the tint itself; that is not taken over yet"
+    "swiftui": "https://developer.apple.com/documentation/swiftui/view/tint(_:)-93mfq: the tint within the view, over the accent color of the app. `accentColor(_:)` was drawn beside it in every case of the host: it colors what `tintColor` does, and leaves switches, activity rings, destructive prominent buttons, accessory gauges and the fill of bordered buttons as they are. A `tint(_:)` around it wins, which `yields` says",
+    "shades": "rules/controls/measured/uikit-tints.v1.json: ten tints, met to 3 of 255 in every channel. The luma from which on a title turns dark lies between that of #c0c0c0 (192) and that of #ffc500 (195.1). A gray tint on glass is drawn lighter than the tint itself; that is not taken over yet",
+    "appkit": "https://developer.apple.com/documentation/bundleresources/information-property-list/nsaccentcolorname: the name of the accent color in the asset catalog of the app; the app gives the color itself here",
+    "macosShades": "rules/controls/measured/appkit-tints.v1.json: nine accents, met to 3 of 255 in every channel. The ring of a progress was drawn in 343 tints, seven steps of every channel, and met to one step. The gray from which on the words on an accent turn black lies between 185.2 and 190.3. What `tint(_:)` and `accentColor(_:)` change was drawn beside each control of SwiftUI, in rules/controls/measured/appkit.v1.json"
   },
   "platforms": {
     "ios": {
       "says": [
-        {"arguments": ["tintColor"], "facts": ["UIKit.UIView.tintColor", "SwiftUICore.View.accentColor(_:)"]},
+        {"arguments": ["tintColor"], "facts": ["UIKit.UIView.tintColor"]},
+        {"arguments": ["accentColor"], "facts": ["SwiftUICore.View.accentColor(_:)"], "yields": ["tint"]},
         {"arguments": ["tint"], "facts": ["SwiftUICore.View.tint(_:)"], "tokens": ["switchTrackOn", "switchTrackOnInactive", "ringTick", "destructiveFill", "gaugeMark"], "shades": [{"tokens": ["borderedAccentFill"], "light": {"base": 209.1, "own": 0.18}, "dark": {"base": 22.5, "own": 0.25}}]}
       ],
       "tokens": ["tint", "tintInactive", "sliderFillInactive", "tintedTitleInactive", "calendarChosen", "calendarWeek", "tabChosen", "selectionTint"],
@@ -25,6 +28,84 @@
         {"tokens": ["prominentGlassDisabledTitleInactive"], "light": "#b7b7b7", "dark": "#585858"},
         {"tokens": ["tintedPressedTitleInactive"], "light": {"base": 56.1, "own": 0.78}, "dark": {"base": 25.5, "own": 0.9}},
         {"tokens": ["segmentOff"], "light": {"gray": 1, "opacity": 0.45}, "dark": {"gray": 1, "opacity": 0.35}}
+      ]
+    },
+    "macos": {
+      "groups": {
+        "prominent": {
+          "tokens": ["defaultFill", "progressFilled", "glassProminentFill"],
+          "shades": [
+            {"tokens": ["accentInk"], "both": {"base": 255, "aboveGray": 187.7, "bright": {"base": 0}}},
+            {"tokens": ["defaultPressed"], "light": {"own": 0.9}, "dark": {"base": 25.5, "own": 0.9}},
+            {"tokens": ["prominentFillDisabled"], "light": {"base": 146.6, "own": 0.425}, "dark": {"base": 17.2, "own": 0.425}},
+            {"tokens": ["prominentInkDisabled"], "light": {"base": 200.8, "own": 0.212, "aboveGray": 187.7, "bright": {"base": 73.3}}, "dark": {"base": 136.1, "own": 0.212, "aboveGray": 187.7, "bright": {"base": 8.6}}},
+            {"tokens": ["ringFilled"], "light": {"turned": 5.1, "base": 10, "own": 0.961}, "dark": {"turned": 5.1, "base": 23, "own": 0.808}},
+            {"tokens": ["glassProminentInk"], "both": {"base": 243, "own": 1, "luma": -0.95}},
+            {"tokens": ["glassProminentLight"], "light": {"base": 200.2, "own": 1.403, "luma": -1.187, "most": [220.3, 0.136]}, "dark": {"base": 36.6, "own": 2.734, "luma": -1.47, "most": [226.6, 0.109]}}
+          ]
+        },
+        "toggle": {
+          "shades": [
+            {"tokens": ["toggleOn"], "light": {"own": 0.975}, "dark": {"base": 6.4, "own": 0.975}},
+            {"tokens": ["toggleOnDisabled"], "light": {"base": 142.6, "own": 0.423}, "dark": {"base": 21.1, "own": 0.423}},
+            {"tokens": ["toggleOnInk"], "both": {"base": 255, "aboveGray": 187.7, "bright": {"base": 0}}},
+            {"tokens": ["toggleOnTextDisabled"], "light": {"base": 156.6, "own": 0.372, "aboveGray": 187.7, "bright": {"base": 124.6}}, "dark": {"base": 50.5, "own": 0.372, "aboveGray": 187.7, "bright": {"base": 18.5}}},
+            {"tokens": ["toggleOnInkDisabled"], "light": {"base": 198.5, "own": 0.212, "aboveGray": 187.7, "bright": {"base": 71.0}}, "dark": {"base": 138.2, "own": 0.212, "aboveGray": 187.7, "bright": {"base": 10.7}}}
+          ]
+        },
+        "choices": {
+          "shades": [
+            {"tokens": ["checkOn", "radioOn", "segmentFill", "switchOn", "sliderFilled"], "light": {"own": 0.975}, "dark": {"base": 6.4, "own": 0.975}},
+            {"tokens": ["checkOnDisabled", "radioOnDisabled", "switchOnDisabled"], "light": {"base": 142.6, "own": 0.423}, "dark": {"base": 21.1, "own": 0.423}},
+            {"tokens": ["checkTick", "checkMark", "radioMark", "segmentOnFill"], "both": {"base": 255, "aboveGray": 187.7, "bright": {"base": 0}}},
+            {"tokens": ["checkTickDisabled", "radioMarkDisabled"], "light": {"base": 198.5, "own": 0.212, "aboveGray": 187.7, "bright": {"base": 71.0}}, "dark": {"base": 138.2, "own": 0.212, "aboveGray": 187.7, "bright": {"base": 10.7}}},
+            {"tokens": ["segmentFillDisabled"], "light": {"base": 131.6, "own": 0.421}, "dark": {"base": 31.2, "own": 0.424}},
+            {"tokens": ["segmentOnFillDisabled"], "light": {"base": 192.9, "own": 0.212, "aboveGray": 187.7, "bright": {"base": 65.4}}, "dark": {"base": 143.3, "own": 0.212, "aboveGray": 187.7, "bright": {"base": 15.8}}},
+            {"tokens": ["switchKnobOn"], "light": {"base": 255}, "dark": {"base": 218, "own": 0.145}}
+          ]
+        }
+      },
+      "says": [
+        {
+          "arguments": ["NSAccentColorName"],
+          "facts": [],
+          "with": ["prominent", "toggle", "choices"],
+          "tokens": ["prominentFill", "sidebarChosenInk"],
+          "shades": [
+            {"tokens": ["selectedText"], "light": {"base": 179, "own": 0.298}, "dark": {"base": 63, "own": 0.298}},
+            {"tokens": ["selectedContent"], "light": {"base": -15, "own": 0.941}, "dark": {"base": -20.4, "own": 0.8995}},
+            {"tokens": ["tableJointFocused"], "light": {"base": -15, "own": 0.941, "veil": 0.1}, "dark": {"base": -20.4, "own": 0.8995, "veil": 0.1}},
+            {"tokens": ["flatListJointFocused"], "light": {"base": -15, "own": 0.941, "veil": 0.2}, "dark": {"base": -20.4, "own": 0.8995, "veil": 0.2}},
+            {"tokens": ["listJointFocused"], "light": {"base": -15, "own": 0.941, "veil": 0.357}, "dark": {"base": -20.4, "own": 0.8995, "veil": 0.357}},
+            {"tokens": ["sidebarChosenFocused"], "light": {"base": -11, "own": 1}, "dark": {"base": 19, "own": 1}},
+            {"tokens": ["sidebarJointFocused"], "light": {"base": -11, "own": 1, "veil": 0.1}, "dark": {"base": 19, "own": 1, "veil": 0.1}},
+            {"tokens": ["sidebarChosenInkInactive", "sidebarChosenInkFocusedInactive"], "light": {"base": -14, "own": 1}, "dark": {"base": 31, "own": 1}},
+            {"tokens": ["prominentInk"], "both": {"base": 255, "aboveGray": 187.7, "bright": {"base": 0}}},
+            {"tokens": ["prominentLight"], "light": {"base": 200.2, "own": 1.403, "luma": -1.187, "most": [220.3, 0.136]}, "dark": {"base": 36.6, "own": 2.734, "luma": -1.47, "most": [226.6, 0.109]}}
+          ]
+        },
+        {
+          "arguments": ["accentColor"],
+          "facts": ["SwiftUICore.View.accentColor(_:)"],
+          "yields": ["tint"],
+          "with": ["prominent", "toggle"]
+        },
+        {
+          "arguments": ["tint"],
+          "facts": ["SwiftUICore.View.tint(_:)"],
+          "with": ["prominent", "choices"],
+          "tokens": ["borderedInk", "borderlessText", "toggleOnInk", "glassButtonFill", "gaugeFine", "gaugeMark"],
+          "shades": [
+            {"tokens": ["borderedFill"], "light": {"base": 242.2, "own": 0.05}, "dark": {"base": 28.5, "own": 0.05}},
+            {"tokens": ["borderedFillDisabled"], "light": {"base": 248.6, "own": 0.025}, "dark": {"base": 29.2, "own": 0.025}},
+            {"tokens": ["borderedInkDisabled", "toggleOnTextDisabled", "toggleOnInkDisabled"], "both": {"own": 1, "opacity": 0.3}},
+            {"tokens": ["borderlessTextDisabled"], "both": {"own": 1, "opacity": 0.5}},
+            {"tokens": ["toggleOn"], "light": {"base": 218.0, "own": 0.145}, "dark": {"base": 25.6, "own": 0.145}},
+            {"tokens": ["toggleOnDisabled"], "light": {"base": 224.4, "own": 0.12}, "dark": {"base": 26.4, "own": 0.12}},
+            {"tokens": ["glassButtonText"], "both": {"base": 243, "own": 1, "luma": -0.95}},
+            {"tokens": ["glassButtonLight"], "light": {"base": 200.2, "own": 1.403, "luma": -1.187, "most": [220.3, 0.136]}, "dark": {"base": 36.6, "own": 2.734, "luma": -1.47, "most": [226.6, 0.109]}}
+          ]
+        }
       ]
     }
   }

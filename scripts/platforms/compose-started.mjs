@@ -21,6 +21,45 @@ const up = { from: 0, to: 100 };
 /** How far Compose's flings may be off: it computes them in 32-bit floats. */
 const FLOATS = 0.03;
 
+/** How far a scroll position may be off: Compose keeps it in whole pixels. */
+const WHOLE = 0.501;
+
+/** How far a sum of changes may be off: the host adds up each frame's change in 32-bit floats. */
+const SUMS = 0.002;
+const low = (to) => ({ from: 0, to });
+
+/** A lazy list of items 50 tall in a view 400 tall, whose items sit in the middle of the view at
+ * these places, on a screen of 16 ms frames at a density of 1. */
+const snapping = (from, velocity) => ({
+  call: "LazyListSnapLayoutInfoProviderKt.rememberSnapFlingBehavior",
+  values: { from },
+  velocity,
+  itemSize: 50,
+  snapPoints: Array.from({ length: 100 }, (_, item) => item * 50 - 175).filter((point) => point >= 0),
+  frameMs: 16,
+  density: 1,
+  framesLate: 1,
+});
+
+/** A pager of ten pages 400 wide in a view as wide, from the scroll place `from`, on a screen of
+ * 16 ms frames at a density of 1, after a fling the application starts. */
+const paging = (from, velocity, more = {}) => ({
+  call: "PagerDefaults.flingBehavior",
+  values: { from },
+  velocity,
+  pageSize: 400,
+  pageCount: 10,
+  bounds: [0, 3600],
+  dragDelta: 0,
+  frameMs: 16,
+  density: 1,
+  framesLate: 1,
+  ...more,
+});
+
+/** A box between anchors at 0, 200 and 400, on a screen of 16 ms frames at a density of 1. */
+const anchoring = (call, values, velocity) => ({ call, values, velocity, anchors: [0, 200, 400], frameMs: 16, density: 1 });
+
 /** The facts of each sampled call. A stop is given at the last frame that shows the running value:
  * `stop()` after a delay of 160 ms runs before the frame of 160 ms moves the value, and
  * `cancelAnimation()` runs in that frame, after it has moved the value. */
@@ -122,6 +161,32 @@ export const CASES = {
   },
   "ScrollableDefaults.flingBehavior": { call: "ScrollableDefaults.flingBehavior", values: { from: 0 }, velocity: 2000, tolerance: FLOATS },
   "TopAppBarDefaults.flingAnimationSpec": { call: "Animatable.animateDecay", values: { from: 0 }, velocity: -1500, arguments: { animationSpec: "TopAppBarDefaults.flingAnimationSpec" }, tolerance: FLOATS },
+  "ScrollState.animateScrollTo": { call: "ScrollState.animateScrollTo", values: low(300), tolerance: WHOLE },
+  "ScrollExtensionsKt.animateScrollBy": { call: "ScrollExtensionsKt.animateScrollBy", values: low(300), tolerance: SUMS },
+  "LazyListState.animateScrollToItem": { call: "LazyListState.animateScrollToItem", values: low(200), inView: true, framesLate: 1, tolerance: WHOLE },
+  "LazyListSnapLayoutInfoProviderKt.rememberSnapFlingBehavior": snapping(0, 2000),
+  "LazyListSnapLayoutInfoProviderKt.rememberSnapFlingBehavior.slow": snapping(0, 300),
+  "LazyListSnapLayoutInfoProviderKt.rememberSnapFlingBehavior.back": snapping(2000, -3000),
+  "PagerDefaults.flingBehavior": paging(0, 2000),
+  "PagerDefaults.flingBehavior.back": paging(1200, -2000),
+  "PagerDefaults.flingBehavior.slow": paging(120, 300),
+  "PagerDefaults.flingBehavior.between": paging(120, 2000),
+  "PagerDefaults.flingBehavior.betweenBack": paging(1040, -1500),
+  "PagerDefaults.flingBehavior.far": paging(0, 8000, { arguments: { pagerSnapDistance: { type: "PagerSnapDistance.atMost", arguments: { pages: 3 } } } }),
+  "AnchoredDraggableDefaults.flingBehavior": anchoring("AnchoredDraggableDefaults.flingBehavior", { from: 130 }, 1000),
+  "AnchoredDraggableDefaults.flingBehavior.slow": anchoring("AnchoredDraggableDefaults.flingBehavior", { from: 80 }, 50),
+  "AnchoredDraggableDefaults.flingBehavior.slowPast": anchoring("AnchoredDraggableDefaults.flingBehavior", { from: 130 }, 50),
+  "AnchoredDraggableKt.animateToWithDecay": anchoring("AnchoredDraggableKt.animateToWithDecay", { from: 0, to: 200 }, 2000),
+  "AnchoredDraggableKt.animateToWithDecay.short": anchoring("AnchoredDraggableKt.animateToWithDecay", { from: 0, to: 200 }, 300),
+  "AnchoredDraggableKt.animateToWithDecay.back": anchoring("AnchoredDraggableKt.animateToWithDecay", { from: 0, to: 200 }, -500),
+  "PagerState.animateScrollToPage": { call: "PagerState.animateScrollToPage", values: { from: 0, to: 1 }, pageSize: 400, visiblePages: 1, framesLate: 1, tolerance: WHOLE },
+  "PagerState.animateScrollToPage.far": { call: "PagerState.animateScrollToPage", values: { from: 0, to: 5 }, pageSize: 400, visiblePages: 1, framesLate: 1, tolerance: WHOLE },
+  "TransformableStateKt.animatePanBy": { call: "TransformableStateKt.animatePanBy", values: low(300), tolerance: SUMS },
+  "TransformableStateKt.animateZoomBy": { call: "TransformableStateKt.animateZoomBy", values: { from: 1, to: 3 }, scale: 100 },
+  "TransformableStateKt.animateRotateBy": { call: "TransformableStateKt.animateRotateBy", values: low(90) },
+  "TransformableStateKt.animateBy.zoom": { call: "TransformableStateKt.animateBy", values: { from: 1, to: 2 }, together: [1, 300, 0, 45], scale: 100 },
+  "TransformableStateKt.animateBy.pan": { call: "TransformableStateKt.animateBy", values: low(300), together: [1, 300, 0, 45], tolerance: SUMS },
+  "TransformableStateKt.animateBy.turn": { call: "TransformableStateKt.animateBy", values: low(45), together: [1, 300, 0, 45] },
   "AnchoredDraggableKt.animateTo": { call: "AnchoredDraggableKt.animateTo", values: up },
   "AnchoredDraggableKt.animateTo.tween": {
     call: "AnchoredDraggableKt.animateTo",

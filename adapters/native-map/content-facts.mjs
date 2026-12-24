@@ -10,7 +10,7 @@ const isText = (value) => typeof value === "string";
 const isNode = (value) => !!value && typeof value === "object" && isText(value.type);
 
 /** The content of a widget, from the arguments its class explains. `rest` holds the others. */
-export function readContent({ platform, type, arguments: given = {}, kind, apple }, taken = () => true) {
+export function readContent({ platform, type, arguments: given = {}, kind, apple, speaker }, taken = () => true) {
   const found = { children: [], style: [], unresolved: [], rest: {}, slots: {}, states: [], numbers: {}, calendar: {}, first: [], replaced: new Set() };
   const { exact: named = {}, any: shared } = contentRules(platform, type, kind);
   // A rule that only gives another name has done its work (`namedArguments`).
@@ -26,7 +26,7 @@ export function readContent({ platform, type, arguments: given = {}, kind, apple
     if (rule === null) continue;
     if (!holds(rule, given)) continue;
     const action = Object.keys(ACTIONS).find((key) => Object.hasOwn(rule, key));
-    if (ACTIONS[action](found, given[name], { platform, rule, given, apple, read: readContent }) === false) found.unresolved.push(name);
+    if (ACTIONS[action](found, given[name], { platform, rule, given, apple, speaker, read: readContent }) === false) found.unresolved.push(name);
   }
   if (found.pick !== undefined) found.children = found.pick === null ? [] : found.children.slice(found.pick, found.pick + 1);
   for (const [name, value] of Object.entries(given)) if (!seen.has(name)) found.rest[name] = value;
@@ -43,9 +43,17 @@ export const defaultContent = ({ platform, type }) => contentRules(platform, typ
 
 /** The children of a class that puts something of its own between them, such as the handle
  * between two panes. */
-export function withBetween({ platform, type }, children) {
-  const between = contentRules(platform, type).exact?.$between;
-  return between ? children.flatMap((child, index) => (index ? [{ control: between }, child] : [child])) : children;
+export function withBetween({ platform, type, arguments: given = {} }, children) {
+  const { $between, $given } = contentRules(platform, type).exact ?? {};
+  // `by`: what an argument of the widget says about the thing between, as a mark of it.
+  const { by = {}, ...between } = $between ?? {};
+  const said = { ...$given, ...given };
+  for (const [name, marks] of Object.entries(by)) {
+    const [field, word] = marks[said[name]]?.split(" ") ?? [];
+    if (field === "variant") between.variant = word;
+    if (field === "number") between.numbers = { ...between.numbers, [word]: 1 };
+  }
+  return $between ? children.flatMap((child, index) => (index ? [{ control: between }, child] : [child])) : children;
 }
 
 /** The items of a control with the selected one marked: with the argument its own class has

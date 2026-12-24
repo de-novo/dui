@@ -20,18 +20,30 @@ use crate::{
         images::Image,
         inline_drawing,
         painter::hidden,
+        pixel_snapping::FINEST,
         radii::{EllipticalRadii, elliptical_radii, inset},
         style_values::{Rect, Values, color_value, edges, frame},
         text_runs::line_glyphs,
     },
 };
-use dui_layout::BoxNode;
+use dui_layout::{BoxNode, PixelSnapping};
 use gpui::{point, px};
 use serde_json::Value;
 
 impl Drawer<'_, '_> {
-    /// The shadows, background and border of a box.
+    /// The shadows, background and border of a box. Those of a box that is not put on whole
+    /// pixels cover the pixels at their edges in part.
     pub(super) fn decoration(&self, out: &mut Raster, node: &BoxNode, alpha: f32) -> Option<()> {
+        let grid = out.place.zoom;
+        if node.pixel_snapping == PixelSnapping::None {
+            out.place.zoom = FINEST;
+        }
+        let drawn = self.decorate(out, node, alpha);
+        out.place.zoom = grid;
+        drawn
+    }
+
+    fn decorate(&self, out: &mut Raster, node: &BoxNode, alpha: f32) -> Option<()> {
         let node = &*decorated_box(node);
         let values = self.painter.values(node);
         if hidden(&values) {

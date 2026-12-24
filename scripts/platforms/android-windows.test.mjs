@@ -19,7 +19,7 @@ const screen = (take) => ({ window: take.given.window, screen: take.given.window
 const named = (style, attribute) => takes[`window-${style}-${attribute}`];
 
 test("a window moves as the framework moves it for each attribute of the platform's styles", () => {
-  assert.equal(windows.length, 36);
+  assert.equal(windows.length, 40);
   for (const [name, take] of windows) {
     const { windowAnimationStyle, attribute, window, resource } = take.given;
     // An animator starts with the frame after the one it is started in, as on a device.
@@ -102,4 +102,67 @@ test("the animators of a fragment's set run together or one after the other", ()
   assert.deepEqual(moved.tracks[0].keyframes[0].value.operations[0].translate.x, { value: 48, unit: "dp" });
   assert.equal(moved.trigger.phase, "enter");
   assert.match(run(set(undefined, [animator("alpha", undefined, 1)])).unresolved[0].reason, /starts from the view's own/);
+});
+
+test("a popup window moves by its own animation style, or drops down by the platform's", () => {
+  const popup = (more) => convert({ popup: true, attribute: "windowEnterAnimation", window: [200, 300], screen: [360, 640], ...more });
+  const down = convert({ windowAnimationStyle: "Animation.DropDownDown", attribute: "windowEnterAnimation", window: [200, 300], screen: [360, 640] });
+  assert.deepEqual(popup({ isDropDown: true }).animations, down.animations);
+  assert.deepEqual(popup({ isDropDown: true, popupAnimationStyle: "@android:style/Animation.PopupWindow" }).animations, down.animations);
+  assert.notDeepEqual(popup({ isDropDown: true, aboveAnchor: true }).animations, down.animations);
+  // A popup that does not drop down, or one whose style is @empty (the Material list popups, which run transitions), has no window animation.
+  assert.deepEqual([popup({ isDropDown: false }), popup({ isDropDown: true, popupAnimationStyle: "@empty" })].map(({ animations }) => animations), [[], []]);
+  assert.equal(popup({ popupAnimationStyle: "@android:style/Animation.Dialog" }).animations.length > 0, true);
+  assert.match(popup({}).unresolved[0].reason, /drops down/);
+});
+
+test("an input method's theme names the fades of its fullscreen area as the extract view comes and goes", () => {
+  const { themes, resources } = JSON.parse(readFileSync(new URL("../../rules/input/android-windows.v1.json", import.meta.url), "utf8"));
+  const shown = (item, phase) => {
+    const { animations, unresolved } = convertMotion([{ from, platform: "Android", motion: "effect", ...resources[themes["Theme.Material.InputMethod"][item]], trigger: { kind: "presence", phase } }], { target: "area" });
+    assert.deepEqual(unresolved, []);
+    return animations.map(({ trigger, timing, tracks }) => [trigger.phase, timing.durationMs, timing.easing.kind, tracks[0].property, ...tracks[0].keyframes.map(({ value }) => value.value)]);
+  };
+  // config_shortAnimTime, decelerating in and accelerating out.
+  assert.deepEqual(shown("imeExtractEnterAnimation", "enter"), [["enter", 200, "flipped", "opacity", 0, 1]]);
+  assert.deepEqual(shown("imeExtractExitAnimation", "exit"), [["exit", 200, "power", "opacity", 1, 0]]);
+  assert.equal(themes["Theme.DeviceDefault.InputMethod"].imeExtractEnterAnimation, "@android:anim/input_method_extract_enter");
+});
+
+test("the screen has the backdrop that a window animation shows, of the first color that the navigation gives", () => {
+  const resources = {
+    "@anim/open": { type: "set", arguments: { showBackdrop: true, backdropColor: "#ff102030" }, children: [{ type: "alpha", arguments: { fromAlpha: 0, toAlpha: 1, duration: 200 } }] },
+    "@anim/plain": { type: "set", arguments: { showBackdrop: true }, children: [{ type: "alpha", arguments: { fromAlpha: 0, toAlpha: 1, duration: 200 } }] },
+    "@anim/close": { type: "alpha", arguments: { fromAlpha: 1, toAlpha: 0, duration: 450 } },
+  };
+  const styles = { "Animation.Mine": { activityOpenEnterAnimation: "@anim/open", activityOpenExitAnimation: "@anim/close", taskOpenEnterAnimation: "@anim/open" }, "Animation.Plain": { activityOpenEnterAnimation: "@anim/plain", activityOpenExitAnimation: "@anim/close" } };
+  const windows = [{ attribute: "activityOpenEnterAnimation" }, { attribute: "activityOpenExitAnimation" }];
+  const backdrop = (more) => convertMotion([{ from, platform: "Android", motion: "navigationBackdrop", windowAnimationStyle: "Animation.Mine", styles, resources, windows, ...more }], { target: "screen" });
+  const shown = (more) => {
+    const { animations, unresolved } = backdrop(more);
+    assert.deepEqual(unresolved, []);
+    return animations.map(({ timing, tracks }) => [timing.durationMs, tracks[0].property, tracks[0].keyframes[0].value.value]);
+  };
+  // The backdrop stays until the window that goes has finished too.
+  assert.deepEqual(shown({}), [[450, "background", "#102030"]]);
+  assert.deepEqual(shown({ optionsColor: "#80aabbcc" }), [[450, "background", "#aabbcc"]]);
+  // Without its own color the backdrop takes the theme's, where it is opaque.
+  assert.deepEqual(shown({ windowAnimationStyle: "Animation.Plain", colorBackground: "#fffafafa" }), [[450, "background", "#fafafa"]]);
+  assert.deepEqual(shown({ windowAnimationStyle: "Animation.Plain", colorBackground: "#80fafafa" }), []);
+  assert.deepEqual(shown({ windowAnimationStyle: "Animation.Activity" }), []);
+  assert.match(backdrop({ windowAnimationStyle: "Animation.Plain" }).unresolved[0].reason, /colorBackground/);
+  assert.match(backdrop({ windows: [{ attribute: "taskOpenEnterAnimation" }] }).unresolved[0].reason, /overview background/);
+  assert.deepEqual(shown({ windows: [{ attribute: "taskOpenEnterAnimation" }], translucent: true }), [[200, "background", "#102030"]]);
+});
+
+test("a shown window whose frame moves slides from its old place, unless its theme or a pinned window says not", () => {
+  const moved = (more) => convertMotion([{ from, platform: "Android", motion: "windowMove", theme: "Theme.Material", before: [20, 300], after: [20, 120], ...more }], { target: "dialog" });
+  const { animations, unresolved } = moved({});
+  assert.deepEqual(unresolved, []);
+  const [{ timing, tracks }] = animations;
+  // window_move_from_decor: config_mediumAnimTime, decelerate_quint.
+  assert.deepEqual([timing.durationMs, timing.easing], [400, { kind: "flipped", easing: { kind: "power", exponent: 5 } }]);
+  assert.deepEqual(tracks[0].keyframes.map(({ value }) => value.operations[0].translate.y.value), [180, 0]);
+  assert.deepEqual([moved({ windowNoMoveAnimation: true }).animations, moved({ pinned: true }).animations, moved({ after: [20, 300] }).animations], [[], [], []]);
+  assert.match(moved({ theme: undefined }).unresolved[0].reason, /windowNoMoveAnimation/);
 });

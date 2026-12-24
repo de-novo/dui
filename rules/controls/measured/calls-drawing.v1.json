@@ -1,0 +1,312 @@
+{
+  "schemaVersion": 1,
+  "source": "Measured by scripts/platforms/{mac,uikit}-draw-calls.swift, macOS 26.5 and iOS 26.5",
+  "measured": {
+    "appkit fill": {
+      "ink": [1098820,1098820],
+      "most": 0,
+      "pixels": 0,
+      "commands": [{"op":"fill","path":{"segments":[{"kind":"move","x":0,"y":0},{"kind":"line","x":48,"y":0},{"kind":"line","x":48,"y":32},{"kind":"line","x":0,"y":32},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#cccc66ff"},"opacity":1,"blend":"source-over"},"fillRule":"nonzero"},{"op":"fill","path":{"segments":[{"kind":"move","x":10.5,"y":6},{"kind":"line","x":40.5,"y":6},{"kind":"line","x":40.5,"y":26},{"kind":"line","x":10.5,"y":26},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#ff000080"},"opacity":1,"blend":"source-over"},"fillRule":"nonzero"}]
+    },
+    "appkit fill multiplied": {
+      "ink": [1083220,1083220],
+      "most": 0,
+      "pixels": 0,
+      "commands": [{"op":"fill","path":{"segments":[{"kind":"move","x":0,"y":0},{"kind":"line","x":48,"y":0},{"kind":"line","x":48,"y":32},{"kind":"line","x":0,"y":32},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#cccc66ff"},"opacity":1,"blend":"source-over"},"fillRule":"nonzero"},{"op":"fill","path":{"segments":[{"kind":"move","x":10.5,"y":6},{"kind":"line","x":40.5,"y":6},{"kind":"line","x":40.5,"y":26},{"kind":"line","x":10.5,"y":26},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#ff000080"},"opacity":1,"blend":"multiply"},"fillRule":"nonzero"}]
+    },
+    "appkit fill of rectangles": {
+      "ink": [1106460,1106460],
+      "most": 0,
+      "pixels": 0,
+      "commands": [{"op":"fill","path":{"segments":[{"kind":"move","x":0,"y":0},{"kind":"line","x":48,"y":0},{"kind":"line","x":48,"y":32},{"kind":"line","x":0,"y":32},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#cccc66ff"},"opacity":1,"blend":"source-over"},"fillRule":"nonzero"},{"op":"fill","path":{"segments":[{"kind":"move","x":6,"y":4},{"kind":"line","x":26,"y":4},{"kind":"line","x":26,"y":20},{"kind":"line","x":6,"y":20},{"kind":"close"},{"kind":"move","x":16,"y":10},{"kind":"line","x":36,"y":10},{"kind":"line","x":36,"y":26},{"kind":"line","x":16,"y":26},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#ff000080"},"opacity":1,"blend":"source-over"},"fillRule":"nonzero"}]
+    },
+    "appkit frame": {
+      "ink": [1162848,1162848],
+      "most": 0,
+      "pixels": 0,
+      "commands": [{"op":"fill","path":{"segments":[{"kind":"move","x":0,"y":0},{"kind":"line","x":48,"y":0},{"kind":"line","x":48,"y":32},{"kind":"line","x":0,"y":32},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#cccc66ff"},"opacity":1,"blend":"source-over"},"fillRule":"nonzero"},{"op":"fill","path":{"segments":[{"kind":"move","x":10,"y":6},{"kind":"line","x":40,"y":6},{"kind":"line","x":40,"y":26},{"kind":"line","x":10,"y":26},{"kind":"close"},{"kind":"move","x":11,"y":7},{"kind":"line","x":39,"y":7},{"kind":"line","x":39,"y":25},{"kind":"line","x":11,"y":25},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#ff000080"},"opacity":1,"blend":"source-over"},"fillRule":"evenodd"}]
+    },
+    "appkit frame by width": {
+      "ink": [1134648,1134648],
+      "most": 0,
+      "pixels": 0,
+      "commands": [{"op":"fill","path":{"segments":[{"kind":"move","x":0,"y":0},{"kind":"line","x":48,"y":0},{"kind":"line","x":48,"y":32},{"kind":"line","x":0,"y":32},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#cccc66ff"},"opacity":1,"blend":"source-over"},"fillRule":"nonzero"},{"op":"fill","path":{"segments":[{"kind":"move","x":10,"y":6},{"kind":"line","x":40,"y":6},{"kind":"line","x":40,"y":26},{"kind":"line","x":10,"y":26},{"kind":"close"},{"kind":"move","x":13,"y":9},{"kind":"line","x":37,"y":9},{"kind":"line","x":37,"y":23},{"kind":"line","x":13,"y":23},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#ff000080"},"opacity":1,"blend":"multiply"},"fillRule":"evenodd"}]
+    },
+    "swiftui blur": {
+      "ink": [336508,336572],
+      "most": 1,
+      "pixels": 0,
+      "commands": [{"op":"save"},{"op":"setTransform","matrix":[1,0,0,1,0,0]},{"op":"beginLayer","opacity":1,"blend":"source-over","filters":[{"kind":"blur","stdDeviationX":2,"stdDeviationY":2}]},{"op":"setTransform","matrix":[1,0,0,1,0,0]},{"op":"fill","path":{"segments":[{"kind":"move","x":10,"y":6},{"kind":"line","x":40,"y":6},{"kind":"line","x":40,"y":26},{"kind":"line","x":10,"y":26},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#993366ff"},"opacity":1,"blend":"source-over"},"fillRule":"nonzero"},{"op":"endLayer"},{"op":"restore"}]
+    },
+    "swiftui brightness": {
+      "ink": [428400,428400],
+      "most": 0,
+      "pixels": 0,
+      "commands": [{"op":"save"},{"op":"setTransform","matrix":[1,0,0,1,0,0]},{"op":"beginLayer","opacity":1,"blend":"source-over","filters":[{"kind":"colorMatrix","values":[1,0,0,0,0.2,0,1,0,0,0.2,0,0,1,0,0.2,0,0,0,1,0]}]},{"op":"setTransform","matrix":[1,0,0,1,0,0]},{"op":"fill","path":{"segments":[{"kind":"move","x":10,"y":6},{"kind":"line","x":40,"y":6},{"kind":"line","x":40,"y":26},{"kind":"line","x":10,"y":26},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#993366ff"},"opacity":1,"blend":"source-over"},"fillRule":"nonzero"},{"op":"endLayer"},{"op":"restore"}]
+    },
+    "swiftui clear": {
+      "ink": [172032,172032],
+      "most": 0,
+      "pixels": 0,
+      "commands": [{"op":"fill","path":{"segments":[{"kind":"move","x":0,"y":0},{"kind":"line","x":48,"y":0},{"kind":"line","x":48,"y":32},{"kind":"line","x":0,"y":32},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#00ff0080"},"opacity":1,"blend":"source-over"},"fillRule":"nonzero"},{"op":"fill","path":{"segments":[{"kind":"move","x":6,"y":4},{"kind":"line","x":42,"y":4},{"kind":"line","x":42,"y":28},{"kind":"line","x":6,"y":28},{"kind":"close"},{"kind":"move","x":14,"y":10},{"kind":"line","x":34,"y":10},{"kind":"line","x":34,"y":22},{"kind":"line","x":14,"y":22},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#000000ff"},"opacity":1,"blend":"destination-out"},"fillRule":"nonzero"}]
+    },
+    "swiftui conic gradient": {
+      "ink": [306074,306000],
+      "most": 1,
+      "pixels": 0,
+      "commands": [{"op":"fill","path":{"segments":[{"kind":"move","x":10,"y":6},{"kind":"line","x":40,"y":6},{"kind":"line","x":40,"y":26},{"kind":"line","x":10,"y":26},{"kind":"close"}]},"paint":{"source":{"kind":"conicGradient","angle":1.0471975511965976,"x":24,"y":14,"stops":[{"offset":0,"color":"#ff0000ff"},{"offset":1,"color":"#0000ffff"}]},"opacity":1,"blend":"source-over"},"fillRule":"nonzero"}]
+    },
+    "swiftui contrast": {
+      "ink": [313800,313800],
+      "most": 0,
+      "pixels": 0,
+      "commands": [{"op":"save"},{"op":"setTransform","matrix":[1,0,0,1,0,0]},{"op":"beginLayer","opacity":1,"blend":"source-over","filters":[{"kind":"colorMatrix","values":[1.5,0,0,0,-0.25,0,1.5,0,0,-0.25,0,0,1.5,0,-0.25,0,0,0,1,0]}]},{"op":"setTransform","matrix":[1,0,0,1,0,0]},{"op":"fill","path":{"segments":[{"kind":"move","x":10,"y":6},{"kind":"line","x":40,"y":6},{"kind":"line","x":40,"y":26},{"kind":"line","x":10,"y":26},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#993366ff"},"opacity":1,"blend":"source-over"},"fillRule":"nonzero"},{"op":"endLayer"},{"op":"restore"}]
+    },
+    "swiftui copy": {
+      "ink": [393216,393216],
+      "most": 0,
+      "pixels": 0,
+      "commands": [{"op":"fill","path":{"segments":[{"kind":"move","x":0,"y":0},{"kind":"line","x":48,"y":0},{"kind":"line","x":48,"y":32},{"kind":"line","x":0,"y":32},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#00ff0080"},"opacity":1,"blend":"source-over"},"fillRule":"nonzero"},{"op":"fill","path":{"segments":[{"kind":"move","x":6,"y":4},{"kind":"line","x":42,"y":4},{"kind":"line","x":42,"y":28},{"kind":"line","x":6,"y":28},{"kind":"close"},{"kind":"move","x":14,"y":10},{"kind":"line","x":34,"y":10},{"kind":"line","x":34,"y":22},{"kind":"line","x":14,"y":22},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#000000ff"},"opacity":1,"blend":"destination-out"},"fillRule":"nonzero"},{"op":"fill","path":{"segments":[{"kind":"move","x":6,"y":4},{"kind":"line","x":42,"y":4},{"kind":"line","x":42,"y":28},{"kind":"line","x":6,"y":28},{"kind":"close"},{"kind":"move","x":14,"y":10},{"kind":"line","x":34,"y":10},{"kind":"line","x":34,"y":22},{"kind":"line","x":14,"y":22},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#ff000080"},"opacity":1,"blend":"lighter"},"fillRule":"nonzero"}]
+    },
+    "swiftui destination-atop": {
+      "ink": [393216,393216],
+      "most": 0,
+      "pixels": 0,
+      "commands": [{"op":"fill","path":{"segments":[{"kind":"move","x":0,"y":0},{"kind":"line","x":48,"y":0},{"kind":"line","x":48,"y":32},{"kind":"line","x":0,"y":32},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#00ff0080"},"opacity":1,"blend":"source-over"},"fillRule":"nonzero"},{"op":"save"},{"op":"clip","path":{"segments":[{"kind":"move","x":6,"y":4},{"kind":"line","x":42,"y":4},{"kind":"line","x":42,"y":28},{"kind":"line","x":6,"y":28},{"kind":"close"},{"kind":"move","x":14,"y":10},{"kind":"line","x":34,"y":10},{"kind":"line","x":34,"y":22},{"kind":"line","x":14,"y":22},{"kind":"close"}]},"fillRule":"nonzero"},{"op":"fill","path":{"segments":[{"kind":"move","x":-1,"y":-1},{"kind":"line","x":49,"y":-1},{"kind":"line","x":49,"y":33},{"kind":"line","x":-1,"y":33},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#ff000080"},"opacity":1,"blend":"destination-atop"},"fillRule":"nonzero"},{"op":"restore"}]
+    },
+    "swiftui destination-in": {
+      "ink": [282624,282624],
+      "most": 0,
+      "pixels": 0,
+      "commands": [{"op":"fill","path":{"segments":[{"kind":"move","x":0,"y":0},{"kind":"line","x":48,"y":0},{"kind":"line","x":48,"y":32},{"kind":"line","x":0,"y":32},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#00ff0080"},"opacity":1,"blend":"source-over"},"fillRule":"nonzero"},{"op":"save"},{"op":"clip","path":{"segments":[{"kind":"move","x":6,"y":4},{"kind":"line","x":42,"y":4},{"kind":"line","x":42,"y":28},{"kind":"line","x":6,"y":28},{"kind":"close"},{"kind":"move","x":14,"y":10},{"kind":"line","x":34,"y":10},{"kind":"line","x":34,"y":22},{"kind":"line","x":14,"y":22},{"kind":"close"}]},"fillRule":"nonzero"},{"op":"fill","path":{"segments":[{"kind":"move","x":-1,"y":-1},{"kind":"line","x":49,"y":-1},{"kind":"line","x":49,"y":33},{"kind":"line","x":-1,"y":33},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#ff000080"},"opacity":1,"blend":"destination-in"},"fillRule":"nonzero"},{"op":"restore"}]
+    },
+    "swiftui fill": {
+      "ink": [440640,440640],
+      "most": 0,
+      "pixels": 0,
+      "commands": [{"op":"fill","path":{"segments":[{"kind":"move","x":6,"y":4},{"kind":"line","x":42,"y":4},{"kind":"line","x":42,"y":28},{"kind":"line","x":6,"y":28},{"kind":"close"},{"kind":"move","x":14,"y":10},{"kind":"line","x":34,"y":10},{"kind":"line","x":34,"y":22},{"kind":"line","x":14,"y":22},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#ff0000ff"},"opacity":1,"blend":"source-over"},"fillRule":"nonzero"}]
+    },
+    "swiftui fill even odd": {
+      "ink": [318240,318240],
+      "most": 0,
+      "pixels": 0,
+      "commands": [{"op":"fill","path":{"segments":[{"kind":"move","x":6,"y":4},{"kind":"line","x":42,"y":4},{"kind":"line","x":42,"y":28},{"kind":"line","x":6,"y":28},{"kind":"close"},{"kind":"move","x":14,"y":10},{"kind":"line","x":34,"y":10},{"kind":"line","x":34,"y":22},{"kind":"line","x":14,"y":22},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#ff0000ff"},"opacity":1,"blend":"source-over"},"fillRule":"evenodd"}]
+    },
+    "swiftui fill without antialiasing": {
+      "ink": [107100,107100],
+      "most": 0,
+      "pixels": 0,
+      "commands": [{"op":"fill","path":{"segments":[{"kind":"move","x":10.4,"y":6.3},{"kind":"line","x":30.700000000000003,"y":6.3},{"kind":"line","x":30.700000000000003,"y":15.7},{"kind":"line","x":10.4,"y":15.7},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#ff0000ff"},"opacity":1,"blend":"source-over","antialias":false},"fillRule":"nonzero"}]
+    },
+    "swiftui foreground": {
+      "ink": [275400,275400],
+      "most": 0,
+      "pixels": 0,
+      "commands": [{"op":"fill","path":{"segments":[{"kind":"move","x":10,"y":6},{"kind":"line","x":40,"y":6},{"kind":"line","x":40,"y":26},{"kind":"line","x":10,"y":26},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#00cc00ff"},"opacity":1,"blend":"source-over"},"fillRule":"nonzero"}]
+    },
+    "swiftui grayscale": {
+      "ink": [313800,313800],
+      "most": 0,
+      "pixels": 0,
+      "commands": [{"op":"save"},{"op":"setTransform","matrix":[1,0,0,1,0,0]},{"op":"beginLayer","opacity":1,"blend":"source-over","filters":[{"kind":"colorMatrix","values":[0.6063000000000001,0.3576,0.0361,0,0,0.1063,0.8575999999999999,0.0361,0,0,0.1063,0.3576,0.5361,0,0,0,0,0,1,0]}]},{"op":"setTransform","matrix":[1,0,0,1,0,0]},{"op":"fill","path":{"segments":[{"kind":"move","x":10,"y":6},{"kind":"line","x":40,"y":6},{"kind":"line","x":40,"y":26},{"kind":"line","x":10,"y":26},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#993366ff"},"opacity":1,"blend":"source-over"},"fillRule":"nonzero"},{"op":"endLayer"},{"op":"restore"}]
+    },
+    "swiftui hue rotation": {
+      "ink": [260400,260400],
+      "most": 0,
+      "pixels": 0,
+      "commands": [{"op":"save"},{"op":"setTransform","matrix":[1,0,0,1,0,0]},{"op":"beginLayer","opacity":1,"blend":"source-over","filters":[{"kind":"colorMatrix","values":[5.551115123125783e-17,0,1,0,0,0.356,0.855,-0.21099999999999997,0,0,-0.5740000000000001,1.43,0.14400000000000004,0,0,0,0,0,1,0]}]},{"op":"setTransform","matrix":[1,0,0,1,0,0]},{"op":"fill","path":{"segments":[{"kind":"move","x":10,"y":6},{"kind":"line","x":40,"y":6},{"kind":"line","x":40,"y":26},{"kind":"line","x":10,"y":26},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#993366ff"},"opacity":1,"blend":"source-over"},"fillRule":"nonzero"},{"op":"endLayer"},{"op":"restore"}]
+    },
+    "swiftui invert": {
+      "ink": [405600,405600],
+      "most": 0,
+      "pixels": 0,
+      "commands": [{"op":"save"},{"op":"setTransform","matrix":[1,0,0,1,0,0]},{"op":"beginLayer","opacity":1,"blend":"source-over","filters":[{"kind":"colorMatrix","values":[-0.5,0,0,0,0.75,0,-0.5,0,0,0.75,0,0,-0.5,0,0.75,0,0,0,1,0]}]},{"op":"setTransform","matrix":[1,0,0,1,0,0]},{"op":"fill","path":{"segments":[{"kind":"move","x":10,"y":6},{"kind":"line","x":40,"y":6},{"kind":"line","x":40,"y":26},{"kind":"line","x":10,"y":26},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#993366ff"},"opacity":1,"blend":"source-over"},"fillRule":"nonzero"},{"op":"endLayer"},{"op":"restore"}]
+    },
+    "swiftui linear gradient": {
+      "ink": [306058,306000],
+      "most": 1,
+      "pixels": 0,
+      "commands": [{"op":"fill","path":{"segments":[{"kind":"move","x":10,"y":6},{"kind":"line","x":40,"y":6},{"kind":"line","x":40,"y":26},{"kind":"line","x":10,"y":26},{"kind":"close"}]},"paint":{"source":{"kind":"linearGradient","x0":18,"y0":6,"x1":26,"y1":10,"stops":[{"offset":0,"color":"#ff0000ff"},{"offset":1,"color":"#0000ffff"}]},"opacity":1,"blend":"source-over"},"fillRule":"nonzero"}]
+    },
+    "swiftui linear gradient again": {
+      "ink": [306059,306000],
+      "most": 1,
+      "pixels": 0,
+      "commands": [{"op":"fill","path":{"segments":[{"kind":"move","x":10,"y":6},{"kind":"line","x":40,"y":6},{"kind":"line","x":40,"y":26},{"kind":"line","x":10,"y":26},{"kind":"close"}]},"paint":{"source":{"kind":"linearGradient","x0":18,"y0":6,"x1":26,"y1":10,"stops":[{"offset":0,"color":"#ff0000ff"},{"offset":1,"color":"#0000ffff"}],"spread":"repeat"},"opacity":1,"blend":"source-over"},"fillRule":"nonzero"}]
+    },
+    "swiftui linear gradient mirrored": {
+      "ink": [306049,306000],
+      "most": 1,
+      "pixels": 0,
+      "commands": [{"op":"fill","path":{"segments":[{"kind":"move","x":10,"y":6},{"kind":"line","x":40,"y":6},{"kind":"line","x":40,"y":26},{"kind":"line","x":10,"y":26},{"kind":"close"}]},"paint":{"source":{"kind":"linearGradient","x0":18,"y0":6,"x1":26,"y1":10,"stops":[{"offset":0,"color":"#ff0000ff"},{"offset":1,"color":"#0000ffff"}],"spread":"reflect"},"opacity":1,"blend":"source-over"},"fillRule":"nonzero"}]
+    },
+    "swiftui palette": {
+      "ink": [306000,306000],
+      "most": 0,
+      "pixels": 0,
+      "commands": [{"op":"fill","path":{"segments":[{"kind":"move","x":10,"y":6},{"kind":"line","x":40,"y":6},{"kind":"line","x":40,"y":26},{"kind":"line","x":10,"y":26},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#0000ffff"},"opacity":1,"blend":"source-over"},"fillRule":"nonzero"}]
+    },
+    "swiftui radial gradient": {
+      "ink": [306065,306000],
+      "most": 1,
+      "pixels": 0,
+      "commands": [{"op":"fill","path":{"segments":[{"kind":"move","x":10,"y":6},{"kind":"line","x":40,"y":6},{"kind":"line","x":40,"y":26},{"kind":"line","x":10,"y":26},{"kind":"close"}]},"paint":{"source":{"kind":"radialGradient","x0":24,"y0":14,"r0":3,"x1":24,"y1":14,"r1":9,"stops":[{"offset":0,"color":"#ff0000ff"},{"offset":1,"color":"#0000ffff"}]},"opacity":1,"blend":"source-over"},"fillRule":"nonzero"}]
+    },
+    "swiftui radial gradient again": {
+      "ink": [306070,306000],
+      "most": 1,
+      "pixels": 0,
+      "commands": [{"op":"fill","path":{"segments":[{"kind":"move","x":10,"y":6},{"kind":"line","x":40,"y":6},{"kind":"line","x":40,"y":26},{"kind":"line","x":10,"y":26},{"kind":"close"}]},"paint":{"source":{"kind":"radialGradient","x0":24,"y0":14,"r0":3,"x1":24,"y1":14,"r1":9,"stops":[{"offset":0,"color":"#ff0000ff"},{"offset":1,"color":"#0000ffff"}],"spread":"repeat"},"opacity":1,"blend":"source-over"},"fillRule":"nonzero"}]
+    },
+    "swiftui rotate": {
+      "ink": [276424,276340],
+      "most": 35,
+      "pixels": 25,
+      "commands": [{"op":"transform","matrix":[1,0,0,1,0,0]},{"op":"transform","matrix":[0.9396926207859084,0.3420201433256687,-0.3420201433256687,0.9396926207859084,0,0]},{"op":"transform","matrix":[1,0,0,1,0,0]},{"op":"fill","path":{"segments":[{"kind":"move","x":10,"y":6},{"kind":"line","x":40,"y":6},{"kind":"line","x":40,"y":26},{"kind":"line","x":10,"y":26},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#ff0000ff"},"opacity":1,"blend":"source-over"},"fillRule":"nonzero"}]
+    },
+    "swiftui saturation": {
+      "ink": [313800,313800],
+      "most": 0,
+      "pixels": 0,
+      "commands": [{"op":"save"},{"op":"setTransform","matrix":[1,0,0,1,0,0]},{"op":"beginLayer","opacity":1,"blend":"source-over","filters":[{"kind":"colorMatrix","values":[0.6063000000000001,0.3576,0.0361,0,0,0.1063,0.8575999999999999,0.0361,0,0,0.1063,0.3576,0.5361,0,0,0,0,0,1,0]}]},{"op":"setTransform","matrix":[1,0,0,1,0,0]},{"op":"fill","path":{"segments":[{"kind":"move","x":10,"y":6},{"kind":"line","x":40,"y":6},{"kind":"line","x":40,"y":26},{"kind":"line","x":10,"y":26},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#993366ff"},"opacity":1,"blend":"source-over"},"fillRule":"nonzero"},{"op":"endLayer"},{"op":"restore"}]
+    },
+    "swiftui shadow": {
+      "ink": [416852,417916],
+      "most": 10,
+      "pixels": 156,
+      "commands": [{"op":"save"},{"op":"setTransform","matrix":[1,0,0,1,0,0]},{"op":"beginLayer","opacity":1,"blend":"source-over","filters":[{"kind":"shadow","color":"#0000ffff","stdDeviation":2,"dx":4,"dy":3}]},{"op":"setTransform","matrix":[1,0,0,1,0,0]},{"op":"fill","path":{"segments":[{"kind":"move","x":10,"y":6},{"kind":"line","x":40,"y":6},{"kind":"line","x":40,"y":26},{"kind":"line","x":10,"y":26},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#993366ff"},"opacity":1,"blend":"source-over"},"fillRule":"nonzero"},{"op":"endLayer"},{"op":"restore"}]
+    },
+    "swiftui source-in": {
+      "ink": [282624,282624],
+      "most": 0,
+      "pixels": 0,
+      "commands": [{"op":"fill","path":{"segments":[{"kind":"move","x":0,"y":0},{"kind":"line","x":48,"y":0},{"kind":"line","x":48,"y":32},{"kind":"line","x":0,"y":32},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#00ff0080"},"opacity":1,"blend":"source-over"},"fillRule":"nonzero"},{"op":"save"},{"op":"clip","path":{"segments":[{"kind":"move","x":6,"y":4},{"kind":"line","x":42,"y":4},{"kind":"line","x":42,"y":28},{"kind":"line","x":6,"y":28},{"kind":"close"},{"kind":"move","x":14,"y":10},{"kind":"line","x":34,"y":10},{"kind":"line","x":34,"y":22},{"kind":"line","x":14,"y":22},{"kind":"close"}]},"fillRule":"nonzero"},{"op":"fill","path":{"segments":[{"kind":"move","x":-1,"y":-1},{"kind":"line","x":49,"y":-1},{"kind":"line","x":49,"y":33},{"kind":"line","x":-1,"y":33},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#ff000080"},"opacity":1,"blend":"source-in"},"fillRule":"nonzero"},{"op":"restore"}]
+    },
+    "swiftui source-out": {
+      "ink": [282624,282624],
+      "most": 0,
+      "pixels": 0,
+      "commands": [{"op":"fill","path":{"segments":[{"kind":"move","x":0,"y":0},{"kind":"line","x":48,"y":0},{"kind":"line","x":48,"y":32},{"kind":"line","x":0,"y":32},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#00ff0080"},"opacity":1,"blend":"source-over"},"fillRule":"nonzero"},{"op":"save"},{"op":"clip","path":{"segments":[{"kind":"move","x":6,"y":4},{"kind":"line","x":42,"y":4},{"kind":"line","x":42,"y":28},{"kind":"line","x":6,"y":28},{"kind":"close"},{"kind":"move","x":14,"y":10},{"kind":"line","x":34,"y":10},{"kind":"line","x":34,"y":22},{"kind":"line","x":14,"y":22},{"kind":"close"}]},"fillRule":"nonzero"},{"op":"fill","path":{"segments":[{"kind":"move","x":-1,"y":-1},{"kind":"line","x":49,"y":-1},{"kind":"line","x":49,"y":33},{"kind":"line","x":-1,"y":33},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#ff000080"},"opacity":1,"blend":"source-out"},"fillRule":"nonzero"},{"op":"restore"}]
+    },
+    "swiftui stroke by style": {
+      "ink": [70138,69114],
+      "most": 36,
+      "pixels": 93,
+      "commands": [{"op":"stroke","path":{"segments":[{"kind":"move","x":8,"y":26},{"kind":"line","x":24,"y":8},{"kind":"line","x":40,"y":26}]},"paint":{"source":{"kind":"color","color":"#ff0000ff"},"opacity":1,"blend":"source-over"},"stroke":{"width":4,"cap":"round","join":"bevel","miterLimit":10,"dash":[6,7],"dashOffset":2}}]
+    },
+    "swiftui stroke by width": {
+      "ink": [73712,73708],
+      "most": 17,
+      "pixels": 98,
+      "commands": [{"op":"stroke","path":{"segments":[{"kind":"move","x":8,"y":26},{"kind":"line","x":24,"y":8},{"kind":"line","x":40,"y":26}]},"paint":{"source":{"kind":"color","color":"#ff0000ff"},"opacity":1,"blend":"source-over"},"stroke":{"width":3,"cap":"butt","join":"miter","miterLimit":10}}]
+    },
+    "swiftui stroke copy": {
+      "ink": [156488,156508],
+      "most": 9,
+      "pixels": 92,
+      "commands": [{"op":"fill","path":{"segments":[{"kind":"move","x":10,"y":6},{"kind":"line","x":40,"y":6},{"kind":"line","x":40,"y":26},{"kind":"line","x":10,"y":26},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#00ff0080"},"opacity":1,"blend":"source-over"},"fillRule":"nonzero"},{"op":"stroke","path":{"segments":[{"kind":"move","x":8,"y":26},{"kind":"line","x":24,"y":8},{"kind":"line","x":40,"y":26}]},"paint":{"source":{"kind":"color","color":"#000000ff"},"opacity":1,"blend":"destination-out"},"stroke":{"width":3,"cap":"butt","join":"miter","miterLimit":10}},{"op":"stroke","path":{"segments":[{"kind":"move","x":8,"y":26},{"kind":"line","x":24,"y":8},{"kind":"line","x":40,"y":26}]},"paint":{"source":{"kind":"color","color":"#ff000080"},"opacity":1,"blend":"lighter"},"stroke":{"width":3,"cap":"butt","join":"miter","miterLimit":10}}]
+    },
+    "swiftui stroke with a miter": {
+      "ink": [98532,98250],
+      "most": 54,
+      "pixels": 99,
+      "commands": [{"op":"stroke","path":{"segments":[{"kind":"move","x":8,"y":26},{"kind":"line","x":24,"y":8},{"kind":"line","x":40,"y":26}]},"paint":{"source":{"kind":"color","color":"#ff0000ff"},"opacity":1,"blend":"source-over"},"stroke":{"width":4,"cap":"butt","join":"miter","miterLimit":10}}]
+    },
+    "uikit clear": {
+      "ink": [514080,514080],
+      "most": 0,
+      "pixels": 0,
+      "commands": [{"op":"fill","path":{"segments":[{"kind":"move","x":0,"y":0},{"kind":"line","x":48,"y":0},{"kind":"line","x":48,"y":32},{"kind":"line","x":0,"y":32},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#cccc66ff"},"opacity":1,"blend":"source-over"},"fillRule":"nonzero"},{"op":"fill","path":{"segments":[{"kind":"move","x":6,"y":4},{"kind":"line","x":42,"y":4},{"kind":"line","x":42,"y":28},{"kind":"line","x":6,"y":28},{"kind":"close"},{"kind":"move","x":14,"y":10},{"kind":"line","x":34,"y":10},{"kind":"line","x":34,"y":22},{"kind":"line","x":14,"y":22},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#000000ff"},"opacity":1,"blend":"destination-out"},"fillRule":"nonzero"}]
+    },
+    "uikit copy": {
+      "ink": [624672,624672],
+      "most": 0,
+      "pixels": 0,
+      "commands": [{"op":"fill","path":{"segments":[{"kind":"move","x":0,"y":0},{"kind":"line","x":48,"y":0},{"kind":"line","x":48,"y":32},{"kind":"line","x":0,"y":32},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#cccc66ff"},"opacity":1,"blend":"source-over"},"fillRule":"nonzero"},{"op":"fill","path":{"segments":[{"kind":"move","x":6,"y":4},{"kind":"line","x":42,"y":4},{"kind":"line","x":42,"y":28},{"kind":"line","x":6,"y":28},{"kind":"close"},{"kind":"move","x":14,"y":10},{"kind":"line","x":34,"y":10},{"kind":"line","x":34,"y":22},{"kind":"line","x":14,"y":22},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#000000ff"},"opacity":1,"blend":"destination-out"},"fillRule":"nonzero"},{"op":"fill","path":{"segments":[{"kind":"move","x":6,"y":4},{"kind":"line","x":42,"y":4},{"kind":"line","x":42,"y":28},{"kind":"line","x":6,"y":28},{"kind":"close"},{"kind":"move","x":14,"y":10},{"kind":"line","x":34,"y":10},{"kind":"line","x":34,"y":22},{"kind":"line","x":14,"y":22},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#ff000080"},"opacity":0.5,"blend":"lighter"},"fillRule":"nonzero"}]
+    },
+    "uikit destination-atop": {
+      "ink": [679968,679968],
+      "most": 0,
+      "pixels": 0,
+      "commands": [{"op":"fill","path":{"segments":[{"kind":"move","x":0,"y":0},{"kind":"line","x":48,"y":0},{"kind":"line","x":48,"y":32},{"kind":"line","x":0,"y":32},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#cccc66ff"},"opacity":1,"blend":"source-over"},"fillRule":"nonzero"},{"op":"save"},{"op":"clip","path":{"segments":[{"kind":"move","x":6,"y":4},{"kind":"line","x":42,"y":4},{"kind":"line","x":42,"y":28},{"kind":"line","x":6,"y":28},{"kind":"close"},{"kind":"move","x":14,"y":10},{"kind":"line","x":34,"y":10},{"kind":"line","x":34,"y":22},{"kind":"line","x":14,"y":22},{"kind":"close"}]},"fillRule":"nonzero"},{"op":"fill","path":{"segments":[{"kind":"move","x":-1,"y":-1},{"kind":"line","x":49,"y":-1},{"kind":"line","x":49,"y":33},{"kind":"line","x":-1,"y":33},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#ff000080"},"opacity":0.5,"blend":"destination-atop"},"fillRule":"nonzero"},{"op":"restore"}]
+    },
+    "uikit destination-in": {
+      "ink": [679968,679968],
+      "most": 0,
+      "pixels": 0,
+      "commands": [{"op":"fill","path":{"segments":[{"kind":"move","x":0,"y":0},{"kind":"line","x":48,"y":0},{"kind":"line","x":48,"y":32},{"kind":"line","x":0,"y":32},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#cccc66ff"},"opacity":1,"blend":"source-over"},"fillRule":"nonzero"},{"op":"save"},{"op":"clip","path":{"segments":[{"kind":"move","x":6,"y":4},{"kind":"line","x":42,"y":4},{"kind":"line","x":42,"y":28},{"kind":"line","x":6,"y":28},{"kind":"close"},{"kind":"move","x":14,"y":10},{"kind":"line","x":34,"y":10},{"kind":"line","x":34,"y":22},{"kind":"line","x":14,"y":22},{"kind":"close"}]},"fillRule":"nonzero"},{"op":"fill","path":{"segments":[{"kind":"move","x":-1,"y":-1},{"kind":"line","x":49,"y":-1},{"kind":"line","x":49,"y":33},{"kind":"line","x":-1,"y":33},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#ff000080"},"opacity":0.5,"blend":"destination-in"},"fillRule":"nonzero"},{"op":"restore"}]
+    },
+    "uikit fill": {
+      "ink": [1065312,1065312],
+      "most": 0,
+      "pixels": 0,
+      "commands": [{"op":"fill","path":{"segments":[{"kind":"move","x":0,"y":0},{"kind":"line","x":48,"y":0},{"kind":"line","x":48,"y":32},{"kind":"line","x":0,"y":32},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#cccc66ff"},"opacity":1,"blend":"source-over"},"fillRule":"nonzero"},{"op":"fill","path":{"segments":[{"kind":"move","x":6,"y":4},{"kind":"line","x":42,"y":4},{"kind":"line","x":42,"y":28},{"kind":"line","x":6,"y":28},{"kind":"close"},{"kind":"move","x":14,"y":10},{"kind":"line","x":34,"y":10},{"kind":"line","x":34,"y":22},{"kind":"line","x":14,"y":22},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#ff000080"},"opacity":1,"blend":"source-over"},"fillRule":"nonzero"}]
+    },
+    "uikit fill even odd": {
+      "ink": [1095792,1095792],
+      "most": 0,
+      "pixels": 0,
+      "commands": [{"op":"fill","path":{"segments":[{"kind":"move","x":0,"y":0},{"kind":"line","x":48,"y":0},{"kind":"line","x":48,"y":32},{"kind":"line","x":0,"y":32},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#cccc66ff"},"opacity":1,"blend":"source-over"},"fillRule":"nonzero"},{"op":"fill","path":{"segments":[{"kind":"move","x":6,"y":4},{"kind":"line","x":42,"y":4},{"kind":"line","x":42,"y":28},{"kind":"line","x":6,"y":28},{"kind":"close"},{"kind":"move","x":14,"y":10},{"kind":"line","x":34,"y":10},{"kind":"line","x":34,"y":22},{"kind":"line","x":14,"y":22},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#ff000080"},"opacity":1,"blend":"source-over"},"fillRule":"evenodd"}]
+    },
+    "uikit fill multiplied": {
+      "ink": [1108512,1108512],
+      "most": 0,
+      "pixels": 0,
+      "commands": [{"op":"fill","path":{"segments":[{"kind":"move","x":0,"y":0},{"kind":"line","x":48,"y":0},{"kind":"line","x":48,"y":32},{"kind":"line","x":0,"y":32},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#cccc66ff"},"opacity":1,"blend":"source-over"},"fillRule":"nonzero"},{"op":"fill","path":{"segments":[{"kind":"move","x":6,"y":4},{"kind":"line","x":42,"y":4},{"kind":"line","x":42,"y":28},{"kind":"line","x":6,"y":28},{"kind":"close"},{"kind":"move","x":14,"y":10},{"kind":"line","x":34,"y":10},{"kind":"line","x":34,"y":22},{"kind":"line","x":14,"y":22},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#ff000080"},"opacity":0.5,"blend":"multiply"},"fillRule":"nonzero"}]
+    },
+    "uikit frame": {
+      "ink": [1150556,1150560],
+      "most": 1,
+      "pixels": 0,
+      "commands": [{"op":"fill","path":{"segments":[{"kind":"move","x":0,"y":0},{"kind":"line","x":48,"y":0},{"kind":"line","x":48,"y":32},{"kind":"line","x":0,"y":32},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#cccc66ff"},"opacity":1,"blend":"source-over"},"fillRule":"nonzero"},{"op":"fill","path":{"segments":[{"kind":"move","x":10,"y":6},{"kind":"line","x":40,"y":6},{"kind":"line","x":40,"y":26},{"kind":"line","x":10,"y":26},{"kind":"close"},{"kind":"move","x":11,"y":7},{"kind":"line","x":39,"y":7},{"kind":"line","x":39,"y":25},{"kind":"line","x":11,"y":25},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#0000ffff"},"opacity":1,"blend":"source-over"},"fillRule":"evenodd"}]
+    },
+    "uikit frame multiplied": {
+      "ink": [1135880,1135872],
+      "most": 1,
+      "pixels": 0,
+      "commands": [{"op":"fill","path":{"segments":[{"kind":"move","x":0,"y":0},{"kind":"line","x":48,"y":0},{"kind":"line","x":48,"y":32},{"kind":"line","x":0,"y":32},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#cccc66ff"},"opacity":1,"blend":"source-over"},"fillRule":"nonzero"},{"op":"fill","path":{"segments":[{"kind":"move","x":10,"y":6},{"kind":"line","x":40,"y":6},{"kind":"line","x":40,"y":26},{"kind":"line","x":10,"y":26},{"kind":"close"},{"kind":"move","x":11,"y":7},{"kind":"line","x":39,"y":7},{"kind":"line","x":39,"y":25},{"kind":"line","x":11,"y":25},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#0000ffff"},"opacity":1,"blend":"multiply"},"fillRule":"evenodd"}]
+    },
+    "uikit rectangle": {
+      "ink": [869620,869660],
+      "most": 1,
+      "pixels": 0,
+      "commands": [{"op":"fill","path":{"segments":[{"kind":"move","x":0,"y":0},{"kind":"line","x":48,"y":0},{"kind":"line","x":48,"y":32},{"kind":"line","x":0,"y":32},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#cccc66ff"},"opacity":1,"blend":"source-over"},"fillRule":"nonzero"},{"op":"fill","path":{"segments":[{"kind":"move","x":10.5,"y":6},{"kind":"line","x":40.5,"y":6},{"kind":"line","x":40.5,"y":26},{"kind":"line","x":10.5,"y":26},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#000000ff"},"opacity":1,"blend":"destination-out"},"fillRule":"nonzero"},{"op":"fill","path":{"segments":[{"kind":"move","x":10.5,"y":6},{"kind":"line","x":40.5,"y":6},{"kind":"line","x":40.5,"y":26},{"kind":"line","x":10.5,"y":26},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#ff000080"},"opacity":1,"blend":"lighter"},"fillRule":"nonzero"}]
+    },
+    "uikit rectangle multiplied": {
+      "ink": [1083220,1083220],
+      "most": 0,
+      "pixels": 0,
+      "commands": [{"op":"fill","path":{"segments":[{"kind":"move","x":0,"y":0},{"kind":"line","x":48,"y":0},{"kind":"line","x":48,"y":32},{"kind":"line","x":0,"y":32},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#cccc66ff"},"opacity":1,"blend":"source-over"},"fillRule":"nonzero"},{"op":"fill","path":{"segments":[{"kind":"move","x":10.5,"y":6},{"kind":"line","x":40.5,"y":6},{"kind":"line","x":40.5,"y":26},{"kind":"line","x":10.5,"y":26},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#ff000080"},"opacity":1,"blend":"multiply"},"fillRule":"nonzero"}]
+    },
+    "uikit source-in": {
+      "ink": [624672,624672],
+      "most": 0,
+      "pixels": 0,
+      "commands": [{"op":"fill","path":{"segments":[{"kind":"move","x":0,"y":0},{"kind":"line","x":48,"y":0},{"kind":"line","x":48,"y":32},{"kind":"line","x":0,"y":32},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#cccc66ff"},"opacity":1,"blend":"source-over"},"fillRule":"nonzero"},{"op":"save"},{"op":"clip","path":{"segments":[{"kind":"move","x":6,"y":4},{"kind":"line","x":42,"y":4},{"kind":"line","x":42,"y":28},{"kind":"line","x":6,"y":28},{"kind":"close"},{"kind":"move","x":14,"y":10},{"kind":"line","x":34,"y":10},{"kind":"line","x":34,"y":22},{"kind":"line","x":14,"y":22},{"kind":"close"}]},"fillRule":"nonzero"},{"op":"fill","path":{"segments":[{"kind":"move","x":-1,"y":-1},{"kind":"line","x":49,"y":-1},{"kind":"line","x":49,"y":33},{"kind":"line","x":-1,"y":33},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#ff000080"},"opacity":0.5,"blend":"source-in"},"fillRule":"nonzero"},{"op":"restore"}]
+    },
+    "uikit source-out": {
+      "ink": [514080,514080],
+      "most": 0,
+      "pixels": 0,
+      "commands": [{"op":"fill","path":{"segments":[{"kind":"move","x":0,"y":0},{"kind":"line","x":48,"y":0},{"kind":"line","x":48,"y":32},{"kind":"line","x":0,"y":32},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#cccc66ff"},"opacity":1,"blend":"source-over"},"fillRule":"nonzero"},{"op":"save"},{"op":"clip","path":{"segments":[{"kind":"move","x":6,"y":4},{"kind":"line","x":42,"y":4},{"kind":"line","x":42,"y":28},{"kind":"line","x":6,"y":28},{"kind":"close"},{"kind":"move","x":14,"y":10},{"kind":"line","x":34,"y":10},{"kind":"line","x":34,"y":22},{"kind":"line","x":14,"y":22},{"kind":"close"}]},"fillRule":"nonzero"},{"op":"fill","path":{"segments":[{"kind":"move","x":-1,"y":-1},{"kind":"line","x":49,"y":-1},{"kind":"line","x":49,"y":33},{"kind":"line","x":-1,"y":33},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#ff000080"},"opacity":0.5,"blend":"source-out"},"fillRule":"nonzero"},{"op":"restore"}]
+    },
+    "uikit stroke": {
+      "ink": [1125743,1125743],
+      "most": 0,
+      "pixels": 0,
+      "commands": [{"op":"fill","path":{"segments":[{"kind":"move","x":0,"y":0},{"kind":"line","x":48,"y":0},{"kind":"line","x":48,"y":32},{"kind":"line","x":0,"y":32},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#cccc66ff"},"opacity":1,"blend":"source-over"},"fillRule":"nonzero"},{"op":"stroke","path":{"segments":[{"kind":"move","x":8,"y":26},{"kind":"line","x":24,"y":8},{"kind":"line","x":40,"y":26}]},"paint":{"source":{"kind":"color","color":"#0000ffff"},"opacity":1,"blend":"source-over"},"stroke":{"width":4,"cap":"butt","join":"miter","miterLimit":10}}]
+    },
+    "uikit stroke by style": {
+      "ink": [1140337,1140337],
+      "most": 0,
+      "pixels": 0,
+      "commands": [{"op":"fill","path":{"segments":[{"kind":"move","x":0,"y":0},{"kind":"line","x":48,"y":0},{"kind":"line","x":48,"y":32},{"kind":"line","x":0,"y":32},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#cccc66ff"},"opacity":1,"blend":"source-over"},"fillRule":"nonzero"},{"op":"stroke","path":{"segments":[{"kind":"move","x":8,"y":26},{"kind":"line","x":24,"y":8},{"kind":"line","x":40,"y":26}]},"paint":{"source":{"kind":"color","color":"#0000ffff"},"opacity":1,"blend":"source-over"},"stroke":{"width":4,"cap":"round","join":"bevel","miterLimit":10,"dash":[6,7],"dashOffset":2}}]
+    },
+    "uikit stroke multiplied": {
+      "ink": [1135684,1135684],
+      "most": 0,
+      "pixels": 0,
+      "commands": [{"op":"fill","path":{"segments":[{"kind":"move","x":0,"y":0},{"kind":"line","x":48,"y":0},{"kind":"line","x":48,"y":32},{"kind":"line","x":0,"y":32},{"kind":"close"}]},"paint":{"source":{"kind":"color","color":"#cccc66ff"},"opacity":1,"blend":"source-over"},"fillRule":"nonzero"},{"op":"stroke","path":{"segments":[{"kind":"move","x":8,"y":26},{"kind":"line","x":24,"y":8},{"kind":"line","x":40,"y":26}]},"paint":{"source":{"kind":"color","color":"#0000ffff"},"opacity":0.5,"blend":"multiply"},"stroke":{"width":4,"cap":"butt","join":"miter","miterLimit":10}}]
+    }
+  }
+}

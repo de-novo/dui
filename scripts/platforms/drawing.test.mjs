@@ -32,6 +32,7 @@ test("the rules name each API once, with a known operation", () => {
     "arc",
     "line",
     "path",
+    "strokePath",
     "color",
     "text",
     "image",

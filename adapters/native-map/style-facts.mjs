@@ -1,5 +1,6 @@
 // Convert one element's resolved SDK facts. The caller owns element identity,
 // modifier order, resource resolution and source locations. Never evaluate text.
+import { onlyAlpha } from "./gradient-masks.mjs";
 import registry from "../../rules/input/native.v1.json" with { type: "json" };
 import { convertShape, hasOnly, hex, isColor, SHAPE_KINDS } from "./native-shapes.mjs";
 import { convertKind, NATIVE_GROUPS, NATIVE_KINDS } from "./native-kinds.mjs";
@@ -8,9 +9,11 @@ import { FOREGROUND_GROUPS } from "./foreground-layers.mjs";
 import { ANCHORED_GROUPS } from "./anchored-boxes.mjs";
 import { DECORATION_GROUPS } from "./decoration-image.mjs";
 import { OPEN_FLUTTER_GROUPS } from "./open-flutter-kinds.mjs";
+import { AUTO_LAYOUT_GROUPS } from "./auto-layout.mjs";
 import { RELATIVE_GROUPS } from "./relative-layout.mjs";
 import { OPEN_PROPERTY_GROUPS } from "./open-property-kinds.mjs";
 import { ANDROID_GROUPS, ANDROID_KINDS, convertAndroid, modelGap, NOTHING } from "./android-kinds.mjs";
+import { outlineGap } from "./apple-outlines.mjs";
 import { convertView, VIEW_KINDS } from "./android-views.mjs";
 import { namedCalls, namedValues } from "./named-values.mjs";
 import { definingInput, familyInput, nativeAliases, nativeBundles, nativeGaps } from "./native-inputs.mjs";
@@ -60,7 +63,7 @@ function shadowLayer(x, y, blur, unit, color, currentColor = false) {
   const layer = { x: { value: x, unit }, y: { value: y, unit }, blur: { value: blur, unit } };
   if (!currentColor) {
     const rgba = convertValue("rgba", color);
-    if (!rgba) return;
+    if (rgba?.kind !== "color") return;
     layer.color = rgba.value;
   }
   return layer;
@@ -134,7 +137,7 @@ function constant(meaning) {
 // One axis-aligned gradient whose ends lie on the line through the box centre.
 // `begin` and `end` are fractions of the box, so the angle and the stop positions
 // do not depend on the laid-out size. Other geometry needs the size and stays unresolved.
-function axisGradient(gradient, unit) {
+export function axisGradient(gradient, unit, { isMask = false } = {}) {
   const point = (p) =>
     hasOnly(p, ["x", "y"]) && Number.isFinite(p.x) && Number.isFinite(p.y)
       ? unit === "alignment"
@@ -148,7 +151,7 @@ function axisGradient(gradient, unit) {
   if (!begin || !end || tileMode !== "clamp" || !Array.isArray(colors) || colors.length < 2)
     return;
   // Platforms interpolate unpremultiplied or do not document it. Opaque stops agree.
-  if (!colors.every((c) => isColor(c) && c[3] === 255)) return;
+  if (!colors.every((c) => isColor(c) && (isMask || c[3] === 255))) return;
   if (stops !== null) {
     if (!Array.isArray(stops) || stops.length !== colors.length) return;
     if (!stops.every((t, k) => Number.isFinite(t) && t >= 0 && t <= 1 && (!k || t >= stops[k - 1])))
@@ -234,6 +237,8 @@ function convertValue(kind, value, unit, values, options = {}) {
   // Only accept a resolved RGBA tuple. Raw platform strings and packed ARGB
   // integers have different byte orders and cannot be interpreted generically.
   if (kind === "rgba") {
+    // The color of the text, which the element inherits.
+    if (value === "currentcolor" && unit === undefined) return { kind: "keyword", value };
     if (unit !== undefined || !isColor(value)) return;
     return { kind: "color", value: hex(value) };
   }
@@ -248,6 +253,7 @@ function convertValue(kind, value, unit, values, options = {}) {
   if (ANDROID_KINDS.has(kind)) return convertAndroid(kind, value, unit, options);
   if (VIEW_KINDS.has(kind)) return convertView(kind, value, unit, options);
   if (kind === "axisGradient") return axisGradient(value, options.coordinates);
+  if (kind === "alphaGradient") return axisGradient(onlyAlpha(value), options.coordinates, { isMask: true });
   if (kind === "translate") {
     if (!hasOnly(value, ["x", "y"])) return;
     const [x, y] = [value.x, value.y].map((v) => convertValue("signedDp", v?.value, v?.unit));
@@ -642,6 +648,8 @@ function failed(rule, input, from, reason) {
   return results;
 }
 
+const gapOf = (value, size) => modelGap(value, size) ?? outlineGap(value, size) ?? "Unresolved native style value or unit";
+
 // `siblings` reads another resolved input of the same element by its defining name.
 export function convertNativeStyle({ platform, path, value, unit, from, owner, container, direction, size, parent, swapSides, yAxis, siblings }) {
   const input = platform + "/" + path;
@@ -653,7 +661,7 @@ export function convertNativeStyle({ platform, path, value, unit, from, owner, c
     const results = convertCompound(rule, given);
     if (!results) {
       const sided = direction === undefined && convertCompound(rule, { ...given, direction: "ltr" });
-      return failed(rule, input, from, sided ? DIRECTION_REASON : (modelGap(value, size) ?? "Unresolved native style value or unit"));
+      return failed(rule, input, from, sided ? DIRECTION_REASON : gapOf(value, size));
     }
     const output = results.map(({ property, value, precedence, default: fallback }) => ({
       style: { property, value, from },
@@ -677,7 +685,7 @@ export function convertNativeStyle({ platform, path, value, unit, from, owner, c
     return output;
   }
   const converted =
-    rule && !rule.part && convertValue(rule.kind, value, unit, rule.values, { ...rule, siblings, direction, size, owner, container, parent });
+    rule && !rule.part && convertValue(rule.kind, value, unit, rule.values, { ...rule, siblings, direction, size, owner, container, parent, yAxis });
   if (converted === NOTHING) return [];
   if (!converted) {
     const reason = !rule
@@ -686,7 +694,7 @@ export function convertNativeStyle({ platform, path, value, unit, from, owner, c
         : namedValues.has(input) || namedCalls.has(input)
           ? "A named value sets nothing by itself; another input reads it"
           : "Unmapped native style input"
-      : (modelGap(value, size) ?? "Unresolved native style value or unit");
+      : gapOf(value, size);
     return failed(rule, input, from, reason);
   }
   return [
@@ -822,7 +830,7 @@ function groupedAxes(entries, sourceForGroup) {
 }
 
 // Groups whose parts are separate properties and whose combiner returns the styles alone.
-const PROPERTY_GROUPS = { ...NATIVE_GROUPS, ...SET_GROUPS, ...ANDROID_GROUPS, ...FOREGROUND_GROUPS, ...ANCHORED_GROUPS, ...OPEN_PROPERTY_GROUPS, ...RELATIVE_GROUPS, ...OPEN_FLUTTER_GROUPS, ...DECORATION_GROUPS };
+const PROPERTY_GROUPS = { ...NATIVE_GROUPS, ...SET_GROUPS, ...ANDROID_GROUPS, ...FOREGROUND_GROUPS, ...ANCHORED_GROUPS, ...OPEN_PROPERTY_GROUPS, ...RELATIVE_GROUPS, ...AUTO_LAYOUT_GROUPS, ...OPEN_FLUTTER_GROUPS, ...DECORATION_GROUPS };
 const GROUPS = {
   fontAxisSet: [groupedAxes, "A font variation axis is invalid"],
   androidShadow: [groupedShadow, "Incomplete, ambiguous or invalid native text shadow"],
@@ -925,7 +933,7 @@ export function convertNativeStyles(facts, sourceForGroup, others = []) {
     const native = Object.hasOwn(PROPERTY_GROUPS, kind);
     const from = native && (sourceForGroup?.(entries.map(({ fact }) => fact.from)) ?? entries.at(-1).fact.from);
     const result = native
-      ? combine(entries, axisGradient)?.map((style) => ({ style: { ...style, from }, precedence: 0 }))
+      ? combine(entries, axisGradient)?.map(({ usual, ...style }) => ({ style: { ...style, from }, ...(usual ? { precedence: -Infinity, default: true } : { precedence: 0 }) }))
       : combine(entries, sourceForGroup);
     if (result) {
       results[entries.at(-1).index] = [result].flat().map((item) => ({ input: kind, ...item }));

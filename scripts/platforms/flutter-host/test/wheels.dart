@@ -28,8 +28,9 @@ Spec _wheels(String kind, String? name, String source, Widget Function() build, 
       build: (_) => SizedBox(width: 320, height: 216, child: build()),
     );
 
-Widget _date(CupertinoDatePickerMode mode, {DateTime? at, DateTime? from, DateTime? to, int firstYear = 1, int? lastYear, int step = 1, bool long = false}) =>
+Widget _date(CupertinoDatePickerMode mode, {DateTime? at, DateTime? from, DateTime? to, int firstYear = 1, int? lastYear, int step = 1, bool long = false, DatePickerDateOrder? order}) =>
     CupertinoDatePicker(
+      dateOrder: order,
       mode: mode,
       initialDateTime: at ?? _day,
       use24hFormat: long,
@@ -45,6 +46,17 @@ final List<Spec> wheelSpecs = [
   _wheels('date-picker', 'date', 'CupertinoDatePicker(mode: date)', () => _date(CupertinoDatePickerMode.date),
       {'month': _months, 'month-widest': const ['September'], 'day': _run(6, 14), 'year': _run(2021, 2029)},
       const {'month-row': 4, 'day-row': 4, 'year-row': 4}),
+  for (final (order, places) in const [
+    (DatePickerDateOrder.dmy, {'day-at': 0, 'month-at': 1}),
+    (DatePickerDateOrder.ymd, {'year-at': 0, 'month-at': 1, 'day-at': 2}),
+    (DatePickerDateOrder.ydm, {'year-at': 0, 'month-at': 2}),
+  ])
+    _wheels('date-picker', order.name, 'CupertinoDatePicker(mode: date, dateOrder: ${order.name})', () => _date(CupertinoDatePickerMode.date, order: order),
+        {'month': _months, 'month-widest': const ['September'], 'day': _run(6, 14), 'year': _run(2021, 2029)},
+        {'month-row': 4, 'day-row': 4, 'year-row': 4, ...places}),
+  _wheels('date-picker', 'year-month', 'CupertinoDatePicker(mode: monthYear, dateOrder: ymd)', () => _date(CupertinoDatePickerMode.monthYear, order: DatePickerDateOrder.ymd),
+      {'month': _months, 'month-widest': const ['September'], 'year': _run(2020, 2030)},
+      const {'month-row': 4, 'year-row': 5, 'year-at': 0, 'month-at': 1, 'day-at': 2}),
   _wheels('date-picker', 'limits', 'CupertinoDatePicker(mode: date, minimumDate, maximumDate)',
       () => _date(CupertinoDatePickerMode.date, from: DateTime(2025, 1, 8), to: DateTime(2025, 3, 5)),
       {'month': _months, 'month-widest': const ['September'], 'day': _run(6, 14), 'year': _run(2021, 2029)},
@@ -90,9 +102,9 @@ final List<Spec> wheelSpecs = [
     _wheels('time-picker', mode.name, 'CupertinoTimerPicker(mode: ${mode.name})',
         () => CupertinoTimerPicker(mode: mode, initialTimerDuration: const Duration(minutes: 5, seconds: 20), onTimerDurationChanged: _ignore),
         {
-          if (mode == CupertinoTimerPickerMode.hm) ...{'hour': _run(0, 4), 'hour-label': const ['hours']},
-          'minute': _run(1, 9), 'minute-label': const ['min.'],
-          if (mode == CupertinoTimerPickerMode.ms) ...{'second': _run(16, 24), 'second-label': const ['sec.']},
+          if (mode == CupertinoTimerPickerMode.hm) ...{'hour': _run(0, 4), 'hour-label': const ['hours'], 'hour-widest': const ['hours']},
+          'minute': _run(1, 9), 'minute-label': const ['min.'], 'minute-widest': const ['min.'],
+          if (mode == CupertinoTimerPickerMode.ms) ...{'second': _run(16, 24), 'second-label': const ['sec.'], 'second-widest': const ['sec.']},
         },
         {if (mode == CupertinoTimerPickerMode.hm) 'hour-row': 0, 'minute-row': 4, if (mode == CupertinoTimerPickerMode.ms) 'second-row': 4}),
   for (final (name, minutes, seconds) in [(null, 1, 1), ('steps', 5, 10)])
@@ -104,9 +116,9 @@ final List<Spec> wheelSpecs = [
               onTimerDurationChanged: _ignore,
             ),
         {
-          'hour': _run(0, 5), 'hour-label': const ['hour'],
-          'minute': minutes == 1 ? _run(1, 9) : const ['45', '50', '55', '0', '5', '10', '15', '20', '25'], 'minute-label': const ['min.'],
-          'second': seconds == 1 ? _run(16, 24) : const ['40', '50', '0', '10', '20', '30', '40', '50', '0'], 'second-label': const ['sec.'],
+          'hour': _run(0, 5), 'hour-label': const ['hour'], 'hour-widest': const ['hours'],
+          'minute': minutes == 1 ? _run(1, 9) : const ['45', '50', '55', '0', '5', '10', '15', '20', '25'], 'minute-label': const ['min.'], 'minute-widest': const ['min.'],
+          'second': seconds == 1 ? _run(16, 24) : const ['40', '50', '0', '10', '20', '30', '40', '50', '0'], 'second-label': const ['sec.'], 'second-widest': const ['sec.'],
         },
         const {'hour-row': 1, 'minute-row': 4, 'second-row': 4}),
 ];

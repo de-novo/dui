@@ -1,7 +1,7 @@
-// The colors that UIKit makes from the tint. The host draws every case twice, once with the tint
-// of the system and once in an app with its own; a color that is the tint laid over one fixed
-// color in both is written so (`$tint/0.18 over #ffffff`), and follows the tint of an app.
-import { channels, over } from "../look-facts.mjs";
+// The colors that an Apple toolkit makes from the tint. The host draws every case twice, once with
+// the tint of the system and once in an app with its own; a color that is the tint laid over one
+// fixed color in both is written so (`$tint/0.18 over #ffffff`), and follows the tint of an app.
+import { channels, over } from "./look-facts.mjs";
 
 const SCHEMES = ["light", "dark"];
 const INACTIVE = /Inactive$/;
@@ -34,19 +34,35 @@ export function shade(token, tints, colors, window) {
   return best.opacity === 1 ? `$${token}` : `$${token}/${best.opacity} over ${best.base}`;
 }
 
-/// Writes the colors that follow the tint of an app as shades of it. A color that an app replaces
-/// with its tint, but that is no shade of the gray an inactive window has for the tint, names the
-/// style of the app itself. What is neither stays as it is: rules/input/app-tint.v1.json.
-export function shadesOfTint(colors, tints) {
+/// Writes the colors that follow the tint of an app as shades of it. `bases` are the names of the
+/// tint and, where an inactive window has a gray of its own for it, of that one; `window` names the
+/// color behind the controls. A color that an app replaces with its tint, but that is no shade of
+/// that gray, names the style of the app itself. What is neither stays as it is:
+/// rules/input/app-tint.v1.json.
+export function shadesOfTint(colors, tints, { bases: [base, gray], window }) {
   const [[tint, seen]] = Object.entries(tints);
-  const usual = { tint: { ...colors.tint }, tintInactive: { ...colors.tintInactive } };
-  const windows = { ...colors.systemBackground };
+  const names = gray ? [base, gray] : [base];
+  const usual = Object.fromEntries(names.map((name) => [name, { ...colors[name] }]));
+  const windows = { ...colors[window] };
   for (const [token, own] of Object.entries(seen)) {
     if (token in usual || !colors[token]) continue;
-    const from = (base) => SCHEMES.map((scheme) => shade(base, [usual[base][scheme], tint], [colors[token][scheme], own[scheme]], windows[scheme]));
-    const shades = (INACTIVE.test(token) ? ["tintInactive", "tint"] : ["tint"]).map(from).find((found) => found.every(Boolean));
+    const from = (name) => SCHEMES.map((scheme) => shade(name, [usual[name][scheme], tint], [colors[token][scheme], own[scheme]], windows[scheme]));
+    const shades = (gray && INACTIVE.test(token) ? [gray, base] : [base]).map(from).find((found) => found.every(Boolean));
     const { source } = colors[token];
     if (shades) colors[token] = { light: shades[0], dark: shades[1], source };
     else if (SCHEMES.every((scheme) => own[scheme] === tint)) colors[token] = { ...colors[token], author: "accentColor" };
   }
+}
+
+/// The colors of a look that the tint of an app changes: those of `own` that differ from `usual`.
+/// A color that an inactive window leaves alone has no twin for it in the look, so the twin of the
+/// usual look is the color itself. `noise` is by how many steps of 255 two drawings of one color
+/// can differ.
+export function changed(usual, own, noise = 0) {
+  const pairs = Object.entries(usual).map(([token, { light, dark }]) => {
+    const now = own[token] ?? own[token.replace(INACTIVE, "")];
+    const same = !now || [[now.light, light], [now.dark, dark]].every(([one, other]) => one === other || (one.length === "#rrggbb".length && other.length === one.length && apart(one, other) <= noise));
+    return [token, same ? undefined : { light: now.light, dark: now.dark }];
+  });
+  return Object.fromEntries(pairs.filter(([, pair]) => pair));
 }

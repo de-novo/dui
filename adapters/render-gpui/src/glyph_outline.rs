@@ -4,6 +4,7 @@
 //! GPUI does not tell which file a shaped glyph comes from, so the face is found among the
 //! installed ones by its metrics and by the size of the glyphs of the line. Without a face,
 //! as in the browser, the coverage GPUI's text system gives is reshaped instead.
+use crate::glyph_hinting::Hinting;
 use crate::glyph_tone::Tone;
 use crate::raster::{self, Raster};
 use gpui::{App, Bounds, Font, FontId, Pixels, Point, ShapedLine};
@@ -51,6 +52,7 @@ fn extra(size: f32) -> f32 {
 #[cfg(not(target_family = "wasm"))]
 mod installed {
     use super::*;
+    use crate::glyph_hinting::Fitted;
     use crate::shared::installed_fonts;
     use gpui::PlatformTextSystem;
     use resvg::tiny_skia::{Path, PathBuilder};
@@ -195,8 +197,25 @@ mod installed {
         origin: (f32, f32),
         font_size: f32,
         form: Form,
+        (hinting, fitted): (Hinting, &mut HashMap<ID, Option<Fitted>>),
     ) -> Option<Path> {
         installed_fonts().with_face_data(found.id, |data, index| {
+            if hinting != Hinting::None {
+                let fitted = fitted
+                    .entry(found.id)
+                    .or_insert_with(|| Fitted::new(data, index, font_size, hinting));
+                // A face without outlines to fit is drawn as it is.
+                if let Some(fitted) = fitted {
+                    let mut pen = Pen {
+                        path: PathBuilder::new(),
+                        origin,
+                        scale: 1.0,
+                        form,
+                    };
+                    fitted.outline(data, index, glyph, &mut pen)?;
+                    return pen.path.finish();
+                }
+            }
             let face = Face::parse(data, index).ok()?;
             let mut pen = Pen {
                 path: PathBuilder::new(),
@@ -333,6 +352,7 @@ struct Placed {
     glyphs: Vec<(installed::Found, u32, (f32, f32), Form)>,
     font_size: f32,
     device: f32,
+    hinting: Hinting,
     /// Everything the picture depends on besides its color.
     key: String,
 }
@@ -346,12 +366,12 @@ impl Placed {
         fonts: &[(FontId, Font)],
         forms: Option<&[Form]>,
         (start, baseline): (f32, f32),
-        (device, exact): (f32, bool),
+        (device, exact, hinting): (f32, bool, Hinting),
         cx: &App,
     ) -> Option<Self> {
         let font_size = f32::from(line.font_size) * device;
         let mut glyphs = Vec::new();
-        let mut key = format!("{font_size}*{device}|{start},{baseline}");
+        let mut key = format!("{font_size}*{device}{hinting:?}|{start},{baseline}");
         for (index, run) in line.runs.iter().enumerate() {
             let form = forms
                 .and_then(|forms| forms.get(index))
@@ -381,6 +401,7 @@ impl Placed {
             glyphs,
             font_size,
             device,
+            hinting,
             key,
         })
     }
@@ -391,11 +412,19 @@ impl Placed {
             Ink::Text => crate::svg_glyphs::grown(self.font_size, level),
             Ink::Fill | Ink::Stroke(_) => 0.0,
         };
+        let mut fitted = Default::default();
         let outlines: Vec<_> = self
             .glyphs
             .iter()
             .filter_map(|&(found, glyph, at, form)| {
-                let path = installed::outline(found, glyph, at, self.font_size, form)?;
+                let path = installed::outline(
+                    found,
+                    glyph,
+                    at,
+                    self.font_size,
+                    form,
+                    (self.hinting, &mut fitted),
+                )?;
                 Some((path, form.embolden * self.device + grown))
             })
             .collect();
@@ -528,6 +557,13 @@ fn draw_outline(
     Some(())
 }
 
+/// Where a baseline at `exact` device pixels is drawn: on a whole row, or with `free` at the
+/// nearest quarter of one, as the glyphs stand across.
+fn row(exact: f32, free: bool) -> f32 {
+    let steps = if free { 4.0 } else { 1.0 };
+    (exact * steps).round() / steps
+}
+
 /// Draw the glyphs of a line in one color, those of [`Ink::Text`] exactly at their places and
 /// all others at the quarters of a pixel. Returns `false`, and draws nothing, when the
 /// outlines of a glyph are not known.
@@ -537,7 +573,7 @@ pub(crate) fn paint(
     line: &ShapedLine,
     fonts: &[(FontId, Font)],
     forms: Option<&[Form]>,
-    ink: Ink,
+    (ink, hinting, free): (Ink, Hinting, bool),
     origin: Point<Pixels>,
     color: u32,
     window: &mut Window,
@@ -545,13 +581,14 @@ pub(crate) fn paint(
 ) -> bool {
     let device = window.scale_factor();
     let start = f32::from(origin.x) * device;
-    let baseline = ((f32::from(origin.y) + f32::from(line.ascent)) * device).round();
+    let exact = (f32::from(origin.y) + f32::from(line.ascent)) * device;
+    let baseline = row(exact, free);
     let Some(placed) = Placed::new(
         line,
         fonts,
         forms,
         (start, baseline),
-        (device, ink == Ink::Text),
+        (device, ink == Ink::Text, hinting),
         cx,
     ) else {
         return false;
@@ -571,7 +608,8 @@ pub(crate) fn stroked(
     (color, scale): (u32, f32),
     cx: &App,
 ) -> Option<Raster> {
-    Placed::new(line, fonts, None, at, (scale, false), cx)?.draw(Ink::Stroke(pen), color)
+    Placed::new(line, fonts, None, at, (scale, false, Hinting::None), cx)?
+        .draw(Ink::Stroke(pen), color)
 }
 
 /// The browser gives no outlines.
@@ -640,7 +678,7 @@ pub(crate) fn paint(
     _: &ShapedLine,
     _: &[(FontId, Font)],
     _: Option<&[Form]>,
-    _: Ink,
+    _: (Ink, Hinting, bool),
     _: Point<Pixels>,
     _: u32,
     _: &mut Window,
@@ -760,6 +798,15 @@ pub(crate) fn paint_coverage(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    #[cfg(not(target_family = "wasm"))]
+    fn a_free_baseline_stands_at_a_quarter_of_a_row() {
+        // GTK 4.24 without hinted metrics: 8 + 17.4375 points at one and at two pixels each.
+        assert_eq!(row(25.4375, true), 25.5);
+        assert_eq!(row(50.875, true), 51.0);
+        assert_eq!(row(25.4375, false), 25.0);
+    }
 
     #[test]
     fn a_made_up_bold_face_is_as_bold_as_in_chrome() {

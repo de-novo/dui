@@ -1,6 +1,14 @@
 // Controls that are on or off, and the group that holds one choice of several.
-import { DISABLED, KNOB_SHADOW, icon, look, ringInside, ringOutside, text } from "./shared.mjs";
+import { DISABLED, KNOB_SHADOW, icon, look, mark, ringInside, ringOutside, text } from "./shared.mjs";
 import { disabled } from "./buttons.mjs";
+
+/// The sign beside the knob, for people who do not see the colors apart. `edge` is that of the
+/// track, `faint` its style in a disabled switch where not the whole of it is dimmed.
+export const stateSigns = (facts, { edge = 0, faint } = {}) => {
+  const [on, off] = [1, 0].map((at) => facts.node("switch-shapes", "image", at)).sort((a, b) => a.x - b.x);
+  const sign = (name, glyph, { x, y }, color, condition) => ({ ...mark(name, glyph, { position: "absolute", left: x - edge, top: y - edge, color }), only: ["has:shapes", condition], ...(faint ? { when: [{ if: ["disabled"], style: faint }] } : {}) });
+  return [sign("on", "on", on, "$onAccent", "checked"), sign("off", "off", off, facts.ink("switch-shapes", "image", "$text"), "!checked")];
+};
 
 export function toggle(facts) {
   const [track, off, on] = [facts.size("switch"), facts.node("switch", "slider"), facts.node("switch-checked", "slider")];
@@ -19,6 +27,7 @@ export function toggle(facts) {
       disabled,
     ],
     parts: [
+      ...stateSigns(facts),
       {
         name: "knob",
         style: { position: "absolute", left: off.x, top: off.y, square: off.width, borderRadius: off.width / 2, background: facts.paint("switch", "knob", "$knob"), boxShadow: KNOB_SHADOW },
@@ -108,6 +117,7 @@ export function segment(facts) {
   const [frame, around] = [facts.node(id, "button"), facts.node(id, "label", 1)];
   const [word, dot] = [facts.label(id, 1).frame, facts.probe(id, "dot")];
   // The dot ends where the box around the label does, at the height the words begin.
+  // GTK puts that box on whole points, so a half of one that is left over in the middle comes after it.
   const size = 6;
   const label = (name) => ({ name, style: { whiteSpace: "nowrap" }, slot: name });
   return look({
@@ -130,7 +140,7 @@ export function segment(facts) {
           {
             name: "attention",
             only: ["has:attention", "!is:attention=0"],
-            style: { position: "absolute", right: 0, top: dot.y - around.y, square: size, borderRadius: size / 2, background: "$accentText" },
+            style: { position: "absolute", right: 0, top: dot.y - around.y, square: size, borderRadius: size / 2, background: "$accentText", pixelSnapping: "half-down" },
           },
         ],
       },

@@ -80,7 +80,10 @@ test("the verdict of an input follows the table, and the rest is listed with a r
   assert.equal(verdictOf("iOS", "UIKit.UIGravityBehavior.init(items:)").verdict, "converted");
   assert.equal(verdictOf("iOS", "UIKit.UISnapBehavior.damping").verdict, "converted");
   assert.equal(verdictOf("Android", "R.attr.windowEnterAnimation").verdict, "converted");
-  assert.equal(verdictOf("Android", "R.attr.windowEnterTransition").verdict, "needs-context");
+  assert.equal(verdictOf("Android", "R.attr.windowEnterTransition").verdict, "converted");
+  assert.equal(verdictOf("Android", "R.attr.windowSharedElementEnterTransition").verdict, "converted");
+  assert.equal(verdictOf("Android", "R.attr.reparentWithOverlay").verdict, "converted");
+  assert.equal(verdictOf("Android", "R.attr.fadeDuration").verdict, "needs-context");
   assert.equal(verdictOf("Flutter", "material.Nothing.known"), undefined);
   const { platforms } = read("rules/input/motion-inputs.v1.json");
   for (const rule of Object.values(platforms).flat()) {
@@ -173,6 +176,22 @@ test("SwiftUI transitions move by the node's own size", () => {
   assert.match(reason({ platform: "iOS", motion: "transition", transition: "opacity" }), /no animation of its own/);
 });
 
+test("the types of SwiftUI's transitions are their functions", () => {
+  const made = (value) => animations({ platform: "macOS", motion: "transition", transition: value, spec: "default" });
+  const edge = { edge: ".bottom" };
+  for (const [type, name, given] of [["OpacityTransition", "opacity"], ["SlideTransition", "slide"], ["MoveTransition", "move", edge], ["PushTransition", "push", edge]])
+    assert.deepEqual(made(call(type, given)), made(call(name, given)), type);
+  assert.deepEqual(made(call("IdentityTransition")), []);
+  const sides = { insertion: "opacity", removal: call("OffsetTransition", { offset: { width: 0, height: 10 } }) };
+  assert.deepEqual(made(call("AsymmetricTransition", sides)), made(call("asymmetric", { ...sides, removal: call("offset", { y: 10 }) })));
+});
+
+test("a value function makes a transform", () => {
+  const moved = (input) => ({ platform: "iOS", motion: "animate", input, values: { from: 0, to: 1 }, spec: call("CABasicAnimation", { duration: 1, valueFunction: "CAValueFunctionName.rotateX" }) });
+  assert.deepEqual(values(animations(moved("transform"))[0].tracks[0])[1], [1, [{ rotate3d: { x: 1, y: 0, z: 0, degrees: 180 / Math.PI } }]]);
+  assert.match(reason(moved("opacity")), /values of a transform only/);
+});
+
 test("a transition of the application starts and ends as its body drew it", () => {
   const combined = (...transitions) => call("combined", { transitions });
   const ends = { willAppear: combined(call("offset", { offset: [-20, 0] }), call("opacity", { opacity: 0.25 })), didDisappear: combined(call("scale", { scale: 0.5 })) };
@@ -203,6 +222,38 @@ test("UIKit fits a spring to a duration, or keeps the length of its own", () => 
   // A `Spring` is exact by itself and moves in steps inside `spring`.
   assert.equal(timing("interpolatingSpring", { spring: "bouncy" }).easing.stepMs, undefined);
   close(timing("spring", { spring: "bouncy" }), timing("bouncy"));
+});
+
+test("the content that comes is stacked by the z-index of its transform", () => {
+  const content = (given, more) => animations({ platform: "Compose", motion: "widget", type: "AnimatedContent", arguments: given, ...more });
+  const orders = (all) => all.flatMap(({ trigger, tracks = [] }) => tracks.filter(({ property }) => property === "zIndex").map(({ keyframes }) => [trigger.phase, keyframes[0].value.value]));
+  assert.deepEqual(orders(content({})), []);
+  assert.deepEqual(orders(content({ targetContentZIndex: -1 }, { initialContentZIndex: 0 })), [["enter", -1], ["exit", 0]]);
+  assert.deepEqual(orders(content({ targetContentZIndex: 2 }, { initialContentZIndex: 2 })), []);
+  const { unresolved } = convertMotion([{ from, platform: "Compose", motion: "widget", type: "AnimatedContent", arguments: { targetContentZIndex: 1 } }], { target: "card" });
+  assert.match(unresolved[0].reason, /`initialContentZIndex`/);
+});
+
+test("a tooltip of Material 3 fades and scales from 0.8 as it shows and hides", () => {
+  const all = animations({ platform: "Compose", motion: "widget", type: "TooltipBox", arguments: { state: "state" } });
+  const scales = all.filter(({ tracks }) => tracks[0].property === "transform");
+  assert.deepEqual(scales.map(({ trigger }) => trigger.phase), ["enter", "exit"]);
+  assert.deepEqual(scales.map(({ tracks }) => tracks[0].keyframes.map(({ value }) => value?.operations?.[0].scale.x ?? null)), [[0.8, null], [null, 0.8]]);
+  assert.ok(all.some(({ tracks }) => tracks[0].property === "opacity"));
+});
+
+test("a shared element is shared unless a config of the application turns it off", () => {
+  const fact = (state, more) => ({ platform: "Compose", motion: "shared", type: "sharedBounds", matched: "other", arguments: { sharedContentState: state }, ...more });
+  const remembered = (config) => call("rememberSharedContentState", { key: "a", ...(config ? { config } : {}) });
+  const moves = (state, more) => animations(fact(state, more)).some(({ geometry }) => geometry);
+  assert.ok(moves(remembered()));
+  assert.ok(moves(remembered(call("SharedContentConfig", { deferredTransitionBehavior: "DeferredTransitionBehavior.Static" }))));
+  assert.ok(moves(remembered("SharedTransitionDefaults.SharedContentConfig")));
+  assert.deepEqual(animations(fact(remembered(), { enabled: false })), []);
+  const own = remembered(call("MySharedContentConfig"));
+  assert.ok(moves(own, { enabled: true }));
+  const { unresolved } = convertMotion([{ from, ...fact(own) }], { target: "card" });
+  assert.match(unresolved[0].reason, /the adapter gives it as `enabled`/);
 });
 
 test("shared elements and moved items change their box", () => {

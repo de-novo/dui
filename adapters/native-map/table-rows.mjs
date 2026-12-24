@@ -5,6 +5,7 @@ import { isDeepStrictEqual } from "node:util";
 import { contentRules } from "./content-rules.mjs";
 import { ungrouped } from "./entry-groups.mjs";
 import { pathOf, valueAt } from "./key-paths.mjs";
+import { holds } from "./rule-conditions.mjs";
 import { styleOf } from "./swiped-pages.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
@@ -74,7 +75,10 @@ export function columns(found, value, { platform, rule: { columns: rule }, given
   const headers = shown.map(({ column }) => (marked !== undefined && isDeepStrictEqual(column, marked) ? { ...column, arguments: { ...column.arguments, isSelected: true } } : column));
   const size = own(given, rule.size);
   const chosen = (rule.chosen ?? []).flatMap((name) => own(given, name) ?? []);
-  const rows = [own(given, rule.rows) ?? []].flat().map((row, index) => (chosen.includes(index) ? { ...row, arguments: { isSelected: true, ...row.arguments } } : row));
+  // A table can have chosen rows that it does not show as such.
+  const isPlain = rule.plain && holds(rule.plain, given);
+  const isChosen = (row, index) => !isPlain && (own(row.arguments, "isSelected") ?? chosen.includes(index));
+  const rows = [own(given, rule.rows) ?? []].flat().map((row, index) => (chosen.includes(index) || isPlain ? { ...row, arguments: { ...row.arguments, isSelected: isChosen(row, index) } } : row));
   if (!rows.every(isNode)) return false;
   if (own(given, rule.header) !== null) put(found, "header", headers);
   for (const row of rows) {

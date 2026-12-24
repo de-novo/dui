@@ -1,7 +1,9 @@
 // The level indicators: bars whose color follows the warning and critical values, and stars.
+import { ACCESSORY, ACCESSORY_OPEN, accessoryGauges } from "../accessory-gauge.mjs";
 import { star } from "../shapes.mjs";
 import { round } from "./facts.mjs";
 import { DRAWN } from "./marks.mjs";
+import { plainBar } from "./values.mjs";
 
 /// The level is past a value: from it upwards when the critical value lies above the warning,
 /// from it downwards when it lies below. Equal values mean no levels.
@@ -9,6 +11,13 @@ const past = (name, style) => [
   { if: ["less:warning=critical", `!less:value=${name}`], style },
   { if: ["less:critical=warning", `!less:${name}=value`], style },
 ];
+
+/// The same of one cell, for a level whose cells each have the color of their own place.
+const cellPast = (name, style) => [
+  { if: ["less:warning=critical", `!reaches:${name}=1.001`], style },
+  { if: ["less:critical=warning", `reaches:${name}=1`], style },
+];
+const TIERED = "has:tiered";
 
 /// How much black AppKit lays over the edge of a bar: the alpha that turns the fill of the bar
 /// into the measured edge, the same in both schemes and on every fill.
@@ -30,10 +39,9 @@ function bar(facts) {
   const color = (token, name) => facts.color(token, id(name), "filled");
   const rest = facts.color("gaugeRest", id(), "rest");
   const fill = color("gaugeFine");
-  const levels = [
-    ...past("warning", { background: color("gaugeWarning", "warning") }),
-    ...past("critical", { background: color("gaugeCritical", "critical") }),
-  ];
+  const by = (passes) => ["warning", "critical"].flatMap((name) => passes(name, { background: color(`gauge${name === "warning" ? "Warning" : "Critical"}`, name) }));
+  const levels = by(past);
+  const filled = (entries, ...conditions) => entries.map((entry) => ({ ...entry, if: ["reaches:level=1", ...conditions, ...entry.if] }));
   const part = (name, only, style, rest = {}) => ({ name, source: "measured", only: [only], style, ...rest });
   return {
     name: "bar",
@@ -46,32 +54,47 @@ function bar(facts) {
         repeat: "units",
         when: [
           { if: ["reaches:level=1"], style: { background: fill } },
-          ...levels.map((entry) => ({ ...entry, if: ["reaches:level=1", ...entry.if] })),
+          ...filled(levels, `!${TIERED}`),
+          ...filled(by(cellPast), TIERED),
         ],
       }),
     ],
   };
 }
 
+/// The accessory gauges, which SwiftUI draws in the colors of the text until the app gives a tint.
+/// The bar of the capacity style is that of a progress.
+function accessories(facts) {
+  facts.add("gaugeMark", { light: "$label", dark: "$label", source: "measured", author: "accentColor" });
+  const colors = { bare: "-bare", color: "$label", mark: "$gaugeMark", second: "$secondaryLabel", bar: plainBar(facts) };
+  return accessoryGauges(facts, colors, { open: { fontSize: 24.3, lineHeight: 30, marginBottom: 1, fontWeight: 500 }, whole: { fontSize: 25.2, lineHeight: 31, fontWeight: 500 } });
+}
+
 /// A capacity bar: `continuous` is one track with its filled part, `discrete` a row of cells.
 /// `linear` is the gauge of SwiftUI, the first with labels around it.
 export function gauge(facts) {
   const { height } = facts.frame("gauge.continuous");
-  const words = (slot, style = {}) => ({ name: slot, only: [`slot:${slot}`], style: { whiteSpace: "nowrap", ...style }, slot });
+  const words = (slot, style = {}) => ({ name: slot, only: [`!${ACCESSORY}`, `slot:${slot}`], style: { whiteSpace: "nowrap", ...style }, slot });
   return {
     source: "level",
     defaults: { minimum: 0, maximum: 5, value: 0, warning: 0, critical: 0 },
     open: [
       { if: ["has:tickMarks"], what: "The tick marks under the bar" },
-      { if: ["!variant:continuous|discrete|linear"], what: "The picture of this style of a gauge, which the AppKit host has not measured" },
+      { if: [TIERED, "!is:minimum=0"], what: "Where the colors of the cells change when the level does not begin at zero" },
+      ...ACCESSORY_OPEN,
     ],
     root: {
       name: "root",
       style: { width: "fill", direction: "column", alignItems: "stretch", height, color: "$label" },
-      when: [{ if: ["variant:linear"], style: { height: "auto", justifyContent: "center", lineHeight: 16 } }],
+      when: [
+        { if: ["variant:linear"], style: { height: "auto", justifyContent: "center", lineHeight: 16 } },
+        { if: [ACCESSORY], style: { height: "auto" } },
+        { if: ["variant:accessory-circular|accessory-circular-capacity"], style: { width: "auto" } },
+      ],
       parts: [
+        ...accessories(facts),
         words("label", { alignSelf: "center", marginBottom: 8 }),
-        { name: "row", style: { alignItems: "center", gap: 8 }, parts: [words("minimum-label"), bar(facts), words("maximum-label")] },
+        { name: "row", only: [`!${ACCESSORY}`], style: { alignItems: "center", gap: 8 }, parts: [words("minimum-label"), bar(facts), words("maximum-label")] },
         words("value-label", { alignSelf: "center", marginTop: 5 }),
       ],
     },
@@ -110,7 +133,7 @@ export function rating(facts) {
             {
               name: "empty-star",
               source: "measured",
-              only: ["!slot:filled-icon|empty-icon", ...holds.map((one) => `!${one}`)],
+              only: ["!slot:filled-icon|empty-icon", "!has:filled-only", ...holds.map((one) => `!${one}`)],
               glyph: "star",
               style: { square: height, color: ink("starEmpty", "rest") },
             },

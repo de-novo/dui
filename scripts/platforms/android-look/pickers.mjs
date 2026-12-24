@@ -102,22 +102,48 @@ export function calendar(facts) {
   };
 }
 
+/// The wheels of a picker in its `spinner` mode, at the places the host answers for them. The
+/// platform draws each as a wheel of its own.
+function wheels(facts, id, names, more = {}) {
+  return names.map((name, at) => {
+    const { x, y, width } = facts.view(id, "NumberPicker", at);
+    const style = { position: "absolute", left: x, top: y, width };
+    return { name: `${name}-wheel`, only: ["variant:spinner", ...(more[name] ?? [])], style, parts: [{ name: "wheel", use: { kind: "picker-wheel", numbers: { index: { times: `${name}-row` } }, slots: { content: name } } }] };
+  });
+}
+
+/// The wheels of a date stand in the order of its language, each a step after the one before.
+function dateWheels(facts, id) {
+  const names = ["month", "day", "year"];
+  const [first, second, third] = names.map((_, at) => facts.view(id, "NumberPicker", at).x);
+  if (third - second !== second - first) throw new Error("the wheels stand unevenly");
+  const placed = (name) => ({ times: `${name}-place`, by: second - first, plus: first });
+  return wheels(facts, id, names).map((wheel, at) => ({ ...wheel, style: { ...wheel.style, left: placed(names[at]) } }));
+}
+
+const inWheels = (facts, id) => ({ width: facts.size(id).width, height: facts.size(id).height });
+
 export function datePicker(facts) {
   const { width } = facts.size("date-picker");
   const header = nodeOf(facts.case("date-picker"), "LinearLayout", 1).frame;
   const [year, date] = [facts.label("date-picker").frame, facts.label("date-picker", 1).frame];
-  return look({
+  const spinner = "date-picker.spinner";
+  const places = { "month-place": 0, "day-place": 1, "year-place": 2 };
+  return { defaults: places, ...look({
     name: "picker",
     style: { direction: "column", width, color: "$textPrimary" },
+    when: [rule(["variant:spinner"], inWheels(facts, spinner))],
     parts: [
+      ...dateWheels(facts, spinner),
       {
         name: "header",
+        only: ["!variant:spinner"],
         style: { direction: "column", height: header.height, paddingTop: year.y, paddingX: date.x, gap: date.y - year.y - year.height, background: "$header", color: "$onHeader", ...BARE },
         parts: [text("year", "ampm", { color: "$onHeaderFaint" }), text("headline", "date")],
       },
-      { name: "month-view", use: { kind: "calendar", shared: ["days", "firstWeekday", "index", "first-enabled", "last-enabled"], slots: { month: "month", weekdays: "weekdays" } } },
+      { name: "month-view", only: ["!variant:spinner"], use: { kind: "calendar", shared: ["days", "firstWeekday", "index", "first-enabled", "last-enabled"], slots: { month: "month", weekdays: "weekdays" } } },
     ],
-  });
+  }) };
 }
 
 /// The rings of the dial, from its middle: the hours, and those after noon in a 24-hour one.
@@ -163,15 +189,21 @@ export function timePicker(facts) {
   const [hour, minute] = ["NumericTextView", "NumericTextView"].map((name, at) => facts.view("time-picker", name, at));
   const separator = facts.label("time-picker", 1).frame;
   const keys = facts.view("time-picker", "ImageButton");
+  const [spinner, whole] = ["time-picker.spinner", "time-picker.spinner-twenty-four"];
+  const between = facts.view(spinner, "TextView");
   const number = (name, at, more) => ({ ...text(name, "time", { ...centred, position: "absolute", left: at.x, top: at.y, width: at.width, ...more }) });
   const period = (name, at, other, words) => ({ name, type: "ampm", style: { position: "absolute", left: at.x, top: at.y, ...BARE }, when: [rule([other], { color: "$onHeaderFaint" })], text: words });
   return look(
     {
       name: "picker",
       style: { direction: "column", width, height, color: "$textPrimary" },
+      when: [rule(["variant:spinner"], inWheels(facts, spinner)), rule(["variant:spinner", "!slot:period"], inWheels(facts, whole))],
       parts: [
+        ...wheels(facts, spinner, ["hour", "minute", "period"], { period: ["slot:period"] }),
+        { name: "divider", only: ["variant:spinner"], type: "body1", style: { position: "absolute", left: between.x, top: between.y, color: facts.textColor(spinner, "$textTertiary", 1) }, text: ":" },
         {
           name: "header",
+          only: ["!variant:spinner"],
           style: { height: header.height, background: "$header", color: "$onHeader" },
           parts: [
             number("hour", hour, { justifyContent: "end" }),
@@ -180,10 +212,10 @@ export function timePicker(facts) {
             { name: "period", only: ["!variant:twenty-four"], parts: [period("am", am, "variant:pm", "AM"), period("pm", pm, "!variant:pm", "PM")] },
           ],
         },
-        dial(facts, area.y - header.height),
-        { name: "keyboard", style: { ...centred, position: "absolute", left: keys.x, top: keys.y, square: keys.width, color: "$control" }, parts: [{ name: "i", style: { square: 24 }, glyph: "keyboard" }] },
+        { ...dial(facts, area.y - header.height), only: ["!variant:spinner"] },
+        { name: "keyboard", only: ["!variant:spinner"], style: { ...centred, position: "absolute", left: keys.x, top: keys.y, square: keys.width, color: "$control" }, parts: [{ name: "i", style: { square: 24 }, glyph: "keyboard" }] },
       ],
     },
-    [{ if: ["!has:hour"], what: "The hand of the dial; the hour is not known" }],
+    [{ if: ["!has:hour", "!variant:spinner"], what: "The hand of the dial; the hour is not known" }],
   );
 }

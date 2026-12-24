@@ -54,18 +54,14 @@ impl GpuiTextMeasurer {
             return (0.0, over, under);
         }
         let text = glyphs.as_ref();
-        let size = text_font::glyph_size(style);
+        let size = text_font::glyph_size(style, self.web);
         let runs = styled_runs(&self.text_system, text, style, self.web);
         let mut line =
             self.text_system
                 .shape_line(SharedString::from(text.to_owned()), px(size), &runs, None);
-        if style
-            .font
-            .glyphs
-            .is_some_and(|glyphs| glyphs.whole_advances)
-        {
-            *line =
-                whole_pixels::advances(&line, text, &self.text_system, self.device.recip()).into();
+        if let Some(unit) = style.font.glyphs.and_then(|glyphs| glyphs.whole_advances) {
+            let units = (self.device.recip(), 1.0);
+            *line = whole_pixels::advances(&line, text, &self.text_system, unit, units).into();
         }
         self.coverage.count_line(&line);
         // CSS letter-spacing applies after every typographic character, including the last.

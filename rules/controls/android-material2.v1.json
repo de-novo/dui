@@ -579,7 +579,7 @@
           {
             "name": "label",
             "type": "bodyMedium",
-            "style": {"whiteSpace": "nowrap"},
+            "style": {"whiteSpace": "nowrap", "color": "$onSurface"},
             "slot": "label"
           }
         ],
@@ -2299,7 +2299,8 @@
         "style": {
           "direction": "column",
           "minWidth": {"author": "width", "else": 280},
-          "gap": 4
+          "gap": 4,
+          "textWidthRounding": "device-pixel"
         },
         "parts": [
           {
@@ -2428,6 +2429,10 @@
               {
                 "if": ["focused", "!variant:outlined"],
                 "style": {"paddingTop": 1}
+              },
+              {
+                "if": ["is:date=1", "!slot:text"],
+                "style": {"minHeight": 57}
               },
               {
                 "if": ["disabled", "!variant:outlined"],
@@ -3365,6 +3370,24 @@
                       },
                       {
                         "if": [
+                          "is:date=1",
+                          "!slot:text"
+                        ],
+                        "style": {
+                          "marginTop": 1
+                        }
+                      },
+                      {
+                        "if": [
+                          "is:date=1",
+                          "!slot:text"
+                        ],
+                        "style": {
+                          "textIndent": 0.25
+                        }
+                      },
+                      {
+                        "if": [
                           "!variant:outlined",
                           "!disabled"
                         ],
@@ -3438,6 +3461,24 @@
                         ],
                         "style": {
                           "color": "$onSurface/0.38"
+                        }
+                      },
+                      {
+                        "if": [
+                          "is:date=1",
+                          "!slot:text"
+                        ],
+                        "style": {
+                          "marginTop": 1
+                        }
+                      },
+                      {
+                        "if": [
+                          "is:date=1",
+                          "!slot:text"
+                        ],
+                        "style": {
+                          "textIndent": 0.25
                         }
                       },
                       {
@@ -3516,6 +3557,24 @@
                         ],
                         "style": {
                           "color": "$onSurface/0.38"
+                        }
+                      },
+                      {
+                        "if": [
+                          "is:date=1",
+                          "!slot:text"
+                        ],
+                        "style": {
+                          "marginTop": 1
+                        }
+                      },
+                      {
+                        "if": [
+                          "is:date=1",
+                          "!slot:text"
+                        ],
+                        "style": {
+                          "textIndent": 0.25
                         }
                       },
                       {
@@ -4594,7 +4653,7 @@
           {
             "name": "label",
             "type": "bodyMedium",
-            "style": {"whiteSpace": "nowrap"},
+            "style": {"whiteSpace": "nowrap", "color": "$onSurface"},
             "slot": "label"
           }
         ]
@@ -6505,7 +6564,8 @@
         "style": {
           "direction": "column",
           "minWidth": {"author": "width", "else": 280},
-          "gap": 4
+          "gap": 4,
+          "textWidthRounding": "device-pixel"
         },
         "parts": [
           {
@@ -6642,6 +6702,10 @@
               {
                 "if": ["focused", "!variant:outlined"],
                 "style": {"paddingTop": 1}
+              },
+              {
+                "if": ["is:date=1", "!slot:text"],
+                "style": {"minHeight": 57}
               },
               {
                 "if": ["disabled", "!variant:outlined"],
@@ -7551,6 +7615,24 @@
                       },
                       {
                         "if": [
+                          "is:date=1",
+                          "!slot:text"
+                        ],
+                        "style": {
+                          "marginTop": 1
+                        }
+                      },
+                      {
+                        "if": [
+                          "is:date=1",
+                          "!slot:text"
+                        ],
+                        "style": {
+                          "textIndent": 0.25
+                        }
+                      },
+                      {
+                        "if": [
                           "!variant:outlined",
                           "!disabled"
                         ],
@@ -7624,6 +7706,24 @@
                         ],
                         "style": {
                           "color": "$onSurface/0.38"
+                        }
+                      },
+                      {
+                        "if": [
+                          "is:date=1",
+                          "!slot:text"
+                        ],
+                        "style": {
+                          "marginTop": 1
+                        }
+                      },
+                      {
+                        "if": [
+                          "is:date=1",
+                          "!slot:text"
+                        ],
+                        "style": {
+                          "textIndent": 0.25
                         }
                       },
                       {
@@ -7702,6 +7802,24 @@
                         ],
                         "style": {
                           "color": "$onSurface/0.38"
+                        }
+                      },
+                      {
+                        "if": [
+                          "is:date=1",
+                          "!slot:text"
+                        ],
+                        "style": {
+                          "marginTop": 1
+                        }
+                      },
+                      {
+                        "if": [
+                          "is:date=1",
+                          "!slot:text"
+                        ],
+                        "style": {
+                          "textIndent": 0.25
                         }
                       },
                       {

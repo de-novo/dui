@@ -37,9 +37,13 @@ func wordColor(_ stage: Staged, scene: Scene) throws -> String? {
   let (left, right, middle) = (Int(title.minX + margin), Int(title.maxX + margin), Int(title.midY + margin))
   guard left < right else { return nil }
   let ground = pixel(rep, left, Int(title.minY + margin))
+  return furthestColor((left..<right).map { pixel(rep, $0, middle) }, from: ground)
+}
+
+/// The most frequent of the colors that are more than half as far from the ground as the furthest.
+func furthestColor(_ colors: [[Int]], from ground: [Int]) -> String? {
   let away = { (color: [Int]) in zip(color, ground).map { abs($0 - $1) }.max()! }
-  let row = (left..<right).map { pixel(rep, $0, middle) }
-  guard let furthest = row.map(away).max(), furthest > 0 else { return nil }
-  let counts = Dictionary(grouping: row.filter { away($0) * 2 > furthest }) { $0 }.mapValues(\.count)
+  guard let furthest = colors.map(away).max(), furthest > 0 else { return nil }
+  let counts = Dictionary(grouping: colors.filter { away($0) * 2 > furthest }) { $0 }.mapValues(\.count)
   return counts.max { ($0.value, away($0.key)) < ($1.value, away($1.key)) }.map { hex($0.key) }
 }

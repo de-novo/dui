@@ -1,4 +1,7 @@
-use super::{table::Part, *};
+use super::{
+    table::{Amount, Part},
+    *,
+};
 use crate::source_model::{
     ControlState, Element, LengthUnit, StyleDeclaration, StyleProperty as P, StyleValue as V,
     validate,
@@ -160,6 +163,18 @@ fn words(part: &Part, prefix: &str, found: &mut BTreeSet<String>, slots: &mut BT
     }
 }
 
+/// The numbers that `part` hands on to the controls it is made of.
+fn handed_on(part: &Part, found: &mut BTreeSet<String>) {
+    let amounts = part.control.iter().flat_map(|used| used.numbers.values());
+    found.extend(amounts.filter_map(|amount| match amount {
+        Amount::Linear(linear) => linear.times.clone(),
+        Amount::Fixed(_) => None,
+    }));
+    for inner in &part.parts {
+        handed_on(inner, found);
+    }
+}
+
 #[test]
 fn every_control_draws_in_every_state_variant_and_scheme() {
     let looks = Looks::built_in().expect("the tables are valid");
@@ -176,6 +191,9 @@ fn every_control_draws_in_every_state_variant_and_scheme() {
             words(&table.root, "size:", &mut sizes, &mut slots);
             let mut held = BTreeSet::new();
             words(&table.root, "has:", &mut held, &mut slots);
+            // Without these the control has nothing to hand on, so every case gives them.
+            let mut needed = BTreeSet::new();
+            handed_on(&table.root, &mut needed);
             let slots: Vec<&str> = slots.iter().map(String::as_str).collect();
             let mut cases = vec![json!({})];
             // A state that no condition names draws what the plain control draws.
@@ -210,6 +228,11 @@ fn every_control_draws_in_every_state_variant_and_scheme() {
                     control["look"] = json!(look);
                     let mut numbers =
                         json!({ "value": 1, "count": 3, "index": 1, "maximum": 2, "days": 31 });
+                    for name in &needed {
+                        if numbers[name].is_null() {
+                            numbers[name] = json!(1);
+                        }
+                    }
                     for (name, value) in case["numbers"].as_object().into_iter().flatten() {
                         if numbers[name].is_null() {
                             numbers[name] = value.clone();
@@ -334,6 +357,22 @@ fn numbers_place_the_parts() {
         text.contains(r#"{"kind":"length","value":50,"unit":"percent"}"#),
         "{text}"
     );
+}
+
+#[test]
+fn a_part_with_a_place_stands_there_among_its_siblings() {
+    let columns = |numbers: Value| {
+        let picker = json!({ "kind": "date-picker", "look": "cupertino", "numbers": numbers });
+        let element = drawn(picker, &["month", "day", "year"]);
+        let ids = root(&element).children.iter().map(Node::id);
+        ids.map(|id| id.rsplit(['-', '/']).next().unwrap_or_default().to_owned())
+            .collect::<Vec<_>>()
+    };
+    // The marks of the chosen row lie over the columns.
+    let usual = columns(json!({}));
+    assert_eq!(usual, ["month", "day", "year", "overlay"]);
+    let year_first = json!({ "year-at": 0, "month-at": 1, "day-at": 2 });
+    assert_eq!(columns(year_first), ["year", "month", "day", "overlay"]);
 }
 
 /// The ids of the parts whose own name is `name`, in the order they are drawn.

@@ -24,6 +24,7 @@ function fieldBox(facts, id) {
 /// The spaces of a mark take their room too.
 const LINE = { whiteSpace: "pre" };
 const FIELD = "variant:field";
+const LESS = "has:bordered|borderless";
 /// SwiftUI, which gives the picker its label, places it by its alignment rect.
 const LABELLED = "slot:label";
 
@@ -57,6 +58,17 @@ export function datePicker(facts) {
     const { height } = facts.frame(alone(size));
     return { height, paddingBottom: round(height - words), fontSize: facts.cell(alone(size)).font.pointSize };
   });
+  // With a plain line, or none, the words stand a point higher beside a stepper.
+  const lined = sized((size) => {
+    const one = `date-picker-bordered-${size}`;
+    const [{ inset }, inside, digits] = ["outline", "inside", "digits"].map((name) => facts.probe(one, name));
+    // The line reaches into the place where the picture is read for the stepper.
+    const stepper = facts.probe(`date-picker-borderless-${size}`, "stepper");
+    const words = digits.y + digits.height + Math.round(-facts.cell(one).font.descender);
+    const { height } = facts.frame(one);
+    return { marginTop: inset, marginEnd: round(stepper.x - inside.x - inside.width - 1), height: height - inset, paddingBottom: round(height - 1 - words) };
+  });
+  const line = facts.color("dateLine", "date-picker.field-bordered-regular", "outline", "color");
   const field = {
     name: "field",
     source: "measured",
@@ -78,6 +90,12 @@ export function datePicker(facts) {
       ...aligned(facts, id, (size, { top }) => ({ marginTop: round(fieldBox(facts, id(size)).top - top) })),
       { if: [FIELD], style: { marginTop: 0, marginStart: 0, marginEnd: 0, border: 0, boxShadow: `0px 0px 0px 1px ${aloneOutline}`, borderRadius: facts.probe(alone("regular"), "edgeStart") + 3, paddingStart: 2.5, paddingEnd: 2.5, ...own.regular } },
       ...own.entries.map((entry) => ({ if: [FIELD, ...entry.if], style: entry.style })),
+      { if: [LESS], style: { borderRadius: 0, borderColor: "#00000000", boxShadow: "none" } },
+      { if: [LESS, `!${FIELD}`], style: lined.regular },
+      ...lined.entries.map((entry) => ({ if: [LESS, `!${FIELD}`, ...entry.if], style: entry.style })),
+      { if: ["has:bordered"], style: { borderColor: line } },
+      { if: ["has:bordered", FIELD], style: { boxShadow: `inset 0px 0px 0px 1px ${line}` } },
+      { if: ["has:borderless"], style: { background: "#00000000" } },
       { if: ["disabled"], style: { color: "$disabledControlText" } },
     ],
     parts: [{ name: "text", style: { ...LINE, shrink: 0 }, repeat: "slot:text", slot: "item" }],
@@ -87,6 +105,7 @@ export function datePicker(facts) {
     hands: ["size", "number:equal-digits"],
     plain: plain([...beside.entries, ...own.entries]),
     open: [
+      { if: [LESS, LABELLED], what: "A field without its bezel beside a label of SwiftUI" },
       { if: ["!slot:text"], what: "The date to show is not known" },
       { if: ["variant:compact"], what: "The compact style, which the host has not measured" },
       DRAWN("The arrow"),
@@ -137,7 +156,8 @@ export function dateField(facts) {
   return {
     source: "datePicker",
     open: ["mini", "small", "large", "extra-large"].map((size) => ({ if: [EQUAL, `size:${size}`], what: "The width of the numbers of SwiftUI in the other sizes" })),
-    plain: plain([...fonts.entries, ...rooms.flatMap(({ entries }) => entries)]),
+    // A mark is as wide as it is.
+    plain: [...plain([...fonts.entries, ...rooms.flatMap(({ entries }) => entries)]), "mark"],
     root: {
       name: "field",
       source: "measured",

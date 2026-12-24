@@ -24,6 +24,16 @@ final class Hidden {
     return null;
   }
 
+  /** Whether the libraries of this run have a class. */
+  static boolean has(String type) {
+    try {
+      Class.forName(type, false, Hidden.class.getClassLoader());
+      return true;
+    } catch (ClassNotFoundException absent) {
+      return false;
+    }
+  }
+
   /** Lets a class make its object of the thread anew the next time it is asked for it. */
   static void forget(String type, String name) {
     try {
@@ -63,6 +73,22 @@ final class Hidden {
     } catch (ReflectiveOperationException error) {
       throw new IllegalStateException(error);
     }
+  }
+
+  /** What the method `name` that the object's class keeps to itself answers to `given`. */
+  static Object answer(Object on, String name, Object... given) {
+    for (Class<?> type = on.getClass(); type != null; type = type.getSuperclass()) {
+      for (Method method : type.getDeclaredMethods()) {
+        if (!method.getName().equals(name) || method.getParameterCount() != given.length) continue;
+        try {
+          method.setAccessible(true);
+          return method.invoke(on, given);
+        } catch (ReflectiveOperationException error) {
+          throw new IllegalStateException(error);
+        }
+      }
+    }
+    throw new IllegalStateException("No method " + name);
   }
 
   /** Changes the field `name` that the object's own class has. */

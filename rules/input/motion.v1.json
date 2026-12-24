@@ -48,6 +48,21 @@
     "direction": "The way back differs from the way there, and the fact does not say which one runs",
     "noUnit": "The length is given without a unit",
     "curvedPath": "A value of the node itself moves along an arc; the model has the arc for the place of a box",
+    "sharedEnabled": "A config of the application says whether the element is shared now; the adapter gives it as `enabled`",
+    "snapLayout": "Where the items sit and how big they are is the layout's; the adapter gives the average `itemSize` of the items in view and the `snapPoints` where an item sits at the snap position",
+    "snapFrames": "Compose cuts the fling and starts the spring at frames of the screen; the adapter gives the frame interval as `frameMs` and the `density`",
+    "snapProvider": "A provider of the application says where the fling goes and where it snaps",
+    "pagerFling": "The pages are the layout's; the adapter gives `pageSize`, `pageSpacing`, `pageCount` and the `bounds` of the scroll position",
+    "pagerDrag": "A slow fling of a pager goes by the drag that ended in it; the adapter gives how far the finger went as `dragDelta`, 0 for a fling the application starts",
+    "selectorPictures": "The pictures of the two items and of the transition are nodes of the model that the adapter makes; it gives their roots as `shown` with `from`, `to` and `transition`",
+    "vectorNodes": "The groups and paths of the vector are nodes of the model that the adapter makes; it gives each target's node as `nodes` with its `id`, `type` and `values`",
+    "anchoredLayout": "The anchors are the application's layout; the adapter gives their places in order as `anchors`",
+    "stackOrder": "The content that goes keeps the z-index that the transform which brought it in gave it; the adapter gives it as `initialContentZIndex`",
+    "pagerLayout": "How wide a page is and how many pages show are the layout's; the adapter gives them as `pageSize` and `visiblePages`",
+    "lazyFar": "Compose scrolls toward an item out of view in steps that the items coming in decide; only a target in view, which the adapter says by `inView`, moves by one spring",
+    "transformApplied": "The application decides what the change of zoom, pan or rotation moves; the adapter gives it as `input`",
+    "togetherDistances": "The zoom, pan and rotation end together with the last of them; the adapter gives the distances of all of them as `together`",
+    "together": "Zoom, pan and rotation with specs of their own end together in a way that was not measured",
     "flingSpeed": "The length and distance of a fling follow from its speed at the start, which only the movement of the finger gives",
     "noise": "The field pushes by a noise whose formula neither the reference nor a measurement gives",
     "runningCurve": "The animation goes on from the middle of a curve that is not a cubic one, or of a spring with a length of its own, which was not measured",
@@ -732,6 +747,12 @@
           "exit": "exit",
           "defaults": {}
         },
+        "TooltipBox": {
+          "enter": {"type": "plus", "arguments": {"transitions": [{"type": "fadeIn", "arguments": {"animationSpec": {"type": "MotionScheme.fastEffectsSpec", "arguments": {}}}}, {"type": "scaleIn", "arguments": {"initialScale": 0.8, "animationSpec": {"type": "MotionScheme.fastSpatialSpec", "arguments": {}}}}]}},
+          "exit": {"type": "plus", "arguments": {"transitions": [{"type": "fadeOut", "arguments": {"animationSpec": {"type": "MotionScheme.fastEffectsSpec", "arguments": {}}}}, {"type": "scaleOut", "arguments": {"targetScale": 0.8, "animationSpec": {"type": "MotionScheme.fastSpatialSpec", "arguments": {}}}}]}},
+          "ignore": ["positionProvider", "tooltip", "state", "modifier", "focusable", "enableUserInput", "hasAction", "onDismissRequest", "content"],
+          "defaults": {}
+        },
         "animateContentSize": {
           "resize": {"timing": "animationSpec", "changes": "size", "anchor": "alignment", "clip": true},
           "defaults": {"animationSpec": {"type": "spring", "arguments": {"stiffness": "Spring.StiffnessMediumLow"}}, "alignment": "TopStart"}
@@ -750,8 +771,9 @@
           "enter": "targetContentEnter",
           "exit": "initialContentExit",
           "resize": {"timing": "sizeAnimationSpec", "changes": "size", "anchor": "contentAlignment", "clip": "clip"},
-          "ignore": ["targetState", "label", "contentKey", "targetContentZIndex"],
-          "defaults": {"targetContentEnter": {"type": "plus", "arguments": {"transitions": [{"type": "fadeIn", "arguments": {"animationSpec": {"type": "tween", "arguments": {"durationMillis": 220, "delayMillis": 90}}}}, {"type": "scaleIn", "arguments": {"initialScale": 0.92, "animationSpec": {"type": "tween", "arguments": {"durationMillis": 220, "delayMillis": 90}}}}]}}, "initialContentExit": {"type": "fadeOut", "arguments": {"animationSpec": {"type": "tween", "arguments": {"durationMillis": 90}}}}, "sizeAnimationSpec": {"type": "AnimatedContentDefaults.SizeAnimationSpec"}, "contentAlignment": "TopStart", "clip": true}
+          "stack": {"target": "targetContentZIndex", "initial": "initialContentZIndex"},
+          "ignore": ["targetState", "label", "contentKey"],
+          "defaults": {"targetContentZIndex": 0, "targetContentEnter": {"type": "plus", "arguments": {"transitions": [{"type": "fadeIn", "arguments": {"animationSpec": {"type": "tween", "arguments": {"durationMillis": 220, "delayMillis": 90}}}}, {"type": "scaleIn", "arguments": {"initialScale": 0.92, "animationSpec": {"type": "tween", "arguments": {"durationMillis": 220, "delayMillis": 90}}}}]}}, "initialContentExit": {"type": "fadeOut", "arguments": {"animationSpec": {"type": "tween", "arguments": {"durationMillis": 90}}}}, "sizeAnimationSpec": {"type": "AnimatedContentDefaults.SizeAnimationSpec"}, "contentAlignment": "TopStart", "clip": true}
         },
         "DeferredAnimatedContent": {
           "same": "AnimatedContent"
@@ -786,6 +808,7 @@
       },
       "shared": {
         "sharedElement": {
+          "enabledBy": {"state": "sharedContentState", "config": "config", "fixed": ["SharedContentConfig", "SharedTransitionDefaults.SharedContentConfig"]},
           "timing": "boundsTransform",
           "changes": "both",
           "place": "placeholderSize",
@@ -797,6 +820,7 @@
           "defaults": {"renderInOverlayDuringTransition": true, "clipInOverlayDuringTransition": "ParentClip", "placeholderSize": "PlaceholderSize.ContentSize", "boundsTransform": {"type": "SharedTransitionDefaults.BoundsTransform"}}
         },
         "sharedBounds": {
+          "enabledBy": {"state": "sharedContentState", "config": "config", "fixed": ["SharedContentConfig", "SharedTransitionDefaults.SharedContentConfig"]},
           "timing": "boundsTransform",
           "changes": "both",
           "place": "placeholderSize",
@@ -860,6 +884,23 @@
         "ScrollableDefaults.flingBehavior": {"moves": "flings", "default": "splineBasedDecay"},
         "FlingBehavior.performFling": {"moves": "flings", "default": "splineBasedDecay"},
         "TargetedFlingBehavior.performFling": {"moves": "flings", "default": "splineBasedDecay"},
+        "ScrollState.animateScrollTo": {"moves": "goes", "spec": "animationSpec", "default": "spring", "threshold": 0.01},
+        "ScrollExtensionsKt.animateScrollBy": {"same": "ScrollState.animateScrollTo"},
+        "LazyListState.animateScrollToItem": {"moves": "goes", "default": "spring", "threshold": 0.01, "inView": "lazyFar"},
+        "LazyGridState.animateScrollToItem": {"same": "LazyListState.animateScrollToItem"},
+        "LazyStaggeredGridState.animateScrollToItem": {"same": "LazyListState.animateScrollToItem"},
+        "PagerState.animateScrollToPage": {"moves": "pages", "spec": "animationSpec", "default": "spring", "threshold": 0.01, "fraction": "pageOffsetFraction", "jumpsFrom": 3},
+        "TransformableStateKt.animateZoomBy": {"moves": "goes", "spec": "animationSpec", "default": {"type": "spring", "arguments": {"stiffness": "Spring.StiffnessLow"}}, "threshold": 0.01, "applied": "transformApplied"},
+        "TransformableStateKt.animateRotateBy": {"same": "TransformableStateKt.animateZoomBy"},
+        "TransformableStateKt.animatePanBy": {"same": "TransformableStateKt.animateZoomBy"},
+        "TransformableStateKt.animateBy": {"moves": "goes", "default": {"type": "spring", "arguments": {"stiffness": "Spring.StiffnessLow"}}, "threshold": 0.01, "applied": "transformApplied", "together": "togetherDistances", "specs": ["zoomAnimationSpec", "panAnimationSpec", "rotationAnimationSpec"]},
+        "LazyListSnapLayoutInfoProviderKt.rememberSnapFlingBehavior": {"moves": "snapFling", "decay": {"type": "splineBasedDecay", "arguments": {}}, "snap": {"type": "spring", "arguments": {"stiffness": "Spring.StiffnessMediumLow"}}, "threshold": 0.01, "minFlingDp": 400, "whole": true},
+        "LazyGridSnapLayoutInfoProviderKt.rememberSnapFlingBehavior": {"same": "LazyListSnapLayoutInfoProviderKt.rememberSnapFlingBehavior"},
+        "SnapFlingBehaviorKt.rememberSnapFlingBehavior": {"moves": "snapFling", "decay": {"type": "splineBasedDecay", "arguments": {}}, "snap": {"type": "spring", "arguments": {"stiffness": "Spring.StiffnessMediumLow"}}, "threshold": 0.01, "minFlingDp": 400, "whole": true, "provider": "snapLayoutInfoProvider", "providers": ["LazyListSnapLayoutInfoProviderKt.SnapLayoutInfoProvider", "LazyGridSnapLayoutInfoProviderKt.SnapLayoutInfoProvider"]},
+        "SnapFlingBehaviorKt.snapFlingBehavior": {"moves": "snapFling", "decay": {"type": "splineBasedDecay", "arguments": {}}, "snap": {"type": "spring", "arguments": {"stiffness": "Spring.StiffnessMediumLow"}}, "threshold": 0.01, "minFlingDp": 400, "whole": true, "provider": "snapLayoutInfoProvider", "providers": ["LazyListSnapLayoutInfoProviderKt.SnapLayoutInfoProvider", "LazyGridSnapLayoutInfoProviderKt.SnapLayoutInfoProvider"], "decaySpec": "decayAnimationSpec", "snapSpec": "snapAnimationSpec"},
+        "PagerDefaults.flingBehavior": {"moves": "snapFling", "kind": "pager", "decay": {"type": "splineBasedDecay", "arguments": {}}, "snap": {"type": "spring", "arguments": {"stiffness": "Spring.StiffnessMediumLow", "visibilityThreshold": 1}}, "decaySpec": "decayAnimationSpec", "snapSpec": "snapAnimationSpec", "threshold": 0.01, "minFlingDp": 400, "whole": true, "snapDistance": "pagerSnapDistance", "atMost": "PagerSnapDistance.atMost", "pages": 1, "positional": "snapPositionalThreshold", "positionalDefault": 0.5},
+        "AnchoredDraggableDefaults.flingBehavior": {"moves": "anchoredFling", "snap": {"type": "AnchoredDraggableDefaults.SnapAnimationSpec", "arguments": {}}, "snapSpec": "animationSpec", "threshold": 0.01, "minFlingDp": 125, "positional": "positionalThreshold", "positionalDefault": "AnchoredDraggableDefaults.PositionalThreshold", "half": 0.5},
+        "AnchoredDraggableKt.animateToWithDecay": {"moves": "decaysTo", "snap": {"type": "AnchoredDraggableDefaults.SnapAnimationSpec", "arguments": {}}, "snapSpec": "snapAnimationSpec", "decay": {"type": "AnchoredDraggableDefaults.DecayAnimationSpec", "arguments": {}}, "decaySpec": "decayAnimationSpec", "velocity": "initialVelocity", "threshold": 0.01},
         "Animatable.animateDecay": {"moves": "flings", "spec": "animationSpec"},
         "AnimationStateKt.animateDecay": {"moves": "flings", "spec": "animationSpec"}
       }
@@ -1135,6 +1176,7 @@
           "defaults": {"duration": 0.25, "beginTime": 0, "timeOffset": 0, "repeatCount": 0, "repeatDuration": 0, "speed": 1, "autoreverses": false, "fillMode": "removed", "timingFunction": "UnitCurve.linear"},
           "additive": "isAdditive",
           "cumulative": "isCumulative",
+          "makes": "valueFunction",
           "ignore": ["keyPath", "isRemovedOnCompletion", "delegate"]
         },
         "CABasicAnimation": {
@@ -1526,12 +1568,21 @@
           "phase": "both",
           "part": "translate",
           "enter": "offset",
-          "exit": "offset"
+          "exit": "offset",
+          "axes": ["x", "y"]
         },
         "asymmetric": {
           "enter": "insertion",
           "exit": "removal"
         },
+        "IdentityTransition": {"same": "identity"},
+        "OpacityTransition": {"same": "opacity"},
+        "ScaleTransition": {"same": "scale"},
+        "MoveTransition": {"same": "move"},
+        "SlideTransition": {"same": "slide"},
+        "PushTransition": {"same": "push"},
+        "OffsetTransition": {"same": "offset"},
+        "AsymmetricTransition": {"same": "asymmetric"},
         "Transition": {"enter": "willAppear", "exit": "didDisappear"},
         "combined": {
           "all": "transitions"
@@ -1901,6 +1952,7 @@
         "pathInterpolator": {
           "call": "path",
           "points": ["controlX1", "controlY1", "controlX2", "controlY2"],
+          "data": "pathData",
           "approximate": 0.002
         },
         "anticipate_interpolator": {
@@ -2114,6 +2166,7 @@
           "defaults": {"clipOrientation": "horizontal", "gravity": "left"}
         }
       },
+      "shared": {"move": {"timing": {"type": "animator", "arguments": {"duration": "$duration", "startOffset": "$startDelay", "interpolator": "$interpolator"}}, "changes": "both", "keepsPlace": true, "overlay": "windowSharedElementsUseOverlay", "defaults": {"duration": 300, "startDelay": 0, "interpolator": "accelerate_decelerate", "windowSharedElementsUseOverlay": true}}},
       "widgets": {
         "EdgeEffect": {
           "glow": {"color": "colorEdgeEffect", "radius": 1.2, "opacity": [0.09, 0.15], "curve": "decelerate_interpolator"},

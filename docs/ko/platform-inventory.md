@@ -1,10 +1,26 @@
 [English](../en/platform-inventory.md) | [简体中文](../zh-CN/platform-inventory.md) | 한국어
-> 2026-12-24: 영어판에 공유 시트의 미리보기, 선택된 텍스트(`textSelection`)와 그 색, `children`이 있는 목록의 행, 접힌 항목을 뺀 컬렉션 뷰의 행, 사용자가 숨긴 탭, 편집 중인 표와 목록, 세그먼트 제목의 위치, 셀 상태별로 바뀌는 것과 macOS 슬라이더 눈금의 측정값이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 한 상태에서만 적용되는 Compose `Style` 블록을 바꾸는 규칙(`state-blocks.mjs`)과, 달력과 시계의 숫자를 앱 언어의 숫자로 쓰는 규칙(`digits`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판의 그림 비교 설명에서 글자 색을 비교하는 규칙(`textColor`)과 그 결과가 바뀌었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 AppKit과 Flutter에서 자리가 어긋난 글자의 수와 까닭이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 Flutter 컨트롤이 앱의 언어로 쓰는 글자(`flutter-words.v1.json`), 24시간 다이얼과 날짜 입력 대화상자의 측정값, 툴팁을 그리는 조건(`tooltips.v1.json`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 공유 시트의 미리보기, 선택된 텍스트(`textSelection`)와 그 색, `children`이 있는 목록의 행, 접힌 항목을 뺀 컬렉션 뷰의 행, 사용자가 숨긴 탭, 편집 중인 표와 목록, 세그먼트 제목의 위치, 셀 상태별로 바뀌는 것, macOS 슬라이더 눈금의 측정값, 클래스로 적은 SwiftUI 스타일, 목록 배치의 컬렉션 뷰, `listItemTint`, 비활성 레이블과 `NSView` 그림자의 규칙, 셀 액세서리의 순서, 사이드바의 탭, 검색 필드의 위치, 합성한 SwiftUI 도형의 윤곽(`apple-outlines.mjs`), 주변 공간에서 정해지는 SwiftUI 뷰의 크기(`apple-sizes.mjs`), 이름으로 부른 글꼴과 글자 크기 설정(`apple-fonts.mjs`, `environment`의 `fonts`·`displayScale`)이 추가되었다. 색 없는 SwiftUI 윤곽선과 점선 `strokeBorder`의 규칙(`apple-strokes.mjs`), SwiftUI 전환 타입과 `CAValueFunction`도 추가되었다. Apple의 뷰·레이어·이미지에 관한 규칙(오버레이와 배경, 마스크, cap inset, 이미지 방향, 심벌 설정, 흐려진 색조, 여백, Core Image 필터)도 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 macOS 강조색을 재는 방법(`appkit-tints.mjs`)과 SwiftUI 토글의 `swiftui` 변형, macOS의 액세서리 게이지, 새 비교 수치가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 앱 색조를 준 UIKit 사례를 재고 비교하는 방법(`uikit-tints.mjs`)과 iOS 텍스트 영역의 측정 방법이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 스타일 값 하나씩을 Android와 Flutter의 API로 설정해 그리는 사례(`android-layouts`, `flutter-styles`)와, 그 사례에서 찾았지만 모델이 아직 말하지 못하는 값이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 GTK와 Android가 글자를 놓는 자리의 반올림 규칙(`text-point`, `text-pixel`), 창 끝에서 건너뛴 픽셀 수의 출력, 바뀐 GTK 비교 수치가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 뷰 사이의 Auto Layout 제약, 비주얼 포맷, `autoresizingMask`, `CALayer` 제약을 `edgeConstraint`로 바꾸는 규칙과 측정값(시스템 간격, 컨트롤의 허깅 우선순위), 나중에 바뀌는 제약을 가리키는 `id`와 `of`, 소스 판독기가 아직 주지 못하는 사실, 그림 비교에서 알려진 차이의 목록(`gap`), 정렬 사각형(`alignmentRectInsets`)과 앱이 준 트랙·손잡이 색의 처리, AppKit 값 호스트(`appkit-value-host`), iPhone 시뮬레이터로 그리는 같은 사례(`--iphone`, `iphone-values`)와 그 알려진 차이, 앱의 배경 뷰가 있는 팝오버(`popoverLayoutMargins`, `arrowHeight()`)의 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 SwiftUI 글자의 폭, 줄임표 앞을 채우는 마지막 줄, 가려진 글자의 폭 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판에 내비게이션이 띄우거나 닫는 Android 창의 애니메이션(`navigation` 사실, `android-windows.v1.json`), 리소스의 complex 값, path interpolator의 점 표가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 내비게이션이 띄우거나 닫는 Android 창의 애니메이션(`navigation` 사실, `android-windows.v1.json`), 리소스의 complex 값, path interpolator의 점 표, 시간에 따라 값이 바뀌는 애니메이션 벡터(`animatedVector` 사실, 경로 데이터·트림·회전·색)와 `fromId`/`toId`/`reversible` 전환을 가진 애니메이션 선택자(`animatedSelector` 사실), 스플래시 아이콘 애니메이션의 길이(`getTotalDuration`)가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 Compose가 애니메이션으로 움직이는 스크롤(`animateScrollTo`, `animateScrollBy`, 보이는 항목의 `animateScrollToItem`, 페이지 `animateScrollToPage`)과 `TransformableState`의 확대·이동·회전(`animateZoomBy`, `animatePanBy`, `animateRotateBy`, `animateBy`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 Compose가 애니메이션으로 움직이는 스크롤(`animateScrollTo`, `animateScrollBy`, 보이는 항목의 `animateScrollToItem`, 페이지 `animateScrollToPage`)과 `TransformableState`의 확대·이동·회전(`animateZoomBy`, `animatePanBy`, `animateRotateBy`, `animateBy`), 그리고 공유 요소의 키와 설정(`rememberSharedContentState`, `SharedContentConfig`, `enabled`), 스냅하는 플링(`rememberSnapFlingBehavior`, `snapFlingBehavior`, `frameMs`, `snapPoints`)와 페이저 플링(`PagerDefaults.flingBehavior`, `dragDelta`), 앵커 사이 상자의 플링(`AnchoredDraggableDefaults.flingBehavior`, `animateToWithDecay`, `anchors`), 툴팁의 표시 애니메이션과 `targetContentZIndex`/`initialContentZIndex`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 Android 내비게이션 동안 창 아래 화면의 배경(`navigationBackdrop` 사실, `showBackdrop`, `backdropColor`)과 프레임이 움직이는 창의 이동(`windowMove` 사실, `windowNoMoveAnimation`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 부모가 바뀌는 Android 뷰의 장면 전환(`reparent`, `reparentWithOverlay`, 측정값 `scene-reparent*`)과 입력기 추출 영역의 애니메이션(`imeExtractEnterAnimation`, `imeExtractExitAnimation`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 스타일의 전환으로 나타나고 사라지는 Android 팝업 창(`popupTransition` 사실, `popupEnterTransition`, `popupExitTransition`)과 그 측정값(`popup-*`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 Android 팝업 창의 창 애니메이션 스타일(`popupAnimationStyle`)과 드롭다운 스타일의 측정값이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 Android 장면 전환(`sceneTransition` 사실, `matchOrder`, `windowContentTransitions`)과 그 측정값(`scene-*`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 Android 내비게이션의 공유 요소 전환(`windowSharedElement*Transition`, `fragmentSharedElement*Transition`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 레이아웃 애니메이션이 있는 Android 그룹에서 자식마다 기다리는 시간(`layoutAnimation`, `place`)과 그 측정값(`layout-*`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 내비게이션의 한쪽이 Android 창이나 프래그먼트의 뷰에 실행하는 콘텐츠 전환(`windowTransition` 사실)과 그 측정값(`content-*`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 내비게이션이 띄우거나 닫는 Android 창과 프래그먼트의 애니메이션(`navigation` 사실, `android-windows.v1.json`), 리소스의 complex 값, path interpolator의 점 표가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 손가락을 뗀 Flutter 스크롤 뷰가 physics에 따라 움직이는 규칙(`ballistic`)과 측정값(`flutter-physics.json`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 앱이 시작·즉시 이동·정지·탐색하는 값(`started` 사실)과 Compose의 `starts` 표, 측정값(`compose-started.json`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
@@ -96,7 +112,16 @@
 
 > 2026-12-24: 영어판에 글자가 호스트와 다른 자리에 그려졌는지 확인하는 검사(`picture-shifts.mjs`)의 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 
+> 2026-12-24: 영어판에 Jetpack Compose 스타일 사례와 그 사례에서 드러난 한계가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+
+> 2026-12-24: 영어판에 GTK 스타일 사례와 그 사례에서 드러난 한계가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+
+> 2026-12-24: 영어판에 휠로 된 Android 날짜·시간 선택기와 Android·Compose의 새 비교 수치가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+
+> 2026-12-24: 영어판에 언어에 따른 날짜 휠의 순서, Android 뷰가 여는 대화상자와 목록, Android·Compose의 새 비교 수치가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+
 > 2026-12-24: 영어판에 값 하나씩을 그림으로 확인하는 호스트(`value-host`)와 그 측정 규칙, 변환 조건 `when`의 `owner`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영문판에 macOS 컨트롤의 선택 사항(캡슐 모양, 화살표 없는 팝업 버튼, 세로·원형 슬라이더, 테두리 종류 등)의 이름과 측정 방법, 새 비교 수량이 추가되었습니다. 이 번역에는 아직 반영되지 않았습니다.
 
 데모 사용 여부와 무관하게 [참조 자료](../../scripts/platforms/sources.json)로 수집 범위를 정한다. 선택 사항인 스냅샷 생성에는 Python 3.10 이상, Xcode SDK 26.5와 Cargo 캐시의 GPUI 0.3.0이 필요하다. 기존 입력은 건너뛴다. 최신 자료를 받으려면 새 디렉터리를 사용한다. SDK 자료는 로컬에 보관한다.
 

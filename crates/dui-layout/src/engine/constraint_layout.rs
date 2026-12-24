@@ -5,16 +5,18 @@
 //! A parent with constrained children is a constraint layout. Its constrained children leave
 //! the flow and are measured with their content, as absolutely positioned boxes of automatic
 //! size are. [`solve`] places them in the parent's content box; layout then gives them those
-//! insets and sizes. Margins take no part: a converter writes them as constants of the
-//! rules. Chains are written on the parent.
+//! insets and sizes. [`passes`] measures again where a rule gives a box another width, and
+//! sizes a parent that nothing else sizes around its children. The rules hold for the
+//! alignment rectangle of a box, which is its frame less its `opticalInset*`. Margins take no
+//! part: a converter writes them as constants of the rules. Chains are written on the parent.
 
 mod grammar;
+mod passes;
 mod simplex;
 pub(super) mod solve;
 
 use super::{
-    box_tree::absolute_root_box,
-    output::{BoxNode, LayoutError},
+    output::LayoutError,
     placed_children,
     reasons::push_unresolved_once,
     style_values::{keyword, number},
@@ -22,10 +24,7 @@ use super::{
 };
 use dui_core::source_model as sm;
 use std::collections::BTreeMap;
-use taffy::{
-    AvailableSpace, NodeId,
-    prelude::{Dimension, Size},
-};
+use taffy::{AvailableSpace, NodeId, prelude::Size};
 
 /// The `edgeConstraint` text of a box and its direction.
 #[derive(Clone, Debug)]
@@ -83,10 +82,7 @@ pub(super) fn apply(
         placed_children::take_out_of_flow(builder, group.parent, &group.children)?;
     }
     builder.compute_layout(root, available)?;
-    let root_box = absolute_root_box(builder, root)?;
-    for group in &groups {
-        place(builder, group, &root_box)?;
-    }
+    passes::run(builder, &groups, root, available)?;
     builder.compute_layout(root, available)
 }
 
@@ -113,70 +109,6 @@ fn groups(builder: &Builder<'_>) -> Vec<Group> {
         .collect()
 }
 
-fn place(builder: &mut Builder<'_>, group: &Group, root_box: &BoxNode) -> Result<(), LayoutError> {
-    let content = placed_children::content_box(builder, group.parent)?;
-    let mut chains = Vec::new();
-    if let Some(own) = builder
-        .edge_constraints
-        .get(&builder.records[group.parent].model_id)
-    {
-        chains = entries(&mut builder.records[group.parent], &own.text.clone())
-            .into_iter()
-            .filter_map(|entry| match entry {
-                grammar::Entry::Chain(chain) => Some(chain),
-                grammar::Entry::Rule(_) => None,
-            })
-            .collect();
-    }
-    let mut children = Vec::new();
-    for &index in &group.children {
-        children.push(child(builder, index, root_box)?);
-    }
-    let (frames, reasons) = solve::solve(content, &chains, &children);
-    for (at, reason) in reasons {
-        push_unresolved_once(&mut builder.records[group.children[at]].unresolved, reason);
-    }
-    for (&index, frame) in group.children.iter().zip(frames) {
-        placed_children::set_frame(builder, group.parent, index, frame)?;
-    }
-    Ok(())
-}
-
-/// The rules of a constrained child as measured.
-fn child(
-    builder: &mut Builder<'_>,
-    index: usize,
-    root_box: &BoxNode,
-) -> Result<solve::Child, LayoutError> {
-    let record = &builder.records[index];
-    let style = builder.tree.style(record.taffy)?;
-    let fixed =
-        |size: Dimension| matches!(size.expand(), taffy::style::ExpandedDimension::Length(_));
-    let fixed = [fixed(style.size.width), fixed(style.size.height)];
-    let id = record.model_id.clone();
-    let baseline =
-        find_box(root_box, &id).and_then(|node| first_baseline(node).map(|line| line - node.y));
-    let Some(own) = builder.edge_constraints.get(&id).cloned() else {
-        return Err(LayoutError(format!("no edge constraints for {id}")));
-    };
-    let rules = entries(&mut builder.records[index], &own.text)
-        .into_iter()
-        .filter_map(|entry| match entry {
-            grammar::Entry::Rule(rule) => Some(rule),
-            grammar::Entry::Chain(_) => None,
-        })
-        .collect();
-    Ok(solve::Child {
-        id,
-        rtl: own.rtl,
-        size: placed_children::measured(builder, index)?,
-        fixed,
-        keeps: own.keeps,
-        baseline,
-        rules,
-    })
-}
-
 /// The entries of a text, reporting it on the record when it cannot be read.
 fn entries(record: &mut Record, text: &str) -> Vec<grammar::Entry> {
     match grammar::parse(text) {
@@ -189,20 +121,4 @@ fn entries(record: &mut Record, text: &str) -> Vec<grammar::Entry> {
             Vec::new()
         }
     }
-}
-
-fn find_box<'a>(node: &'a BoxNode, id: &str) -> Option<&'a BoxNode> {
-    if node.id == id {
-        return Some(node);
-    }
-    node.children.iter().find_map(|child| find_box(child, id))
-}
-
-/// The page position of the first baseline in a box. A line's baseline is measured from
-/// the top of the box that holds it.
-fn first_baseline(node: &BoxNode) -> Option<f64> {
-    node.text_lines
-        .first()
-        .map(|line| node.y + line.baseline)
-        .or_else(|| node.children.iter().find_map(first_baseline))
 }

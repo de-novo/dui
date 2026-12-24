@@ -4,7 +4,9 @@
 // meaning of each in `calls` and `modifiers`.
 import { handedDown } from "./environment-values.mjs";
 import { marked, moved, replaced } from "./list-entries.mjs";
-import { beside, overlay } from "./overlays.mjs";
+import { beside, isAnchored, layered, overlay } from "./overlays.mjs";
+import { styleWords } from "./style-classes.mjs";
+import { withTooltip } from "./tooltips.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const isNode = (value) => !!value && typeof value === "object" && typeof value.type === "string";
@@ -59,22 +61,43 @@ const made = (rule, given) => (rule.makes ? { [rule.as]: { type: rule.makes, arg
  * dialog that a view presents. What the widget says itself is stronger. */
 function givenWithin(node, types, given) {
   if (types.includes(node.type)) return { ...node, arguments: { ...given, ...node.arguments } };
+  return withInner(node, (value) => givenWithin(value, types, given));
+}
+
+/** The widget with a change made to each widget in it. */
+function withInner(node, change) {
   const inside = { ...node };
-  const change = (value) => givenWithin(value, types, given);
   if (node.arguments) inside.arguments = mapArguments(node.arguments, change);
   for (const key of ["children", "content"]) if (node[key]) inside[key] = mapValue(node[key], change);
   return inside;
 }
 
+/** The view with what a style of the application makes of each widget of these types. The platform's
+ * own style (`automatic`) leaves them as they are. */
+function restyled(node, { bodyOf, gives }, given) {
+  const [[label, body]] = Object.entries(gives);
+  const made = given[label]?.arguments?.[body];
+  if (nameOf(given[label]) === "automatic") return node;
+  return isNode(made) ? replacedWithin(node, bodyOf, made) : undefined;
+}
+
+function replacedWithin(node, types, made) {
+  if (types.includes(node.type)) return made;
+  return withInner(node, (value) => replacedWithin(value, types, made));
+}
+
 const isShown = (rule, given) => (rule.shown ?? []).every((name) => !Object.hasOwn(given, name) || (given[name] !== false && given[name] !== null));
 
-/** What a modifier shows over the view: what it is given, or a widget made from its arguments.
- * `undefined` when it is given nothing to show. */
-function presented(rule, given) {
+/** The view with what a modifier shows over it: what it is given, or a widget made from its
+ * arguments. `undefined` when it is given nothing to show. */
+function presented(view, rule, given) {
   const content = own(given, "content");
   const made = rule.makes && !(isNode(content) && rule.ready) ? { type: rule.makes, arguments: taken(rule.gives, given) } : content;
   const place = own(rule.places?.of, nameOf(given[rule.places?.by])) ?? rule.over;
-  return made === undefined ? undefined : overlay(place, [made].flat());
+  if (made === undefined) return;
+  if (!isShown(rule, given)) return view;
+  const anchor = isAnchored(place) ? { declares: [["position", "relative"]] } : {};
+  return { type: "modified", arguments: {}, unread: [], ...anchor, children: [view, overlay(place, [made].flat())] };
 }
 
 const isText = (node) => typeof node === "string" || node.type?.endsWith(".Text");
@@ -97,17 +120,27 @@ function barred(node, rule, { content, spacing, alignment, ...given }) {
   return made && { made, isGuess: gap === undefined };
 }
 
+/** The view with the views that a modifier puts over it or behind it. A paint is no view: the
+ * style of the element has it. */
+function withLayer(view, rule, { content, _: plain, ...given }, fills) {
+  const items = [content ?? plain].flat();
+  if (!items.every((item) => item === null || isNode(item))) return;
+  const shown = items.filter((item) => item !== null && item.type !== "SwiftUICore.EmptyView");
+  if (!shown.length) return view;
+  const made = layered(view, shown, { place: rule.layer, alignment: nameOf(given.alignment ?? undefined), fills });
+  return made && { type: "modified", arguments: {}, unread: [], ...made };
+}
+
 /** What a modifier makes around the view: another widget, or a box with something over it or beside it. The view
  * itself when that is not shown, and `undefined` for arguments that are not understood. */
-function boxed(view, name, rule, given) {
+function boxed(view, name, rule, given, fills) {
   if (rule.around) return surrounded(view, rule, given);
   if (rule.beside) {
     const held = barred(view, rule, given);
     return held && { type: "modified", arguments: {}, unread: held.isGuess ? [`${name} without spacing`] : [], children: [held.made] };
   }
-  const made = presented(rule, given);
-  if (!made) return;
-  return isShown(rule, given) ? { type: "modified", arguments: {}, unread: [], children: [view, made] } : view;
+  if (rule.layer) return withLayer(view, rule, given, fills);
+  return presented(view, rule, given);
 }
 
 /** The view in the widget that a modifier puts around it, such as the split view of an
@@ -120,23 +153,26 @@ function surrounded(view, { around, as, gives, ...rule }, given) {
 }
 
 /** The labels of a modifier that its rule explains. */
-const explained = ({ gives, environment = {}, shown = [], silent = [], beside: edge }) =>
-  new Set([...Object.values(environment).map((one) => one.of ?? one), ...Object.keys(gives ?? {}), ...shown, ...silent, ...(edge ? [edge, "spacing", "alignment"] : []), "content"]);
+const explained = ({ gives, environment = {}, shown = [], silent = [], beside: edge, layer }) =>
+  new Set([...Object.values(environment).map((one) => one.of ?? one), ...Object.keys(gives ?? {}), ...shown, ...silent, ...(edge ? [edge, "spacing", "alignment"] : []), ...(layer ? ["_", "alignment"] : []), "content"]);
 
 /** The widget with its modifiers done. `up` are the arguments for a widget around it, such as
  * the title of a page for the bar above it. */
-function withModifiers(node, rules, environment) {
+function withModifiers(node, rules, environment, fills) {
   const { modifiers = [], ...rest } = node;
   let output = { ...rest, arguments: { ...node.arguments }, unread: [...(node.unread ?? [])] };
   const up = [];
-  for (const { name, arguments: given = {} } of modifiers) {
+  for (const { name, arguments: written = {} } of modifiers) {
+    const given = styleWords(name, written);
     // The same name with other labels can be another modifier.
     const rule = own(rules, `${name}(${Object.keys(given).map((label) => `${label}:`).join("")})`) ?? own(rules, name);
     const known = rule && Object.keys(given).every((label) => explained(rule).has(label));
-    const isBox = known && (rule.over || rule.beside || rule.around);
-    const box = isBox ? boxed(output, name, rule, given) : undefined;
+    const isBox = known && (rule.over || rule.beside || rule.around || rule.layer);
+    const box = isBox ? boxed(output, name, rule, given, fills) : undefined;
     const handed = known && rule.environment ? handedDown(rule.environment, given, environment) : {};
-    if (!known || (isBox && !box) || !handed) output.unread.push(name);
+    const styled = known && rule.bodyOf ? restyled(output, rule, given) : undefined;
+    if (!known || (isBox && !box) || !handed || (rule.bodyOf && !styled)) output.unread.push(name);
+    else if (styled) output = { arguments: {}, ...styled, unread: [...(output.unread ?? [])] };
     else if (box) output = box;
     // The value nearer to the view is the one it has.
     else if (rule.environment) output.environment = { ...handed, ...output.environment };
@@ -180,9 +216,11 @@ function inColumn(view, { on, type, as }, waiting, from) {
 }
 
 /** A widget tree without calls and modifiers. `kindOf` names the control of a class, and
- * `rules` are the `calls`, the `modifiers` and the `environment` of the platform, and the rules
- * of its `types`. */
-export function settled(root, { calls = {}, modifiers = {}, environment, types = {} }, kindOf) {
+ * `rules` are the `calls`, the `modifiers`, the `environment` and the `tooltips` of the platform,
+ * and the rules of its `types`. */
+export function settled(root, { calls = {}, modifiers = {}, environment, types = {}, tooltips }, kindOf) {
+  // A view that is as large as the room it is offered.
+  const fills = ({ type }) => own(own(own(types, type), "$style"), "width") === "100%";
   const visit = (node) => {
     const waiting = [];
     const columns = own(own(types, node.type), "$columns");
@@ -194,11 +232,11 @@ export function settled(root, { calls = {}, modifiers = {}, environment, types =
     const inside = { ...node };
     for (const key of ["arguments", "modifiers", "calls"]) if (node[key]) inside[key] = key === "arguments" ? mapArguments(node[key], inner) : node[key].map((one) => ({ ...one, arguments: mapArguments(one.arguments ?? {}, inner) }));
     for (const key of ["children", "content"]) if (node[key]) inside[key] = mapValue(node[key], inner);
-    const { node: changed, up } = withModifiers(withCalls(inside, calls), modifiers, environment);
+    const { node: changed, up } = withModifiers(withCalls(inside, calls), modifiers, environment, fills);
     const kind = kindOf(node);
     const [mine, others] = [waiting.filter(({ on }) => on === kind), waiting.filter(({ on }) => on !== kind)];
     others.push(...told(changed, mine));
-    return { node: tidy(changed), up: [...others, ...up] };
+    return { node: withTooltip(tidy(changed), tooltips), up: [...others, ...up] };
   };
   const { node, up } = visit(root);
   return up.length ? { ...node, unread: [...(node.unread ?? []), ...up.map(({ name }) => name)] } : node;

@@ -11,6 +11,7 @@ import { popoverRoom, reservedMargin } from "./anchored-boxes.mjs";
 import { extendedEdges, safeAreaIgnore, safeAreaRegions } from "./safe-area.mjs";
 import { tabStopSet } from "./tab-stops.mjs";
 import { givenOutline } from "./given-outline.mjs";
+import { outlineBox, outlineClip, shapePath } from "./apple-outlines.mjs";
 import { pathOutline, vectorViewport } from "./vector-outline.mjs";
 import { composeForeground } from "./foreground-layers.mjs";
 import { OPEN_FLUTTER_KINDS } from "./open-flutter-kinds.mjs";
@@ -18,6 +19,7 @@ import { OPEN_PROPERTY_KINDS } from "./open-property-kinds.mjs";
 import { meshLayers } from "./mesh-gradient.mjs";
 import { imagePaint } from "./image-paint.mjs";
 import { glassUnion, presence } from "./one-word-kinds.mjs";
+import { isPlacedElsewhere, PLACED_KINDS } from "./placed-frames.mjs";
 
 const finite = (arg) =>
   arg && arg.unit === undefined && Number.isFinite(arg.value) ? arg.value : undefined;
@@ -387,6 +389,9 @@ const KINDS = {
   shapeOverflow,
   shapeClip,
   shapeSquare,
+  outlineBox,
+  outlineClip,
+  shapePath,
   maskedRadius,
   replicatorStep,
   safeAreaIgnore,
@@ -396,6 +401,7 @@ const KINDS = {
   popoverRoom,
   pathOutline,
   ...OPEN_PROPERTY_KINDS,
+  ...PLACED_KINDS,
   ...OPEN_FLUTTER_KINDS,
   presence,
   glassUnion,
@@ -521,9 +527,12 @@ function layerFrame(entries) {
       anchored = true;
     } else return;
   }
+  const output = [];
+  // Constraints and an autoresizing mask start from the frame, or take its place.
+  const placed = isPlacedElsewhere(entries[0].fact);
+  if (placed) [size, position] = [];
   // A center alone does not place an edge.
   if (position && (!size || !flipped)) return;
-  const output = [];
   const add = (property, value) => output.push({ property, value });
   if (position) {
     add("position", keyword("absolute"));
@@ -539,7 +548,7 @@ function layerFrame(entries) {
     add("transformOriginX", length(percent(anchor.x)));
     add("transformOriginY", length(percent(anchor.y)));
   }
-  return moved || output.length ? output : undefined;
+  return moved || placed || output.length ? output : undefined;
 }
 
 // NSParagraphStyle.h: the first line starts at `firstLineHeadIndent` and the other lines at

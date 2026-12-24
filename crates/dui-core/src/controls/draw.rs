@@ -382,11 +382,18 @@ impl Scene<'_> {
             canvas.drawing = Some(Box::new(drawing(value, self)?));
             children.push(Node::Element(canvas));
         }
+        let mut parts = Vec::with_capacity(part.parts.len());
         for (position, child) in part.parts.iter().enumerate() {
             let name = child.name.as_deref().unwrap_or("part");
             let id = format!("{id}/{position}-{name}");
-            children.append(&mut self.part(child, &id, slots)?);
+            let place = match &child.place {
+                Some(place) => amount(place, self)?,
+                None => 0.0,
+            };
+            parts.push((place, self.part(child, &id, slots)?));
         }
+        parts.sort_by(|(one, _), (other, _)| one.total_cmp(other));
+        children.extend(parts.into_iter().flat_map(|(_, nodes)| nodes));
         Ok(children)
     }
 
@@ -762,6 +769,7 @@ impl Scene<'_> {
             control: None,
             symbol: None,
             particles: None,
+            embedded_document: None,
             children,
             shadow_root: None,
             location: self.location.clone(),

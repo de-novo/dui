@@ -55,7 +55,10 @@ export const texts = {
   "text-marks-invisible": marked("Invisible"),
   "text-marks-control": marked("Control"),
   "text-spacing-before": text("NSAttributedString", LINES, [120, 88], [[`${PARAGRAPH}.paragraphSpacingBefore`, 10, "dp"]]),
-  "text-line-multiple": text("UILabel", LINES, [120, 90], [["UIKit.UILabel.numberOfLines", 3], [`${PARAGRAPH}.lineHeightMultiple`, 1.5]]),
+  "text-line-multiple": {
+    ...text("UILabel", LINES, [120, 90], [["UIKit.UILabel.numberOfLines", 3], [`${PARAGRAPH}.lineHeightMultiple`, 1.5]]),
+    gap: { of: "host", what: "Mac Catalyst puts the baselines of these lines on whole points, and an iPhone on the half points where dui has them." },
+  },
   "text-fixed-advance": text("NSAttributedString", "Illimited", [160, 28], [[`${DESCRIPTOR}.AttributeName.fixedAdvance`, 15, "dp"]]),
   "text-no-leading": text("NSAttributedString", LINES, [160, 140], [["UIKit.NSStringDrawingOptions.usesFontLeading", false]], font(40, "Times New Roman")),
   "text-underlined-words": underlined("underlineStyle"),

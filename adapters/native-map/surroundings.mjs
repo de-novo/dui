@@ -8,6 +8,14 @@ import rules from "../../rules/input/native-surroundings.v1.json" with { type: "
 import { androidParentRules } from "./android-parents.mjs";
 import { androidPartRules } from "./android-parts.mjs";
 import { androidWindowRules } from "./android-windows.mjs";
+import { appleBackgroundRules } from "./apple-backgrounds.mjs";
+import { appleFilterRules } from "./apple-filters.mjs";
+import { appleImageRules } from "./apple-images.mjs";
+import { appleMaskRules } from "./apple-masks.mjs";
+import { applePlaceRules } from "./apple-places.mjs";
+import { appleSizeRules } from "./apple-sizes.mjs";
+import { appleStrokeRules } from "./apple-strokes.mjs";
+import { appleViewRules } from "./apple-views.mjs";
 import { barRules } from "./bar-places.mjs";
 import { callbackRules } from "./callback-results.mjs";
 import { carouselRules } from "./carousel-items.mjs";
@@ -16,6 +24,7 @@ import { composeDefaultRules } from "./compose-defaults.mjs";
 import { composeRules } from "./compose-places.mjs";
 import { flutterButtonRules } from "./flutter-buttons.mjs";
 import { flutterDefaultRules } from "./flutter-defaults.mjs";
+import { flutterTypographyRules } from "./flutter-typography.mjs";
 import { notchRules } from "./notched-shapes.mjs";
 import { directionRules } from "./own-direction.mjs";
 import { limitRules } from "./parent-limits.mjs";
@@ -27,10 +36,23 @@ import { gtkSizeRules } from "./gtk-sizes.mjs";
 import { insetRules } from "./screen-insets.mjs";
 import { pairRules } from "./paired-facts.mjs";
 import { scrollRules } from "./scroll-facts.mjs";
+import { withStateBlocks } from "./state-blocks.mjs";
 import { toolbarRules } from "./toolbar-places.mjs";
 import { Missing } from "./missing-fact.mjs";
 
-const OPERATIONS = { ...androidParentRules, ...androidPartRules, ...androidWindowRules, ...barRules, ...callbackRules, ...carouselRules, ...composeDefaultRules, ...composeRules, ...directionRules, ...edgeRules, ...flutterButtonRules, ...flutterDefaultRules, ...gtkDesktopRules, ...gtkPlaceRules, ...gtkSizeRules, ...insetRules, ...limitRules, ...notchRules, ...pairRules, ...scrollRules, ...toolbarRules };
+/** The operations of every module by name. A name that two of them have would hide one. */
+function allOf(modules) {
+  const entries = modules.flatMap(Object.entries);
+  const names = entries.map(([name]) => name);
+  const twice = names.find((name, at) => names.indexOf(name) !== at);
+  if (twice) throw new Error(`Two rules are called ${twice}`);
+  return Object.fromEntries(entries);
+}
+const OPERATIONS = allOf([
+  androidParentRules, androidPartRules, androidWindowRules, appleBackgroundRules, appleFilterRules, appleImageRules, appleMaskRules, applePlaceRules, appleSizeRules, appleStrokeRules, appleViewRules, barRules, callbackRules, carouselRules,
+  composeDefaultRules, composeRules, directionRules, edgeRules, flutterButtonRules, flutterDefaultRules, flutterTypographyRules,
+  gtkDesktopRules, gtkPlaceRules, gtkSizeRules, insetRules, limitRules, notchRules, pairRules, scrollRules, toolbarRules,
+]);
 const byInput = new Map();
 for (const [platform, { rules: list }] of Object.entries(rules.platforms))
   for (const rule of list) for (const input of rule.inputs) byInput.set(`${platform}/${input}`, rule);
@@ -57,20 +79,25 @@ function fromScreen(platform, around, wanted) {
   return { value: inPoints(own.value) };
 }
 
-/** What reads the surroundings: the value of the first of some names that the caller gives. */
-const reader = (platform, given) => (names, what) => {
-  const wanted = [names].flat();
+/** What reads the surroundings: the value of the first of some names that the caller gives.
+ * `ifGiven` reads a fact that the platform has a usual value for. */
+function reader(platform, given) {
   const nameOf = ({ path, on }) => (on ? `${path}@${on}` : path);
   const around = given.filter((fact) => fact.platform === platform);
-  const found = around.findLast((fact) => wanted.includes(nameOf(fact))) ?? fromScreen(platform, around, wanted);
-  if (!found) throw new Missing(`It depends on ${what}, and the facts around the element do not include ${wanted[0]}`);
-  return bare(found.value);
-};
+  const find = (wanted) => around.findLast((fact) => wanted.includes(nameOf(fact))) ?? fromScreen(platform, around, wanted);
+  const read = (names, what) => {
+    const found = find([names].flat());
+    if (!found) throw new Missing(`It depends on ${what}, and the facts around the element do not include ${[names].flat()[0]}`);
+    return bare(found.value);
+  };
+  return Object.assign(read, { ifGiven: (names) => bare(find([names].flat())?.value) });
+}
 
 /** The facts with those of every rule in the place of the facts it reads. */
 export function withSurroundings(facts, around = []) {
   const ruleOf = (fact) => surroundingRule(fact.platform, fact.path);
-  let found = withChosen(facts, (platform) => rules.platforms[platform]?.values, (platform) => reader(platform, around));
+  const held = withStateBlocks(facts, around, (platform) => rules.platforms[platform]?.states);
+  let found = withChosen(held, (platform) => rules.platforms[platform]?.values, (platform) => reader(platform, around));
   for (const rule of new Set(found.map(ruleOf))) {
     // An earlier rule may have changed or dropped a fact of this one.
     const read = found.filter((fact) => !fact.dropped && ruleOf(fact) === rule);
@@ -86,7 +113,8 @@ export function withSurroundings(facts, around = []) {
     try {
       const change = OPERATIONS[rule.by]({ rule, read, given, near, take, facts: found, around: reader(platform, around), like });
       const at = found.indexOf(read[0]);
-      const rest = (list) => list.filter((fact) => !used.has(fact)).map((fact) => change.change?.(fact) ?? fact);
+      // `instead` has facts for the place of a single one, where their order counts.
+      const rest = (list) => list.flatMap((fact) => change.instead?.get(fact) ?? (used.has(fact) ? [] : [change.change?.(fact) ?? fact]));
       found = [...rest(found.slice(0, at)), ...(change.gives ?? []), ...rest(found.slice(at)), ...(change.last ?? [])];
     } catch (error) {
       if (!(error instanceof Missing)) throw error;

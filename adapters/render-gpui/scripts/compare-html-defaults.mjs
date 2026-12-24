@@ -27,6 +27,9 @@ const dui = path.resolve(option("--dui", path.join(repoRoot, "target/debug/dui")
 const source = path.resolve(option("--pages", path.join(adapterRoot, "fixtures/html-defaults/pages.tsv")));
 const [width, height] = [option("--width", "390"), option("--height", "260")];
 const filters = option("--filter")?.split(",").filter(Boolean);
+/// The environment of the headless Chrome that draws the pages. It makes small text no smaller
+/// than 6 px, where the Chrome of a Mac, which dui follows, stops at 9 or 10 px by its language.
+const environment = { language: "en-US", fontMinimums: { hardPx: 0, logicalPx: 6 } };
 const threads = Math.max(1, Math.min(6, os.availableParallelism() - 2));
 
 const plain = (text) => text.replace(/\\([nt\\])/g, (_, letter) => ({ n: "\n", t: "\t", "\\": "\\" })[letter]);
@@ -54,6 +57,7 @@ for (const [name, body, attributes = ""] of pages) {
 }
 
 async function drawPages() {
+  fs.writeFileSync(folder("inputs.json"), JSON.stringify({ defaultState: "chrome", states: { chrome: { environment } } }));
   const env = { ...process.env, HOME: folder("home") };
   const map = spawnSync(dui, ["map", folder("project"), "--html-dir", "pages"], { env, encoding: "utf8", maxBuffer: 1 << 28 });
   const file = path.join(JSON.parse(map.stdout).output ?? "", "source-model.json");
@@ -65,7 +69,7 @@ async function drawPages() {
   await each(pages, threads, async ([name]) => {
     const target = folder(`models/${name}.json`);
     await run(dui, ["expand", file, "--screen", `route:/pages/${name}.html`, "--width", width, "--height", height,
-      "--out", target, "--omit-expansion-report"], { env }).catch((error) => console.error(`${name}: ${error.message}`));
+      "--inputs", folder("inputs.json"), "--out", target, "--omit-expansion-report"], { env }).catch((error) => console.error(`${name}: ${error.message}`));
   });
   fs.writeFileSync(folder("dui.tsv"), pages
     .map(([name]) => [folder(`models/${name}.json`), folder(`dui/${name}.png`), width, height].join("\t")).join("\n"));

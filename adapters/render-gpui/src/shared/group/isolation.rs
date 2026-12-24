@@ -51,7 +51,7 @@ pub(super) fn backdrop_root(painter: &SharedPainter<'_>, node: &BoxNode) -> bool
         || !effects::layers(values, "maskLayers").is_empty()
         || values.contains_key("maskBorder")
         || painter.context.clips.contains_key(&node.id)
-        || Behind::of(values, painter.env) != Ok(None)
+        || Behind::at(painter, node, values) != Ok(None)
         || blend_mode(values).is_some()
 }
 
@@ -68,7 +68,7 @@ fn reaches(painter: &SharedPainter<'_>, node: &BoxNode) -> (bool, bool) {
             let (blend, backdrop) = inside(painter, node);
             (
                 blend_mode(values).is_some() || blend && !isolates(painter, node),
-                Behind::of(values, painter.env) != Ok(None)
+                Behind::at(painter, node, values) != Ok(None)
                     || backdrop && !backdrop_root(painter, node),
             )
         }
@@ -151,7 +151,7 @@ impl<'n> Pending<'n> {
             }
             if backdrop
                 && let Some(behind) =
-                    values.and_then(|values| Behind::of(values, painter.env).ok()?)
+                    values.and_then(|values| Behind::at(painter, child, values).ok()?)
             {
                 self.backdrop.push((child, behind));
             }

@@ -137,6 +137,13 @@
       "source": "drawn",
       "stroke": 1.6
     },
+    "on": {"viewBox": "0 0 16 16", "d": "M7 2H9V14H7Z", "source": "drawn"},
+    "off": {
+      "viewBox": "0 0 16 16",
+      "d": "M8 4A4 4 0 1 1 8 12A4 4 0 1 1 8 4Z",
+      "source": "drawn",
+      "stroke": 2
+    },
     "play": {"viewBox": "0 0 16 16", "d": "M4 2.5L13 8L4 13.5Z", "source": "drawn"}
   },
   "controls": {
@@ -2788,9 +2795,27 @@
               "boxShadow": "inset 0px 0px 0px 2px $accentText/0.5"
             }
           },
-          {"if": ["disabled"], "style": {"opacity": 0.5}}
+          {"if": ["disabled"], "style": {"opacity": 0.5}},
+          {"if": ["has:cell"], "style": {"paddingStart": 12}},
+          {
+            "if": ["has:entry"],
+            "type": "body",
+            "style": {"paddingStart": 9}
+          }
         ],
         "parts": [
+          {
+            "name": "joint",
+            "only": ["has:entry"],
+            "style": {
+              "position": "absolute",
+              "top": 0,
+              "bottom": 0,
+              "left": 204,
+              "width": 1,
+              "background": "$text/0.1"
+            }
+          },
           {
             "name": "text",
             "style": {"whiteSpace": "nowrap"},
@@ -3733,7 +3758,14 @@
                 },
                 "when": [
                   {
-                    "if": ["last"],
+                    "if": ["last", "!has:inverted"],
+                    "style": {
+                      "width": "auto",
+                      "grow": 1
+                    }
+                  },
+                  {
+                    "if": ["first", "has:inverted"],
                     "style": {
                       "width": "auto",
                       "grow": 1
@@ -3947,198 +3979,373 @@
       }
     },
     "keyboard-shortcut-label": {
-      "source": "shortcut",
+      "source": "measured",
       "root": {
         "name": "row",
-        "type": "body",
-        "style": {"alignItems": "center", "gap": 6, "color": "$text"},
+        "style": {"alignItems": "center", "color": "$text"},
         "parts": [
           {
-            "name": "key",
-            "style": {
-              "alignItems": "center",
-              "justifyContent": "center",
-              "minHeight": 24,
-              "paddingX": 8,
-              "borderRadius": 9,
-              "border": 1,
-              "borderColor": "$border",
-              "background": "$view",
-              "boxShadow": "inset 0px -2px 0px 0px #0000001a"
-            },
+            "name": "pair",
+            "style": {"alignItems": "center"},
+            "when": [
+              {
+                "if": ["!last"],
+                "style": {"marginEnd": 6}
+              }
+            ],
             "repeat": "slot:content",
-            "slot": "item"
+            "parts": [
+              {
+                "name": "plus",
+                "only": ["!first"],
+                "style": {
+                  "opacity": 0.55,
+                  "marginEnd": 6
+                },
+                "text": "+"
+              },
+              {
+                "name": "key",
+                "type": "small",
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "width": 32,
+                  "height": 29,
+                  "marginTop": 0,
+                  "paddingBottom": 0,
+                  "borderRadius": 6,
+                  "background": "$text/0.1",
+                  "boxShadow": "inset 0px -2px 0px 0px #00000010"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "current:word"
+                    ],
+                    "style": {
+                      "width": "auto",
+                      "paddingX": 14
+                    }
+                  }
+                ],
+                "slot": "item"
+              }
+            ]
+          }
+        ],
+        "type": "body"
+      }
+    },
+    "keyboard-shortcuts-column": {
+      "source": "measured",
+      "root": {
+        "name": "column",
+        "parts": [
+          {
+            "name": "content",
+            "style": {"direction": "column", "gap": 22},
+            "slot": "content"
           }
         ]
-      },
-      "open": [
-        {
-          "what": "The reference host does not draw this kind; its colors are those of the kinds it draws"
-        }
-      ]
+      }
     },
     "keyboard-shortcuts-group": {
-      "source": "shortcuts",
+      "source": "measured",
       "root": {
         "name": "group",
-        "style": {
-          "direction": "column",
-          "gap": 12,
-          "color": "$text"
-        },
+        "style": {"direction": "column", "color": "$text"},
         "parts": [
           {
             "name": "title",
             "type": "bold",
+            "style": {
+              "whiteSpace": "nowrap",
+              "paddingBottom": 0
+            },
             "slot": "title"
           },
           {
             "name": "content",
             "type": "body",
-            "style": {"direction": "column", "gap": 12},
+            "style": {"display": "table"},
             "slot": "content"
           }
         ]
       },
-      "open": [
-        {
-          "what": "The reference host does not draw this kind; its colors are those of the kinds it draws"
-        }
-      ]
+      "hands": ["number:in-group=1"]
     },
     "keyboard-shortcuts-row": {
-      "source": "shortcuts",
+      "source": "measured",
+      "open": [
+        {
+          "if": ["has:gesture", "!slot:icon"],
+          "what": "The picture that the toolkit brings for a gesture; its place is kept"
+        }
+      ],
       "root": {
         "name": "row",
         "type": "body",
-        "style": {
-          "alignItems": "center",
-          "minHeight": 30,
-          "color": "$text"
-        },
+        "style": {"alignItems": "center", "color": "$text"},
+        "when": [
+          {
+            "if": ["has:in-group"],
+            "style": {"display": "table-row"}
+          }
+        ],
         "parts": [
           {
             "name": "keys",
-            "style": {
-              "alignItems": "center",
-              "gap": 8,
-              "minWidth": 117
-            },
+            "only": ["!has:gesture"],
+            "when": [
+              {
+                "if": ["has:in-group"],
+                "style": {
+                  "display": "table-cell",
+                  "verticalAlign": "middle",
+                  "paddingTop": 10
+                }
+              }
+            ],
             "parts": [
               {
-                "name": "pair",
+                "name": "line",
                 "style": {
-                  "alignItems": "center",
-                  "gap": 8
+                  "alignItems": "center"
                 },
-                "repeat": "slot:keys",
                 "parts": [
                   {
-                    "name": "plus",
-                    "only": [
-                      "!first"
+                    "name": "pair",
+                    "style": {
+                      "alignItems": "center"
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "!last"
+                        ],
+                        "style": {
+                          "marginEnd": 6
+                        }
+                      }
                     ],
-                    "style": {
-                      "color": "$text/0.5"
-                    },
-                    "text": "+"
-                  },
-                  {
-                    "name": "key",
-                    "type": "key",
-                    "style": {
-                      "alignItems": "center",
-                      "justifyContent": "center",
-                      "height": 30,
-                      "minWidth": 34,
-                      "paddingX": 10,
-                      "borderRadius": 9,
-                      "border": 1,
-                      "borderColor": "$border",
-                      "background": "$view",
-                      "color": "$text",
-                      "boxShadow": "inset 0px -3px 0px 0px $text/0.1"
-                    },
-                    "slot": "item"
+                    "repeat": "slot:keys",
+                    "parts": [
+                      {
+                        "name": "plus",
+                        "only": [
+                          "!first"
+                        ],
+                        "style": {
+                          "opacity": 0.55,
+                          "marginEnd": 6
+                        },
+                        "text": "+"
+                      },
+                      {
+                        "name": "key",
+                        "type": "small",
+                        "style": {
+                          "alignItems": "center",
+                          "justifyContent": "center",
+                          "width": 32,
+                          "height": 29,
+                          "marginTop": 0,
+                          "paddingBottom": 0,
+                          "borderRadius": 6,
+                          "background": "$text/0.1",
+                          "boxShadow": "inset 0px -2px 0px 0px #00000010"
+                        },
+                        "when": [
+                          {
+                            "if": [
+                              "current:word"
+                            ],
+                            "style": {
+                              "width": "auto",
+                              "paddingX": 14
+                            }
+                          }
+                        ],
+                        "slot": "item"
+                      }
+                    ]
                   }
                 ]
               }
             ]
           },
-          {"name": "title", "slot": "title"},
           {
-            "name": "subtitle",
-            "style": {"opacity": 0.55, "paddingStart": 6},
-            "slot": "subtitle"
+            "name": "picture",
+            "only": ["has:gesture"],
+            "when": [
+              {
+                "if": ["has:in-group"],
+                "style": {
+                  "display": "table-cell",
+                  "verticalAlign": "middle",
+                  "paddingTop": 10
+                }
+              }
+            ],
+            "parts": [
+              {
+                "name": "place",
+                "style": {"square": 64},
+                "parts": [
+                  {
+                    "name": "icon",
+                    "style": {
+                      "square": 64,
+                      "fontSize": 64
+                    },
+                    "slot": "icon"
+                  }
+                ]
+              }
+            ]
           },
-          {"name": "content", "slot": "content"}
+          {
+            "name": "words",
+            "style": {"paddingStart": 12},
+            "when": [
+              {
+                "if": ["has:in-group"],
+                "style": {
+                  "display": "table-cell",
+                  "verticalAlign": "middle",
+                  "paddingTop": 10
+                }
+              }
+            ],
+            "parts": [
+              {
+                "name": "lines",
+                "style": {"direction": "column"},
+                "parts": [
+                  {
+                    "name": "title",
+                    "style": {
+                      "whiteSpace": "nowrap"
+                    },
+                    "slot": "title"
+                  },
+                  {
+                    "name": "subtitle",
+                    "style": {
+                      "whiteSpace": "nowrap",
+                      "opacity": 0.55
+                    },
+                    "slot": "subtitle"
+                  },
+                  {
+                    "name": "content",
+                    "slot": "content"
+                  }
+                ]
+              }
+            ]
+          }
         ]
-      },
-      "open": [
-        {
-          "what": "The reference host does not draw this kind; its colors are those of the kinds it draws"
-        }
-      ]
+      }
     },
     "keyboard-shortcuts-section": {
-      "source": "shortcuts",
+      "source": "measured",
       "root": {
         "name": "section",
-        "style": {"gap": 36, "wrap": "wrap"},
+        "style": {"alignItems": "start", "gap": 22},
         "parts": [
           {
             "name": "content",
-            "style": {
-              "gap": 36,
-              "wrap": "wrap",
-              "alignItems": "start"
-            },
+            "style": {"alignItems": "start", "gap": 22},
             "slot": "content"
           }
         ]
-      },
-      "open": [
-        {
-          "what": "The reference host does not draw this kind; its colors are those of the kinds it draws"
-        }
-      ]
+      }
     },
     "keyboard-shortcuts-window": {
-      "source": "shortcuts",
+      "source": "measured",
       "open": [
         {"what": "The exact shadow of a window"},
         {
           "what": "The outline of the symbolic icon; an equivalent simple shape is drawn"
-        },
-        {
-          "what": "The reference host does not draw this kind; its colors are those of the kinds it draws"
         }
       ],
       "root": {
         "name": "window",
+        "type": "body",
         "style": {
           "direction": "column",
-          "borderTopLeftRadius": 15,
-          "borderTopRightRadius": 15,
           "background": "$window",
           "color": "$text",
           "overflow": "hidden",
           "boxShadow": "0px 3px 9px 1px #00000080",
-          "minWidth": 702
+          "borderTopLeftRadius": 15,
+          "borderTopRightRadius": 15
         },
+        "when": [
+          {
+            "if": ["has:solid"],
+            "style": {
+              "boxShadow": "none",
+              "borderTopLeftRadius": 0,
+              "borderTopRightRadius": 0,
+              "paddingX": 4,
+              "paddingTop": 5,
+              "paddingBottom": 5
+            }
+          }
+        ],
         "parts": [
+          {
+            "name": "edge",
+            "only": ["has:solid"],
+            "style": {
+              "position": "absolute",
+              "inset": 0,
+              "border": 1,
+              "borderColor": "$border over $header"
+            }
+          },
+          {
+            "name": "inside",
+            "only": ["has:solid"],
+            "style": {
+              "position": "absolute",
+              "inset": 1,
+              "border": 3,
+              "borderColor": "$header"
+            }
+          },
+          {
+            "name": "line",
+            "only": ["has:solid"],
+            "style": {
+              "position": "absolute",
+              "inset": 4,
+              "border": 1,
+              "borderColor": "$border over $window"
+            }
+          },
           {
             "name": "header",
             "style": {
               "alignItems": "center",
               "height": 47,
               "width": "fill",
-              "paddingX": 6,
+              "paddingX": 7,
               "gap": 6,
-              "background": "$header",
-              "borderBottom": 1,
-              "borderBottomColor": "$headerLine"
+              "position": "relative"
             },
+            "when": [
+              {
+                "if": ["has:solid"],
+                "style": {
+                  "height": 43,
+                  "paddingTop": 3
+                }
+              }
+            ],
             "parts": [
               {
                 "name": "start",
@@ -4154,13 +4361,7 @@
                     "style": {
                       "alignItems": "center",
                       "justifyContent": "center",
-                      "height": 34,
-                      "paddingX": 0,
-                      "gap": 6,
-                      "borderRadius": 9,
-                      "background": "$text/0.1",
-                      "color": "$text",
-                      "width": 36
+                      "square": 34
                     },
                     "parts": [
                       {
@@ -4175,13 +4376,32 @@
                 ]
               },
               {
-                "name": "title",
-                "type": "bold",
+                "name": "titles",
                 "style": {
-                  "whiteSpace": "nowrap"
+                  "direction": "column",
+                  "alignItems": "center"
                 },
-                "slot": "title",
-                "text": "Shortcuts"
+                "when": [
+                  {
+                    "if": [
+                      "inactive"
+                    ],
+                    "style": {
+                      "opacity": 0.5
+                    }
+                  }
+                ],
+                "parts": [
+                  {
+                    "name": "title",
+                    "type": "bold",
+                    "style": {
+                      "whiteSpace": "nowrap"
+                    },
+                    "slot": "title",
+                    "text": "Shortcuts"
+                  }
+                ]
               },
               {
                 "name": "end",
@@ -4194,23 +4414,60 @@
                 },
                 "parts": [
                   {
-                    "name": "close",
+                    "name": "buttons",
                     "style": {
                       "alignItems": "center",
-                      "justifyContent": "center",
-                      "square": 24,
-                      "marginX": 5,
-                      "borderRadius": 12,
-                      "background": "$text/0.1",
-                      "color": "$text"
+                      "height": 34,
+                      "gap": 3
                     },
                     "parts": [
                       {
-                        "name": "i",
+                        "name": "minimize",
                         "style": {
-                          "square": 16
+                          "alignItems": "center",
+                          "justifyContent": "center",
+                          "square": 24,
+                          "marginX": 5,
+                          "borderRadius": 12,
+                          "background": "$text/0.1",
+                          "color": "$text"
                         },
-                        "glyph": "close"
+                        "parts": [
+                          {
+                            "name": "mark",
+                            "style": {
+                              "square": 16
+                            },
+                            "glyph": "minimize"
+                          }
+                        ],
+                        "only": [
+                          "!has:without-minimize"
+                        ]
+                      },
+                      {
+                        "name": "close",
+                        "style": {
+                          "alignItems": "center",
+                          "justifyContent": "center",
+                          "square": 24,
+                          "marginX": 5,
+                          "borderRadius": 12,
+                          "background": "$text/0.1",
+                          "color": "$text"
+                        },
+                        "parts": [
+                          {
+                            "name": "mark",
+                            "style": {
+                              "square": 16
+                            },
+                            "glyph": "close"
+                          }
+                        ],
+                        "only": [
+                          "!has:without-close"
+                        ]
                       }
                     ]
                   }
@@ -4219,21 +4476,50 @@
             ]
           },
           {
-            "name": "body",
-            "type": "body",
+            "name": "content",
+            "style": {"grow": 1, "padding": 20},
+            "when": [
+              {
+                "if": ["has:solid"],
+                "style": {"paddingStart": 21}
+              }
+            ],
+            "slot": "content"
+          },
+          {
+            "name": "pages",
+            "only": ["slot:pages"],
             "style": {
-              "padding": 20,
-              "gap": 36,
-              "wrap": "wrap"
+              "justifyContent": "center",
+              "gap": 12,
+              "paddingBottom": 20
             },
             "parts": [
               {
-                "name": "content",
+                "name": "page",
                 "style": {
-                  "gap": 36,
-                  "wrap": "wrap"
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "square": 32,
+                  "borderRadius": 16,
+                  "background": "$text/0.1"
                 },
-                "slot": "content"
+                "when": [
+                  {
+                    "if": ["first"],
+                    "style": {
+                      "background": "$text/0.3"
+                    }
+                  }
+                ],
+                "repeat": "slot:pages",
+                "parts": [
+                  {
+                    "name": "number",
+                    "type": "bold",
+                    "slot": "item"
+                  }
+                ]
               }
             ]
           }
@@ -4299,7 +4585,8 @@
             "slot": "content"
           }
         ]
-      }
+      },
+      "hands": ["number:lines"]
     },
     "list-row": {
       "source": "measured",
@@ -4319,9 +4606,22 @@
           {
             "if": ["selected", "hovered"],
             "style": {"background": "$accent/0.32"}
-          }
+          },
+          {"if": ["has:lines"], "style": {"marginBottom": 1}}
         ],
         "parts": [
+          {
+            "name": "row-line",
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "right": 0,
+              "height": 1,
+              "background": "$border over $view",
+              "bottom": -1
+            },
+            "only": ["has:lines"]
+          },
           {"name": "leading", "slot": "leading"},
           {
             "name": "texts",
@@ -4841,7 +5141,16 @@
               "boxShadow": "inset 0px 0px 0px 2px $errorText/0.5"
             }
           },
-          {"if": ["disabled"], "style": {"opacity": 0.5}}
+          {"if": ["disabled"], "style": {"opacity": 0.5}},
+          {
+            "if": ["has:without-frame"],
+            "style": {
+              "background": "#00000000",
+              "borderRadius": 0,
+              "minHeight": 22,
+              "paddingX": 2
+            }
+          }
         ],
         "parts": [
           {
@@ -5244,20 +5553,75 @@
     "pane-divider": {
       "source": "measured",
       "root": {
-        "name": "line",
-        "style": {"height": 1, "width": "fill", "background": "$border"},
+        "name": "divider",
+        "style": {"direction": "column", "height": 1, "width": "fill"},
         "when": [
+          {"if": ["has:wide"], "style": {"height": 5}},
           {
             "if": ["variant:vertical"],
-            "style": {"width": 1, "height": "fill"}
+            "style": {
+              "direction": "row",
+              "width": 1,
+              "height": "fill"
+            }
+          },
+          {
+            "if": ["has:wide", "variant:vertical"],
+            "style": {"width": 5}
+          }
+        ],
+        "parts": [
+          {
+            "name": "line",
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "right": 0,
+              "top": 0,
+              "height": 1,
+              "background": "$border"
+            },
+            "when": [
+              {
+                "if": ["variant:vertical"],
+                "style": {
+                  "right": "auto",
+                  "left": 0,
+                  "top": 0,
+                  "bottom": 0,
+                  "width": 1,
+                  "height": "auto"
+                }
+              }
+            ]
+          },
+          {
+            "name": "second-line",
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "right": 0,
+              "top": 4,
+              "height": 1,
+              "background": "$border"
+            },
+            "when": [
+              {
+                "if": ["variant:vertical"],
+                "style": {
+                  "right": "auto",
+                  "left": 4,
+                  "top": 0,
+                  "bottom": 0,
+                  "width": 1,
+                  "height": "auto"
+                }
+              }
+            ],
+            "only": ["has:wide"]
           }
         ]
-      },
-      "open": [
-        {
-          "what": "The reference host does not draw this kind; its colors are those of the kinds it draws"
-        }
-      ]
+      }
     },
     "password-field": {
       "source": "measured",
@@ -5299,7 +5663,16 @@
               "boxShadow": "inset 0px 0px 0px 2px $errorText/0.5"
             }
           },
-          {"if": ["disabled"], "style": {"opacity": 0.5}}
+          {"if": ["disabled"], "style": {"opacity": 0.5}},
+          {
+            "if": ["has:without-frame"],
+            "style": {
+              "background": "#00000000",
+              "borderRadius": 0,
+              "minHeight": 22,
+              "paddingX": 2
+            }
+          }
         ],
         "parts": [
           {
@@ -6196,7 +6569,16 @@
               "boxShadow": "inset 0px 0px 0px 2px $errorText/0.5"
             }
           },
-          {"if": ["disabled"], "style": {"opacity": 0.5}}
+          {"if": ["disabled"], "style": {"opacity": 0.5}},
+          {
+            "if": ["has:without-frame"],
+            "style": {
+              "background": "#00000000",
+              "borderRadius": 0,
+              "minHeight": 22,
+              "paddingX": 2
+            }
+          }
         ],
         "parts": [
           {
@@ -6302,7 +6684,8 @@
                   "top": 3,
                   "square": 6,
                   "borderRadius": 3,
-                  "background": "$accentText"
+                  "background": "$accentText",
+                  "pixelSnapping": "half-down"
                 }
               }
             ]
@@ -7886,6 +8269,30 @@
         ],
         "parts": [
           {
+            "name": "on",
+            "style": {
+              "square": 16,
+              "position": "absolute",
+              "left": 5,
+              "top": 5,
+              "color": "$onAccent"
+            },
+            "glyph": "on",
+            "only": ["has:shapes", "checked"]
+          },
+          {
+            "name": "off",
+            "style": {
+              "square": 16,
+              "position": "absolute",
+              "left": 25,
+              "top": 5,
+              "color": "$text"
+            },
+            "glyph": "off",
+            "only": ["has:shapes", "!checked"]
+          },
+          {
             "name": "knob",
             "style": {
               "position": "absolute",
@@ -7993,8 +8400,7 @@
       "root": {
         "name": "table",
         "style": {
-          "display": "table",
-          "tableLayout": "grow",
+          "direction": "column",
           "width": "fill",
           "background": "$view",
           "color": "$text"
@@ -8002,11 +8408,16 @@
         "parts": [
           {
             "name": "content",
-            "style": {"display": "table-row-group"},
+            "style": {
+              "display": "table",
+              "tableLayout": "grow",
+              "width": "fill"
+            },
             "slot": "content"
           }
         ]
-      }
+      },
+      "hands": ["number:row-lines", "number:column-lines"]
     },
     "table-row": {
       "source": "measured",
@@ -8036,6 +8447,10 @@
           {
             "if": ["selected", "hovered"],
             "style": {"background": "$accent/0.32"}
+          },
+          {
+            "if": ["has:row-lines", "!variant:header|tree-header"],
+            "style": {"height": 35}
           }
         ],
         "parts": [
@@ -8055,6 +8470,13 @@
                 "style": {"paddingBottom": 1}
               },
               {"if": ["!first"], "style": {"paddingStart": 7}},
+              {
+                "if": [
+                  "has:row-lines",
+                  "!variant:header|tree-header"
+                ],
+                "style": {"paddingTop": 1}
+              },
               {
                 "if": ["variant:tree-header"],
                 "style": {
@@ -8089,6 +8511,33 @@
                     "style": {"left": 1}
                   }
                 ]
+              },
+              {
+                "name": "row-line",
+                "only": [
+                  "has:row-lines",
+                  "!variant:header|tree-header"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "right": 0,
+                  "top": 0,
+                  "height": 1,
+                  "background": "$border over $view"
+                }
+              },
+              {
+                "name": "column-line",
+                "only": ["has:column-lines", "!first"],
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 0,
+                  "bottom": 0,
+                  "width": 1,
+                  "background": "$border"
+                }
               },
               {
                 "name": "line",
@@ -8185,7 +8634,16 @@
               "boxShadow": "inset 0px 0px 0px 2px $errorText/0.5"
             }
           },
-          {"if": ["disabled"], "style": {"opacity": 0.5}}
+          {"if": ["disabled"], "style": {"opacity": 0.5}},
+          {
+            "if": ["has:without-frame"],
+            "style": {
+              "background": "#00000000",
+              "borderRadius": 0,
+              "minHeight": 22,
+              "paddingX": 2
+            }
+          }
         ],
         "parts": [
           {
@@ -8593,7 +9051,8 @@
             "slot": "content"
           }
         ]
-      }
+      },
+      "hands": ["number:row-lines", "number:column-lines"]
     },
     "tree-item": {
       "source": "measured",
@@ -8672,15 +9131,36 @@
                         ]
                       }
                     ],
+                    "when": [
+                      {
+                        "if": [
+                          "has:flat"
+                        ],
+                        "style": {
+                          "width": 0
+                        }
+                      }
+                    ],
                     "only": ["current:expander"]
                   },
                   {
                     "name": "item",
                     "style": {
-                      "whiteSpace": "nowrap",
+                      "whiteSpace": "pre",
                       "grow": 1,
-                      "minWidth": 0
+                      "minWidth": 0,
+                      "paddingY": 2
                     },
+                    "when": [
+                      {
+                        "if": [
+                          "item:progress-bar"
+                        ],
+                        "style": {
+                          "paddingY": 0
+                        }
+                      }
+                    ],
                     "slot": "item"
                   }
                 ]
@@ -8733,6 +9213,16 @@
                           "!expanded",
                           "has:children"
                         ]
+                      }
+                    ],
+                    "when": [
+                      {
+                        "if": [
+                          "has:flat"
+                        ],
+                        "style": {
+                          "width": 0
+                        }
                       }
                     ]
                   },

@@ -6,7 +6,7 @@
 //   cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml \
 //     --target-dir adapters/render-gpui/target
 //   node scripts/platforms/appkit-controls.mjs (or uikit-, flutter-, compose-, gtk- or android-controls.mjs)
-//   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|uikit|uikit-values|ios-panels|flutter|compose|gtk|gtk-default|android|android-material|android-material2|android-layouts|flutter-styles]
+//   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|appkit-values|uikit|uikit-values|iphone-values|ios-panels|flutter|compose|gtk|gtk-default|android|android-material|android-material2|android-layouts|flutter-styles|compose-styles|gtk-styles]
 //     [--filter a,b] [--look NAME] [--color N] [--pixels N] [--near N] [--scale N] [--json FILE] [--out DIR]
 //     [--proofs [FILE]] [--seed #RRGGBB]
 // --proofs records in fixtures/platform-verdicts.json (or FILE) what the host's pictures prove
@@ -19,11 +19,13 @@
 // the rect where the toolkit puts the title count apart, as text: the two sides rasterize
 // glyphs with their own antialiasing. A case is equal with at most --pixels (8) other pixels,
 // near with at most --near percent (2) of the control's area, and different otherwise. A case
-// whose host picture has a capture limit is reported as limited, with the reason. A text whose
-// strongest ink differs by more than N is reported per kind as a text color difference.
+// whose host picture has a capture limit is reported as limited, with the reason. A case with
+// a `gap` shows a known difference: it counts as what it is, is listed with its reason, and
+// fails the run once it is equal, because the list is then out of date.
 // A text must be there on both sides (picture-texts.mjs): a picture without one of its texts,
 // or with a text the model has no place for, is `textMissing`, and one whose text shows in
-// another color is `textColor`, whatever the pixels around it say.
+// another color is `textColor`, whatever the pixels around it say. Two rasterizers may put the
+// same ink on more or fewer pixels; that is no other color.
 // The shift of each text that stands elsewhere than in the host's picture is reported too
 // (picture-shifts.mjs), as a number of its own that changes no verdict.
 // The color limit hides an edge fainter than it, such as a field's border. So every color
@@ -38,7 +40,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { adapterRoot, drawInDui, option, repoRoot, run } from "./chrome-models.mjs";
 import { contentNodes, declare, givenStyle, location, px, sizeName, textNode } from "./picture-content.mjs";
-import { exactMarks, marks, reportSkipped, windowEnd } from "./picture-diff.mjs";
+import { exactMarks, gapsGone, marks, reportGaps, reportSkipped, windowEnd } from "./picture-diff.mjs";
 import { androidEnvironment, androidTree, factEnvironment, factSelection, factTree } from "./style-cases.mjs";
 import { movedTexts, reportMoved } from "./picture-shifts.mjs";
 import { colorAt, compareTexts, spread, textFrames, textPlaces } from "./picture-texts.mjs";
@@ -52,6 +54,9 @@ import { fonts as composeFonts } from "../../../scripts/platforms/compose-contro
 
 const HOSTS = {
   appkit: {
+    platform: "macos",
+    // The app of a seeded run has the color in its bundle.
+    seeds: () => "NSAccentColorName",
     measured: "rules/controls/measured/appkit.v1.json",
     pictures: "target/appkit-host/pictures",
     margin: 8,
@@ -62,6 +67,8 @@ const HOSTS = {
   },
   uikit: {
     platform: "ios",
+    // SwiftUI tints its views, UIKit its window.
+    seeds: ({ source }) => (source.startsWith("SwiftUI.") ? "tint" : "tintColor"),
     measured: "rules/controls/measured/uikit.v1.json",
     pictures: "target/uikit-host/pictures",
     margin: 8,
@@ -82,6 +89,28 @@ const HOSTS = {
     // Catalyst draws every layer with two pixels for a point and shrinks a picture at 1x.
     scale: 2,
     values: "uikit",
+    compared: () => true,
+  },
+  // The same cases and the materials on a simulated iPhone.
+  "iphone-values": {
+    measured: "rules/controls/measured/iphone-values.v1.json",
+    pictures: "target/iphone-values/pictures",
+    margin: 8,
+    windowColor: "window",
+    scale: 2,
+    values: "iphone",
+    compared: () => true,
+    // macOS thickens glyphs for its own screens; an iPhone does not.
+    plainGlyphs: true,
+  },
+  // The same for the values that only AppKit has.
+  "appkit-values": {
+    measured: "rules/controls/measured/appkit-values.v1.json",
+    pictures: "target/appkit-values/pictures",
+    margin: 8,
+    windowColor: "window",
+    scale: 2,
+    values: "appkit",
     compared: () => true,
   },
   // The panels that iOS lays out itself, cut from pictures of a simulated iPhone; see
@@ -211,13 +240,13 @@ HOSTS["flutter-styles"] = {
   environment: factEnvironment,
   selection: factSelection,
 };
-// The cases of the Compose host that set style values (compose-controls.mjs --styles).
+// The composables of the Android host that set style values (android-controls.mjs --compose).
 HOSTS["compose-styles"] = {
-  ...HOSTS.compose,
+  ...HOSTS.android,
   measured: "rules/controls/measured/compose-styles.v1.json",
-  pictures: "target/compose-host/styles/pictures",
+  pictures: "target/android-host/compose/drawn/pictures",
   tree: factTree("Compose"),
-  screen: () => ({ width: 400, height: 300 }),
+  fonts: () => path.join(repoRoot, "target/android-host/compose/drawn/fonts"),
 };
 // The cases of the GTK host that set style values (DUI_GTK_RUN=styles).
 HOSTS["gtk-styles"] = {
@@ -231,7 +260,8 @@ HOSTS["gtk-styles"] = {
 const SCENES = ["light", "dark", "light-inactive", "dark-inactive"];
 /// Where each recorded text of the host goes in the control, by kind.
 const SLOTS = {
-  title: { "group-box": "title", default: "label" },
+  title: { "group-box": "title", "keyboard-shortcuts-row": "title", default: "label" },
+  subtitle: { default: "subtitle" },
   string: { "text-label": "content", default: "text" },
   placeholder: { default: "placeholder" },
   content: { default: "content" },
@@ -253,8 +283,10 @@ const seed = option("--seed");
 const host = { ...HOSTS[look], ...(seed ? { measured: `target/${look}-host-seeded/measured.v1.json`, pictures: `target/${look}-host-seeded/pictures` } : {}) };
 /// A Cupertino app has the color itself as its primary color.
 const material = () => ({ colors: seedColors(look, seed), beside: { look: "cupertino", colors: { tint: { light: seed, dark: seed } } } });
-/// What the app of a case says about its color: SwiftUI tints its views, UIKit its window.
-const seedsOf = ({ source }) => (host.platform ? tintAt(host.platform, { arguments: { [source.startsWith("SwiftUI.") ? "tint" : "tintColor"]: seed } }) : material());
+/// What the app of a case says about its color.
+const seedsOf = (one) => (host.seeds ? tintAt(host.platform, { arguments: { [host.seeds(one)]: seed } }) : material());
+/// The colors of the app around the control of a case: of the whole app, and of a view in it.
+const themeOf = (one) => (one.given?.said ? tintAt(host.platform, { arguments: one.given.said }, seed ? seedsOf(one) : undefined) : seed ? seedsOf(one) : undefined);
 /// Gives every control of a tree the colors of the app's theme.
 function dressed(node, theme) {
   if (node.control) node.control = withThemeColors(node.control, theme);
@@ -351,6 +383,13 @@ function controlNode(one, scene) {
   return element;
 }
 
+/// The letters that a field of the host has selected, as its case counts them.
+function selectedLetters({ numbers = {} }, { control }) {
+  if (!numbers.selecting) return undefined;
+  const [node] = control.slots.text;
+  return { start: { node, offset: numbers["selection-start"] }, end: { node, offset: numbers["selection-end"] } };
+}
+
 const sizedAs = ({ width, height }) => [declare("width", px(width)), declare("height", px(height))];
 
 /// A model of one case in one scene: the window background with the control at the margin.
@@ -389,14 +428,14 @@ function model(id, one, scene, width, height) {
     children: [room],
   };
   const environment = host.environment?.(one);
-  const textSelection = host.selection?.(one);
+  const textSelection = host.selection?.(one) ?? selectedLetters(one, element);
   return {
     schemaVersion: 1,
     ...(environment ? { environment } : {}),
     ...(textSelection ? { textSelection } : {}),
     extractor: { name: "compare-platform-pictures", version: "1" },
     files: [{ path: "host", language: "swift", sha256: "0".repeat(64) }],
-    components: [{ id: `host#${id}`, name: id, location, root: seed ? dressed(root, seedsOf(one)) : root }],
+    components: [{ id: `host#${id}`, name: id, location, root: dressed(root, themeOf(one)) }],
     documentStyle: { rootFontSize: { value: 13, unit: "px" }, colorScheme: dark ? "dark" : "light" },
   };
 }
@@ -441,26 +480,6 @@ function faintEdges(job, dui, platform, limit) {
   return found;
 }
 
-/// The color of the strongest ink in a rect: the pixel that differs most from the window.
-function ink(picture, rect, window) {
-  let best = { spread: -1, color: window };
-  for (let y = Math.max(rect.top, 0); y < Math.min(rect.bottom, picture.height); y += 1) {
-    for (let x = Math.max(rect.left, 0); x < Math.min(rect.right, picture.width); x += 1) {
-      const color = colorAt(picture, x, y);
-      const away = spread(color, window);
-      if (away > best.spread) best = { spread: away, color };
-    }
-  }
-  return best.color;
-}
-
-/// Whether the texts are drawn in another color: their glyphs rasterize apart, so their
-/// pixels count apart, but the strongest ink of each text must agree within the limit.
-function textColorDiffers(job, dui, platform, rects, limit) {
-  const window = rgb(windowOf(job.case, job.scene.startsWith("dark")));
-  return rects.some((rect) => spread(ink(dui, rect, window), ink(platform, rect, window)) > limit);
-}
-
 /// The part of a picture the host's picture shows: its top left corner.
 function cropped(picture, { width, height }) {
   if (picture.width === width && picture.height === height) return picture;
@@ -494,14 +513,15 @@ function verdictOf(job, { pixels, texts }, { most, near }) {
 }
 
 /// A case that is there for the pixels an edge covers is compared pixel for pixel.
-const marksOf = (one) => (one.exact ? exactMarks : marks);
+// A case may ask for a smaller difference of color than the run, for something faint.
+const marksOf = (one) => (a, b) => (one.exact ? exactMarks : marks)(a, b, one.limit ?? limit);
 
 function compare(job, limit) {
   const report = JSON.parse(fs.readFileSync(`${job.dui}.json`, "utf8"));
   if (report.error) return { pixels: -1, text: 0, error: report.error };
   const dui = cropped(readPng(job.dui), job);
   const platform = readPng(job.host);
-  const mark = marksOf(job.case)(dui, platform, limit);
+  const mark = marksOf(job.case)(dui, platform);
   const rects = textRects(job.case);
   const pastWindow = windowEnd(platform, job.case.geometry.frame, scale);
   let [pixels, text, skipped] = [0, 0, 0];
@@ -516,10 +536,9 @@ function compare(job, limit) {
     else pixels += 1;
   });
   const faint = faintEdges(job, dui, platform, limit);
-  const textColor = textColorDiffers(job, dui, platform, rects, limit);
-  const texts = compareTexts(job.case, rootOf(job), [dui, platform], { margin: marginOf(job.case), scale });
+  const texts = compareTexts(job.case, rootOf(job), [dui, platform], { margin: marginOf(job.case), scale, limit });
   const moved = movedTexts(textPlaces(job.case, marginOf(job.case), scale), [dui, platform], scale);
-  return { pixels, text, skipped, textColor, texts, moved, faint, unrenderable: (report.unrenderable ?? []).map((issue) => issue.property) };
+  return { pixels, text, skipped, texts, moved, faint, unrenderable: (report.unrenderable ?? []).map((issue) => issue.property) };
 }
 
 const filters = option("--filter")?.split(",").filter(Boolean);
@@ -546,19 +565,20 @@ if (!jobs.length) throw new Error(`no pictures of the ${look} host; run its scri
 const looks = ["--looks", path.join(repoRoot, "rules/controls")];
 // A look has thousands of pictures, more than one command line can name.
 const FILES_OF_ONE_RUN = 500;
-/// Expands the controls of models: each entry is `{ case, model, expanded }`.
-const expand = (entries) => Promise.all(Array.from({ length: Math.ceil(entries.length / FILES_OF_ONE_RUN) }, (_, at) => {
-  const share = entries.slice(at * FILES_OF_ONE_RUN, (at + 1) * FILES_OF_ONE_RUN);
-  return run(path.join(repoRoot, "target/debug/examples/expand_controls"), looks.concat(share.flatMap((job) => [...(job.case.moment === undefined ? [] : ["--at", String(job.case.moment)]), job.model, job.expanded])));
-}));
-await expand(jobs);
-if (host.raised) {
-  for (const job of jobs) {
-    const expanded = JSON.parse(fs.readFileSync(job.expanded, "utf8"));
+/// Draws the controls of models into others: each entry is `{ case, model, expanded }`.
+async function expandAll(entries) {
+  await Promise.all(Array.from({ length: Math.ceil(entries.length / FILES_OF_ONE_RUN) }, (_, at) => {
+    const share = entries.slice(at * FILES_OF_ONE_RUN, (at + 1) * FILES_OF_ONE_RUN);
+    return run(path.join(repoRoot, "target/debug/examples/expand_controls"), looks.concat(share.flatMap((one) => [...(one.case.moment === undefined ? [] : ["--at", String(one.case.moment)]), one.model, one.expanded])));
+  }));
+  if (!host.raised) return;
+  for (const { expanded: file } of entries) {
+    const expanded = JSON.parse(fs.readFileSync(file, "utf8"));
     raise(expanded.components[0].root, host.raised);
-    fs.writeFileSync(job.expanded, JSON.stringify(expanded));
+    fs.writeFileSync(file, JSON.stringify(expanded));
   }
 }
+await expandAll(jobs);
 const list = path.join(out, "dui.tsv");
 const screenOf = (job) => host.screen?.(job.case) ?? { width: Math.ceil(job.width / scale), height: Math.ceil(job.height / scale) };
 fs.writeFileSync(list, jobs.map((job) => [job.expanded, job.dui, screenOf(job).width, screenOf(job).height, scale, host.screenScale ?? scale].join("\t")).join("\n"));
@@ -574,15 +594,14 @@ const rows = jobs.map((job) => {
   const shown = rootOf(job).children[0];
   const open = (shown.control ?? shown.children?.[0]?.control)?.open ?? [];
   const found = compare(job, limit);
-  return { id: job.id, scene: job.scene, kind: job.case.kind, verdict: verdictOf(job, found, { most, near }), ...found, open, captureLimit: job.case.captureLimit };
+  return { id: job.id, scene: job.scene, kind: job.case.kind, verdict: verdictOf(job, found, { most, near }), ...found, open, captureLimit: job.case.captureLimit, gap: job.case.gap };
 });
 const kinds = {};
 for (const row of rows) {
-  const entry = (kinds[row.kind] ??= { equal: 0, near: 0, different: 0, textMissing: 0, textColor: 0, limited: 0, error: 0, unchecked: 0, text: 0, inkDiffers: 0, faint: 0, faintMissing: 0 });
+  const entry = (kinds[row.kind] ??= { equal: 0, near: 0, different: 0, textMissing: 0, textColor: 0, limited: 0, error: 0, unchecked: 0, text: 0, faint: 0, faintMissing: 0 });
   entry[row.verdict] += 1;
   entry.text += row.text > 0 ? 1 : 0;
   entry.unchecked += row.texts?.unchecked ?? 0;
-  entry.inkDiffers += row.textColor && row.verdict !== "limited" ? 1 : 0;
   entry.faint += row.faint?.checked ?? 0;
   entry.faintMissing += row.faint?.missing.length ?? 0;
 }
@@ -590,26 +609,30 @@ for (const [kind, count] of Object.entries(kinds).sort(([a], [b]) => a.localeCom
   const more = [count.textMissing && `${count.textMissing} with a missing text`, count.textColor && `${count.textColor} with a text in another color`, count.limited && `${count.limited} limited`, count.error && `${count.error} errors`].filter(Boolean);
   const faint = count.faint ? `; faint edges ${count.faint - count.faintMissing}/${count.faint}` : "";
   const unchecked = count.unchecked ? `; ${count.unchecked} texts without a recorded place` : "";
-  console.log(`${kind}: ${count.equal} equal, ${count.near} near, ${count.different} different${more.map((one) => `, ${one}`).join("")}; text differs in ${count.text}, its color in ${count.inkDiffers}${faint}${unchecked}`);
+  console.log(`${kind}: ${count.equal} equal, ${count.near} near, ${count.different} different${more.map((one) => `, ${one}`).join("")}; text differs in ${count.text}${faint}${unchecked}`);
 }
 const total = rows.reduce((sum, row) => ({ ...sum, [row.verdict]: (sum[row.verdict] ?? 0) + 1 }), {});
 for (const line of reportMoved(rows, look)) console.log(line);
 for (const line of reportSkipped(rows)) console.log(line);
+for (const line of reportGaps(rows)) console.log(line);
 console.log(`${rows.length} pictures: ${JSON.stringify(total)}`);
 const json = option("--json");
 if (json) fs.writeFileSync(json, JSON.stringify(rows, null, 1));
+if (gapsGone(rows)) process.exitCode = 1;
 if (process.argv.includes("--proofs")) await recordProofs(rows);
 
 /// Draws models of host pictures again in `dir`, and gives the drawn pictures in their order.
-/// Each entry is `{ picture, model }`: the picture whose screen it is drawn on, and the model.
+/// Each entry is `{ picture, model, authored }`: the picture whose screen it is drawn on, the
+/// model, and whether its controls are still to be drawn.
 async function drawAgain(dir, entries) {
   fs.mkdirSync(dir, { recursive: true });
-  const drawn = entries.map(({ picture, model }, at) => {
+  const drawn = entries.map(({ picture, model, authored }, at) => {
     const file = path.join(dir, `${at}.json`);
     fs.writeFileSync(file, JSON.stringify(model));
-    return { picture, case: picture.job.case, model: file, expanded: host.tree ? path.join(dir, `${at}.expanded.json`) : file, png: path.join(dir, `${at}.png`) };
+    return { case: picture.job.case, picture, authored, model: file, expanded: file, png: path.join(dir, `${at}.png`) };
   });
-  if (host.tree && drawn.length) await expand(drawn);
+  // In the order of the moments, because `--at` holds for the files after it.
+  await expandAll(drawn.filter(({ authored }) => authored).sort((a, b) => (a.case.moment ?? -1) - (b.case.moment ?? -1)));
   const list = path.join(dir, "dui.tsv");
   fs.writeFileSync(list, drawn.map(({ picture, expanded, png }) => [expanded, png, screenOf(picture.job).width, screenOf(picture.job).height, scale, host.screenScale ?? scale].join("\t")).join("\n"));
   // Drawn as the host's pictures were, so that an unchanged model gives the same picture.
@@ -635,12 +658,17 @@ async function recordProofs(rows) {
     uses: cellUses(rootOf(jobs[at])),
   }));
   const equal = pictures.filter((picture) => picture.equal);
-  // A control draws some values of a style case itself, so those leave before it is expanded.
-  const storedModel = (picture) => JSON.parse(fs.readFileSync(host.tree ? picture.job.model : picture.job.expanded, "utf8"));
+  // A look may use a value of the application for its parts, so such a value is changed in the
+  // model before the controls are drawn.
+  const sourceOf = (picture, cell) => {
+    const [model, expanded] = [picture.job.model, picture.job.expanded].map((file) => JSON.parse(fs.readFileSync(file, "utf8")));
+    const authored = model.components.some((component) => cellUses(component.root).has(cell));
+    return authored ? { model, authored } : { model: expanded, authored };
+  };
   const without = [...triedPictures(equal, wanted)].flatMap(([cell, tried]) => tried.map((picture) => {
-    const model = storedModel(picture);
+    const { model, authored } = sourceOf(picture, cell);
     for (const component of model.components) component.root = withoutCell(component.root, cell);
-    return { cell, picture, model };
+    return { cell, picture, model, authored };
   }));
   const drawnWithout = await drawAgain(path.join(out, "without"), without);
   const shown = new Map();
@@ -648,15 +676,16 @@ async function recordProofs(rows) {
     const entry = shown.get(draw.cell) ?? {};
     shown.set(draw.cell, entry);
     if (entry.shown || !drawnWithout[at]) return;
-    const changed = marksOf(draw.picture.job.case)(drawnWithout[at], readPng(draw.picture.job.dui), limit).reduce((sum, set) => sum + set, 0) > most;
+    const changed = marksOf(draw.picture.job.case)(drawnWithout[at], readPng(draw.picture.job.dui)).reduce((sum, set) => sum + set, 0) > most;
     if (changed) entry.shown = draw.picture.name;
     else entry.unseen ??= draw.picture.name;
   });
   const findings = hostFindings({ wanted, equal, unequal: pictures.filter((picture) => !picture.equal), shown });
   const proven = new Map([...shown].filter(([, entry]) => entry.shown).map(([cell, entry]) => [cell, pictures.find((picture) => picture.name === entry.shown)]));
   const tries = sameValueTries(proven, wanted).flatMap((one) => {
-    const rewritten = rewrittenModel(storedModel(one.picture), one.proven, one.form, screenOf(one.picture.job));
-    return rewritten ? [{ ...one, ...rewritten }] : [];
+    const { model, authored } = sourceOf(one.picture, one.proven);
+    const rewritten = rewrittenModel(model, one.proven, one.form, screenOf(one.picture.job));
+    return rewritten ? [{ ...one, ...rewritten, authored }] : [];
   });
   const drawnSame = await drawAgain(path.join(out, "same"), tries);
   tries.forEach((one, at) => {

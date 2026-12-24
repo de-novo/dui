@@ -44,6 +44,34 @@ test("a text in another color is not equal, on whatever ground", () => {
   assert.deepEqual(reasons(compared(picture(WHITE, word(GREY)), picture(WHITE, word(BLACK)))), ["another color"]);
 });
 
+test("a text in a slightly other color is not equal, whether its hue or its strength is another", () => {
+  const [PURPLE, FAINT] = [[208, 188, 255], [230, 224, 233]];
+  const ground = [20, 18, 24];
+  assert.deepEqual(reasons(compared(picture(ground, word([202, 196, 208])), picture(ground, word(PURPLE)))), ["another color"]);
+  assert.deepEqual(reasons(compared(picture(ground, word(FAINT)), picture(ground, word([255, 255, 255])))), ["another color"]);
+  assert.deepEqual(reasons(compared(picture(ground, word([240, 236, 245])), picture(ground, word([255, 255, 255])))), []);
+});
+
+test("the same ink spread over more pixels is the rasterizer's, not another color", () => {
+  const sharp = [word([53, 53, 53])];
+  const soft = [{ ...word([103, 103, 103]), width: 8 }];
+  assert.deepEqual(reasons(compared(picture(WHITE, ...soft), picture(WHITE, ...sharp))), []);
+});
+
+test("the edge of what stands beside a text is not its color", () => {
+  const button = (x) => ({ x, y: 5, width: 1, height: 12, color: BLUE });
+  assert.deepEqual(reasons(compared(picture(WHITE, word(BLACK), button(10)), picture(WHITE, word(BLACK), button(9)))), []);
+  assert.deepEqual(reasons(compared(picture(WHITE, word(GREY), button(10)), picture(WHITE, word(BLACK), button(9)))), ["another color"]);
+  // The last column belongs to the edge of the place, the one before it to its inside.
+  assert.deepEqual(reasons(compared(picture(WHITE, word(GREY), button(28)), picture(WHITE, word(GREY), button(29)))), []);
+});
+
+test("a text squeezed to a few rows of pixels has no color to compare", () => {
+  const flat = (color) => ({ ...word(color), height: 3 });
+  assert.deepEqual(reasons(compared(picture(WHITE, flat([143, 143, 143])), picture(WHITE, flat([100, 100, 100])))), []);
+  assert.deepEqual(reasons(compared(picture(WHITE, word([143, 143, 143])), picture(WHITE, word([100, 100, 100])))), ["another color"]);
+});
+
 test("a text the model has no place for is missing, at any depth of the content", () => {
   const facts = { ...one, slots: { actions: [{ slots: { label: "Undo" } }] } };
   assert.deepEqual(compared(picture(WHITE), picture(WHITE), facts).missing, [{ text: "Undo", why: "no place in the model" }]);

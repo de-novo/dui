@@ -7,7 +7,8 @@
 //! confirm them: the radius of the blur is its standard deviation in points, the colors are mixed
 //! in Display P3, and only what is behind the box is read. In a window that is not active a
 //! material is one opaque color. macOS lays 5 % of the color of the desktop picture over a
-//! material; a model has no desktop, so this is left out.
+//! material; a model has no desktop, so this is left out. An iPhone has materials of its own
+//! (`surfaceMaterialSystem: ios`, see `phone_material`).
 
 use crate::{
     color_filter::{Limit, Step, Tinted},
@@ -30,10 +31,11 @@ struct Look {
 pub(super) struct Material {
     level: Level,
     active: bool,
+    phone: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-enum Level {
+pub(super) enum Level {
     UltraThin,
     Thin,
     Regular,
@@ -112,11 +114,23 @@ impl Material {
         // A card shows an active window. UIKit has no other look for its bars.
         let active =
             level == Level::Chrome || keyword(values, "materialActivity") != Some("inactive");
-        Some(Self { level, active })
+        let phone = keyword(values, "surfaceMaterialSystem") == Some("ios");
+        Some(Self {
+            level,
+            active,
+            phone,
+        })
+    }
+
+    pub(super) fn level(self) -> Level {
+        self.level
     }
 
     /// What it does to the pixels behind the box.
     pub(super) fn steps(self, dark: bool) -> Vec<Step> {
+        if self.phone {
+            return super::phone_material::steps(self.level, dark);
+        }
         let look = self.level.look(dark);
         if !self.active {
             return vec![Step::Tinted(Tinted {

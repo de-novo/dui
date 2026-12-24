@@ -47,10 +47,10 @@ private func given(_ pieces: [Piece]) -> [Any] {
 
 private func field(
   _ part: String?, _ pieces: [Piece], variant: String? = nil, sizes: [NSControl.ControlSize] = [.regular],
-  states: [[String]] = [[]], make: @escaping () -> NSDatePicker
+  states: [[String]] = [[]], counts: Facts = [:], make: @escaping () -> NSDatePicker
 ) -> Spec {
   Spec(kind: "date-picker", variant: variant, source: "NSDatePicker.Style." + (variant == nil ? "textFieldAndStepper" : "textField"),
-       sizes: sizes, states: states, part: part, given: ["text": given(pieces)], words: { fieldWords($0, pieces) }, make: make)
+       sizes: sizes, states: states, part: part, given: ["text": given(pieces)], counts: counts, words: { fieldWords($0, pieces) }, make: make)
 }
 
 /// January 2026, with the days of the months around it that fill six weeks.
@@ -139,6 +139,10 @@ let dateSpecs: [Spec] = [
     datePicker(.textFieldAndStepper, bothParts, locale: "ko_KR")
   },
   field(nil, american, variant: "field", sizes: allSizes, states: [[], ["disabled"]]) { datePicker(.textField) },
+  field("borderless", american, sizes: allSizes, counts: ["borderless": 1]) { let one = datePicker(.textFieldAndStepper); one.isBezeled = false; return one },
+  field("bordered", american, sizes: allSizes, counts: ["bordered": 1]) { let one = datePicker(.textFieldAndStepper); one.isBezeled = false; one.isBordered = true; return one },
+  field("borderless", american, variant: "field", sizes: allSizes, counts: ["borderless": 1]) { let one = datePicker(.textField); one.isBezeled = false; return one },
+  field("bordered", american, variant: "field", sizes: allSizes, counts: ["bordered": 1]) { let one = datePicker(.textField); one.isBezeled = false; one.isBordered = true; return one },
   swiftUI("swiftui", DatePickerStyleName.automatic),
   swiftUI("swiftui-both", DatePickerStyleName.automatic, american + [("mark", ", ")] + morning, [.date, .hourAndMinute]),
   swiftUI("swiftui-field", DatePickerStyleName.field),

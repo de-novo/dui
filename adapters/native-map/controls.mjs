@@ -3,11 +3,13 @@
 // arguments mean; the look tables next to it say what the control looks like.
 import { readFileSync } from "node:fs";
 import { tintAt } from "./app-tint.mjs";
+import { withModelNames, withOwnConstraints } from "./auto-layout-tree.mjs";
 import { barSlots } from "./bar-items.mjs";
-import { calendarOf } from "./calendar-values.mjs";
+import { calendarOf, calendarParts } from "./calendar-values.mjs";
 import { settled } from "./widget-changes.mjs";
 import { changeRules, contentRules, nameIn, themeRules } from "./content-rules.mjs";
 import { dialogSlots } from "./dialog-buttons.mjs";
+import { withWindow } from "./opened-windows.mjs";
 import { declarations, defaultContent, readContent, withBetween, withSelected } from "./content-facts.mjs";
 import { composedArguments } from "./composed-widgets.mjs";
 import { atPlace, statesAt } from "./environment-values.mjs";
@@ -15,9 +17,11 @@ import { themed } from "./theme-arguments.mjs";
 import { colorReaders, withThemeColors } from "./theme-colors.mjs";
 import { constructed } from "./named-constructors.mjs";
 import { withLastLetter } from "./hidden-text.mjs";
+import { speakerAt, withLanguage, withWords } from "./local-words.mjs";
 import { namedArguments } from "./named-arguments.mjs";
 import { withParts } from "./table-parts.mjs";
 import { selectIn } from "./text-selection.mjs";
+import { besideTarget } from "./tooltips.mjs";
 
 const { platforms } = JSON.parse(
   readFileSync(new URL("../../rules/controls/bindings.v1.json", import.meta.url), "utf8"),
@@ -29,10 +33,12 @@ const isNode = (value) => !!value && typeof value === "object" && isText(value.t
 const isContent = (value) =>
   isText(value) || isNode(value) || (Array.isArray(value) && value.every((v) => isText(v) || isNode(v)));
 
+const wordEnd = (value) => (isText(value) ? value.split(".").at(-1) : value);
+
 /** What a table says of a constant, by its full or its last name. `null` stands for one that
  * changes nothing, `undefined` for one that the table does not know. */
 function wordOf(words, value) {
-  const name = [value, isText(value) ? value.split(".").at(-1) : value].find((name) => Object.hasOwn(words, name));
+  const name = [value, wordEnd(value)].find((name) => Object.hasOwn(words, name));
   if (name !== undefined) return words[name];
   return value === null ? null : undefined;
 }
@@ -46,6 +52,12 @@ function numbersOf({ named = {}, fields = {} }, value) {
   const word = isText(value) || value === null || isNode(value) ? wordOf(named, isNode(value) ? value.type : value) : wordOf(named, String(value));
   if (word === undefined && !given.length) return;
   return { ...word, ...Object.fromEntries(given.map(([name, one]) => [fields[name], one])) };
+}
+
+/** What a rule says while another argument, `per`, has the value it has: a corner style means another
+ * radius for each size of a button, and a border shows only on a page without tabs. */
+function atOther({ per, of, ...rule }, given) {
+  return per ? { ...rule, ...own(of, wordEnd(given[per])) } : rule;
 }
 
 /** The two ends of a range, from a list or from an object with a name for each. */
@@ -70,10 +82,13 @@ export function bindingFor(platform, type) {
 }
 
 /** The arguments of a widget. Those that decide its kind come first, in the order of the table, since
- * others mean something else for each kind; the last of them wins. */
+ * others mean something else for each kind; the last of them wins. One with `over` decides for the
+ * others wherever it stands, so it comes last: a button without a border has none in any style. */
 function kindFirst(given, rules = {}) {
   const deciding = Object.keys(rules).filter((name) => (rules[name]?.kindWhen || rules[name]?.kind) && Object.hasOwn(given, name));
-  return [...deciding.map((name) => [name, given[name]]), ...Object.entries(given).filter(([name]) => !deciding.includes(name))];
+  const others = Object.keys(given).filter((name) => !deciding.includes(name));
+  const [last, usual] = [true, false].map((over) => others.filter((name) => Boolean(rules[name]?.over) === over));
+  return [...deciding, ...usual, ...last].map((name) => [name, given[name]]);
 }
 
 /** The control of a widget, with the content of its slots and the arguments that are not
@@ -89,16 +104,27 @@ export function readControl({ platform, type, arguments: given = {}, style }) {
   const hidden = [];
   const put = (slot, value) => (slots[slot] ??= []).push(...(Array.isArray(value) ? value : [value]));
 
-  const read = (rule, value) => {
+  const read = (said, value) => {
+    const rule = atOther(said, given);
     if (rule.by) {
       const type = value === null ? "null" : typeof value;
       const branch = own(rule, rule.by === "type" ? type : found.kind) ?? rule.default;
       return branch ? read(branch, value) : false;
     }
+    if (rule.parts && isNode(value)) {
+      // A style that is made with arguments, such as `bordered(alternatesRowBackgrounds:)`.
+      const { parts, ...named } = rule;
+      return read(named, value.type) && Object.entries(value.arguments ?? {}).every(([name, one]) => own(parts, name) && read(parts[name], one));
+    }
     if (rule.kind) found.kind = rule.kind;
     // A constant can choose the kind, the variant or both.
     const kind = rule.kindWhen && (isText(rule.kindWhen) ? value !== null && value !== false && rule.kindWhen : wordOf(rule.kindWhen, value));
     if (kind) found.kind = kind;
+    if (rule.hides) {
+      const slots = wordOf(rule.hides, value);
+      if (slots === undefined) return false;
+      hidden.push(...[slots ?? []].flat());
+    }
     if (rule.slot) {
       if (value === null) return true;
       if (!isContent(value)) return false;
@@ -145,10 +171,6 @@ export function readControl({ platform, type, arguments: given = {}, style }) {
       const size = wordOf(rule.size, value);
       if (size === undefined) return false;
       found.size = size ?? found.size;
-    } else if (rule.hides) {
-      const slot = wordOf(rule.hides, value);
-      if (slot === undefined) return false;
-      if (slot) hidden.push(slot);
     } else if (Object.hasOwn(rule, "action")) {
       if (!isText(value)) return false;
       const control = { kind: "button", look: binding.look, ...(rule.action ? { variant: rule.action } : {}) };
@@ -182,6 +204,12 @@ export function readControl({ platform, type, arguments: given = {}, style }) {
 const STATES = ["disabled", "checked", "mixed", "selected", "hovered", "pressed", "focused", "expanded", "error", "indeterminate", "inactive"];
 const byStateOrder = (a, b) => STATES.indexOf(a) - STATES.indexOf(b);
 
+/** The control of an entry that is an object, not a widget. `inside` names another kind for one
+ * that stands in a certain control. */
+function entryControl({ inside = {}, ...control }, parent) {
+  return { ...control, kind: own(inside, parent.shownAs) ?? control.kind };
+}
+
 // A control with the states and numbers that its content decided.
 function withFacts(control, ...found) {
   const state = new Set([...(control.state ?? []), ...found.flatMap(({ states }) => states)]);
@@ -197,12 +225,14 @@ function withFacts(control, ...found) {
 
 // What the date arguments of a control show. A text the application gives for a slot stays.
 // `$calendar` of a class says what it shows without the application's word.
-function withCalendar(control, { platform, type }, filled, ...found) {
+function withCalendar(control, { platform, type, speaker, environment: { today } = {} }, filled, ...found) {
   const given = Object.assign({}, ...found.map(({ calendar }) => calendar));
   if (!Object.keys(given).length) return control;
   const usual = contentRules(platform, type).exact?.$calendar;
-  const shown = calendarOf({ platform, look: control.look, kind: control.kind, variant: control.variant }, { ...usual, ...given });
+  const shown = calendarOf({ platform, look: control.look, kind: control.kind, variant: control.variant }, { ...speaker.dates([control.look, control.kind]), ...(today && calendarParts("today", today)), ...usual, ...given });
   if (!shown) return;
+  // The dialogs of Flutter that open with a field select the date in it.
+  if (shown.selected && !filled.text?.length) found[0].selected ??= shown.selected;
   for (const [slot, items] of Object.entries(shown.slots)) if (!filled[slot]?.length) filled[slot] = items;
   const { kind = control.kind, variant = control.variant } = shown;
   return { ...withFacts(control, { states: [], numbers: shown.numbers }), kind, ...(variant ? { variant } : {}) };
@@ -250,6 +280,7 @@ function filledControl(node, read, own, rest) {
   if (!control) rest.unresolved.push(...Object.keys({ ...own.calendar, ...rest.calendar }));
   filled = withLastLetter(filled, own.lastShows ?? rest.lastShows);
   if (filled.content) filled.content = withSelected(filled.content, own.select ?? rest.select);
+  filled = withWords(filled, control ?? facts, node.speaker, changeRules(node.platform).words);
   return { control: withThemeColors(control ?? facts, node.theme), slots: Object.entries(filled).sort(([a], [b]) => (a < b ? -1 : 1)) };
 }
 
@@ -261,19 +292,23 @@ export const controlTree = (root, convert) => controlScreen(root, convert).node;
  * (`textSelection`), when there is any. */
 export function controlScreen(root, convert) {
   const screen = {};
-  const build = (item, id, parent) => {
+  const build = (one, id, parent) => {
+    const item = isText(one) ? one : besideTarget(withWindow(parent.platform, one), changeRules(parent.platform).tooltips);
     const location = item.location ?? parent.location;
     if (isText(item)) return { kind: "text", id, parts: [{ kind: "literal", value: item }], location };
     const theme = tintAt(parent.platform, item, parent.theme);
-    const placed = atPlace({ platform: parent.platform, apple: parent.apple, theme, ...item, location }, parent.environment, changeRules(parent.platform).environment);
-    const node = withParts(placed, (one) => styledKind(parent.platform, one));
+    const rules = changeRules(parent.platform);
+    const spoken = withLanguage({ platform: parent.platform, apple: parent.apple, theme, ...item, location }, parent.environment, rules.words);
+    const placed = { ...atPlace(spoken, parent.environment, rules.environment), speaker: undefined };
+    placed.speaker = speakerAt(placed.environment, screen, rules.words);
+    const node = withParts(placed.speaker.complete(placed), (one) => styledKind(parent.platform, one));
     // What the class itself says about an argument comes first, then the control, then what
     // the argument means on any widget of the platform.
     const kind = kindIn(node.platform, node);
     const named = { ...node, kind, arguments: namedArguments({ ...node, kind }) };
     const own = readContent(named, (_, exact) => exact);
     const drawn = own.symbol ?? own.image;
-    const given = node.control ?? own.control;
+    const given = node.control ?? (own.control && entryControl(own.control, parent));
     const read = given
       ? { control: { look: own.control?.look ?? parent.look ?? lookOf(node.platform), ...given }, slots: node.slots ?? {}, unresolved: Object.keys(own.rest) }
       : drawn
@@ -295,10 +330,14 @@ export function controlScreen(root, convert) {
       element.props = { src: { kind: "literal", value: own.image } };
     }
     node.look = read?.control.look ?? parent.look;
+    node.shownAs = read?.control.kind;
     const children = [];
+    // The names that the source gives the views beside each other.
+    const names = new Map();
     const add = (child) => {
       const built = build(child, `${id}.${children.length}`, node);
       children.push(built);
+      if (child.id !== undefined) names.set(child.id, built.id);
       return built.id;
     };
     if (read) {
@@ -322,6 +361,7 @@ export function controlScreen(root, convert) {
     if (!read) inside.splice(0, inside.length, ...withSelected(inside, own.select));
     for (const child of inside.length || read ? inside : (defaultContent(node).content ?? [])) add(child);
     if (style.length) element.style = style;
+    withModelNames(children, names);
     if (children.length) element.children = children;
     const selected = own.selected ?? rest.selected;
     const reason = selected && selectIn(screen, element, selected);
@@ -337,5 +377,5 @@ export function controlScreen(root, convert) {
     nameOf: (type, rules) => nameIn(root.platform, type, rules),
     colors: colorReaders(root.platform),
   });
-  return { node: build(ready, root.id ?? "root", root), ...screen };
+  return { node: build(withOwnConstraints(ready), root.id ?? "root", root), ...screen };
 }

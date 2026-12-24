@@ -1200,6 +1200,8 @@ pub enum StyleProperty {
     /// Whether a system material is the emphasized one of its kind
     /// (`NSVisualEffectView.isEmphasized`).
     MaterialEmphasis,
+    /// The system whose materials `surfaceMaterial` means: an iPhone's look other than a Mac's.
+    SurfaceMaterialSystem,
     /// How an image drawn smaller than its pixels is resampled (Core Animation
     /// `minificationFilter`).
     ImageMinification,
@@ -1230,7 +1232,8 @@ pub enum StyleProperty {
     /// `Box.baseline-position`).
     BaselineGroupPosition,
     /// The child, counted from 0, whose baseline is the baseline of the box (GTK
-    /// `Box.baseline-child`, Android `baselineAlignedChildIndex`).
+    /// `Box.baseline-child`, Android `baselineAlignedChildIndex`). With `none` the box has no
+    /// baseline and is centred among boxes that are aligned by theirs.
     BaselineChild,
     /// The outline that casts the box shadow in place of the border box, as one path in pixels
     /// (Core Animation `shadowPath`).
@@ -1238,6 +1241,9 @@ pub enum StyleProperty {
     /// What a percentage of a corner radius is of: each axis of the box, as in CSS, or its
     /// shorter side (Compose `CornerSize(percent)`).
     CornerRadiusBasis,
+    /// What the shares of the free room that growing children take are rounded down to. The rest
+    /// stays free at the end (Compose `ShortNavigationBar`).
+    FlexShareRounding,
     /// The step whose multiple the width of a content-sized box is rounded up to (Flutter
     /// `IntrinsicWidth.stepWidth`). `0` does not round.
     WidthStep,
@@ -1346,6 +1352,10 @@ pub enum StyleProperty {
     /// Whether the advance of each glyph is a whole number of device pixels, before kerning and
     /// letter spacing (Android font hinting, Compose `TextMotion.Static`).
     GlyphAdvanceRounding,
+    /// What the ascent and the descent of a font are rounded to where its lines take their
+    /// height from them: each to the nearest px, nothing, or up to a whole px (Pango, without and
+    /// with hinted metrics).
+    FontMetricsRounding,
     /// What the width that a text takes is rounded up to (AppKit `intrinsicContentSize` of a
     /// label: device pixels; of a button: whole points).
     TextWidthRounding,

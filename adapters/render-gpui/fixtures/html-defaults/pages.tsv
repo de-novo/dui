@@ -148,6 +148,14 @@ picture	<picture><source srcset="missing.webp" type="image/x-none"><img src="dat
 iframe	before <iframe></iframe> after
 iframe-size	<iframe width=120 height=60 frameborder=0></iframe><iframe width=120 height=60></iframe>
 iframe-srcdoc	<iframe width=200 height=100 srcdoc='<p>Inside</p>'></iframe>
+iframe-srcdoc-inherits-nothing	<div style='color:red;font-size:30px;text-align:right;font-style:italic'>Out<iframe width=160 height=80 srcdoc='<p>Own text</p>'></iframe></div>
+iframe-srcdoc-styled	<iframe width=220 height=110 srcdoc='<style>body{margin:0;background:#dfd}h1{font-size:20px;color:#036}p{width:50vw;background:#fc9;height:10vh}@media (max-width:300px){h1{text-decoration:underline}}</style><h1>Title</h1><p>half</p>'></iframe>
+iframe-srcdoc-backdrop	<div style='background:#cdf;padding:10px'><iframe style='border:0;padding:6px;box-sizing:border-box;width:180px;height:90px' srcdoc='<b>See through</b><hr>'></iframe></div>
+iframe-srcdoc-nested	<iframe width=260 height=160 srcdoc='A<iframe width=150 height=70 srcdoc="<i>B</i>"></iframe>'></iframe>
+iframe-srcdoc-fixed	<iframe width=200 height=90 srcdoc='<div style="position:fixed;right:0;bottom:0;background:gold">corner</div>text'></iframe>
+iframe-srcdoc-form	<iframe width=240 height=90 srcdoc='<button>Go</button> <input value=abc> <input type=checkbox checked>'></iframe>
+iframe-srcdoc-percent	<div style='width:300px'><iframe style='width:60%;height:80px' srcdoc='<p>Percent</p>'></iframe></div>
+iframe-srcdoc-tall	<iframe width=200 height=60 srcdoc='<p>One</p><p>Two</p><p>Three</p>'></iframe>
 object	before <object>Fallback text</object> after
 object-size	before <object width=80 height=40></object> after
 embed	before <embed width=80 height=40> after

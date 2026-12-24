@@ -44,3 +44,48 @@ test("Swift names a range by its ends", () => {
   assert.deepEqual(rangesOf(selection({ ranges: [[0, 1], [2, 4]] })), [[0, 1], [2, 4]]);
   assert.equal(rangesOf(selection({ insertionPoint: 3 })), undefined);
 });
+
+test("Compose and Flutter name a range by its ends, in either order", () => {
+  assert.deepEqual(rangesOf({ type: "TextRange", arguments: { start: 4, end: 1 } }), [[1, 4]]);
+  assert.deepEqual(rangesOf({ type: "services.TextSelection", arguments: { baseOffset: 0, extentOffset: 2 } }), [[0, 2]]);
+  assert.equal(rangesOf({ type: "TextRange", arguments: { index: 2 } }), undefined);
+});
+
+const range = (start, end) => ({ type: "TextRange", arguments: { start, end } });
+test("a field of Compose shows what its value or its state selects", () => {
+  const value = { type: "TextFieldValue", arguments: { text: "Hello", selection: range(0, 2) } };
+  const state = { type: "TextFieldState", arguments: { initialText: "Hello", initialSelection: range(0, 2) } };
+  for (const given of [{ value }, { state }])
+    for (const type of ["TextField", "BasicTextField"]) {
+      const { node, textSelection } = screen("compose", { type, arguments: given });
+      assert.equal(textSelection?.end.offset, 2, type);
+      assert.equal(node.unresolvedStyle, undefined);
+    }
+});
+
+test("the cursor of a Compose field is known only behind its text", () => {
+  const focused = { interactionSource: { type: "MutableInteractionSource", arguments: { isFocused: true } } };
+  const field = (at, more) => screen("compose", { type: "TextField", arguments: { value: { type: "TextFieldValue", arguments: { text: "Hello", selection: range(at, at) } }, ...more } });
+  assert.equal(field(5, focused).node.unresolvedStyle, undefined);
+  assert.match(field(2, focused).node.unresolvedStyle[0].reason, /cursor/);
+  assert.equal(field(2).node.unresolvedStyle, undefined);
+});
+
+test("a field of Flutter shows its selection while it has the focus", () => {
+  const selection = { type: "services.TextSelection", arguments: { baseOffset: 0, extentOffset: 2 } };
+  const field = (more) => screen("flutter", { type: "material.TextField", arguments: { controller: { type: "widgets.TextEditingController", arguments: { text: "Hello", selection } }, ...more } });
+  assert.equal(field({ focusNode: { type: "widgets.FocusNode", arguments: { hasFocus: true } } }).textSelection?.end.offset, 2);
+  assert.equal(field({}).textSelection, undefined);
+});
+
+test("the cursor of a Flutter field stands at the end until the application moves it", () => {
+  const field = (offset, more) => {
+    const selection = { type: "services.TextSelection", arguments: { baseOffset: offset, extentOffset: offset } };
+    return screen("flutter", { type: "material.TextField", arguments: { hasFocus: true, controller: { type: "widgets.TextEditingController", arguments: { text: "Ada", selection } }, ...more } }).node;
+  };
+  assert.equal(field(-1).unresolvedStyle, undefined);
+  assert.equal(field(3).unresolvedStyle, undefined);
+  assert.match(field(1).unresolvedStyle[0].reason, /cursor/);
+  const caretOf = (more) => field(3, more).style?.find(({ property }) => property === "caretColor")?.value.value;
+  assert.deepEqual([{}, { cursorColor: "#ff0000" }, { cursorColor: "#ff0000", showCursor: false }, { readOnly: true }, { readOnly: true, showCursor: true }].map(caretOf), [undefined, "#ff0000", "#00000000", "#00000000", undefined]);
+});

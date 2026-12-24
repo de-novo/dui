@@ -61,3 +61,20 @@ fn an_exact_line_strut_gives_every_line_its_height() {
     // The block's own strut, exact: the text's own line height.
     assert_eq!(two_lines(&[(P::LineStrutMode, word("exact"))]), 24.0);
 }
+
+#[test]
+fn a_strut_of_nothing_leaves_the_line_to_its_text() {
+    let mut span = element("span", "span", vec![text("small", "small")]);
+    span.style
+        .push(declaration(sm::StyleProperty::FontSize, px(16.0)));
+    let mut root = element("root", "div", vec![sm::Node::Element(span)]);
+    for (property, value) in [
+        (sm::StyleProperty::FontSize, px(40.0)),
+        (sm::StyleProperty::LineStrutFontSize, px(0.0)),
+        (sm::StyleProperty::LineStrutLineHeight, keyword("normal")),
+    ] {
+        root.style.push(declaration(property, value));
+    }
+    let tree = layout_test_tree(root);
+    assert!(tree.root.height < 25.0, "{}", tree.root.height);
+}

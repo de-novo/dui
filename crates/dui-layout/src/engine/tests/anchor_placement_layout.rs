@@ -116,6 +116,20 @@ fn a_placement_area_wins_over_the_side() {
 }
 
 #[test]
+fn a_box_without_fallbacks_stays_on_its_side() {
+    // There is no room above, so the box moves back over its anchor instead of below it.
+    let tree = layout(
+        150.0,
+        10.0,
+        vec![
+            (P::AnchorPlacement, keyword("top")),
+            (P::PlacementFallbacks, keyword("none")),
+        ],
+    );
+    assert_eq!(at(&tree), (140.0, 0.0));
+}
+
+#[test]
 fn the_arrow_points_at_the_anchor() {
     let arrow = |left: f64, edge: &str| {
         let tree = layout(
