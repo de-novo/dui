@@ -32,7 +32,10 @@ const root = process.cwd();
 const validateModel = new Ajv2020({ strict: false }).compile(
   JSON.parse(fs.readFileSync(path.join(root, "schemas/source-model.v1.schema.json"), "utf8")),
 );
+/** Checks the built pages without a demo beside them. */
 const layoutOnly = process.argv.includes("--layout-only");
+/** Checks the staged pages. The demo beside them was verified when it was built. */
+const pagesOnly = process.argv.includes("--pages-only");
 // `npm run build:site` writes the pages; `scripts/stage-pages.mts` adds the demo and the installer.
 const siteDir = path.resolve(
   root,
@@ -590,7 +593,7 @@ async function verifyContent(port: number) {
       }
     }
     // Recompute the pinned evidence independently of the GPUI application.
-    if (!layoutOnly) {
+    if (!layoutOnly && !pagesOnly) {
       const runs: Entry[] = JSON.parse(fs.readFileSync(path.join(archiveDir, "runs.json"), "utf8"));
       for (const run of runs) {
         for (const frame of run.comparison?.frames ?? []) {
@@ -1089,6 +1092,11 @@ async function dogfoodAudit(port: number) {
   return { pages: routes.size, cells };
 }
 
+async function verifyPages(port: number) {
+  const [widths] = await Promise.all([verifyContent(port), verifyLandingPage(port)]);
+  console.log(JSON.stringify(widths));
+}
+
 async function main() {
   if (process.argv.includes("--locale-fixture-only")) {
     console.log(JSON.stringify(verifyRuns([{ key: "locale-products" }])));
@@ -1096,12 +1104,7 @@ async function main() {
   }
   const { server, port } = await startStaticServer();
   try {
-    if (layoutOnly) {
-      const [widths] = await Promise.all([verifyContent(port), verifyLandingPage(port)]);
-      console.log(JSON.stringify(widths));
-      return;
-    }
-    const archiveSummary = verifyArchives();
+    if (layoutOnly) return await verifyPages(port);
     const installer = await fetch(`http://127.0.0.1:${port}/install`);
     if (
       installer.status !== 200 ||
@@ -1111,6 +1114,8 @@ async function main() {
     ) {
       throw new Error("The published /install must serve scripts/install byte for byte");
     }
+    if (pagesOnly) return await verifyPages(port);
+    const archiveSummary = verifyArchives();
     const rendered = [await verifyDemo(port, 1440, 920), await verifyDemo(port, 390, 844)];
     await verifyContent(port);
     await verifyLandingPage(port);
