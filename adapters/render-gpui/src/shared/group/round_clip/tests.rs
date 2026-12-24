@@ -146,3 +146,33 @@ fn the_rest_covers_the_area_once_without_the_corners() {
     add_apart(&mut joined, rect(5.0, 5.0, 10.0, 10.0));
     assert_eq!(joined, [rect(0.0, 0.0, 15.0, 15.0)]);
 }
+
+#[test]
+fn a_box_off_the_pixel_grid_covers_the_pixels_at_its_edges_in_part() {
+    // As the thumb of a Flutter switch: 28 wide, from 13.5 to 41.5.
+    let specs = card([50.0, 13.5, 28.0, 28.0], red());
+    let share = |snapping| {
+        let (context, mut node) = scene(&specs);
+        node.children[0].pixel_snapping = snapping;
+        let env = crate::RenderEnv::default();
+        let coverage = GlyphCoverage::default();
+        let painter = SharedPainter::new(&context, &env, &coverage, 1.0);
+        let steps = crate::paint_order::order(&painter, &node);
+        let step = child(&steps).expect("the step of the child");
+        let mut out = Raster::new(rect(0.0, 0.0, 100.0, 60.0), 1.0).expect("raster");
+        painter
+            .draw_corner(&mut out, step, Point::default(), &mut Blocks)
+            .expect("drawn");
+        [13.5, 41.5].map(|y| out.pixels[out.pixel_at(60.0, y).expect("inside")][3])
+    };
+    let part = share(dui_layout::PixelSnapping::None);
+    assert!(
+        part.iter().all(|share| (share - 0.5).abs() < 1e-3),
+        "{part:?}"
+    );
+    let whole = share(dui_layout::PixelSnapping::Auto);
+    assert!(
+        whole.iter().all(|share| share.fract().abs() < 1e-3),
+        "{whole:?}"
+    );
+}

@@ -33,6 +33,10 @@ wuff = "=0.2.10"
 # Glyph outlines for text drawn from its outlines; the version gpui already uses.
 ttf-parser = "=0.25.1"
 
+# Outlines fitted to pixels as FreeType fits them (`glyphHinting`); already used by gpui.
+[target.'cfg(not(target_family = "wasm"))'.dependencies.skrifa]
+version = "=0.50.0"
+
 [target.'cfg(not(target_family = "wasm"))'.dependencies.gpui_platform]
 version = "=0.3.0"
 default-features = false

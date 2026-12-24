@@ -5894,14 +5894,6 @@
     },
     {
      "reason": "context",
-     "needs": "the layout of the component that this constant selects",
-     "inputs": [
-      "R.attr.datePickerMode",
-      "R.attr.timePickerMode"
-     ]
-    },
-    {
-     "reason": "context",
      "needs": "the ratio that the slider layout applies",
      "inputs": [
       "R.attr.layout_scale"

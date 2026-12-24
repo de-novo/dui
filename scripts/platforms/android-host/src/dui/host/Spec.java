@@ -35,6 +35,8 @@ final class Spec {
   Integer width;
   Integer height;
   Integer top;
+  /** The elements of the model with the facts of the toolkit, where no other input says them. */
+  Map<String, Object> tree;
 
   Spec(String kind, String source, Build build) {
     this.kind = kind;
@@ -110,6 +112,11 @@ final class Spec {
   /** How far the control starts below the edge of the picture, which holds more than the control. */
   Spec below(int top) {
     this.top = top;
+    return this;
+  }
+
+  Spec tree(Map<String, Object> elements) {
+    tree = elements;
     return this;
   }
 

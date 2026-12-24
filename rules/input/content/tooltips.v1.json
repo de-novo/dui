@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "description": "The tooltips of widgets. One shows only when the application or the producer says so (`shown`). `text` is the argument with its words on any class, `holder` the class that shows them, and `holders` the classes around a widget that have a tooltip for it: with the distance between the middle of the widget and the tooltip that holds without another one (`offset`), and the argument with the views that a builder made (`builder`). `entries` are the classes that are a part of another control, which has no place for their tooltip yet. `worded` are the classes with words of their own, which the language gives (`arguments` in flutter-words.v1.json).",
+  "sources": [
+    {"platform": "flutter", "url": "https://api.flutter.dev/flutter/material/Tooltip-class.html", "facts": "the default place: 24 below the middle of the child; the room for the text on phones and on desktops"},
+    {"platform": "flutter", "url": "https://api.flutter.dev/flutter/widgets/RawTooltip-class.html", "facts": "the views of the builder and their place"},
+    {"platform": "flutter", "url": "https://api.flutter.dev/flutter/material/TooltipVisibility-class.html", "facts": "no tooltip shows in it while `visible` is false"}
+  ],
+  "platforms": {
+    "flutter": {
+      "tooltips": {
+        "shown": "isTooltipVisible",
+        "text": "tooltip",
+        "holder": "material.Tooltip",
+        "names": {"message": "message", "of": "wordsOf", "offset": "verticalOffset", "below": "preferBelow", "enabled": "visible"},
+        "entries": ["material.ButtonSegment", "material.DataColumn", "material.NavigationDestination", "widgets.BottomNavigationBarItem"],
+        "holders": {
+          "material.Tooltip": {"offset": 24},
+          "widgets.RawTooltip": {"offset": 0, "builder": "tooltipBuilder"}
+        },
+        "worded": {"material.BackButton": true, "material.CloseButton": true, "material.DrawerButton": true, "material.EndDrawerButton": true, "material.PopupMenuButton": true}
+      },
+      "words": {
+        "arguments": {
+          "material.Tooltip": {"message": {"by": "wordsOf", "of": {"BackButton": "material.backButtonTooltip", "CloseButton": "material.closeButtonTooltip", "DrawerButton": "material.openAppDrawerTooltip", "EndDrawerButton": "material.openAppDrawerTooltip", "PopupMenuButton": "material.showMenuTooltip"}, "unless": ["richMessage"]}}
+        }
+      },
+      "types": {
+        "material.Tooltip": {"wordsOf": null, "tooltipRoom": {"amount": "small"}},
+        "widgets.RawTooltip": {"semanticsTooltip": null}
+      },
+      "themes": {
+        "defaults": {"tooltipRoom": {"by": "platform", "of": {"linux": true, "macOS": true, "windows": true}}},
+        "parts": {
+          "tooltipTheme": {"by": "material.TooltipTheme", "gives": ["verticalOffset", "preferBelow"]},
+          "tooltipVisibility": {"by": "material.TooltipVisibility", "gives": ["visible"]}
+        },
+        "types": {
+          "material.Tooltip": {"part": ["tooltipTheme", "tooltipVisibility"], "app": ["tooltipRoom"]}
+        }
+      }
+    }
+  },
+  "inputs": {
+    "flutter": [
+      {"verdict": "not-visual", "note": "a screen reader says it", "inputs": ["*Semantics*.tooltip", "*.semanticsTooltip"]},
+      {"verdict": "needs-context", "where": "control tooltip beside a part of another control", "note": "the look has no place for the tooltip of one entry or of the button inside a chip", "inputs": ["material.ButtonSegment.tooltip", "material.DataColumn.tooltip", "material.NavigationDestination.tooltip", "widgets.BottomNavigationBarItem.tooltip", "*TooltipMessage"]},
+      {"verdict": "converted", "where": "control tooltip", "note": "drawn when the application says that it shows (`isTooltipVisible`)", "inputs": ["*.tooltip"]}
+    ]
+  }
+}

@@ -24,6 +24,16 @@ final class Hidden {
     return null;
   }
 
+  /** Whether the libraries of this run have a class. */
+  static boolean has(String type) {
+    try {
+      Class.forName(type, false, Hidden.class.getClassLoader());
+      return true;
+    } catch (ClassNotFoundException absent) {
+      return false;
+    }
+  }
+
   /** Lets a class make its object of the thread anew the next time it is asked for it. */
   static void forget(String type, String name) {
     try {

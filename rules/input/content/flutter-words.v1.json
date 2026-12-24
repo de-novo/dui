@@ -1,0 +1,49 @@
+{
+  "description": "The words that Flutter's controls write themselves in the language of the app. `holders`: the widgets that name the language of what is in them, with the arguments that hold it (`locale`), the languages of the app (`supported`, with those of an app that names none in `usual`) and the app's own words (`delegates`). `slots`: the label that a slot of a control has when the app leaves it empty, by look and kind, and by variant. `arguments`: the word that a class writes for an argument that the app leaves out: `word` one label, `by` and `of` the label that another argument chooses, `upper` those in capital letters, `with` the arguments that stand in the word, `unless` those that take its place, `inside` the library for an object with words of its own. A label is the name of a member of `MaterialLocalizations`, `CupertinoLocalizations` or `WidgetsLocalizations`; rules/input/flutter-words.v1.json has its word in each language.",
+  "sources": [
+    {"platform": "flutter", "url": "https://api.flutter.dev/flutter/material/MaterialLocalizations-class.html", "facts": "which label stands where"},
+    {"platform": "flutter", "url": "https://api.flutter.dev/flutter/widgets/basicLocaleListResolution.html", "facts": "the language of an app from those that it supports"}
+  ],
+  "platforms": {
+    "flutter": {
+      "words": {
+        "libraries": ["material", "cupertino", "widgets"],
+        "holders": {
+          "material.MaterialApp": {"locale": "locale", "supported": "supportedLocales", "usual": "en_US", "delegates": "localizationsDelegates"},
+          "cupertino.CupertinoApp": {"locale": "locale", "supported": "supportedLocales", "usual": "en_US", "delegates": "localizationsDelegates"},
+          "widgets.WidgetsApp": {"locale": "locale", "supported": "supportedLocales", "usual": "en_US", "delegates": "localizationsDelegates"},
+          "widgets.Localizations": {"locale": "locale", "delegates": "delegates"},
+          "widgets.Localizations.override": {"locale": "locale", "delegates": "delegates"}
+        },
+        "slots": {
+          "flutter/date-picker": {"title": "material.datePickerHelpText", "cancel": "material.cancelButtonLabel", "confirm": "material.okButtonLabel"},
+          "flutter/date-picker:input": {"label": "material.dateInputLabel", "placeholder": "material.dateHelpText"},
+          "flutter/date-picker:range": {"title": "material.dateRangePickerHelpText", "confirm": "material.saveButtonLabel", "cancel": null},
+          "flutter/date-picker:range-input": {"title": "material.dateRangePickerHelpText", "label": "material.dateRangeStartLabel", "placeholder": "material.dateHelpText", "label-end": "material.dateRangeEndLabel", "placeholder-end": "material.dateHelpText"},
+          "flutter/time-picker": {"title": "material.timePickerDialHelpText", "cancel": "material.cancelButtonLabel", "confirm": "material.okButtonLabel", "am": "material.anteMeridiemAbbreviation", "pm": "material.postMeridiemAbbreviation"},
+          "flutter/time-input": {"title": "material.timePickerInputHelpText", "hour-label": "material.timePickerHourLabel", "minute-label": "material.timePickerMinuteLabel", "cancel": "material.cancelButtonLabel", "confirm": "material.okButtonLabel", "am": "material.anteMeridiemAbbreviation", "pm": "material.postMeridiemAbbreviation"},
+          "flutter/about-dialog": {"licenses": "material.viewLicensesButtonLabel", "close": "material.closeButtonLabel"},
+          "flutter/license-page": {"bar-title": "material.licensesPageTitle"},
+          "cupertino/search-field": {"placeholder": "cupertino.searchTextFieldPlaceholderLabel"}
+        },
+        "dates": {
+          "flutter/date-picker": {"weeks": true, "unset": {"each": ["material.dateRangeStartLabel", "material.dateRangeEndLabel"], "whole": ["material.unspecifiedDateRange"]}},
+          "flutter/calendar": {"weeks": true},
+          "flutter/time-picker": {"clock": "material.timeOfDayFormat"},
+          "cupertino/date-picker": {"wheels": true, "periods": ["cupertino.anteMeridiemAbbreviation", "cupertino.postMeridiemAbbreviation"], "today": "cupertino.todayLabel"},
+          "cupertino/time-picker": {"wheels": true, "timer": {"hour": "cupertino.timerPickerHourLabel", "minute": "cupertino.timerPickerMinuteLabel", "second": "cupertino.timerPickerSecondLabel"}}
+        },
+        "arguments": {
+          "cupertino.CupertinoDatePicker": {"dateOrder": {"word": "cupertino.datePickerDateOrder"}, "dateTimeOrder": {"word": "cupertino.datePickerDateTimeOrder"}},
+          "widgets.ContextMenuButtonItem": {"label": {"by":"type","of":{"cut":"cutButtonLabel","copy":"copyButtonLabel","paste":"pasteButtonLabel","selectAll":"selectAllButtonLabel","delete":"deleteButtonTooltip","lookUp":"lookUpButtonLabel","searchWeb":"searchWebButtonLabel","share":"shareButtonLabel","liveTextInput":"scanTextButtonLabel"},"upper":["delete"]}},
+          "cupertino.CupertinoTextSelectionToolbarButton": {"buttonItem": {"inside": "cupertino"}},
+          "cupertino.CupertinoDesktopTextSelectionToolbarButton": {"buttonItem": {"inside": "cupertino"}},
+          "widgets.IOSSystemContextMenuItemLookUp": {"title": {"word": "widgets.lookUpButtonLabel"}},
+          "widgets.IOSSystemContextMenuItemSearchWeb": {"title": {"word": "widgets.searchWebButtonLabel"}},
+          "widgets.IOSSystemContextMenuItemShare": {"title": {"word": "widgets.shareButtonLabel"}},
+          "material.AboutListTile": {"child": {"word": "material.aboutListTileTitle", "with": ["applicationName"]}}
+        }
+      }
+    }
+  }
+}

@@ -118,7 +118,8 @@
     "badgeCorner": {"light": "#34343499", "dark": "#aaaaaacc", "source": "measured"},
     "mediaPanel": {"light": "#000000cc", "dark": "#000000cc", "source": "measured"},
     "mediaEdge": {"light": "#7b7b7b7d", "dark": "#7b7b7b7d", "source": "measured"},
-    "mediaText": {"light": "#bebebe", "dark": "#bebebe", "source": "measured"}
+    "mediaText": {"light": "#bebebe", "dark": "#bebebe", "source": "measured"},
+    "choice": {"light": "#000000de", "dark": "#ffffff", "source": "measured"}
   },
   "text": {
     "button": {"style": {"fontSize": 14, "fontWeight": 500, "textTransform": "uppercase"}, "source": "styles"},
@@ -336,10 +337,19 @@
             "only": ["slot:title"],
             "style": {
               "alignItems": "center",
-              "height": 45,
               "paddingTop": 18,
               "paddingX": 24
             },
+            "when": [
+              {
+                "if": ["slot:text", "!variant:field"],
+                "style": {"paddingBottom": 8}
+              },
+              {
+                "if": ["variant:choices", "!variant:field"],
+                "style": {"paddingBottom": 8}
+              }
+            ],
             "parts": [
               {
                 "name": "icon",
@@ -357,11 +367,46 @@
             "name": "text",
             "type": "subhead",
             "style": {"paddingX": 24, "minHeight": 48},
-            "slot": "text"
+            "slot": "text",
+            "when": [
+              {
+                "if": ["!slot:title"],
+                "style": {"paddingTop": 18}
+              },
+              {
+                "if": ["!slot:actions"],
+                "style": {"paddingBottom": 18}
+              },
+              {
+                "if": ["variant:field"],
+                "style": {
+                  "paddingX": 24,
+                  "paddingTop": 20,
+                  "paddingBottom": 28,
+                  "minHeight": 0,
+                  "color": "$textSecondary",
+                  "fontSize": 14
+                }
+              }
+            ]
           },
           {
             "name": "content",
             "style": {"direction": "column"},
+            "when": [
+              {
+                "if": ["variant:field"],
+                "style": {"padding": 20}
+              },
+              {
+                "if": ["variant:choices", "!slot:title"],
+                "style": {"paddingTop": 8}
+              },
+              {
+                "if": ["variant:choices", "!slot:actions"],
+                "style": {"paddingBottom": 8}
+              }
+            ],
             "slot": "content"
           },
           {
@@ -1008,9 +1053,88 @@
           "width": 348,
           "color": "$textPrimary"
         },
+        "when": [
+          {
+            "if": ["variant:spinner"],
+            "style": {"width": 248, "height": 212}
+          }
+        ],
         "parts": [
           {
+            "name": "month-wheel",
+            "only": ["variant:spinner"],
+            "style": {
+              "position": "absolute",
+              "left": 8,
+              "top": 16,
+              "width": 64
+            },
+            "parts": [
+              {
+                "name": "wheel",
+                "use": {
+                  "kind": "picker-wheel",
+                  "numbers": {
+                    "index": {
+                      "times": "month-row"
+                    }
+                  },
+                  "slots": {"content": "month"}
+                }
+              }
+            ]
+          },
+          {
+            "name": "day-wheel",
+            "only": ["variant:spinner"],
+            "style": {
+              "position": "absolute",
+              "left": 88,
+              "top": 16,
+              "width": 64
+            },
+            "parts": [
+              {
+                "name": "wheel",
+                "use": {
+                  "kind": "picker-wheel",
+                  "numbers": {
+                    "index": {
+                      "times": "day-row"
+                    }
+                  },
+                  "slots": {"content": "day"}
+                }
+              }
+            ]
+          },
+          {
+            "name": "year-wheel",
+            "only": ["variant:spinner"],
+            "style": {
+              "position": "absolute",
+              "left": 168,
+              "top": 16,
+              "width": 64
+            },
+            "parts": [
+              {
+                "name": "wheel",
+                "use": {
+                  "kind": "picker-wheel",
+                  "numbers": {
+                    "index": {
+                      "times": "year-row"
+                    }
+                  },
+                  "slots": {"content": "year"}
+                }
+              }
+            ]
+          },
+          {
             "name": "header",
+            "only": ["!variant:spinner"],
             "style": {
               "direction": "column",
               "height": 94,
@@ -1037,6 +1161,7 @@
           },
           {
             "name": "month-view",
+            "only": ["!variant:spinner"],
             "use": {
               "kind": "calendar",
               "shared": [
@@ -1074,10 +1199,19 @@
             "only": ["slot:title"],
             "style": {
               "alignItems": "center",
-              "height": 45,
               "paddingTop": 18,
               "paddingX": 24
             },
+            "when": [
+              {
+                "if": ["slot:text", "!variant:field"],
+                "style": {"paddingBottom": 8}
+              },
+              {
+                "if": ["variant:choices", "!variant:field"],
+                "style": {"paddingBottom": 8}
+              }
+            ],
             "parts": [
               {
                 "name": "icon",
@@ -1091,11 +1225,40 @@
             "name": "text",
             "type": "subhead",
             "style": {"paddingX": 24, "minHeight": 48},
-            "slot": "text"
+            "slot": "text",
+            "when": [
+              {"if": ["!slot:title"], "style": {"paddingTop": 18}},
+              {
+                "if": ["!slot:actions"],
+                "style": {"paddingBottom": 18}
+              },
+              {
+                "if": ["variant:field"],
+                "style": {
+                  "paddingX": 24,
+                  "paddingTop": 20,
+                  "paddingBottom": 28,
+                  "minHeight": 0,
+                  "color": "$textSecondary",
+                  "fontSize": 14
+                }
+              }
+            ]
           },
           {
             "name": "content",
             "style": {"direction": "column"},
+            "when": [
+              {"if": ["variant:field"], "style": {"padding": 20}},
+              {
+                "if": ["variant:choices", "!slot:title"],
+                "style": {"paddingTop": 8}
+              },
+              {
+                "if": ["variant:choices", "!slot:actions"],
+                "style": {"paddingBottom": 8}
+              }
+            ],
             "slot": "content"
           },
           {
@@ -1336,9 +1499,32 @@
         "when": [
           {"if": ["slot:supporting-text"], "style": {"minHeight": 64}},
           {"if": ["selected"], "style": {"background": "$highlight"}},
-          {"if": ["disabled"], "style": {"color": "$disabled"}}
+          {"if": ["disabled"], "style": {"color": "$disabled"}},
+          {
+            "if": ["variant:choice"],
+            "style": {
+              "minHeight": 48,
+              "paddingStart": 20,
+              "gap": 20,
+              "color": "$choice"
+            }
+          }
         ],
         "parts": [
+          {
+            "name": "choice",
+            "only": ["variant:choice"],
+            "style": {"square": 32},
+            "parts": [
+              {
+                "name": "radio",
+                "use": {
+                  "kind": "radio-button",
+                  "inherit": ["checked", "disabled"]
+                }
+              }
+            ]
+          },
           {
             "name": "icon",
             "style": {"square": 24, "color": "$control"},
@@ -1358,12 +1544,24 @@
               {
                 "name": "title",
                 "type": "subhead",
-                "slot": "title"
+                "slot": "title",
+                "when": [
+                  {
+                    "if": ["variant:choice"],
+                    "style": {"fontSize": 18}
+                  }
+                ]
               },
               {
                 "name": "content",
                 "type": "subhead",
-                "slot": "content"
+                "slot": "content",
+                "when": [
+                  {
+                    "if": ["variant:choice"],
+                    "style": {"fontSize": 18}
+                  }
+                ]
               },
               {
                 "name": "supporting-text",
@@ -1376,7 +1574,7 @@
           {"name": "trailing", "slot": "trailing"},
           {
             "name": "mark",
-            "only": ["checked", "!slot:trailing"],
+            "only": ["checked", "!slot:trailing", "!variant:choice"],
             "style": {"square": 18, "color": "$accent"},
             "glyph": "check"
           }
@@ -1762,11 +1960,21 @@
           "color": "$textPrimary",
           "elevation": 16
         },
+        "when": [
+          {"if": ["variant:spinner"], "style": {"minWidth": 0}},
+          {"if": ["variant:completion"], "style": {"minWidth": 0}}
+        ],
         "parts": [
           {
             "name": "items",
             "style": {"direction": "column"},
             "slot": "content"
+          },
+          {
+            "name": "hint",
+            "type": "subhead",
+            "style": {"paddingX": 0, "color": "$textPrimary"},
+            "slot": "hint"
           }
         ]
       }
@@ -1854,7 +2062,21 @@
           "gap": 16,
           "color": "$textPrimary"
         },
-        "when": [{"if": ["variant:header"], "style": {"color": "$accent"}}],
+        "when": [
+          {"if": ["variant:header"], "style": {"color": "$accent"}},
+          {
+            "if": ["variant:spinner"],
+            "style": {"height": 48, "paddingX": 8, "color": "$label"}
+          },
+          {
+            "if": ["variant:completion"],
+            "style": {
+              "height": 64,
+              "paddingX": 8,
+              "color": "$textPrimary"
+            }
+          }
+        ],
         "parts": [
           {"name": "icon", "style": {"square": 24}, "slot": "icon"},
           {
@@ -3478,7 +3700,7 @@
       "source": "measured",
       "open": [
         {
-          "if": ["!has:hour"],
+          "if": ["!has:hour", "!variant:spinner"],
           "what": "The hand of the dial; the hour is not known"
         }
       ],
@@ -3491,9 +3713,104 @@
           "height": 388,
           "color": "$textPrimary"
         },
+        "when": [
+          {
+            "if": ["variant:spinner"],
+            "style": {"width": 255.5, "height": 212}
+          },
+          {
+            "if": ["variant:spinner", "!slot:period"],
+            "style": {"width": 175.5, "height": 212}
+          }
+        ],
         "parts": [
           {
+            "name": "hour-wheel",
+            "only": ["variant:spinner"],
+            "style": {
+              "position": "absolute",
+              "left": 16,
+              "top": 16,
+              "width": 64
+            },
+            "parts": [
+              {
+                "name": "wheel",
+                "use": {
+                  "kind": "picker-wheel",
+                  "numbers": {
+                    "index": {
+                      "times": "hour-row"
+                    }
+                  },
+                  "slots": {"content": "hour"}
+                }
+              }
+            ]
+          },
+          {
+            "name": "minute-wheel",
+            "only": ["variant:spinner"],
+            "style": {
+              "position": "absolute",
+              "left": 95.5,
+              "top": 16,
+              "width": 64
+            },
+            "parts": [
+              {
+                "name": "wheel",
+                "use": {
+                  "kind": "picker-wheel",
+                  "numbers": {
+                    "index": {
+                      "times": "minute-row"
+                    }
+                  },
+                  "slots": {"content": "minute"}
+                }
+              }
+            ]
+          },
+          {
+            "name": "period-wheel",
+            "only": ["variant:spinner", "slot:period"],
+            "style": {
+              "position": "absolute",
+              "left": 175.5,
+              "top": 16,
+              "width": 64
+            },
+            "parts": [
+              {
+                "name": "wheel",
+                "use": {
+                  "kind": "picker-wheel",
+                  "numbers": {
+                    "index": {
+                      "times": "period-row"
+                    }
+                  },
+                  "slots": {"content": "period"}
+                }
+              }
+            ]
+          },
+          {
+            "name": "divider",
+            "only": ["variant:spinner"],
+            "type": "body1",
+            "style": {
+              "position": "absolute",
+              "left": 86,
+              "top": 96.5,
+              "color": "$textTertiary"
+            },
+            "text": ":"
+          },
+          {
             "name": "header",
+            "only": ["!variant:spinner"],
             "style": {
               "height": 100,
               "background": "$header",
@@ -4206,10 +4523,12 @@
                 ],
                 "text": "00"
               }
-            ]
+            ],
+            "only": ["!variant:spinner"]
           },
           {
             "name": "keyboard",
+            "only": ["!variant:spinner"],
             "style": {
               "alignItems": "center",
               "justifyContent": "center",

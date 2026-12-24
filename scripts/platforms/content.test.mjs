@@ -327,16 +327,19 @@ test("every published icon name has a drawing", () => {
 
 test("no two tables say something about the same argument", () => {
   const { platforms: base } = read("rules/input/content.v1.json");
-  const said = new Set();
+  // The tables are joined by platform, section, class and argument: a value at that place, or one
+  // before it that is no table, comes from one file only.
+  const isTable = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
+  const said = new Map();
   const add = (platforms, table) => {
-    for (const [platform, sections] of Object.entries(platforms))
-      for (const [section, names] of Object.entries(sections))
-        for (const [name, rules] of ["types", "kinds"].includes(section) ? Object.entries(names) : [["", names]])
-          for (const argument of Object.keys(rules)) {
-            const place = [platform, section, name, argument].join(" ");
-            assert.ok(!said.has(place), `${table}: ${place}`);
-            said.add(place);
-          }
+    const claim = (value, place) => {
+      const isJoined = isTable(value) && place.length < 4;
+      const key = place.join(" ");
+      assert.ok(!said.has(key) || (isJoined && said.get(key)), `${table}: ${key}`);
+      said.set(key, isJoined);
+      if (isJoined) for (const [name, inner] of Object.entries(value)) claim(inner, [...place, name]);
+    };
+    for (const [platform, sections] of Object.entries(platforms)) claim(sections, [platform]);
   };
   add(base, "content.v1.json");
   for (const [name, table] of conceptTables()) add(table.platforms, name);
