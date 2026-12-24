@@ -238,7 +238,7 @@ mod tests {
         .to_string()
     }
 
-    /// Gives its answers one after another, then none.
+    /// Gives its answers one after another, an error for `null`, then none.
     #[derive(Clone)]
     struct Script {
         answers: Rc<RefCell<VecDeque<Value>>>,
@@ -257,6 +257,7 @@ mod tests {
             self.asked.borrow_mut().push(path.to_owned());
             let next = self.answers.borrow_mut().pop_front();
             match next {
+                Some(Value::Null) => Err("no server".to_owned()),
                 Some(answer) => Ok(answer.to_string()),
                 None => future::pending().await,
             }
@@ -410,5 +411,26 @@ mod tests {
         let asked = followed.script.asked.borrow().clone();
         assert!(!asked[1].contains("since"), "{asked:?}");
         assert!(asked[2].ends_with("&since=4"), "{asked:?}");
+    }
+
+    #[test]
+    fn a_screen_shown_again_is_followed_once() {
+        // Each error makes the one who asked wait a second, so the first is still there when the
+        // screen comes back.
+        let mut followed = follow([Value::Null, Value::Null, Value::Null, Value::Null]);
+        let left = followed
+            .view
+            .update(&mut followed.cx, |view, _| view.live.take());
+        followed.cx.advance_clock(Duration::from_millis(200));
+        followed.cx.run_until_parked();
+        followed
+            .view
+            .update(&mut followed.cx, |view, _| view.live = left);
+        for _ in 0..30 {
+            followed.cx.advance_clock(Duration::from_millis(200));
+            followed.cx.run_until_parked();
+        }
+        // Four errors, and one that waits for an answer.
+        assert_eq!(followed.script.asked.borrow().len(), 5);
     }
 }
