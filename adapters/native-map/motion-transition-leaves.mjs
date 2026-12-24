@@ -89,13 +89,12 @@ function valuesOf(scene, view, leaf, phase) {
  * direction leaves the waits of the others as they are. */
 export function leafAnimators(scene, leaf, views, phase) {
   const modes = MODES[leaf.arguments.fadingMode ?? leaf.arguments.transitionVisibilityMode] ?? ["enter", "exit"];
-  if (!modes.includes(phase)) return [];
   const propagation = PROPAGATIONS[leaf.type];
   const density = propagation ? (scene.density ?? gap("The transition places views on the pixels of the screen, whose density is a fact of the device")) : 1;
-  const placed = views.map((view) => ({ ...view, pixels: pixelsOf(view.box, density) }));
-  const sign = phase === "enter" ? 1 : -1;
-  const waits = placed.map((view) => (propagation ? propagation(scene, view, leaf, sign) : 0));
+  // In a change of scene some views come and others go in one transition: each has its own phase.
+  const placed = views.map((view) => ({ ...view, phase: view.phase ?? phase, pixels: pixelsOf(view.box, density) })).filter((view) => modes.includes(view.phase));
+  const waits = placed.map((view) => (propagation ? propagation(scene, view, leaf, view.phase === "enter" ? 1 : -1) : 0));
   const least = Math.min(...waits);
-  const interpolator = leaf.interpolator ?? (leaf.type === "fade" ? undefined : phase === "enter" ? "decelerate_interpolator" : "accelerate_interpolator");
-  return placed.map((view, at) => ({ view, delay: waits[at] - least + (leaf.startDelay ?? 0), duration: leaf.duration ?? 300, interpolator, values: () => valuesOf(scene, view, leaf, phase) }));
+  const easing = (view) => leaf.interpolator ?? (leaf.type === "fade" ? undefined : view.phase === "enter" ? "decelerate_interpolator" : "accelerate_interpolator");
+  return placed.map((view, at) => ({ view, delay: waits[at] - least + (leaf.startDelay ?? 0), duration: leaf.duration ?? 300, interpolator: easing(view), values: () => valuesOf(scene, view, leaf, view.phase) }));
 }

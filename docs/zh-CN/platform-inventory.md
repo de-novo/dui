@@ -1,4 +1,5 @@
 [English](../en/platform-inventory.md) | 简体中文 | [한국어](../ko/platform-inventory.md)
+> 2026-12-24：英文版新增了 Android 场景切换（`sceneTransition` 事实、`matchOrder`、`windowContentTransitions`）及其测量值（`scene-*`）。本译文尚未同步。
 > 2026-12-24：英文版新增了 Android 导航的共享元素过渡（`windowSharedElement*Transition`、`fragmentSharedElement*Transition`）。本译文尚未同步。
 > 2026-12-24：英文版新增了带布局动画的 Android 视图组中每个子视图的等待时间（`layoutAnimation`、`place`）及其测量值（`layout-*`）。本译文尚未同步。
 > 2026-12-24：英文版新增了导航的一侧在 Android 窗口或 fragment 的视图上运行的内容过渡（`windowTransition` 事实）及其测量值（`content-*`）。本译文尚未同步。

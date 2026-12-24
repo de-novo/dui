@@ -1,4 +1,5 @@
 [English](../en/platform-inventory.md) | [简体中文](../zh-CN/platform-inventory.md) | 한국어
+> 2026-12-24: 영어판에 Android 장면 전환(`sceneTransition` 사실, `matchOrder`, `windowContentTransitions`)과 그 측정값(`scene-*`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 Android 내비게이션의 공유 요소 전환(`windowSharedElement*Transition`, `fragmentSharedElement*Transition`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 레이아웃 애니메이션이 있는 Android 그룹에서 자식마다 기다리는 시간(`layoutAnimation`, `place`)과 그 측정값(`layout-*`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 내비게이션의 한쪽이 Android 창이나 프래그먼트의 뷰에 실행하는 콘텐츠 전환(`windowTransition` 사실)과 그 측정값(`content-*`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
