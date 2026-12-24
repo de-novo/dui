@@ -6,6 +6,27 @@ use serde_json::Value;
 /// How the model starts the origin of a value that no server and no user gave.
 const MOCK: &str = "mock:";
 
+/// How the origin of a value starts that the application's own sign-in form stored.
+const OWN_FORM: &str = "signed in by the app's own form";
+
+/// What a caption says about a screen with values that no server gave.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum DataMark {
+    Mocked,
+    /// The application wrote the values itself when its form was submitted.
+    OwnSignIn,
+}
+
+impl DataMark {
+    /// The words of the mark, from the fullest to the shortest.
+    pub fn words(self) -> &'static [&'static str] {
+        match self {
+            Self::Mocked => &["mock data"],
+            Self::OwnSignIn => &[OWN_FORM, "own sign-in"],
+        }
+    }
+}
+
 /// One mocked value of a screen.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct MockedData {
@@ -33,6 +54,18 @@ impl Card {
         }
         found.dedup();
         found
+    }
+
+    /// The mark of a drawn card. Its own sign-in counts only when nothing else is mocked.
+    pub fn data_mark(&self) -> Option<DataMark> {
+        let data = self.mocked_data();
+        if self.frame.is_err() || data.is_empty() {
+            None
+        } else if data.iter().all(|data| data.from.starts_with(OWN_FORM)) {
+            Some(DataMark::OwnSignIn)
+        } else {
+            Some(DataMark::Mocked)
+        }
     }
 
     /// The screens of a model share its values, so a slot of another screen is left out.
@@ -109,6 +142,24 @@ mod tests {
             from: "sample session, made by dui, for the key read at src/auth.ts:7".into(),
         };
         assert_eq!(card.mocked_data(), [expected]);
+    }
+
+    #[test]
+    fn a_screen_behind_the_own_form_says_so_unless_other_data_is_mocked() {
+        let stored = json!({
+            "expression": "execution.storage.account",
+            "value": "{}",
+            "provenance": "mock: signed in by the app's own form at /login"
+        });
+        let answer = json!({
+            "expression": "execution.resources./api/orders",
+            "value": {"body": []},
+            "provenance": "mock: written in the selected state"
+        });
+        let mark = |values: Value| card(values).data_mark();
+        assert_eq!(mark(json!([stored])), Some(DataMark::OwnSignIn));
+        assert_eq!(mark(json!([stored, answer])), Some(DataMark::Mocked));
+        assert_eq!(mark(json!([])), None);
     }
 
     #[test]

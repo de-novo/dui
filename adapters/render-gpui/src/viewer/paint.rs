@@ -2,7 +2,7 @@
 
 use super::{
     Rect, Viewer,
-    archive::{Card, Frame},
+    archive::{Card, DataMark, Frame},
     ui::Palette,
 };
 use dui_layout::BoxNode;
@@ -391,16 +391,15 @@ impl Viewer {
         if max < 3 || self.camera.label_band < 23. || rect.size.width < px(38.) {
             return None;
         }
-        let mocked = card.frame.is_ok() && !card.mocked_data().is_empty();
-        Some(captioned(label, mocked, max))
+        Some(captioned(label, card.data_mark(), max))
     }
 }
 
-/// What a caption says about a screen whose data no server gave.
-const MOCKED: &str = "mock data";
+/// The least of a name that a caption keeps beside a mark.
+const LEAST_NAME: usize = 3;
 
-/// A caption of at most `max` characters. The words for mocked data stay when the name does not fit.
-fn captioned(name: &str, mocked: bool, max: usize) -> String {
+/// A caption of at most `max` characters. The mark of the data stays when the name does not fit.
+fn captioned(name: &str, mark: Option<DataMark>, max: usize) -> String {
     let short = |text: &str, max: usize| {
         if text.chars().count() > max {
             format!("{}…", text.chars().take(max - 1).collect::<String>())
@@ -408,19 +407,21 @@ fn captioned(name: &str, mocked: bool, max: usize) -> String {
             text.into()
         }
     };
-    if !mocked {
+    let Some(mark) = mark else {
         return short(name, max);
-    }
-    let around = MOCKED.chars().count() + 3;
-    if max < around + 3 {
-        return short(MOCKED, max);
-    }
-    format!("{} · {MOCKED}", short(name, max - around))
+    };
+    let words = mark.words();
+    let beside = words.iter().find_map(|words| {
+        let room = max.checked_sub(words.chars().count() + 3)?;
+        (room >= LEAST_NAME).then(|| format!("{} · {words}", short(name, room)))
+    });
+    beside.unwrap_or_else(|| short(words.last().copied().unwrap_or(name), max))
 }
 
 #[cfg(test)]
 mod tests {
     use super::{captioned, shortened};
+    use crate::viewer::archive::DataMark;
 
     #[test]
     fn a_reason_ends_in_an_ellipsis_inside_its_card() {
@@ -435,13 +436,19 @@ mod tests {
     }
     #[test]
     fn a_caption_says_that_data_is_mocked_at_every_width() {
-        assert_eq!(captioned("/orders", false, 40), "/orders");
-        assert_eq!(captioned("/orders", true, 40), "/orders · mock data");
-        assert_eq!(captioned("/orders", true, 16), "/or… · mock data");
-        assert_eq!(captioned("/orders", true, 10), "mock data");
-        for max in 3..40 {
-            for mocked in [false, true] {
-                assert!(captioned("/orders/archive", mocked, max).chars().count() <= max);
+        let mocked = Some(DataMark::Mocked);
+        assert_eq!(captioned("/orders", None, 40), "/orders");
+        assert_eq!(captioned("/orders", mocked, 40), "/orders · mock data");
+        assert_eq!(captioned("/orders", mocked, 16), "/or… · mock data");
+        assert_eq!(captioned("/orders", mocked, 10), "mock data");
+        let own = Some(DataMark::OwnSignIn);
+        let full = "/orders · signed in by the app's own form";
+        assert_eq!(captioned("/orders", own, 41), full);
+        assert_eq!(captioned("/orders", own, 21), "/orders · own sign-in");
+        assert_eq!(captioned("/orders", own, 12), "own sign-in");
+        for max in 3..60 {
+            for mark in [None, mocked, own] {
+                assert!(captioned("/orders/archive", mark, max).chars().count() <= max);
             }
         }
     }
