@@ -280,7 +280,12 @@
               },
               {
                 "name": "close",
-                "use": {"kind": "button", "variant": "text", "texts": {"label": "Close"}}
+                "use": {
+                  "kind": "button",
+                  "variant": "text",
+                  "slots": {"label": "close"},
+                  "texts": {"label": "Close"}
+                }
               }
             ]
           }
@@ -1764,7 +1769,7 @@
           {
             "name": "bar",
             "style": {"width": "fill"},
-            "use": {"kind": "navigation-bar", "texts": {"title": "Licenses"}}
+            "use": {"kind": "navigation-bar", "slots": {"title": "bar-title"}, "texts": {"title": "Licenses"}}
           },
           {
             "name": "about",

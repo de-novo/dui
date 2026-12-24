@@ -95,8 +95,8 @@ const ENDS = ["start", "end"];
 
 /** Two dates as a platform joins them: the year stands with each when they have different ones,
  * and with the second unless both are in the year of the date `current` names. */
-function joined({ format, dated, join, current }, { selected, end, ...values }, locale) {
-  if (!selected || !end) return;
+function joined({ format, dated, join, current, unset }, { selected, end, words, ...values }, locale) {
+  if (!selected || !end) return words?.unset?.[unset]?.join(join);
   const years = [selected, end, own(values, current)].map((date) => date?.getUTCFullYear());
   const written = (date, short) =>
     new Intl.DateTimeFormat(locale, { ...(short ? format : dated), timeZone: "UTC" }).format(date);
@@ -143,7 +143,8 @@ function fieldsOf({ of, format, fields }, values, locale) {
 
 function textOf(rule, values, locale) {
   if (rule.dated) return joined(rule, values, locale);
-  const { of, format: usual, join, capital } = rule;
+  const { of, join, capital } = rule;
+  const usual = (values.words?.isTranslated && rule.translated) || rule.format;
   const date = own(values, of === "start" ? "selected" : of);
   const format = own(values, `${ENDS.includes(of) ? "selected" : of}Format`) ?? usual;
   if (!date) return;
@@ -194,12 +195,15 @@ function clockOf({ digits, period, columns, dial = ["hour"] }, time) {
   };
 }
 
+/** The hours, minutes and seconds of a length of time. */
+const timeParts = (seconds) => ({
+  hour: Math.floor(seconds / 3600),
+  minute: Math.floor(seconds / 60) % 60,
+  second: seconds % 60,
+});
+
 function timerOf(names, seconds, columns = "hms") {
-  const [hour, minute, second] = [
-    Math.floor(seconds / 3600),
-    Math.floor(seconds / 60) % 60,
-    seconds % 60,
-  ];
+  const { hour, minute, second } = timeParts(seconds);
   const slots = {};
   if (columns.includes("h")) slots.hour = [`${hour} ${hour === 1 ? names.hour : names.hours}`];
   if (columns.includes("m")) slots.minute = [`${minute} ${names.minute}`];
@@ -208,7 +212,11 @@ function timerOf(names, seconds, columns = "hms") {
 }
 
 /** The wheels of a timer, whose columns start at nothing, and the name beside each. */
-function timerWheels({ timer: names, wheels }, { seconds, columns = "hms", ...steps }, locale) {
+function timerWheels(
+  { timer: usual, wheels },
+  { seconds, columns = "hms", ...steps },
+  locale,
+) {
   const shown = Object.fromEntries(
     Object.entries(wheels).filter(([name]) => columns.includes(name[0])),
   );
@@ -217,9 +225,19 @@ function timerWheels({ timer: names, wheels }, { seconds, columns = "hms", ...st
     { ...steps, selected: new Date(seconds * 1000), is24Hour: true },
     locale,
   );
-  const nameOf = (column) =>
-    column === "hour" && Math.floor(seconds / 3600) !== 1 ? names.hours : names[column];
-  for (const column of Object.keys(shown)) found.slots[`${column}-label`] = [nameOf(column)];
+  const names = steps.words?.timer ?? {
+    hour: (count) => (count === 1 ? usual.hour : usual.hours),
+    minute: () => usual.minute,
+    second: () => usual.second,
+    widest: usual,
+  };
+  const parts = timeParts(seconds);
+  const nameOf = (column) => names[column](parts[column]);
+  for (const column of Object.keys(shown)) {
+    found.slots[`${column}-label`] = [nameOf(column)];
+    // The numbers stand where the longest name of the column leaves them.
+    found.slots[`${column}-widest`] = [names.widest[`${column}s`] ?? names.widest[column]];
+  }
   return found;
 }
 
@@ -267,14 +285,20 @@ export function calendarFacts({ platform, look, kind, variant, locale = LOCALE }
     Object.assign(values, weekOf(given.week, given.weekLocale ?? locale, values.weekStart));
   if (!rule) return;
   const selected = values.selected;
-  const shown = values.shown ?? selected ?? values.today ?? values.first;
+  // A calendar without a chosen date opens at today, or at the end of its range nearest to it.
+  const { today, first, last } = values;
+  const nearest = today && first && today < first ? first : today && last && today > last ? last : today;
+  const shown = values.shown ?? selected ?? nearest ?? first;
   const found = { slots: {}, numbers: {}, ...(rule.kind && { kind: rule.kind }) };
   if (rule.variant) found.variant = [variant, rule.variant].filter(Boolean).join("-");
   for (const [slot, text] of Object.entries(rule.texts ?? {})) {
     const written = text.fields
       ? fieldsOf(text, values, locale)
       : textOf(text, { ...values, shown }, locale);
-    if (written !== undefined) found.slots[slot] = [written].flat();
+    if (written === undefined) continue;
+    found.slots[slot] = [written].flat();
+    if (text.unset && !(selected && values.end)) found.numbers[`${slot}-unset`] = 1;
+    if (text.isSelected) found.selected = { ranges: [[0, written.length]], while: "always" };
   }
   if (rule.grid && shown)
     Object.assign(
@@ -291,7 +315,9 @@ export function calendarFacts({ platform, look, kind, variant, locale = LOCALE }
   }
   const isNamed = values.weekStart !== undefined || (rule.weekdays && locale !== LOCALE);
   if (rule.grid && isNamed)
-    found.slots.weekdays = weekdayNames(values.weekStart ?? 0, locale, rule.weekdays);
+    found.slots.weekdays = values.words?.weekdays
+      ? values.words.weekdays.map((_, at, all) => all[(at + (values.weekStart ?? 0)) % 7])
+      : weekdayNames(values.weekStart ?? 0, locale, rule.weekdays);
   if (rule.weeks && shown) Object.assign(found.slots, daysAround(shown, found.numbers, rule));
   // A calendar of whole weeks shows all days of its rows.
   if (rule.wholeWeeks && values.choice === "week" && shown)
@@ -306,8 +332,14 @@ export function calendarFacts({ platform, look, kind, variant, locale = LOCALE }
       : values;
   const parts = [];
   if (rule.years) parts.push(yearsOf(rule.years, values) ?? {});
-  if (rule.clock && time.hour !== undefined)
+  if (rule.clock && time.hour !== undefined) {
     parts.push(clockOf(rule.clock, { is24Hour: values.is24Hour, minute: 0, ...time }));
+    const { separator = ":", isPeriodFirst } = values.words?.clock ?? {};
+    if (separator !== ":") found.slots.separator = [separator];
+    // A letter needs more room than a mark.
+    if (separator === "h") found.numbers["wide-separator"] = 1;
+    if (isPeriodFirst) found.numbers["period-first"] = 1;
+  }
   // A platform whose wheels have words of their own names them in `columns`.
   if (rule.wheels?.columns) parts.push(dateWheels(rule.wheels, values, locale));
   else if (rule.wheels && !rule.timer) {
@@ -390,6 +422,8 @@ const READ = {
   interval: secondsOf,
   columns: (value) => lastName(value),
   locale: localeOf,
+  // What the app's language writes itself: `periods`, `today`, `weekdays`, `wheels`, `timer`, `clock`, `unset`.
+  words: (value) => value,
   weekLocale: localeOf,
   zone: (value) => (typeof value === "string" ? value : undefined),
 };

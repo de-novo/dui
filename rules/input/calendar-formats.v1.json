@@ -6,6 +6,8 @@
     {"platform": "compose", "url": "https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/TimePicker.kt", "facts": "hour and minute with two digits"},
     {"platform": "flutter", "url": "https://github.com/flutter/flutter/blob/stable/packages/flutter/lib/src/material/material_localizations.dart", "facts": "formatMediumDate, formatMonthYear, formatHour and formatMinute"},
     {"platform": "flutter", "url": "https://api.flutter.dev/flutter/material/YearPicker-class.html", "facts": "with rules/controls/measured/flutter.v1.json: the years a list shows, the ends of a range in a headline and the text of a field"},
+    {"platform": "flutter", "url": "https://github.com/flutter/flutter/blob/stable/packages/flutter_localizations/lib/src/material_localizations.dart", "facts": "formatCompactDate: the languages of the package write a day without a leading zero, unlike the English of the framework"},
+    {"platform": "flutter", "url": "https://github.com/flutter/flutter/blob/stable/packages/flutter/lib/src/material/input_date_picker_form_field.dart", "facts": "a dialog that opens with fields gives the first the focus, which selects the whole date in it"},
     {"platform": "flutter", "url": "https://github.com/flutter/flutter/blob/stable/packages/flutter/lib/src/cupertino/localizations.dart", "facts": "the texts of the wheels; with rules/controls/measured/flutter.v1.json: the rows each column shows and which of them cannot be chosen"},
     {"platform": "android", "url": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/widget/DatePickerCalendarDelegate.java", "facts": "pattern EMMMd below the year"},
     {"platform": "android", "url": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/widget/DatePickerSpinnerDelegate.java", "facts": "the values of the wheels: short months, two digits of a day, the days of the month, the years 1900 to 2100 or those of the limits, and nothing past a limit once it is chosen"},
@@ -57,7 +59,7 @@
             "variant": "input",
             "texts": {
               "headline": {"of": "selected", "format": {"weekday": "short", "month": "short", "day": "numeric"}},
-              "text": {"of": "selected", "format": {"year": "numeric", "month": "2-digit", "day": "2-digit"}}
+              "text": {"of": "selected", "format": {"year": "numeric", "month": "2-digit", "day": "2-digit"}, "translated": {"year": "numeric", "month": "numeric", "day": "numeric"}, "isSelected": true}
             }
           }
         },
@@ -68,16 +70,16 @@
               "calendar": {
                 "grid": true,
                 "texts": {
-                  "headline": {"format": {"month": "short", "day": "numeric"}, "dated": {"year": "numeric", "month": "short", "day": "numeric"}, "join": " – "},
+                  "headline": {"format": {"month": "short", "day": "numeric"}, "dated": {"year": "numeric", "month": "short", "day": "numeric"}, "join": " – ", "unset": "each"},
                   "month": {"of": "shown", "format": {"year": "numeric", "month": "long"}}
                 }
               },
               "input": {
                 "variant": "input",
                 "texts": {
-                  "headline": {"format": {"month": "short", "day": "numeric"}, "dated": {"year": "numeric", "month": "short", "day": "numeric"}, "join": " – ", "current": "today"},
-                  "text": {"of": "start", "format": {"year": "numeric", "month": "2-digit", "day": "2-digit"}},
-                  "text-end": {"of": "end", "format": {"year": "numeric", "month": "2-digit", "day": "2-digit"}}
+                  "headline": {"format": {"month": "short", "day": "numeric"}, "dated": {"year": "numeric", "month": "short", "day": "numeric"}, "join": " – ", "unset": "whole", "current": "today"},
+                  "text": {"of": "start", "format": {"year": "numeric", "month": "2-digit", "day": "2-digit"}, "translated": {"year": "numeric", "month": "numeric", "day": "numeric"}, "isSelected": true},
+                  "text-end": {"of": "end", "format": {"year": "numeric", "month": "2-digit", "day": "2-digit"}, "translated": {"year": "numeric", "month": "numeric", "day": "numeric"}}
                 }
               }
             }
@@ -89,7 +91,7 @@
         "texts": {"month": {"of": "shown", "format": {"year": "numeric", "month": "long"}}},
         "variants": {"years": {"years": {"columns": 3, "least": 18, "above": 2}}}
       },
-      "text-field": {"texts": {"text": {"of": "selected", "format": {"year": "numeric", "month": "2-digit", "day": "2-digit"}}}},
+      "text-field": {"texts": {"text": {"of": "selected", "format": {"year": "numeric", "month": "2-digit", "day": "2-digit"}, "translated": {"year": "numeric", "month": "numeric", "day": "numeric"}}}},
       "time-picker": {
         "mode": "dial",
         "modes": {
