@@ -1,6 +1,7 @@
 //! The lines of the list of expectations that a running server decides.
 
 use crate::{
+    fresh::like_fresh,
     live::Live,
     plan::{Change, Plan},
     saved::Saved,
@@ -12,10 +13,10 @@ use std::{
     time::{Duration, Instant},
 };
 
-type Found = Result<String, Box<dyn Error>>;
+pub type Found = Result<String, Box<dyn Error>>;
 type Check = fn(&Plan, &mut Live) -> Found;
 
-pub const ALL: [(u32, &str, Check); 6] = [
+pub const ALL: [(u32, &str, Check); 7] = [
     (3, "a save of the shown screen shows within seconds", quick),
     (3, "a save shows in every screen that uses it", everywhere),
     (
@@ -30,6 +31,8 @@ pub const ALL: [(u32, &str, Check); 6] = [
         reloaded,
     ),
     (17, "of many saves only the last one stays", many),
+    // The criterion of issue 1745, not one of the list.
+    (0, "the pictures are those of a fresh start", like_fresh),
 ];
 
 /// Saves in a row that the time of one save is measured with.
@@ -37,13 +40,23 @@ const SAVES: usize = 20;
 /// The maintainer's targets: the middle and the slow end of [`SAVES`].
 const MIDDLE: Duration = Duration::from_secs(2);
 const SLOW: Duration = Duration::from_secs(3);
+/// How long an error stands before it is repaired, and how often the picture is looked at.
+const STANDS: Duration = Duration::from_secs(10);
+const LOOK: Duration = Duration::from_millis(250);
 /// How long nothing may come any more after the last picture.
 const REST: Duration = Duration::from_secs(5);
 
-fn settled(live: &mut Live) -> Result<(), Box<dyn Error>> {
+/// Waits until nothing came for a while: a file that was just put back shows as well.
+pub fn settled(live: &mut Live) -> Result<(), Box<dyn Error>> {
     live.hear()?;
-    live.until("the end of loading", |live| Ok(live.quiet()))?;
-    Ok(())
+    loop {
+        live.until("the end of loading", |live| Ok(live.quiet()))?;
+        let heard = live.pictures.len();
+        live.for_a_while(REST)?;
+        if live.quiet() && live.pictures.len() == heard {
+            return Ok(());
+        }
+    }
 }
 
 fn number(live: &Live, screen: &str) -> Option<u64> {
@@ -63,8 +76,8 @@ fn numbers(live: &Live) -> BTreeMap<String, Option<u64>> {
         .collect()
 }
 
-/// Waits for a current picture of `screen` that holds `text`.
-fn shows(live: &mut Live, screen: &str, text: &str) -> Result<Duration, Box<dyn Error>> {
+/// Waits for a current picture of `screen` that holds `text`, and says when it came.
+fn shows(live: &mut Live, screen: &str, text: &str) -> Result<Instant, Box<dyn Error>> {
     let mut read = None;
     live.until(&format!("{text:?} in {screen}"), |live| {
         let picture = number(live, screen);
@@ -73,28 +86,45 @@ fn shows(live: &mut Live, screen: &str, text: &str) -> Result<Duration, Box<dyn 
         }
         read = picture;
         live.holds(screen, text)
-    })
+    })?;
+    let heard = live.screens.get(screen).and_then(|screen| screen.heard);
+    Ok(heard.ok_or("no picture")?)
 }
 
 fn quick(plan: &Plan, live: &mut Live) -> Found {
     let mut found = Vec::new();
+    let mut slow_ones = false;
     for (name, change) in [("text", &plan.text), ("color", &plan.color)] {
         settled(live)?;
         let file = Saved::open(&plan.app, change)?;
         let mut times = Vec::new();
+        let mut steps: BTreeMap<String, Vec<f64>> = BTreeMap::new();
         for save in 0..SAVES {
             let value = save % change.values.len();
             let started = Instant::now();
             file.save(&change.values[value])?;
-            shows(live, &plan.shown, change.shown(value))?;
-            times.push(started.elapsed());
+            times.push(shows(live, &plan.shown, change.shown(value))? - started);
+            for (step, time) in &live.screens[&plan.shown].steps {
+                steps.entry(step.clone()).or_default().push(*time);
+            }
         }
         times.sort();
         let (middle, slow) = (times[SAVES / 2], times[SAVES * 19 / 20]);
-        found.push(format!("{name}: p50 {middle:.2?}, p95 {slow:.2?}"));
-        if middle > MIDDLE || slow > SLOW {
-            return Err(format!("too slow: {}", found.join("; ")).into());
-        }
+        slow_ones |= middle > MIDDLE || slow > SLOW;
+        let steps: Vec<_> = steps
+            .into_iter()
+            .map(|(step, mut times)| {
+                times.sort_by(f64::total_cmp);
+                format!("{step} {:.0}", times[times.len() / 2])
+            })
+            .collect();
+        let steps = steps.join(", ");
+        found.push(format!(
+            "{name}: p50 {middle:.2?}, p95 {slow:.2?} ({steps})"
+        ));
+    }
+    if slow_ones {
+        return Err(format!("too slow: {}", found.join("; ")).into());
     }
     Ok(found.join("; "))
 }
@@ -126,17 +156,39 @@ fn broken(plan: &Plan, live: &mut Live) -> Found {
     Ok(line)
 }
 
+fn pictures_stay(live: &Live, before: &BTreeMap<String, Option<u64>>) -> Result<(), String> {
+    let gone = before
+        .iter()
+        .find(|(screen, picture)| picture.is_some() && number(live, screen) != **picture);
+    match gone {
+        Some((screen, _)) => Err(format!("{screen} lost its last good picture to the error")),
+        None => Ok(()),
+    }
+}
+
 /// Saves an error and checks what the shown screen says of it.
 fn break_shown<'p>(plan: &'p Plan, live: &mut Live) -> Result<(Saved<'p>, String), Box<dyn Error>> {
     settled(live)?;
-    let before = number(live, &plan.shown).ok_or("the shown screen has no picture")?;
+    number(live, &plan.shown).ok_or("the shown screen has no picture")?;
+    let before = numbers(live);
+    let picture = live.model(&plan.shown)?;
     let file = Saved::open(&plan.app, &plan.text)?;
     let line = file.break_syntax()?;
     let time = live.until("the error", |live| {
+        pictures_stay(live, &before)?;
         Ok(condition(live, &plan.shown) == "failed")
     })?;
-    if number(live, &plan.shown) != Some(before) {
-        return Err("the last good picture is gone".into());
+    // The error stands for a while, and all the time the last good picture is there.
+    let failed = Instant::now();
+    while failed.elapsed() < STANDS {
+        live.for_a_while(LOOK)?;
+        pictures_stay(live, &before)?;
+        if condition(live, &plan.shown) != "failed" {
+            return Err("the error is no longer said while it stands".into());
+        }
+        if live.model(&plan.shown)? != picture {
+            return Err("the last good picture is not served while the error stands".into());
+        }
     }
     let screen = &live.screens[&plan.shown];
     let reason = screen.reason.as_deref().unwrap_or_default();
@@ -206,7 +258,8 @@ fn many(plan: &Plan, live: &mut Live) -> Found {
         thread::sleep(PACE);
     }
     let last = change.shown((SAVES - 1) % change.values.len());
-    let time = shows(live, &plan.shown, last)?;
+    let saved = Instant::now();
+    let time = shows(live, &plan.shown, last)? - saved;
     live.until("the end of loading", |live| Ok(live.quiet()))?;
     let drawn = live.pictures.len() - heard;
     live.for_a_while(REST)?;

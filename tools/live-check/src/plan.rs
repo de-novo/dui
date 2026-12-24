@@ -21,6 +21,18 @@ pub struct Plan {
     pub shared: Change,
     /// A change that the page cannot take while it runs.
     pub reload: Change,
+    /// Changes of a stylesheet, and another dui to compare the pictures after them with.
+    pub fresh: Option<Fresh>,
+}
+
+#[derive(Deserialize)]
+pub struct Fresh {
+    /// Starts a second `dui serve` of the same run and server.
+    pub command: Vec<String>,
+    /// Where it listens.
+    pub viewer: String,
+    /// They are saved one after another, each on top of the others.
+    pub styles: Vec<Change>,
 }
 
 /// A place in a source file whose value is saved anew.

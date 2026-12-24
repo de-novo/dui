@@ -52,7 +52,7 @@ fn can_open_live(state: &ViewerState, project: Option<&Path>, root: &Path) -> bo
 }
 
 /// The saved runs of dui's own home: the indexed ones first, then what is only on disk.
-fn saved_run_dirs(home: &Path) -> Vec<PathBuf> {
+pub fn saved_run_dirs(home: &Path) -> Vec<PathBuf> {
     let mut paths = Vec::new();
     if let Ok((store, _)) = SqliteStore::open(home)
         && let Ok(summaries) = store.list_runs(&RunFilter::default())

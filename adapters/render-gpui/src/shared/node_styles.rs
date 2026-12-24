@@ -15,7 +15,7 @@ use crate::{
 };
 use dui_core::source_model::{self as sm};
 use dui_layout::{LengthUnitsById, drawing_text::DrawingTextLayouts};
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::{collections::BTreeMap, rc::Rc};
 
 // Most boxes only need the tag for painting and the location for inspection.
@@ -30,9 +30,11 @@ pub(super) fn paint_node(node: &Value) -> Value {
         shown["props"]["src"] = poster.clone();
         return shown;
     }
-    if is_control_tag(tag) || is_image(node) || media_controls::has_panel(node) {
-        // Controls read option/descendant text.
+    if is_image(node) || media_controls::has_panel(node) {
         return node.clone();
+    }
+    if is_control_tag(tag) {
+        return control_node(node);
     }
     // The marker carries the image of a `list-style-image` marker.
     // A drawing around its element's content is painted by the element's id.
@@ -59,6 +61,46 @@ pub(super) fn paint_node(node: &Value) -> Value {
         }
     }
     Value::Object(kept)
+}
+
+/// A control with the text and the options inside it. The elements in it are painted from their
+/// own entries, so their styles are left out: on a page of buttons they were most of what a
+/// picture held. Of its own styles a control asks only which there are and whether the browser's
+/// style sheet has them.
+fn control_node(node: &Value) -> Value {
+    let mut kept = unstyled(node);
+    if let Some(style) = node.get("style").and_then(Value::as_array) {
+        let names = style.iter().map(|declaration| {
+            json!({"property": declaration["property"],
+                "from": {"syntax": declaration["from"]["syntax"]}})
+        });
+        kept["style"] = names.collect();
+    }
+    kept
+}
+
+/// A node and what is in it, without styles.
+fn unstyled(node: &Value) -> Value {
+    let Value::Object(fields) = node else {
+        return node.clone();
+    };
+    let fields = fields.iter().filter(|(name, _)| *name != "style");
+    let kept = fields.map(|(name, value)| {
+        let value = match (name.as_str(), value) {
+            ("children", Value::Array(children)) => children.iter().map(unstyled).collect(),
+            ("generatedBoxes", Value::Object(boxes)) => {
+                let boxes = boxes.iter();
+                Value::Object(
+                    boxes
+                        .map(|(side, node)| (side.clone(), unstyled(node)))
+                        .collect(),
+                )
+            }
+            _ => value.clone(),
+        };
+        (name.clone(), value)
+    });
+    Value::Object(kept.collect())
 }
 
 fn json_id(node: Option<&Value>) -> Value {
@@ -446,7 +488,8 @@ fn always_empty(clip: &sm::ClipShapeClip) -> bool {
 #[cfg(test)]
 mod tests {
     use super::{
-        always_empty, attached_first_letter, shared_component_paint_context, shared_paint_context,
+        always_empty, attached_first_letter, paint_node, shared_component_paint_context,
+        shared_paint_context,
     };
     use crate::{
         RenderEnv,
@@ -495,6 +538,43 @@ mod tests {
         )
         .expect("rect");
         assert!(always_empty(&clip));
+    }
+
+    /// The text of the drawing `d`, as it is painted.
+    fn painted_drawing(outer: Value, part: Value) -> String {
+        let model = json!({"components":[{"root":{"kind":"element","id":"p","tag":"p","style":outer,
+            "children":[{"kind":"element","id":"d","tag":"svg","children":[part]}]}}]});
+        let env = RenderEnv::default();
+        let context = shared_paint_context(&model, &env).expect("context");
+        let text = crate::inline_svg::RootText::new();
+        crate::serialized_inline_svg_in_box(&context.nodes["d"], None, &env, (None, text))
+            .expect("text")
+    }
+
+    #[test]
+    fn a_painted_drawing_keeps_an_authored_transform_that_has_no_type() {
+        let turned = |source: &str| {
+            let style = json!([{"property":"transform","value":{"kind":"unresolved",
+                "text":"rotate(180 16 8)","reason":"test"},"from":{"syntax":"inline","text":source}}]);
+            painted_drawing(
+                json!([]),
+                json!({"kind":"element","id":"r","tag":"rect","style":style,"props":{
+                    "transform":{"kind":"literal","value":"rotate(180 16 8)"}}}),
+            )
+        };
+        assert!(turned("transform:rotate(180 16 8);").contains("rotate(180 16 8)"));
+        assert!(!turned("transform:rotate(var(--turn));").contains("rotate("));
+    }
+
+    #[test]
+    fn painted_drawings_that_differ_in_an_inherited_color_differ() {
+        let drawing = |color: &str| {
+            painted_drawing(
+                json!([{"property":"fillPaint","value":{"kind":"color","value":color}}]),
+                json!({"kind":"element","id":"r","tag":"rect"}),
+            )
+        };
+        assert_ne!(drawing("#ff0000"), drawing("#0000ff"));
     }
 
     #[test]
@@ -635,6 +715,31 @@ mod tests {
         assert_eq!(context.nodes["leaf"]["location"], location);
         assert_eq!(context.nodes["control"], select);
         assert_eq!(context.nodes["icon"], svg);
+    }
+
+    #[test]
+    fn a_control_keeps_its_content_without_the_styles_in_it() {
+        let style = |syntax: &str| {
+            json!([{"property":"color","value":{"kind":"color","value":"#ff0000"},
+                "from":{"syntax":syntax,"text":"color: red"}}])
+        };
+        let label = json!({"kind":"text","id":"label","parts":[{"kind":"literal","value":"Save"}]});
+        let props = json!({"value":{"kind":"literal","value":"a"}});
+        let button = |style: Value, inner: Value, before: Value| {
+            json!({"kind":"element","id":"save","tag":"button","props":props,"style":style,
+                "children":[inner],"generatedBoxes":{"before":before}})
+        };
+        let part =
+            |id: &str| json!({"kind":"element","id":id,"tag":"b","props":props,"children":[label]});
+        let styled = |id: &str| {
+            let mut part = part(id);
+            part["style"] = style("stylesheet");
+            part
+        };
+        let kept = paint_node(&button(style("userAgent"), styled("in"), styled("before")));
+        let names = json!([{"property":"color","from":{"syntax":"userAgent"}}]);
+        assert_eq!(kept, button(names, part("in"), part("before")));
+        assert_eq!(crate::descendant_text(&kept), Ok("Save".to_owned()));
     }
 
     #[test]

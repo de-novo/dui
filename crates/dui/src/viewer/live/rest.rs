@@ -1,7 +1,7 @@
 //! Loads the screens that are not shown: first all of them, later those that a change reaches.
 
-use super::{Cancel, Inner, LiveState, ended, page};
-use crate::served_inputs::{ServedInputs, answers_now};
+use super::{Cancel, Inner, LiveState, ended, page, screens::Job};
+use crate::{served_changes::ServedChanges, served_inputs::ServedInputs};
 use std::{
     collections::BTreeMap,
     sync::{Arc, Mutex, MutexGuard, atomic::AtomicBool},
@@ -26,9 +26,10 @@ pub(super) fn start(inner: &Arc<Inner>, cancel: &Arc<AtomicBool>) {
     let (inner, cancel) = (Arc::clone(inner), Arc::clone(cancel));
     thread::spawn(move || {
         let mut heard = 0;
+        let mut changes = ServedChanges::default();
         while let Some(words) = next_word(&inner, &cancel, heard) {
             heard = words;
-            look_at_all(&inner, &cancel, &taken);
+            look_at_all(&inner, &cancel, &taken, &mut changes);
         }
     });
 }
@@ -66,28 +67,26 @@ fn next_word(inner: &Inner, cancel: &AtomicBool, heard: u64) -> Option<u64> {
 }
 
 /// Finds out which screens the server answers differently for by now.
-fn look_at_all(inner: &Inner, cancel: &AtomicBool, taken: &Taken) {
-    let Some((shown, loaded)) = inner.lock().and_then(|state| {
+fn look_at_all(inner: &Inner, cancel: &AtomicBool, taken: &Taken, changes: &mut ServedChanges) {
+    let Some((shown, recorded, sheets)) = inner.lock().and_then(|state| {
         let shown = state.shown.as_ref()?.screen.clone();
-        let mut loaded = state.answers.clone();
-        loaded.extend(state.screens.inputs(&shown));
-        Some((shown, loaded))
+        Some((shown, state.screens.recorded(), state.sheets.clone()))
     }) else {
         return;
     };
-    let Some(now) = answers_now(&inner.origin, &loaded) else {
+    let Some(answers) = changes.look(&inner.origin, &recorded, &sheets) else {
         inner.change(cancel, |state| state.screens.server_gone(state.revision));
         return;
     };
     inner.change(cancel, |state| {
-        if differs(&state.answers, &now)
+        if differs(&state.answers, &answers.now)
             && let Ok(mut taken) = taken.lock()
         {
             // What loads now may have read the old answers.
             taken.clear();
         }
-        state.screens.compare(&shown, &now, state.revision);
-        state.answers = now;
+        state.screens.compare(&shown, &answers, state.revision);
+        state.answers = answers.now;
     });
 }
 
@@ -97,7 +96,7 @@ fn differs(before: &ServedInputs, now: &ServedInputs) -> bool {
         .any(|(input, answer)| now.get(input).is_some_and(|new| new != answer))
 }
 
-/// Loads the next waiting screen, after the shown one had its turn. False when the work ended.
+/// Draws the next waiting screen, after the shown one had its turn. False when the work ended.
 fn load_next(inner: &Inner, cancel: &AtomicBool, taken: &Taken) -> bool {
     let next = wait_for(inner, cancel, |state| {
         let shown = state.shown.as_ref()?;
@@ -105,37 +104,62 @@ fn load_next(inner: &Inner, cancel: &AtomicBool, taken: &Taken) -> bool {
             return None;
         }
         let mut taken = taken.lock().ok()?;
-        let screen = state.screens.next(&shown.screen, &taken)?;
+        let (screen, job) = state.screens.next(&shown.screen, &state.answers, &taken)?;
         let mine = Cancel::new();
         let flag = Arc::clone(&mine.0);
         taken.insert(screen.clone(), mine);
-        Some((screen, flag, shown.frame.clone(), Arc::clone(&shown.source)))
+        Some((
+            screen,
+            job,
+            flag,
+            shown.frame.clone(),
+            Arc::clone(&shown.source),
+        ))
     });
-    let Some((screen, flag, frame, source)) = next else {
+    let Some((screen, job, flag, frame, source)) = next else {
         // Ends the loading that other loaders still do for it.
         if let Ok(mut taken) = taken.lock() {
             taken.clear();
         }
         return false;
     };
-    let outcome = page::load(&inner.origin, &source, &frame, &screen, &flag);
-    inner.change(&flag, |state| {
+    let is_shown = |state: &LiveState| {
+        let shown = state.shown.as_ref();
+        shown.is_some_and(|shown| shown.screen == screen)
+    };
+    let forget = || {
         if let Ok(mut taken) = taken.lock() {
             taken.remove(&screen);
         }
-        if state
-            .shown
-            .as_ref()
-            .is_some_and(|shown| shown.screen == screen)
-        {
-            return;
+    };
+    match job {
+        Job::Restyle(page, swaps) => {
+            let picture = page.restyled(&swaps);
+            inner.change(&flag, |state| {
+                forget();
+                if !is_shown(state) {
+                    let revision = state.revision;
+                    state.screens.restyled(&screen, picture, revision);
+                }
+            });
         }
-        if differs(&state.answers, &outcome.inputs) {
-            // It read something newer than the last look at all screens.
-            state.words += 1;
+        Job::Load => {
+            let outcome = page::load(&inner.origin, &source, &frame, &screen, &flag);
+            inner.change(&flag, |state| {
+                forget();
+                if is_shown(state) {
+                    return;
+                }
+                let revision = state.revision;
+                let newer = differs(&state.answers, &outcome.inputs);
+                state.screens.finish(&screen, outcome, revision);
+                // It read something newer than the last look at all screens, or it was the last
+                // one, and the texts that it loaded are not known yet.
+                if newer || !state.screens.is_any_loading() {
+                    state.words += 1;
+                }
+            });
         }
-        let revision = state.revision;
-        state.screens.finish(&screen, outcome, revision);
-    });
+    }
     true
 }

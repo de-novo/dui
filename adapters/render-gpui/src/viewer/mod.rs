@@ -19,7 +19,7 @@ pub use fixture::demo;
 pub use launch::{LaunchOptions, is_safe_key};
 
 use crate::RenderEnv;
-pub use archive::{Archive, ChoiceKind, ListControl, SourceInputs, StateRequest};
+pub use archive::{Archive, ChoiceKind, ListControl, SourceInputs, StateRequest, Surface};
 use camera::{Camera, Pos, Rect};
 pub use evidence::{CommentList, DiffReport};
 use gpui::{prelude::*, *};
@@ -239,7 +239,7 @@ pub struct Viewer {
     /// What the renderer could not draw on each card the last time it was painted, by
     /// archive generation and card.
     paint_failures: std::cell::RefCell<BTreeMap<(u64, usize), Vec<crate::raster::Failure>>>,
-    live: live::LivePictures,
+    live: live::LiveScreens,
 }
 
 impl Viewer {
@@ -348,7 +348,7 @@ impl Viewer {
             searching: false,
             status,
             paint_failures: Default::default(),
-            live: live::LivePictures::new(),
+            live: live::LiveScreens::default(),
         }
     }
 

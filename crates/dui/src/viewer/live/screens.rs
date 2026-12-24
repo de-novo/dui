@@ -3,6 +3,8 @@
 
 use super::{Cancel, Condition, Frame, Outcome};
 use crate::{
+    restyle::{Restyle, SheetSwaps},
+    served_changes::{Harmless, Recorded, ServedAnswers},
     served_inputs::{Reach, ServedInputs, reach},
     viewer::{execution::ExecutionWork, hot_reload::HotSession},
 };
@@ -66,23 +68,97 @@ pub(super) struct Picture {
     pub(super) times: Value,
 }
 
+/// A page that was loaded once, to be drawn again with other stylesheets.
+pub(super) trait Restylable: Send + Sync {
+    /// Whether a change can reach an element of the page.
+    fn reached_by(&self, restyle: &Restyle) -> bool;
+
+    /// Whether the last picture has another size of something than the page was told: its
+    /// scripts may do something else.
+    fn is_refuted(&self) -> bool;
+
+    fn restyled(&self, swaps: &SheetSwaps) -> Result<(Arc<[u8]>, Value), String>;
+}
+
+/// How a waiting screen gets its next picture.
+pub(super) enum Job {
+    /// Its page runs afresh.
+    Load,
+    /// Only stylesheets changed since its page was loaded.
+    Restyle(Arc<dyn Restylable>, SheetSwaps),
+}
+
 struct Screen {
     /// When the viewer has to hear about it again.
     revision: u64,
     condition: Condition,
+    /// What to say about a file that was saved after the picture, without a word of the server.
+    silence: Option<String>,
     picture: Option<Picture>,
-    /// What the picture was made of.
+    /// What the picture was made of, or the same program at other addresses.
     inputs: ServedInputs,
     /// What the last execution loaded, when it gave no picture.
     failed: Option<ServedInputs>,
+    /// The page that `inputs` were loaded for, and what happened to its stylesheets since.
+    kept: Option<Arc<dyn Restylable>>,
+    swaps: SheetSwaps,
+    /// Those of the changes that the picture does not show yet.
+    waiting: Vec<Arc<Restyle>>,
+    /// The scripts of the page may do something else since a size that they read changed.
+    unconfirmed: bool,
 }
 
 impl Screen {
+    fn new(revision: u64) -> Self {
+        Self {
+            revision,
+            condition: Condition::Loading,
+            silence: None,
+            picture: None,
+            inputs: ServedInputs::default(),
+            failed: None,
+            kept: None,
+            swaps: SheetSwaps::default(),
+            waiting: Vec::new(),
+            unconfirmed: false,
+        }
+    }
+
+    /// Takes in those differences of `answers` that need no execution. With any other
+    /// difference the screen loads afresh, so none is taken in.
+    fn accept(&mut self, answers: &ServedAnswers) {
+        if let Some(failed) = &mut self.failed
+            && let Some((same, restyles)) = harmless(failed, answers)
+            && restyles.is_empty()
+        {
+            failed.extend(same);
+        }
+        let Some((inputs, restyles)) = harmless(&self.inputs, answers) else {
+            return;
+        };
+        if !restyles.is_empty() {
+            let Some(page) = &self.kept else {
+                return;
+            };
+            for restyle in restyles {
+                self.swaps.add(&restyle);
+                if !self.waiting.is_empty() || page.reached_by(&restyle) {
+                    self.waiting.push(restyle);
+                }
+            }
+        }
+        self.inputs.extend(inputs);
+    }
+
     /// The condition when the server answers `now`; nothing when that says nothing new.
     fn after(&self, now: &ServedInputs) -> Option<Condition> {
         let pictured = self.picture.as_ref().map(|_| reach(&self.inputs, now));
         if pictured == Some(Reach::Same) {
-            return Some(Condition::Current);
+            return Some(if self.waiting.is_empty() {
+                Condition::Current
+            } else {
+                Condition::Loading
+            });
         }
         if let Some(failed) = &self.failed {
             // An end that names nothing it loaded cannot be compared, so it is tried again.
@@ -98,6 +174,54 @@ impl Screen {
             Reach::Refused(url) => Some(Condition::Failed(format!("The server refuses {url}"))),
         }
     }
+
+    fn job(&self, now: &ServedInputs) -> Job {
+        match &self.kept {
+            Some(page) if !self.waiting.is_empty() && reach(&self.inputs, now) == Reach::Same => {
+                Job::Restyle(Arc::clone(page), self.swaps.clone())
+            }
+            Some(_) | None => Job::Load,
+        }
+    }
+
+    /// The viewer asks for a picture by the revision in which it heard of it, and has nothing to
+    /// do for one that it shows already.
+    fn show(&mut self, model: Arc<[u8]>, times: Value, revision: u64) {
+        let known = self.picture.as_ref();
+        if known.is_none_or(|picture| picture.model != model) {
+            self.picture = Some(Picture {
+                number: revision,
+                model,
+                times,
+            });
+        }
+        self.condition = Condition::Current;
+    }
+}
+
+/// The digests of the changed answers, when each of them needs no execution, and what they
+/// change in the stylesheets.
+fn harmless(
+    loaded: &ServedInputs,
+    answers: &ServedAnswers,
+) -> Option<(ServedInputs, Vec<Arc<Restyle>>)> {
+    let mut inputs = ServedInputs::new();
+    let mut restyles: Vec<Arc<Restyle>> = Vec::new();
+    for (input, before) in loaded {
+        let Some(now) = answers.now.get(input).filter(|now| *now != before) else {
+            continue;
+        };
+        match answers.harmless(input, before.as_ref()?)? {
+            Harmless::Same => {}
+            Harmless::Restyled(restyle) => {
+                if !restyles.iter().any(|known| Arc::ptr_eq(known, &restyle)) {
+                    restyles.push(restyle);
+                }
+            }
+        }
+        inputs.insert(input.clone(), now.clone());
+    }
+    Some((inputs, restyles))
 }
 
 #[derive(Default)]
@@ -110,16 +234,7 @@ impl Screens {
     pub(super) fn new(order: Vec<String>, revision: u64) -> Self {
         let known = order
             .iter()
-            .map(|name| {
-                let screen = Screen {
-                    revision,
-                    condition: Condition::Loading,
-                    picture: None,
-                    inputs: ServedInputs::default(),
-                    failed: None,
-                };
-                (name.clone(), screen)
-            })
+            .map(|name| (name.clone(), Screen::new(revision)))
             .collect();
         Self { order, known }
     }
@@ -130,10 +245,12 @@ impl Screens {
             .iter()
             .filter(|(_, screen)| since.is_none_or(|since| screen.revision > since))
             .map(|(name, screen)| {
-                let (condition, reason) = match &screen.condition {
-                    Condition::Loading => ("loading", None),
-                    Condition::Current => ("current", None),
-                    Condition::Failed(reason) => ("failed", Some(reason)),
+                let (condition, reason) = match (&screen.condition, &screen.silence) {
+                    // Both say already that the picture is old.
+                    (Condition::Loading, _) => ("loading", None),
+                    (Condition::Failed(reason), _) => ("failed", Some(reason)),
+                    (Condition::Current, Some(note)) => ("silent", Some(note)),
+                    (Condition::Current, None) => ("current", None),
                 };
                 json!({
                     "screen": name,
@@ -158,10 +275,30 @@ impl Screens {
             .map(|picture| Arc::clone(&picture.model))
     }
 
+    /// What the picture of `name` was made of.
+    pub(super) fn loaded(&self, name: &str) -> ServedInputs {
+        self.known
+            .get(name)
+            .map(|screen| screen.inputs.clone())
+            .unwrap_or_default()
+    }
+
     pub(super) fn is_loading(&self, name: &str) -> bool {
         self.known
             .get(name)
             .is_some_and(|screen| screen.condition == Condition::Loading)
+    }
+
+    /// Says what the server is silent about over the named screen, and nothing over the others.
+    pub(super) fn note(&mut self, silence: Option<&(String, String)>, revision: u64) {
+        for (name, screen) in &mut self.known {
+            let note = silence.filter(|(about, _)| about == name);
+            let note = note.map(|(_, note)| note.clone());
+            if screen.silence != note {
+                screen.silence = note;
+                screen.revision = revision;
+            }
+        }
     }
 
     pub(super) fn set_condition(&mut self, name: &str, condition: Condition, revision: u64) {
@@ -181,15 +318,13 @@ impl Screens {
         screen.revision = revision;
         match outcome.picture {
             Ok((model, times)) => {
-                // The viewer asks for a picture by the revision in which it heard of it.
-                screen.picture = Some(Picture {
-                    number: revision,
-                    model,
-                    times,
-                });
-                screen.condition = Condition::Current;
+                screen.show(model, times, revision);
                 screen.inputs = outcome.inputs;
                 screen.failed = None;
+                screen.kept = outcome.kept;
+                screen.swaps = SheetSwaps::default();
+                screen.waiting.clear();
+                screen.unconfirmed = false;
             }
             Err(reason) => {
                 screen.condition = Condition::Failed(reason);
@@ -198,14 +333,39 @@ impl Screens {
         }
     }
 
-    /// Everything that all screens but `shown` loaded, with what they got.
-    pub(super) fn inputs(&self, shown: &str) -> ServedInputs {
-        self.known
-            .iter()
-            .filter(|(name, _)| *name != shown)
-            .flat_map(|(_, screen)| screen.inputs.iter().chain(screen.failed.iter().flatten()))
-            .map(|(input, answer)| (input.clone(), answer.clone()))
-            .collect()
+    /// Takes the picture that `name` has with other stylesheets. Without one it loads afresh.
+    pub(super) fn restyled(
+        &mut self,
+        name: &str,
+        picture: Result<(Arc<[u8]>, Value), String>,
+        revision: u64,
+    ) {
+        let Some(screen) = self.known.get_mut(name) else {
+            return;
+        };
+        let Some(page) = screen.kept.take() else {
+            return;
+        };
+        if let Ok((model, times)) = picture {
+            screen.revision = revision;
+            screen.show(model, times, revision);
+            screen.waiting.clear();
+            screen.unconfirmed |= page.is_refuted();
+            screen.kept = Some(page);
+        }
+    }
+
+    /// What each address answered when a screen loaded it.
+    pub(super) fn recorded(&self) -> Recorded {
+        let screens = self.known.values();
+        let inputs =
+            screens.flat_map(|screen| screen.inputs.iter().chain(screen.failed.iter().flatten()));
+        let mut recorded = Recorded::new();
+        for (input, answer) in inputs {
+            let answers = recorded.entry(input.clone()).or_default();
+            answers.insert(answer.clone());
+        }
+        recorded
     }
 
     /// Nobody knows any more whether the pictures are what the source says.
@@ -219,10 +379,13 @@ impl Screens {
     }
 
     /// Marks what the server's answers mean for each screen but `shown`.
-    pub(super) fn compare(&mut self, shown: &str, now: &ServedInputs, revision: u64) {
+    pub(super) fn compare(&mut self, shown: &str, answers: &ServedAnswers, revision: u64) {
         for (name, screen) in &mut self.known {
-            if name != shown
-                && let Some(condition) = screen.after(now)
+            if name == shown {
+                continue;
+            }
+            screen.accept(answers);
+            if let Some(condition) = screen.after(&answers.now)
                 && condition != screen.condition
             {
                 screen.condition = condition;
@@ -231,138 +394,36 @@ impl Screens {
         }
     }
 
-    /// The screen to load next: of those that wait, the nearest one to `shown` in the map.
-    pub(super) fn next(&self, shown: &str, taken: &BTreeMap<String, Cancel>) -> Option<String> {
+    pub(super) fn is_any_loading(&self) -> bool {
+        let mut screens = self.known.values();
+        screens.any(|screen| screen.condition == Condition::Loading)
+    }
+
+    /// The screen to draw next when the server answers `now`: of those that wait, one that needs
+    /// no loading, otherwise the nearest one to `shown` in the map. When none waits, one whose
+    /// picture is not confirmed by an execution.
+    pub(super) fn next(
+        &self,
+        shown: &str,
+        now: &ServedInputs,
+        taken: &BTreeMap<String, Cancel>,
+    ) -> Option<(String, Job)> {
         let place = |name: &str| self.order.iter().position(|other| other == name);
         let here = place(shown).unwrap_or(0);
+        let nothing_waits = !self.is_any_loading();
         self.order
             .iter()
             .enumerate()
-            .filter(|(_, name)| {
-                *name != shown && self.is_loading(name) && !taken.contains_key(*name)
+            .filter(|(_, name)| *name != shown && !taken.contains_key(*name))
+            .filter_map(|(index, name)| Some((index, name, self.known.get(name)?)))
+            .filter(|(_, _, screen)| {
+                screen.condition == Condition::Loading || (nothing_waits && screen.unconfirmed)
             })
-            .min_by_key(|(index, _)| index.abs_diff(here))
-            .map(|(_, name)| name.clone())
+            .map(|(index, name, screen)| (index, name, screen.job(now)))
+            .min_by_key(|(index, _, job)| (matches!(job, Job::Load), index.abs_diff(here)))
+            .map(|(_, name, job)| (name.clone(), job))
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn inputs(answers: &[(&str, Option<&str>)]) -> ServedInputs {
-        let list: Vec<Value> = answers
-            .iter()
-            .map(|(url, sha256)| json!({"url": url, "destination": "script", "sha256": sha256}))
-            .collect();
-        crate::served_inputs::ServedFacts::of(&json!({"served": {"inputs": list}})).inputs
-    }
-
-    fn outcome(picture: Result<(), &str>, answers: &[(&str, Option<&str>)]) -> Outcome {
-        Outcome {
-            picture: picture
-                .map(|()| (Arc::from(&b"{}"[..]), Value::Null))
-                .map_err(str::to_owned),
-            inputs: inputs(answers),
-        }
-    }
-
-    fn screens() -> Screens {
-        let mut screens = Screens::new(["a", "b", "c"].map(str::to_owned).to_vec(), 1);
-        screens.finish(
-            "a",
-            outcome(Ok(()), &[("/a", Some("1")), ("/shared", Some("1"))]),
-            2,
-        );
-        screens.finish(
-            "b",
-            outcome(Ok(()), &[("/b", Some("1")), ("/shared", Some("1"))]),
-            3,
-        );
-        screens.finish("c", outcome(Ok(()), &[("/c", Some("1"))]), 4);
-        screens
-    }
-
-    fn condition(screens: &Screens, name: &str) -> Condition {
-        screens.known[name].condition.clone()
-    }
-
-    #[test]
-    fn a_change_loads_the_screens_it_reaches_and_no_other() {
-        let mut screens = screens();
-        screens.compare(
-            "a",
-            &inputs(&[("/shared", Some("2")), ("/c", Some("1"))]),
-            5,
-        );
-        assert_eq!(
-            condition(&screens, "a"),
-            Condition::Current,
-            "it stays live"
-        );
-        assert_eq!(condition(&screens, "b"), Condition::Loading);
-        assert_eq!(condition(&screens, "c"), Condition::Current);
-        assert_eq!(screens.report(Some(4)).len(), 1);
-        assert_eq!(screens.next("a", &BTreeMap::new()).as_deref(), Some("b"));
-        let taken = BTreeMap::from([("b".to_owned(), Cancel::new())]);
-        assert_eq!(screens.next("a", &taken), None);
-    }
-
-    #[test]
-    fn a_refused_file_marks_the_picture_old_and_its_repair_needs_no_loading() {
-        let mut screens = screens();
-        screens.compare("c", &inputs(&[("/b", None)]), 5);
-        let Condition::Failed(reason) = condition(&screens, "b") else {
-            panic!("the picture is old");
-        };
-        assert!(reason.ends_with("/b"));
-        assert!(screens.model(3).is_some(), "the last good picture stays");
-        screens.compare("c", &inputs(&[("/b", Some("1"))]), 6);
-        assert_eq!(condition(&screens, "b"), Condition::Current);
-    }
-
-    #[test]
-    fn a_server_that_is_gone_makes_every_picture_old_until_it_is_back() {
-        let mut screens = screens();
-        screens.server_gone(5);
-        for name in ["a", "b", "c"] {
-            assert!(
-                matches!(condition(&screens, name), Condition::Failed(_)),
-                "{name}"
-            );
-        }
-        screens.compare("a", &inputs(&[("/b", Some("1"))]), 6);
-        assert_eq!(condition(&screens, "b"), Condition::Current);
-    }
-
-    #[test]
-    fn a_failed_screen_waits_for_another_answer() {
-        let mut screens = screens();
-        screens.finish("b", outcome(Err("throws"), &[("/b", Some("2"))]), 5);
-        let failed = Condition::Failed("throws".to_owned());
-        screens.compare("a", &inputs(&[("/b", Some("2"))]), 6);
-        assert_eq!(condition(&screens, "b"), failed);
-        assert!(screens.model(3).is_some());
-        screens.compare("a", &inputs(&[("/b", Some("3"))]), 7);
-        assert_eq!(condition(&screens, "b"), Condition::Loading);
-        screens.finish("b", outcome(Err("throws"), &[("/b", Some("3"))]), 8);
-        screens.compare("a", &inputs(&[("/b", Some("1"))]), 9);
-        assert_eq!(
-            condition(&screens, "b"),
-            Condition::Current,
-            "the change was taken back"
-        );
-    }
-
-    #[test]
-    fn the_nearest_waiting_screen_comes_first() {
-        let names = ["a", "b", "c", "d", "e"].map(str::to_owned).to_vec();
-        let mut screens = Screens::new(names, 1);
-        let mut order = Vec::new();
-        while let Some(name) = screens.next("d", &BTreeMap::new()) {
-            screens.finish(&name, outcome(Ok(()), &[]), 2);
-            order.push(name);
-        }
-        assert_eq!(order, ["c", "e", "b", "a"]);
-    }
-}
+mod tests;

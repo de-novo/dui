@@ -7,6 +7,7 @@ publish = false
 description = "Saves the source of a real app and checks what dui shows of its running server. Not shipped."
 
 [dependencies]
+dui-core = { path = "../../crates/dui-core" }
 serde.workspace = true
 serde_json.workspace = true
 ureq.workspace = true

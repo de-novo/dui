@@ -34,7 +34,9 @@ const workspaceNames = new Set(metadata.packages.map((p) => p.name));
 // - dui-storage, dui-host-*, dui-render-*: only dui-core, dui-ports
 // - dui-built-css: only dui-core, dui-css (imperative build-artifact evidence discovery)
 // - language adapters (dui-lang-*): only dui-core, dui-ports, dui-css, dui-built-css
-// - dui-live-check (a development tool, not shipped): nothing; it asks a running dui over HTTP
+// - dui-loopback: nothing; the HTTP client for servers on this computer, for dui and dui-desktop
+// - dui-live-check (a development tool, not shipped): dui-core, to read the models that a
+//   running dui sends over HTTP
 // - dui (composition root): allowed to wire everything
 const allowedWorkspaceDeps: Record<string, Set<string>> = {
   "dui-core": new Set(),
@@ -46,7 +48,8 @@ const allowedWorkspaceDeps: Record<string, Set<string>> = {
   "dui-layout": new Set(["dui-core"]),
   "dui-layout-reads": new Set(["dui-core", "dui-css", "dui-layout"]),
   "dui-built-css": new Set(["dui-core", "dui-css"]),
-  "dui-live-check": new Set(),
+  "dui-loopback": new Set(),
+  "dui-live-check": new Set(["dui-core"]),
 };
 
 for (const pkg of metadata.packages) {

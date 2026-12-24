@@ -1,8 +1,9 @@
 //! Executes the page that the server has for a screen, once or as long as the screen is shown.
 
-use super::{Condition, Frame, Inner, Outcome, ScreenSource, ended};
+use super::{Condition, Frame, Inner, Outcome, ScreenSource, ended, screens::Restylable};
 use crate::{
-    browserless_expand::{self, ExecuteOptions, PrepareModelRequest, ServedStep},
+    browserless_expand::{self, ExecuteOptions, KeptDocument, PrepareModelRequest, ServedStep},
+    restyle::{Restyle, SheetSwaps},
     served_inputs::ServedInputs,
     served_page::ServedPage,
     viewer::{
@@ -10,9 +11,12 @@ use crate::{
         execution::ExecutionWork,
     },
 };
+use dui_core::source_model::{SourceModel, share_styles};
+use dui_expand::ExpandOptions;
 use dui_ports::FollowEnd;
-use serde_json::json;
+use serde_json::{Value, json};
 use std::{
+    path::PathBuf,
     sync::{Arc, atomic::AtomicBool},
     thread,
     time::{Duration, Instant, SystemTime},
@@ -37,13 +41,16 @@ pub(super) fn follow(
     };
     while !ended(cancel) {
         let end = source.work(screen, frame).and_then(|work| {
-            run(&inner.origin, &work, cancel, true, &mut |outcome| {
+            let page = Page::open(&inner.origin, work, cancel)?;
+            browserless_expand::served_model(page.model(), &page.request(), &mut |step| {
+                let outcome = page.outcome(step);
                 inner.change(cancel, |state| {
                     let revision = state.revision;
-                    if let Some(outcome) = outcome {
+                    if let Some((outcome, sheets)) = outcome {
                         state.screens.finish(screen, outcome, revision);
+                        state.sheets = sheets;
                     }
-                    state.words += 1;
+                    state.server_spoke();
                 })
             })
         });
@@ -51,8 +58,11 @@ pub(super) fn follow(
             Ok(FollowEnd::Stopped) => return,
             // The server asked for the whole page again.
             Ok(FollowEnd::Reload) => {
+                inner.change(cancel, |state| state.last_word = Some(Instant::now()));
                 say(Condition::Loading);
             }
+            // The picture is right while a fresh page opens.
+            Ok(FollowEnd::Renewed) => {}
             Ok(FollowEnd::Closed) => {
                 say(Condition::Failed("the page ended".to_owned()));
                 thread::sleep(RETRY);
@@ -74,74 +84,145 @@ pub(super) fn load(
     cancel: &Arc<AtomicBool>,
 ) -> Outcome {
     let mut end = None;
-    let run = source.work(screen, frame).and_then(|work| {
-        run(origin, &work, cancel, false, &mut |outcome| {
-            end = outcome;
-            true
-        })
+    let loaded = source.work(screen, frame).and_then(|work| {
+        let page = Page::open(origin, work, cancel)?;
+        let request = page.request();
+        let document = browserless_expand::load_served_model(page.model(), &request, |step| {
+            end = page.outcome(step);
+        })?;
+        Ok(document.map(|document| KeptPage { page, document }))
     });
-    end.unwrap_or_else(|| Outcome {
-        picture: Err(run.err().unwrap_or_else(|| "no picture".to_owned())),
-        inputs: ServedInputs::default(),
-    })
+    let (kept, reason) = match loaded {
+        Ok(kept) => (kept, "no picture".to_owned()),
+        Err(reason) => (None, reason),
+    };
+    let mut outcome = end.map_or_else(
+        || Outcome {
+            picture: Err(reason),
+            inputs: ServedInputs::default(),
+            kept: None,
+        },
+        |(outcome, _)| outcome,
+    );
+    outcome.kept = kept.map(|page| Arc::new(page) as Arc<dyn Restylable>);
+    outcome
 }
 
-/// Opens the page afresh and gives every state it settles in; nothing for a word of the server
-/// that changed nothing.
-fn run(
-    origin: &Url,
-    work: &ExecutionWork,
-    cancel: &Arc<AtomicBool>,
-    stays_open: bool,
-    take: &mut dyn FnMut(Option<Outcome>) -> bool,
-) -> Result<FollowEnd, String> {
-    let (inputs, expand_options) = expansion_request(work)?;
-    let page = ServedPage::open(origin, work.route.as_deref().unwrap_or("/"))?;
-    let mut execute = ExecuteOptions {
-        route: work.route.clone(),
-        language: expand_options.values.environment.language.clone(),
-        cancellation: Some(Arc::clone(cancel)),
-        ..ExecuteOptions::default()
-    };
-    page.select(&mut execute);
-    let model_path = work.archive_root.join("source-model.json");
-    let request = PrepareModelRequest {
-        model_path: &model_path,
-        component: &work.component,
-        inputs: inputs.as_ref(),
-        state: work.state.as_deref(),
-        width: Some(work.width),
-        height: work.height,
-        model_sha256: None,
-        options: &execute,
-        expand_options: Some(&expand_options),
-    };
-    browserless_expand::served_model(work.model.source(), &request, stays_open, &mut |step| {
+/// A page that was loaded once, to be drawn again with other stylesheets.
+struct KeptPage {
+    page: Page,
+    document: KeptDocument,
+}
+
+impl Restylable for KeptPage {
+    fn reached_by(&self, restyle: &Restyle) -> bool {
+        restyle.change.may_reach(self.document.elements())
+    }
+
+    fn is_refuted(&self) -> bool {
+        self.document.is_refuted()
+    }
+
+    fn restyled(&self, swaps: &SheetSwaps) -> Result<(Arc<[u8]>, Value), String> {
+        let request = self.page.request();
+        let step = self.document.restyled(self.page.model(), &request, swaps)?;
+        let (outcome, _) = self.page.outcome(step).ok_or("no picture")?;
+        outcome.picture
+    }
+}
+
+/// The page that the server has for a screen, with everything that its execution needs.
+struct Page {
+    work: ExecutionWork,
+    model_path: PathBuf,
+    inputs: Option<Value>,
+    expand: ExpandOptions,
+    execute: ExecuteOptions,
+    /// The results name files in the folder of the page.
+    _served: ServedPage,
+}
+
+impl Page {
+    fn open(origin: &Url, work: ExecutionWork, cancel: &Arc<AtomicBool>) -> Result<Self, String> {
+        let (inputs, expand) = expansion_request(&work)?;
+        let served = ServedPage::open(origin, work.route.as_deref().unwrap_or("/"))?;
+        let mut execute = ExecuteOptions {
+            route: work.route.clone(),
+            language: expand.values.environment.language.clone(),
+            cancellation: Some(Arc::clone(cancel)),
+            ..ExecuteOptions::default()
+        };
+        served.select(&mut execute);
+        Ok(Self {
+            model_path: work.archive_root.join("source-model.json"),
+            work,
+            inputs,
+            expand,
+            execute,
+            _served: served,
+        })
+    }
+
+    fn model(&self) -> &SourceModel {
+        self.work.model.source()
+    }
+
+    fn request(&self) -> PrepareModelRequest<'_> {
+        PrepareModelRequest {
+            model_path: &self.model_path,
+            component: &self.work.component,
+            inputs: self.inputs.as_ref(),
+            state: self.work.state.as_deref(),
+            width: Some(self.work.width),
+            height: self.work.height,
+            model_sha256: None,
+            options: &self.execute,
+            expand_options: Some(&self.expand),
+        }
+    }
+
+    /// The end of a step and the stylesheets of the document; nothing for a word of the server
+    /// that changed nothing.
+    fn outcome(&self, step: ServedStep<'_>) -> Option<(Outcome, Vec<Arc<str>>)> {
         let ServedStep::Settled(mut prepared, mut times) = step else {
-            return take(None);
+            return None;
         };
         let served = std::mem::take(&mut prepared.served);
         let picture = match prepared.failure.take() {
             Some(reason) => Err(reason),
             None => {
                 let started = Instant::now();
-                executed_card(*prepared, &model_path, &work.asset_root, &expand_options)
-                    .and_then(|card| {
-                        serde_json::to_vec(&card.model).map_err(|error| error.to_string())
-                    })
-                    .map(|model| {
-                        times["fileMs"] = json!(started.elapsed().as_secs_f64() * 1000.0);
-                        times["atMs"] = json!(epoch_ms());
-                        times["asked"] = json!(served.asked);
-                        (model.into(), times)
-                    })
+                executed_card(
+                    *prepared,
+                    &self.model_path,
+                    &self.work.asset_root,
+                    &self.expand,
+                )
+                .and_then(|card| sent_model(card.model))
+                .map(|model| {
+                    times["fileMs"] = json!(started.elapsed().as_secs_f64() * 1000.0);
+                    times["atMs"] = json!(epoch_ms());
+                    times["asked"] = json!(served.asked);
+                    (model.into(), times)
+                })
             }
         };
-        take(Some(Outcome {
+        let outcome = Outcome {
             picture,
             inputs: served.inputs,
-        }))
-    })
+            kept: None,
+        };
+        Some((outcome, served.sheets))
+    }
+}
+
+/// The model as the viewers get it and as it is kept here for each screen.
+fn sent_model(mut model: Value) -> Result<Vec<u8>, String> {
+    // The rules of all sheets are what the styles were made of; a picture needs only the styles.
+    if let Some(fields) = model.as_object_mut() {
+        fields.remove("builtCssCascade");
+    }
+    serde_json::to_vec(&share_styles(model)).map_err(|error| error.to_string())
 }
 
 fn epoch_ms() -> f64 {

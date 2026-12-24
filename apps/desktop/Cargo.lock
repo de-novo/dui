@@ -1625,7 +1625,9 @@ name = "dui-desktop"
 version = "0.2.1"
 dependencies = [
  "dui-core",
+ "dui-loopback",
  "dui-render-gpui",
+ "futures-channel",
  "gpui-kit",
  "gpui_platform_apple",
  "image",
@@ -1651,6 +1653,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "dui-loopback"
+version = "0.2.1"
+
+[[package]]
 name = "dui-render-gpui"
 version = "0.1.0"
 dependencies = [
@@ -1659,6 +1665,7 @@ dependencies = [
  "data-url",
  "dui-core",
  "dui-layout",
+ "flate2",
  "gpui",
  "gpui_platform",
  "gpui_platform_web",

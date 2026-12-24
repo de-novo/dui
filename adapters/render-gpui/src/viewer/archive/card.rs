@@ -1,12 +1,15 @@
 //! One screen of the archive: its model, the state a reviewer selected and its layout.
 
 use super::{
+    Surface,
     controls::{Choice, ChoiceKind, DeclaredOverlay, DeclaredState, ListControl},
     executed_models::{Variant, ViewportCard},
     expressions::ProjectionContext,
+    kept_model::KeptModel,
     mock_values::generate_mock_value,
     overlay::composite_overlay,
     projection::project_node,
+    reading::without_screens,
     source_inputs::SourceInputTruncation,
 };
 use crate::{
@@ -17,8 +20,7 @@ use crate::{
     },
 };
 use dui_core::source_model::ItemSchema;
-use gpui::Window;
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::{
     collections::{BTreeMap, BTreeSet},
     rc::Rc,
@@ -44,8 +46,12 @@ pub struct Card {
     pub choices: Vec<Choice>,
     pub lists: Vec<ListControl>,
     pub frame: Result<Rc<Frame>, String>,
+    /// Whether the picture is missing or old until it is this screen's turn.
+    pub(in crate::viewer) waits: bool,
     pub(super) variants: BTreeMap<String, Variant>,
     pub(super) component: Rc<Value>,
+    /// Where `metadata` and `component` come from again once they are given up.
+    pub(super) kept: Option<Rc<KeptModel>>,
     pub(super) slot_ids: BTreeSet<String>,
     pub(super) slot_names: BTreeMap<String, String>,
 }
@@ -90,8 +96,10 @@ impl Card {
             choices: Vec::new(),
             lists: Vec::new(),
             frame: Err(reason),
+            waits: false,
             variants: BTreeMap::new(),
             component: Rc::new(Value::Null),
+            kept: None,
             slot_ids: BTreeSet::new(),
             slot_names: BTreeMap::new(),
         }
@@ -105,6 +113,7 @@ impl Card {
     pub(super) fn replace_picture(&mut self, executed: Card) {
         self.component = executed.component;
         self.metadata = executed.metadata;
+        self.kept = executed.kept;
         self.images = executed.images;
         self.item_schemas = executed.item_schemas;
         self.choices = executed.choices;
@@ -342,10 +351,55 @@ impl Card {
             .as_deref()
     }
 
+    /// Whether there is anything to draw the screen from.
+    pub(super) fn has_model(&self) -> bool {
+        !self.component.is_null()
+    }
+
+    /// Has no picture until it is this screen's turn, and says why.
+    pub(super) fn wait(&mut self, reason: &str) {
+        self.frame = Err(reason.to_owned());
+        self.waits = true;
+    }
+
+    /// Gives up the model of a drawn card that can read it again; its id stays.
+    pub(super) fn put_model_away(&mut self) {
+        if self.kept.is_some() {
+            self.component = Rc::new(json!({"id": self.component["id"]}));
+            self.metadata = Rc::default();
+        }
+    }
+
+    /// The shared part of the model and the component, read again when they were given up.
+    fn opened(&self) -> Result<(Value, Value), String> {
+        let put_away = self.component["root"].is_null();
+        match &self.kept {
+            Some(kept) if put_away => {
+                let mut model = kept.open()?;
+                let components = model["components"].take();
+                let component = components
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .find(|component| component["id"] == self.component["id"])
+                    .ok_or("the kept model has no such screen")?;
+                Ok((without_screens(model), component.clone()))
+            }
+            Some(_) | None => Ok(((*self.metadata).clone(), (*self.component).clone())),
+        }
+    }
+
+    #[cfg(test)]
     pub(crate) fn model(&self, env: &RenderEnv) -> Value {
-        let state = self.executed_state();
-        let mut model = (**state.map_or(&self.metadata, |s| &s.metadata)).clone();
-        let mut component = (**state.map_or(&self.component, |s| &s.component)).clone();
+        self.projected(env).expect("the card has a model")
+    }
+
+    /// The model of the screen with the values that the card has now.
+    fn projected(&self, env: &RenderEnv) -> Result<Value, String> {
+        let (mut model, mut component) = match self.executed_state() {
+            Some(state) => ((*state.metadata).clone(), (*state.component).clone()),
+            None => self.opened()?,
+        };
         let (bindings, slot_presence, list_items) = self.effective_projection();
         let ctx = ProjectionContext {
             bindings: &bindings,
@@ -364,16 +418,16 @@ impl Card {
             component["root"] = composite_overlay(base_root, overlay_root, env);
         }
         model["components"] = Value::Array(vec![component]);
-        model
+        Ok(model)
     }
 
-    pub(super) fn layout(&self, env: &RenderEnv, window: &Window) -> Result<Rc<Frame>, String> {
-        let model = self.model(env);
+    pub(super) fn layout(&self, env: &RenderEnv, surface: &Surface) -> Result<Rc<Frame>, String> {
+        let model = self.projected(env)?;
         let files = &self
             .executed_state()
             .map_or(&self.images, |s| &s.images)
             .assets;
-        crate::Card::lay_out(&model, env, Some(files), window.text_system().clone()).map(Rc::new)
+        crate::Card::lay_out(&model, env, Some(files), surface.text.clone()).map(Rc::new)
     }
 }
 
@@ -384,7 +438,6 @@ mod tests {
         *,
     };
     use dui_core::source_model::SourceModel;
-    use serde_json::json;
 
     #[test]
     fn switch_rebinds_one_screen_without_mutating_archive() {
@@ -401,6 +454,28 @@ mod tests {
         assert_eq!(archive.edges.len(), 32);
         assert!(archive.edges.contains(&(3, 4)));
         assert!(!archive.edges.contains(&(4, 5)));
+    }
+
+    #[test]
+    fn a_card_that_gave_its_model_up_shows_the_same() {
+        let env = RenderEnv::default();
+        let plain = SourceModel::from_json(&crate::viewer::demo()).expect("valid demo");
+        let document = serde_json::to_value(plain).expect("document");
+        let sent = dui_core::source_model::share_styles(document.clone()).to_string();
+        let mut whole = Archive::read(&document.to_string()).expect("whole");
+        let mut kept = Archive::read(&sent).expect("sent");
+        assert_eq!(whole.cards.len(), kept.cards.len());
+        for (whole, kept) in whole.cards.iter_mut().zip(&mut kept.cards).skip(2).take(3) {
+            assert_eq!(whole.model(&env), kept.model(&env));
+            whole.put_model_away();
+            kept.put_model_away();
+            assert!(kept.component["root"].is_null() && !whole.component["root"].is_null());
+            assert_eq!(whole.model(&env), kept.model(&env));
+            for card in [&mut *whole, &mut *kept] {
+                card.choices[0].cycle();
+            }
+            assert_eq!(whole.model(&env), kept.model(&env));
+        }
     }
 
     fn layout_card(card: &Card, env: &RenderEnv) -> dui_layout::BoxTree {

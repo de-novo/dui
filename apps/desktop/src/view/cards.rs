@@ -8,6 +8,7 @@ use crate::{
     model_card::{self, CardModel},
     store::{CellItem, RunItem, ScreenItem},
 };
+use dui_render_gpui::viewer::live::LiveNotice;
 use gpui_kit::{
     AnyElement, Div, Hsla, ImageSource, Role, SharedString, TestSupportExt, base::StyledExt, div,
     img, prelude::*, px,
@@ -110,6 +111,9 @@ impl DuiDesktopView {
         width: u32,
         height: u32,
     ) -> CardModel {
+        if let Some(card) = self.live_card(run, screen, (width, height)) {
+            return card;
+        }
         let key = (run.id.clone(), screen.id.clone(), width, height);
         if let Some(card) = self.model_cards.get(&key) {
             return card.clone();
@@ -129,6 +133,31 @@ impl DuiDesktopView {
         );
         self.model_cards.insert(key, card.clone());
         card
+    }
+
+    /// Why the picture is not what the developer's running server has, over the top of a card
+    /// that has room for words.
+    fn notice_band(&self, notice: &LiveNotice, width: f32) -> Option<Seen<Div>> {
+        if width < WORDS_WIDTH {
+            return None;
+        }
+        let p = self.pal();
+        let title = self.lang.live_notice(notice);
+        let reason = notice.reason().iter();
+        let band = div()
+            .id("live-notice")
+            .absolute()
+            .top_0()
+            .left_0()
+            .right_0()
+            .px_2()
+            .py_1()
+            .border_l_2()
+            .border_color(p.removed)
+            .bg(p.background)
+            .child(short(title, p.foreground).font_semibold())
+            .children(reason.map(|line| short(line.clone(), p.foreground)));
+        Some(band.test_support())
     }
 
     /// The default card picture: drawn from the archived model by the GPUI renderer's card.
@@ -172,6 +201,9 @@ impl DuiDesktopView {
         }
         let width = self.card_viewport_width(screen);
         let height = ((width as f32) * aspect).round().max(1.0) as u32;
+        let notice = self
+            .live_notice(run, screen, width)
+            .and_then(|notice| self.notice_band(&notice, w));
         match self.model_card(run, screen, width, height) {
             CardModel::Painted(painted) => {
                 let gaps = painted.unverified.len();
@@ -185,6 +217,7 @@ impl DuiDesktopView {
                             w,
                         ))
                     })
+                    .children(notice)
                     .into_any_element()
             }
             CardModel::Unrenderable(reason) => {
@@ -214,6 +247,7 @@ impl DuiDesktopView {
                     })
                     .children(status_badge(tr.unrenderable, p.foreground, p.background, w))
                     .children(source.map(|source| short(source, p.muted_foreground).max_w_full()))
+                    .children(notice)
                     .into_any_element()
             }
         }
