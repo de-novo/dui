@@ -16,7 +16,8 @@
 // - `widget`: a widget of the platform animates its content by itself;
 // - `shared`: the element comes from the box of `matched` on another screen, and `cutBy` is the
 //   nearest shared element around it with a cut of its own;
-// - `effect`: a view animation resource, such as `<alpha>` in a `<set>`;
+// - `effect`: a view animation resource, such as `<alpha>` in a `<set>`; on a child of a group
+//   with a `layoutAnimation`, it waits by the child's `place` (motion-layout-delays.mjs);
 // - `scroll`: `input` has one of the `values` by the place of the element in its scroll view;
 // - `scrollTo`: the content of a scroll view moves to a `target` in it, or gets another size
 //   (motion-scroll-places.mjs);
@@ -59,6 +60,7 @@ import { isSimulation, simulated } from "./motion-simulations.mjs";
 import { changeTiming, timingOf } from "./motion-timing.mjs";
 import { complexOf } from "./android-complex.mjs";
 import { navigationMotion } from "./motion-navigation.mjs";
+import { layoutDelay } from "./motion-layout-delays.mjs";
 import { windowTransitionMotion } from "./motion-window-transitions.mjs";
 import { symbolMotion } from "./motion-symbols.mjs";
 import { takenOver } from "./motion-takeover.mjs";
@@ -320,7 +322,15 @@ function childArguments(set, child) {
   return merged;
 }
 
+/** A child of a group with a layout animation starts its animation later by its `place`
+ * (motion-layout-delays.mjs): the controller sets the start offset of the whole animation. */
+function laidOut({ layoutAnimation, place, ...fact }) {
+  const wait = layoutDelay(fact.platform, layoutAnimation, place, fact);
+  return { ...fact, arguments: { ...fact.arguments, startOffset: wait + (fact.arguments?.startOffset ?? 0) } };
+}
+
 function effect(fact, options) {
+  if (fact.layoutAnimation) return effect(laidOut(fact), options);
   const { platform, type, arguments: given = {}, children = [] } = fact;
   const rule = ruleOf(platform, "effects", type) ?? gap("The effect is not known", type);
   if (rule.open) gap(rule.open, type);

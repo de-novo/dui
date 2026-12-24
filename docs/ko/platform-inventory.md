@@ -1,4 +1,5 @@
 [English](../en/platform-inventory.md) | [简体中文](../zh-CN/platform-inventory.md) | 한국어
+> 2026-12-24: 영어판에 레이아웃 애니메이션이 있는 Android 그룹에서 자식마다 기다리는 시간(`layoutAnimation`, `place`)과 그 측정값(`layout-*`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 내비게이션의 한쪽이 Android 창이나 프래그먼트의 뷰에 실행하는 콘텐츠 전환(`windowTransition` 사실)과 그 측정값(`content-*`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 내비게이션이 띄우거나 닫는 Android 창과 프래그먼트의 애니메이션(`navigation` 사실, `android-windows.v1.json`), 리소스의 complex 값, path interpolator의 점 표가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 손가락을 뗀 Flutter 스크롤 뷰가 physics에 따라 움직이는 규칙(`ballistic`)과 측정값(`flutter-physics.json`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.

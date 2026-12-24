@@ -1,4 +1,5 @@
 [English](../en/platform-inventory.md) | 简体中文 | [한국어](../ko/platform-inventory.md)
+> 2026-12-24：英文版新增了带布局动画的 Android 视图组中每个子视图的等待时间（`layoutAnimation`、`place`）及其测量值（`layout-*`）。本译文尚未同步。
 > 2026-12-24：英文版新增了导航的一侧在 Android 窗口或 fragment 的视图上运行的内容过渡（`windowTransition` 事实）及其测量值（`content-*`）。本译文尚未同步。
 > 2026-12-24：英文版新增了导航打开或关闭的 Android 窗口和 fragment 动画（`navigation` 事实、`android-windows.v1.json`）、资源的 complex 值，以及 path interpolator 的点表。本译文尚未同步。
 > 2026-12-24：英文版新增了手指松开后 Flutter 滚动视图按其 physics 移动的规则（`ballistic`）及其测量值（`flutter-physics.json`）。本译文尚未同步。
