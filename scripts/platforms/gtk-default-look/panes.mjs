@@ -1,5 +1,5 @@
 // Bars, frames and pages of GTK's own theme.
-import { icon, look, mark, text } from "../gtk-look/shared.mjs";
+import { ALIKE_WIDE, HALF_ON, icon, look, mark, text } from "../gtk-look/shared.mjs";
 import { expander as plainExpander, image as plainImage, label as plainLabel } from "../gtk-look/panes.mjs";
 import { EDGE, disabled, flat, graded } from "./boxes.mjs";
 
@@ -46,7 +46,7 @@ export function titleBar(facts) {
         style: { direction: "column", alignItems: "center" },
         // A window without the focus dims these texts. Other widgets have colors of their own for it.
         parts: [
-          { name: "title", type: "bold", style: { whiteSpace: "nowrap" }, when: away(1), slot: "title" },
+          { name: "title", type: "bold", style: { whiteSpace: "nowrap", pixelSnapping: HALF_ON }, when: away(1), slot: "title" },
           { name: "subtitle", type: "small", style: { opacity: SUBTITLE }, when: away(SUBTITLE), slot: "subtitle" },
           { name: "content", slot: "content" },
         ],
@@ -74,7 +74,7 @@ export function tabStrip(facts) {
   return look({
     name: "strip",
     style: { width: "fill", height: strip.height, paddingX: tab.x - strip.x, background: facts.paint("page", "header", "$trough"), borderBottom: EDGE, borderBottomColor: "$line" },
-    parts: [{ name: "items", style: { gap: next.x - tab.x - tab.width }, slot: "content" }],
+    parts: [{ name: "items", style: { ...ALIKE_WIDE, gap: next.x - tab.x - tab.width }, slot: "content" }],
   });
 }
 

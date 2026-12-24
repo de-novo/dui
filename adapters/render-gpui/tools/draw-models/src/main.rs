@@ -13,19 +13,36 @@ use dui_render_gpui::{
     weight_faces,
 };
 use gpui::prelude::*;
-use gpui::{HeadlessAppContext, Window, WindowHandle, div, px, size};
+use gpui::{ContentMask, HeadlessAppContext, Window, WindowHandle, canvas, div, px, size};
 use serde_json::{Value, json};
-use std::{collections::BTreeMap, env, fs, path::Path, process, rc::Rc, sync::Arc};
+use std::{cell::RefCell, collections::BTreeMap, env, fs, path::Path, process, rc::Rc, sync::Arc};
+
+/// What the painter refused, as a property and a reason.
+type Refused = Rc<RefCell<Vec<(&'static str, &'static str)>>>;
 
 #[derive(Default)]
-struct Sheet(Option<Rc<Card>>);
+struct Sheet {
+    card: Option<Rc<Card>>,
+    refused: Refused,
+}
 
 impl Render for Sheet {
     fn render(&mut self, window: &mut Window, _: &mut gpui::Context<Self>) -> impl IntoElement {
         begin_frame(window);
-        div()
+        let refused = self.refused.clone();
+        let paint = self.card.clone().map(|card| {
+            canvas(
+                |_, _, _| (),
+                move |bounds, _, window, cx| {
+                    let mask = Some(ContentMask { bounds });
+                    *refused.borrow_mut() = window.with_content_mask(mask, |window| {
+                        card.paint(bounds.origin, 1.0, window, cx)
+                    });
+                },
+            )
             .size_full()
-            .children(self.0.clone().map(Card::element))
+        });
+        div().size_full().children(paint)
     }
 }
 
@@ -57,6 +74,7 @@ fn draw(
         device_scale: screen,
         ..card_env(&model, width, height, asset_dir)
     };
+    let refused = Refused::default();
     let (report, texts) = cx
         .update_window(window.into(), |view, window, cx| {
             let card = Card::lay_out(&model, &env, None, window.text_system().clone())?;
@@ -65,7 +83,8 @@ fn draw(
                 .downcast::<Sheet>()
                 .map_err(|_| "the window has another view".to_owned())?;
             view.update(cx, |sheet, cx| {
-                sheet.0 = Some(Rc::new(card));
+                sheet.card = Some(Rc::new(card));
+                sheet.refused = refused.clone();
                 cx.notify();
             });
             window.refresh();
@@ -85,6 +104,12 @@ fn draw(
     picture.save(out).map_err(|error| error.to_string())?;
     let mut report = serde_json::to_value(&report).map_err(|error| error.to_string())?;
     report["texts"] = json!(texts);
+    let refused = refused.take();
+    if let Some(list) = report["unrenderable"].as_array_mut() {
+        list.extend(refused.into_iter().map(|(property, reason)| {
+            json!({ "property": property, "text": "", "reason": reason, "unrenderable": true })
+        }));
+    }
     Ok(report)
 }
 

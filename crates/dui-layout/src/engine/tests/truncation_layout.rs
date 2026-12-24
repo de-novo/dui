@@ -446,6 +446,37 @@ fn inline_truncation_clips_a_first_atomic_inline_rather_than_ellipsizing_it() {
     assert!(boxes.iter().any(|node| node.id == "atomic"));
 }
 
+/// The first box of a line stays although it is too wide, also when it holds other boxes, whose
+/// places are no text before it.
+#[test]
+fn inline_truncation_clips_a_first_box_that_holds_boxes() {
+    let inline_block = |id: &str, children, more: Vec<sm::StyleDeclaration>| {
+        let mut node = element(id, "span", children);
+        node.style.push(declaration(
+            sm::StyleProperty::Display,
+            keyword("inline-block"),
+        ));
+        node.style.extend(more);
+        sm::Node::Element(node)
+    };
+    let sized = vec![
+        declaration(sm::StyleProperty::Width, px(60.0)),
+        declaration(sm::StyleProperty::Height, px(10.0)),
+    ];
+    let clips = [sm::StyleProperty::OverflowX, sm::StyleProperty::OverflowY]
+        .map(|property| declaration(property, keyword("hidden")));
+    let inner = inline_block("inner", vec![], sized);
+    let middle = inline_block("middle", vec![inner], vec![]);
+    let outer = inline_block("outer", vec![middle], clips.into());
+    let target = inline_truncation_case("target", vec![outer], "ellipsis");
+    let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(target)]));
+    let target = box_by_id(&tree, "target");
+    assert!(target.inline_ellipses.is_empty(), "{target:#?}");
+    let mut boxes = Vec::new();
+    flatten_boxes(&tree.root, &mut boxes);
+    assert!(boxes.iter().any(|node| node.id == "outer"));
+}
+
 /// Lines of nested blocks count toward the clamp (CSS Overflow 4 §max-lines): Chrome
 /// 158 clamps three 20px paragraphs to 40px.
 #[test]

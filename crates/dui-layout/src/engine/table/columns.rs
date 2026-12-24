@@ -189,18 +189,40 @@ pub(super) fn widths(columns: &[Column], available: f64) -> Vec<f64> {
     spread(columns, &guesses[3], available)
 }
 
+/// The noise of sums that a whole share may be short of.
+const WHOLE: f64 = 1e-6;
+
 /// The columns of `tableLayout: grow`: each as wide as its content asks for, and what is left
 /// of the width shared by the `grow` of the columns. Columns that do not grow leave it empty.
-pub(super) fn growing(columns: &[Column], available: f64) -> Vec<f64> {
+/// With `whole` the shares are whole points, and the points over go one each to the first columns
+/// that grow: `GtkColumnView` shares 133 points between two columns as 67 and 66.
+pub(super) fn growing(columns: &[Column], available: f64, whole: bool) -> Vec<f64> {
     let wanted = columns.iter().map(|column| column.max).sum::<f64>();
     let shares = columns.iter().map(|column| column.grow).sum::<f64>();
     if available <= wanted || shares <= 0.0 {
         return widths(columns, available.min(wanted));
     }
-    let share = (available - wanted) / shares;
+    let left = available - wanted;
+    let share = |column: &Column| {
+        let share = left / shares * column.grow;
+        if whole {
+            (share + WHOLE).floor()
+        } else {
+            share
+        }
+    };
+    let mut over = (left - columns.iter().map(share).sum::<f64>()).max(0.0);
     columns
         .iter()
-        .map(|column| column.max + share * column.grow)
+        .map(|column| {
+            let extra = if column.grow > 0.0 {
+                over.min(1.0)
+            } else {
+                0.0
+            };
+            over -= extra;
+            column.max + share(column) + extra
+        })
         .collect()
 }
 
@@ -421,9 +443,11 @@ mod tests {
             for (cell, grow) in cells.iter_mut().zip(shares) {
                 cell.grow = grow;
             }
-            rounded(growing(&measure(3, &[], &cells, 0.0), available))
+            rounded(growing(&measure(3, &[], &cells, 0.0), available, true))
         };
         assert_eq!(grown([1.0; 3], 260.0), [67.0, 80.0, 113.0]);
+        assert_eq!(grown([1.0; 3], 262.0), [68.0, 81.0, 113.0]);
+        assert_eq!(grown([0.0, 1.0, 1.0], 261.0), [47.0, 91.0, 123.0]);
         assert_eq!(grown([0.0, 1.0, 1.0], 260.0), [47.0, 90.0, 123.0]);
         assert_eq!(grown([0.0; 3], 260.0), [47.0, 60.0, 93.0]);
         assert_eq!(grown([1.0; 3], 60.0), [20.0; 3]);

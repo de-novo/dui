@@ -199,7 +199,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `borderSpacing` | `-webkit-border-horizontal-spacing`, `-webkit-border-vertical-spacing`, `all`, `border-spacing` | conservative, table | yes | yes | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 3/4 |
 | `replacedContentFit` | `all`, `object-fit` | conservative, paint | no | no | 0/0 | 9/10 | 0/0 | 0/0 | 0/0 | 0/0 | 9/10 | 9/10 |
 | `replacedContentPosition` | `all`, `object-position` | conservative, paint | no | no | 0/0 | 6/7 | 0/0 | 0/0 | 0/0 | 0/0 | 6/7 | 6/7 |
-| `inlineTruncation` | `text-overflow` | paint | no | no | 0/5 | 4/5 | 0/5 | 0/5 | 0/5 | 0/5 | 4/5 | 4/5 |
+| `inlineTruncation` | `all`, `text-overflow` | conservative, paint | no | no | 0/5 | 4/5 | 0/5 | 0/5 | 0/5 | 0/5 | 4/5 | 4/5 |
 | `fillPaint` | `all`, `fill` | conservative, paint | no | yes | 0/0 | 5/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | 5/6 |
 | `fillOpacity` | `all`, `fill-opacity` | conservative, paint | no | yes | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 3/4 |
 | `strokePaint` | `all`, `stroke` | conservative, paint | no | yes | 0/0 | 5/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | 5/6 |

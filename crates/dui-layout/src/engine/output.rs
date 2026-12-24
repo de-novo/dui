@@ -88,6 +88,16 @@ pub struct TextLineFragment {
     pub style: TextStyle,
 }
 
+impl TextLineFragment {
+    /// Whether this is no text but the place of inline boxes, each of which stands in a line as
+    /// an object character. Boxes at one place, one in the other, share a fragment.
+    pub fn holds_boxes(&self) -> bool {
+        self.node_id.is_none()
+            && !self.text.is_empty()
+            && self.text.chars().all(|ch| ch == '\u{fffc}')
+    }
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EdgeSizes {

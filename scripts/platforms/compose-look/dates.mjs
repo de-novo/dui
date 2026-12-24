@@ -9,7 +9,7 @@ const RANGE_PICKER = "date-picker.range-compose";
 
 const COLUMNS = 7;
 /// The width of a column in percent of all, cut so that seven of them never need more.
-const COLUMN = Math.floor(1000000 / COLUMNS) / 10000;
+const COLUMN = Math.floor(1e7 / COLUMNS) / 1e5;
 /// A text also stands in the middle of the whole pixels it takes.
 const CENTRED = { alignItems: "center", justifyContent: "center", textAlign: "center" };
 const ICON = 24;

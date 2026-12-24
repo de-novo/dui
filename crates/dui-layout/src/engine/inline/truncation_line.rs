@@ -116,8 +116,7 @@ fn truncation_units_for_line(
 ) -> Vec<TruncationUnit> {
     let mut units = Vec::new();
     for (index, fragment) in fragments.iter().enumerate() {
-        let object_placeholder = fragment.node_id.is_none() && fragment.text == "\u{fffc}";
-        if !fragment.text.is_empty() && !object_placeholder {
+        if !fragment.text.is_empty() && !fragment.holds_boxes() {
             units.push(TruncationUnit {
                 kind: TruncationUnitKind::Text(index),
                 start: fragment.x,
