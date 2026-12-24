@@ -24,7 +24,7 @@ func hosted(_ view: AnyView, _ said: Said) -> NSHostingView<AnyView> {
 
 /// Where the words of a control stand. The comparison leaves this place to the check of texts, so it
 /// is no larger than they are.
-private enum Place { case none, middle, end, start, top, topStart, bottom }
+enum Place { case none, middle, end, start, top, topStart, bottom }
 
 private func wordRect(_ words: String, at place: Place, in view: NSView) -> [NSRect] {
   let points: CGFloat = view.bounds.height < 18 ? 9 : view.bounds.height < 22 && place == .middle ? 11 : 13
@@ -43,7 +43,7 @@ private func wordRect(_ words: String, at place: Place, in view: NSView) -> [NSR
   return origin.map { [NSRect(origin: $0, size: NSSize(width: width, height: height))] } ?? []
 }
 
-private struct Shown {
+struct HostedCase {
   let kind: String
   var variant: String? = nil
   let source: String
@@ -56,6 +56,8 @@ private struct Shown {
   var part: String? = nil
   var words = ""
   var place = Place.none
+  /// Where the words stand, when no `place` says it.
+  var rects: ((NSView) -> [NSRect])? = nil
   let view: AnyView
 }
 
@@ -69,34 +71,34 @@ private func shapeProbes(_ view: NSView) -> [String: Probe] {
   ]
 }
 
-private func specs(_ one: Shown) -> [Spec] {
+func hostedSpecs(_ one: HostedCase) -> [Spec] {
   let isGlass = one.variant?.hasPrefix("glass") ?? false
   return one.said.map { said in
     var spec = Spec(
       kind: one.kind, variant: one.variant, source: one.source, sizes: one.sizes, states: one.states,
       part: [one.part, said.rawValue].compactMap { $0 }.joined(separator: "-"), probes: { isGlass ? shapeProbes($0).merging(glassEdge($0.frame.size)) { $1 } : shapeProbes($0) }, given: one.given, counts: one.counts,
-      words: { wordRect(one.words, at: one.place, in: $0) }, make: { hosted(one.view, said) })
+      words: one.rects ?? { wordRect(one.words, at: one.place, in: $0) }, make: { hosted(one.view, said) })
     if said != .nothing { spec.said = [said == .tint ? "tint" : "accentColor": tint] }
     return spec
   }
 }
 
-private func button(_ variant: String, _ style: String, sizes: [NSControl.ControlSize] = [], said: [Said] = [.nothing, .tint], _ styled: (Button<Text>) -> some View) -> Shown {
-  Shown(kind: "button", variant: variant, source: "SwiftUI.PrimitiveButtonStyle.\(style)", sizes: sizes, given: ["label": ["Save"]], said: said, words: "Save", place: .middle, view: AnyView(styled(Button("Save") {})))
+private func button(_ variant: String, _ style: String, sizes: [NSControl.ControlSize] = [], said: [Said] = [.nothing, .tint], _ styled: (Button<Text>) -> some View) -> HostedCase {
+  HostedCase(kind: "button", variant: variant, source: "SwiftUI.PrimitiveButtonStyle.\(style)", sizes: sizes, given: ["label": ["Save"]], said: said, words: "Save", place: .middle, view: AnyView(styled(Button("Save") {})))
 }
 
-private func toggle(_ kind: String, _ style: String, variant: String? = "swiftui", states: [String], said: [Said] = [.nothing, .tint], _ place: Place, _ view: some View) -> Shown {
-  Shown(kind: kind, variant: variant, source: "SwiftUI.ToggleStyle.\(style)", sizes: sizesShown, states: [states, states + ["disabled"]], given: ["label": ["On"]], said: said, part: states.isEmpty ? "off" : nil, words: "On", place: place, view: AnyView(view))
+private func toggle(_ kind: String, _ style: String, variant: String? = "swiftui", states: [String], said: [Said] = [.nothing, .tint], _ place: Place, _ view: some View) -> HostedCase {
+  HostedCase(kind: kind, variant: variant, source: "SwiftUI.ToggleStyle.\(style)", sizes: sizesShown, states: [states, states + ["disabled"]], given: ["label": ["On"]], said: said, part: states.isEmpty ? "off" : nil, words: "On", place: place, view: AnyView(view))
 }
 
-private func gauge(_ variant: String, _ style: String, _ place: Place, _ view: some View) -> Shown {
-  Shown(kind: "gauge", variant: variant, source: "SwiftUI.GaugeStyle.\(style)", states: [[]], given: ["label": ["G"]], counts: ["value": 0.5, "minimum": 0, "maximum": 1], words: "G", place: place, view: AnyView(view))
+private func gauge(_ variant: String, _ style: String, _ place: Place, _ view: some View) -> HostedCase {
+  HostedCase(kind: "gauge", variant: variant, source: "SwiftUI.GaugeStyle.\(style)", states: [[]], given: ["label": ["G"]], counts: ["value": 0.5, "minimum": 0, "maximum": 1], words: "G", place: place, view: AnyView(view))
 }
 
 private let meter = Gauge(value: 0.5) { Text("G") }
-private let sizesShown: [NSControl.ControlSize] = [.mini, .small, .regular, .large, .extraLarge]
+let sizesShown: [NSControl.ControlSize] = [.mini, .small, .regular, .large, .extraLarge]
 
-private let shown: [Shown] = [
+private let shown: [HostedCase] = [
   button("push", "bordered", sizes: sizesShown) { $0.buttonStyle(.bordered) },
   button("bordered-prominent", "borderedProminent", sizes: sizesShown, said: [.nothing, .tint, .accentColor]) { $0.buttonStyle(.borderedProminent) },
   button("borderless", "borderless", sizes: sizesShown) { $0.buttonStyle(.borderless) },
@@ -110,10 +112,10 @@ private let shown: [Shown] = [
   toggle("switch", "switch", variant: nil, states: ["checked"], .start, Toggle("On", isOn: on).toggleStyle(.switch)),
   toggle("toggle-button", "button", states: ["checked"], said: [.nothing, .tint, .accentColor], .middle, Toggle("On", isOn: on).toggleStyle(.button)),
   toggle("toggle-button", "button", states: [], .middle, Toggle("On", isOn: off).toggleStyle(.button)),
-  Shown(kind: "slider", source: "SwiftUI.Slider", counts: ["value": 0.5, "minimum": 0, "maximum": 1], view: AnyView(Slider(value: .constant(0.5)).frame(width: 120))),
-  Shown(kind: "progress-bar", source: "SwiftUI.ProgressViewStyle.linear", states: [[]], counts: ["value": 0.5, "minimum": 0, "maximum": 1], said: [.nothing, .tint, .accentColor], view: AnyView(ProgressView(value: 0.5).frame(width: 120))),
-  Shown(kind: "progress-ring", source: "SwiftUI.ProgressViewStyle.circular", states: [[]], counts: ["value": 0.5, "minimum": 0, "maximum": 1], said: [.nothing, .tint, .accentColor], view: AnyView(ProgressView(value: 0.5).progressViewStyle(.circular))),
+  HostedCase(kind: "slider", source: "SwiftUI.Slider", counts: ["value": 0.5, "minimum": 0, "maximum": 1], view: AnyView(Slider(value: .constant(0.5)).frame(width: 120))),
+  HostedCase(kind: "progress-bar", source: "SwiftUI.ProgressViewStyle.linear", states: [[]], counts: ["value": 0.5, "minimum": 0, "maximum": 1], said: [.nothing, .tint, .accentColor], view: AnyView(ProgressView(value: 0.5).frame(width: 120))),
+  HostedCase(kind: "progress-ring", source: "SwiftUI.ProgressViewStyle.circular", states: [[]], counts: ["value": 0.5, "minimum": 0, "maximum": 1], said: [.nothing, .tint, .accentColor], view: AnyView(ProgressView(value: 0.5).progressViewStyle(.circular))),
   gauge("linear", "linearCapacity", .top, meter.gaugeStyle(.linearCapacity).frame(width: 120)),
 ]
 
-let swiftUISpecs: [Spec] = shown.flatMap(specs)
+let swiftUISpecs: [Spec] = (shown + plainCases).flatMap(hostedSpecs)

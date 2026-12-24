@@ -48,7 +48,13 @@ private let fieldOptions: [Spec] = [
        make: { made(NSComboBox()) { $0.stringValue = "Option"; $0.isButtonBordered = false } }),
 ]
 
+private func tokens(_ variant: String?, _ style: NSTokenField.TokenStyle) -> Spec {
+  Spec(kind: "token-field", variant: variant, source: "NSTokenField.TokenStyle.\(variant ?? "rounded")", sizes: allSizes, states: enabled, width: 160, given: ["content": ["Ada", "Grace"]],
+       make: { made(NSTokenField()) { $0.tokenStyle = style; $0.objectValue = ["Ada", "Grace"] } })
+}
+
 private let otherOptions: [Spec] = [
+  tokens(nil, .rounded), tokens("plain", .none), tokens("squared", .squared), tokens("plain-squared", .plainSquared),
   Spec(kind: "group-box", variant: nil, source: "NSBox.borderType noBorder", part: "borderless", counts: ["borderless": 1],
        make: { made(NSBox(frame: NSRect(x: 0, y: 0, width: 160, height: 80))) { $0.title = "Title"; $0.borderType = .noBorder } }),
 ]
