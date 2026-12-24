@@ -2,6 +2,8 @@
 import UIKit
 
 struct Node: Decodable {
+  /// The name that constraints of the views beside it use.
+  let id: String?
   let view: String
   let facts: [Fact]
   let text: String?
@@ -9,6 +11,8 @@ struct Node: Decodable {
   let symbol: Symbol?
   let control: Control?
   let children: [Node]?
+  /// The size that the view has while its children are added, before it gets its own.
+  let designed: [Double]?
 }
 
 /// A picture of SF Symbols, as filled as its value says.
@@ -78,11 +82,14 @@ func viewOf(_ node: Node) throws -> UIView {
   }
   if node.view == "SwiftUI" { return try swiftView(node) }
   if let symbol = node.symbol { return try symbolView(node, symbol) }
-  if let text = node.text { return try textView(node, text) }
+  if let text = node.text { return try textView(node.unconstrained, text) }
   guard let type = NSClassFromString(node.view) as? UIView.Type else { throw HostError("no view \(node.view)") }
   let view = type.init()
-  try set(node.facts, on: view)
-  for child in node.children ?? [] { view.addSubview(try viewOf(child)) }
+  try set(node.unconstrained.facts, on: view)
+  let frame = view.frame
+  if let size = node.designed { view.frame.size = CGSize(width: size[0], height: size[1]) }
+  try addChildren(of: node, to: view)
+  if node.designed != nil { view.frame = frame }
   return view
 }
 

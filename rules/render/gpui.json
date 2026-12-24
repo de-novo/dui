@@ -39355,11 +39355,9 @@
     },
     {
       "cell": "style.truncationPosition=end-filled",
-      "status": "supported",
-      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
-      "fixture": "rules/controls/measured/uikit-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter space-ranks",
-      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of space-ranks (light) is equal to the host's, and drawing it without the value changes it"
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; uikit-values host: no visible effect in constraint-baseline (light)"
     },
     {
       "cell": "style.truncationPosition=inherit",
@@ -39726,7 +39724,7 @@
       "cell": "style.truncationTightening=none",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; uikit-values host: no visible effect in text-cut-tail (light)"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; uikit-values host: no visible effect in constraint-baseline (light)"
     },
     {
       "cell": "style.truncationTightening=allow",
@@ -54353,9 +54351,11 @@
     },
     {
       "cell": "style.fontLeading=none",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; uikit-values host: no visible effect in text-cut-tail (light)"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter constraint-baseline",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of constraint-baseline (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.fontLeading=auto",
@@ -58883,9 +58883,11 @@
     },
     {
       "cell": "style.contentHuggingX=number",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter constraint-hugging",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of constraint-hugging (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.contentHuggingX=auto",
@@ -58901,9 +58903,11 @@
     },
     {
       "cell": "style.contentHuggingX=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter constraint-hugging",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven constraint-hugging (light) with number, whose picture is equal to the host's"
     },
     {
       "cell": "style.contentHuggingX=unresolved",
@@ -58943,9 +58947,11 @@
     },
     {
       "cell": "style.contentResistanceX=number",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter constraint-resistance",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of constraint-resistance (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.contentResistanceX=auto",
@@ -58961,9 +58967,11 @@
     },
     {
       "cell": "style.contentResistanceX=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter constraint-resistance",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven constraint-resistance (light) with number, whose picture is equal to the host's"
     },
     {
       "cell": "style.contentResistanceX=unresolved",

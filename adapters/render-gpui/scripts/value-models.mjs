@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { repoRoot } from "./chrome-models.mjs";
 import { declare, location, px, textNode } from "./picture-content.mjs";
+import { withOwnConstraints } from "../../native-map/auto-layout-tree.mjs";
 import { convertElement } from "../../../scripts/platforms/convert.mjs";
 import { cases } from "../../../scripts/platforms/value-cases/index.mjs";
 import { pictures } from "../../../scripts/platforms/value-cases/pictures.mjs";
@@ -18,7 +19,7 @@ const LOOK = { iOS: "uikit", macOS: "appkit" };
 /// The style that the converter makes of the facts of one node. A fact it cannot convert is an
 /// error: such a case would compare a picture without the value it is there for.
 function styleOf({ facts, view }, platform, id) {
-  const { style = [], unresolvedStyle = [], ...rest } = convertElement(facts.map(([input, value, unit]) => ({ platform, path: input, value, ...(unit ? { unit } : {}), owner: view, direction: "ltr", environment, from })));
+  const { style = [], unresolvedStyle = [], ...rest } = convertElement(facts.map(({ unit, ...fact }) => ({ ...fact, ...(unit ? { unit } : {}), owner: view, direction: "ltr", environment, from })));
   if (unresolvedStyle.length) throw new Error(`${id}: ${unresolvedStyle.map((one) => one.reason).join("; ")}`);
   return { style, ...rest };
 }
@@ -53,7 +54,7 @@ function controlOf({ control, text }, look, { id, style, ...rest }) {
 function nodeOf(one, platform, id) {
   const { style, ...rest } = styleOf(one, platform, id);
   if (one.control) return controlOf(one, LOOK[platform], { id, style, ...rest });
-  const children = (one.children ?? []).map((child, at) => nodeOf(child, platform, `${id}.${at}`));
+  const children = (one.children ?? []).map((child, at) => nodeOf(child, platform, child.id ?? `${id}.${at}`));
   // The text systems of Apple keep every space and end a line where the text does.
   if (one.text !== undefined) {
     style.push(declare("whiteSpace", keyword("pre-wrap")));
@@ -62,6 +63,8 @@ function nodeOf(one, platform, id) {
   // A text of SwiftUI takes as little room as it is given, no more than its lines need, and
   // fills its last line.
   if (one.view === "Text") style.unshift(declare("minWidth", px(0)), declare("textWidthBasis", keyword("longest-line")), declare("textWidthRounding", keyword("device-pixel")), declare("truncationPosition", keyword("end-filled")));
+  // A label asks for whole device pixels and draws nothing outside its bounds.
+  if (one.view === "UILabel") style.unshift(declare("textWidthRounding", keyword("device-pixel")), ...["overflowX", "overflowY"].map((name) => declare(name, keyword("clip"))));
   if (one.symbol) return symbolOf(one.symbol, { id, style, ...rest });
   // The view of a hosting controller centers what it holds.
   if (one.view === "SwiftUI") for (const property of ["alignItems", "justifyContent"]) style.push(declare(property, keyword("center")));
@@ -69,6 +72,20 @@ function nodeOf(one, platform, id) {
   // The picture of a layer is the layer's own content: its values hold for the picture.
   if (one.picture) return { ...pictureOf(one.picture, id), style: [declare("display", keyword("block")), ...style], ...rest };
   return { kind: "element", id, tag: "div", location, style, ...rest, ...(children.length ? { children } : {}) };
+}
+
+/// A case as the reader of a whole tree hands it on: a view whose parent got its size later
+/// knows the earlier one, and constraints stand on the views that they move.
+function readTree(root, platform) {
+  const named = ({ facts, children, designed, ...rest }, container) => {
+    const [width, height] = (designed ?? []).map((value) => ({ value, unit: "dp" }));
+    return {
+      ...rest,
+      facts: facts.map(([path, value, unit]) => ({ platform, path, value, unit, container })),
+      children: children?.map((child) => named(child, designed && { width, height })),
+    };
+  };
+  return withOwnConstraints(named(root));
 }
 
 const windows = {
@@ -87,7 +104,7 @@ export function valueModel(host, margin, background) {
     const { root } = cases[host][id];
     const dark = scene.startsWith("dark");
     const { width: across, height: down } = one.geometry.frame;
-    const place = { kind: "element", id: "case", tag: "div", location, style: [declare("position", keyword("absolute")), declare("left", px(margin)), declare("top", px(margin)), declare("width", px(across)), declare("height", px(down))], children: [nodeOf(root, PLATFORM[host], "case.0")] };
+    const place = { kind: "element", id: "case", tag: "div", location, style: [declare("position", keyword("absolute")), declare("left", px(margin)), declare("top", px(margin)), declare("width", px(across)), declare("height", px(down))], children: [nodeOf(readTree(root, PLATFORM[host]), PLATFORM[host], "case.0")] };
     const window = { kind: "element", id: "root", tag: "div", location, style: [declare("position", keyword("relative")), declare("width", px(width)), declare("height", px(height)), declare("background", { kind: "color", value: background(one, dark) })], children: [place] };
     return {
       schemaVersion: 1,

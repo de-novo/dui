@@ -23,13 +23,13 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 - Model properties: 542
 - Measured Chrome CSS properties: 733
 - Measured Chrome CSS properties with no model mapping: 134
-- Model properties with zero supported renderer cells anywhere: 136
+- Model properties with zero supported renderer cells anywhere: 134
 - Native input converter registry entries: 10
 
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
 | `android` | 211/1623 |
-| `gpui` | 6044/8831 |
+| `gpui` | 6048/8831 |
 | `gtk` | 448/1606 |
 | `ios` | 24/1589 |
 | `macos-appkit` | 570/1589 |
@@ -398,7 +398,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `lineStrutLeadingDistribution` | — | — | yes | no | 0/0 | 4/6 | 0/0 | 0/0 | 0/0 | 0/0 | 4/6 | layout 4/6 |
 | `lineStrutMode` | — | — | yes | no | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
 | `fontExtentPadding` | — | — | yes | yes | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 4/5 |
-| `truncationPosition` | — | — | yes | no | 0/0 | 5/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/7 | layout 5/7 |
+| `truncationPosition` | — | — | yes | no | 0/0 | 4/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/7 | layout 4/7 |
 | `textWidthBasis` | — | — | yes | yes | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
 | `paragraphSpacing` | — | — | yes | yes | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 35/36 | layout 35/36 |
 | `glyphScaleX` | — | — | yes | yes | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 3/4 |
@@ -532,7 +532,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `dynamicRangeHeadroom` | — | — | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 0/5 |
 | `toneMapping` | — | — | no | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 0/6 |
 | `listMarkerFormat` | — | — | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/5 |
-| `fontLeading` | — | — | yes | yes | 0/0 | 25/42 | 0/0 | 0/0 | 0/0 | 0/0 | 0/42 | layout 25/42 |
+| `fontLeading` | — | — | yes | yes | 0/0 | 26/42 | 0/0 | 0/0 | 0/0 | 0/0 | 0/42 | layout 26/42 |
 | `symbolScale` | — | — | yes | yes | 0/0 | 4/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/7 | layout 4/7 |
 | `symbolColorRenderingMode` | — | — | no | yes | 0/0 | 3/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 3/6 |
 | `symbolVariableValueMode` | — | — | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 0/6 |
@@ -580,9 +580,9 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `blurRamp` | — | — | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 0/5 |
 | `textExclusion` | — | — | yes | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 0/4 |
 | `lineHeightMode` | — | — | yes | yes | 0/0 | 0/8 | 0/0 | 0/0 | 0/0 | 0/0 | 0/8 | layout 0/8 |
-| `contentHuggingX` | — | — | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/5 |
+| `contentHuggingX` | — | — | yes | no | 0/0 | 2/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 2/5 |
 | `contentHuggingY` | — | — | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/5 |
-| `contentResistanceX` | — | — | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/5 |
+| `contentResistanceX` | — | — | yes | no | 0/0 | 2/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 2/5 |
 | `contentResistanceY` | — | — | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/5 |
 | `topLayerScope` | — | — | no | no | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | 4/5 |
 | `elevationUnderBox` | — | — | no | no | 0/0 | 3/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 3/6 |

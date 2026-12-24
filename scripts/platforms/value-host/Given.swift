@@ -39,6 +39,9 @@ struct Given {
   /// A part that a case may leave out.
   func maybe(_ name: String) -> Given? { try? part(name) }
 
+  /// The values of an argument by their names.
+  var members: [String: Any]? { plain as? [String: Any] }
+
   /// Four numbers from 0 to 255 in sRGB.
   func color() throws -> UIColor {
     let parts = try list().map { try Given($0).number() / 255 }
