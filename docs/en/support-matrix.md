@@ -38,7 +38,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 
 GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
 
-- Consumed by dui-layout: 304
+- Consumed by dui-layout: 307
 - Paint only: 212
 - Unsupported gpui style cells and no geometry consumption: 33
 - Recorded by neither source: 0

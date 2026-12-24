@@ -990,6 +990,12 @@ simple_styles! {
         SimpleValue::Keywords(&["none", "drops", "pins"]);
     SelectionHandleColor, "selectionHandleColor", true, false, SimpleInitial::Keyword("auto"),
         SimpleValue::Color(&["auto", "currentcolor"]);
+    FontAscentOverride, "fontAscentOverride", true, true, SimpleInitial::Keyword("normal"),
+        SimpleValue::Number { min: 0.0, max: f64::MAX, integer: false, keywords: &["normal"] };
+    FontDescentOverride, "fontDescentOverride", true, true, SimpleInitial::Keyword("normal"),
+        SimpleValue::Number { min: 0.0, max: f64::MAX, integer: false, keywords: &["normal"] };
+    FontTracking, "fontTracking", true, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "none"]);
 }
 
 // The lookup is a binary search, so a row out of the order of `StyleProperty` does not build.
