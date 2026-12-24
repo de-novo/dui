@@ -58,8 +58,8 @@ function growing(facts, name) {
   const id = `text-field${name}`;
   const { lines } = facts.case(id).parts;
   const { height } = facts.frame(id);
-  const all = Math.round(lines[0].frame.height) * lines.length;
-  return { height: "auto", alignItems: "start", paddingTop: (height - all) / 2, paddingBottom: (height - all) / 2, lineHeight: Math.round(lines[0].frame.height) };
+  const paddingY = round((height - Math.round(lines[0].frame.height) * lines.length) / 2);
+  return { height: "auto", alignItems: "start", paddingTop: paddingY, paddingBottom: paddingY, lineHeight: Math.round(lines[0].frame.height) };
 }
 
 /// How much farther in the letters of a line begin in the bordered field than in the plain one.
