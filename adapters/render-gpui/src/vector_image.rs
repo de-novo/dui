@@ -210,23 +210,12 @@ impl Vector {
         let mut parts = Vec::new();
         elements(tree.root(), sheet.transform, &mut parts);
         let pixels = sheet.size.0 as f32 * sheet.size.1 as f32;
-        let tmp = web_time::Instant::now();
-        let work = work(tree.root(), sheet.transform, pixels);
-        if work <= SMALL {
+        if work(tree.root(), sheet.transform, pixels) <= SMALL {
             resvg::render(tree, sheet.transform, canvas);
-            let tmp = tmp.elapsed().as_secs_f64() * 1e3;
-            if tmp > 4.0 {
-                println!("TMP whole {tmp:.1} work {work} of {} at {:?}", parts.len(), sheet.size);
-            }
             return true;
         }
         for (element, transform) in parts.iter().skip(sheet.drawn) {
-            let tmp = web_time::Instant::now();
             resvg::render_node(element, *transform, canvas);
-            let tmp = tmp.elapsed().as_secs_f64() * 1e3;
-            if tmp > 6.0 {
-                println!("TMP element {tmp:.1} all work {work} of {} at {:?} {}", parts.len(), sheet.size, element.id());
-            }
             sheet.drawn += 1;
             if sheet.drawn < parts.len() && late() {
                 return false;

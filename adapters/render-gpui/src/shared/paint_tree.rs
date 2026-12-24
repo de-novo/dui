@@ -177,12 +177,7 @@ impl<'a> SharedPainter<'a> {
                 }
             // A pass over one plane of a 3D scene leaves out what lies on the others.
             } else if crate::transform::in_plane() {
-                let tmp = web_time::Instant::now();
                 turns::step(|| self.paint_step(step, window, cx));
-                let tmp = tmp.elapsed().as_secs_f64() * 1e3;
-                if tmp > 12.0 {
-                    println!("TMP step {tmp:.1} {}", step_name(step));
-                }
             }
         });
     }
@@ -515,17 +510,4 @@ pub fn render_shared_tree(
         },
     );
     canvas.size_full().into_any_element()
-}
-
-fn step_name(step: &Step<'_>) -> String {
-    let (kind, of) = match step {
-        Step::Decoration(of, _) => ("decoration", of),
-        Step::TableLines(of, _) => ("lines", of),
-        Step::Content(of, _, _) => ("content", of),
-        Step::Raised(of, _, _) => ("raised", of),
-        Step::Outline(of, _) => ("outline", of),
-        Step::Foreground(of, _) => ("foreground", of),
-        Step::Group(of, _, _) => ("group", of),
-    };
-    format!("{kind} {} {:?}", of.node.id, of.node.tag)
 }

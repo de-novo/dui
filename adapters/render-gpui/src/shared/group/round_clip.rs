@@ -88,6 +88,8 @@ impl<'a> SharedPainter<'a> {
             // The corners drawn so far are kept, so the next run gets further.
             if drawn && corners.len() < squares.len() && turns::late() {
                 turns::again();
+            }
+            if turns::stopped() {
                 return true;
             }
         }
@@ -181,7 +183,6 @@ impl<'a> SharedPainter<'a> {
         cx: &App,
     ) -> Option<Corner> {
         let device = window.scale_factor();
-        let tmp = web_time::Instant::now();
         let (local, at) = raster::local(square, device);
         let mut description = String::from("corner:");
         for (area, radii) in &clips.areas {
@@ -194,7 +195,6 @@ impl<'a> SharedPainter<'a> {
         let _ = write!(description, "{size:?}");
         let key = self.group_key(&description, device);
         let mut drawn = false;
-        let tmp_a = tmp.elapsed().as_secs_f64() * 1e3;
         let picture = raster::cached_image(key, window, |window| {
             drawn = true;
             let mut out = Raster::new(local, device)?;
@@ -202,10 +202,6 @@ impl<'a> SharedPainter<'a> {
             self.draw_corner(&mut out, step, -at, &mut WindowGlyphs { window, cx, web })?;
             Some(out)
         })?;
-        let tmp_b = tmp.elapsed().as_secs_f64() * 1e3;
-        if tmp_b > 8.0 {
-            println!("TMP corner {tmp_b:.1} text {tmp_a:.1} drawn {drawn} {:?} step {} group {}", local.size, head(step).0.node.id, matches!(step, Step::Group(..)));
-        }
         Some(Corner { at, drawn, picture })
     }
 
