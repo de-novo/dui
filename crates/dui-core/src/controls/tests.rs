@@ -11,6 +11,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 mod app_values;
 mod calendar_parts;
+mod compose_parts;
 mod drawings;
 mod edge_parts;
 mod moves;

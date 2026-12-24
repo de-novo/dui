@@ -816,19 +816,19 @@
         "chip": {
           "inputs": {
             "ChipColors.labelColor": [{"to": ["label"], "while": "!disabled"}],
-            "ChipColors.leadingIconContentColor": [{"to": ["icon", "avatar", "mark"], "while": "!disabled"}],
+            "ChipColors.leadingIconContentColor": [{"to": ["icon", "avatar"], "while": "!disabled"}],
             "ChipColors.trailingIconContentColor": [{"to": ["trailing-icon"], "while": "!disabled"}],
             "ChipColors.disabledLabelColor": [{"to": ["label"], "while": "disabled"}],
-            "ChipColors.disabledLeadingIconContentColor": [{"to": ["icon", "avatar", "mark"], "while": "disabled"}],
+            "ChipColors.disabledLeadingIconContentColor": [{"to": ["icon", "avatar"], "while": "disabled"}],
             "ChipColors.disabledTrailingIconContentColor": [{"to": ["trailing-icon"], "while": "disabled"}],
             "SelectableChipColors.labelColor": [{"to": ["label"], "while": "!disabled and !selected"}],
-            "SelectableChipColors.leadingIconColor": [{"to": ["icon", "avatar", "mark"], "while": "!disabled and !selected"}],
+            "SelectableChipColors.leadingIconColor": [{"to": ["icon", "avatar"], "while": "!disabled and !selected"}],
             "SelectableChipColors.trailingIconColor": [{"to": ["trailing-icon"], "while": "!disabled and !selected"}],
             "SelectableChipColors.disabledLabelColor": [{"to": ["label"], "while": "disabled"}],
-            "SelectableChipColors.disabledLeadingIconColor": [{"to": ["icon", "avatar", "mark"], "while": "disabled"}],
+            "SelectableChipColors.disabledLeadingIconColor": [{"to": ["icon", "avatar"], "while": "disabled"}],
             "SelectableChipColors.disabledTrailingIconColor": [{"to": ["trailing-icon"], "while": "disabled"}],
             "SelectableChipColors.selectedLabelColor": [{"to": ["label"], "while": "selected and !disabled"}],
-            "SelectableChipColors.selectedLeadingIconColor": [{"to": ["icon", "avatar", "mark"], "while": "selected and !disabled"}],
+            "SelectableChipColors.selectedLeadingIconColor": [{"to": ["icon", "avatar"], "while": "selected and !disabled"}],
             "SelectableChipColors.selectedTrailingIconColor": [{"to": ["trailing-icon"], "while": "selected and !disabled"}]
           }
         },
