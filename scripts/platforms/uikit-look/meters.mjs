@@ -1,8 +1,7 @@
-// Controls that show a number or a color: the gauge and the color well.
-// SwiftUI and the color well have no labels to ask, so the places come from the pictures.
+// The gauge. SwiftUI has no labels to ask, so the places come from the pictures.
 import { ACCESSORY, ACCESSORY_OPEN, accessoryGauges } from "../accessory-gauge.mjs";
 import { round } from "../look-facts.mjs";
-import { seen, text, tinted, unmeasured } from "./shared.mjs";
+import { text, tinted } from "./shared.mjs";
 
 const end = ({ x, width }) => x + width;
 
@@ -16,7 +15,7 @@ function accessories(facts) {
   facts.add("gaugeMark", { light: "$label", dark: "$label", source: "measured", author: "accentColor" });
   const colors = { bare: ".bare", color: "$label", mark: "$gaugeMark", second: "$secondaryLabel", fill: tinted(facts, "gaugeThinFill", at, "filled", "color"), rest: facts.color("gaugeThinTrack", at, "track", "color") };
   // A name is always made smaller, to sizes that UIKit sets with wider letters.
-  const name = { letterSpacing: facts.spacing[15] };
+  const name = { letterSpacing: facts.spacing[15] ?? 0 };
   return accessoryGauges(facts, colors, { open: { fontSize: 24, marginBottom: 2, fontWeight: 500 }, whole: { fontSize: 25.2, fontWeight: 500 }, name });
 }
 
@@ -63,47 +62,6 @@ export function gauge(facts) {
           ],
         },
         plainly(text("value-label", "value-label", { fontSize: word.fontSize, lineHeight: line, marginTop: round(height - 3 * line - above) })),
-      ],
-    },
-  };
-}
-
-/// The see-through black or white that turns the window into the seen color.
-function veil(facts, token, id, name) {
-  const [light, dark] = ["light", "dark"].map((scheme) => {
-    const [window, color] = [facts.system.window[scheme], seen(facts, id, name, scheme).color].map((hex) => parseInt(hex.slice(1, 3), 16));
-    const share = color < window ? (window - color) / window : (color - window) / (255 - window);
-    return (color < window ? "#000000" : "#ffffff") + Math.round(share * 255).toString(16).padStart(2, "0");
-  });
-  facts.add(token, { light, dark, source: "measured" });
-  return `$${token}`;
-}
-
-/// A color well: a capsule of the chosen color with a rim that darkens what is under it.
-export function colorButton(facts) {
-  const id = "color-button";
-  const { width, height } = facts.frame(id);
-  const [shape, inside] = [facts.probe(id, "shape"), facts.probe(id, "color")];
-  const word = facts.probe("color-button.label", "words.label");
-  const capsule = (box) => ({ position: "absolute", left: round(box.x), top: round(box.y), width: box.width, height: box.height, borderRadius: box.height / 2 });
-  return {
-    source: "colorWell",
-    open: [{ what: "The color of a well that is off, which UIKit draws like one that is on" }, unmeasured("A color that is partly clear")],
-    root: {
-      name: "row",
-      source: "catalyst",
-      style: { alignItems: "center", color: "$label" },
-      when: [{ if: ["slot:label"], style: { width: "fill" } }],
-      parts: [
-        text("label", "label", { fontSize: word.fontSize, grow: 1, shrink: 1, minWidth: 0 }),
-        {
-          name: "well",
-          style: { position: "relative", width, height, shrink: 0 },
-          parts: [
-            { name: "color", style: { ...capsule(shape), background: { author: "accentColor", else: seen(facts, "color-button.empty", "color").color } } },
-            { name: "rim", style: { ...capsule({ x: 0, y: 0, width, height }), boxShadow: `inset 0px 0px 0px ${inside.y}px ${veil(facts, "colorWellRim", id, "rim")}` } },
-          ],
-        },
       ],
     },
   };

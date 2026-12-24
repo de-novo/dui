@@ -17,8 +17,8 @@ export function step(facts) {
   return round(inner.x - outer.x);
 }
 
-/// The room before a row that others hold.
-export const indentation = (facts) => ({ name: "indentation", only: ["has:depth"], style: { width: { times: "depth", dp: step(facts) }, shrink: 0 } });
+/// The room before a row that others hold, or that the application moves in by `indent` points.
+export const indentation = (facts) => ({ name: "indentation", only: ["has:depth|indent"], style: { width: { times: "depth", dp: step(facts) }, shrink: 0 }, when: [{ if: ["has:indent"], style: { width: { times: "indent", dp: 1 } } }] });
 
 /// The two arrows. `right` is where the content ends, and `centre` the middle of the row.
 function arrows(facts, { closed, opened, glyphs, only = [], right, centre }) {

@@ -72,12 +72,22 @@ function between(grounds, colors) {
 }
 
 /// A token for a translucent color, from what a probe shows of it over two grounds. The ground is
-/// the background of the case or, as `under`, the light and the dark color that lie behind it.
+/// the background of the case or, as `under`, the light and the dark color that lie behind it. `id`
+/// may name two cases, one for the light and one for the dark.
 export function film(facts, token, over) {
-  const color = ({ id, name }, scheme) => facts.case(id).scenes[scheme].measured[name].color ?? facts.case(id).scenes[scheme].measured[name];
-  const [light, dark] = ["light", "dark"].map((scheme, at) =>
-    between(over.map(({ id, under }) => under?.[at] ?? facts.case(id).given.background), over.map((one) => color(one, scheme))),
-  );
+  const [light, dark] = ["light", "dark"].map((scheme, at) => {
+    const cases = over.map(({ id }) => facts.case(Array.isArray(id) ? id[at] : id));
+    const grounds = over.map(({ under }, one) => under?.[at] ?? cases[one].given.background);
+    const colors = over.map(({ name }, one) => cases[one].scenes[scheme].measured[name]);
+    return between(grounds, colors.map((color) => color.color ?? color));
+  });
+  facts.add(token, { light, dark, source: "measured" });
+  return `$${token}`;
+}
+
+/// A token for the black that dims a page, from what a probe shows of the white page of a case.
+export function veil(facts, token, id, name) {
+  const [light, dark] = ["light", "dark"].map((scheme) => `#000000${byte(255 - channels(facts.case(id).scenes[scheme].measured[name])[0])}`);
   facts.add(token, { light, dark, source: "measured" });
   return `$${token}`;
 }

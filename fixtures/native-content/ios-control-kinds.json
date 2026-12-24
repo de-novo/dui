@@ -340,10 +340,40 @@
       "gives": {"tag":"UIKit.UITableView","control":{"kind":"list","look":"uikit","variant":"plain"},"content":[{"tag":"UIKit.UICollectionViewListCell","control":{"kind":"list-row","look":"uikit","variant":"plain","numbers":{"line":1,"background-sidebar":1}},"slots":{"title":["Tea"]}}]}
     },
     {
+      "widget": {"type":"UIKit.UITableView","arguments":{"style":"plain","subviews":[{"type":"UIKit.UICollectionViewListCell","arguments":{"text":"Tea","indentationLevel":2}}]}},
+      "proves": {"arguments/subviews/0/arguments/indentationLevel":["UIKit.UICollectionViewListCell.indentationLevel"]},
+      "instead": {"arguments/subviews/0/arguments/indentationLevel":0},
+      "gives": {"tag":"UIKit.UITableView","control":{"kind":"list","look":"uikit","variant":"plain"},"content":[{"tag":"UIKit.UICollectionViewListCell","control":{"kind":"list-row","look":"uikit","variant":"plain","numbers":{"line":1,"indent":20}},"slots":{"title":["Tea"]}}]}
+    },
+    {
+      "widget": {"type":"UIKit.UITableView","arguments":{"style":"plain","subviews":[{"type":"UIKit.UICollectionViewListCell","arguments":{"text":"Tea","indentationLevel":1,"indentationWidth":30}}]}},
+      "proves": {"arguments/subviews/0/arguments/indentationWidth":["UIKit.UICollectionViewListCell.indentationWidth"]},
+      "instead": {"arguments/subviews/0/arguments/indentationWidth":10},
+      "gives": {"tag":"UIKit.UITableView","control":{"kind":"list","look":"uikit","variant":"plain"},"content":[{"tag":"UIKit.UICollectionViewListCell","control":{"kind":"list-row","look":"uikit","variant":"plain","numbers":{"line":1,"indent":30}},"slots":{"title":["Tea"]}}]}
+    },
+    {
+      "widget": {"type":"UIKit.UITableView","arguments":{"style":"plain","subviews":[{"type":"UIKit.UITableViewCell","arguments":{"text":"Tea","indentationLevel":2}}]}},
+      "proves": {"arguments/subviews/0/arguments/indentationLevel":["UIKit.UITableViewCell.indentationLevel"]},
+      "instead": {"arguments/subviews/0/arguments/indentationLevel":0},
+      "gives": {"tag":"UIKit.UITableView","control":{"kind":"list","look":"uikit","variant":"plain"},"content":[{"tag":"UIKit.UITableViewCell","control":{"kind":"list-row","look":"uikit","variant":"plain","numbers":{"line":1,"indent":20}},"slots":{"title":["Tea"]}}]}
+    },
+    {
+      "widget": {"type":"UIKit.UITableView","arguments":{"style":"plain","subviews":[{"type":"UIKit.UITableViewCell","arguments":{"text":"Tea","indentationLevel":1,"indentationWidth":30}}]}},
+      "proves": {"arguments/subviews/0/arguments/indentationWidth":["UIKit.UITableViewCell.indentationWidth"]},
+      "instead": {"arguments/subviews/0/arguments/indentationWidth":10},
+      "gives": {"tag":"UIKit.UITableView","control":{"kind":"list","look":"uikit","variant":"plain"},"content":[{"tag":"UIKit.UITableViewCell","control":{"kind":"list-row","look":"uikit","variant":"plain","numbers":{"line":1,"indent":30}},"slots":{"title":["Tea"]}}]}
+    },
+    {
+      "widget": {"type":"UIKit.UITableView","arguments":{"style":"plain","subviews":[{"type":"UIKit.UITableViewCell","arguments":{"text":"Tea","isSelected":true,"selectionStyle":"none"}}]}},
+      "proves": {"arguments/subviews/0/arguments/selectionStyle":["UIKit.UITableViewCell.selectionStyle"]},
+      "instead": {"arguments/subviews/0/arguments/selectionStyle":"default"},
+      "gives": {"tag":"UIKit.UITableView","control":{"kind":"list","look":"uikit","variant":"plain"},"content":[{"tag":"UIKit.UITableViewCell","control":{"kind":"list-row","look":"uikit","state":["selected"],"variant":"plain","numbers":{"line":1,"unmarked":1}},"slots":{"title":["Tea"]}}]}
+    },
+    {
       "widget": {"type":"UIKit.UITableView","arguments":{"style":"plain","subviews":[{"type":"UIKit.UICollectionViewListCell","arguments":{"text":"Tea","backgroundConfiguration":{"type":"UIKit.UIBackgroundConfiguration.listSidebarHeader","arguments":{}}}}]}},
       "proves": {"arguments/subviews/0/arguments/backgroundConfiguration/type":["UIKit.UIBackgroundConfiguration.listSidebarHeader()"]},
       "instead": {"arguments/subviews/0/arguments/backgroundConfiguration/type":"UIKit.UIBackgroundConfiguration.listCell"},
-      "gives": {"tag":"UIKit.UITableView","control":{"kind":"list","look":"uikit","variant":"plain"},"content":[{"tag":"UIKit.UICollectionViewListCell","control":{"kind":"list-row","look":"uikit","variant":"plain","numbers":{"line":1,"background-sidebar":1}},"slots":{"title":["Tea"]}}]}
+      "gives": {"tag":"UIKit.UITableView","control":{"kind":"list","look":"uikit","variant":"plain"},"content":[{"tag":"UIKit.UICollectionViewListCell","control":{"kind":"list-row","look":"uikit","variant":"plain","numbers":{"line":1,"background-clear":1}},"slots":{"title":["Tea"]}}]}
     },
     {
       "widget": {"type":"UIKit.UITableView","arguments":{"style":"plain","subviews":[{"type":"UIKit.UICollectionViewListCell","arguments":{"contentConfiguration":{"type":"UIKit.UIListContentConfiguration","arguments":{"text":"Tea","secondaryText":"Hot","prefersSideBySideTextAndSecondaryText":true}}}}]}},

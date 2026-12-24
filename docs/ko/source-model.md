@@ -4,10 +4,8 @@
 > 2026-12-24: 영어판에 프레임 안의 문서를 담는 `embeddedDocument`의 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 Core Graphics가 그림을 줄이는 방식(`stepped`)의 실측 설명과 GTK의 자동 글자 그리기가 `glyphHinting: slight`와 같다는 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 `baselineChild`의 새 값 `none`과 `baselineGroupPosition`·`caretAspectRatio`의 정수 픽셀 규칙, `glyphHinting`·`textBackgroundHeight`의 GTK 4.24 실측 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판에 룩 표의 `selection`(선택된 텍스트의 스타일)과 스크롤 시작 위치 `initialScrollOffsetX`·`initialScrollOffsetY`와 `initialScrollTarget`의 `into-view`, `listMarkerFormat`의 시작 번호, 네이티브 합성 연산자를 도형 안으로 제한하는 규칙과 Apple 그리기 호출, `imageSlice`의 `repeatStart`·`repeatEnd`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판에 룩 표의 `selection`(선택된 텍스트의 스타일)과 스크롤 시작 위치 `initialScrollOffsetX`·`initialScrollOffsetY`와 `initialScrollTarget`의 `into-view`, `listMarkerFormat`의 시작 번호가 추가되었다. 트랙 `interpolation`의 `gamma`(Android `ArgbEvaluator`의 2.2 거듭제곱 혼합)도 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 iPhone의 시스템 재질(`surfaceMaterialSystem: ios`)과 그 밝기 곡선·흐림 값의 표, 재질 위 내용의 색(`contentVibrancy`) 규칙과 표가 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판에 룩 표의 `selection`(선택된 텍스트의 스타일)과 스크롤 시작 위치 `initialScrollOffsetX`·`initialScrollOffsetY`와 `initialScrollTarget`의 `into-view`, `listMarkerFormat`의 시작 번호가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 룩 표의 `selection`(선택된 텍스트의 스타일)과 스크롤 시작 위치 `initialScrollOffsetX`·`initialScrollOffsetY`와 `initialScrollTarget`의 `into-view`, `listMarkerFormat`의 시작 번호, 네이티브 합성 연산자를 도형 안으로 제한하는 규칙과 Apple 그리기 호출, `imageSlice`의 `repeatStart`·`repeatEnd`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판의 플랫폼 컨트롤 절에 macOS 앱의 강조색(`NSAccentColorName`, `tint`, `accentColor`)이 어느 컨트롤에 닿는지의 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판의 플랫폼 컨트롤 절에 iOS 앱의 색조(`tintColor`, `tint`)가 안쪽 컨트롤에 닿는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판의 `pixelSnapping`(`text-point`의 기준선)과 `caretAspectRatio` 설명이 자세해졌다. 이 번역은 아직 동기화되지 않았다.

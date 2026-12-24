@@ -6,7 +6,7 @@
 //   cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml \
 //     --target-dir adapters/render-gpui/target
 //   node scripts/platforms/appkit-controls.mjs (or uikit-, flutter-, compose-, gtk- or android-controls.mjs)
-//   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|appkit-values|uikit|uikit-values|iphone-values|ios-panels|flutter|compose|gtk|gtk-default|android|android-material|android-material2|android-layouts|flutter-styles|compose-styles|gtk-styles]
+//   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|appkit-values|uikit|uikit-phone|uikit-values|iphone-values|ios-panels|flutter|compose|gtk|gtk-default|android|android-material|android-material2|android-layouts|flutter-styles|compose-styles|gtk-styles]
 //     [--filter a,b] [--look NAME] [--color N] [--pixels N] [--near N] [--scale N] [--json FILE] [--out DIR]
 //     [--proofs [FILE]] [--seed #RRGGBB]
 // --proofs records in fixtures/platform-verdicts.json (or FILE) what the host's pictures prove
@@ -53,6 +53,8 @@ import { tintAt } from "../../../adapters/native-map/app-tint.mjs";
 import { seedColors, withThemeColors } from "../../../adapters/native-map/theme-colors.mjs";
 import { valueCases, valueModel } from "./value-models.mjs";
 import { controlOf, lookTables } from "../../../scripts/platforms/look-tables.mjs";
+import { colorsOfMac } from "../../../scripts/platforms/uikit-look.mjs";
+import { SHAPED_BY_PHONE, limitOfPhone, reasonOfMac } from "../../../scripts/platforms/uikit-look/phone.mjs";
 import { fonts as composeFonts } from "../../../scripts/platforms/compose-controls.mjs";
 
 const HOSTS = {
@@ -80,10 +82,12 @@ const HOSTS = {
     margin: 8,
     windowColor: "systemBackground",
     // A hosted SwiftUI case without `slots` holds plain blocks and symbols, to measure where
-    // the parts go; a model holds no such content.
-    compared: (one) => Boolean(one.slots) || !one.source.startsWith("SwiftUI."),
+    // the parts go; a model holds no such content. Some kinds have another shape on an iPhone.
+    compared: (one) => !SHAPED_BY_PHONE.includes(one.kind) && (Boolean(one.slots) || !one.source.startsWith("SwiftUI.")),
     // A control with more than its own box, such as the list under a search bar, sizes itself.
     framesRoom: (one) => one.given?.inset !== undefined,
+    // The look has the colors of an iPhone.
+    colors: colorsOfMac,
   },
   // Small trees of UIKit's own objects that show one native value each, for the values that no
   // browser can show; see scripts/platforms/value-cases.mjs.
@@ -96,6 +100,7 @@ const HOSTS = {
     scale: 2,
     values: "uikit",
     compared: () => true,
+    colors: colorsOfMac,
   },
   // The same cases and the materials on a simulated iPhone.
   "iphone-values": {
@@ -264,6 +269,18 @@ HOSTS["gtk-styles"] = {
   environment: factEnvironment,
   fonts: () => path.join(repoRoot, "target/gtk-host/styles/fonts"),
 };
+// The cases of the UIKit host that the runtime of an iPhone draws (uikit-phone.mjs).
+HOSTS["uikit-phone"] = {
+  ...HOSTS.uikit,
+  measured: "rules/controls/measured/uikit-phone.v1.json",
+  pictures: "target/uikit-phone/pictures",
+  scale: 3,
+  compared: (one) => (Boolean(one.slots) || !one.source.startsWith("SwiftUI.")) && !reasonOfMac(one),
+  colors: undefined,
+  limit: limitOfPhone,
+  // macOS thickens glyphs for its own screens; an iPhone does not.
+  plainGlyphs: true,
+};
 const SCENES = ["light", "dark", "light-inactive", "dark-inactive"];
 /// Where each recorded text of the host goes in the control, by kind.
 const SLOTS = {
@@ -296,7 +313,10 @@ const material = () => ({ colors: seedColors(look, seed), beside: { look: "cuper
 /// What the app of a case says about its color.
 const seedsOf = (one) => (host.seeds ? tintAt(host.platform, { arguments: { [host.seeds(one)]: seed } }) : material());
 /// The colors of the app around the control of a case: of the whole app, and of a view in it.
-const themeOf = (one) => (one.given?.said ? tintAt(host.platform, { arguments: one.given.said }, seed ? seedsOf(one) : undefined) : seed ? seedsOf(one) : undefined);
+const appTheme = (one) => (one.given?.said ? tintAt(host.platform, { arguments: one.given.said }, seed ? seedsOf(one) : undefined) : seed ? seedsOf(one) : undefined);
+/// The colors that the host's own system has in place of those of the look.
+const systemColors = host.colors?.();
+const themeOf = (one) => (systemColors ? { ...appTheme(one), colors: { ...systemColors, ...appTheme(one)?.colors } } : appTheme(one));
 /// Gives every control of a tree the colors of the app's theme.
 function dressed(node, theme) {
   if (node.control) node.control = withThemeColors(node.control, theme);
@@ -326,9 +346,16 @@ const read = (file) => JSON.parse(fs.readFileSync(path.join(repoRoot, file), "ut
 /// How many pixels of the compared pictures one point has.
 const scale = Number(option("--scale", host.scale ?? 1));
 const measured = host.values ? valueCases(host.values, read(host.measured)) : read(host.measured);
+if (host.limit) for (const [id, one] of Object.entries(measured.cases)) one.captureLimit ??= host.limit(id, one);
 const tables = lookTables();
 const drawn = (one) => Boolean(host.tree || host.values || controlOf(tables, lookOf(one), one.kind));
-const modelOf = host.values ? valueModel(host.values, host.margin, windowOf) : model;
+const bareModelOf = host.values ? valueModel(host.values, host.margin, windowOf) : model;
+/// The model of a case, its controls in the colors of the app and the system around them.
+function modelOf(id, one, ...rest) {
+  const made = bareModelOf(id, one, ...rest);
+  for (const component of made.components) dressed(component.root, themeOf(one));
+  return made;
+}
 
 /// The control of a case, in the frame of the host's layout.
 function controlNode(one, scene) {
@@ -445,7 +472,7 @@ function model(id, one, scene, width, height) {
     ...(textSelection ? { textSelection } : {}),
     extractor: { name: "compare-platform-pictures", version: "1" },
     files: [{ path: "host", language: "swift", sha256: "0".repeat(64) }],
-    components: [{ id: `host#${id}`, name: id, location, root: dressed(root, themeOf(one)) }],
+    components: [{ id: `host#${id}`, name: id, location, root }],
     documentStyle: { rootFontSize: { value: 13, unit: "px" }, colorScheme: dark ? "dark" : "light" },
   };
 }
