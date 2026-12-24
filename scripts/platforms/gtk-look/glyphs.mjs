@@ -20,6 +20,7 @@ export const GLYPHS = {
   close: box("M5 5L11 11M11 5L5 11", LINE),
   minimize: box("M4 10H12V12H4Z"),
   maximize: box("M4 4H12V12H4ZM6 6V10H10V6Z"),
+  restore: box("M5 5H11V11H5ZM7 7V9H9V7Z"),
   search: box("M6.5 1A5.5 5.5 0 1 1 6.5 12A5.5 5.5 0 1 1 6.5 1ZM10.5 10.5L14 14", LINE),
   eye: box("M0 8C2 4.5 4.8 2 8 2S14 4.5 16 8C14 11.5 11.2 14 8 14S2 11.5 0 8ZM8 4A4 4 0 1 0 8 12A4 4 0 1 0 8 4ZM8 6A2 2 0 1 1 8 10A2 2 0 1 1 8 6Z"),
   clear: box(

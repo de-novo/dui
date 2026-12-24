@@ -160,7 +160,12 @@ def draw_scene(camera, stage, spec, states, scene, out, case):
         apply_input(spec.target(widget), states)
         settle(window, 60 if spec.limit else 3)
         active(window, inactive)
-        subject = spec.subject(widget)
+        shown = widget
+        if spec.opens:
+            shown = pictured = spec.opens(widget)
+            settle(window, 30)
+            active(shown, inactive)
+        subject = spec.subject(shown)
         name = f"{out}/pictures/{case['id']}-{scene}"
         shoot(camera, stage, pictured, subject, f"{name}@{camera.scale}x.png")
         if camera.scale == 2 and not inactive:

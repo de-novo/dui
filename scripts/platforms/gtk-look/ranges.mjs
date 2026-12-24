@@ -265,6 +265,9 @@ export function gauge(facts) {
   );
 }
 
+/// A spinner that does not turn shows nothing.
+const TURNING = [`!${CELL}`, "!has:off"];
+
 /// The spinner at one moment: an arc on a track, from one share of the turn to another.
 /// In a cell of a tree view it is a wheel of spokes instead.
 export function ring(facts, { from = 0.72, to = 0.97, ends = "round", trackInk = "$text/0.15" } = {}) {
@@ -276,12 +279,12 @@ export function ring(facts, { from = 0.72, to = 0.97, ends = "round", trackInk =
       style: { square: width, color: "$text" },
       when: [disabled],
       parts: [
-        { name: "track", only: [`!${CELL}`], style: { inset: 0, color: trackInk }, arc: arc(0, 1) },
-        { name: "arc", only: [`!${CELL}`], style: { inset: 0 }, arc: { ...arc(from, to), round: ends === "round" } },
+        { name: "track", only: TURNING, style: { inset: 0, color: trackInk }, arc: arc(0, 1) },
+        { name: "arc", only: TURNING, style: { inset: 0 }, arc: { ...arc(from, to), round: ends === "round" } },
         cellWheel(facts),
       ],
     },
-    [{ if: [`!${CELL}`], what: "The turning of the spinner is motion; one moment is drawn" }],
+    [{ if: TURNING, what: "The turning of the spinner is motion; one moment is drawn" }],
   );
 }
 

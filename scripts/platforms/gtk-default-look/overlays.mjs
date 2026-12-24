@@ -1,5 +1,6 @@
 // What GTK's own theme opens over a window: menus, popovers and dialogs.
 import { icon, look, mark } from "../gtk-look/shared.mjs";
+import { completion, inCell } from "../gtk-look/overlays.mjs";
 import { EDGE, disabled } from "./boxes.mjs";
 
 const BELOW = "0px 1px 0px 0px #0000004c";
@@ -14,7 +15,7 @@ export const popover = (facts) =>
 
 export function menu(facts) {
   const [frame, item] = [facts.size("menu"), facts.node("menu", "modelbutton")];
-  return look({ name: "menu", style: { ...popup(facts, "menu"), padding: item.x - EDGE, minWidth: frame.width }, parts: [{ name: "items", style: { direction: "column" }, slot: "content" }] });
+  return look({ name: "menu", style: { ...popup(facts, "menu"), padding: item.x - EDGE, minWidth: frame.width }, when: [completion(facts, EDGE)], parts: [{ name: "items", style: { direction: "column" }, slot: "content" }] });
 }
 
 export function menuItem(facts) {
@@ -23,7 +24,7 @@ export function menuItem(facts) {
     name: "item",
     type: "body",
     style: { alignItems: "center", minHeight: item.height, width: "fill", paddingX: word.x - item.x, gap: 8, borderRadius: facts.radius("menu-pointed-hovered", "itemRadius") },
-    when: [{ if: ["hovered"], style: { background: "$sidebarSelected" } }, { ...disabled, style: { color: facts.ink("menu", "label", "$dimText", 1) } }],
+    when: [{ if: ["hovered"], style: { background: "$sidebarSelected" } }, inCell(facts), { ...disabled, style: { color: facts.ink("menu", "label", "$dimText", 1) } }],
     parts: [
       { ...mark("mark", "itemCheck"), only: ["checked"] },
       icon("icon"),

@@ -187,6 +187,7 @@
     "close": {"viewBox": "0 0 16 16", "d": "M5 5L11 11M11 5L5 11", "source": "drawn", "stroke": 2},
     "minimize": {"viewBox": "0 0 16 16", "d": "M4 10H12V12H4Z", "source": "drawn"},
     "maximize": {"viewBox": "0 0 16 16", "d": "M4 4H12V12H4ZM6 6V10H10V6Z", "source": "drawn"},
+    "restore": {"viewBox": "0 0 16 16", "d": "M5 5H11V11H5ZM7 7V9H9V7Z", "source": "drawn"},
     "search": {
       "viewBox": "0 0 16 16",
       "d": "M6.5 1A5.5 5.5 0 1 1 6.5 12A5.5 5.5 0 1 1 6.5 1ZM10.5 10.5L14 14",
@@ -488,6 +489,28 @@
                         ],
                         "only": [
                           "!has:without-minimize"
+                        ]
+                      },
+                      {
+                        "name": "restore",
+                        "style": {
+                          "alignItems": "center",
+                          "justifyContent": "center",
+                          "width": 40,
+                          "height": 30
+                        },
+                        "parts": [
+                          {
+                            "name": "mark",
+                            "style": {
+                              "square": 16
+                            },
+                            "glyph": "restore"
+                          }
+                        ],
+                        "only": [
+                          "!has:without-maximize",
+                          "has:maximized"
                         ]
                       },
                       {
@@ -6896,7 +6919,100 @@
                       }
                     ],
                     "slot": "title",
+                    "only": [
+                      "!slot:section"
+                    ],
                     "text": "Shortcuts"
+                  },
+                  {
+                    "name": "section",
+                    "only": [
+                      "slot:section"
+                    ],
+                    "type": "body",
+                    "style": {
+                      "alignItems": "center",
+                      "width": 131,
+                      "height": 34,
+                      "paddingX": 10,
+                      "gap": 4,
+                      "border": 1,
+                      "borderRadius": 5,
+                      "borderColor": "$line",
+                      "boxShadow": "0px 1px 0px 0px #00000011",
+                      "background": "$raisedLow",
+                      "fillLayers": {
+                        "kind": "fillLayers",
+                        "layers": [
+                          {
+                            "paint": {
+                              "kind": "linearGradient",
+                              "angle": 180,
+                              "stops": [
+                                {
+                                  "color": "$raised"
+                                },
+                                {
+                                  "color": "$raisedLow",
+                                  "start": {
+                                    "sum": [
+                                      {
+                                        "value": 100,
+                                        "unit": "percent"
+                                      },
+                                      {
+                                        "value": -1,
+                                        "unit": "dp"
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "color": "$raisedEnd"
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "inactive"
+                        ],
+                        "style": {
+                          "background": "$window",
+                          "fillLayers": {
+                            "kind": "fillLayers",
+                            "layers": [
+
+                            ]
+                          },
+                          "borderColor": "$dimLine",
+                          "boxShadow": "none",
+                          "color": "$dimText"
+                        }
+                      }
+                    ],
+                    "parts": [
+                      {
+                        "name": "word",
+                        "style": {
+                          "grow": 1,
+                          "justifyContent": "center",
+                          "whiteSpace": "nowrap"
+                        },
+                        "slot": "section"
+                      },
+                      {
+                        "name": "arrow",
+                        "style": {
+                          "square": 16
+                        },
+                        "glyph": "down"
+                      }
+                    ]
                   }
                 ]
               },
@@ -7326,6 +7442,7 @@
           "padding": 5,
           "minWidth": 76
         },
+        "when": [{"if": ["variant:completion"], "style": {"padding": 0, "minWidth": 0}}],
         "parts": [
           {
             "name": "items",
@@ -7943,6 +8060,7 @@
         },
         "when": [
           {"if": ["hovered"], "style": {"background": "$sidebarSelected"}},
+          {"if": ["has:cell"], "style": {"paddingStart": 11}},
           {"if": ["disabled"], "style": {"color": "$dimText"}}
         ],
         "parts": [
@@ -8941,7 +9059,7 @@
       "source": "measured",
       "open": [
         {
-          "if": ["!variant:cell"],
+          "if": ["!variant:cell", "!has:off"],
           "what": "The turning of the spinner is motion; one moment is drawn"
         }
       ],
@@ -8952,13 +9070,13 @@
         "parts": [
           {
             "name": "track",
-            "only": ["!variant:cell"],
+            "only": ["!variant:cell", "!has:off"],
             "style": {"inset": 0, "color": "$text/0.2"},
             "arc": {"size": 16, "stroke": 2, "from": 0, "to": 1}
           },
           {
             "name": "arc",
-            "only": ["!variant:cell"],
+            "only": ["!variant:cell", "!has:off"],
             "style": {"inset": 0},
             "arc": {
               "size": 16,
@@ -13523,6 +13641,39 @@
         ]
       }
     },
+    "tooltip": {
+      "source": "measured",
+      "open": [{"what": "How long a line may be: the longest that was measured is taken"}],
+      "root": {
+        "name": "tooltip",
+        "type": "body",
+        "style": {
+          "maxWidth": 467,
+          "paddingX": 10,
+          "paddingY": 6,
+          "border": 1,
+          "borderColor": "#ffffff/0.1",
+          "borderRadius": 8,
+          "fillLayers": {
+            "kind": "fillLayers",
+            "layers": [
+              {
+                "paint": {
+                  "kind": "solid",
+                  "color": "#000000cc"
+                },
+                "clip": "paddingBox"
+              }
+            ]
+          },
+          "color": "#ffffff"
+        },
+        "parts": [
+          {"name": "text", "slot": "text"},
+          {"name": "content", "slot": "content"}
+        ]
+      }
+    },
     "tree": {
       "source": "measured",
       "root": {
@@ -13927,6 +14078,77 @@
         ]
       }
     },
+    "window": {
+      "source": "measured",
+      "open": [
+        {
+          "if": ["!has:solid", "!has:maximized", "!has:fullscreen"],
+          "what": "The round corners and the shadow of a window on a desktop that composes"
+        }
+      ],
+      "root": {
+        "name": "window",
+        "style": {
+          "direction": "column",
+          "width": "fill",
+          "height": "fill",
+          "background": "$window",
+          "color": "$text"
+        },
+        "when": [
+          {
+            "if": ["has:solid"],
+            "style": {"paddingX": 4, "paddingTop": 4, "paddingBottom": 5}
+          },
+          {"if": ["has:solid", "has:fullscreen"], "style": {"paddingTop": 5}}
+        ],
+        "parts": [
+          {
+            "name": "edge",
+            "only": ["has:solid"],
+            "style": {
+              "position": "absolute",
+              "inset": 0,
+              "border": 1,
+              "borderColor": "$line over $view"
+            }
+          },
+          {
+            "name": "inside",
+            "only": ["has:solid", "!has:maximized", "!has:fullscreen"],
+            "style": {
+              "position": "absolute",
+              "inset": 1,
+              "border": 3,
+              "borderColor": "$view"
+            }
+          },
+          {
+            "name": "line",
+            "only": ["has:solid", "!has:maximized", "!has:fullscreen"],
+            "style": {
+              "position": "absolute",
+              "inset": 4,
+              "border": 1,
+              "borderColor": "$line over $window"
+            }
+          },
+          {
+            "name": "title-bar",
+            "only": ["!has:fullscreen"],
+            "style": {"direction": "column", "position": "relative"},
+            "slot": "title-bar"
+          },
+          {
+            "name": "content",
+            "type": "body",
+            "style": {"direction": "column", "grow": 1},
+            "when": [{"if": ["has:solid"], "style": {"paddingX": 1}}],
+            "slot": "content"
+          }
+        ]
+      }
+    },
     "window-controls": {
       "source": "measured",
       "root": {
@@ -13971,7 +14193,24 @@
                 "glyph": "maximize"
               }
             ],
-            "only": ["!has:without-maximize"]
+            "only": ["!has:without-maximize", "!has:maximized"]
+          },
+          {
+            "name": "restore",
+            "style": {
+              "alignItems": "center",
+              "justifyContent": "center",
+              "width": 40,
+              "height": 30
+            },
+            "parts": [
+              {
+                "name": "mark",
+                "style": {"square": 16},
+                "glyph": "restore"
+              }
+            ],
+            "only": ["!has:without-maximize", "has:maximized"]
           },
           {
             "name": "close",

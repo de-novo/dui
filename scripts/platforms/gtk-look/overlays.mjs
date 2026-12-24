@@ -51,8 +51,17 @@ export const popover = (facts) =>
 
 export function menu(facts) {
   const [frame, item] = [facts.size("menu"), facts.node("menu", "modelbutton")];
-  return look({ name: "menu", style: { ...popup(facts, "menu"), padding: item.x, minWidth: frame.width }, parts: [{ name: "items", style: { direction: "column" }, slot: "content" }] });
+  return look({ name: "menu", style: { ...popup(facts, "menu"), padding: item.x, minWidth: frame.width }, when: [completion(facts)], parts: [{ name: "items", style: { direction: "column" }, slot: "content" }] });
 }
+
+/// The rows of an open combo box have their text in a cell, and those of a completion are the
+/// rows of a list that fills the box between its corners.
+const CELL = 2;
+export const inCell = (facts) => {
+  const [item, cell] = [facts.node("menu-combo", "modelbutton"), facts.node("menu-combo", "cellview")];
+  return { if: ["has:cell"], style: { paddingStart: cell.x - item.x + CELL } };
+};
+export const completion = (facts, edge = 0) => ({ if: ["variant:completion"], style: { padding: facts.node("menu-completion", "treeview").x - edge, minWidth: 0 } });
 
 export function menuItem(facts) {
   const [item, word] = [facts.node("menu", "modelbutton"), facts.label("menu").frame];
@@ -60,7 +69,7 @@ export function menuItem(facts) {
     name: "item",
     type: "body",
     style: { alignItems: "center", minHeight: item.height, width: "fill", paddingX: word.x - item.x, gap: 8, borderRadius: facts.radius("menu-pointed-hovered", "itemRadius") },
-    when: [{ if: ["hovered"], style: { background: facts.paint("menu-pointed-hovered", "hovered", "$text/0.1", { ground: "$popover" }) } }, disabled],
+    when: [{ if: ["hovered"], style: { background: facts.paint("menu-pointed-hovered", "hovered", "$text/0.1", { ground: "$popover" }) } }, inCell(facts), disabled],
     parts: [
       { ...mark("mark", "itemCheck"), only: ["checked"] },
       icon("icon"),

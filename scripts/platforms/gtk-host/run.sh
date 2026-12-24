@@ -9,6 +9,7 @@
 #   DUI_GTK_RUN=options run.sh ROOT OUT    only draws the options of cases_options.py
 #   DUI_GTK_RUN=dialogs run.sh ROOT OUT    only draws the pages and cells of cases_dialogs.py
 #   DUI_GTK_RUN=models run.sh ROOT OUT     only draws the lists of cases_models.py
+#   DUI_GTK_RUN=shown run.sh ROOT OUT      only draws the tooltips, open lists and windows of cases_shown.py
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 root=$1 out=$2
@@ -68,7 +69,7 @@ if [ "$run" = styles ] || [ "$run" = boxes ] || [ "$run" = marks ]; then
   exit "$status"
 fi
 pids= status=0
-case "$run" in options|dialogs|models) set -- --list "$run" "$@" ;; esac
+case "$run" in options|dialogs|models|shown) set -- --list "$run" "$@" ;; esac
 for scale in 1 2; do
   for share in $(seq 0 $((shares - 1))); do
     display=$((90 + scale * 10 + share))

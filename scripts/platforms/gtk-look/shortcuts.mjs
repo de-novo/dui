@@ -1,7 +1,7 @@
 // The window that lists an app's keyboard shortcuts: a page of groups in columns, whose rows show
 // a key or the picture of a gesture beside its title.
 import { GESTURES, gestureGlyph } from "./gestures.mjs";
-import { FAINT, look, text } from "./shared.mjs";
+import { FAINT, look, mark, text } from "./shared.mjs";
 import { framed } from "./window-frame.mjs";
 
 const PAGE = "keyboard-shortcuts-window-height-12";
@@ -97,10 +97,26 @@ export function shortcutsRow(facts, cap) {
   );
 }
 
+const NAMED = "keyboard-shortcuts-window-sections";
+/// The button that names the section on show and opens the list of the others. The header keeps
+/// as much room for it as for the title of a search, whose words are GTK's own.
+function sectionButton(facts, own) {
+  const at = facts.case(NAMED).parts.nodes.findIndex(({ classes }) => classes?.includes("arrow-button"));
+  const [button, , label, arrow] = facts.case(NAMED).parts.nodes.slice(at).map(({ frame }) => frame);
+  return {
+    name: "section",
+    only: ["slot:section"],
+    type: "bold",
+    ...own,
+    style: { alignItems: "center", width: button.width, height: button.height, paddingX: label.x - button.x - (own?.style?.border ?? 0), gap: arrow.x - label.x - label.width, ...own?.style },
+    parts: [{ name: "word", style: { grow: 1, justifyContent: "center", whiteSpace: "nowrap" }, slot: "section" }, mark("arrow", "down")],
+  };
+}
+
 /// `bar` and `controls` are the look of the theme's title bar and of its window buttons, `find` a
-/// button with an icon, `page` what a button of the pages looks like, and `line` the color of the
+/// button with an icon, `page` what a button of the pages looks like, `sections` that of the button in the header, and `line` the color of the
 /// window's edges, with `inside` between them.
-export function shortcutsWindow(facts, { bar, controls, find, page, line, inside }) {
+export function shortcutsWindow(facts, { bar, controls, find, page, sections, line, inside }) {
   const { room } = places(facts);
   const [body, above] = [facts.node(PAGES, "stack"), facts.node(PAGES, "headerbar")];
   // The buttons may stand a little below the middle of the header.
@@ -109,8 +125,8 @@ export function shortcutsWindow(facts, { bar, controls, find, page, line, inside
   const frame = framed(facts, PAGE, { above, line, inside });
   const parts = bar.parts.map((part) => {
     if (part.name === "start") return { ...part, parts: [find] };
-    if (part.name === "end") return { ...part, parts: [{ ...controls, name: "buttons", parts: controls.parts.filter(({ name }) => name !== "maximize") }] };
-    return { ...part, parts: [{ ...part.parts[0], text: "Shortcuts" }] };
+    if (part.name === "end") return { ...part, parts: [{ ...controls, name: "buttons", parts: controls.parts.filter(({ name }) => !["maximize", "restore"].includes(name)) }] };
+    return { ...part, parts: [{ ...part.parts[0], only: ["!slot:section"], text: "Shortcuts" }, sectionButton(facts, sections)] };
   });
   return look(
     {

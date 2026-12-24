@@ -869,6 +869,16 @@ The dialogs that GTK builds itself follow from their properties. An about dialog
 
 A font chooser (`font-picker`) shows the installed fonts from the chosen one on, a line of text and the size on a slider and in a field. Which fonts are installed is a fact of the machine: the state gives their names as `fonts`, and without them the look says in `open` that the rows are missing. The size comes from the font that the app names.
 
+`DUI_GTK_RUN=shown` draws what GTK shows for a while or in one state of its window ([`cases_shown.py`](../../scripts/platforms/gtk-host/cases_shown.py)). The host rests the pointer on a button, types into a field or opens a combo box, and takes the picture of the surface that appears.
+
+- A tooltip has one line below a light edge. A long text wraps; the look takes the longest line that was measured (467 points with its padding) as the limit.
+- A `GtkSpinner` that does not spin draws nothing (`off`). So does a disabled one.
+- The list of a `GtkComboBox` is a menu whose rows have their text in a cell (`cell`), and the selected row looks like one under the pointer. The list of a `GtkEntryCompletion` is a menu with the variant `completion` that holds the rows of a tree view.
+- A maximized window (`maximized`) keeps its title bar, and its third button shows a smaller square. A window in full screen (`fullscreen`) hides its title bar. The virtual screen has no compositor, so a window there has a frame of lines (`solid`) in place of round corners and a shadow; without `solid` the look draws neither and says so.
+- A `GtkShortcutsWindow` with several sections names the one on show on a button in its title bar (slot `section`).
+- GTK 4.24.1 has no titles for the sections of a `GtkGridView` and no `modifier-tap` in `GtkCellRendererAccelMode`, although lists of its API name them.
+- The editor of a cell lies over the cell, whose own text GTK draws below it. Two runs lay it out differently, so its pictures count as limited.
+
 A row of a shortcuts window for a gesture shows a hand in GTK. The hand is GTK's own drawing, so dui draws a ring for each finger and an arrow instead ([`gestures.mjs`](../../scripts/platforms/gtk-look/gestures.mjs)), and `open` says so. Those pictures stay `different`.
 
 A list, a grid or a table that shows a model has parts of its own. The title of a section is a `list-section-header`; in a table its variant is `table`, and it takes the whole width. The arrow and the indent of a row in a tree are a `tree-expander` inside the row, with the numbers `depth`, `children` for a row that can open and `bare` without `indent-for-icon`. A column that can be sorted (`sortable`) keeps the room of the arrow. A cell of a `GtkGridView` takes `share` of the width. A cell of a `GtkIconView` has the variant `icons`: all are 62 points wide, their text wraps in that width, and each is as high as the highest of its line. In a header, `ascending` or `descending` is the place of the sorted column, whose arrow follows its title.

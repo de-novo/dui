@@ -17,9 +17,13 @@ export function circles(facts) {
   return { one, gap: buttons[1].x - buttons[0].width, height: buttons[0].height };
 }
 
+/// A maximized window has a button that gives it its size back in place of the one that maximizes it.
+export const WINDOW_BUTTONS = ["minimize", "maximize", "restore", "close"];
+export const buttonShown = (name) => (name === "maximize" ? ["!has:without-maximize", "!has:maximized"] : name === "restore" ? ["!has:without-maximize", "has:maximized"] : [`!has:without-${name}`]);
+
 export function windowControls(facts) {
   const { one, gap, height } = circles(facts);
-  return look({ name: "row", style: { alignItems: "center", height, gap }, parts: ["minimize", "maximize", "close"].map((name) => ({ ...one(name), only: [`!has:without-${name}`] })) });
+  return look({ name: "row", style: { alignItems: "center", height, gap }, parts: WINDOW_BUTTONS.map((name) => ({ ...one(name), only: buttonShown(name) })) });
 }
 
 export function titleBar(facts) {
