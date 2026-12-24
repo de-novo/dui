@@ -15,6 +15,7 @@ import { Facts } from "./look-facts.mjs";
 import { labelHeights, lineOf, typeset } from "./label-lines.mjs";
 import { withInactive } from "./appkit-look/shared.mjs";
 import { CONTROLS } from "./uikit-look/controls.mjs";
+import { onGround } from "./uikit-look/bar-ground.mjs";
 import { PANELS } from "./uikit-look/panels.mjs";
 import { shadesOfTint } from "./look-tints.mjs";
 import { SHAPED_BY_PHONE, onPhone } from "./uikit-look/phone.mjs";
@@ -148,6 +149,7 @@ export function table({ mac, phone, panels: measuredPanels, tints }) {
   for (const [kind, build] of Object.entries(CONTROLS)) if (phone || !SHAPED_BY_PHONE.includes(kind)) controls[kind] = build(facts);
   const panels = panelFacts(facts, measuredPanels);
   for (const [kind, build] of Object.entries(PANELS)) controls[kind] = build(panels);
+  controls["navigation-bar"] = onGround(panels, controls["navigation-bar"]);
   const { spacing } = measured.system;
   const heights = labelHeights(measured.cases);
   // UIKit sets the letters wider than the default of the system font below 20 points.

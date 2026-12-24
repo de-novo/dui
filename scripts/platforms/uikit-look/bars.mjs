@@ -74,12 +74,16 @@ export function backButton(facts) {
   const [before, after] = [round(beside.x - wide.x), round(end(wide) - end(text.frame))];
   return {
     source: "navigation",
-    open: [GLASS, { if: ["slot:icon"], what: "A picture of the application in place of the arrow, which the UIKit host has not measured" }],
+    open: [GLASS, { if: ["slot:icon", "slot:label"], what: "A picture of the application in place of the arrow beside a name, which the UIKit host has not measured" }],
     root: {
       name: "capsule",
       source: "measured",
       style: { position: "relative", height, minWidth: height, borderRadius: height / 2, alignItems: "start", shrink: 0, paddingStart: left, ...glass(facts), ...font(text), color: facts.color("barButton", NAV, "words.1", "color", pair(facts, NAV, "fill.1")) },
-      when: [{ if: ["slot:label"], style: { paddingStart: before, paddingEnd: after } }],
+      when: [
+        { if: ["slot:label"], style: { paddingStart: before, paddingEnd: after } },
+        // iOS puts the picture of the application in the middle (ios-panels-host/Bars.swift).
+        { if: ["slot:icon", "!slot:label"], style: { paddingStart: 0, justifyContent: "center" } },
+      ],
       parts: [
         { ...mark, only: ["!slot:icon"], style: { width: style.width, height: style.height, marginTop: style.top } },
         { name: "icon", style: { alignSelf: "center" }, slot: "icon" },
@@ -166,6 +170,7 @@ export function navigationBar(facts) {
   const bare = ["slot:title|subtitle|leading|trailing|center|prompt"];
   return {
     source: "navigation",
+    plain: ["inline"],
     hands: [`number:${IN_BAR}=1`],
     open: [
       GLASS,

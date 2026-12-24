@@ -36,11 +36,11 @@ function fill(facts) {
 }
 
 /// The arrow from a question to the view that asks it, `POINTS` high.
-const POINTS = 13;
-const ARROW = { viewBox: [0, 0, 27, POINTS], d: "M0 0C2.6 0 3.9 1.9 5 3.3L11.7 11.9C12.7 13.2 14.3 13.2 15.3 11.9L22 3.3C23.1 1.9 24.4 0 27 0Z" };
+const [BROAD, POINTS] = [27, 13];
+const ARROW = { viewBox: `0 0 ${BROAD} ${POINTS}`, d: "M0 0C2.6 0 3.9 1.9 5 3.3L11.7 11.9C12.7 13.2 14.3 13.2 15.3 11.9L22 3.3C23.1 1.9 24.4 0 27 0Z" };
 function arrow(facts) {
   facts.glyph("questionArrow", { ...ARROW, source: "drawn" });
-  return { name: "arrow", only: ["has:anchored"], glyph: "questionArrow", style: { position: "absolute", top: "100%", left: "50%", marginStart: -ARROW.viewBox[2] / 2, width: ARROW.viewBox[2], height: POINTS, color: glass(facts) } };
+  return { name: "arrow", only: ["has:anchored"], glyph: "questionArrow", style: { position: "absolute", top: "100%", left: "50%", marginStart: -BROAD / 2, width: BROAD, height: POINTS, color: glass(facts) } };
 }
 
 /// A panel with a title, a text and buttons: one under the other, or `beside` each other when

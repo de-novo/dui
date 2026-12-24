@@ -3,6 +3,7 @@
 // color, `marks` and `words` the ink in a rect ([x, y, width, height]). `texts.fixed` are the words
 // that iOS writes itself; everything else is what the case gives to the control.
 
+import { BAR_PLACES } from "./ios-bar-places.mjs";
 import { KNOBS } from "./ios-knob-places.mjs";
 import { SHEET_PLACES } from "./ios-sheet-places.mjs";
 
@@ -196,5 +197,6 @@ export const PANELS = {
   }),
   "document-launch-screen-uikit": launch({ middle: 495.8, sheet: 273.3, title: 117, slots: { title: ["Notes"] }, texts: { fixed: RECENTS } }),
   ...SHEET_PLACES,
+  ...BAR_PLACES,
   ...KNOBS,
 };

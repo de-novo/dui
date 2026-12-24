@@ -7956,6 +7956,374 @@
     }
    }
   },
+  "navigation-bar-opaque": {
+   "source": "UIBarAppearance.configureWithOpaqueBackground()",
+   "states": [],
+   "kind": "navigation-bar",
+   "slots": {
+    "title": [
+     "Title"
+    ],
+    "leading": [
+     {
+      "kind": "toolbar-button",
+      "label": "Edit"
+     }
+    ]
+   },
+   "numbers": {
+    "opaque": 1,
+    "line": 1
+   },
+   "parts": {
+    "labels": [
+     {
+      "text": "Title",
+      "frame": {
+       "y": 11.667,
+       "width": 35,
+       "x": 183.333,
+       "height": 20.667
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "semibold"
+      }
+     },
+     {
+      "text": "Edit",
+      "frame": {
+       "width": 30.333,
+       "y": 12,
+       "x": 32,
+       "height": 20.333
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "medium"
+      }
+     }
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 402,
+     "height": 60
+    }
+   },
+   "points": {
+    "line": {
+     "x": 201,
+     "y": 54.17
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "line": "#b2b2b2"
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "line": "#262626"
+     }
+    }
+   }
+  },
+  "navigation-bar-color": {
+   "source": "UIBarAppearance.backgroundColor",
+   "states": [],
+   "kind": "navigation-bar",
+   "slots": {
+    "title": [
+     "Title"
+    ],
+    "leading": [
+     {
+      "kind": "toolbar-button",
+      "label": "Edit"
+     }
+    ],
+    "background": [
+     {
+      "cover": "#3366ff"
+     }
+    ]
+   },
+   "parts": {
+    "labels": [
+     {
+      "text": "Title",
+      "frame": {
+       "y": 11.667,
+       "width": 35,
+       "height": 20.667,
+       "x": 183.333
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "semibold"
+      }
+     },
+     {
+      "text": "Edit",
+      "frame": {
+       "y": 12,
+       "width": 30.333,
+       "x": 32,
+       "height": 20.333
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "medium"
+      }
+     }
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 402,
+     "height": 60
+    }
+   },
+   "points": {},
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {}
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {}
+    }
+   }
+  },
+  "navigation-bar-image": {
+   "source": "UIBarAppearance.backgroundImage",
+   "states": [],
+   "kind": "navigation-bar",
+   "slots": {
+    "title": [
+     "Title"
+    ],
+    "leading": [
+     {
+      "kind": "toolbar-button",
+      "label": "Edit"
+     }
+    ],
+    "background": [
+     {
+      "block": {
+       "color": "#ff0000",
+       "width": 201
+      }
+     },
+     {
+      "block": {
+       "color": "#3366ff",
+       "width": 201
+      }
+     }
+    ]
+   },
+   "parts": {
+    "labels": [
+     {
+      "text": "Title",
+      "frame": {
+       "x": 183.333,
+       "width": 35,
+       "y": 11.667,
+       "height": 20.667
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "semibold"
+      }
+     },
+     {
+      "text": "Edit",
+      "frame": {
+       "y": 12,
+       "x": 32,
+       "width": 30.333,
+       "height": 20.333
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "medium"
+      }
+     }
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 402,
+     "height": 60
+    }
+   },
+   "points": {},
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {}
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {}
+    }
+   }
+  },
+  "navigation-bar-line": {
+   "source": "UIBarAppearance.shadowColor",
+   "states": [],
+   "kind": "navigation-bar",
+   "slots": {
+    "title": [
+     "Title"
+    ],
+    "leading": [
+     {
+      "kind": "toolbar-button",
+      "label": "Edit"
+     }
+    ],
+    "line": [
+     {
+      "cover": "#ff0000"
+     }
+    ]
+   },
+   "parts": {
+    "labels": [
+     {
+      "text": "Title",
+      "frame": {
+       "x": 183.333,
+       "y": 11.667,
+       "height": 20.667,
+       "width": 35
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "semibold"
+      }
+     },
+     {
+      "text": "Edit",
+      "frame": {
+       "x": 32,
+       "y": 12,
+       "width": 30.333,
+       "height": 20.333
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "medium"
+      }
+     }
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 402,
+     "height": 60
+    }
+   },
+   "points": {},
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {}
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {}
+    }
+   }
+  },
+  "navigation-bar-shadow": {
+   "source": "UIBarAppearance.shadowImage",
+   "states": [],
+   "kind": "navigation-bar",
+   "slots": {
+    "title": [
+     "Title"
+    ],
+    "leading": [
+     {
+      "kind": "toolbar-button",
+      "label": "Edit"
+     }
+    ],
+    "shadow": [
+     {
+      "block": {
+       "color": "#ff0000",
+       "width": 201,
+       "height": 6
+      }
+     },
+     {
+      "block": {
+       "color": "#3366ff",
+       "width": 201,
+       "height": 6
+      }
+     }
+    ]
+   },
+   "parts": {
+    "labels": [
+     {
+      "text": "Title",
+      "frame": {
+       "y": 11.667,
+       "height": 20.667,
+       "width": 35,
+       "x": 183.333
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "semibold"
+      }
+     },
+     {
+      "text": "Edit",
+      "frame": {
+       "height": 20.333,
+       "width": 30.333,
+       "y": 12,
+       "x": 32
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "medium"
+      }
+     }
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 402,
+     "height": 60
+    }
+   },
+   "points": {},
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {}
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {}
+    }
+   }
+  },
   "knob-slider": {
    "source": "UISlider, UISwitch, UISegmentedControl",
    "states": [],
