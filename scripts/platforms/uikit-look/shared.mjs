@@ -33,6 +33,14 @@ export function ink(facts, token, { color }, { own = false, author } = {}) {
 /// The font and the color of a label.
 export const type = (facts, token, one) => ({ ...font(one), color: ink(facts, token, one) });
 
+/// A part whose text can be selected, which shows while the field has the keyboard. The text keeps
+/// its color.
+export function selectable(facts, part) {
+  facts.add("selectionTint", { light: "#0054a6", dark: "#0054a6", source: "selection", author: "accentColor" });
+  facts.add("selectedText", { light: "$selectionTint/0.2", dark: "$selectionTint/0.35", source: "selection" });
+  return { ...part, when: [...(part.when ?? []), { if: ["focused"], selection: { background: "$selectedText" } }] };
+}
+
 /// A glyph drawn at a measured mark, as an absolutely placed part. `from` moves its origin.
 export function placed(facts, name, mark, shape, from = { x: 0, y: 0 }) {
   if (!facts.glyphs[name]) facts.glyph(name, shape);

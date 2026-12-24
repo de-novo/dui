@@ -1,6 +1,6 @@
 // Text fields and labels.
 import { round, sized } from "./facts.mjs";
-import { plain, text } from "./shared.mjs";
+import { plain, selectable, text } from "./shared.mjs";
 import { boxParts, DRAWN, markParts } from "./marks.mjs";
 import { chevron, magnifier } from "../shapes.mjs";
 
@@ -63,7 +63,7 @@ export function field(facts, kind = "text-field", token = "fieldBorder") {
       },
       when: [...entries, ...(facts.cases[id("regular", "disabled")] ? [{ if: ["disabled"], style: { color: "$disabledControlText" } }] : [])],
       parts: [
-        text("text", "text"),
+        selectable(text("text", "text")),
         // A placeholder shows where there is no text.
         { name: "placeholder", style: { whiteSpace: "nowrap", color: "$placeholderText" }, when: [{ if: ["slot:text"], style: { display: "none" } }], slot: "placeholder" },
         text("content", "content"),

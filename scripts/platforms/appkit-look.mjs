@@ -83,6 +83,8 @@ const SYSTEM_COLORS = {
   onAccent: "alternateSelectedControlTextColor",
   window: "windowBackgroundColor",
   textBackground: "textBackgroundColor",
+  selectedText: "selectedTextBackgroundColor",
+  unemphasizedSelectedText: "unemphasizedSelectedTextBackgroundColor",
   selectedContent: "selectedContentBackgroundColor",
   unemphasizedSelectedContent: "unemphasizedSelectedContentBackgroundColor",
   separator: "separatorColor",
