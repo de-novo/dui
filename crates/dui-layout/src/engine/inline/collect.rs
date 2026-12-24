@@ -123,6 +123,9 @@ pub(in crate::engine) fn shown_text(
             letter_case::shown(&content, transform, language, &word_before(before))
         }
     };
+    if text_rules::redacted(inherited) {
+        return text_rules::placeholders(&content);
+    }
     match text_rules::text_mask(inherited) {
         Some(mask) => text_rules::masked(&content, &mask),
         None => content,

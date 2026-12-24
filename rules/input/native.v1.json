@@ -23316,11 +23316,8 @@
     {
       "input": "iOS/QuartzCore.CALayer.allowsEdgeAntialiasing",
       "property": "edgeAntialiasing",
-      "kind": "keyword",
-      "values": {
-        "true": "auto",
-        "false": "none"
-      }
+      "kind": "layerEdges",
+      "part": "allows"
     },
     {
       "input": "iOS/QuartzCore.CALayer.allowsGroupOpacity",
@@ -23628,13 +23625,9 @@
     },
     {
       "input": "iOS/QuartzCore.CALayer.edgeAntialiasingMask",
-      "writes": [
-        {
-          "property": "edgeAntialiasing",
-          "kind": "smoothedEdges",
-          "precedence": -1
-        }
-      ]
+      "property": "edgeAntialiasing",
+      "kind": "layerEdges",
+      "part": "mask"
     },
     {
       "input": "iOS/QuartzCore.CALayer.frame",
@@ -23777,18 +23770,39 @@
     {
       "input": "iOS/QuartzCore.CALayer.shadowColor",
       "property": "filter",
+      "also": [
+        "shadowX",
+        "shadowY",
+        "shadowBlur",
+        "shadowSpread",
+        "shadowColor"
+      ],
       "kind": "layerShadow",
       "part": "color"
     },
     {
       "input": "iOS/QuartzCore.CALayer.shadowOffset",
       "property": "filter",
+      "also": [
+        "shadowX",
+        "shadowY",
+        "shadowBlur",
+        "shadowSpread",
+        "shadowColor"
+      ],
       "kind": "layerShadow",
       "part": "offset"
     },
     {
       "input": "iOS/QuartzCore.CALayer.shadowOpacity",
       "property": "filter",
+      "also": [
+        "shadowX",
+        "shadowY",
+        "shadowBlur",
+        "shadowSpread",
+        "shadowColor"
+      ],
       "kind": "layerShadow",
       "part": "opacity"
     },
@@ -23805,6 +23819,13 @@
     {
       "input": "iOS/QuartzCore.CALayer.shadowRadius",
       "property": "filter",
+      "also": [
+        "shadowX",
+        "shadowY",
+        "shadowBlur",
+        "shadowSpread",
+        "shadowColor"
+      ],
       "kind": "layerShadow",
       "part": "radius"
     },
@@ -26433,12 +26454,7 @@
         },
         {
           "property": "fontLeading",
-          "kind": "keyword",
-          "values": {
-            "standard": "standard",
-            "tight": "tight",
-            "loose": "loose"
-          },
+          "kind": "fontLeading",
           "field": "leading",
           "unset": true
         }
@@ -27230,6 +27246,16 @@
       }
     },
     {
+      "input": "iOS/SwiftUICore.View.privacySensitive(_:)",
+      "property": "contentPrivacy",
+      "kind": "keyword",
+      "values": {
+        "true": "sensitive",
+        "false": "none"
+      },
+      "modifier": "inner-first"
+    },
+    {
       "input": "iOS/SwiftUICore.View.redacted(reason:)",
       "property": "contentRedaction",
       "kind": "keyword",
@@ -27661,7 +27687,7 @@
           "values": {
             "head": "start",
             "middle": "middle",
-            "tail": "end"
+            "tail": "end-filled"
           }
         }
       ],
@@ -27902,6 +27928,9 @@
             "field": "",
             "any": [
               "byWord"
+            ],
+            "owner": [
+              "NSLayoutManager"
             ]
           }
         }
@@ -27959,6 +27988,9 @@
             "field": "",
             "any": [
               "byWord"
+            ],
+            "owner": [
+              "NSLayoutManager"
             ]
           }
         }
@@ -28257,7 +28289,7 @@
       "property": "fontLeading",
       "kind": "keyword",
       "values": {
-        "true": "auto",
+        "true": "below",
         "false": "none"
       }
     },
@@ -28328,8 +28360,17 @@
     },
     {
       "input": "iOS/UIKit.NSParagraphStyle.lineHeightMultiple",
-      "property": "lineHeightMultiple",
-      "kind": "lineHeightFactor"
+      "writes": [
+        {
+          "property": "lineHeightMultiple",
+          "kind": "lineHeightFactor"
+        },
+        {
+          "property": "leadingDistribution",
+          "kind": "constant",
+          "constant": 1
+        }
+      ]
     },
     {
       "input": "iOS/UIKit.NSParagraphStyle.lineSpacing",
@@ -28338,19 +28379,37 @@
     },
     {
       "input": "iOS/UIKit.NSParagraphStyle.maximumLineHeight",
-      "property": "maxLineBoxHeight",
-      "kind": "positiveDp",
-      "values": {
-        "0": "none"
-      }
+      "writes": [
+        {
+          "property": "maxLineBoxHeight",
+          "kind": "positiveDp",
+          "values": {
+            "0": "none"
+          }
+        },
+        {
+          "property": "leadingDistribution",
+          "kind": "constant",
+          "constant": 1
+        }
+      ]
     },
     {
       "input": "iOS/UIKit.NSParagraphStyle.minimumLineHeight",
-      "property": "minLineBoxHeight",
-      "kind": "positiveDp",
-      "values": {
-        "0": "none"
-      }
+      "writes": [
+        {
+          "property": "minLineBoxHeight",
+          "kind": "positiveDp",
+          "values": {
+            "0": "none"
+          }
+        },
+        {
+          "property": "leadingDistribution",
+          "kind": "constant",
+          "constant": 1
+        }
+      ]
     },
     {
       "input": "iOS/UIKit.NSParagraphStyle.paragraphSpacing",
@@ -28419,7 +28478,7 @@
       "property": "fontLeading",
       "kind": "keyword",
       "values": {
-        "true": "auto",
+        "true": "below",
         "false": "none"
       }
     },
@@ -29475,6 +29534,13 @@
       "input": "iOS/UIKit.UILabel.font",
       "writes": [
         {
+          "property": "fontLeading",
+          "kind": "constant",
+          "constant": "none",
+          "default": true,
+          "always": true
+        },
+        {
           "property": "fontSize",
           "kind": "dp",
           "field": "pointSize"
@@ -29575,6 +29641,12 @@
           "kind": "fontFeatures",
           "field": "features",
           "unset": true
+        },
+        {
+          "property": "fontLeading",
+          "kind": "fontLeading",
+          "field": "leading",
+          "unset": true
         }
       ]
     },
@@ -29612,7 +29684,7 @@
           "values": {
             "byTruncatingHead": "start",
             "byTruncatingMiddle": "middle",
-            "byTruncatingTail": "end"
+            "byTruncatingTail": "end-filled"
           }
         }
       ],
@@ -31493,6 +31565,12 @@
           "kind": "fontFeatures",
           "field": "features",
           "unset": true
+        },
+        {
+          "property": "fontLeading",
+          "kind": "fontLeading",
+          "field": "leading",
+          "unset": true
         }
       ]
     },
@@ -31530,7 +31608,7 @@
           "values": {
             "byTruncatingHead": "start",
             "byTruncatingMiddle": "middle",
-            "byTruncatingTail": "end"
+            "byTruncatingTail": "end-filled"
           }
         }
       ],
@@ -33139,12 +33217,7 @@
         },
         {
           "property": "fontLeading",
-          "kind": "keyword",
-          "values": {
-            "standard": "standard",
-            "tight": "tight",
-            "loose": "loose"
-          },
+          "kind": "fontLeading",
           "field": "leading",
           "unset": true
         }
@@ -33695,7 +33768,7 @@
           "values": {
             "head": "start",
             "middle": "middle",
-            "tail": "end"
+            "tail": "end-filled"
           }
         }
       ],

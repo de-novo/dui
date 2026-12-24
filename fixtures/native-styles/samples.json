@@ -41780,7 +41780,7 @@
     "edgeAntialiasing",
     {
      "kind": "keyword",
-     "value": "auto"
+     "value": "top right bottom left"
     }
    ]
   ],
@@ -42081,6 +42081,12 @@
  },
  {
   "input": "iOS/QuartzCore.CALayer.edgeAntialiasingMask",
+  "with": [
+   [
+    "iOS/QuartzCore.CALayer.allowsEdgeAntialiasing",
+    true
+   ]
+  ],
   "value": [
    "layerLeftEdge",
    "layerBottomEdge"
@@ -47860,15 +47866,17 @@
   "input": "iOS/SwiftUICore.View.font(_:)",
   "value": {
    "leading": {
-    "value": "standard"
+    "value": 1.5,
+    "unit": "dp"
    }
   },
   "style": [
    [
     "fontLeading",
     {
-     "kind": "keyword",
-     "value": "standard"
+     "kind": "length",
+     "value": 1.5,
+     "unit": "dp"
     }
    ]
   ],
@@ -49508,6 +49516,20 @@
      "kind": "length",
      "value": 2,
      "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.View.privacySensitive(_:)",
+  "value": true,
+  "style": [
+   [
+    "contentPrivacy",
+    {
+     "kind": "keyword",
+     "value": "sensitive"
     }
    ]
   ],
@@ -51251,7 +51273,7 @@
     "invisibleCharacterMarks",
     {
      "kind": "keyword",
-     "value": "spaces tabs line-breaks"
+     "value": "spaces"
     }
    ]
   ],
@@ -51265,7 +51287,7 @@
     "fontLeading",
     {
      "kind": "keyword",
-     "value": "auto"
+     "value": "below"
     }
    ]
   ],
@@ -51366,6 +51388,13 @@
      "kind": "number",
      "value": 1.5
     }
+   ],
+   [
+    "leadingDistribution",
+    {
+     "kind": "number",
+     "value": 1
+    }
    ]
   ],
   "unresolved": 0
@@ -51396,6 +51425,13 @@
      "kind": "keyword",
      "value": "none"
     }
+   ],
+   [
+    "leadingDistribution",
+    {
+     "kind": "number",
+     "value": 1
+    }
    ]
   ],
   "unresolved": 0
@@ -51409,6 +51445,13 @@
     {
      "kind": "keyword",
      "value": "none"
+    }
+   ],
+   [
+    "leadingDistribution",
+    {
+     "kind": "number",
+     "value": 1
     }
    ]
   ],
@@ -51571,7 +51614,7 @@
     "fontLeading",
     {
      "kind": "keyword",
-     "value": "auto"
+     "value": "below"
     }
    ]
   ],
@@ -53332,6 +53375,13 @@
   },
   "style": [
    [
+    "fontLeading",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
     "fontSize",
     {
      "kind": "length",
@@ -53351,6 +53401,13 @@
   },
   "style": [
    [
+    "fontLeading",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
     "fontFamily",
     {
      "kind": "keyword",
@@ -53368,6 +53425,13 @@
    }
   },
   "style": [
+   [
+    "fontLeading",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
    [
     "fontFamily",
     {
@@ -53387,6 +53451,13 @@
   },
   "style": [
    [
+    "fontLeading",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
     "fontWeight",
     {
      "kind": "number",
@@ -53404,6 +53475,13 @@
    }
   },
   "style": [
+   [
+    "fontLeading",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
    [
     "fontVariationAxes",
     {
@@ -53429,6 +53507,13 @@
   },
   "style": [
    [
+    "fontLeading",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
     "fontStyle",
     {
      "kind": "keyword",
@@ -53450,6 +53535,13 @@
   },
   "style": [
    [
+    "fontLeading",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
     "fontFeatures",
     {
      "kind": "fontFeatures",
@@ -53463,6 +53555,26 @@
        "value": 2
       }
      ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UILabel.font",
+  "value": {
+   "leading": {
+    "value": 1.5,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "fontLeading",
+    {
+     "kind": "length",
+     "value": 1.5,
+     "unit": "dp"
     }
    ]
   ],
@@ -56727,6 +56839,26 @@
   "unresolved": 0
  },
  {
+  "input": "macOS/AppKit.NSControl.font",
+  "value": {
+   "leading": {
+    "value": 1.5,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "fontLeading",
+    {
+     "kind": "length",
+     "value": 1.5,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "macOS/AppKit.NSControl.lineBreakMode",
   "value": "byTruncatingHead",
   "style": [
@@ -59796,15 +59928,17 @@
   "input": "macOS/SwiftUICore.View.font(_:)",
   "value": {
    "leading": {
-    "value": "standard"
+    "value": 1.5,
+    "unit": "dp"
    }
   },
   "style": [
    [
     "fontLeading",
     {
-     "kind": "keyword",
-     "value": "standard"
+     "kind": "length",
+     "value": 1.5,
+     "unit": "dp"
     }
    ]
   ],

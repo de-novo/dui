@@ -23,7 +23,8 @@ export const OPEN_SAMPLES = {
   luminanceFilter: () => plain(true),
   matrixFields: () => plain({ r1: 0.5, g2: 0.5, b5: 0.25 }),
   layerPerspective: () => plain(identity.map((cell, at) => (at === 11 ? -0.002 : cell))),
-  smoothedEdges: () => plain(["layerLeftEdge", "layerBottomEdge"]),
+  layerEdges: ({ part }) =>
+    part === "allows" ? plain(true) : { value: ["layerLeftEdge", "layerBottomEdge"], with: [named("iOS", "QuartzCore.CALayer.allowsEdgeAntialiasing", true)] },
   styleShadow: () => ({ type: plain("drop"), radius: dp(4), y: dp(2) }),
   hundredths: () => plain(60),
   gridColor: () => plain([ink]),

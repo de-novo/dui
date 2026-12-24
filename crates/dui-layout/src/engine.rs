@@ -41,6 +41,7 @@ mod glyph_space;
 mod gradient_alpha;
 mod grid_tracks;
 mod html_boxes;
+mod hugging_text;
 mod hyphenation;
 mod image_crop;
 mod image_resolution;

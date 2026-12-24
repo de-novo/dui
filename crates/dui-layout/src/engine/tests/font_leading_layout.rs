@@ -86,6 +86,14 @@ fn a_tight_and_a_loose_font_move_lines_by_two_pixels() {
 }
 
 #[test]
+fn a_length_is_the_gap_between_two_lines() {
+    let gap = |lines| height(lines, &[(P::FontLeading, px(1.5))]);
+    // The gap of the font itself, .45 a line, is not kept as well.
+    assert!(close(gap("one"), 18.0));
+    assert!(close(gap("one\ntwo\nthree"), 3.0 * 18.0 + 2.0 * 1.5));
+}
+
+#[test]
 fn a_tall_glyph_of_another_font_does_not_make_the_line_higher() {
     assert!(close(height("漢", &[]), 30.0));
     let none = [(P::FallbackFontSpacing, keyword("none"))];
