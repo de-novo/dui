@@ -1,4 +1,5 @@
 # dui 소스 모델
+> 2026-12-24: 영어판의 플랫폼 컨트롤 절에 macOS 앱의 강조색(`NSAccentColorName`, `tint`, `accentColor`)이 어느 컨트롤에 닿는지의 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판의 플랫폼 컨트롤 절에 iOS 앱의 색조(`tintColor`, `tint`)가 안쪽 컨트롤에 닿는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 룩 표의 `selection`(선택된 텍스트의 스타일)과 스크롤 시작 위치 `initialScrollOffsetX`·`initialScrollOffsetY`와 `initialScrollTarget`의 `into-view`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판의 플랫폼 컨트롤 표에, 앱 테마의 색을 룩의 토큰 이름으로 적는 `colors`와 그 색을 채우는 변환기 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.

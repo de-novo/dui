@@ -46,25 +46,60 @@ test("a tint of UIKit leaves a switch and a ring alone", () => {
   assert.deepEqual(Object.keys(swiftui).filter((name) => !uikit[name]).sort(), ["borderedAccentFill", "destructiveFill", "gaugeMark", "ringTick", "switchTrackOn", "switchTrackOnInactive"]);
 });
 
+const RULES = read("rules/input/app-tint.v1.json").platforms;
+const bytes = (value) => value.slice(1).match(/../g).map((part) => parseInt(part, 16));
+/** Whether two colors are the same to 3 of 255. */
+function near(made, drawn, what) {
+  const [one, other] = [made, drawn].map(bytes);
+  assert.equal(one.length, other.length, what);
+  assert.ok(one.every((value, at) => Math.abs(value - other[at]) <= 3), `${what}: ${made} for ${drawn}`);
+}
+
 test("the shades of a tint are those that UIKit draws, to 3 of 255", () => {
-  const { says, shades: always } = read("rules/input/app-tint.v1.json").platforms.ios;
+  const { says, shades: always } = RULES.ios;
   const shades = [...always, ...says.flatMap((one) => one.shades ?? [])];
-  const { cases } = read("rules/controls/measured/uikit-tints.v1.json");
-  const bytes = (value) => value.slice(1).match(/../g).map((part) => parseInt(part, 16));
   let compared = 0;
-  for (const [tint, seen] of Object.entries(cases))
+  for (const [tint, seen] of Object.entries(read("rules/controls/measured/uikit-tints.v1.json").cases))
     for (const { tokens, ...of } of shades)
       for (const token of tokens.filter((name) => seen[name]))
         for (const scheme of ["light", "dark"]) {
-          const [made, drawn] = [shadeOf(of[scheme], tint), seen[token][scheme]].map(bytes);
-          assert.equal(made.length, drawn.length, `${token} of ${tint}`);
-          assert.ok(made.every((value, at) => Math.abs(value - drawn[at]) <= 3), `${token} of ${tint} in ${scheme}: ${made} for ${drawn}`);
+          near(shadeOf(of[scheme], tint), seen[token][scheme], `${token} of ${tint} in ${scheme}`);
           compared += 1;
         }
   assert.ok(compared > 200);
 });
 
+test("the accent color of a macOS app changes every color that AppKit draws with it, to 3 of 255", () => {
+  // Glass draws a gray lighter than it is, which no rule says yet.
+  const isOpen = (tint, token) => tint === "#808080" && /^(prominent(Fill|Light)|sidebar(Chosen|Joint)Focused)$/.test(token);
+  let compared = 0;
+  for (const [tint, seen] of Object.entries(read("rules/controls/measured/appkit-tints.v1.json").cases)) {
+    const { colors } = tintAt("macos", { arguments: { NSAccentColorName: tint } });
+    for (const [token, drawn] of Object.entries(seen).filter(([token]) => !isOpen(tint, token)))
+      for (const scheme of ["light", "dark"]) {
+        assert.ok(colors[token], `${token} has no rule`);
+        near(colors[token][scheme], drawn[scheme], `${token} of ${tint} in ${scheme}`);
+        compared += 1;
+      }
+  }
+  assert.ok(compared > 200);
+});
+
+test("on macOS each way to say a color reaches its own controls", () => {
+  const at = (given, around) => tintAt("macos", { arguments: given }, around);
+  const [accent, own, tint] = ["NSAccentColorName", "accentColor", "tint"].map((name) => Object.keys(at({ [name]: GREEN }).colors));
+  assert.ok(["selectedContent", "checkOn", "toggleOn"].every((token) => accent.includes(token)) && !accent.includes("borderedFill"));
+  assert.ok(own.includes("toggleOn") && !own.includes("checkOn") && !own.includes("selectedContent"));
+  assert.ok(["borderedFill", "checkOn", "gaugeMark"].every((token) => tint.includes(token)) && !tint.includes("selectedContent"));
+  const around = at({ NSAccentColorName: "#ff0000" });
+  assert.deepEqual(at({ tint: GREEN }, around).colors.selectedContent, around.colors.selectedContent);
+  assert.deepEqual(at({ accentColor: "#ff0000" }, at({ tint: GREEN })).colors.defaultFill, both(GREEN));
+});
+
 test("every color of the rules is one of the look", () => {
-  const { says, tokens, shades } = read("rules/input/app-tint.v1.json").platforms.ios;
-  for (const name of [...tokens, ...says.flatMap((one) => one.tokens ?? []), ...[...shades, ...says.flatMap((one) => one.shades ?? [])].flatMap((one) => one.tokens)]) assert.ok(colorIn("uikit", name, "light"), name);
+  for (const [platform, look] of [["ios", "uikit"], ["macos", "appkit"]]) {
+    const { says, groups = {}, ...always } = RULES[platform];
+    for (const { tokens = [], shades = [] } of [always, ...Object.values(groups), ...says])
+      for (const name of [...tokens, ...shades.flatMap((one) => one.tokens)]) assert.ok(colorIn(look, name, "light"), name);
+  }
 });

@@ -1,4 +1,5 @@
 [English](../en/platform-inventory.md) | 简体中文 | [한국어](../ko/platform-inventory.md)
+> 2026-12-24：英文版新增了 macOS 强调色的测量方法（`appkit-tints.mjs`）、SwiftUI 开关的 `swiftui` 变体、macOS 的附件仪表和新的比较数字。本译文尚未同步。
 > 2026-12-24：英文版新增了测量并比较带应用色调的 UIKit 用例的方法（`uikit-tints.mjs`）以及 iOS 文本区域的测量方法。本译文尚未同步。
 > 2026-12-24：英文版新增了共享面板的预览、选中的文字（`textSelection`）及其颜色、带有 `children` 的列表行、集合视图中去掉折叠项后的行、用户隐藏的标签页，以及单元格各状态变化和 macOS 滑块刻度的测量结果。本译文尚未同步。
 > 2026-12-24：英文版新增了读取滚动视图起始位置（`$scroll`）的规则及其测量结果。本译文尚未同步。
