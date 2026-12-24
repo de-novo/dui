@@ -7,6 +7,7 @@ import { MessageChannel, Worker, receiveMessageOnPort } from "node:worker_thread
 import { sha256Hex } from "../host/digest.mjs";
 import { baseUrl, root, servedMode } from "../host/options.mjs";
 import { wallClockNow } from "../host/wall-clock.mjs";
+import { noteServedInput } from "./served-inputs.mts";
 
 type Reply = {
   id: number;
@@ -134,8 +135,10 @@ function answerOf(url: string, destination: string): Answer {
   requestServed(url, destination);
   const reply = waitFor(asked.get(key)!);
   asked.delete(key);
+  const served = savedFile(key, url, reply);
+  noteServedInput(url, destination, served && reply.body);
   const answer = {
-    served: savedFile(key, url, reply),
+    served,
     fetched: false,
     freshUntil: freshUntil(reply.cacheControl),
   };

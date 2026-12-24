@@ -1,6 +1,7 @@
 // The page of a running local server: what the runtime asks that server for, and what it does
 // with the changes the server sends. The server here is no tool, only the web's own standards.
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { test } from "node:test";
 import { open, serve } from "./test-support/served-page.mts";
 
@@ -40,6 +41,33 @@ test("a server is asked for parts of the page, never for the data the page fetch
     (request: { url: string }) => new URL(request.url).pathname,
   );
   assert.deepEqual(pending.sort(), ["/api/plain", "/api/preload", "/api/xhr"]);
+});
+
+test("a result names what the page loaded, with a digest, and what the server refused", async (context) => {
+  const files: Record<string, [string, string]> = {
+    "/": [
+      "text/html",
+      `<!doctype html><link rel="stylesheet" href="/page.css"><link rel="stylesheet" href="/gone.css">
+      <script type="module" src="/main.js"></script>`,
+    ],
+    "/main.js": ["text/javascript", "document.body.append('ready');"],
+    "/page.css": ["text/css", "p { color: red }"],
+  };
+  const server = await serve(context, files);
+  const page = open(context, server.origin, false);
+  await page.ended;
+  const { served } = page.result();
+  const digest = (file: string) => createHash("sha256").update(files[file][1]).digest("hex");
+  assert.deepEqual(
+    served.inputs.toSorted((a: { url: string }, b: { url: string }) => a.url.localeCompare(b.url)),
+    [
+      { url: `${server.origin}/`, destination: "document", sha256: digest("/") },
+      { url: `${server.origin}/gone.css`, destination: "style", sha256: null },
+      { url: `${server.origin}/main.js`, destination: "script", sha256: digest("/main.js") },
+      { url: `${server.origin}/page.css`, destination: "style", sha256: digest("/page.css") },
+    ],
+  );
+  assert.equal(served.message, null);
 });
 
 test("what the server sends reaches the open page, and each settled change is a new result", async (context) => {
