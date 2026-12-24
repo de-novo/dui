@@ -2438,12 +2438,12 @@
                 "bordered": "push",
                 "borderedProminent": "bordered-prominent",
                 "borderless": "borderless",
-                "plain": "plain",
+                "plain": "undecorated",
                 "link": "link",
                 "accessoryBar": "accessory-bar",
                 "accessoryBarAction": "accessory-bar-action",
                 "glass": "glass",
-                "glassProminent": "glass-prominent"
+                "glassProminent": "prominent-glass"
               }
             },
             "role": {"variant": {}}
@@ -2534,6 +2534,7 @@
         },
         "SwiftUI.Toggle": {
           "kind": "checkbox",
+          "absent": {"toggleStyle": {"variant": "swiftui"}},
           "arguments": {
             "toggleStyle": {
               "kindWhen": {
@@ -2541,7 +2542,8 @@
                 "checkbox": "checkbox",
                 "switch": "switch",
                 "button": "toggle-button"
-              }
+              },
+              "variant": {"automatic": "swiftui", "checkbox": "swiftui", "switch": null, "button": "swiftui"}
             }
           }
         }

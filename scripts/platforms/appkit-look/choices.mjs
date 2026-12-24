@@ -4,6 +4,7 @@ import { DRAWN, markParts } from "./marks.mjs";
 import { layerShadows, shadowsOf } from "./paint.mjs";
 import { check } from "../shapes.mjs";
 import { plain, text, without } from "./shared.mjs";
+import { checkboxRoom, gapOf } from "./swiftui-choices.mjs";
 
 /// A checkbox or radio button: a box or circle, then its title.
 function choice(facts, kind, token) {
@@ -36,6 +37,7 @@ function choice(facts, kind, token) {
 
 function choiceLook(facts, kind, token, mark) {
   const { box, row, title, fill, states } = choice(facts, kind, token);
+  const hosted = kind === "checkbox" ? checkboxRoom(facts, (size) => facts.cell(`checkbox-${size}`).imageRect.width) : { row: [], box: [] };
   return {
     source: kind === "checkbox" ? "checkbox" : "radio",
     plain: plain([...box.entries, ...row.entries]),
@@ -43,7 +45,7 @@ function choiceLook(facts, kind, token, mark) {
     root: {
       name: "root",
       style: { alignItems: "start", color: "$controlText", ...row.regular },
-      when: [...row.entries, { if: ["disabled"], style: { color: "$disabledControlText" } }],
+      when: [...row.entries, ...hosted.row, { if: ["disabled"], style: { color: "$disabledControlText" } }],
       parts: [
         {
           name: "box",
@@ -55,7 +57,7 @@ function choiceLook(facts, kind, token, mark) {
             background: fill("Fill"),
             ...box.regular,
           },
-          when: [...box.entries, ...states],
+          when: [...box.entries, ...hosted.box, ...states],
           parts: mark.parts,
         },
         { name: "title", style: title.regular, when: title.entries, parts: [text("content", "content"), text("label", "label")] },
@@ -130,7 +132,7 @@ export function radio(facts) {
 
 /// The track is a capsule: its top edge leaves the corner where a circle of half its
 /// height does, which the host's `edgeStart` probe records.
-export function toggle(facts) {
+function switchTrack(facts) {
   const id = (size, ...states) => ["switch", size, ...states].join("-");
   const track = sized((size) => {
     const frame = facts.frame(id(size));
@@ -155,9 +157,8 @@ export function toggle(facts) {
   const [cast] = shadowsOf(facts, id("regular"));
   const fill = (token, name, ...states) => facts.color(token, id("regular", ...states), name);
   return {
-    source: "switch",
-    plain: plain([...track.entries, ...knob.entries]),
-    root: {
+    sizes: plain([...track.entries, ...knob.entries]),
+    part: {
       name: "track",
       source: "measured",
       style: { position: "relative", background: fill("switchOff", "trackEnd"), ...track.regular },
@@ -191,6 +192,23 @@ export function toggle(facts) {
           ],
         },
       ],
+    },
+  };
+}
+
+/// A switch, and before it the words that SwiftUI gives it: they keep their color when it is disabled.
+export function toggle(facts) {
+  const { sizes, part } = switchTrack(facts);
+  // The words and the gap after them are as large before a switch of any size.
+  const gap = gapOf(facts, "switch-swiftui-regular-checked", "regular", part.style.width);
+  return {
+    source: "switch",
+    plain: sizes,
+    root: {
+      name: "root",
+      style: { alignItems: "center", color: "$controlText" },
+      when: [{ if: ["slot:label|content"], style: { gap } }],
+      parts: [text("content", "content"), text("label", "label"), part],
     },
   };
 }

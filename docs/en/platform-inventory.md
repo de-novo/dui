@@ -404,6 +404,8 @@ A JSON object on standard input is a tree of widgets. A JSON list stays the fact
 
 The `appkit` look comes from AppKit itself. `scripts/platforms/appkit-host` is a Swift program that the installed Xcode builds. It uses public API only and needs no simulator. It draws each standard control offscreen: light and dark, in an active and an inactive window, in every state and size. The window is never shown, takes no focus and asks for no permission. For each case it writes pictures and the facts that AppKit answers: intrinsic size, alignment insets, baselines, cell rects, fonts and the system colors of each appearance. Numbers that no API gives are read from the 2x picture and marked `measured`: a fill color, a corner radius found by the area the corner leaves out, or a sub-pixel edge. `node scripts/platforms/appkit-controls.mjs --write` records the result, with the OS, build and scales, in [`rules/controls/measured/appkit.v1.json`](../../rules/controls/measured/appkit.v1.json). Without `--write` it compares. The pictures are build output and stay out of the repository, and so do SF Symbols, which are named and never stored. `node scripts/platforms/appkit-look.mjs --write` turns the measurements into [`rules/controls/appkit.v1.json`](../../rules/controls/appkit.v1.json). A color that changes in an inactive window gets a second token for the `inactive` state. One token has one inactive color: when two controls dim the same color differently, such as the stepper's arrows and a pop-up button's, each needs its own token, and the generator stops until it has one. What the host cannot capture stays in `open` with its reason.
 
+`node scripts/platforms/appkit-tints.mjs --write` draws the cases once more as an app with an accent color of its own: the host in a bundle whose `NSAccentColorName` names a color of its asset catalog. No setting of the user is read or changed, and kinds that open a window are left out. [`rules/controls/measured/appkit-tints.v1.json`](../../rules/controls/measured/appkit-tints.v1.json) has every color of the look that changes, and eight more accents for the colors that are no plain mix. What `tint(_:)` and `accentColor(_:)` change is drawn beside the untinted control in the usual run ([`SwiftUICases.swift`](../../scripts/platforms/appkit-host/SwiftUICases.swift)). `compare-platform-pictures.mjs --host appkit --seed #2e7d32` compares the pictures of the accent run. The ring of a progress is a picture that AppKit colors in steps, with the pure hue, the saturation and the brightness of the accent in turn; a single picture of it in 343 tints gave the steps. A gray accent on glass, which AppKit draws lighter than the accent, is not taken over yet. SwiftUI gives no pressed picture, so the pressed look of a tinted bordered or glass button is open.
+
 Two probes in [`scripts/platforms/host-shared`](../../scripts/platforms/host-shared) read the geometry that no API answers. `Edge.swift` walks inward from one side of the frame along one row or column. It gives the inset of the first pixel unlike the window, the width and color of that run, and the color inside it. The toolbar and small-square bezels draw a box inside their frame, and their four edges give its insets, outline and fill. An unpressed toolbar bezel shows the window inside its outline, so the look draws no fill there. `Runs.swift` reads the runs of ink down one column; down the middle of the help button these are the hook, stem and dot of its question mark. The host also reads the tick marks at both ends of a slider's bar and records how many marks the slider states. A row's label is the app's layout, not the row view's, so the comparison places a row's content at the label's alignment rect. Where a field or a group box draws its text inside the title rect comes from the picture too: the same string is drawn alone, and the shift between the two inks is the text's origin.
 
 Some controls have no `draw(_:)` picture of their own. `Layers.swift` draws a view's layer tree into a texture with `CARenderer`, public API of QuartzCore. `Staged.swift` holds the controls that AppKit lays out in a window: alerts, the dialogs that SwiftUI presents as a sheet, the bar of a window with its title, toolbar and accessories, the tabs of a window, the color panel, the font panel and a drawer. The buttons of the pickers in the color panel carry pictures of the system, so the host puts a plain block of the same size on each: what they stand on and where is measured, and a picker of the app gives its own picture. That window is never ordered in, so nothing reaches the screen. The host records where AppKit put each text, button and picture. The materials behind them stay open, because only the window server can draw what shines through. Menus and popovers exist only while AppKit shows them. `Unseen.swift` makes their window transparent, and deaf to the mouse, while AppKit still prepares it, reads the layers and the labels at once and closes it, so nothing is seen. If a window could be seen or a menu stayed open for two seconds, the host would stop. Suggestions under a field open only in the active application, which the host never is. AppKit gives no offscreen picture of the actions behind a swiped row or of an open or save panel either, so these are not measured. The script runs the host in four processes, each with a quarter of the cases, and joins their facts.
@@ -413,6 +415,8 @@ AppKit gives the motion of an indeterminate progress indicator to Core Animation
 The other measured kinds are drawn one by one: date pickers and the month grid, level indicators and gauges, segmented controls, combo buttons, path controls, push buttons with a picture, and steppers that stop at a limit. The comparison gives each one the same content as the host did: its texts, and a plain block for each picture.
 
 Tables, lists with sections, column browsers, rule editors, rulers, scrubbers, split views, tab views, the find bar, sheets and the items of the Touch Bar are measured with the rows, columns or panes that an application gives them. The font panel exists once per process and keeps the look of an active window once it was key, so the host draws it inactive first. It fills its list of families only on a screen, so the list stays empty in the picture and is named in `open`. The colors that a user keeps in the color panel are never recorded.
+
+The accessory gauges of SwiftUI have the same shapes on macOS as on iOS, so both looks are built by [`accessory-gauge.mjs`](../../scripts/platforms/accessory-gauge.mjs) from what their own host measured. The capacity style of macOS draws the bar of a progress indicator, which is gray in an inactive window, in place of the thin bar of iOS.
 
 A form cell (`NSFormCell`) is the variant `form` of a text field: it writes its title before a field with the old square bezel, and in Helvetica 12 as long as the application names no font. A disclosure button is an `expander` without a title, and SwiftUI's `DisclosureGroup` is its variant `group`. In dark mode AppKit draws the triangle of the group brighter than that of the button, and it does not dim it when the group is disabled.
 
@@ -433,10 +437,10 @@ A swipe over a table row uncovers its actions. The host sends the table a scroll
 | `alert-dialog` | 44 | 0 | 0 | 44 | 0 | 0 | |
 | `autocomplete-field` | 48 | 0 | 0 | 48 | 0 | 0 | |
 | `bottom-sheet` | 4 | 0 | 0 | 4 | 0 | 0 | |
-| `button` | 876 | 0 | 0 | 876 | 0 | 0 | |
+| `button` | 1372 | 8 | 0 | 1368 | 12 | 0 | in dark mode the light at the ends of tinted glass |
 | `calendar` | 24 | 0 | 0 | 24 | 0 | 0 | |
 | `carousel` | 28 | 0 | 0 | 28 | 0 | 0 | |
-| `checkbox` | 120 | 0 | 0 | 120 | 0 | 0 | |
+| `checkbox` | 240 | 0 | 0 | 240 | 0 | 0 | |
 | `color-button` | 152 | 0 | 0 | 152 | 0 | 0 | |
 | `color-picker` | 36 | 0 | 0 | 36 | 0 | 0 | |
 | `column-browser` | 24 | 0 | 0 | 20 | 4 | 0 | at 1x the tips of the arrows, in columns whose width is no whole number of points |
@@ -447,7 +451,7 @@ A swipe over a table row uncovers its actions. The host sends the table a scroll
 | `expander` | 76 | 0 | 0 | 76 | 0 | 0 | |
 | `find-bar` | 12 | 0 | 0 | 12 | 0 | 0 | |
 | `font-picker` | 7 | 1 | 0 | 6 | 2 | 0 | in dark mode the light at the corners of the list |
-| `gauge` | 72 | 0 | 0 | 72 | 0 | 0 | |
+| `gauge` | 144 | 0 | 0 | 144 | 0 | 0 | |
 | `group-box` | 4 | 0 | 0 | 4 | 0 | 0 | |
 | `list` | 128 | 0 | 0 | 128 | 0 | 0 | |
 | `list-row` | 8 | 0 | 0 | 8 | 0 | 0 | |
@@ -458,8 +462,8 @@ A swipe over a table row uncovers its actions. The host sends the table a scroll
 | `password-field` | 20 | 0 | 0 | 20 | 0 | 0 | |
 | `path-control` | 80 | 0 | 0 | 80 | 0 | 0 | |
 | `popover` | 16 | 0 | 0 | 16 | 0 | 0 | |
-| `progress-bar` | 80 | 0 | 0 | 80 | 0 | 0 | |
-| `progress-ring` | 48 | 0 | 0 | 48 | 0 | 0 | |
+| `progress-bar` | 92 | 0 | 0 | 92 | 0 | 0 | |
+| `progress-ring` | 60 | 0 | 0 | 60 | 0 | 0 | |
 | `radio-button` | 100 | 0 | 0 | 100 | 0 | 0 | |
 | `radio-group` | 44 | 0 | 0 | 44 | 0 | 0 | |
 | `rating-bar` | 24 | 0 | 0 | 24 | 0 | 0 | |
@@ -468,19 +472,19 @@ A swipe over a table row uncovers its actions. The host sends the table a scroll
 | `scrollbar` | 52 | 0 | 0 | 52 | 0 | 0 | |
 | `search-field` | 40 | 0 | 0 | 40 | 0 | 0 | |
 | `segmented-control` | 132 | 0 | 0 | 132 | 0 | 0 | |
-| `slider` | 152 | 0 | 0 | 152 | 0 | 0 | |
+| `slider` | 168 | 0 | 0 | 168 | 0 | 0 | |
 | `split-button` | 104 | 0 | 0 | 104 | 0 | 0 | |
 | `split-view` | 34 | 6 | 0 | 36 | 4 | 0 | the light along the edge of a pane where content reaches it: AppKit brightens and saturates the colors under it, and the model has only white light |
 | `status-item` | 16 | 0 | 0 | 16 | 0 | 0 | |
 | `stepper` | 88 | 0 | 0 | 88 | 0 | 0 | |
 | `suggestion-list` | 64 | 0 | 0 | 64 | 0 | 0 | 16 pictures more are not compared: SwiftUI draws the list under a search field in a bar on a material, which mixes with what is behind the window |
 | `swipe-actions` | 44 | 0 | 0 | 44 | 0 | 0 | |
-| `switch` | 80 | 0 | 0 | 80 | 0 | 0 | |
+| `switch` | 160 | 0 | 0 | 160 | 0 | 0 | |
 | `tab-bar` | 20 | 0 | 0 | 20 | 0 | 0 | |
 | `table` | 172 | 0 | 0 | 172 | 0 | 0 | |
 | `text-field` | 128 | 0 | 0 | 128 | 0 | 0 | |
 | `text-label` | 40 | 0 | 0 | 40 | 0 | 0 | |
-| `toggle-button` | 80 | 0 | 0 | 80 | 0 | 0 | |
+| `toggle-button` | 280 | 0 | 0 | 280 | 0 | 0 | |
 | `touch-bar-item` | 52 | 0 | 0 | 52 | 0 | 0 | |
 
 The caution sign of a critical alert is dui's own drawing from plain geometry, with the size and the colors of the measured picture ([`signs.mjs`](../../scripts/platforms/appkit-look/signs.mjs)). The glass of an alert depends on its height: in the dark a panel below about 180 points is lighter, `#222222` at 96 points and `#1f1f1f` at 122 instead of `#1b1b1b`, and lit from two corners instead of alike all round.
@@ -932,7 +936,7 @@ A window whose size is no whole number of pixels ends inside a pixel, and the ho
 
 A window whose size is no whole number of pixels covers the last column or row of its picture only in part. The host leaves the rest transparent, so the comparison skips those pixels, and only those: a window of whole size has none ([`windowEnd`](../../adapters/render-gpui/scripts/picture-diff.mjs)).
 
-The `macos` bindings give AppKit and SwiftUI on macOS the `appkit` look. A SwiftUI toggle is a checkbox there unless its style says otherwise, and a key equivalent of Return makes the default button. A renamed `NSButton.BezelStyle` takes the variant of its new name, as the SDK's availability data says.
+The `macos` bindings give AppKit and SwiftUI on macOS the `appkit` look. A SwiftUI toggle is a checkbox there unless its style says otherwise, with the variant `swiftui`: its words stand closer to the box than those of `NSButton`, and a disabled toggle button that is on keeps whiter words. The words of a switch stand before it. A key equivalent of Return makes the default button. A renamed `NSButton.BezelStyle` takes the variant of its new name, as the SDK's availability data says.
 
 ### Style cases
 

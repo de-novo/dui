@@ -1,5 +1,5 @@
-// Menus and popovers exist only while AppKit shows them. The host makes their window transparent
-// before AppKit orders it in, reads it, and closes it, so nothing is seen on the screen.
+// Menus and popovers exist only while AppKit shows them. The host makes every window transparent
+// from its making before it opens one, reads it, and closes it, so nothing is seen on the screen.
 import AppKit
 
 /// Makes every window that AppKit has made but not shown yet transparent, and deaf to the mouse.
@@ -18,7 +18,7 @@ func stop(_ reason: String) -> Never {
 /// Reads a window at once, because AppKit empties it when it closes it. It stops the host if the
 /// window can be seen.
 func unseen(_ window: NSWindow, in scene: Scene) -> Staged {
-  guard window.alphaValue == 0, let frame = window.contentView?.superview else { stop("a window opened that the host has not hidden") }
+  guard window.alphaValue == 0, let frame = window.contentView?.superview else { stop("a \(type(of: window)) opened that the host has not hidden") }
   frame.layoutSubtreeIfNeeded()
   window.displayIfNeeded()
   CATransaction.flush()
@@ -91,6 +91,7 @@ private final class MenuWatch: NSObject, NSMenuDelegate {
 /// Opens a menu for a moment. `highlight` is how often the arrow key goes down in it. A menu that
 /// another process closed too early is opened again.
 func openMenu(_ menu: NSMenu, in scene: Scene, highlight: Int) -> Staged {
+  keepWindowsUnseen()
   let open = alone {
     (0..<5).lazy.compactMap { _ in limited { opened(menu, in: scene, highlight: highlight) } }.first
   }
@@ -128,6 +129,7 @@ private final class PopoverWatch: NSObject, NSPopoverDelegate {
 
 /// Shows a popover for a moment beside a view of a window that is transparent and far outside.
 func openPopover(_ content: NSView, edge: NSRectEdge, in scene: Scene) -> Staged {
+  keepWindowsUnseen()
   let owner = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 400), styleMask: [.borderless], backing: .buffered, defer: false)
   owner.isReleasedWhenClosed = false
   owner.alphaValue = 0

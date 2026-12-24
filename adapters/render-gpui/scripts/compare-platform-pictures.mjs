@@ -52,6 +52,9 @@ import { fonts as composeFonts } from "../../../scripts/platforms/compose-contro
 
 const HOSTS = {
   appkit: {
+    platform: "macos",
+    // The app of a seeded run has the color in its bundle.
+    seeds: () => "NSAccentColorName",
     measured: "rules/controls/measured/appkit.v1.json",
     pictures: "target/appkit-host/pictures",
     margin: 8,
@@ -62,6 +65,8 @@ const HOSTS = {
   },
   uikit: {
     platform: "ios",
+    // SwiftUI tints its views, UIKit its window.
+    seeds: ({ source }) => (source.startsWith("SwiftUI.") ? "tint" : "tintColor"),
     measured: "rules/controls/measured/uikit.v1.json",
     pictures: "target/uikit-host/pictures",
     margin: 8,
@@ -254,8 +259,10 @@ const seed = option("--seed");
 const host = { ...HOSTS[look], ...(seed ? { measured: `target/${look}-host-seeded/measured.v1.json`, pictures: `target/${look}-host-seeded/pictures` } : {}) };
 /// A Cupertino app has the color itself as its primary color.
 const material = () => ({ colors: seedColors(look, seed), beside: { look: "cupertino", colors: { tint: { light: seed, dark: seed } } } });
-/// What the app of a case says about its color: SwiftUI tints its views, UIKit its window.
-const seedsOf = ({ source }) => (host.platform ? tintAt(host.platform, { arguments: { [source.startsWith("SwiftUI.") ? "tint" : "tintColor"]: seed } }) : material());
+/// What the app of a case says about its color.
+const seedsOf = (one) => (host.seeds ? tintAt(host.platform, { arguments: { [host.seeds(one)]: seed } }) : material());
+/// The colors of the app around the control of a case: of the whole app, and of a view in it.
+const themeOf = (one) => (one.given?.said ? tintAt(host.platform, { arguments: one.given.said }, seed ? seedsOf(one) : undefined) : seed ? seedsOf(one) : undefined);
 /// Gives every control of a tree the colors of the app's theme.
 function dressed(node, theme) {
   if (node.control) node.control = withThemeColors(node.control, theme);
@@ -404,7 +411,7 @@ function model(id, one, scene, width, height) {
     ...(textSelection ? { textSelection } : {}),
     extractor: { name: "compare-platform-pictures", version: "1" },
     files: [{ path: "host", language: "swift", sha256: "0".repeat(64) }],
-    components: [{ id: `host#${id}`, name: id, location, root: seed ? dressed(root, seedsOf(one)) : root }],
+    components: [{ id: `host#${id}`, name: id, location, root: dressed(root, themeOf(one)) }],
     documentStyle: { rootFontSize: { value: 13, unit: "px" }, colorScheme: dark ? "dark" : "light" },
   };
 }

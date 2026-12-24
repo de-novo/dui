@@ -32,8 +32,8 @@ function without(radius, x, y) {
 }
 
 /// A bar with a dot at the value and a space around the dot.
-function linear(facts, mark) {
-  const [before, dot, after] = facts.probe(id(`${LINEAR}.bare`), "bar");
+function linear(facts, { color, mark = color, bare }) {
+  const [before, dot, after] = facts.probe(id(LINEAR) + bare, "bar");
   const number = facts.probe(id(LINEAR), "words.minimum");
   const { height } = facts.frame(id(LINEAR));
   const size = dot[1];
@@ -70,12 +70,20 @@ function linear(facts, mark) {
   };
 }
 
-/// A thin bar under the name and over the value, between its ends.
-function capacity(facts, { color, second, fill, rest }) {
+/// The thin bar of iOS.
+function thinBar({ height }, { fill, rest }) {
+  const bar = (extra) => ({ height, borderRadius: height / 2, ...extra });
+  return { name: "track", source: "measured", style: bar({ position: "relative", overflow: "hidden", background: rest }), parts: [{ name: "filled", source: "measured", style: bar({ width: { times: "value", percent: 100 }, background: fill }) }] };
+}
+
+/// A bar under the name and over the value, between its ends.
+function capacity(facts, colors) {
+  const { color, second } = colors;
   const at = id(CAPACITY);
   const [name, value, number, filled] = ["words.label", "words.value", "words.minimum", "filled"].map((probe) => facts.probe(at, probe));
-  const radius = filled.height / 2;
-  const bar = (extra) => ({ height: filled.height, borderRadius: radius, ...extra });
+  const bar = colors.bar ?? thinBar(filled, colors);
+  // What the bar reaches over and under what it draws.
+  const beyond = (bar.style.height - filled.height) / 2;
   const top = (one) => round(one.y - one.top);
   return {
     name: "capacity",
@@ -87,9 +95,9 @@ function capacity(facts, { color, second, fill, rest }) {
         name: "middle",
         style: { direction: "column", grow: 1 },
         parts: [
-          text("label", [], { ...typeOf(name), marginBottom: round(filled.y - top(name) - name.lineHeight) }),
-          { name: "track", source: "measured", style: bar({ position: "relative", overflow: "hidden", background: rest }), parts: [{ name: "filled", source: "measured", style: bar({ width: { times: "value", percent: 100 }, background: fill }) }] },
-          text("value-label", [], { ...typeOf(value), color: second, marginTop: round(top(value) - filled.y - filled.height) }),
+          text("label", [], { ...typeOf(name), marginBottom: round(filled.y - beyond - top(name) - name.lineHeight) }),
+          bar,
+          text("value-label", [], { ...typeOf(value), color: second, marginTop: round(top(value) - filled.y - filled.height - beyond) }),
         ],
       },
       text("maximum-label", [], typeOf(number)),
@@ -113,14 +121,14 @@ const ENDS = [
 ];
 
 /// A ring that is open at the bottom, with a dot at the value and a space around the dot.
-function openRing(facts, { color, mark = color }, digits, { name: ring, end, only }) {
+function openRing(facts, { color, mark = color, bare }, digits, { name: ring, end, only }) {
   const at = id(OPEN_RING);
   const { width } = facts.frame(at);
   const stroke = facts.probe(at, "across")[0][1];
   const turn = { times: "value", by: 720 * end, plus: -360 * end };
   // Turned back to where the ring begins.
   const start = { times: "value", by: -720 * end };
-  const name = facts.probe(`${at}.bare`, "words.label");
+  const name = facts.probe(at + bare, "words.label");
   const number = facts.probe(at, "words.maximum");
   const low = (slot, side, one) => text(slot, [], { ...typeOf(one), position: "absolute", top: round(one.y - one.top), ...side });
   const edge = round(width - number.x - number.width - number.bearing);
@@ -145,11 +153,11 @@ function openRing(facts, { color, mark = color }, digits, { name: ring, end, onl
 }
 
 /// A whole ring, filled from its top. Its ends are drawn over it once more, as SwiftUI does.
-function wholeRing(facts, { color, mark = color }, digits) {
+function wholeRing(facts, { color, mark = color, bare }, digits) {
   const at = id(RING);
   const { width } = facts.frame(at);
   const stroke = facts.probe(at, "across")[0][1];
-  const name = facts.probe(`${at}.bare`, "words.inside");
+  const name = facts.probe(at + bare, "words.inside");
   const arc = (part, to, style) => ({ name: part, source: "measured", style: { ...WHOLE, color: mark, ...style }, arc: { size: width, stroke, from: 0, to } });
   const end = (rotate) => ({
     name: "end",
@@ -173,10 +181,11 @@ function wholeRing(facts, { color, mark = color }, digits) {
 }
 
 /// The condition of all these styles, and the part of each. `mark` is the color of the bar and the
-/// rings when it is not that of the text. `sizes` are the fonts of the value in
+/// rings when it is not that of the text, `bar` the bar of a platform whose own is not thin, and
+/// `bare` what the host adds to the name of the case with only a name. `sizes` are the fonts of the value in
 /// the two rings, which no size of the system has.
 export const ACCESSORY = `variant:${[LINEAR, CAPACITY, OPEN_RING, RING].join("|")}`;
-export const accessoryGauges = (facts, colors, sizes) => [linear(facts, colors.mark ?? colors.color), capacity(facts, colors), ...ENDS.map((one) => openRing(facts, colors, sizes.open, one)), wholeRing(facts, colors, sizes.whole)];
+export const accessoryGauges = (facts, colors, sizes) => [linear(facts, colors), capacity(facts, colors), ...ENDS.map((one) => openRing(facts, colors, sizes.open, one)), wholeRing(facts, colors, sizes.whole)];
 export const ACCESSORY_OPEN = [
   { if: [`variant:${OPEN_RING}|${RING}`], what: "A longer text in a ring, which SwiftUI draws in smaller letters until it fits" },
 ];

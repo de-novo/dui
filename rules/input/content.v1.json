@@ -524,7 +524,7 @@
     "ios": {
       "prefixes": ["SwiftUI.","SwiftUICore.","UIKit.","QuartzCore."],
       "types": {
-        "*": {"content":{"children":true},"rootView":{"children":true},"makeContent":{"children":true},"systemImage":{"wrap":["SwiftUICore.Image","systemName"]},"tag":null,"tint":{"color":"accentColor","none":"auto"},"tintColor":{"color":"accentColor","none":"auto"}},
+        "*": {"content":{"children":true},"rootView":{"children":true},"makeContent":{"children":true},"systemImage":{"wrap":["SwiftUICore.Image","systemName"]},"tag":null,"tint":{"color":"accentColor","none":"auto"},"tintColor":{"color":"accentColor","none":"auto"},"accentColor":{"color":"accentColor","none":"auto"}},
         "SwiftUICore.TupleView": {"value":{"children":true}},
         "SwiftUI.WindowGroup": {"content":{"children":true},"makeContent":{"children":true},"_":null,"id":null,"for":null,"defaultValue":null},
         "UIKit.UIPageViewController": {"viewControllers":{"children":true}},
@@ -770,7 +770,7 @@
         "datePickerStyle": {"within":["SwiftUI.DatePicker"],"gives":{"_":"datePickerStyle"}},
         "tag": {"gives":{"_":"tag"},"silent":["includeOptional"]},
         "tint": {"gives":{"_":"tint"}},
-        "accentColor": {"gives":{"_":"tintColor"}},
+        "accentColor": {"gives":{"_":"accentColor"}},
         "tabItem": {"gives":{"_":"tabItem"}},
         "navigationSplitViewStyle": {"within":["SwiftUI.NavigationSplitView"],"gives":{"_":"navigationSplitViewStyle"}},
         "navigationViewStyle": {"within":["SwiftUI.NavigationView"],"gives":{"_":"navigationViewStyle"}},

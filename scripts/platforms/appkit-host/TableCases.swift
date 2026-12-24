@@ -104,7 +104,7 @@ func tableParts(_ scroll: NSScrollView) -> Facts {
     }
     if let font = table.tableColumns[0].headerCell.font { facts["titleFont"] = describe(font) }
   }
-  if let field = (table.view(atColumn: 0, row: 1, makeIfNecessary: true) as? NSTableCellView)?.textField, let font = field.font {
+  if table.numberOfRows > 1, let field = (table.view(atColumn: 0, row: 1, makeIfNecessary: true) as? NSTableCellView)?.textField, let font = field.font {
     facts["font"] = describe(font)
   }
   return facts

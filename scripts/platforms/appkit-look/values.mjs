@@ -141,9 +141,8 @@ export function slider(facts) {
   };
 }
 
-/// A bar: the track, and the filled part as long as the value or the pill of an unknown one.
-export function progress(facts) {
-  const id = (size) => ["progress-bar", size].join("-");
+/// How a bar of each size lies in its frame.
+function barSizes(facts) {
   const parts = (size, part = "") => facts.case(`progress-bar${part}-${size}`).parts;
   const track = sized((size) => ({ top: parts(size).track.y, height: parts(size).track.height, borderRadius: parts(size).radius }));
   // The filled part begins before the track, which cuts it. One that is too short for its round
@@ -153,8 +152,48 @@ export function progress(facts) {
     minWidth: parts(["mini", "small"].includes(size) ? "small" : "regular", "-empty").filled.width,
     borderRadius: parts(size).radius,
   }));
-  const root = sized((size) => ({ height: facts.frame(id(size)).height }));
-  const color = (token, name) => facts.color(token, id("regular"), name);
+  const root = sized((size) => ({ height: facts.frame(`progress-bar-${size}`).height }));
+  return { track, filled, root };
+}
+
+/// The track of a bar, and its filled part as long as the value.
+function knownBar(facts, { track, filled }) {
+  const color = (token, name) => facts.color(token, "progress-bar-regular", name);
+  return [
+    {
+      name: "track",
+      source: "measured",
+      style: { position: "absolute", left: 0, right: 0, background: color("progressRest", "rest"), ...track.regular },
+      when: track.entries,
+    },
+    {
+      name: "inside",
+      source: "measured",
+      only: ["!indeterminate"],
+      style: { position: "absolute", left: 0, right: 0, overflow: "hidden", ...track.regular },
+      when: track.entries,
+      parts: [
+        {
+          name: "filled",
+          source: "measured",
+          style: { position: "absolute", top: 0, bottom: 0, width: { times: "value", percent: 100 }, background: color("progressFilled", "filled"), ...filled.regular },
+          when: [...filled.entries, { if: ["!above:0"], style: { borderRadius: "50%" } }],
+        },
+      ],
+    },
+  ];
+}
+
+/// The bar of the usual size, as another control draws it.
+export function plainBar(facts) {
+  const { track, filled, root } = barSizes(facts);
+  const [regular, inside] = [track, filled].map((one) => ({ ...one, entries: [] }));
+  return { name: "bar", style: { position: "relative", width: "fill", ...root.regular }, parts: knownBar(facts, { track: regular, filled: inside }) };
+}
+
+/// A bar: the track, and the filled part as long as the value or the pill of an unknown one.
+export function progress(facts) {
+  const { track, filled, root } = barSizes(facts);
   return {
     source: "progress",
     defaults: { minimum: 0, maximum: 100, value: 0 },
@@ -164,28 +203,8 @@ export function progress(facts) {
       style: { position: "relative", width: "fill", ...root.regular },
       when: root.entries,
       parts: [
-        {
-          name: "track",
-          source: "measured",
-          style: { position: "absolute", left: 0, right: 0, background: color("progressRest", "rest"), ...track.regular },
-          when: track.entries,
-        },
-        {
-          name: "inside",
-          source: "measured",
-          only: ["!indeterminate"],
-          style: { position: "absolute", left: 0, right: 0, overflow: "hidden", ...track.regular },
-          when: track.entries,
-          parts: [
-            {
-              name: "filled",
-              source: "measured",
-              style: { position: "absolute", top: 0, bottom: 0, width: { times: "value", percent: 100 }, background: color("progressFilled", "filled"), ...filled.regular },
-              when: [...filled.entries, { if: ["!above:0"], style: { borderRadius: "50%" } }],
-            },
-          ],
-        },
-        movingBar(facts, track, color("progressFilled", "filled")),
+        ...knownBar(facts, { track, filled }),
+        movingBar(facts, track, "$progressFilled"),
       ],
     },
   };
