@@ -724,6 +724,56 @@ for (const [platform, owners] of Object.entries(FOR))
     assert.deepEqual([...homeless].sort(), NO_CONTROL[platform]);
   });
 
+/** What the attributes of an Android view say of its parts, and the names that stay open. */
+const android = (kind, ...inputs) => {
+  const facts = inputs.map(([name, value]) => ({
+    platform: "Android",
+    path: `R.attr.${name}`,
+    value,
+    from,
+  }));
+  const { parts, open } = controlParts({ platform: "android", kind, facts }, convertElement);
+  return { parts: said({ control: { parts } }), open: open.map(({ on }) => on) };
+};
+
+test("the pickers of Android take the attributes that their views read", () => {
+  // Of the text style of the header a view takes the color alone, fainter for what is not chosen.
+  const text = { textColor: { value: RED }, textSize: { value: 30, unit: "sp" } };
+  assert.deepEqual(android("date-picker", ["headerMonthTextAppearance", text]), {
+    parts: ["headline color #ff0000ff", "overline color #ff000042"],
+    open: [],
+  });
+  assert.deepEqual(
+    android(
+      "time-picker",
+      ["numbersTextColor", RED],
+      ["numbersSelectorColor", BLUE],
+      ["numbersBackgroundColor", BLUE],
+    ),
+    {
+      parts: [
+        "dial-number color #ff0000ff",
+        "chosen-dial-number color #ff0000ff",
+        "hand background #0000ffff",
+        "dial background #0000ffff",
+      ],
+      open: [],
+    },
+  );
+  assert.deepEqual(android("clock", ["hand_hourTint", RED], ["hand_minuteTintMode", "multiply"]), {
+    parts: ["hour-hand color #ff0000ff"],
+    open: ["minuteHand"],
+  });
+});
+
+test("an attribute that a view of Android no longer reads changes nothing and is not open", () => {
+  assert.deepEqual(android("calendar", ["weekNumberColor", RED], ["focusedMonthDateColor", RED]), {
+    parts: [],
+    open: [],
+  });
+  assert.deepEqual(android("time-picker", ["amPmTextColor", RED]), { parts: [], open: [] });
+});
+
 test("the tables of the toolkits use the names of the model", () => {
   for (const [platform, { kinds }] of Object.entries(table.platforms))
     for (const [kind, { items, names = {}, inputs = {} }] of Object.entries(kinds)) {

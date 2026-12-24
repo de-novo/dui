@@ -1060,16 +1060,26 @@
           "names": {"checkMark": ["mark"]}
         },
         "calendar": {
-          "open": ["date", "day", "selectedDateBar", "week", "weekDay", "weekNumber", "weeks"]
+          "names": {"date": ["day", "chosen-day", "closed-day"], "weekDay": ["weekday"], "day": [], "selectedDateBar": [], "week": [], "weekNumber": [], "weeks": []}
         },
         "checkbox": {
           "open": ["button"]
         },
         "clock": {
+          "inputs": {
+            "attr.dialTint": [{"to": ["dial"], "property": "color"}],
+            "attr.hand_hourTint": [{"to": ["hour-hand"], "property": "color"}],
+            "attr.hand_minuteTint": [{"to": ["minute-hand"], "property": "color"}],
+            "attr.hand_secondTint": [{"to": []}]
+          },
           "open": ["dial", "hourHand", "minuteHand", "secondHand"]
         },
         "date-picker": {
-          "open": ["calendar", "calendarView", "dayOfWeek", "header", "headerDayOfMonth", "headerMonth", "headerYear", "spinners", "yearList/selector", "yearListItem"]
+          "names": {"header": ["header"], "calendar": [], "dayOfWeek": [], "headerDayOfMonth": [], "headerYear": [], "yearList/selector": [], "yearListItem": []},
+          "inputs": {
+            "attr.headerMonthTextAppearance": [{"to": ["headline", "overline/0.26"], "property": "color"}]
+          },
+          "open": ["calendarView", "headerMonth", "spinners"]
         },
         "drop-down-list": {
           "open": ["dropDown/hint", "popup", "popup/selector"]
@@ -1102,7 +1112,15 @@
           "open": ["drawableBottom", "drawableEnd", "drawableLeft", "drawableRight", "drawableStart", "drawableTop", "drawables"]
         },
         "time-picker": {
-          "open": ["amPm", "headerAmPm", "headerTime", "numbers", "numbers/inner", "numbers/selector"]
+          "names": {"header": ["header"], "amPm": [], "headerAmPm": []},
+          "inputs": {
+            "attr.headerTimeTextAppearance": [{"to": ["chosen-time-field", "chosen-period-item", "time-field/0.26", "separator/0.26", "period-item/0.26"], "property": "color"}],
+            "attr.numbersBackgroundColor": [{"to": ["dial"]}],
+            "attr.numbersTextColor": [{"to": ["dial-number", "chosen-dial-number"]}],
+            "attr.numbersInnerTextColor": [{"to": ["inner-dial-number", "chosen-inner-dial-number"]}],
+            "attr.numbersSelectorColor": [{"to": ["hand"]}]
+          },
+          "open": ["headerTime", "numbers", "numbers/inner", "numbers/selector"]
         }
       }
     },

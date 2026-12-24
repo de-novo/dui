@@ -139,3 +139,41 @@ fn the_numbers_of_a_clock_are_told_apart() {
         assert_eq!(count("flutter", variant, "chosen-number"), (0, 1));
     }
 }
+
+/// Android's view has no color of its own for today, and its inner hours have one.
+#[test]
+fn the_days_and_hours_of_android_are_one_part_each() {
+    let numbers = json!({ "days": 31, "firstWeekday": 3, "index": 13, "today": 15,
+        "first-enabled": 1, "last-enabled": 29 });
+    for kind in ["calendar", "date-picker"] {
+        let control = json!({ "kind": kind, "look": "android-views", "numbers": numbers });
+        let days = told(control, "number", &DAYS);
+        assert_eq!(days.len(), 31, "{kind}");
+        assert_eq!(
+            special(&days),
+            ["1 closed-day", "14 chosen-day", "31 closed-day"]
+        );
+    }
+    let names = [
+        "dial-number",
+        "chosen-dial-number",
+        "inner-dial-number",
+        "chosen-inner-dial-number",
+    ];
+    for (hour, outer, inner) in [(9, 1, 0), (21, 0, 1), (0, 0, 1)] {
+        let control = json!({ "kind": "time-picker", "look": "android-views",
+            "variant": "twenty-four", "numbers": { "hour": hour, "minute": 5 } });
+        let count = |name: &str, part: &str| {
+            let told = told(control.clone(), name, &names);
+            assert!(told.iter().all(|one| one == part), "{name}: {told:?}");
+            told.len()
+        };
+        assert_eq!(count("number", "dial-number"), 12 - outer);
+        assert_eq!(count("chosen-number", "chosen-dial-number"), outer);
+        assert_eq!(count("inner-number", "inner-dial-number"), 12 - inner);
+        assert_eq!(
+            count("inner-chosen-number", "chosen-inner-dial-number"),
+            inner
+        );
+    }
+}

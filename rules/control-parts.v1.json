@@ -7,7 +7,7 @@
     "title": "The main line of a row, a bar, a dialog or a page",
     "subtitle": "The line below the title of a bar",
     "supporting-text": "The smaller text below: the second line of a row, the help or the error below a field, the message of a dialog or of a bar",
-    "overline": "The small line above the title of a row",
+    "overline": "The small line above the title of a row, or above the headline of a calendar",
     "placeholder": "The hint in an empty field",
     "prefix": "The text before what is typed in a field",
     "suffix": "The text after what is typed in a field",
@@ -81,7 +81,11 @@
     "hand": "The hand of a clock with its center and the disc at its end",
     "month-name": "The name of the month in that line",
     "surface": "The box of the control as a whole",
-    "period-line": "The line between the two halves of the day"
+    "period-line": "The line between the two halves of the day",
+    "inner-dial-number": "A number on the inner ring of the face of a clock with 24 hours, where it has a color of its own",
+    "chosen-inner-dial-number": "That number while the hand points at it",
+    "hour-hand": "The hand of a clock on a wall that shows the hours",
+    "minute-hand": "The hand of such a clock that shows the minutes"
   },
   "kinds": {
     "slider": {
@@ -370,12 +374,12 @@
     },
     "calendar": {
       "header": ["head"],
-      "weekday": [{"name": "weekdays", "looks": ["gtk", "adwaita"]}, {"name": "weekday", "looks": ["flutter"]}],
-      "month": [{"name": "month-row", "looks": ["flutter"]}],
+      "weekday": [{"name": "weekdays", "looks": ["gtk", "adwaita"]}, {"name": "weekday", "looks": ["flutter", "android-views"]}],
+      "month": [{"name": "month-row", "looks": ["flutter", "android-views"]}],
       "divider": [{"name": "line", "looks": ["flutter"]}],
-      "day": [{"name": "number", "looks": ["flutter"], "if": ["!current:index", "!current:today", "!before:first-enabled", "!after:last-enabled"]}],
-      "chosen-day": [{"name": "number", "looks": ["flutter"], "if": ["current:index", "!current:today"]}],
-      "closed-day": [{"name": "number", "looks": ["flutter"], "if": ["!current:index", "!current:today", "before:first-enabled"]}, {"name": "number", "looks": ["flutter"], "if": ["!current:index", "!current:today", "after:last-enabled"]}],
+      "day": [{"name": "number", "looks": ["flutter"], "if": ["!current:index", "!current:today", "!before:first-enabled", "!after:last-enabled"]}, {"name": "number", "looks": ["android-views"], "if": ["!current:index", "!before:first-enabled", "!after:last-enabled"]}],
+      "chosen-day": [{"name": "number", "looks": ["flutter"], "if": ["current:index", "!current:today"]}, {"name": "number", "looks": ["android-views"], "if": ["current:index"]}],
+      "closed-day": [{"name": "number", "looks": ["flutter"], "if": ["!current:index", "!current:today", "before:first-enabled"]}, {"name": "number", "looks": ["flutter"], "if": ["!current:index", "!current:today", "after:last-enabled"]}, {"name": "number", "looks": ["android-views"], "if": ["!current:index", "before:first-enabled"]}, {"name": "number", "looks": ["android-views"], "if": ["!current:index", "after:last-enabled"]}],
       "today": [{"name": "number", "looks": ["flutter"], "if": ["!current:index", "current:today"]}],
       "chosen-today": [{"name": "number", "looks": ["flutter"], "if": ["current:index", "current:today"]}],
       "year": [{"name": "year", "looks": ["flutter"], "if": ["!current:index", "!current:today", "!before:first-enabled", "!after:last-enabled"]}],
@@ -383,7 +387,7 @@
       "closed-year": [{"name": "year", "looks": ["flutter"], "if": ["!current:index", "!current:today", "before:first-enabled"]}, {"name": "year", "looks": ["flutter"], "if": ["!current:index", "!current:today", "after:last-enabled"]}],
       "this-year": [{"name": "year", "looks": ["flutter"], "if": ["!current:index", "current:today"]}],
       "chosen-this-year": [{"name": "year", "looks": ["flutter"], "if": ["current:index", "current:today"]}],
-      "month-name": [{"name": "month", "looks": ["flutter"]}]
+      "month-name": [{"name": "month", "looks": ["flutter", "android-views"]}]
     },
     "drop-down-list": {
       "arrow": ["arrow", "arrows", "drop-down-list-upArrow", "drop-down-list-downArrow"]
@@ -429,17 +433,17 @@
       "surface": [{"name": "container", "looks": ["flutter"]}],
       "close": [{"name": "close", "looks": ["flutter"]}],
       "actions": [{"name": "save", "looks": ["flutter"]}],
-      "header": [{"name": "head", "looks": ["flutter"]}],
+      "header": [{"name": "head", "looks": ["flutter"]}, {"name": "header", "looks": ["android-views"]}],
       "title": ["title"],
       "headline": ["headline"],
       "mode-icon": ["toggle"],
       "divider": ["line"],
-      "month": ["month", {"name": "previous", "looks": ["compose"]}, {"name": "next", "looks": ["compose"]}, {"name": "years", "looks": ["compose"]}, {"name": "calendar", "looks": ["flutter"], "gives": "month"}],
-      "month-name": [{"name": "calendar", "looks": ["flutter"], "gives": "month-name"}],
-      "weekday": ["weekday", {"name": "calendar", "looks": ["flutter"], "gives": "weekday"}],
-      "day": [{"name": "number", "looks": ["flutter"], "if": ["!current:index", "!current:range-end", "!current:today", "!before:first-enabled", "!after:last-enabled", "!has:range-end or before:index or after:range-end"]}, {"name": "number", "looks": ["compose"], "if": ["!current:index", "!current:range-end", "!current:today", "!current:closed", "!has:range-end or before:index or after:range-end"]}, {"name": "next-number", "looks": ["compose"], "if": ["!current:next-index", "!current:next-range-end", "!current:next-today", "!current:next-closed", "!has:next-range-end or before:next-index or after:next-range-end"]}, {"name": "calendar", "looks": ["flutter"], "gives": "day"}],
-      "chosen-day": [{"name": "number", "looks": ["flutter"], "if": ["current:index", "!current:today"]}, {"name": "number", "looks": ["flutter"], "if": ["has:range-end", "current:range-end", "!current:index", "!current:today"]}, {"name": "number", "looks": ["compose"], "if": ["current:index", "!current:closed", "!current:today"]}, {"name": "number", "looks": ["compose"], "if": ["has:range-end", "current:range-end", "!current:index", "!current:closed", "!current:today"]}, {"name": "next-number", "looks": ["compose"], "if": ["current:next-index", "!current:next-closed", "!current:next-today"]}, {"name": "next-number", "looks": ["compose"], "if": ["has:next-range-end", "current:next-range-end", "!current:next-index", "!current:next-closed", "!current:next-today"]}, {"name": "calendar", "looks": ["flutter"], "gives": "chosen-day"}],
-      "closed-day": [{"name": "number", "looks": ["flutter"], "if": ["!current:index", "!current:range-end", "!current:today", "before:first-enabled"]}, {"name": "number", "looks": ["flutter"], "if": ["!current:index", "!current:range-end", "!current:today", "after:last-enabled"]}, {"name": "number", "looks": ["compose"], "if": ["!current:index", "!current:range-end", "current:closed"]}, {"name": "next-number", "looks": ["compose"], "if": ["!current:next-index", "!current:next-range-end", "current:next-closed"]}, {"name": "calendar", "looks": ["flutter"], "gives": "closed-day"}],
+      "month": ["month", {"name": "previous", "looks": ["compose"]}, {"name": "next", "looks": ["compose"]}, {"name": "years", "looks": ["compose"]}, {"name": "calendar", "looks": ["flutter"], "gives": "month"}, {"name": "month-view", "looks": ["android-views"], "gives": "month"}],
+      "month-name": [{"name": "calendar", "looks": ["flutter"], "gives": "month-name"}, {"name": "month-view", "looks": ["android-views"], "gives": "month-name"}],
+      "weekday": ["weekday", {"name": "calendar", "looks": ["flutter"], "gives": "weekday"}, {"name": "month-view", "looks": ["android-views"], "gives": "weekday"}],
+      "day": [{"name": "number", "looks": ["flutter"], "if": ["!current:index", "!current:range-end", "!current:today", "!before:first-enabled", "!after:last-enabled", "!has:range-end or before:index or after:range-end"]}, {"name": "number", "looks": ["compose"], "if": ["!current:index", "!current:range-end", "!current:today", "!current:closed", "!has:range-end or before:index or after:range-end"]}, {"name": "next-number", "looks": ["compose"], "if": ["!current:next-index", "!current:next-range-end", "!current:next-today", "!current:next-closed", "!has:next-range-end or before:next-index or after:next-range-end"]}, {"name": "calendar", "looks": ["flutter"], "gives": "day"}, {"name": "month-view", "looks": ["android-views"], "gives": "day"}],
+      "chosen-day": [{"name": "number", "looks": ["flutter"], "if": ["current:index", "!current:today"]}, {"name": "number", "looks": ["flutter"], "if": ["has:range-end", "current:range-end", "!current:index", "!current:today"]}, {"name": "number", "looks": ["compose"], "if": ["current:index", "!current:closed", "!current:today"]}, {"name": "number", "looks": ["compose"], "if": ["has:range-end", "current:range-end", "!current:index", "!current:closed", "!current:today"]}, {"name": "next-number", "looks": ["compose"], "if": ["current:next-index", "!current:next-closed", "!current:next-today"]}, {"name": "next-number", "looks": ["compose"], "if": ["has:next-range-end", "current:next-range-end", "!current:next-index", "!current:next-closed", "!current:next-today"]}, {"name": "calendar", "looks": ["flutter"], "gives": "chosen-day"}, {"name": "month-view", "looks": ["android-views"], "gives": "chosen-day"}],
+      "closed-day": [{"name": "number", "looks": ["flutter"], "if": ["!current:index", "!current:range-end", "!current:today", "before:first-enabled"]}, {"name": "number", "looks": ["flutter"], "if": ["!current:index", "!current:range-end", "!current:today", "after:last-enabled"]}, {"name": "number", "looks": ["compose"], "if": ["!current:index", "!current:range-end", "current:closed"]}, {"name": "next-number", "looks": ["compose"], "if": ["!current:next-index", "!current:next-range-end", "current:next-closed"]}, {"name": "calendar", "looks": ["flutter"], "gives": "closed-day"}, {"name": "month-view", "looks": ["android-views"], "gives": "closed-day"}],
       "today": [{"name": "number", "looks": ["flutter"], "if": ["!current:index", "!current:range-end", "current:today", "!has:range-end or before:index or after:range-end"]}, {"name": "number", "looks": ["compose"], "if": ["!current:index", "!current:range-end", "current:today", "!current:closed", "!has:range-end or before:index or after:range-end"]}, {"name": "next-number", "looks": ["compose"], "if": ["!current:next-index", "!current:next-range-end", "current:next-today", "!current:next-closed", "!has:next-range-end or before:next-index or after:next-range-end"]}, {"name": "calendar", "looks": ["flutter"], "gives": "today"}],
       "chosen-today": [{"name": "number", "looks": ["flutter"], "if": ["current:index", "current:today"]}, {"name": "number", "looks": ["flutter"], "if": ["has:range-end", "current:range-end", "!current:index", "current:today"]}, {"name": "number", "looks": ["compose"], "if": ["current:index", "!current:closed", "current:today"]}, {"name": "number", "looks": ["compose"], "if": ["has:range-end", "current:range-end", "!current:index", "!current:closed", "current:today"]}, {"name": "next-number", "looks": ["compose"], "if": ["current:next-index", "!current:next-closed", "current:next-today"]}, {"name": "next-number", "looks": ["compose"], "if": ["has:next-range-end", "current:next-range-end", "!current:next-index", "!current:next-closed", "current:next-today"]}, {"name": "calendar", "looks": ["flutter"], "gives": "chosen-today"}],
       "range-day": [{"name": "number", "looks": ["flutter"], "if": ["has:range-end", "after:index", "before:range-end"]}, {"name": "number", "looks": ["compose"], "if": ["has:range-end", "after:index", "before:range-end", "!current:closed"]}, {"name": "next-number", "looks": ["compose"], "if": ["has:next-range-end", "after:next-index", "before:next-range-end", "!current:next-closed"]}],
@@ -448,22 +452,26 @@
       "chosen-year": [{"name": "calendar", "looks": ["flutter"], "gives": "chosen-year"}],
       "closed-year": [{"name": "calendar", "looks": ["flutter"], "gives": "closed-year"}],
       "this-year": [{"name": "calendar", "looks": ["flutter"], "gives": "this-year"}],
-      "chosen-this-year": [{"name": "calendar", "looks": ["flutter"], "gives": "chosen-this-year"}]
+      "chosen-this-year": [{"name": "calendar", "looks": ["flutter"], "gives": "chosen-this-year"}],
+      "overline": [{"name": "year", "looks": ["android-views"]}]
     },
     "time-picker": {
       "title": [{"name": "title", "looks": ["flutter"]}],
       "mode-icon": [{"name": "toggle", "looks": ["flutter"]}],
-      "separator": [{"name": "separator", "looks": ["flutter", "compose"]}],
-      "time-field": [{"name": "hour", "looks": ["compose"], "if": ["is:minute-dial=1"]}, {"name": "minute", "looks": ["compose"], "if": ["!is:minute-dial=1"]}, {"name": "minute", "looks": ["flutter"]}],
+      "separator": [{"name": "separator", "looks": ["flutter", "compose", "android-views"]}],
+      "time-field": [{"name": "hour", "looks": ["compose"], "if": ["is:minute-dial=1"]}, {"name": "minute", "looks": ["compose"], "if": ["!is:minute-dial=1"]}, {"name": "minute", "looks": ["flutter", "android-views"]}],
       "period": [{"name": "period", "looks": ["flutter"]}],
       "period-line": [{"name": "am", "looks": ["flutter"], "if": ["!has:lying"], "takes": {"outlineColor": "borderBottomColor"}}],
-      "period-item": [{"name": "am", "looks": ["flutter", "compose"], "if": ["variant:pm"]}, {"name": "pm", "looks": ["flutter", "compose"], "if": ["!variant:pm"]}],
-      "chosen-period-item": [{"name": "am", "looks": ["flutter", "compose"], "if": ["!variant:pm"]}, {"name": "pm", "looks": ["flutter", "compose"], "if": ["variant:pm"]}],
-      "chosen-time-field": [{"name": "hour", "looks": ["compose"], "if": ["!is:minute-dial=1"]}, {"name": "minute", "looks": ["compose"], "if": ["is:minute-dial=1"]}, {"name": "hour", "looks": ["flutter"]}],
-      "dial": [{"name": "dial", "looks": ["flutter", "compose"]}],
-      "dial-number": [{"name": "label", "looks": ["compose"]}, {"name": "number", "looks": ["flutter"]}],
-      "chosen-dial-number": [{"name": "chosen-label", "looks": ["compose"]}, {"name": "chosen-number", "looks": ["flutter"]}],
-      "hand": ["hand", "centre", {"name": "disc", "looks": ["compose"]}, {"name": "chosen-number", "looks": ["flutter"]}]
+      "period-item": [{"name": "am", "looks": ["flutter", "compose", "android-views"], "if": ["variant:pm"]}, {"name": "pm", "looks": ["flutter", "compose", "android-views"], "if": ["!variant:pm"]}],
+      "chosen-period-item": [{"name": "am", "looks": ["flutter", "compose", "android-views"], "if": ["!variant:pm"]}, {"name": "pm", "looks": ["flutter", "compose", "android-views"], "if": ["variant:pm"]}],
+      "chosen-time-field": [{"name": "hour", "looks": ["compose"], "if": ["!is:minute-dial=1"]}, {"name": "minute", "looks": ["compose"], "if": ["is:minute-dial=1"]}, {"name": "hour", "looks": ["flutter", "android-views"]}],
+      "dial": [{"name": "dial", "looks": ["flutter", "compose", "android-views"]}],
+      "dial-number": [{"name": "label", "looks": ["compose"]}, {"name": "number", "looks": ["flutter", "android-views"]}],
+      "chosen-dial-number": [{"name": "chosen-label", "looks": ["compose"]}, {"name": "chosen-number", "looks": ["flutter", "android-views"]}],
+      "hand": ["hand", "centre", {"name": "disc", "looks": ["compose"]}, {"name": "chosen-number", "looks": ["flutter", "android-views"]}, {"name": "inner-chosen-number", "looks": ["android-views"]}],
+      "header": [{"name": "header", "looks": ["android-views"]}],
+      "inner-dial-number": [{"name": "inner-number", "looks": ["android-views"]}],
+      "chosen-inner-dial-number": [{"name": "inner-chosen-number", "looks": ["android-views"]}]
     },
     "time-input": {
       "title": [{"name": "title", "looks": ["flutter"]}],
@@ -481,6 +489,11 @@
     },
     "table-row": {
       "surface": [{"name": "row", "looks": ["flutter"], "if": ["has:lines-below"], "takes": {"height": "minHeight"}}, {"name": "row", "looks": ["flutter"], "if": ["!has:lines-below"], "takes": {"height": "minHeight", "borderBottomWidth": "borderTopWidth"}}]
+    },
+    "clock": {
+      "dial": ["dial"],
+      "hour-hand": ["hourHand"],
+      "minute-hand": ["minuteHand"]
     }
   }
 }
