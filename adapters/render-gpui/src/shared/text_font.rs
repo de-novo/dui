@@ -219,7 +219,6 @@ fn raw_metrics(system: &WindowTextSystem, id: gpui::FontId, size: f64) -> Metric
 /// The metrics of the first available font, whatever text there is.
 pub(super) fn first_metrics(system: &WindowTextSystem, style: &TextStyle, web: bool) -> Metrics {
     // A Latin letter stays in the first font of the list.
-    let size = style.font.size.max(0.0);
     styled_runs(system, "x", style, web).first().map_or(
         Metrics {
             ascent: 0.0,
