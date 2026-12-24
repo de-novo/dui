@@ -9,6 +9,7 @@ import { datePicker } from "./dates.mjs";
 import { emptyState } from "./empty.mjs";
 import { field } from "./fields.mjs";
 import { findBar } from "./find.mjs";
+import { form } from "./forms.mts";
 import { controlGroup, iconLabel, labeledValue, menuPicker } from "./layout.mjs";
 import { groupBox } from "./group.mjs";
 import { listRow } from "./list.mjs";
@@ -24,6 +25,7 @@ import { search, token } from "./search.mjs";
 import { listSection } from "./sections.mjs";
 import { segment, segmentedControl } from "./segments.mjs";
 import { slider } from "./sliders.mjs";
+import { rowAccessory } from "./row-accessories.mts";
 import { rowCheck, rowHandle } from "./row-marks.mjs";
 import { splitView } from "./split.mjs";
 import { stepper } from "./steppers.mjs";
@@ -48,6 +50,7 @@ export const CONTROLS = {
   "empty-state": emptyState,
   expander,
   "find-bar": findBar,
+  form,
   gauge,
   "group-box": groupBox,
   "icon-label": iconLabel,
@@ -64,6 +67,7 @@ export const CONTROLS = {
   "plain-button": plainButton,
   "progress-bar": progress,
   "progress-ring": progressRing,
+  "row-accessory": rowAccessory,
   "row-check": rowCheck,
   "row-handle": rowHandle,
   "search-field": search,

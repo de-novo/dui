@@ -77,9 +77,9 @@ private func segmentSpec(_ example: String, _ source: String, titles: [String] =
 /// The round button at the end of a new field fades in.
 private let clearFades: TimeInterval = 0.7
 
-private func fieldSpec(_ example: String, _ source: String, states: [[String]] = [[], ["disabled"]], bordered: Bool = false, slots: [String: [Any]] = [:], moves: TimeInterval = 0, _ change: @escaping (UITextField) -> Void) -> Spec {
+private func fieldSpec(_ example: String, _ source: String, states: [[String]] = [[], ["disabled"]], bordered: Bool = false, slots: [String: [Any]] = [:], numbers: Facts = [:], moves: TimeInterval = 0, _ change: @escaping (UITextField) -> Void) -> Spec {
   Spec(kind: "text-field", variant: bordered ? nil : "borderless", example: example, source: "UITextField.\(source)", states: states, frame: CGSize(width: 160, height: 0),
-       ownProbes: across(["row": 0.5, "top": 0.05]), slots: slots, moves: moves,
+       ownProbes: { view in across(["row": 0.5, "top": 0.05])(view).merging(numbers["clear-button"] == nil ? [:] : clearProbes(view)) { $1 } }, slots: slots, numbers: numbers, moves: moves,
        make: {
          let field = UITextField()
          field.text = "Text"
@@ -168,8 +168,8 @@ let partImageSpecs: [Spec] = [
   fieldSpec("background-rounded", "background, borderStyle", bordered: true, slots: ["background": [block(paleColor)]]) { ($0.background, $0.borderStyle) = (pale, .roundedRect) },
   fieldSpec("backgrounds", "background, disabledBackground", slots: ["background": [block(paleColor)], "background-disabled": [block(orangeColor)]]) { ($0.background, $0.disabledBackground) = (pale, orange) },
   fieldSpec("disabled-background", "disabledBackground", slots: ["background-disabled": [block(orangeColor)]]) { $0.disabledBackground = orange },
-  fieldSpec("clear", "clearButtonMode", bordered: true, moves: clearFades) { ($0.borderStyle, $0.clearButtonMode) = (.roundedRect, .always) },
-  fieldSpec("clear-borderless", "clearButtonMode", moves: clearFades) { $0.clearButtonMode = .always },
+  fieldSpec("clear", "clearButtonMode", bordered: true, numbers: ["clear-button": 1], moves: clearFades) { ($0.borderStyle, $0.clearButtonMode) = (.roundedRect, .always) },
+  fieldSpec("clear-borderless", "clearButtonMode", numbers: ["clear-button": 1], moves: clearFades) { $0.clearButtonMode = .always },
   growing("rounded-lines", long, style: .roundedBorder), growing("rounded-line", "One", style: .roundedBorder),
   growing("lines", long, style: .plain), growing("line", "One", style: .plain), growing("limited", long, style: .plain, lines: 1...2),
   growing("reserved", "One", style: .plain, lines: 3...5),

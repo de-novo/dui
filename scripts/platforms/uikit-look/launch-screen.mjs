@@ -12,6 +12,11 @@ import { bent, floats, sheetCorners, words } from "./sheets.mjs";
 import { apart } from "./shared.mjs";
 
 const ID = "document-launch-screen";
+/// The same screen of a DocumentGroup, as it is and with a color of the application.
+const [PLAIN, STYLED] = ["launch-group", "launch-group-style"];
+/// The room below the safe area. A DocumentLaunchView leaves it to its window, and so do the views of
+/// the application behind and before the page.
+const BELOW = 34;
 /// The top of the page, of the one behind it, and how far they stand from the sides.
 const [PAGE, BEHIND] = [{ top: 36, side: 36 }, { top: 67, side: 12 }];
 /// The sheet of files: higher where the application offers no button.
@@ -35,6 +40,21 @@ function glass(facts) {
   };
   facts.add("launchSheet", { light: fill("light"), dark: fill("dark"), source: "measured" });
   return { background: "$launchSheet", backdropBlur: BEHIND_GLASS };
+}
+
+/// The page behind the first one lets the screen through: what it shows over two different screens
+/// tells its share and its color.
+function behindPage(facts) {
+  const channels = (id, name, scheme) => [1, 3, 5].map((from) => Number.parseInt(facts.probe(id, name, scheme).slice(from, from + 2), 16));
+  const see = (scheme) => {
+    const [usual, own] = [PLAIN, STYLED].map((id) => ({ shown: channels(id, "behind", scheme), screen: channels(id, "window", scheme) }));
+    const sum = (one) => one.reduce((all, value) => all + value, 0);
+    const lets = (sum(own.shown) - sum(usual.shown)) / (sum(own.screen) - sum(usual.screen));
+    const color = usual.shown.map((shown, at) => Math.min(255, Math.round((shown - lets * usual.screen[at]) / (1 - lets))));
+    return `#${[...color, Math.round(255 * (1 - lets))].map((value) => value.toString(16).padStart(2, "0")).join("")}`;
+  };
+  facts.add("launchBehind", { light: see("light"), dark: see("dark"), source: "measured" });
+  return "$launchBehind";
 }
 
 /// The title in the middle of the page and the buttons under it, the first one filled.
@@ -74,7 +94,8 @@ export function launchScreen(facts) {
   apart(facts, "launchPage", ID, "page");
   apart(facts, "launchTitle", ID, "words.title", "color");
   const { height } = facts.frame(ID);
-  const fills = (name, slot) => ({ name, only: [`slot:${slot}`], style: { ...FULL }, slot });
+  const fills = (name, slot, bottom = 0) => ({ name, only: [`slot:${slot}`], style: { ...FULL, bottom }, slot });
+  const inSafeArea = "has:in-safe-area";
   return {
     source: "launchScreen",
     open: [
@@ -82,7 +103,6 @@ export function launchScreen(facts) {
       DRAWN("Every mark"),
       { if: ["!slot:title"], what: "The name of the application, which iOS writes where it gives no title" },
       { what: "The height of the sheet of files on a screen of another size" },
-      { if: ["slot:background-accessory|foreground-accessory"], what: "What iOS cuts of the views behind and in front of the page, which the simulated iPhone has not been measured with" },
       { what: "The glass material: the light on its edges, and how it goes beyond the strongest colors" },
     ],
     root: {
@@ -90,12 +110,13 @@ export function launchScreen(facts) {
       source: "measured",
       style: { position: "relative", width: "fill", height, overflow: "hidden", background: chosen("background", facts.color("launchScreen", ID, "window")) },
       parts: [
-        fills("background", "background"),
-        { name: "behind", only: ["!slot:background", "!styled:background"], source: "measured", style: page(BEHIND, { background: facts.color("launchBehind", ID, "beside") }) },
-        fills("behind-page", "background-accessory"),
+        { name: "below", only: [inSafeArea, "slot:background or styled:background"], source: "measured", style: { position: "absolute", left: 0, right: 0, bottom: 0, height: BELOW, background: "$systemBackground" } },
+        { ...fills("background", "background"), when: [{ if: [inSafeArea], style: { bottom: BELOW } }] },
+        { name: "behind", only: ["!slot:background"], source: "measured", style: page(BEHIND, { background: behindPage(facts) }) },
+        fills("behind-page", "background-accessory", BELOW),
         { name: "page", source: "measured", style: page(PAGE, { background: "$launchPage", boxShadow: floats("14") }) },
         offer(facts),
-        fills("over-page", "foreground-accessory"),
+        fills("over-page", "foreground-accessory", BELOW),
         {
           name: "sheet",
           source: "measured",

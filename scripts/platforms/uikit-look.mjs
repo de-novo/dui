@@ -54,6 +54,7 @@ export const SOURCES = {
   find: `${DOCS}uikit/uifindinteraction`,
   segmented: `${DOCS}uikit/uisegmentedcontrol`,
   stepper: `${DOCS}uikit/uistepper`,
+  form: `${DOCS}swiftui/form`,
   outline: `${DOCS}swiftui/disclosuregroup`,
   labeled: `${DOCS}swiftui/labeledcontent`,
   iconLabel: `${DOCS}swiftui/label`,
@@ -84,6 +85,7 @@ export const SOURCES = {
   shareSheet: `${DOCS}uikit/uiactivityviewcontroller`,
   formats: `${DOCS}uikit/uitextformattingviewcontroller`,
   filePanel: `${DOCS}uikit/uidocumentpickerviewcontroller`,
+  photoSheet: `${DOCS}uikit/uiimagepickercontroller`,
   launchScreen: `${DOCS}swiftui/documentlaunchview`,
   drawn: "scripts/platforms/shapes.mjs: plain geometry at the box, vertices and stroke the host measured; no symbol is copied",
 };

@@ -5,14 +5,12 @@ import UIKit
 
 private let width: CGFloat = 320
 
-private func form<Content: View>(_ example: String, _ content: [[String: Any]], @ViewBuilder _ make: @escaping () -> Content) -> Spec {
-  Spec(kind: "form", variant: nil, example: example, source: "SwiftUI.FormStyle.columns", slots: ["content": content], make: {
+private func form<Content: View>(_ example: String, _ content: [Any], titled: Bool = false, @ViewBuilder _ make: @escaping () -> Content) -> Spec {
+  Spec(kind: "form", variant: nil, example: example, source: "SwiftUI.FormStyle.columns", slots: ["content": content], numbers: titled ? ["titled": 1] : [:], make: {
     let content = Form { make() }.formStyle(.columns).frame(width: width)
     return hosted(content)
   })
 }
-
-private func labelled(_ title: String, _ width: Double, _ height: Double) -> Facts { inner("labeled-value", ["label": [title], "content": [box(width, height)]]) }
 
 let formSpecs: [Spec] = [
   form("blocks", [box(60, 20), box(100, 30)]) {
@@ -23,15 +21,15 @@ let formSpecs: [Spec] = [
     Text("Alpha")
     Text("Beta gamma")
   },
-  form("labelled", [labelled("One", 80, 20), labelled("Longer title", 50, 30)]) {
+  form("labelled", ["One", box(80, 20), "Longer title", box(50, 30)], titled: true) {
     LabeledContent("One") { block(80, 20) }
     LabeledContent("Longer title") { block(50, 30) }
   },
-  form("mixed", [labelled("One", 80, 20), box(100, 30)]) {
+  form("mixed", ["One", box(80, 20), "", box(100, 30)], titled: true) {
     LabeledContent("One") { block(80, 20) }
     block(100, 30)
   },
-  form("controls", [inner("switch", state: ["checked"], ["label": ["Sound"]]), inner("text-field", variant: "borderless", ["text": ["Ada"]])]) {
+  form("controls", ["Sound", inner("switch", state: ["checked"]), "", inner("text-field", variant: "borderless", ["text": ["Ada"]])], titled: true) {
     Toggle("Sound", isOn: .constant(true))
     TextField("Name", text: .constant("Ada"))
   },

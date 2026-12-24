@@ -125,7 +125,7 @@ export function plainButton(facts) {
               when: [moved("icon"), alone, ...states],
             },
             title(facts),
-            { name: "taken", only: ["has:title-left|title-right"], style: { shrink: 0, width: { percent: 0, plus: taken(1) } } },
+            { name: "taken", only: ["has:title-left|title-right"], style: { shrink: 0, width: taken(1) } },
           ],
         },
       ],

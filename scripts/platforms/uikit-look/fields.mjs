@@ -1,6 +1,7 @@
 // Text fields. The words start where UIKit's `textRect(forBounds:)` puts them; the fill, the
 // border and the corner come from the host's pictures.
 import { round } from "../look-facts.mjs";
+import { clearButton, clearRoom } from "./clear-button.mts";
 import { cornerAt, selectable, text, tinted, unmeasured } from "./shared.mjs";
 
 /// The padding at each end that puts the words in UIKit's text rect, inside a border of
@@ -105,12 +106,14 @@ export function field(facts) {
         // A picture stands at the very edge, and the words keep their space from it.
         { if: ["slot:leading-icon"], style: { paddingStart: 0 } },
         { if: ["slot:trailing-icon"], style: { paddingEnd: 0 } },
+        ...clearRoom(facts),
       ],
       parts: [
         ...pictures(),
         { name: "leading-icon", style: { marginEnd: round(icons.parts.textRect.x - start.x - start.width), color }, slot: "leading-icon" },
         { name: "words", style: { position: "relative", alignItems: "center", grow: 1, shrink: 1, minWidth: 0 }, parts: words(facts) },
         { name: "trailing-icon", style: { color }, slot: "trailing-icon" },
+        clearButton(facts),
       ],
     },
   };

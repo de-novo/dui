@@ -14,8 +14,8 @@ private struct Edits: OptionSet {
 private func row(_ name: String, _ edits: Edits, chosen: Bool) -> Facts {
   var (slots, numbers): ([String: [Any]], Facts) = (["content": [name]], [:])
   if edits.contains(.delete) { numbers.merge(["editing": 1, "delete": 1]) { $1 } }
-  if edits.contains(.choose) { (numbers["choosing"], slots["leading-accessory"]) = (1, [rowCheck(isOn: chosen)]) }
-  if edits.contains(.move) { slots["trailing"] = [inner("row-handle")] }
+  if edits.contains(.choose) { (numbers["choosing"], slots["leading-accessory"]) = (1, [rowCheck(isOn: chosen, variant: "table")]) }
+  if edits.contains(.move) { slots["trailing"] = [inner("row-handle", variant: "table")] }
   return inner("list-row", state: chosen ? ["selected"] : [], slots).merging(["numbers": numbers]) { $1 }
 }
 

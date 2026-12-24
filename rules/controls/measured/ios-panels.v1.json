@@ -4640,24 +4640,24 @@
        "y": 13.3333,
        "width": 18,
        "height": 18,
-       "area": 67.181,
-       "leftY": 22.4708,
+       "area": 67.2082,
+       "leftY": 22.4704,
        "rightY": 22.5,
        "topX": 309.2424,
-       "bottomX": 309.1942,
-       "color": "#191919"
+       "bottomX": 309.1955,
+       "color": "#1a1919"
       },
       "more": {
        "x": 353,
        "y": 20,
        "width": 20,
        "height": 4.3333,
-       "area": 40.0223,
-       "leftY": 22.2635,
-       "rightY": 22.2813,
-       "topX": 362.8986,
-       "bottomX": 362.8973,
-       "color": "#191919"
+       "area": 40.0179,
+       "leftY": 22.2632,
+       "rightY": 22.2795,
+       "topX": 362.9001,
+       "bottomX": 362.8977,
+       "color": "#1a1919"
       },
       "magnifier": {
        "x": 30,
@@ -4760,12 +4760,12 @@
        "y": 15.3333,
        "width": 32.6667,
        "height": 13.3333,
-       "area": 143.933,
+       "area": 143.9116,
        "leftY": 22.3433,
-       "rightY": 23.8391,
-       "topX": 43.5715,
-       "bottomX": 57.1907,
-       "color": "#191919"
+       "rightY": 23.839,
+       "topX": 43.5711,
+       "bottomX": 57.1969,
+       "color": "#1a1919"
       }
      }
     },
@@ -5630,6 +5630,2920 @@
        "area": 79.1315,
        "leftY": 767.6358,
        "rightY": 768.2232,
+       "topX": 268.5375,
+       "bottomX": 285.3571,
+       "color": "#eef6fd"
+      },
+      "words.title": {
+       "x": 120.3333,
+       "y": 115.6667,
+       "width": 163,
+       "height": 46,
+       "area": 3175.2491,
+       "leftY": 138.4524,
+       "rightY": 151.2257,
+       "topX": 139.575,
+       "bottomX": 225.7645,
+       "color": "#ffffff"
+      },
+      "words.action": {
+       "x": 151,
+       "y": 230.6667,
+       "width": 99.6667,
+       "height": 16.3333,
+       "area": 480.7099,
+       "leftY": 240.5,
+       "rightY": 239.2909,
+       "topX": 223.9909,
+       "bottomX": 246.1487,
+       "color": "#7effff"
+      },
+      "words.second": {
+       "x": 126,
+       "y": 293.3333,
+       "width": 150,
+       "height": 15.6667,
+       "area": 674.2919,
+       "leftY": 300.0085,
+       "rightY": 301.2373,
+       "topX": 194.3799,
+       "bottomX": 238.956,
+       "color": "#f4f4f6"
+      }
+     }
+    }
+   }
+  },
+  "launch-group": {
+   "source": "SwiftUI.DocumentGroupLaunchScene",
+   "states": [],
+   "kind": "document-launch-screen",
+   "texts": {
+    "fixed": [
+     "No Recents",
+     "Recently opened documents will appear here.",
+     "Recents",
+     "Shared",
+     "Browse"
+    ]
+   },
+   "slots": {
+    "title": [
+     "Notes"
+    ],
+    "actions": [
+     "Start Writing"
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 402,
+     "height": 812
+    }
+   },
+   "points": {
+    "chosen": {
+     "x": 80.01492537313433,
+     "y": 754.0696517412936
+    },
+    "tabs": {
+     "x": 178.91542288557213,
+     "y": 754.0696517412936
+    },
+    "tint": {
+     "x": 111.70149253731344,
+     "y": 751.1890547263681
+    },
+    "ink": {
+     "x": 199.07960199004975,
+     "y": 751.1890547263681
+    },
+    "sheet": {
+     "x": 201,
+     "y": 458
+    },
+    "page": {
+     "x": 201,
+     "y": 40
+    },
+    "beside": {
+     "x": 25,
+     "y": 240
+    },
+    "window": {
+     "x": 3,
+     "y": 3
+    },
+    "button": {
+     "x": 201,
+     "y": 435
+    },
+    "tool": {
+     "x": 299,
+     "y": 435
+    },
+    "action": {
+     "x": 80,
+     "y": 268
+    },
+    "behind": {
+     "x": 18,
+     "y": 88
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#f3f3f4",
+     "measured": {
+      "chosen": "#d9d9d9",
+      "tabs": "#ecedec",
+      "tint": "#0075ec",
+      "ink": "#181818",
+      "sheet": "#fbfbfb",
+      "page": "#ffffff",
+      "beside": "#f1f1f1",
+      "window": "#f3f3f4",
+      "button": "#f8f8f8",
+      "tool": "#eff0ef",
+      "action": "#0088fe",
+      "behind": "#f5f5f5",
+      "clock": {
+       "x": 177.6667,
+       "y": 534.6667,
+       "width": 46.6667,
+       "height": 46.6667,
+       "area": 1585.6499,
+       "leftY": 558.0905,
+       "rightY": 558.0905,
+       "topX": 201,
+       "bottomX": 201,
+       "color": "#717171"
+      },
+      "more": {
+       "x": 294,
+       "y": 432.3333,
+       "width": 19.3333,
+       "height": 4.3333,
+       "area": 36.9393,
+       "leftY": 434.5782,
+       "rightY": 434.5733,
+       "topX": 303.7268,
+       "bottomX": 303.6243,
+       "color": "#171817"
+      },
+      "magnifier": {
+       "x": 347,
+       "y": 424.3333,
+       "width": 20.6667,
+       "height": 20.6667,
+       "area": 105.9841,
+       "leftY": 432.7693,
+       "rightY": 443.5357,
+       "topX": 355.5036,
+       "bottomX": 366.0466,
+       "color": "#171818"
+      },
+      "words.none": {
+       "x": 145.6667,
+       "y": 604,
+       "width": 111.3333,
+       "height": 15.3333,
+       "area": 726.4859,
+       "leftY": 611.5698,
+       "rightY": 615.5172,
+       "topX": 168.866,
+       "bottomX": 213.1141,
+       "color": "#000000"
+      },
+      "words.told": {
+       "x": 52,
+       "y": 630,
+       "width": 298,
+       "height": 13.6667,
+       "area": 845.207,
+       "leftY": 635.6885,
+       "rightY": 639.8788,
+       "topX": 218.8529,
+       "bottomX": 102.1748,
+       "color": "#717171"
+      },
+      "words.tab.0": {
+       "x": 99.6667,
+       "y": 764,
+       "width": 38,
+       "height": 7.3333,
+       "area": 96.7145,
+       "leftY": 767.6667,
+       "rightY": 769.5251,
+       "topX": 101.6585,
+       "bottomX": 118.9039,
+       "color": "#0075eb"
+      },
+      "words.tab.1": {
+       "x": 185,
+       "y": 763.6667,
+       "width": 32.3333,
+       "height": 7.6667,
+       "area": 79.3684,
+       "leftY": 769.4244,
+       "rightY": 767.4795,
+       "topX": 204.8565,
+       "bottomX": 199.2765,
+       "color": "#181818"
+      },
+      "words.tab.2": {
+       "x": 267,
+       "y": 764,
+       "width": 33.6667,
+       "height": 7.3333,
+       "area": 79.532,
+       "leftY": 767.6504,
+       "rightY": 768.2246,
+       "topX": 268.5383,
+       "bottomX": 285.1235,
+       "color": "#181818"
+      },
+      "words.title": {
+       "x": 120.3333,
+       "y": 146.6667,
+       "width": 163,
+       "height": 46,
+       "area": 3175.3224,
+       "leftY": 169.4527,
+       "rightY": 182.2251,
+       "topX": 139.5746,
+       "bottomX": 225.7781,
+       "color": "#000000"
+      },
+      "words.action": {
+       "x": 151,
+       "y": 262,
+       "width": 99.6667,
+       "height": 16.3333,
+       "area": 481.3072,
+       "leftY": 271.8333,
+       "rightY": 270.6266,
+       "topX": 223.9903,
+       "bottomX": 246.148,
+       "color": "#84ffff"
+      }
+     }
+    },
+    "dark": {
+     "window": "#151517",
+     "measured": {
+      "chosen": "#424243",
+      "tabs": "#212122",
+      "tint": "#21b2ff",
+      "ink": "#f4f4f5",
+      "sheet": "#282829",
+      "page": "#2c2c2e",
+      "beside": "#252527",
+      "window": "#151517",
+      "button": "#282829",
+      "tool": "#222222",
+      "action": "#0091ff",
+      "behind": "#262629",
+      "clock": {
+       "x": 177.6667,
+       "y": 534.6667,
+       "width": 46.6667,
+       "height": 46.6667,
+       "area": 1585.7313,
+       "leftY": 558.086,
+       "rightY": 558.086,
+       "topX": 201.0034,
+       "bottomX": 201,
+       "color": "#a9a9a9"
+      },
+      "more": {
+       "x": 294,
+       "y": 432.3333,
+       "width": 19.3333,
+       "height": 4.3333,
+       "area": 36.9497,
+       "leftY": 434.5784,
+       "rightY": 434.5715,
+       "topX": 303.7322,
+       "bottomX": 303.6241,
+       "color": "#f4f4f4"
+      },
+      "magnifier": {
+       "x": 347,
+       "y": 424.3333,
+       "width": 20.6667,
+       "height": 20.6667,
+       "area": 105.8015,
+       "leftY": 432.7676,
+       "rightY": 443.5353,
+       "topX": 355.5007,
+       "bottomX": 366.0481,
+       "color": "#f4f4f5"
+      },
+      "words.none": {
+       "x": 145.6667,
+       "y": 604,
+       "width": 111.3333,
+       "height": 15.3333,
+       "area": 726.6612,
+       "leftY": 611.5699,
+       "rightY": 615.5152,
+       "topX": 168.8696,
+       "bottomX": 213.0869,
+       "color": "#f4f4f4"
+      },
+      "words.told": {
+       "x": 52,
+       "y": 630,
+       "width": 298,
+       "height": 13.6667,
+       "area": 846.3583,
+       "leftY": 635.6927,
+       "rightY": 639.877,
+       "topX": 218.8521,
+       "bottomX": 102.1753,
+       "color": "#a9a9a9"
+      },
+      "words.tab.0": {
+       "x": 99.6667,
+       "y": 764,
+       "width": 38,
+       "height": 7.3333,
+       "area": 104.3865,
+       "leftY": 767.6667,
+       "rightY": 769.4561,
+       "topX": 101.6546,
+       "bottomX": 118.8458,
+       "color": "#21b2ff"
+      },
+      "words.tab.1": {
+       "x": 185,
+       "y": 763.6667,
+       "width": 32.3333,
+       "height": 7.6667,
+       "area": 79.2817,
+       "leftY": 769.4189,
+       "rightY": 767.4815,
+       "topX": 204.7903,
+       "bottomX": 199.3813,
+       "color": "#f4f4f5"
+      },
+      "words.tab.2": {
+       "x": 267,
+       "y": 764,
+       "width": 33.6667,
+       "height": 7.3333,
+       "area": 79.4803,
+       "leftY": 767.652,
+       "rightY": 768.2253,
+       "topX": 268.5343,
+       "bottomX": 284.958,
+       "color": "#f4f4f5"
+      },
+      "words.title": {
+       "x": 120.3333,
+       "y": 146.6667,
+       "width": 163,
+       "height": 46,
+       "area": 3175.2491,
+       "leftY": 169.4524,
+       "rightY": 182.2257,
+       "topX": 139.575,
+       "bottomX": 225.7645,
+       "color": "#ffffff"
+      },
+      "words.action": {
+       "x": 151,
+       "y": 262,
+       "width": 99.6667,
+       "height": 16.3333,
+       "area": 480.7099,
+       "leftY": 271.8333,
+       "rightY": 270.6243,
+       "topX": 223.9909,
+       "bottomX": 246.1487,
+       "color": "#7effff"
+      }
+     }
+    }
+   }
+  },
+  "launch-group-untitled": {
+   "source": "SwiftUI.DocumentGroupLaunchScene",
+   "states": [],
+   "kind": "document-launch-screen",
+   "texts": {
+    "fixed": [
+     "No Recents",
+     "Recently opened documents will appear here.",
+     "Recents",
+     "Shared",
+     "Browse"
+    ]
+   },
+   "slots": {
+    "title": [
+     "Panels"
+    ],
+    "actions": [
+     "Create Document"
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 402,
+     "height": 812
+    }
+   },
+   "points": {
+    "chosen": {
+     "x": 80.01492537313433,
+     "y": 754.0696517412936
+    },
+    "tabs": {
+     "x": 178.91542288557213,
+     "y": 754.0696517412936
+    },
+    "tint": {
+     "x": 111.70149253731344,
+     "y": 751.1890547263681
+    },
+    "ink": {
+     "x": 199.07960199004975,
+     "y": 751.1890547263681
+    },
+    "sheet": {
+     "x": 201,
+     "y": 458
+    },
+    "page": {
+     "x": 201,
+     "y": 40
+    },
+    "beside": {
+     "x": 25,
+     "y": 240
+    },
+    "window": {
+     "x": 3,
+     "y": 3
+    },
+    "button": {
+     "x": 201,
+     "y": 435
+    },
+    "tool": {
+     "x": 299,
+     "y": 435
+    },
+    "action": {
+     "x": 80,
+     "y": 268
+    },
+    "behind": {
+     "x": 18,
+     "y": 88
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#f3f3f4",
+     "measured": {
+      "chosen": "#d9d9d9",
+      "tabs": "#ecedec",
+      "tint": "#0075ec",
+      "ink": "#181818",
+      "sheet": "#fbfbfb",
+      "page": "#ffffff",
+      "beside": "#f1f1f1",
+      "window": "#f3f3f4",
+      "button": "#f8f8f8",
+      "tool": "#eff0ef",
+      "action": "#0088fe",
+      "behind": "#f5f5f5",
+      "clock": {
+       "x": 177.6667,
+       "y": 534.6667,
+       "width": 46.6667,
+       "height": 46.6667,
+       "area": 1585.6499,
+       "leftY": 558.0905,
+       "rightY": 558.0905,
+       "topX": 201,
+       "bottomX": 201,
+       "color": "#717171"
+      },
+      "more": {
+       "x": 294,
+       "y": 432.3333,
+       "width": 19.3333,
+       "height": 4.3333,
+       "area": 36.9393,
+       "leftY": 434.5782,
+       "rightY": 434.5733,
+       "topX": 303.7268,
+       "bottomX": 303.6243,
+       "color": "#171817"
+      },
+      "magnifier": {
+       "x": 347,
+       "y": 424.3333,
+       "width": 20.6667,
+       "height": 20.6667,
+       "area": 105.9841,
+       "leftY": 432.7693,
+       "rightY": 443.5357,
+       "topX": 355.5036,
+       "bottomX": 366.0466,
+       "color": "#171818"
+      },
+      "words.none": {
+       "x": 145.6667,
+       "y": 604,
+       "width": 111.3333,
+       "height": 15.3333,
+       "area": 726.4859,
+       "leftY": 611.5698,
+       "rightY": 615.5172,
+       "topX": 168.866,
+       "bottomX": 213.1141,
+       "color": "#000000"
+      },
+      "words.told": {
+       "x": 52,
+       "y": 630,
+       "width": 298,
+       "height": 13.6667,
+       "area": 845.207,
+       "leftY": 635.6885,
+       "rightY": 639.8788,
+       "topX": 218.8529,
+       "bottomX": 102.1748,
+       "color": "#717171"
+      },
+      "words.tab.0": {
+       "x": 99.6667,
+       "y": 764,
+       "width": 38,
+       "height": 7.3333,
+       "area": 96.7145,
+       "leftY": 767.6667,
+       "rightY": 769.5251,
+       "topX": 101.6585,
+       "bottomX": 118.9039,
+       "color": "#0075eb"
+      },
+      "words.tab.1": {
+       "x": 185,
+       "y": 763.6667,
+       "width": 32.3333,
+       "height": 7.6667,
+       "area": 79.3684,
+       "leftY": 769.4244,
+       "rightY": 767.4795,
+       "topX": 204.8565,
+       "bottomX": 199.2765,
+       "color": "#181818"
+      },
+      "words.tab.2": {
+       "x": 267,
+       "y": 764,
+       "width": 33.6667,
+       "height": 7.3333,
+       "area": 79.532,
+       "leftY": 767.6504,
+       "rightY": 768.2246,
+       "topX": 268.5383,
+       "bottomX": 285.1235,
+       "color": "#181818"
+      },
+      "words.title": {
+       "x": 110.6667,
+       "y": 146.6667,
+       "width": 182.3333,
+       "height": 46,
+       "area": 3503.373,
+       "leftY": 169.4527,
+       "rightY": 182.2251,
+       "topX": 154.4743,
+       "bottomX": 238.2811,
+       "color": "#000000"
+      },
+      "words.action": {
+       "x": 140,
+       "y": 263,
+       "width": 130,
+       "height": 12.3333,
+       "area": 577.5438,
+       "leftY": 268.9898,
+       "rightY": 270.4538,
+       "topX": 192.3907,
+       "bottomX": 201.176,
+       "color": "#84ffff"
+      }
+     }
+    },
+    "dark": {
+     "window": "#151517",
+     "measured": {
+      "chosen": "#424243",
+      "tabs": "#212122",
+      "tint": "#21b2ff",
+      "ink": "#f4f4f5",
+      "sheet": "#282829",
+      "page": "#2c2c2e",
+      "beside": "#252527",
+      "window": "#151517",
+      "button": "#282829",
+      "tool": "#222222",
+      "action": "#0091ff",
+      "behind": "#262629",
+      "clock": {
+       "x": 177.6667,
+       "y": 534.6667,
+       "width": 46.6667,
+       "height": 46.6667,
+       "area": 1585.7313,
+       "leftY": 558.086,
+       "rightY": 558.086,
+       "topX": 201.0034,
+       "bottomX": 201,
+       "color": "#a9a9a9"
+      },
+      "more": {
+       "x": 294,
+       "y": 432.3333,
+       "width": 19.3333,
+       "height": 4.3333,
+       "area": 36.9497,
+       "leftY": 434.5784,
+       "rightY": 434.5715,
+       "topX": 303.7322,
+       "bottomX": 303.6241,
+       "color": "#f4f4f4"
+      },
+      "magnifier": {
+       "x": 347,
+       "y": 424.3333,
+       "width": 20.6667,
+       "height": 20.6667,
+       "area": 105.8015,
+       "leftY": 432.7676,
+       "rightY": 443.5353,
+       "topX": 355.5007,
+       "bottomX": 366.0481,
+       "color": "#f4f4f5"
+      },
+      "words.none": {
+       "x": 145.6667,
+       "y": 604,
+       "width": 111.3333,
+       "height": 15.3333,
+       "area": 726.6612,
+       "leftY": 611.5699,
+       "rightY": 615.5152,
+       "topX": 168.8696,
+       "bottomX": 213.0869,
+       "color": "#f4f4f4"
+      },
+      "words.told": {
+       "x": 52,
+       "y": 630,
+       "width": 298,
+       "height": 13.6667,
+       "area": 846.3583,
+       "leftY": 635.6927,
+       "rightY": 639.877,
+       "topX": 218.8521,
+       "bottomX": 102.1753,
+       "color": "#a9a9a9"
+      },
+      "words.tab.0": {
+       "x": 99.6667,
+       "y": 764,
+       "width": 38,
+       "height": 7.3333,
+       "area": 104.3865,
+       "leftY": 767.6667,
+       "rightY": 769.4561,
+       "topX": 101.6546,
+       "bottomX": 118.8458,
+       "color": "#21b2ff"
+      },
+      "words.tab.1": {
+       "x": 185,
+       "y": 763.6667,
+       "width": 32.3333,
+       "height": 7.6667,
+       "area": 79.2817,
+       "leftY": 769.4189,
+       "rightY": 767.4815,
+       "topX": 204.7903,
+       "bottomX": 199.3813,
+       "color": "#f4f4f5"
+      },
+      "words.tab.2": {
+       "x": 267,
+       "y": 764,
+       "width": 33.6667,
+       "height": 7.3333,
+       "area": 79.4803,
+       "leftY": 767.652,
+       "rightY": 768.2253,
+       "topX": 268.5343,
+       "bottomX": 284.958,
+       "color": "#f4f4f5"
+      },
+      "words.title": {
+       "x": 110.6667,
+       "y": 146.6667,
+       "width": 182.3333,
+       "height": 46,
+       "area": 3503.3797,
+       "leftY": 169.4524,
+       "rightY": 182.2257,
+       "topX": 154.5639,
+       "bottomX": 238.2806,
+       "color": "#ffffff"
+      },
+      "words.action": {
+       "x": 140,
+       "y": 263,
+       "width": 130,
+       "height": 12.3333,
+       "area": 577.246,
+       "leftY": 268.9905,
+       "rightY": 270.4582,
+       "topX": 192.3907,
+       "bottomX": 201.1819,
+       "color": "#7effff"
+      }
+     }
+    }
+   }
+  },
+  "launch-group-style": {
+   "source": "SwiftUI.DocumentGroupLaunchScene",
+   "states": [],
+   "kind": "document-launch-screen",
+   "texts": {
+    "fixed": [
+     "No Recents",
+     "Recently opened documents will appear here.",
+     "Recents",
+     "Shared",
+     "Browse"
+    ]
+   },
+   "given": {
+    "background": "#cce6ff"
+   },
+   "slots": {
+    "title": [
+     "Notes"
+    ],
+    "actions": [
+     "Start Writing"
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 402,
+     "height": 812
+    }
+   },
+   "points": {
+    "chosen": {
+     "x": 80.01492537313433,
+     "y": 754.0696517412936
+    },
+    "tabs": {
+     "x": 178.91542288557213,
+     "y": 754.0696517412936
+    },
+    "tint": {
+     "x": 111.70149253731344,
+     "y": 751.1890547263681
+    },
+    "ink": {
+     "x": 199.07960199004975,
+     "y": 751.1890547263681
+    },
+    "sheet": {
+     "x": 201,
+     "y": 458
+    },
+    "page": {
+     "x": 201,
+     "y": 40
+    },
+    "beside": {
+     "x": 25,
+     "y": 240
+    },
+    "window": {
+     "x": 3,
+     "y": 3
+    },
+    "button": {
+     "x": 201,
+     "y": 435
+    },
+    "tool": {
+     "x": 299,
+     "y": 435
+    },
+    "action": {
+     "x": 80,
+     "y": 268
+    },
+    "behind": {
+     "x": 18,
+     "y": 88
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#cbe4fe",
+     "measured": {
+      "chosen": "#d8d9da",
+      "tabs": "#eceded",
+      "tint": "#0075ec",
+      "ink": "#171818",
+      "sheet": "#fbfbfb",
+      "page": "#ffffff",
+      "beside": "#e9eef3",
+      "window": "#cbe4fe",
+      "button": "#f8f8f8",
+      "tool": "#eff0ef",
+      "action": "#0088fe",
+      "behind": "#edf2f7",
+      "clock": {
+       "x": 177.6667,
+       "y": 534.6667,
+       "width": 46.6667,
+       "height": 46.6667,
+       "area": 1585.6499,
+       "leftY": 558.0905,
+       "rightY": 558.0905,
+       "topX": 201,
+       "bottomX": 201,
+       "color": "#717171"
+      },
+      "more": {
+       "x": 294,
+       "y": 432.3333,
+       "width": 19.3333,
+       "height": 4.3333,
+       "area": 36.9393,
+       "leftY": 434.5782,
+       "rightY": 434.5733,
+       "topX": 303.7268,
+       "bottomX": 303.6243,
+       "color": "#171817"
+      },
+      "words.none": {
+       "x": 145.6667,
+       "y": 604,
+       "width": 111.3333,
+       "height": 15.3333,
+       "area": 726.4859,
+       "leftY": 611.5698,
+       "rightY": 615.5172,
+       "topX": 168.866,
+       "bottomX": 213.1141,
+       "color": "#000000"
+      },
+      "words.told": {
+       "x": 52,
+       "y": 630,
+       "width": 298,
+       "height": 13.6667,
+       "area": 845.207,
+       "leftY": 635.6885,
+       "rightY": 639.8788,
+       "topX": 218.8529,
+       "bottomX": 102.1748,
+       "color": "#717171"
+      },
+      "words.tab.0": {
+       "x": 99.6667,
+       "y": 764,
+       "width": 38,
+       "height": 7.3333,
+       "area": 97.4927,
+       "leftY": 767.7291,
+       "rightY": 769.4515,
+       "topX": 101.6584,
+       "bottomX": 118.9647,
+       "color": "#0075ed"
+      },
+      "words.tab.1": {
+       "x": 185,
+       "y": 763.6667,
+       "width": 32.3333,
+       "height": 7.6667,
+       "area": 79.4599,
+       "leftY": 769.4373,
+       "rightY": 767.5273,
+       "topX": 204.7877,
+       "bottomX": 199.9339,
+       "color": "#12181d"
+      },
+      "words.tab.2": {
+       "x": 267,
+       "y": 764,
+       "width": 33.6667,
+       "height": 7.3333,
+       "area": 79.6605,
+       "leftY": 767.6752,
+       "rightY": 768.3491,
+       "topX": 268.5319,
+       "bottomX": 284.433,
+       "color": "#12181d"
+      },
+      "words.title": {
+       "x": 120.3333,
+       "y": 146.6667,
+       "width": 163,
+       "height": 46,
+       "area": 3175.3224,
+       "leftY": 169.4527,
+       "rightY": 182.2251,
+       "topX": 139.5746,
+       "bottomX": 225.7781,
+       "color": "#000000"
+      },
+      "words.action": {
+       "x": 151,
+       "y": 262,
+       "width": 99.6667,
+       "height": 16.3333,
+       "area": 481.3072,
+       "leftY": 271.8333,
+       "rightY": 270.6266,
+       "topX": 223.9903,
+       "bottomX": 246.148,
+       "color": "#84ffff"
+      }
+     }
+    },
+    "dark": {
+     "window": "#cbe4fe",
+     "measured": {
+      "chosen": "#434445",
+      "tabs": "#222224",
+      "tint": "#22b3ff",
+      "ink": "#f4f4f6",
+      "sheet": "#282829",
+      "page": "#2c2c2e",
+      "beside": "#474c53",
+      "window": "#cbe4fe",
+      "button": "#282829",
+      "tool": "#222222",
+      "action": "#0091ff",
+      "behind": "#494e55",
+      "clock": {
+       "x": 177.6667,
+       "y": 534.6667,
+       "width": 46.6667,
+       "height": 46.6667,
+       "area": 1585.7313,
+       "leftY": 558.086,
+       "rightY": 558.086,
+       "topX": 201.0034,
+       "bottomX": 201,
+       "color": "#a9a9a9"
+      },
+      "more": {
+       "x": 294,
+       "y": 432.3333,
+       "width": 19.3333,
+       "height": 4.3333,
+       "area": 36.9497,
+       "leftY": 434.5784,
+       "rightY": 434.5715,
+       "topX": 303.7322,
+       "bottomX": 303.6241,
+       "color": "#f4f4f4"
+      },
+      "words.none": {
+       "x": 145.6667,
+       "y": 604,
+       "width": 111.3333,
+       "height": 15.3333,
+       "area": 726.6612,
+       "leftY": 611.5699,
+       "rightY": 615.5152,
+       "topX": 168.8696,
+       "bottomX": 213.0869,
+       "color": "#f4f4f4"
+      },
+      "words.told": {
+       "x": 52,
+       "y": 630,
+       "width": 298,
+       "height": 13.6667,
+       "area": 846.3583,
+       "leftY": 635.6927,
+       "rightY": 639.877,
+       "topX": 218.8521,
+       "bottomX": 102.1753,
+       "color": "#a9a9a9"
+      },
+      "words.tab.0": {
+       "x": 99.6667,
+       "y": 764,
+       "width": 38,
+       "height": 7.3333,
+       "area": 110.0284,
+       "leftY": 768.0316,
+       "rightY": 769.8484,
+       "topX": 101.6722,
+       "bottomX": 118.8924,
+       "color": "#22b4ff"
+      },
+      "words.tab.1": {
+       "x": 185,
+       "y": 763.6667,
+       "width": 32.3333,
+       "height": 7.6667,
+       "area": 79.4466,
+       "leftY": 769.4373,
+       "rightY": 767.5305,
+       "topX": 204.864,
+       "bottomX": 199.9763,
+       "color": "#f1f5fa"
+      },
+      "words.tab.2": {
+       "x": 267,
+       "y": 764,
+       "width": 33.6667,
+       "height": 7.3333,
+       "area": 79.7404,
+       "leftY": 767.6755,
+       "rightY": 768.3717,
+       "topX": 268.5327,
+       "bottomX": 284.4927,
+       "color": "#f1f5fa"
+      },
+      "words.title": {
+       "x": 120.3333,
+       "y": 146.6667,
+       "width": 163,
+       "height": 46,
+       "area": 3175.2491,
+       "leftY": 169.4524,
+       "rightY": 182.2257,
+       "topX": 139.575,
+       "bottomX": 225.7645,
+       "color": "#ffffff"
+      },
+      "words.action": {
+       "x": 151,
+       "y": 262,
+       "width": 99.6667,
+       "height": 16.3333,
+       "area": 480.7099,
+       "leftY": 271.8333,
+       "rightY": 270.6243,
+       "topX": 223.9909,
+       "bottomX": 246.1487,
+       "color": "#7effff"
+      }
+     }
+    }
+   }
+  },
+  "launch-group-background": {
+   "source": "SwiftUI.DocumentGroupLaunchScene",
+   "states": [],
+   "kind": "document-launch-screen",
+   "texts": {
+    "fixed": [
+     "No Recents",
+     "Recently opened documents will appear here.",
+     "Recents",
+     "Shared",
+     "Browse"
+    ]
+   },
+   "slots": {
+    "title": [
+     "Notes"
+    ],
+    "actions": [
+     "Start Writing",
+     "Choose a Template"
+    ],
+    "background": [
+     {
+      "block": {
+       "color": "#cce6ff",
+       "width": 402,
+       "height": 812
+      }
+     }
+    ],
+    "background-accessory": [
+     {
+      "block": {
+       "color": "#008080",
+       "width": 40,
+       "height": 40
+      },
+      "at": [
+       16,
+       78
+      ]
+     }
+    ],
+    "foreground-accessory": [
+     {
+      "block": {
+       "color": "#800080",
+       "width": 40,
+       "height": 40
+      },
+      "at": [
+       346,
+       138
+      ]
+     }
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 402,
+     "height": 812
+    }
+   },
+   "points": {
+    "chosen": {
+     "x": 80.01492537313433,
+     "y": 754.0696517412936
+    },
+    "tabs": {
+     "x": 178.91542288557213,
+     "y": 754.0696517412936
+    },
+    "tint": {
+     "x": 111.70149253731344,
+     "y": 751.1890547263681
+    },
+    "ink": {
+     "x": 199.07960199004975,
+     "y": 751.1890547263681
+    },
+    "sheet": {
+     "x": 201,
+     "y": 458
+    },
+    "page": {
+     "x": 201,
+     "y": 40
+    },
+    "beside": {
+     "x": 25,
+     "y": 240
+    },
+    "window": {
+     "x": 3,
+     "y": 3
+    },
+    "button": {
+     "x": 201,
+     "y": 435
+    },
+    "tool": {
+     "x": 299,
+     "y": 435
+    },
+    "action": {
+     "x": 80,
+     "y": 238
+    },
+    "behind": {
+     "x": 18,
+     "y": 88
+    },
+    "second": {
+     "x": 80,
+     "y": 300
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#cbe4fe",
+     "measured": {
+      "chosen": "#c8d6e3",
+      "tabs": "#dfeaf5",
+      "tint": "#0074f1",
+      "ink": "#0f1923",
+      "sheet": "#fbfbfb",
+      "page": "#ffffff",
+      "beside": "#c4dcf5",
+      "window": "#cbe4fe",
+      "button": "#f8f8f8",
+      "tool": "#eff0ef",
+      "action": "#0088fe",
+      "behind": "#007c7c",
+      "second": "#fdfdfd",
+      "clock": {
+       "x": 177.6667,
+       "y": 534.6667,
+       "width": 46.6667,
+       "height": 46.6667,
+       "area": 1585.6499,
+       "leftY": 558.0905,
+       "rightY": 558.0905,
+       "topX": 201,
+       "bottomX": 201,
+       "color": "#717171"
+      },
+      "more": {
+       "x": 294,
+       "y": 432.3333,
+       "width": 19.3333,
+       "height": 4.3333,
+       "area": 36.9393,
+       "leftY": 434.5782,
+       "rightY": 434.5733,
+       "topX": 303.7268,
+       "bottomX": 303.6243,
+       "color": "#171817"
+      },
+      "words.none": {
+       "x": 145.6667,
+       "y": 604,
+       "width": 111.3333,
+       "height": 15.3333,
+       "area": 726.4859,
+       "leftY": 611.5698,
+       "rightY": 615.5172,
+       "topX": 168.866,
+       "bottomX": 213.1141,
+       "color": "#000000"
+      },
+      "words.told": {
+       "x": 52,
+       "y": 630,
+       "width": 298,
+       "height": 13.6667,
+       "area": 845.207,
+       "leftY": 635.6885,
+       "rightY": 639.8788,
+       "topX": 218.8529,
+       "bottomX": 102.1748,
+       "color": "#717171"
+      },
+      "words.tab.0": {
+       "x": 99.6667,
+       "y": 764,
+       "width": 38,
+       "height": 7.3333,
+       "area": 96.78,
+       "leftY": 767.6667,
+       "rightY": 769.5232,
+       "topX": 101.6625,
+       "bottomX": 118.8737,
+       "color": "#0074f1"
+      },
+      "words.tab.1": {
+       "x": 185,
+       "y": 763.6667,
+       "width": 32.3333,
+       "height": 7.6667,
+       "area": 79.4296,
+       "leftY": 769.4244,
+       "rightY": 767.4772,
+       "topX": 204.8525,
+       "bottomX": 199.41,
+       "color": "#0d1925"
+      },
+      "words.tab.2": {
+       "x": 267,
+       "y": 764,
+       "width": 33.6667,
+       "height": 7.3333,
+       "area": 79.588,
+       "leftY": 767.641,
+       "rightY": 768.2253,
+       "topX": 268.5319,
+       "bottomX": 284.9959,
+       "color": "#0d1925"
+      },
+      "words.title": {
+       "x": 120.3333,
+       "y": 115.6667,
+       "width": 163,
+       "height": 46,
+       "area": 3175.3224,
+       "leftY": 138.4527,
+       "rightY": 151.2251,
+       "topX": 139.5746,
+       "bottomX": 225.7781,
+       "color": "#000000"
+      },
+      "words.action": {
+       "x": 151,
+       "y": 230.6667,
+       "width": 99.6667,
+       "height": 16.3333,
+       "area": 481.3072,
+       "leftY": 240.5,
+       "rightY": 239.2932,
+       "topX": 223.9903,
+       "bottomX": 246.148,
+       "color": "#84ffff"
+      },
+      "words.second": {
+       "x": 126,
+       "y": 293.3333,
+       "width": 150,
+       "height": 15.6667,
+       "area": 674.2792,
+       "leftY": 300.0087,
+       "rightY": 301.2379,
+       "topX": 194.3789,
+       "bottomX": 238.9559,
+       "color": "#191919"
+      }
+     }
+    },
+    "dark": {
+     "window": "#cbe4fe",
+     "measured": {
+      "chosen": "#454d57",
+      "tabs": "#252c34",
+      "tint": "#23b7ff",
+      "ink": "#eff5fd",
+      "sheet": "#282829",
+      "page": "#2c2c2e",
+      "beside": "#c4dcf5",
+      "window": "#cbe4fe",
+      "button": "#282829",
+      "tool": "#222222",
+      "action": "#0091ff",
+      "behind": "#007c7c",
+      "second": "#202022",
+      "clock": {
+       "x": 177.6667,
+       "y": 534.6667,
+       "width": 46.6667,
+       "height": 46.6667,
+       "area": 1585.7313,
+       "leftY": 558.086,
+       "rightY": 558.086,
+       "topX": 201.0034,
+       "bottomX": 201,
+       "color": "#a9a9a9"
+      },
+      "more": {
+       "x": 294,
+       "y": 432.3333,
+       "width": 19.3333,
+       "height": 4.3333,
+       "area": 36.9497,
+       "leftY": 434.5784,
+       "rightY": 434.5715,
+       "topX": 303.7322,
+       "bottomX": 303.6241,
+       "color": "#f4f4f4"
+      },
+      "words.none": {
+       "x": 145.6667,
+       "y": 604,
+       "width": 111.3333,
+       "height": 15.3333,
+       "area": 726.6612,
+       "leftY": 611.5699,
+       "rightY": 615.5152,
+       "topX": 168.8696,
+       "bottomX": 213.0869,
+       "color": "#f4f4f4"
+      },
+      "words.told": {
+       "x": 52,
+       "y": 630,
+       "width": 298,
+       "height": 13.6667,
+       "area": 846.3583,
+       "leftY": 635.6927,
+       "rightY": 639.877,
+       "topX": 218.8521,
+       "bottomX": 102.1753,
+       "color": "#a9a9a9"
+      },
+      "words.tab.0": {
+       "x": 99.6667,
+       "y": 764,
+       "width": 38,
+       "height": 7.3333,
+       "area": 107.1204,
+       "leftY": 767.6667,
+       "rightY": 769.459,
+       "topX": 101.6574,
+       "bottomX": 118.8845,
+       "color": "#23b8ff"
+      },
+      "words.tab.1": {
+       "x": 185,
+       "y": 763.6667,
+       "width": 32.3333,
+       "height": 7.6667,
+       "area": 79.3975,
+       "leftY": 769.4279,
+       "rightY": 767.4792,
+       "topX": 204.7486,
+       "bottomX": 199.438,
+       "color": "#edf5ff"
+      },
+      "words.tab.2": {
+       "x": 267,
+       "y": 764,
+       "width": 33.6667,
+       "height": 7.3333,
+       "area": 79.6727,
+       "leftY": 767.653,
+       "rightY": 768.2266,
+       "topX": 268.5332,
+       "bottomX": 284.9265,
+       "color": "#edf5ff"
+      },
+      "words.title": {
+       "x": 120.3333,
+       "y": 115.6667,
+       "width": 163,
+       "height": 46,
+       "area": 3175.2491,
+       "leftY": 138.4524,
+       "rightY": 151.2257,
+       "topX": 139.575,
+       "bottomX": 225.7645,
+       "color": "#ffffff"
+      },
+      "words.action": {
+       "x": 151,
+       "y": 230.6667,
+       "width": 99.6667,
+       "height": 16.3333,
+       "area": 480.7099,
+       "leftY": 240.5,
+       "rightY": 239.2909,
+       "topX": 223.9909,
+       "bottomX": 246.1487,
+       "color": "#7effff"
+      },
+      "words.second": {
+       "x": 126,
+       "y": 293.3333,
+       "width": 150,
+       "height": 15.6667,
+       "area": 674.2919,
+       "leftY": 300.0085,
+       "rightY": 301.2373,
+       "topX": 194.3799,
+       "bottomX": 238.956,
+       "color": "#f4f4f6"
+      }
+     }
+    }
+   }
+  },
+  "launch-group-actions": {
+   "source": "SwiftUI.DocumentGroupLaunchScene",
+   "states": [],
+   "kind": "document-launch-screen",
+   "texts": {
+    "fixed": [
+     "No Recents",
+     "Recently opened documents will appear here.",
+     "Recents",
+     "Shared",
+     "Browse"
+    ]
+   },
+   "slots": {
+    "title": [
+     "Notes"
+    ],
+    "actions": [
+     "Create Document",
+     "More..."
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 402,
+     "height": 812
+    }
+   },
+   "points": {
+    "chosen": {
+     "x": 80.01492537313433,
+     "y": 754.0696517412936
+    },
+    "tabs": {
+     "x": 178.91542288557213,
+     "y": 754.0696517412936
+    },
+    "tint": {
+     "x": 111.70149253731344,
+     "y": 751.1890547263681
+    },
+    "ink": {
+     "x": 199.07960199004975,
+     "y": 751.1890547263681
+    },
+    "sheet": {
+     "x": 201,
+     "y": 458
+    },
+    "page": {
+     "x": 201,
+     "y": 40
+    },
+    "beside": {
+     "x": 25,
+     "y": 240
+    },
+    "window": {
+     "x": 3,
+     "y": 3
+    },
+    "button": {
+     "x": 201,
+     "y": 435
+    },
+    "tool": {
+     "x": 299,
+     "y": 435
+    },
+    "action": {
+     "x": 80,
+     "y": 238
+    },
+    "behind": {
+     "x": 18,
+     "y": 88
+    },
+    "second": {
+     "x": 80,
+     "y": 300
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#f3f3f4",
+     "measured": {
+      "chosen": "#d9d9d9",
+      "tabs": "#ecedec",
+      "tint": "#0075ec",
+      "ink": "#181818",
+      "sheet": "#fbfbfb",
+      "page": "#ffffff",
+      "beside": "#f1f1f1",
+      "window": "#f3f3f4",
+      "button": "#f8f8f8",
+      "tool": "#eff0ef",
+      "action": "#0088fe",
+      "behind": "#f5f5f5",
+      "second": "#fdfdfd",
+      "clock": {
+       "x": 177.6667,
+       "y": 534.6667,
+       "width": 46.6667,
+       "height": 46.6667,
+       "area": 1585.6499,
+       "leftY": 558.0905,
+       "rightY": 558.0905,
+       "topX": 201,
+       "bottomX": 201,
+       "color": "#717171"
+      },
+      "more": {
+       "x": 294,
+       "y": 432.3333,
+       "width": 19.3333,
+       "height": 4.3333,
+       "area": 36.9393,
+       "leftY": 434.5782,
+       "rightY": 434.5733,
+       "topX": 303.7268,
+       "bottomX": 303.6243,
+       "color": "#171817"
+      },
+      "magnifier": {
+       "x": 347,
+       "y": 424.3333,
+       "width": 20.6667,
+       "height": 20.6667,
+       "area": 105.9841,
+       "leftY": 432.7693,
+       "rightY": 443.5357,
+       "topX": 355.5036,
+       "bottomX": 366.0466,
+       "color": "#171818"
+      },
+      "words.none": {
+       "x": 145.6667,
+       "y": 604,
+       "width": 111.3333,
+       "height": 15.3333,
+       "area": 726.4859,
+       "leftY": 611.5698,
+       "rightY": 615.5172,
+       "topX": 168.866,
+       "bottomX": 213.1141,
+       "color": "#000000"
+      },
+      "words.told": {
+       "x": 52,
+       "y": 630,
+       "width": 298,
+       "height": 13.6667,
+       "area": 845.207,
+       "leftY": 635.6885,
+       "rightY": 639.8788,
+       "topX": 218.8529,
+       "bottomX": 102.1748,
+       "color": "#717171"
+      },
+      "words.tab.0": {
+       "x": 99.6667,
+       "y": 764,
+       "width": 38,
+       "height": 7.3333,
+       "area": 96.7145,
+       "leftY": 767.6667,
+       "rightY": 769.5251,
+       "topX": 101.6585,
+       "bottomX": 118.9039,
+       "color": "#0075eb"
+      },
+      "words.tab.1": {
+       "x": 185,
+       "y": 763.6667,
+       "width": 32.3333,
+       "height": 7.6667,
+       "area": 79.3684,
+       "leftY": 769.4244,
+       "rightY": 767.4795,
+       "topX": 204.8565,
+       "bottomX": 199.2765,
+       "color": "#181818"
+      },
+      "words.tab.2": {
+       "x": 267,
+       "y": 764,
+       "width": 33.6667,
+       "height": 7.3333,
+       "area": 79.532,
+       "leftY": 767.6504,
+       "rightY": 768.2246,
+       "topX": 268.5383,
+       "bottomX": 285.1235,
+       "color": "#181818"
+      },
+      "words.title": {
+       "x": 120.3333,
+       "y": 115.6667,
+       "width": 163,
+       "height": 46,
+       "area": 3175.3224,
+       "leftY": 138.4527,
+       "rightY": 151.2251,
+       "topX": 139.5746,
+       "bottomX": 225.7781,
+       "color": "#000000"
+      },
+      "words.action": {
+       "x": 132,
+       "y": 231.3333,
+       "width": 138,
+       "height": 12.6667,
+       "area": 619.9259,
+       "leftY": 237.6753,
+       "rightY": 239.1205,
+       "topX": 137.4667,
+       "bottomX": 183.3806,
+       "color": "#84ffff"
+      },
+      "words.second": {
+       "x": 174.3333,
+       "y": 294,
+       "width": 53.3333,
+       "height": 12.3333,
+       "area": 211.0219,
+       "leftY": 300.0114,
+       "rightY": 304.8432,
+       "topX": 180.6081,
+       "bottomX": 208.9904,
+       "color": "#191919"
+      }
+     }
+    },
+    "dark": {
+     "window": "#151517",
+     "measured": {
+      "chosen": "#424243",
+      "tabs": "#212122",
+      "tint": "#21b2ff",
+      "ink": "#f4f4f5",
+      "sheet": "#282829",
+      "page": "#2c2c2e",
+      "beside": "#252527",
+      "window": "#151517",
+      "button": "#282829",
+      "tool": "#222222",
+      "action": "#0091ff",
+      "behind": "#262629",
+      "second": "#202022",
+      "clock": {
+       "x": 177.6667,
+       "y": 534.6667,
+       "width": 46.6667,
+       "height": 46.6667,
+       "area": 1585.7313,
+       "leftY": 558.086,
+       "rightY": 558.086,
+       "topX": 201.0034,
+       "bottomX": 201,
+       "color": "#a9a9a9"
+      },
+      "more": {
+       "x": 294,
+       "y": 432.3333,
+       "width": 19.3333,
+       "height": 4.3333,
+       "area": 36.9497,
+       "leftY": 434.5784,
+       "rightY": 434.5715,
+       "topX": 303.7322,
+       "bottomX": 303.6241,
+       "color": "#f4f4f4"
+      },
+      "magnifier": {
+       "x": 347,
+       "y": 424.3333,
+       "width": 20.6667,
+       "height": 20.6667,
+       "area": 105.8015,
+       "leftY": 432.7676,
+       "rightY": 443.5353,
+       "topX": 355.5007,
+       "bottomX": 366.0481,
+       "color": "#f4f4f5"
+      },
+      "words.none": {
+       "x": 145.6667,
+       "y": 604,
+       "width": 111.3333,
+       "height": 15.3333,
+       "area": 726.6612,
+       "leftY": 611.5699,
+       "rightY": 615.5152,
+       "topX": 168.8696,
+       "bottomX": 213.0869,
+       "color": "#f4f4f4"
+      },
+      "words.told": {
+       "x": 52,
+       "y": 630,
+       "width": 298,
+       "height": 13.6667,
+       "area": 846.3583,
+       "leftY": 635.6927,
+       "rightY": 639.877,
+       "topX": 218.8521,
+       "bottomX": 102.1753,
+       "color": "#a9a9a9"
+      },
+      "words.tab.0": {
+       "x": 99.6667,
+       "y": 764,
+       "width": 38,
+       "height": 7.3333,
+       "area": 104.3865,
+       "leftY": 767.6667,
+       "rightY": 769.4561,
+       "topX": 101.6546,
+       "bottomX": 118.8458,
+       "color": "#21b2ff"
+      },
+      "words.tab.1": {
+       "x": 185,
+       "y": 763.6667,
+       "width": 32.3333,
+       "height": 7.6667,
+       "area": 79.2817,
+       "leftY": 769.4189,
+       "rightY": 767.4815,
+       "topX": 204.7903,
+       "bottomX": 199.3813,
+       "color": "#f4f4f5"
+      },
+      "words.tab.2": {
+       "x": 267,
+       "y": 764,
+       "width": 33.6667,
+       "height": 7.3333,
+       "area": 79.4803,
+       "leftY": 767.652,
+       "rightY": 768.2253,
+       "topX": 268.5343,
+       "bottomX": 284.958,
+       "color": "#f4f4f5"
+      },
+      "words.title": {
+       "x": 120.3333,
+       "y": 115.6667,
+       "width": 163,
+       "height": 46,
+       "area": 3175.2491,
+       "leftY": 138.4524,
+       "rightY": 151.2257,
+       "topX": 139.575,
+       "bottomX": 225.7645,
+       "color": "#ffffff"
+      },
+      "words.action": {
+       "x": 132,
+       "y": 231.3333,
+       "width": 138,
+       "height": 12.6667,
+       "area": 619.6093,
+       "leftY": 237.6762,
+       "rightY": 239.1249,
+       "topX": 137.465,
+       "bottomX": 183.3931,
+       "color": "#7effff"
+      },
+      "words.second": {
+       "x": 174.3333,
+       "y": 294,
+       "width": 53.3333,
+       "height": 12.3333,
+       "area": 211.0241,
+       "leftY": 300.0123,
+       "rightY": 304.8422,
+       "topX": 180.611,
+       "bottomX": 208.9929,
+       "color": "#f4f4f6"
+      }
+     }
+    }
+   }
+  },
+  "launch-view-untitled": {
+   "source": "SwiftUI.DocumentLaunchView",
+   "states": [],
+   "kind": "document-launch-screen",
+   "texts": {
+    "fixed": [
+     "No Recents",
+     "Recently opened documents will appear here.",
+     "Recents",
+     "Shared",
+     "Browse"
+    ]
+   },
+   "numbers": {
+    "in-safe-area": 1
+   },
+   "slots": {
+    "title": [
+     "Panels"
+    ],
+    "actions": [
+     "Start Writing"
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 402,
+     "height": 812
+    }
+   },
+   "points": {
+    "chosen": {
+     "x": 80.01492537313433,
+     "y": 754.0696517412936
+    },
+    "tabs": {
+     "x": 178.91542288557213,
+     "y": 754.0696517412936
+    },
+    "tint": {
+     "x": 111.70149253731344,
+     "y": 751.1890547263681
+    },
+    "ink": {
+     "x": 199.07960199004975,
+     "y": 751.1890547263681
+    },
+    "sheet": {
+     "x": 201,
+     "y": 458
+    },
+    "page": {
+     "x": 201,
+     "y": 40
+    },
+    "beside": {
+     "x": 25,
+     "y": 240
+    },
+    "window": {
+     "x": 3,
+     "y": 3
+    },
+    "button": {
+     "x": 201,
+     "y": 435
+    },
+    "tool": {
+     "x": 299,
+     "y": 435
+    },
+    "action": {
+     "x": 80,
+     "y": 268
+    },
+    "behind": {
+     "x": 18,
+     "y": 88
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#f3f3f4",
+     "measured": {
+      "chosen": "#d9d9d9",
+      "tabs": "#ecedec",
+      "tint": "#0075ec",
+      "ink": "#181818",
+      "sheet": "#fbfbfb",
+      "page": "#ffffff",
+      "beside": "#f1f1f1",
+      "window": "#f3f3f4",
+      "button": "#f8f8f8",
+      "tool": "#eff0ef",
+      "action": "#0088fe",
+      "behind": "#f5f5f5",
+      "clock": {
+       "x": 177.6667,
+       "y": 534.6667,
+       "width": 46.6667,
+       "height": 46.6667,
+       "area": 1585.6499,
+       "leftY": 558.0905,
+       "rightY": 558.0905,
+       "topX": 201,
+       "bottomX": 201,
+       "color": "#717171"
+      },
+      "more": {
+       "x": 294,
+       "y": 432.3333,
+       "width": 19.3333,
+       "height": 4.3333,
+       "area": 36.9393,
+       "leftY": 434.5782,
+       "rightY": 434.5733,
+       "topX": 303.7268,
+       "bottomX": 303.6243,
+       "color": "#171817"
+      },
+      "magnifier": {
+       "x": 347,
+       "y": 424.3333,
+       "width": 20.6667,
+       "height": 20.6667,
+       "area": 105.9841,
+       "leftY": 432.7693,
+       "rightY": 443.5357,
+       "topX": 355.5036,
+       "bottomX": 366.0466,
+       "color": "#171818"
+      },
+      "words.none": {
+       "x": 145.6667,
+       "y": 604,
+       "width": 111.3333,
+       "height": 15.3333,
+       "area": 726.4859,
+       "leftY": 611.5698,
+       "rightY": 615.5172,
+       "topX": 168.866,
+       "bottomX": 213.1141,
+       "color": "#000000"
+      },
+      "words.told": {
+       "x": 52,
+       "y": 630,
+       "width": 298,
+       "height": 13.6667,
+       "area": 845.207,
+       "leftY": 635.6885,
+       "rightY": 639.8788,
+       "topX": 218.8529,
+       "bottomX": 102.1748,
+       "color": "#717171"
+      },
+      "words.tab.0": {
+       "x": 99.6667,
+       "y": 764,
+       "width": 38,
+       "height": 7.3333,
+       "area": 96.7145,
+       "leftY": 767.6667,
+       "rightY": 769.5251,
+       "topX": 101.6585,
+       "bottomX": 118.9039,
+       "color": "#0075eb"
+      },
+      "words.tab.1": {
+       "x": 185,
+       "y": 763.6667,
+       "width": 32.3333,
+       "height": 7.6667,
+       "area": 79.3684,
+       "leftY": 769.4244,
+       "rightY": 767.4795,
+       "topX": 204.8565,
+       "bottomX": 199.2765,
+       "color": "#181818"
+      },
+      "words.tab.2": {
+       "x": 267,
+       "y": 764,
+       "width": 33.6667,
+       "height": 7.3333,
+       "area": 79.532,
+       "leftY": 767.6504,
+       "rightY": 768.2246,
+       "topX": 268.5383,
+       "bottomX": 285.1235,
+       "color": "#181818"
+      },
+      "words.title": {
+       "x": 110.6667,
+       "y": 146.6667,
+       "width": 182.3333,
+       "height": 46,
+       "area": 3503.373,
+       "leftY": 169.4527,
+       "rightY": 182.2251,
+       "topX": 154.4743,
+       "bottomX": 238.2811,
+       "color": "#000000"
+      },
+      "words.action": {
+       "x": 151,
+       "y": 262,
+       "width": 99.6667,
+       "height": 16.3333,
+       "area": 481.3072,
+       "leftY": 271.8333,
+       "rightY": 270.6266,
+       "topX": 223.9903,
+       "bottomX": 246.148,
+       "color": "#84ffff"
+      }
+     }
+    },
+    "dark": {
+     "window": "#151517",
+     "measured": {
+      "chosen": "#424243",
+      "tabs": "#212122",
+      "tint": "#21b2ff",
+      "ink": "#f4f4f5",
+      "sheet": "#282829",
+      "page": "#2c2c2e",
+      "beside": "#252527",
+      "window": "#151517",
+      "button": "#282829",
+      "tool": "#222222",
+      "action": "#0091ff",
+      "behind": "#262629",
+      "clock": {
+       "x": 177.6667,
+       "y": 534.6667,
+       "width": 46.6667,
+       "height": 46.6667,
+       "area": 1585.7313,
+       "leftY": 558.086,
+       "rightY": 558.086,
+       "topX": 201.0034,
+       "bottomX": 201,
+       "color": "#a9a9a9"
+      },
+      "more": {
+       "x": 294,
+       "y": 432.3333,
+       "width": 19.3333,
+       "height": 4.3333,
+       "area": 36.9497,
+       "leftY": 434.5784,
+       "rightY": 434.5715,
+       "topX": 303.7322,
+       "bottomX": 303.6241,
+       "color": "#f4f4f4"
+      },
+      "magnifier": {
+       "x": 347,
+       "y": 424.3333,
+       "width": 20.6667,
+       "height": 20.6667,
+       "area": 105.8015,
+       "leftY": 432.7676,
+       "rightY": 443.5353,
+       "topX": 355.5007,
+       "bottomX": 366.0481,
+       "color": "#f4f4f5"
+      },
+      "words.none": {
+       "x": 145.6667,
+       "y": 604,
+       "width": 111.3333,
+       "height": 15.3333,
+       "area": 726.6612,
+       "leftY": 611.5699,
+       "rightY": 615.5152,
+       "topX": 168.8696,
+       "bottomX": 213.0869,
+       "color": "#f4f4f4"
+      },
+      "words.told": {
+       "x": 52,
+       "y": 630,
+       "width": 298,
+       "height": 13.6667,
+       "area": 846.3583,
+       "leftY": 635.6927,
+       "rightY": 639.877,
+       "topX": 218.8521,
+       "bottomX": 102.1753,
+       "color": "#a9a9a9"
+      },
+      "words.tab.0": {
+       "x": 99.6667,
+       "y": 764,
+       "width": 38,
+       "height": 7.3333,
+       "area": 104.3865,
+       "leftY": 767.6667,
+       "rightY": 769.4561,
+       "topX": 101.6546,
+       "bottomX": 118.8458,
+       "color": "#21b2ff"
+      },
+      "words.tab.1": {
+       "x": 185,
+       "y": 763.6667,
+       "width": 32.3333,
+       "height": 7.6667,
+       "area": 79.2817,
+       "leftY": 769.4189,
+       "rightY": 767.4815,
+       "topX": 204.7903,
+       "bottomX": 199.3813,
+       "color": "#f4f4f5"
+      },
+      "words.tab.2": {
+       "x": 267,
+       "y": 764,
+       "width": 33.6667,
+       "height": 7.3333,
+       "area": 79.4803,
+       "leftY": 767.652,
+       "rightY": 768.2253,
+       "topX": 268.5343,
+       "bottomX": 284.958,
+       "color": "#f4f4f5"
+      },
+      "words.title": {
+       "x": 110.6667,
+       "y": 146.6667,
+       "width": 182.3333,
+       "height": 46,
+       "area": 3503.3797,
+       "leftY": 169.4524,
+       "rightY": 182.2257,
+       "topX": 154.5639,
+       "bottomX": 238.2806,
+       "color": "#ffffff"
+      },
+      "words.action": {
+       "x": 151,
+       "y": 262,
+       "width": 99.6667,
+       "height": 16.3333,
+       "area": 480.7099,
+       "leftY": 271.8333,
+       "rightY": 270.6243,
+       "topX": 223.9909,
+       "bottomX": 246.1487,
+       "color": "#7effff"
+      }
+     }
+    }
+   }
+  },
+  "launch-view-style": {
+   "source": "SwiftUI.DocumentLaunchView",
+   "states": [],
+   "kind": "document-launch-screen",
+   "texts": {
+    "fixed": [
+     "No Recents",
+     "Recently opened documents will appear here.",
+     "Recents",
+     "Shared",
+     "Browse"
+    ]
+   },
+   "numbers": {
+    "in-safe-area": 1
+   },
+   "given": {
+    "background": "#cce6ff"
+   },
+   "slots": {
+    "title": [
+     "Notes"
+    ],
+    "actions": [
+     "Start Writing"
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 402,
+     "height": 812
+    }
+   },
+   "points": {
+    "chosen": {
+     "x": 80.01492537313433,
+     "y": 754.0696517412936
+    },
+    "tabs": {
+     "x": 178.91542288557213,
+     "y": 754.0696517412936
+    },
+    "tint": {
+     "x": 111.70149253731344,
+     "y": 751.1890547263681
+    },
+    "ink": {
+     "x": 199.07960199004975,
+     "y": 751.1890547263681
+    },
+    "sheet": {
+     "x": 201,
+     "y": 458
+    },
+    "page": {
+     "x": 201,
+     "y": 40
+    },
+    "beside": {
+     "x": 25,
+     "y": 240
+    },
+    "window": {
+     "x": 3,
+     "y": 3
+    },
+    "button": {
+     "x": 201,
+     "y": 435
+    },
+    "tool": {
+     "x": 299,
+     "y": 435
+    },
+    "action": {
+     "x": 80,
+     "y": 268
+    },
+    "behind": {
+     "x": 18,
+     "y": 88
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#cbe4fe",
+     "measured": {
+      "chosen": "#d8d9da",
+      "tabs": "#eceded",
+      "tint": "#0075ec",
+      "ink": "#171818",
+      "sheet": "#fbfbfb",
+      "page": "#ffffff",
+      "beside": "#e9eef3",
+      "window": "#cbe4fe",
+      "button": "#f8f8f8",
+      "tool": "#eff0ef",
+      "action": "#0088fe",
+      "behind": "#edf2f7",
+      "clock": {
+       "x": 177.6667,
+       "y": 534.6667,
+       "width": 46.6667,
+       "height": 46.6667,
+       "area": 1585.6499,
+       "leftY": 558.0905,
+       "rightY": 558.0905,
+       "topX": 201,
+       "bottomX": 201,
+       "color": "#717171"
+      },
+      "more": {
+       "x": 294,
+       "y": 432.3333,
+       "width": 19.3333,
+       "height": 4.3333,
+       "area": 36.9393,
+       "leftY": 434.5782,
+       "rightY": 434.5733,
+       "topX": 303.7268,
+       "bottomX": 303.6243,
+       "color": "#171817"
+      },
+      "words.none": {
+       "x": 145.6667,
+       "y": 604,
+       "width": 111.3333,
+       "height": 15.3333,
+       "area": 726.4859,
+       "leftY": 611.5698,
+       "rightY": 615.5172,
+       "topX": 168.866,
+       "bottomX": 213.1141,
+       "color": "#000000"
+      },
+      "words.told": {
+       "x": 52,
+       "y": 630,
+       "width": 298,
+       "height": 13.6667,
+       "area": 845.207,
+       "leftY": 635.6885,
+       "rightY": 639.8788,
+       "topX": 218.8529,
+       "bottomX": 102.1748,
+       "color": "#717171"
+      },
+      "words.tab.0": {
+       "x": 99.6667,
+       "y": 764,
+       "width": 38,
+       "height": 7.3333,
+       "area": 96.3412,
+       "leftY": 767.6894,
+       "rightY": 769.5234,
+       "topX": 101.6062,
+       "bottomX": 118.9464,
+       "color": "#0075ed"
+      },
+      "words.tab.1": {
+       "x": 185,
+       "y": 763.6667,
+       "width": 32.3333,
+       "height": 7.6667,
+       "area": 78.9061,
+       "leftY": 769.4244,
+       "rightY": 767.4721,
+       "topX": 204.7813,
+       "bottomX": 199.3081,
+       "color": "#16181a"
+      },
+      "words.tab.2": {
+       "x": 267,
+       "y": 764,
+       "width": 33.6667,
+       "height": 7.3333,
+       "area": 79.2066,
+       "leftY": 767.6449,
+       "rightY": 768.2246,
+       "topX": 268.5341,
+       "bottomX": 284.9918,
+       "color": "#16181a"
+      },
+      "words.title": {
+       "x": 120.3333,
+       "y": 146.6667,
+       "width": 163,
+       "height": 46,
+       "area": 3175.3224,
+       "leftY": 169.4527,
+       "rightY": 182.2251,
+       "topX": 139.5746,
+       "bottomX": 225.7781,
+       "color": "#000000"
+      },
+      "words.action": {
+       "x": 151,
+       "y": 262,
+       "width": 99.6667,
+       "height": 16.3333,
+       "area": 481.3072,
+       "leftY": 271.8333,
+       "rightY": 270.6266,
+       "topX": 223.9903,
+       "bottomX": 246.148,
+       "color": "#84ffff"
+      }
+     }
+    },
+    "dark": {
+     "window": "#cbe4fe",
+     "measured": {
+      "chosen": "#434345",
+      "tabs": "#222224",
+      "tint": "#21b3ff",
+      "ink": "#f4f4f5",
+      "sheet": "#282829",
+      "page": "#2c2c2e",
+      "beside": "#474c53",
+      "window": "#cbe4fe",
+      "button": "#282829",
+      "tool": "#222222",
+      "action": "#0091ff",
+      "behind": "#494e55",
+      "clock": {
+       "x": 177.6667,
+       "y": 534.6667,
+       "width": 46.6667,
+       "height": 46.6667,
+       "area": 1585.7313,
+       "leftY": 558.086,
+       "rightY": 558.086,
+       "topX": 201.0034,
+       "bottomX": 201,
+       "color": "#a9a9a9"
+      },
+      "more": {
+       "x": 294,
+       "y": 432.3333,
+       "width": 19.3333,
+       "height": 4.3333,
+       "area": 36.9497,
+       "leftY": 434.5784,
+       "rightY": 434.5715,
+       "topX": 303.7322,
+       "bottomX": 303.6241,
+       "color": "#f4f4f4"
+      },
+      "words.none": {
+       "x": 145.6667,
+       "y": 604,
+       "width": 111.3333,
+       "height": 15.3333,
+       "area": 726.6612,
+       "leftY": 611.5699,
+       "rightY": 615.5152,
+       "topX": 168.8696,
+       "bottomX": 213.0869,
+       "color": "#f4f4f4"
+      },
+      "words.told": {
+       "x": 52,
+       "y": 630,
+       "width": 298,
+       "height": 13.6667,
+       "area": 846.3583,
+       "leftY": 635.6927,
+       "rightY": 639.877,
+       "topX": 218.8521,
+       "bottomX": 102.1753,
+       "color": "#a9a9a9"
+      },
+      "words.tab.0": {
+       "x": 99.6667,
+       "y": 764,
+       "width": 38,
+       "height": 7.3333,
+       "area": 104.7186,
+       "leftY": 767.6899,
+       "rightY": 769.5259,
+       "topX": 101.6552,
+       "bottomX": 118.905,
+       "color": "#22b3ff"
+      },
+      "words.tab.1": {
+       "x": 185,
+       "y": 763.6667,
+       "width": 32.3333,
+       "height": 7.6667,
+       "area": 79.6321,
+       "leftY": 769.4274,
+       "rightY": 767.4906,
+       "topX": 204.8604,
+       "bottomX": 199.4738,
+       "color": "#f3f4f6"
+      },
+      "words.tab.2": {
+       "x": 267,
+       "y": 764,
+       "width": 33.6667,
+       "height": 7.3333,
+       "area": 79.4899,
+       "leftY": 767.6578,
+       "rightY": 768.2207,
+       "topX": 268.5362,
+       "bottomX": 284.8935,
+       "color": "#f3f4f7"
+      },
+      "words.title": {
+       "x": 120.3333,
+       "y": 146.6667,
+       "width": 163,
+       "height": 46,
+       "area": 3175.2491,
+       "leftY": 169.4524,
+       "rightY": 182.2257,
+       "topX": 139.575,
+       "bottomX": 225.7645,
+       "color": "#ffffff"
+      },
+      "words.action": {
+       "x": 151,
+       "y": 262,
+       "width": 99.6667,
+       "height": 16.3333,
+       "area": 480.7099,
+       "leftY": 271.8333,
+       "rightY": 270.6243,
+       "topX": 223.9909,
+       "bottomX": 246.1487,
+       "color": "#7effff"
+      }
+     }
+    }
+   }
+  },
+  "launch-view-background": {
+   "source": "SwiftUI.DocumentLaunchView",
+   "states": [],
+   "kind": "document-launch-screen",
+   "texts": {
+    "fixed": [
+     "No Recents",
+     "Recently opened documents will appear here.",
+     "Recents",
+     "Shared",
+     "Browse"
+    ]
+   },
+   "numbers": {
+    "in-safe-area": 1
+   },
+   "slots": {
+    "title": [
+     "Notes"
+    ],
+    "actions": [
+     "Start Writing",
+     "Choose a Template"
+    ],
+    "background": [
+     {
+      "block": {
+       "color": "#cce6ff",
+       "width": 402,
+       "height": 812
+      }
+     }
+    ],
+    "background-accessory": [
+     {
+      "block": {
+       "color": "#008080",
+       "width": 40,
+       "height": 40
+      },
+      "at": [
+       16,
+       78
+      ]
+     }
+    ],
+    "foreground-accessory": [
+     {
+      "block": {
+       "color": "#800080",
+       "width": 40,
+       "height": 40
+      },
+      "at": [
+       346,
+       138
+      ]
+     }
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 402,
+     "height": 812
+    }
+   },
+   "points": {
+    "chosen": {
+     "x": 80.01492537313433,
+     "y": 754.0696517412936
+    },
+    "tabs": {
+     "x": 178.91542288557213,
+     "y": 754.0696517412936
+    },
+    "tint": {
+     "x": 111.70149253731344,
+     "y": 751.1890547263681
+    },
+    "ink": {
+     "x": 199.07960199004975,
+     "y": 751.1890547263681
+    },
+    "sheet": {
+     "x": 201,
+     "y": 458
+    },
+    "page": {
+     "x": 201,
+     "y": 40
+    },
+    "beside": {
+     "x": 25,
+     "y": 240
+    },
+    "window": {
+     "x": 3,
+     "y": 3
+    },
+    "button": {
+     "x": 201,
+     "y": 435
+    },
+    "tool": {
+     "x": 299,
+     "y": 435
+    },
+    "action": {
+     "x": 80,
+     "y": 238
+    },
+    "behind": {
+     "x": 18,
+     "y": 88
+    },
+    "second": {
+     "x": 80,
+     "y": 300
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#cbe4fe",
+     "measured": {
+      "chosen": "#c8d6e3",
+      "tabs": "#dfeaf5",
+      "tint": "#0074f1",
+      "ink": "#0f1923",
+      "sheet": "#fbfbfb",
+      "page": "#ffffff",
+      "beside": "#c4dcf5",
+      "window": "#cbe4fe",
+      "button": "#f8f8f8",
+      "tool": "#eff0ef",
+      "action": "#0088fe",
+      "behind": "#007c7c",
+      "second": "#fdfdfd",
+      "clock": {
+       "x": 177.6667,
+       "y": 534.6667,
+       "width": 46.6667,
+       "height": 46.6667,
+       "area": 1585.6499,
+       "leftY": 558.0905,
+       "rightY": 558.0905,
+       "topX": 201,
+       "bottomX": 201,
+       "color": "#717171"
+      },
+      "more": {
+       "x": 294,
+       "y": 432.3333,
+       "width": 19.3333,
+       "height": 4.3333,
+       "area": 36.9393,
+       "leftY": 434.5782,
+       "rightY": 434.5733,
+       "topX": 303.7268,
+       "bottomX": 303.6243,
+       "color": "#171817"
+      },
+      "words.none": {
+       "x": 145.6667,
+       "y": 604,
+       "width": 111.3333,
+       "height": 15.3333,
+       "area": 726.4859,
+       "leftY": 611.5698,
+       "rightY": 615.5172,
+       "topX": 168.866,
+       "bottomX": 213.1141,
+       "color": "#000000"
+      },
+      "words.told": {
+       "x": 52,
+       "y": 630,
+       "width": 298,
+       "height": 13.6667,
+       "area": 845.207,
+       "leftY": 635.6885,
+       "rightY": 639.8788,
+       "topX": 218.8529,
+       "bottomX": 102.1748,
+       "color": "#717171"
+      },
+      "words.tab.0": {
+       "x": 99.6667,
+       "y": 764,
+       "width": 38,
+       "height": 7.3333,
+       "area": 96.4028,
+       "leftY": 767.6434,
+       "rightY": 769.5238,
+       "topX": 101.6615,
+       "bottomX": 118.5404,
+       "color": "#0074f1"
+      },
+      "words.tab.1": {
+       "x": 185,
+       "y": 763.6667,
+       "width": 32.3333,
+       "height": 7.6667,
+       "area": 78.8199,
+       "leftY": 769.4244,
+       "rightY": 767.4829,
+       "topX": 204.864,
+       "bottomX": 199.4634,
+       "color": "#0f1921"
+      },
+      "words.tab.2": {
+       "x": 267,
+       "y": 764,
+       "width": 33.6667,
+       "height": 7.3333,
+       "area": 79.0169,
+       "leftY": 767.6547,
+       "rightY": 768.2253,
+       "topX": 268.5317,
+       "bottomX": 284.8654,
+       "color": "#0f1921"
+      },
+      "words.title": {
+       "x": 120.3333,
+       "y": 115.6667,
+       "width": 163,
+       "height": 46,
+       "area": 3175.3224,
+       "leftY": 138.4527,
+       "rightY": 151.2251,
+       "topX": 139.5746,
+       "bottomX": 225.7781,
+       "color": "#000000"
+      },
+      "words.action": {
+       "x": 151,
+       "y": 230.6667,
+       "width": 99.6667,
+       "height": 16.3333,
+       "area": 481.3072,
+       "leftY": 240.5,
+       "rightY": 239.2932,
+       "topX": 223.9903,
+       "bottomX": 246.148,
+       "color": "#84ffff"
+      },
+      "words.second": {
+       "x": 126,
+       "y": 293.3333,
+       "width": 150,
+       "height": 15.6667,
+       "area": 674.2792,
+       "leftY": 300.0087,
+       "rightY": 301.2379,
+       "topX": 194.3789,
+       "bottomX": 238.9559,
+       "color": "#191919"
+      }
+     }
+    },
+    "dark": {
+     "window": "#cbe4fe",
+     "measured": {
+      "chosen": "#454d56",
+      "tabs": "#252c34",
+      "tint": "#23b7ff",
+      "ink": "#eff5fd",
+      "sheet": "#282829",
+      "page": "#2c2c2e",
+      "beside": "#c4dcf5",
+      "window": "#cbe4fe",
+      "button": "#282829",
+      "tool": "#222222",
+      "action": "#0091ff",
+      "behind": "#007c7c",
+      "second": "#202022",
+      "clock": {
+       "x": 177.6667,
+       "y": 534.6667,
+       "width": 46.6667,
+       "height": 46.6667,
+       "area": 1585.7313,
+       "leftY": 558.086,
+       "rightY": 558.086,
+       "topX": 201.0034,
+       "bottomX": 201,
+       "color": "#a9a9a9"
+      },
+      "more": {
+       "x": 294,
+       "y": 432.3333,
+       "width": 19.3333,
+       "height": 4.3333,
+       "area": 36.9497,
+       "leftY": 434.5784,
+       "rightY": 434.5715,
+       "topX": 303.7322,
+       "bottomX": 303.6241,
+       "color": "#f4f4f4"
+      },
+      "words.none": {
+       "x": 145.6667,
+       "y": 604,
+       "width": 111.3333,
+       "height": 15.3333,
+       "area": 726.6612,
+       "leftY": 611.5699,
+       "rightY": 615.5152,
+       "topX": 168.8696,
+       "bottomX": 213.0869,
+       "color": "#f4f4f4"
+      },
+      "words.told": {
+       "x": 52,
+       "y": 630,
+       "width": 298,
+       "height": 13.6667,
+       "area": 846.3583,
+       "leftY": 635.6927,
+       "rightY": 639.877,
+       "topX": 218.8521,
+       "bottomX": 102.1753,
+       "color": "#a9a9a9"
+      },
+      "words.tab.0": {
+       "x": 99.6667,
+       "y": 764,
+       "width": 38,
+       "height": 7.3333,
+       "area": 105.9836,
+       "leftY": 767.6131,
+       "rightY": 769.4612,
+       "topX": 101.6585,
+       "bottomX": 118.7046,
+       "color": "#23b8ff"
+      },
+      "words.tab.1": {
+       "x": 185,
+       "y": 763.6667,
+       "width": 32.3333,
+       "height": 7.6667,
+       "area": 78.9296,
+       "leftY": 769.4167,
+       "rightY": 767.474,
+       "topX": 204.878,
+       "bottomX": 199.1892,
+       "color": "#eef6fd"
+      },
+      "words.tab.2": {
+       "x": 267,
+       "y": 764,
+       "width": 33.6667,
+       "height": 7.3333,
+       "area": 79.1249,
+       "leftY": 767.6358,
+       "rightY": 768.219,
        "topX": 268.5375,
        "bottomX": 285.3571,
        "color": "#eef6fd"
@@ -10202,6 +13116,354 @@
        "topX": 48.2644,
        "bottomX": 48.4878,
        "color": "#ffffff"
+      }
+     }
+    }
+   }
+  },
+  "photo-picker": {
+   "source": "UIImagePickerController",
+   "states": [],
+   "kind": "photo-picker",
+   "slots": {
+    "title": [
+     "Panels"
+    ]
+   },
+   "texts": {
+    "fixed": [
+     "Photos",
+     "Collections",
+     "Private Access to Photos",
+     "Your photo library is shown here, but",
+     "can only access the items you",
+     "select.",
+     "Learn More…",
+     "Location Is Included"
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 402,
+     "height": 802
+    }
+   },
+   "points": {
+    "sheet": {
+     "x": 201,
+     "y": 600
+    },
+    "close": {
+     "x": 22,
+     "y": 38
+    },
+    "choice": {
+     "x": 285,
+     "y": 24
+    },
+    "chosen": {
+     "x": 120,
+     "y": 24
+    },
+    "card": {
+     "x": 100,
+     "y": 198
+    },
+    "line": {
+     "x": 230,
+     "y": 185.5
+    },
+    "tool": {
+     "x": 34,
+     "y": 751
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#babdb9",
+     "measured": {
+      "sheet": "#ffffff",
+      "close": "#ffffff",
+      "choice": "#ffffff",
+      "chosen": "#ededed",
+      "card": "#f4f4f5",
+      "line": "#dedee0",
+      "tool": "#ffffff",
+      "cross": {
+       "x": 29,
+       "y": 29.6667,
+       "width": 17.3333,
+       "height": 17.3333,
+       "area": 90.1792,
+       "leftY": 38.5148,
+       "rightY": 38.3465,
+       "topX": 37.5932,
+       "bottomX": 37.5539,
+       "color": "#1a1919"
+      },
+      "leave": {
+       "x": 357,
+       "y": 89.3333,
+       "width": 15.3333,
+       "height": 15.3333,
+       "area": 81.398,
+       "leftY": 97.0528,
+       "rightY": 96.9379,
+       "topX": 364.6889,
+       "bottomX": 364.6823,
+       "color": "#bdbdc0"
+      },
+      "arrow": {
+       "x": 121.6667,
+       "y": 744.3333,
+       "width": 11.6667,
+       "height": 11.6667,
+       "area": 55.7704,
+       "leftY": 749.8682,
+       "rightY": 745.5427,
+       "topX": 132.107,
+       "bottomX": 127.7663,
+       "color": "#000000"
+      },
+      "bars": {
+       "x": 41,
+       "y": 743.6667,
+       "width": 22,
+       "height": 13,
+       "area": 89.5517,
+       "leftY": 744.8241,
+       "rightY": 744.8251,
+       "topX": 51.8997,
+       "bottomX": 51.9034,
+       "color": "#1a1919"
+      },
+      "magnifier": {
+       "x": 339.3333,
+       "y": 739.6667,
+       "width": 21,
+       "height": 21.3333,
+       "area": 115.1981,
+       "leftY": 748.4127,
+       "rightY": 759.5959,
+       "topX": 347.8938,
+       "bottomX": 358.8974,
+       "color": "#1a1919"
+      },
+      "words.photos": {
+       "x": 130.6667,
+       "y": 32,
+       "width": 46.3333,
+       "height": 11.6667,
+       "area": 170.1491,
+       "leftY": 38.0471,
+       "rightY": 41.1253,
+       "topX": 140.887,
+       "bottomX": 164.0072,
+       "color": "#000000"
+      },
+      "words.collections": {
+       "x": 210.6667,
+       "y": 32,
+       "width": 75.3333,
+       "height": 11.6667,
+       "area": 265.7813,
+       "leftY": 38.0424,
+       "rightY": 41.1258,
+       "topX": 249.2226,
+       "bottomX": 240.8299,
+       "color": "#000000"
+      },
+      "words.title": {
+       "x": 83.3333,
+       "y": 93.3333,
+       "width": 195.3333,
+       "height": 13.3333,
+       "area": 848.5492,
+       "leftY": 100.344,
+       "rightY": 103.6229,
+       "topX": 101.6568,
+       "bottomX": 198.5294,
+       "color": "#000000"
+      },
+      "words.told": {
+       "x": 82.3333,
+       "y": 119.3333,
+       "width": 250,
+       "height": 14.3333,
+       "area": 693.2879,
+       "leftY": 120.1667,
+       "rightY": 126.75,
+       "topX": 202.5984,
+       "bottomX": 213.8741,
+       "color": "#86868a"
+      },
+      "words.learn": {
+       "x": 83.3333,
+       "y": 200,
+       "width": 97,
+       "height": 12.3333,
+       "area": 301.5246,
+       "leftY": 205.8318,
+       "rightY": 210.8384,
+       "topX": 122.9591,
+       "bottomX": 133.7886,
+       "color": "#0088ff"
+      },
+      "words.location": {
+       "x": 140,
+       "y": 743.6667,
+       "width": 140.6667,
+       "height": 12,
+       "area": 546.3434,
+       "leftY": 750.0479,
+       "rightY": 749.7813,
+       "topX": 180.3871,
+       "bottomX": 211.6598,
+       "color": "#000000"
+      }
+     }
+    },
+    "dark": {
+     "window": "#000300",
+     "measured": {
+      "sheet": "#1c1c1e",
+      "close": "#252527",
+      "choice": "#252527",
+      "chosen": "#464648",
+      "card": "#2c2c30",
+      "line": "#404044",
+      "tool": "#252527",
+      "cross": {
+       "x": 29,
+       "y": 29.6667,
+       "width": 17.3333,
+       "height": 17.3333,
+       "area": 90.2147,
+       "leftY": 38.5178,
+       "rightY": 38.3245,
+       "topX": 37.5888,
+       "bottomX": 37.5369,
+       "color": "#f4f4f6"
+      },
+      "leave": {
+       "x": 357,
+       "y": 89.3333,
+       "width": 15.3333,
+       "height": 15.3333,
+       "area": 81.3691,
+       "leftY": 97.0477,
+       "rightY": 96.9224,
+       "topX": 364.6527,
+       "bottomX": 364.7141,
+       "color": "#65656b"
+      },
+      "arrow": {
+       "x": 121.6667,
+       "y": 744.3333,
+       "width": 11.6667,
+       "height": 11.6667,
+       "area": 55.7582,
+       "leftY": 749.8678,
+       "rightY": 745.5409,
+       "topX": 132.1058,
+       "bottomX": 127.767,
+       "color": "#f4f4f4"
+      },
+      "bars": {
+       "x": 41,
+       "y": 743.6667,
+       "width": 22,
+       "height": 13,
+       "area": 89.5733,
+       "leftY": 744.8242,
+       "rightY": 744.8272,
+       "topX": 51.9022,
+       "bottomX": 51.904,
+       "color": "#f4f4f6"
+      },
+      "magnifier": {
+       "x": 339.3333,
+       "y": 739.6667,
+       "width": 21,
+       "height": 21.3333,
+       "area": 115.2346,
+       "leftY": 748.4138,
+       "rightY": 759.5946,
+       "topX": 347.8934,
+       "bottomX": 358.8971,
+       "color": "#f4f4f6"
+      },
+      "words.photos": {
+       "x": 130.6667,
+       "y": 32,
+       "width": 46.3333,
+       "height": 11.6667,
+       "area": 170.0903,
+       "leftY": 38.0494,
+       "rightY": 41.1265,
+       "topX": 140.8893,
+       "bottomX": 164.0151,
+       "color": "#f6f6f6"
+      },
+      "words.collections": {
+       "x": 210.6667,
+       "y": 32,
+       "width": 75.3333,
+       "height": 11.6667,
+       "area": 265.8078,
+       "leftY": 38.0415,
+       "rightY": 41.1267,
+       "topX": 249.1894,
+       "bottomX": 240.8282,
+       "color": "#f4f4f4"
+      },
+      "words.title": {
+       "x": 83.3333,
+       "y": 93.3333,
+       "width": 195.3333,
+       "height": 13.3333,
+       "area": 848.2801,
+       "leftY": 100.3443,
+       "rightY": 103.623,
+       "topX": 101.6569,
+       "bottomX": 198.493,
+       "color": "#ffffff"
+      },
+      "words.told": {
+       "x": 82.3333,
+       "y": 119.3333,
+       "width": 250,
+       "height": 14.3333,
+       "area": 693.0207,
+       "leftY": 120.1667,
+       "rightY": 126.7455,
+       "topX": 202.7736,
+       "bottomX": 214.8643,
+       "color": "#9f9fa6"
+      },
+      "words.learn": {
+       "x": 83.3333,
+       "y": 200,
+       "width": 97,
+       "height": 12.3333,
+       "area": 301.497,
+       "leftY": 205.8315,
+       "rightY": 210.8393,
+       "topX": 122.9529,
+       "bottomX": 133.6975,
+       "color": "#0091ff"
+      },
+      "words.location": {
+       "x": 140,
+       "y": 743.6667,
+       "width": 140.6667,
+       "height": 12,
+       "area": 546.1502,
+       "leftY": 750.0483,
+       "rightY": 749.7823,
+       "topX": 180.3884,
+       "bottomX": 211.6698,
+       "color": "#f4f4f4"
       }
      }
     }

@@ -4,6 +4,7 @@
 // pictures.
 import { round } from "../look-facts.mjs";
 import { magnifier } from "../shapes.mjs";
+import { CANCEL_OPEN, cancelButton, cancelRoom, pastCancel } from "./cancel-button.mts";
 import { SEARCH_BARS_OPEN, barGround, darkPlaceholder, groundedField, overGround, scopeGround } from "./search-bars.mjs";
 import { WEIGHTS, font, glassEdge, label, pair, selectable, text, unmeasured } from "./shared.mjs";
 
@@ -183,6 +184,7 @@ export function search(facts) {
   });
   const { icon, trailing } = pictures(facts, field, mark);
   const grounded = groundedField(facts, field, edge);
+  const across = (part) => pastCancel(facts, field, part);
   return {
     source: "search",
     open: [
@@ -191,6 +193,7 @@ export function search(facts) {
       { what: "The clear button, which UIKit does not draw in a window off the screen" },
       { if: ["slot:scopes"], what: "The width of a scope bar with long titles; two short titles are measured" },
       ...SEARCH_BARS_OPEN,
+      ...CANCEL_OPEN,
       { if: ["slot:suggestions"], what: "The lines of SwiftUI's own list of suggestions, which all start 16 points from the edge; UIKit's are drawn" },
     ],
     root: {
@@ -199,12 +202,13 @@ export function search(facts) {
       style: { position: "relative", alignItems: "center", width: "fill", height, paddingStart: mark.x, paddingEnd: round(width - endX(words)), borderRadius: height / 2, ...edge, background: facts.color("searchFill", FIELD, "fill"), color: "$label" },
       when: [
         { if: ["variant:bar"], style: { height: field.height, borderRadius: field.height / 2, width: { percent: 100, plus: -2 * field.x }, marginStart: field.x } },
+        ...cancelRoom(facts, field),
         { if: ["slot:scopes"], style: { marginBottom: round(facts.frame(SCOPES).height - endY(field)) } },
         ...grounded.when,
       ],
       parts: [
-        barGround(facts, field),
-        scopeGround(facts, field),
+        across(barGround(facts, field)),
+        across(scopeGround(facts, field)),
         ...grounded.parts,
         glyph("magnifier", "!variant:bar", mark, { y: 0, height }, words.x),
         glyph("magnifierBar", "variant:bar", heavy, field, placeholder.frame.x),
@@ -214,8 +218,9 @@ export function search(facts) {
         { ...text("placeholder", "placeholder", { color: "$placeholderText" }), when: [{ if: ["variant:bar"], style: font(placeholder) }, darkPlaceholder(facts)] },
         text("content", "content"),
         trailing,
-        scopeBar(facts, field),
-        suggestions(facts, field),
+        ...cancelButton(facts, field, edge),
+        across(scopeBar(facts, field)),
+        across(suggestions(facts, field)),
       ],
     },
   };

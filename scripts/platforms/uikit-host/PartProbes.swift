@@ -40,6 +40,13 @@ func touchProbes(_ view: UIView) -> [String: Probe] {
   })
 }
 
+/// The disc at the end of a field that empties it, and the cross on it.
+func clearProbes(_ view: UIView) -> [String: Probe] {
+  let (end, middle) = (view.bounds.width, view.bounds.midY)
+  return ["clear": .fill(CGRect(x: end - 27, y: middle - 12, width: 24, height: 24), background: CGPoint(x: end - 30, y: middle)),
+          "cross": .markOnFill(CGRect(x: end - 20, y: middle - 5, width: 10, height: 10))]
+}
+
 /// The bar of a text that finds words in it: its field with the glass around, its icons and the
 /// line under it.
 func findProbes(_ view: UIView) -> [String: Probe] {

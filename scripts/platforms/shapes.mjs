@@ -245,6 +245,29 @@ export function ring(mark, source) {
   return glyph(mark, `M${left} ${middle}${arc} ${round(2 * radius)} 0${arc} ${round(-2 * radius)} 0`, line, source);
 }
 
+/// Two chevrons that point away from each other, up and down, each over 36 of 100 of the height.
+export function chevronsApart(mark, source) {
+  const rise = mark.height * 0.36;
+  const shape = (stroke) => {
+    const [near, middle, far] = [stroke / 2, mark.width / 2, mark.width - stroke / 2];
+    const [tip, foot] = [stroke / 2, rise - stroke / 2];
+    const up = [[near, foot], [middle, tip], [far, foot]];
+    return { lines: [up, up.map(([x, y]) => [x, mark.height - y])], length: 4 * distance(up[0], up[1]) + (Math.PI * stroke) / 4 };
+  };
+  const stroke = strokeFor(mark.area, shape);
+  const line = (points) => `M${points.map((point) => point.map(round).join(" ")).join("L")}`;
+  return glyph(mark, shape(stroke).lines.map(line).join(""), stroke, source);
+}
+
+/// The letter i in a circle, over the whole of its box: its stem is as wide as the line of the circle.
+export function circledI(mark, source) {
+  const line = mark.height * 0.077;
+  const [middle, radius] = [mark.height / 2, (mark.height - line) / 2];
+  const at = (share) => round(mark.height * share);
+  const circle = `M${round(middle - radius)} ${round(middle)}a${round(radius)} ${round(radius)} 0 1 1 ${round(2 * radius)} 0a${round(radius)} ${round(radius)} 0 1 1 ${round(-2 * radius)} 0`;
+  return glyph(mark, `${circle}M${at(0.5)} ${at(0.27)}h0.01M${at(0.43)} ${at(0.44)}H${at(0.52)}V${at(0.71)}M${at(0.41)} ${at(0.71)}H${at(0.62)}`, line, source);
+}
+
 /// A regular five-pointed star of the measured area, with its feet on the lower edge of a square
 /// place of `side` that it stands in the middle of. An outer radius r covers 1.1226 r².
 export function star(mark, side, source) {

@@ -3,6 +3,7 @@
 // come from the host's pictures.
 import { round } from "../look-facts.mjs";
 import { chevron } from "../shapes.mjs";
+import { groundWash, groundWords } from "./button-grounds.mts";
 import { styledOpen, styledRows, toggleButton } from "./styled-buttons.mjs";
 import { glassEdge, pair, placed, text, unmeasured } from "./shared.mjs";
 
@@ -148,7 +149,7 @@ export function button(facts) {
       }
     }
   }
-  when.push(...styledRows(facts, (size) => geometry(facts, size).box.fontSize));
+  when.push(...styledRows(facts, (size) => geometry(facts, size).box.fontSize), ...groundWords(facts));
   const plainColors = paint(facts, "plain", "");
   const unseen = STYLES.flatMap((style) =>
     STATES.filter((state) => !titleInactive(facts, id(style, "medium", state))).map((state) => ({
@@ -172,6 +173,7 @@ export function button(facts) {
       style: { position: "relative", alignItems: "center", justifyContent: "center", gap: 0, ...medium.box, ...plainColors },
       when,
       parts: [
+        groundWash(facts),
         glow(facts),
         { name: "icon", style: { position: "relative" }, slot: "icon" },
         { name: "texts", style: { position: "relative", direction: "column" }, parts: [text("content", "content"), text("label", "label"), subtitle(facts)] },

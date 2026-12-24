@@ -5,6 +5,7 @@
 
 import { BAR_PLACES } from "./ios-bar-places.mjs";
 import { KNOBS } from "./ios-knob-places.mjs";
+import { PHOTO_PLACES } from "./ios-photo-places.mts";
 import { POPOVER_PLACES } from "./ios-popover-places.mjs";
 import { SHEET_PLACES } from "./ios-sheet-places.mjs";
 
@@ -77,6 +78,24 @@ const launch = ({ middle, sheet, title, even = true, ...more }) => {
   };
 };
 const LAUNCH = ["Start Writing"];
+/// One button under the title, and two, for which the title moves up.
+const one = { middle: 558, sheet: 398, title: 138, texts: { fixed: RECENTS }, points: { action: [80, 268], behind: [18, 88] }, words: { action: [140, 258, 130, 24] } };
+const two = { ...one, title: 107, points: { ...one.points, action: [80, 238], second: [80, 300] }, words: { action: [130, 227, 150, 24], second: [110, 289, 190, 26] } };
+const block = (color, at) => ({ block: { color, ...(at ? { width: 40, height: 40 } : { width: 402, height: 812 }) }, ...(at ? { at } : {}) });
+/// The accessory views stand behind and before the page, where the application puts them.
+const ACCESSORIES = { background: [block("#cce6ff")], "background-accessory": [block("#008080", [16, 78])], "foreground-accessory": [block("#800080", [346, 138])] };
+/// DocumentGroupLaunchScene and DocumentLaunchView draw the same screen, over all of it and inside
+/// its safe area.
+const LAUNCH_SCENES = {
+  "launch-group": launch({ ...one, slots: { title: ["Notes"], actions: LAUNCH } }),
+  "launch-group-untitled": launch({ ...one, slots: { title: ["Panels"], actions: ["Create Document"] } }),
+  "launch-group-style": launch({ ...one, even: false, given: { background: "#cce6ff" }, slots: { title: ["Notes"], actions: LAUNCH } }),
+  "launch-group-background": launch({ ...two, even: false, slots: { title: ["Notes"], actions: [...LAUNCH, "Choose a Template"], ...ACCESSORIES } }),
+  "launch-group-actions": launch({ ...two, slots: { title: ["Notes"], actions: ["Create Document", "More..."] } }),
+  "launch-view-untitled": launch({ ...one, numbers: { "in-safe-area": 1 }, slots: { title: ["Panels"], actions: LAUNCH } }),
+  "launch-view-style": launch({ ...one, even: false, numbers: { "in-safe-area": 1 }, given: { background: "#cce6ff" }, slots: { title: ["Notes"], actions: LAUNCH } }),
+  "launch-view-background": launch({ ...two, even: false, numbers: { "in-safe-area": 1 }, slots: { title: ["Notes"], actions: [...LAUNCH, "Choose a Template"], ...ACCESSORIES } }),
+};
 
 export const PANELS = {
   "color-picker": {
@@ -196,9 +215,11 @@ export const PANELS = {
     middle: 558, sheet: 398, title: 107, even: false, slots: { title: ["Notes"], actions: [...LAUNCH, "Choose a Template"], background: [{ block: { color: "#cce6ff", width: 402, height: 812 } }] }, texts: { fixed: RECENTS },
     points: { action: [80, 238], second: [80, 300], page: [201, 40] }, words: { action: [140, 227, 130, 24], second: [110, 289, 190, 26] },
   }),
+  ...LAUNCH_SCENES,
   "document-launch-screen-uikit": launch({ middle: 495.8, sheet: 273.3, title: 117, slots: { title: ["Notes"] }, texts: { fixed: RECENTS } }),
   ...SHEET_PLACES,
   ...BAR_PLACES,
   ...POPOVER_PLACES,
+  ...PHOTO_PLACES,
   ...KNOBS,
 };

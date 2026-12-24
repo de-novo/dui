@@ -7,6 +7,7 @@ import { rowBackgrounds, rowContents } from "./list-content.mjs";
 import { indentation, openArrows, rowArrows } from "./outline.mjs";
 import { sectionedRow } from "./sections.mjs";
 import { label, text, tinted, type, unmeasured } from "./shared.mjs";
+import { rooms } from "./row-accessories.mts";
 import { chosenGround, editSign, rowEdges, rowGrounds, rowInsetLine, rowLine } from "./tables.mjs";
 
 const PLAIN = "list-row";
@@ -49,7 +50,8 @@ export function listRow(facts) {
   const side = round(width - end(value.frame));
   const { top: paddingY } = facts.case(PLAIN).parts.margins;
   const chosen = chosenGround(facts);
-  const leading = (name) => ({ name, style: { marginEnd: round(beside.frame.x - end(picture)), color: tinted(facts, "listIcon", "list-row.image", "icon") }, slot: name });
+  const { after, start } = rooms(facts);
+  const leading = (name, more = {}) => ({ name, style: { ...more, marginEnd: round(beside.frame.x - end(picture)), color: tinted(facts, "listIcon", "list-row.image", "icon") }, slot: name });
   const [content, ground] = [rowContents(facts), rowBackgrounds(facts)];
   return {
     source: "listCell",
@@ -81,7 +83,7 @@ export function listRow(facts) {
         rowInsetLine(facts, title.frame.x),
         editSign(facts, title.frame.x),
         // An accessory of a cell stays where it is when the content is indented.
-        { ...leading("leading-accessory"), when: content.leading },
+        { ...leading("leading-accessory", { gap: round(after + title.frame.x - start) }), when: content.leading },
         indentation(facts),
         { ...leading("leading"), when: [{ if: ["variant:suggestion"], style: { color: "$label" } }, ...content.leading] },
         {

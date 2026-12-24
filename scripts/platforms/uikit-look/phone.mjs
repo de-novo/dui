@@ -12,7 +12,8 @@ const OF_MAC = {
     "find-bar": always,
     "navigation-bar": always,
     "page-indicator": ({ variant }) => variant === "prominent",
-    "search-field": always,
+    // Only an iPhone has the button after the field.
+    "search-field": ({ numbers = {} }) => !numbers.cancel,
     "tab-bar": always,
     toolbar: always,
   },

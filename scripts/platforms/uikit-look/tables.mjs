@@ -147,27 +147,36 @@ export function rowInsetLine(facts, start) {
 export const aside = (facts, start) => round(label(facts, `${TABLE.plain}.delete`, "Title").frame.x - start);
 const middle = ({ y, height }) => y + height / 2;
 
+const EDITS = { delete: ["delete", minus, "tableDelete"], insert: ["insert", plus, "tableInsert"] };
+/// The disc with the sign that deletes a row or inserts one, in a box of its size.
+export function editMark(facts, name) {
+  const [table, shape, token] = EDITS[name];
+  const id = `${TABLE.plain}.${table}`;
+  const mark = facts.probe(`${TABLE.plain}.delete`, "disc", "dark");
+  const sign = facts.probe(id, "sign");
+  const glyph = `edit${name[0].toUpperCase()}${name.slice(1)}`;
+  if (!facts.glyphs.editDisc) facts.glyph("editDisc", disc(mark, "drawn"));
+  if (!facts.glyphs[glyph]) facts.glyph(glyph, shape(sign, "drawn"));
+  return {
+    name,
+    style: { position: "relative", shrink: 0, width: mark.width, height: mark.height },
+    parts: [
+      { name: "disc", glyph: "editDisc", style: { ...cover, color: facts.color(token, id, "disc", "color") } },
+      { name: "sign", glyph, style: { position: "absolute", left: round(sign.x - mark.x), top: round(sign.y - mark.y), width: sign.width, height: sign.height, color: facts.color("editSign", id, "sign", "color") } },
+    ],
+  };
+}
+
 /// The disc before a row that deletes it, or that inserts another one. The row moves aside for
 /// it, and as far without one.
 export function editSign(facts, start) {
-  const [gone, added] = [`${TABLE.plain}.delete`, `${TABLE.plain}.insert`];
+  const gone = `${TABLE.plain}.delete`;
   const mark = facts.probe(gone, "disc", "dark");
-  const signs = { delete: [gone, minus, "tableDelete"], insert: [added, plus, "tableInsert"] };
-  facts.glyph("editDisc", disc(mark, "drawn"));
-  const parts = Object.entries(signs).map(([name, [id, shape, token]]) => {
-    const sign = facts.probe(id, "sign");
-    const glyph = `edit${name[0].toUpperCase()}${name.slice(1)}`;
-    facts.glyph(glyph, shape(sign, "drawn"));
-    return {
-      name,
-      only: [`has:${name}`],
-      // Its middle is as far from that of the row in rows of every height.
-      style: { position: "absolute", left: round(mark.x - start), top: "50%", marginTop: round(middle(mark) - middle(label(facts, gone, "Title").frame) - mark.height / 2), width: mark.width, height: mark.height },
-      parts: [
-        { name: "disc", glyph: "editDisc", style: { ...cover, color: facts.color(token, id, "disc", "color") } },
-        { name: "sign", glyph, style: { position: "absolute", left: round(sign.x - mark.x), top: round(sign.y - mark.y), width: sign.width, height: sign.height, color: facts.color("editSign", id, "sign", "color") } },
-      ],
-    };
+  // Its middle is as far from that of the row in rows of every height.
+  const place = { position: "absolute", left: round(mark.x - start), top: "50%", marginTop: round(middle(mark) - middle(label(facts, gone, "Title").frame) - mark.height / 2) };
+  const parts = Object.keys(EDITS).map((name) => {
+    const { shrink: _alone, ...one } = editMark(facts, name).style;
+    return { ...editMark(facts, name), only: [`has:${name}`], style: { ...one, ...place } };
   });
   return {
     name: "edit",
@@ -194,10 +203,14 @@ export function sectionHeader(facts) {
       style: { position: "relative", width: "fill", ...type(facts, "tableHeader", title) },
       when: [
         { if: ["slot:title"], style: { paddingX: title.frame.x } },
-        { if: ["slot:title", "variant:plain"], style: { paddingTop: round(plain.above - apart), paddingBottom: plain.under } },
-        { if: ["slot:title", GROUPED], style: { paddingTop: grouped.above, paddingBottom: grouped.under } },
+        { if: ["slot:title", "variant:plain"], style: { alignItems: "center", paddingTop: round(plain.above - apart), paddingBottom: plain.under } },
+        { if: ["slot:title", GROUPED], style: { alignItems: "end", paddingTop: grouped.above, paddingBottom: grouped.under } },
         { if: ["variant:plain"], style: { marginTop: apart } },
         ...(grouped.between ? [{ if: [GROUPED, "has:below"], style: { marginTop: grouped.between } }] : []),
+        // The heights of the application: a title stands in the middle of its own, or at its end.
+        { if: ["has:height"], style: { height: { times: "height", dp: 1 } } },
+        { if: ["variant:plain", "has:room-above"], style: { marginTop: { times: "room-above", dp: 1 } } },
+        { if: [GROUPED, "has:below", "has:footer-height"], style: { marginTop: { times: "footer-height", dp: 1 } } },
       ],
       parts: [
         { name: "background", style: cover, when: [{ if: ["variant:inset-grouped"], style: { left: -insetSide(facts), right: -insetSide(facts) } }], slot: "background" },

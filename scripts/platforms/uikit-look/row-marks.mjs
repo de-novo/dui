@@ -3,6 +3,7 @@
 // slot of the row, as an accessory is in its cell.
 import { round } from "../look-facts.mjs";
 import { check, disc, ring as circle } from "../shapes.mjs";
+import { rooms } from "./row-accessories.mts";
 import { label, tinted } from "./shared.mjs";
 
 const [OFF, ON, MOVED] = ["list-row.choose", "list-row.choose-on-selected", "list-row.reorder"];
@@ -11,15 +12,20 @@ const [TABLE_OFF, TABLE_MOVED] = ["list.plain.choose", "list.plain.reorder"];
 
 /// The margin above a mark that stands off the middle of its row.
 const aside = (facts, id, mark) => round(2 * (mark.y + mark.height / 2) - facts.frame(id).height);
+/// The room of a mark: the usual one, one as wide as its picture, or the one that the application says.
+const widths = (facts, id) => [
+  { if: ["has:own-width"], style: { width: facts.case(id).parts.pictures[0].width } },
+  { if: ["has:reserved"], style: { width: { times: "reserved", dp: 1 } } },
+];
+const middleOf = ({ x, width }) => x + width / 2;
 
-/// The place in front of a row's content, up to where the content begins without a picture. A picture
-/// stands as far before the title as the row says, and so does the circle.
+/// The circle in its room in front of the content. In a table the room begins where the text of a row
+/// begins, and in a cell further out.
 export function rowCheck(facts) {
   const [ring, full, sign] = [facts.probe(OFF, "choose"), facts.probe(ON, "choose"), facts.probe(ON, "check")];
   const { width, height } = ring;
-  const { imageToText } = facts.case("list-row.image").parts;
-  const start = label(facts, "list-row", "Title").frame.x;
-  const before = ring.x;
+  const { usual, start } = rooms(facts);
+  const text = label(facts, "list-row", "Title").frame.x;
   facts.glyph("rowCheckRing", circle(ring, "drawn"));
   facts.glyph("rowCheckDisc", disc(full, "drawn"));
   facts.glyph("rowCheckSign", check(sign, "drawn"));
@@ -30,42 +36,43 @@ export function rowCheck(facts) {
     root: {
       name: "check",
       source: "measured",
-      style: { position: "relative", shrink: 0, width, height, marginTop: aside(facts, OFF, ring), marginStart: round(before - start), marginEnd: round(label(facts, OFF, "Title").frame.x - before - width - imageToText) },
-      when: [{ if: ["variant:table"], style: { marginStart: round(before - start + inTable) } }],
+      style: { shrink: 0, alignItems: "center", justifyContent: "center", width: usual, marginTop: aside(facts, OFF, ring), marginStart: round(start - text) },
+      when: [{ if: ["variant:table"], style: { marginStart: round(start - text + inTable) } }, ...widths(facts, OFF)],
       parts: [
-        { name: "ring", only: ["!selected"], glyph: "rowCheckRing", style: { ...over(ring), color: facts.color("rowCheckRing", OFF, "choose", "color") } },
         {
-          name: "disc",
-          only: ["selected"],
-          glyph: "rowCheckDisc",
-          style: { ...over(full), color: tinted(facts, "rowCheckFill", ON, "choose", "color") },
-        },
-        {
-          name: "sign",
-          only: ["selected"],
-          glyph: "rowCheckSign",
-          style: { ...over(sign), color: facts.color("rowCheckMark", ON, "check", "color") },
+          name: "circle",
+          style: { position: "relative", shrink: 0, width, height },
+          parts: [
+            { name: "ring", only: ["!selected"], glyph: "rowCheckRing", style: { ...over(ring), color: facts.color("rowCheckRing", OFF, "choose", "color") } },
+            { name: "disc", only: ["selected"], glyph: "rowCheckDisc", style: { ...over(full), color: tinted(facts, "rowCheckFill", ON, "choose", "color") } },
+            { name: "sign", only: ["selected"], glyph: "rowCheckSign", style: { ...over(sign), color: facts.color("rowCheckMark", ON, "check", "color") } },
+          ],
         },
       ],
     },
   };
 }
 
-/// The three lines at the end of a row that can be moved, as far apart as the row lets the arrow of
-/// a link stand from its end.
+/// The three lines at the end of a row that can be moved, in the room at its end.
 export function rowHandle(facts) {
   const mark = facts.probe(MOVED, "handle");
-  const { trailing } = facts.case("list-row").parts.margins;
+  const { usual, end } = rooms(facts);
   const line = round(mark.area / (3 * mark.width));
-  const endOf = (id, one) => round(facts.frame(id).width - trailing - one.x - one.width);
+  const inTable = round(middleOf(mark) - middleOf(facts.probe(TABLE_MOVED, "handle")));
   return {
     source: "listCell",
     root: {
       name: "handle",
       source: "measured",
-      style: { direction: "column", justifyContent: "spaceBetween", shrink: 0, width: mark.width, height: mark.height, marginStart: trailing, marginEnd: endOf(MOVED, mark), marginTop: aside(facts, MOVED, mark) },
-      when: [{ if: ["variant:table"], style: { marginEnd: endOf(TABLE_MOVED, facts.probe(TABLE_MOVED, "handle")) } }],
-      parts: [0, 1, 2].map((at) => ({ name: `line-${at}`, style: { height: line, borderRadius: line / 2, background: facts.color("rowHandle", MOVED, "handle", "color") } })),
+      style: { shrink: 0, alignItems: "center", justifyContent: "center", width: usual, marginStart: end, marginTop: aside(facts, MOVED, mark) },
+      when: [{ if: ["variant:table"], style: { marginEnd: inTable } }, ...widths(facts, MOVED)],
+      parts: [
+        {
+          name: "lines",
+          style: { direction: "column", justifyContent: "spaceBetween", shrink: 0, width: mark.width, height: mark.height },
+          parts: [0, 1, 2].map((at) => ({ name: `line-${at}`, style: { height: line, borderRadius: line / 2, background: facts.color("rowHandle", MOVED, "handle", "color") } })),
+        },
+      ],
     },
   };
 }
