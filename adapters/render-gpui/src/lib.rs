@@ -23,6 +23,7 @@ mod effects;
 mod emphasis;
 mod fill_layers;
 mod font_files;
+mod font_size;
 mod glyph_hinting;
 mod glyph_outline;
 mod glyph_paint;
