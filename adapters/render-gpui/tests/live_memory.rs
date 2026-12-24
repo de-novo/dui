@@ -143,7 +143,12 @@ fn stays_within(elements: usize) {
     let (kept, needed) = (held() - empty, MOST.load(Relaxed) - empty);
     let limit = empty + 9 * kept;
     archive.limit_memory(limit);
-    println!("{size} bytes of model: {kept} kept, {needed} needed to draw");
+    // The picture took the place of a smaller one, so all of it is more than what was added.
+    let with_picture = held();
+    archive.cards[1].frame = Err(String::new());
+    let whole = with_picture - held();
+    take(&mut archive, 1);
+    println!("{size} bytes of model: {kept} kept, {whole} in a picture, {needed} needed to draw");
 
     for screen in 2..IN_VIEW {
         take(&mut archive, screen);
@@ -156,7 +161,7 @@ fn stays_within(elements: usize) {
     let packed = held().saturating_sub(before) / (SCREENS - IN_VIEW);
     println!("{packed} bytes for each screen that waits");
     assert!(packed <= size / 20, "{packed} of {size}");
-    let bound = limit + kept + SCREENS * packed;
+    let bound = limit + whole + SCREENS * packed;
     let drawn = |archive: &Archive| -> Vec<usize> {
         (0..SCREENS)
             .filter(|&card| archive.cards[card].frame.is_ok())
@@ -165,7 +170,7 @@ fn stays_within(elements: usize) {
     // The viewer asks for the next screen in each of its frames, until none is left.
     while archive.draw_next(&env, &surface) {}
     // As many as fit: at least the nine that were planned for, and no room for one more.
-    let is_full = || held() + kept > limit;
+    let is_full = || held() + whole > limit;
     let first = drawn(&archive);
     println!("{} of {IN_VIEW} in view drawn", first.len());
     assert!((9..IN_VIEW).contains(&first.len()), "{first:?}");
