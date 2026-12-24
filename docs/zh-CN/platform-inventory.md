@@ -6,6 +6,15 @@
 > 2026-12-24：英文版新增了 GTK 和 Android 放置文字时的取整规则（`text-point`、`text-pixel`）、窗口末端跳过的像素数的输出，以及更新后的 GTK 对比数字。本译文尚未同步。
 > 2026-12-24：英文版新增了 SwiftUI 文字宽度、省略号前填满的末行以及遮盖文字宽度的规则。本译文尚未同步。
 > 2026-12-24：英文版新增了导航打开或关闭的 Android 窗口动画（`navigation` 事实、`android-windows.v1.json`）、资源的 complex 值，以及 path interpolator 的点表。本译文尚未同步。
+> 2026-12-24：英文版新增了 Compose 以动画驱动的滚动（`animateScrollTo`、`animateScrollBy`、可见项的 `animateScrollToItem`、分页的 `animateScrollToPage`）以及 `TransformableState` 的缩放、平移和旋转（`animateZoomBy`、`animatePanBy`、`animateRotateBy`、`animateBy`）。本译文尚未同步。
+> 2026-12-24：英文版新增了 Android 导航期间窗口下方屏幕的背景（`navigationBackdrop` 事实、`showBackdrop`、`backdropColor`）以及框架移动的窗口的移动（`windowMove` 事实、`windowNoMoveAnimation`）。本译文尚未同步。
+> 2026-12-24：英文版新增了父视图改变的 Android 视图的场景过渡（`reparent`、`reparentWithOverlay`，测量值 `scene-reparent*`）以及输入法提取区域的动画（`imeExtractEnterAnimation`、`imeExtractExitAnimation`）。本译文尚未同步。
+> 2026-12-24：英文版新增了按样式中的过渡出现和消失的 Android 弹出窗口（`popupTransition` 事实、`popupEnterTransition`、`popupExitTransition`）及其测量值（`popup-*`）。本译文尚未同步。
+> 2026-12-24：英文版新增了 Android 弹出窗口的窗口动画样式（`popupAnimationStyle`）及下拉样式的测量值。本译文尚未同步。
+> 2026-12-24：英文版新增了 Android 场景切换（`sceneTransition` 事实、`matchOrder`、`windowContentTransitions`）及其测量值（`scene-*`）。本译文尚未同步。
+> 2026-12-24：英文版新增了 Android 导航的共享元素过渡（`windowSharedElement*Transition`、`fragmentSharedElement*Transition`）。本译文尚未同步。
+> 2026-12-24：英文版新增了带布局动画的 Android 视图组中每个子视图的等待时间（`layoutAnimation`、`place`）及其测量值（`layout-*`）。本译文尚未同步。
+> 2026-12-24：英文版新增了导航的一侧在 Android 窗口或 fragment 的视图上运行的内容过渡（`windowTransition` 事实）及其测量值（`content-*`）。本译文尚未同步。
 > 2026-12-24：英文版新增了导航打开或关闭的 Android 窗口和 fragment 动画（`navigation` 事实、`android-windows.v1.json`）、资源的 complex 值，以及 path interpolator 的点表。本译文尚未同步。
 > 2026-12-24：英文版新增了手指松开后 Flutter 滚动视图按其 physics 移动的规则（`ballistic`）及其测量值（`flutter-physics.json`）。本译文尚未同步。
 > 2026-12-24：英文版新增了应用启动、跳转、停止或定位的值（`started` 事实）、Compose 的 `starts` 表及其测量值（`compose-started.json`）。本译文尚未同步。

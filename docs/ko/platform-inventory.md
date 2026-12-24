@@ -6,6 +6,15 @@
 > 2026-12-24: 영어판에 GTK와 Android가 글자를 놓는 자리의 반올림 규칙(`text-point`, `text-pixel`), 창 끝에서 건너뛴 픽셀 수의 출력, 바뀐 GTK 비교 수치가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 SwiftUI 글자의 폭, 줄임표 앞을 채우는 마지막 줄, 가려진 글자의 폭 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 내비게이션이 띄우거나 닫는 Android 창의 애니메이션(`navigation` 사실, `android-windows.v1.json`), 리소스의 complex 값, path interpolator의 점 표가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 Compose가 애니메이션으로 움직이는 스크롤(`animateScrollTo`, `animateScrollBy`, 보이는 항목의 `animateScrollToItem`, 페이지 `animateScrollToPage`)과 `TransformableState`의 확대·이동·회전(`animateZoomBy`, `animatePanBy`, `animateRotateBy`, `animateBy`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 Android 내비게이션 동안 창 아래 화면의 배경(`navigationBackdrop` 사실, `showBackdrop`, `backdropColor`)과 프레임이 움직이는 창의 이동(`windowMove` 사실, `windowNoMoveAnimation`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 부모가 바뀌는 Android 뷰의 장면 전환(`reparent`, `reparentWithOverlay`, 측정값 `scene-reparent*`)과 입력기 추출 영역의 애니메이션(`imeExtractEnterAnimation`, `imeExtractExitAnimation`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 스타일의 전환으로 나타나고 사라지는 Android 팝업 창(`popupTransition` 사실, `popupEnterTransition`, `popupExitTransition`)과 그 측정값(`popup-*`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 Android 팝업 창의 창 애니메이션 스타일(`popupAnimationStyle`)과 드롭다운 스타일의 측정값이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 Android 장면 전환(`sceneTransition` 사실, `matchOrder`, `windowContentTransitions`)과 그 측정값(`scene-*`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 Android 내비게이션의 공유 요소 전환(`windowSharedElement*Transition`, `fragmentSharedElement*Transition`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 레이아웃 애니메이션이 있는 Android 그룹에서 자식마다 기다리는 시간(`layoutAnimation`, `place`)과 그 측정값(`layout-*`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 내비게이션의 한쪽이 Android 창이나 프래그먼트의 뷰에 실행하는 콘텐츠 전환(`windowTransition` 사실)과 그 측정값(`content-*`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 내비게이션이 띄우거나 닫는 Android 창과 프래그먼트의 애니메이션(`navigation` 사실, `android-windows.v1.json`), 리소스의 complex 값, path interpolator의 점 표가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 손가락을 뗀 Flutter 스크롤 뷰가 physics에 따라 움직이는 규칙(`ballistic`)과 측정값(`flutter-physics.json`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 앱이 시작·즉시 이동·정지·탐색하는 값(`started` 사실)과 Compose의 `starts` 표, 측정값(`compose-started.json`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.

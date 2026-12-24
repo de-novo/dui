@@ -16,7 +16,8 @@
 // - `widget`: a widget of the platform animates its content by itself;
 // - `shared`: the element comes from the box of `matched` on another screen, and `cutBy` is the
 //   nearest shared element around it with a cut of its own;
-// - `effect`: a view animation resource, such as `<alpha>` in a `<set>`;
+// - `effect`: a view animation resource, such as `<alpha>` in a `<set>`; on a child of a group
+//   with a `layoutAnimation`, it waits by the child's `place` (motion-layout-delays.mjs);
 // - `scroll`: `input` has one of the `values` by the place of the element in its scroll view;
 // - `scrollTo`: the content of a scroll view moves to a `target` in it, or gets another size
 //   (motion-scroll-places.mjs);
@@ -25,7 +26,15 @@
 // - `pictures`: a sequence of `pictures` takes the place of the element's own, or of its background
 //   with `asBackground` (motion-pictures.mjs);
 // - `symbol`: an `effect` of Apple's symbols (motion-symbols.mjs);
-// - `bodies`: physics move the element among other items (motion-bodies.mjs).
+// - `bodies`: physics move the element among other items (motion-bodies.mjs);
+// - `navigation`: an Android window or fragment comes or goes by its window animation style
+//   (motion-navigation.mjs), `navigationBackdrop`: the screen under the windows of a navigation
+//   (motion-backdrops.mjs), `windowMove`: a shown window whose frame moves (motion-window-moves.mjs),
+//   and `windowTransition`: its views do by the transition of a side of
+//   the navigation (motion-window-transitions.mjs);
+// - `sceneTransition`: the views of an Android scene root change to those of another scene
+//   (motion-scene-transitions.mjs), and `popupTransition`: an Android popup comes or goes by the
+//   transition of its style (motion-popup-transitions.mjs).
 // `given` has the values that the source reads from the running application (motion-given.mjs).
 import { argumentsOf, gap, isRecord, MotionGap, motionTable, numberOf, own, ruleOf } from "./motion-table.mjs";
 import { bodyMotion } from "./motion-bodies.mjs";
@@ -56,6 +65,13 @@ import { isSimulation, simulated } from "./motion-simulations.mjs";
 import { changeTiming, timingOf } from "./motion-timing.mjs";
 import { complexOf } from "./android-complex.mjs";
 import { navigationMotion } from "./motion-navigation.mjs";
+import { backdropMotion } from "./motion-backdrops.mjs";
+import { windowMoveMotion } from "./motion-window-moves.mjs";
+import { layoutDelay } from "./motion-layout-delays.mjs";
+import { windowTransitionMotion } from "./motion-window-transitions.mjs";
+import { popupTransitionMotion } from "./motion-popup-transitions.mjs";
+import { sharedTransitionMotion } from "./motion-shared-transitions.mjs";
+import { sceneMotion } from "./motion-scene-transitions.mjs";
 import { symbolMotion } from "./motion-symbols.mjs";
 import { takenOver } from "./motion-takeover.mjs";
 import { changedProperties, partTrack, tracksOf } from "./motion-tracks.mjs";
@@ -316,7 +332,15 @@ function childArguments(set, child) {
   return merged;
 }
 
+/** A child of a group with a layout animation starts its animation later by its `place`
+ * (motion-layout-delays.mjs): the controller sets the start offset of the whole animation. */
+function laidOut({ layoutAnimation, place, ...fact }) {
+  const wait = layoutDelay(fact.platform, layoutAnimation, place, fact);
+  return { ...fact, arguments: { ...fact.arguments, startOffset: wait + (fact.arguments?.startOffset ?? 0) } };
+}
+
 function effect(fact, options) {
+  if (fact.layoutAnimation) return effect(laidOut(fact), options);
   const { platform, type, arguments: given = {}, children = [] } = fact;
   const rule = ruleOf(platform, "effects", type) ?? gap("The effect is not known", type);
   if (rule.open) gap(rule.open, type);
@@ -350,7 +374,16 @@ const started = (fact, options) => startedMotion(fact, (inner, frames) => tracks
 
 const navigation = (fact, options) => navigationMotion(fact, { effect: (inner) => effect(inner, options), animate: (inner) => animate(inner, options) });
 
-const KINDS = { change, animate, started, navigation, phases: throughPhases, group, transition, widget, shared, effect, bodies, scroll, scrollTo, symbol, pictures: pictureMotion };
+const windowTransition = (fact, options) =>
+  String(fact.attribute).includes("SharedElement") ? sharedTransitionMotion(fact, { shared: (inner) => shared(inner, options) }) : windowTransitionMotion(fact, { animate: (inner) => animate(inner, options) });
+
+const sceneTransition = (fact, options) => sceneMotion(fact, { animate: (inner) => animate(inner, options), shared: (inner) => shared(inner, options) });
+
+const popupTransition = (fact, options) => popupTransitionMotion(fact, { animate: (inner) => animate(inner, options) });
+
+const windowMove = (fact, options) => windowMoveMotion(fact, { effect: (inner) => effect(inner, options) });
+
+const KINDS = { change, animate, started, navigation, navigationBackdrop: backdropMotion, windowMove, windowTransition, sceneTransition, popupTransition, phases: throughPhases, group, transition, widget, shared, effect, bodies, scroll, scrollTo, symbol, pictures: pictureMotion };
 
 /** The animations of one element and the nodes that the platform adds for them:
  * `{ animations, parts, unresolved }`. A part has a `place`: last `inside` the element,
