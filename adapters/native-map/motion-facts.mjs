@@ -272,10 +272,28 @@ function widget(fact, options) {
   if (rule.progress) return [progressMotion(platform, rule, argumentsOf(rule, given))];
   const values = { ...argumentsOf(rule, given), ...(rule.among ? turns(rule.among, given) : {}) };
   const way = fact.backwards && rule.back ? rule.back : rule;
-  const found = phases(fact, way, values, options);
+  const found = way.stack ? stacked(fact, way.stack, values, phases(fact, way, values, options)) : phases(fact, way, values, options);
   if (!way.resize || takesSizeAtOnce(way.resize, values)) return found;
   const spec = values[way.resize.timing] ?? filled(way.resize.timing, values);
   return [...found, holding(platform, boxChange(platform, way.resize, values, spec, { ...options, rtl: isRtl(options), carrier: fact.carrier }))];
+}
+
+/** The order of the two contents while both show. The content that comes has the z-index of its
+ * transform, and the one that goes keeps the z-index it came with, which the fact gives; with equal
+ * ones the content that comes is above (AnimatedContent). */
+function stacked(fact, stack, values, found) {
+  const target = numberOf(fact.platform, values[stack.target], stack.target);
+  const given = fact[stack.initial];
+  if (given === undefined && target !== 0) gap("stackOrder");
+  const initial = given === undefined ? 0 : numberOf(fact.platform, given, stack.initial);
+  if (initial === target) return found;
+  const held = (value) => ({ property: "zIndex", keyframes: [0, 1].map((offset) => ({ offset, value: { kind: "number", value } })) });
+  const first = (phase) => found.findIndex(({ trigger }) => trigger?.phase === phase);
+  const [enter, exit] = [first("enter"), first("exit")];
+  if (enter < 0 || exit < 0) gap("The order of the contents needs both of them to animate", fact.type);
+  return found.map((animation, index) =>
+    index === enter ? { ...animation, tracks: [...animation.tracks, held(target)] } : index === exit ? { ...animation, tracks: [...animation.tracks, held(initial)] } : animation,
+  );
 }
 
 /** A number or percentage of an Android animation resource. */
