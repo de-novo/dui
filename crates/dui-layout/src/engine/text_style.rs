@@ -133,6 +133,7 @@ pub(super) fn text_style(style: &ComputedStyle, env: LayoutEnvironment) -> TextS
         palette: keyword(&style.values, sm::StyleProperty::FontPalette)
             .filter(|palette| *palette != "normal")
             .map(str::to_owned),
+        fit_scale: None,
         glyphs: text_rules::glyph_shape(style, env, size),
     };
     super::text_scale::apply(style, &mut font);

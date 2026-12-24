@@ -504,7 +504,9 @@ fn scale_token(token: &mut InlineToken, fitted: &Fitted) {
         segment.ascent *= by;
         let leading = segment.place.leading;
         (segment.layout_ascent, segment.layout_descent) = leading.text(by);
-        segment.style.font.size *= by;
+        let font = &mut segment.style.font;
+        font.size *= by;
+        font.fit_scale = Some(font.fit_scale.unwrap_or(1.0) * by);
         segment.style.line_height = leading.line_height(by);
         segment.place.marks = segment.place.marks.map(|marks| marks.at(by));
         segment.break_widths.clear();
