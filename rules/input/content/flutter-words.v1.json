@@ -24,6 +24,7 @@
           "flutter/time-input": {"title": "material.timePickerInputHelpText", "hour-label": "material.timePickerHourLabel", "minute-label": "material.timePickerMinuteLabel", "cancel": "material.cancelButtonLabel", "confirm": "material.okButtonLabel", "am": "material.anteMeridiemAbbreviation", "pm": "material.postMeridiemAbbreviation"},
           "flutter/about-dialog": {"licenses": "material.viewLicensesButtonLabel", "close": "material.closeButtonLabel"},
           "flutter/license-page": {"bar-title": "material.licensesPageTitle"},
+          "flutter/search-view:page": {"placeholder": "material.searchFieldLabel"},
           "cupertino/search-field": {"placeholder": "cupertino.searchTextFieldPlaceholderLabel"}
         },
         "digits": {

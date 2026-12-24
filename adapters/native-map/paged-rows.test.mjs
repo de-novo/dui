@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { speakerAt } from "./local-words.mjs";
 import { pagedRowsActions } from "./paged-rows.mjs";
 
 const rule = { pagedRows: { rows: ["child"], cells: "cells" } };
 const row = (text) => ({ type: "material.DataRow", arguments: { cells: [{ type: "material.DataCell", arguments: { child: text } }] } });
-function shown(source, given) {
+function shown(source, given, environment) {
   const found = { numbers: {}, slots: {} };
-  const answer = pagedRowsActions.pagedRows(found, source, { platform: "flutter", rule, given });
-  return answer === false ? false : { ...found.numbers, range: found.slots["page-range"][0], size: found.slots["page-size"]?.[0], rows: found.slots.content.map(({ content }) => content[0] ?? null) };
+  const answer = pagedRowsActions.pagedRows(found, source, { platform: "flutter", rule, given, speaker: speakerAt(environment) });
+  return answer === false ? false : { ...found.numbers, range: found.slots["page-range"][0], size: found.slots["page-size"]?.[0], ...(found.slots["page-size-label"] && { label: found.slots["page-size-label"][0] }), rows: found.slots.content.map(({ content }) => content[0] ?? null) };
 }
 
 test("a page has its rows, its range and the arrows that lead on", () => {
@@ -31,4 +32,16 @@ test("numbers that make no page stay open", () => {
   assert.equal(shown({ rows: [] }, {}), false);
   assert.equal(shown({ rowCount: 5, rows: [] }, { rowsPerPage: 2, initialFirstRowIndex: 1 }), false);
   assert.equal(shown({ rowCount: 5, rows: [row("a"), row("b")] }, { rowsPerPage: 1 }), false);
+});
+
+test("the footer speaks the language of the app", () => {
+  const source = { rowCount: 5, rows: [row("c"), row("d")] };
+  const given = { rowsPerPage: 2, initialFirstRowIndex: 2, onRowsPerPageChanged: "f" };
+  const footer = (...more) => {
+    const { range, label } = shown(...more);
+    return [label, range];
+  };
+  assert.deepEqual(footer(source, given, { locale: "de" }), ["Zeilen pro Seite:", "3–4 von 5"]);
+  assert.deepEqual(footer({ ...source, isRowCountApproximate: true }, given, { locale: "ko" }), ["페이지당 행 수:", "약 5행 중 3~4행"]);
+  assert.deepEqual(footer(source, given), [undefined, "3–4 of 5"]);
 });

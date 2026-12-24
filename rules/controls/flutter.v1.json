@@ -4717,7 +4717,8 @@
             "when": [
               {"if": ["variant:docked"], "style": {"minHeight": 56}},
               {"if": ["variant:page"], "style": {"minHeight": 56, "paddingX": 0, "gap": 16, "background": "#ffffff"}},
-              {"if": ["variant:page", "scheme:dark"], "style": {"background": "#212121"}}
+              {"if": ["variant:page", "scheme:dark"], "style": {"background": "#212121"}},
+              {"if": ["variant:page", "is:alone=1", "!slot:leading-icon"], "style": {"paddingStart": 16}}
             ],
             "parts": [
               {
@@ -4728,7 +4729,7 @@
               },
               {
                 "name": "back",
-                "only": ["!slot:leading-icon"],
+                "only": ["!slot:leading-icon", "!is:alone=1"],
                 "style": {"alignItems": "center", "justifyContent": "center", "square": 40, "shrink": 0},
                 "when": [{"if": ["variant:page"], "style": {"width": 56, "color": "$searchIcon"}}],
                 "parts": [{"name": "arrow", "style": {"square": 24}, "glyph": "back"}]
