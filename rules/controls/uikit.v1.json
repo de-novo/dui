@@ -27,6 +27,7 @@
     "progress": "https://developer.apple.com/documentation/uikit/uiprogressview",
     "ring": "https://developer.apple.com/documentation/uikit/uiactivityindicatorview",
     "field": "https://developer.apple.com/documentation/uikit/uitextfield",
+    "selection": "docs/en/platform-inventory.md, the selected text of a field, measured on an iPhone 17 Pro with iOS 26.5",
     "search": "https://developer.apple.com/documentation/uikit/uisearchtextfield",
     "find": "https://developer.apple.com/documentation/uikit/uifindinteraction",
     "segmented": "https://developer.apple.com/documentation/uikit/uisegmentedcontrol",
@@ -1319,6 +1320,17 @@
       "light": "#ffffff",
       "dark": "#6a6a6f",
       "source": "measured"
+    },
+    "selectedText": {
+      "light": "$selectionTint/0.2",
+      "dark": "$selectionTint/0.35",
+      "source": "selection"
+    },
+    "selectionTint": {
+      "light": "#0054a6",
+      "dark": "#0054a6",
+      "source": "selection",
+      "author": "accentColor"
     },
     "separator": {
       "light": "#00000019",
@@ -10634,7 +10646,17 @@
             "style": {
               "whiteSpace": "nowrap"
             },
-            "slot": "text"
+            "slot": "text",
+            "when": [
+              {
+                "if": [
+                  "focused"
+                ],
+                "selection": {
+                  "background": "$selectedText"
+                }
+              }
+            ]
           },
           {
             "name": "placeholder",
@@ -12532,7 +12554,7 @@
           "if": [
             "focused"
           ],
-          "what": "The focus ring and the text cursor"
+          "what": "The focus ring, the text cursor and the handles at the ends of a selection"
         },
         {
           "if": [
@@ -12624,7 +12646,17 @@
                 "style": {
                   "whiteSpace": "nowrap"
                 },
-                "slot": "text"
+                "slot": "text",
+                "when": [
+                  {
+                    "if": [
+                      "focused"
+                    ],
+                    "selection": {
+                      "background": "$selectedText"
+                    }
+                  }
+                ]
               },
               {
                 "name": "placeholder",
