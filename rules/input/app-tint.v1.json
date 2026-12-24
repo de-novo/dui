@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "description": "Where an app says the color that everything in a view is tinted with, and the colors of the look that change with it. `tokens` become the tint itself, and what the look makes from them follows. `shades` are the colors of glass and the grays that no mix of the tint and one color gives: a channel is `base`, plus `own` times that channel of the tint, `luma` times its luma and `gray` times the gray of its luminance, not above `most[0]` plus `most[1]` times the channel. A tint with a luma above `above` takes the values of `bright`. A string is one color for every tint.",
+  "sources": {
+    "uikit": "https://developer.apple.com/documentation/uikit/uiview/tintcolor: a view without a color of its own has that of the view around it",
+    "swiftui": "https://developer.apple.com/documentation/swiftui/view/tint(_:)-93mfq: the tint within the view, over the accent color of the app",
+    "shades": "rules/controls/measured/uikit-tints.v1.json: ten tints, met to 3 of 255 in every channel. The luma from which on a title turns dark lies between that of #c0c0c0 (192) and that of #ffc500 (195.1). A gray tint on glass is drawn lighter than the tint itself; that is not taken over yet"
+  },
+  "platforms": {
+    "ios": {
+      "says": [
+        {"arguments": ["tintColor"], "facts": ["UIKit.UIView.tintColor"]},
+        {"arguments": ["tint"], "facts": ["SwiftUICore.View.tint(_:)", "SwiftUICore.View.accentColor(_:)"], "tokens": ["switchTrackOn", "switchTrackOnInactive", "ringTick", "destructiveFill", "gaugeMark"], "shades": [{"tokens": ["borderedAccentFill"], "light": {"base": 209.1, "own": 0.18}, "dark": {"base": 22.5, "own": 0.25}}]}
+      ],
+      "tokens": ["tint", "tintInactive", "sliderFillInactive", "tintedTitleInactive", "calendarChosen", "calendarWeek", "tabChosen"],
+      "shades": [
+        {"tokens": ["prominentGlassTitle", "prominentGlassPressedTitle", "barProminentText"], "light": {"base": 243, "own": 1, "luma": -0.95, "above": 193.5, "bright": {"base": 10}}, "dark": {"base": 242.3, "own": 1, "luma": -0.95, "above": 193.5, "bright": {"base": 10}}},
+        {"tokens": ["prominentGlassLight", "prominentGlassPressedLight", "barProminentLight"], "light": {"base": 206.2, "own": 1.461, "luma": -1.269, "most": [223.5, 0.13]}, "dark": {"base": 36.6, "own": 2.734, "luma": -1.47, "most": [226.6, 0.109]}},
+        {"tokens": ["prominentGlassFillInactive", "prominentGlassPressedFillInactive"], "light": "#dfdfdf", "dark": "#363535"},
+        {"tokens": ["prominentGlassTitleInactive", "prominentGlassPressedTitleInactive"], "light": {"base": 253, "above": 193.5, "bright": {"base": 22}}, "dark": {"base": 245, "above": 193.5, "bright": {"base": 5}}},
+        {"tokens": ["prominentGlassDisabledFill"], "light": {"base": 150.3, "gray": 0.407}, "dark": {"base": 17.9, "gray": 0.33}},
+        {"tokens": ["prominentGlassDisabledLight"], "light": {"base": 234.3, "gray": 0.082}, "dark": {"base": 59.4, "gray": 0.429}},
+        {"tokens": ["prominentGlassDisabledTitle"], "light": {"base": 115.2, "gray": 0.312}, "dark": {"base": 73.8, "gray": 0.251}},
+        {"tokens": ["prominentGlassDisabledFillInactive"], "light": "#eeeeee", "dark": "#252525"},
+        {"tokens": ["prominentGlassDisabledTitleInactive"], "light": "#b7b7b7", "dark": "#585858"},
+        {"tokens": ["tintedPressedTitleInactive"], "light": {"base": 56.1, "own": 0.78}, "dark": {"base": 25.5, "own": 0.9}},
+        {"tokens": ["segmentOff"], "light": {"gray": 1, "opacity": 0.45}, "dark": {"gray": 1, "opacity": 0.35}}
+      ]
+    }
+  }
+}

@@ -82,6 +82,11 @@ let controlSpecs: [Spec] = [
 
 /// A SwiftUI view in a hosting controller's view, as large as it wants to be, or `size`.
 func hosted<Content: View>(_ content: Content, size: CGSize? = nil) -> UIView {
+  if let appTint { return hosting(content.tint(Color(cgColor: appTint)), size: size) }
+  return hosting(content, size: size)
+}
+
+private func hosting<Content: View>(_ content: Content, size: CGSize?) -> UIView {
   let controller = UIHostingController(rootView: content)
   controller.view.backgroundColor = .clear
   controller.view.frame.size = size ?? controller.sizeThatFits(in: CGSize(width: 1000, height: 1000))

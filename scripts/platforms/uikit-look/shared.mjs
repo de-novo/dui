@@ -84,13 +84,19 @@ export function opacity(color, seen, window) {
 /// A probe of the light active picture of a case, as the scene recorded it.
 export const seen = (facts, id, name, scheme = "light") => facts.case(id).scenes[scheme].measured[name];
 
-/// A color read from the pictures that stands for the tint: an app replaces it with its own.
-/// It is a token of its own, apart from the tint a button dims in an inactive window.
-export function tinted(facts, token, ...probe) {
+/// A color read from the pictures as a token of its own, also when a system color has its value.
+export function apart(facts, token, ...probe) {
   const { system } = facts;
   facts.system = null;
   const name = facts.color(token, ...probe);
   facts.system = system;
+  return name;
+}
+
+/// The same for a color that stands for the tint: an app replaces it with its own. So it is apart
+/// from the tint that a button dims in an inactive window.
+export function tinted(facts, token, ...probe) {
+  const name = apart(facts, token, ...probe);
   facts.tokens[token].author = "accentColor";
   return name;
 }
