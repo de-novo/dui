@@ -45481,6 +45481,16 @@
       "reason": "no-official-renderer-proof"
     },
     {
+      "cell": "style.pixelSnapping=text-point",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.pixelSnapping=text-pixel",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
       "cell": "style.pixelSnapping=inherit",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
