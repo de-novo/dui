@@ -13,7 +13,10 @@ use crate::served_inputs::{Reach, ServedFacts, ask, digest, reach};
 use dui_ports::Renderer as _;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
-use std::collections::{BTreeMap, BTreeSet};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    path::Path,
+};
 use url::Url;
 
 /// Changes when the meaning of an entry does.
@@ -86,7 +89,11 @@ fn submit(context: &ProbeContext, form: &str) -> Option<SignIn> {
     let files = if context.served {
         BTreeMap::new()
     } else {
-        hash_execution_dependencies(&context.artifact_root, &files_of(&context, &output))?
+        // A page that the server entry rendered has a new place each time, and another one for
+        // each screen. What signs in is in the scripts.
+        let is_built = context.server_html_tempdir.is_none();
+        let document = is_built.then_some(context.html.as_path());
+        hash_execution_dependencies(&context.artifact_root, &files_of(document, &output))?
     };
     Some(SignIn {
         page: page_of(form),
@@ -96,13 +103,13 @@ fn submit(context: &ProbeContext, form: &str) -> Option<SignIn> {
     })
 }
 
-fn files_of(context: &ProbeContext, output: &Value) -> BTreeSet<String> {
+fn files_of(document: Option<&Path>, output: &Value) -> BTreeSet<String> {
     let reads = output["artifactReads"].as_array().into_iter().flatten();
     reads
         .filter_map(|read| read["relative"].as_str())
         .filter(|relative| !relative.is_empty())
         .map(str::to_owned)
-        .chain([context.html.to_string_lossy().into_owned()])
+        .chain(document.map(|document| document.to_string_lossy().into_owned()))
         .collect()
 }
 
@@ -174,8 +181,9 @@ fn place(context: &ProbeContext, form: &str) -> Option<std::path::PathBuf> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Outcome, filled_form, outcome_of, page_of};
+    use super::{Outcome, files_of, filled_form, outcome_of, page_of};
     use serde_json::json;
+    use std::path::Path;
 
     const FORM: &str = "https://dui.local/login?next=%2F#now";
 
@@ -188,6 +196,15 @@ mod tests {
         assert_eq!(page_of(FORM), "/login");
         let behind_hash = "https://dui.local/app/#/login?next=%2F";
         assert_eq!(page_of(behind_hash), "/app/#/login");
+    }
+
+    #[test]
+    fn a_page_of_the_server_entry_is_no_file_of_the_build() {
+        let output = json!({"artifactReads":[{"relative":"app.js"},{"relative":""}]});
+        let files = |document: Option<&Path>| files_of(document, &output);
+        assert_eq!(files(None), ["app.js".to_owned()].into());
+        let built = ["app.js", "/dist/index.html"].map(str::to_owned);
+        assert_eq!(files(Some(Path::new("/dist/index.html"))), built.into());
     }
 
     #[test]
