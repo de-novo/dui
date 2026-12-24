@@ -80,7 +80,7 @@ const does = {
     const gone = way ?? (moved ? -moved / density / (most - least) : 0);
     if (gone <= 0) return node;
     if (gone < 1) return { ...node, unknown: `The bar ${lastName(node.type)} is between its two heights, where it does not stay` };
-    const { expandedHeight, collapsedHeight, ...others } = node.arguments;
+    const { expandedHeight: _expandedHeight, collapsedHeight, ...others } = node.arguments;
     return scrolled({ ...node, type: as, arguments: { ...others, ...(collapsedHeight && { expandedHeight: collapsedHeight }) } });
   },
 
@@ -122,7 +122,7 @@ function moveBar(rules, bar, node) {
   const rest = { ...node, arguments: others };
   const { state, ...given } = behavior.arguments ?? {};
   if (state === undefined) return rest;
-  const { classes: classes, ...names } = rules.states.find((one) => one.classes.includes(lastName(state?.type))) ?? {};
+  const { classes, ...names } = rules.states.find((one) => one.classes.includes(lastName(state?.type))) ?? {};
   if (!classes) return { ...rest, unknown: `The state of the scroll behavior of ${node.type} is not known` };
   const position = positionIn(state, names);
   if (position.unknown) return { ...rest, unknown: position.unknown };

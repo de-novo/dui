@@ -10,7 +10,7 @@ export function framed(view, { by, of, control, slot, picture, declares }) {
   const { [by]: ofCell, ...ofPicture } = cell?.arguments ?? {};
   const variant = of[lastName(own ?? ofCell)];
   if (!variant) return view;
-  const { arguments: _, facts = [], children, content, ...outer } = view;
+  const { arguments: _, facts = [], children: _children, content: _content, ...outer } = view;
   const isOfPicture = ({ path }) => picture.includes(lastName(path));
   const inner = { type: view.type, arguments: { ...ofPicture, ...rest }, facts: facts.filter(isOfPicture), declares };
   return { ...outer, facts: facts.filter((fact) => !isOfPicture(fact)), control: { kind: control, variant }, slots: { [slot]: [inner] } };

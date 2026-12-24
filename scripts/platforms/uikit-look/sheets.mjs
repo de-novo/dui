@@ -33,12 +33,13 @@ export function sheetHeader(facts, id, token, title) {
   const side = 44;
   const box = { x: 342, y: 16 };
   const sign = facts.probe(id, "cross");
+  facts.named("sheetInk", id, "words.title", "color");
   return {
     name: "header",
     source: "measured",
     style: { position: "relative", height: 71, shrink: 0 },
     parts: [
-      { name: "title", style: { ...words({ fontWeight: 600 }), position: "absolute", left: 60, right: 60, top: 27.5, justifyContent: "center", color: facts.color("sheetInk", id, "words.title", "color") }, ...title },
+      { name: "title", style: { ...words({ fontWeight: 600 }), position: "absolute", left: 60, right: 60, top: 27.5, justifyContent: "center", color: "$sheetInk" }, ...title },
       {
         name: "close",
         style: { position: "absolute", right: 16, top: box.y, width: side, height: side, borderRadius: side / 2, background: facts.color(`${token}Close`, id, "close"), boxShadow: `${rim(facts, `${token}Rim`, id)}, ${floats("14")}` },

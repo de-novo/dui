@@ -132,11 +132,11 @@ function header(facts) {
 }
 
 export function formatPanel(facts) {
-  facts.color("formatInk", ID, "words.title", "color");
-  facts.color("formatGroup", ID, "group");
-  facts.color("formatSecond", ID, "discLines", "color");
-  facts.color("formatSecondChosen", `${ID}-marked`, "discLines", "color");
-  facts.color("formatArrow", ID, "open", "color");
+  facts.named("formatInk", ID, "words.title", "color");
+  facts.named("formatGroup", ID, "group");
+  facts.named("formatSecond", ID, "discLines", "color");
+  facts.named("formatSecondChosen", `${ID}-marked`, "discLines", "color");
+  facts.named("formatArrow", ID, "open", "color");
   const row = (components) => ({ name: "row", only: ["!slot:content"], style: { height: round(HIGH), marginBottom: round(GAP) }, parts: components.map(([key, size]) => ({ name: "place", style: { ...HOLDER, grow: UNITS[size] }, parts: [component(facts, key, size === "extra-large")] })) });
   return {
     source: "formats",

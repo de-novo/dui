@@ -76,7 +76,7 @@ const does = {
   },
 
   /** Only the rows that are selected in the model below. */
-  selected: ({ inner }) => inner().filter(({ selected }) => selected).map(({ selected: _, ...row }) => row),
+  selected: ({ inner }) => inner().filter(({ selected }) => selected).map(({ selected: _selected, ...row }) => row),
 
   /** Rows that code of the app, or the files on the disk, decide. */
   app: ({ type }) => {
