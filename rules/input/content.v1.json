@@ -445,7 +445,7 @@
         "GtkListBox": {"show-separators":{"marks":{"true":"number lines=1","false":null}}},
         "GtkColumnView": {"show-row-separators":{"marks":{"true":"number row-lines=1","false":null}},"show-column-separators":{"marks":{"true":"number column-lines=1","false":null}}},
         "GtkMenuButton": {"popover":null,"primary":null},
-        "GtkTreeExpander": {"child":{"children":true}},
+        "GtkTreeExpander": {"child":{"slot":"title"},"list-row":{"spread":true},"depth":{"only":[0]}},
         "GtkStringObject": {"string":{"children":true}},
         "GtkSpinButton": {"value":{"written":"text","decimals":"digits"},"digits":null},
         "GtkAssistant": {"pages":{"pages":"child","title":"title","current":"current-page"},"current-page":null},

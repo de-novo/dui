@@ -1,0 +1,61 @@
+{
+  "description": "The lists of GTK that show a model. `models`: what each model does with the rows below it (gtk-models.mjs), the argument with the values the app fills in (`from`) and the size of a slice without one. `lists`: how each view shows its rows (gtk-model-lists.mjs) and the control of a row. A model, a filter, a sorter or a factory that runs code of the app has its `result`: the rows, one answer for each row, the place in the model of each row in the new order, or the view of each row on show. The row of a table of values is `{values, children, expanded, selected}`, and a renderer has the `attributes` that name its columns.",
+  "sources": [
+    {"platform": "gtk", "url": "https://docs.gtk.org/gtk4/section-list-widget.html", "facts": "a list shows the rows of a list model through the widgets that a factory makes; models wrap each other to filter, sort, slice and select"},
+    {"platform": "gtk", "url": "https://docs.gtk.org/gtk4/property.SliceListModel.size.html", "facts": "a slice begins at 0 and has at most 10 rows by default"},
+    {"platform": "gtk", "url": "https://docs.gtk.org/gtk4/property.SingleSelection.autoselect.html", "facts": "one row is always selected by default; the reference host shows it is the first"},
+    {"platform": "gtk", "url": "https://docs.gtk.org/gtk4/property.NumericSorter.sort-order.html", "facts": "smaller numbers come first by default"},
+    {"platform": "gtk", "url": "https://docs.gtk.org/gtk4/property.ColumnViewSorter.primary-sort-column.html", "facts": "the header of the primary sort column shows a triangle"},
+    {"platform": "gtk", "url": "https://docs.gtk.org/gtk4/property.IconView.markup-column.html", "facts": "the column with markup counts more than the one with text; -1 shows none"},
+    {"platform": "gtk", "url": "https://docs.gtk.org/gtk4/property.ComboBox.active-id.html", "facts": "the value in the ID column of the active row"}
+  ],
+  "platforms": {
+    "gtk": {
+      "modelLists": {
+        "models": {
+          "GtkStringList": {"does": "rows", "from": "strings", "as": {"type": "GtkStringObject", "argument": "string"}},
+          "GListStore": {"does": "rows", "from": "items"},
+          "GtkListStore": {"does": "rows", "from": "rows"},
+          "GtkTreeStore": {"does": "rows", "from": "rows"},
+          "GtkSliceListModel": {"does": "slice", "size": 10},
+          "GtkFlattenListModel": {"does": "joined"},
+          "GtkFilterListModel": {"does": "filtered"},
+          "GtkSortListModel": {"does": "sorted"},
+          "GtkMapListModel": {"does": "mapped"},
+          "GtkNoSelection": {"does": "same"},
+          "GtkSingleSelection": {"does": "chosen"},
+          "GtkMultiSelection": {"does": "marked"},
+          "GtkSelectionFilterModel": {"does": "selected"},
+          "GtkTreeListModel": {"does": "app"},
+          "GtkTreeModelFilter": {"does": "app"},
+          "GtkTreeModelSort": {"does": "app"},
+          "GtkDirectoryList": {"does": "app"}
+        },
+        "lists": {
+          "GtkListView": {"does": "items", "row": "list-row"},
+          "GtkGridView": {"does": "items", "row": "grid-cell"},
+          "GtkColumnView": {"does": "table", "row": "table-row"},
+          "GtkTreeView": {"does": "tree", "row": "tree-item"},
+          "GtkIconView": {"does": "icons", "row": "grid-cell"},
+          "GtkComboBox": {"does": "chosen"},
+          "GtkCellView": {"does": "chosen"},
+          "GtkDropDown": {"does": "plain"}
+        }
+      }
+    }
+  },
+  "inputs": {
+    "GTK": [
+      {"verdict": "not-visual", "note": "the menu opens when the user presses the header with the second button", "inputs": ["ColumnViewColumn.header-menu"]},
+      {"verdict": "not-visual", "note": "a list of key combinations; nothing draws it", "inputs": ["ShortcutController.model"]},
+      {"verdict": "needs-context", "where": "the list below the field", "note": "shown only while the user types or opens it", "inputs": ["EntryCompletion.model", "EntryCompletion.text-column", "CellRendererCombo.model", "CellRendererCombo.text-column"]},
+      {"verdict": "needs-control", "where": "control table-row: an arrow in the header", "note": "the converter names the gap", "inputs": ["ColumnViewSorter.*", "ColumnView.header-factory"]},
+      {"verdict": "converted", "where": "control table: rows and titles", "inputs": ["ColumnView.model", "ColumnViewColumn.factory", "ColumnViewColumn.title", "ColumnViewCell.*", "ColumnViewRow.selected"]},
+      {"verdict": "converted", "where": "control tree: rows and cells", "inputs": ["TreeView.model"]},
+      {"verdict": "converted", "where": "controls list and grid-list: rows", "note": "with the views that the factory made", "inputs": ["ListView.factory", "ListView.header-factory", "ListView.model", "GridView.factory", "GridView.model", "ListItem.child", "ListItem.selected", "ListHeader.child", "BuilderListItemFactory.resource"]},
+      {"verdict": "converted", "where": "control grid-list: slots icon and title of a cell", "inputs": ["IconView.model", "IconView.*-column"]},
+      {"verdict": "converted", "where": "control drop-down-list", "inputs": ["ComboBox.model", "ComboBox.active-id", "ComboBox.entry-text-column", "CellView.model"]},
+      {"verdict": "converted", "where": "the rows of the list that shows the model", "note": "with the `result` of a filter, a sorter, a function or a folder", "inputs": ["DirectoryList.file", "FilterListModel.model", "FlattenListModel.model", "MapListModel.model", "MultiSelection.model", "NoSelection.model", "NumericSorter.sort-order", "SelectionFilterModel.model", "SingleSelection.*", "SliceListModel.model", "SortListModel.model", "SortListModel.section-sorter", "TreeListModel.model", "TreeModelFilter.child-model", "TreeModelSort.model", "TreeListRow.expanded", "EnumListItem.value"]}
+    ]
+  }
+}

@@ -32,6 +32,7 @@ function tableOf(platform) {
     replacedBy: table.replacedBy ?? base.replacedBy,
     inlineContent: table.inlineContent ?? base.inlineContent,
     lazyItems: table.lazyItems ?? base.lazyItems,
+    modelLists: table.modelLists ?? base.modelLists,
     contentColors: table.contentColors ?? base.contentColors,
   };
 }

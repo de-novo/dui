@@ -1670,7 +1670,7 @@
         "GtkTextView": {"kind": "text-area"},
         "GtkToggleButton": {"kind": "toggle-button"},
         "GtkTooltip": {"kind": "tooltip"},
-        "GtkTreeExpander": {"kind": "expander"},
+        "GtkTreeExpander": {"kind": "expander", "arguments": {"expanded": {"state": "expanded"}}},
         "GtkTreeView": {"kind": "tree"},
         "GtkVideo": {"kind": "video-player"},
         "GtkVolumeButton": {"kind": "volume-button"},
