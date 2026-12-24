@@ -858,7 +858,7 @@ simple_styles! {
     ListMarkerFormat, "listMarkerFormat", true, true, SimpleInitial::Keyword("auto"),
         SimpleValue::Text(&["auto"]);
     FontLeading, "fontLeading", true, true, SimpleInitial::Keyword("auto"),
-        SimpleValue::Keywords(&["auto", "none", "tight", "standard", "loose"]);
+        SimpleValue::Keywords(&["auto", "none", "below", "tight", "standard", "loose"]);
     SymbolScale, "symbolScale", true, true, SimpleInitial::Keyword("auto"),
         SimpleValue::Keywords(&["auto", "small", "medium", "large"]);
     SymbolColorRenderingMode, "symbolColorRenderingMode", true, false, SimpleInitial::Keyword("auto"),

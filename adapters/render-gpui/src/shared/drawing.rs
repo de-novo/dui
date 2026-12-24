@@ -89,7 +89,7 @@ fn undrawn(drawing: &sm::Drawing, nested: bool, out: &mut Vec<(String, String)>)
     let mut inner = Vec::new();
     for command in &drawing.commands {
         command.each_image(&mut |image| {
-            if let sm::DrawImageSource::Drawing { drawing } = image {
+            if let sm::DrawImageSource::Drawing { drawing, .. } = image {
                 inner.push(drawing);
             }
         });

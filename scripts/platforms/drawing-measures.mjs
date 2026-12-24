@@ -2,7 +2,11 @@
 // in rules/controls/measured/<host>-drawing.v1.json. Opt-in, like the reference hosts:
 //
 //   node scripts/platforms/drawing-measures.mjs swiftui   (macOS with Xcode)
+//   node scripts/platforms/drawing-measures.mjs text-renderer   (the same)
+//   node scripts/platforms/drawing-measures.mjs pictures  (the same)
 //   node scripts/platforms/drawing-measures.mjs uikit     (as a Mac Catalyst app)
+//   node scripts/platforms/drawing-measures.mjs textkit   (the same)
+//   node scripts/platforms/drawing-measures.mjs images    (the same)
 //   DUI_GRADLE=… JAVA_HOME=… node scripts/platforms/drawing-measures.mjs compose
 //   DUI_FLUTTER=…/bin/flutter node scripts/platforms/drawing-measures.mjs flutter
 //
@@ -23,41 +27,34 @@ const target = (name) => {
   return path(`target/drawing-measures/${name}`);
 };
 
-function swiftui() {
-  const tool = join(target("swiftui"), "probe");
+const swiftHost = (file, ...options) => () => {
+  const tool = join(target("swiftui"), file);
+  const source = path(`scripts/platforms/${file}.swift`);
   execFileSync(
     "xcrun",
-    [
-      "swiftc",
-      "-O",
-      path("scripts/platforms/swiftui-drawing.swift"),
-      "-o",
-      tool,
-    ],
-    {
-      stdio: ["ignore", "inherit", "inherit"],
-    },
+    ["swiftc", "-O", ...options, source, "-o", tool],
+    { stdio: ["ignore", "inherit", "inherit"] },
   );
   const { system, ...facts } = JSON.parse(
     execFileSync(tool, { encoding: "utf8", maxBuffer: 1 << 26 }),
   );
   return {
-    source: `Measured by scripts/platforms/swiftui-drawing.swift with ImageRenderer, macOS ${system}`,
+    source: `Measured by scripts/platforms/${file}.swift, macOS ${system}`,
     facts,
   };
-}
+};
 
-function uikit() {
-  const probe = path("scripts/platforms/uikit-drawing.swift");
+const catalystHost = (file) => () => {
+  const probe = path(`scripts/platforms/${file}.swift`);
   const tool = buildCatalyst("drawing", [probe, "-parse-as-library"]);
   const { system, ...facts } = JSON.parse(
     execFileSync(tool, { encoding: "utf8" }),
   );
   return {
-    source: `Measured by scripts/platforms/uikit-drawing.swift under Mac Catalyst, iOS ${system}`,
+    source: `Measured by scripts/platforms/${file}.swift under Mac Catalyst, iOS ${system}`,
     facts,
   };
-}
+};
 
 function compose() {
   const classpath = build(gradle());
@@ -139,7 +136,16 @@ function format(document) {
   return `${lines(document, 3, "")}\n`;
 }
 
-const HOSTS = { swiftui, uikit, compose, flutter };
+const HOSTS = {
+  swiftui: swiftHost("swiftui-drawing"),
+  "text-renderer": swiftHost("swiftui-text-renderer", "-parse-as-library"),
+  pictures: swiftHost("appkit-pictures"),
+  uikit: catalystHost("uikit-drawing"),
+  textkit: catalystHost("uikit-text-calls"),
+  images: catalystHost("uikit-images"),
+  compose,
+  flutter,
+};
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const host = process.argv[2];

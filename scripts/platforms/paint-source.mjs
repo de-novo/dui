@@ -109,7 +109,10 @@ function atlas({ atlas: { width, height, sprites } }, nested) {
 export function pictureOf(value, nested) {
   if (typeof value?.asset === "string") return { kind: "asset", asset: value.asset };
   if (typeof value?.element === "string") return { kind: "element", element: value.element };
-  if (value?.drawing) return { kind: "drawing", drawing: nested(value.drawing) };
+  if (value?.drawing) {
+    const { pixelsPerUnit } = value.drawing;
+    return { kind: "drawing", drawing: nested(value.drawing), ...(pixelsPerUnit ? { pixelsPerUnit } : {}) };
+  }
   if (value?.atlas) return { kind: "drawing", drawing: atlas(value, nested) };
   return "the picture was not recorded";
 }

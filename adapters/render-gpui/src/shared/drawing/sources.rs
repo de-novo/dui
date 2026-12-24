@@ -67,7 +67,7 @@ impl Sheet<'_> {
             return Some((width, height));
         }
         match image {
-            sm::DrawImageSource::Drawing { drawing } => Some((drawing.width, drawing.height)),
+            sm::DrawImageSource::Drawing { drawing, .. } => Some((drawing.width, drawing.height)),
             sm::DrawImageSource::Asset { asset } => {
                 Some(self.tools.pictures.asset(asset, 1.0)?.natural)
             }
@@ -122,8 +122,11 @@ impl Sheet<'_> {
     fn picture(&self, image: &sm::DrawImageSource, scale: f64) -> Option<Picture> {
         let space = self.drawing.color_space;
         match image {
-            sm::DrawImageSource::Drawing { drawing } => {
-                let density = match drawing.source {
+            sm::DrawImageSource::Drawing {
+                drawing,
+                pixels_per_unit,
+            } => {
+                let density = pixels_per_unit.unwrap_or(match drawing.source {
                     // A canvas drawn into a canvas is its bitmap.
                     sm::DrawingSource::Canvas2d => 1.0,
                     sm::DrawingSource::ComposeDrawScope
@@ -133,7 +136,7 @@ impl Sheet<'_> {
                     | sm::DrawingSource::FlutterCanvas
                     | sm::DrawingSource::GtkSnapshot
                     | sm::DrawingSource::Win2d => scale,
-                };
+                });
                 let tools = Tools {
                     // Layout breaks only the text boxes of an element's own drawing.
                     boxes: &NO_BOXES,

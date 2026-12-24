@@ -18,7 +18,7 @@ const POINTS = {
 const along = (one, two, at) => 3 * one * at * (1 - at) ** 2 + 3 * two * at ** 2 * (1 - at) + at ** 3;
 
 /** The output of a rising curve at `share`, or with `back` the share at which it has that output. */
-function valueOf(easing = { kind: "linear" }, share, back = false) {
+export function valueOf(easing = { kind: "linear" }, share, back = false) {
   const form = own(POINTS, easing.kind) ?? gap("runningCurve");
   const [x1, y1, x2, y2] = typeof form === "function" ? form(easing) : form;
   const [given, wanted] = back ? [[y1, y2], [x1, x2]] : [[x1, x2], [y1, y2]];
@@ -105,4 +105,12 @@ export function drivenTiming({ platform, rule, values }, timingOf) {
   const chosen = isAnimator ? values.timingCurve : values.completionCurve;
   const next = chosen !== undefined ? timingFrom(platform, chosen, timingOf) : isAnimator ? timing.easing : { kind: "spring", mass: 1, stiffness: 1, damping: 2 };
   return { timing: goesOn(next, { shown: isAnimator ? share : valueOf(timing.easing, share), whole: seconds, left: (reversed ? share : 1 - share) * seconds, reversed }) };
+}
+
+/** What the application animates beside a transition of the screen takes its timing: that of the
+ * animation the application gives the transition, or of UIKit's own for the name of one. */
+export function besideTiming({ platform, rule, values }, timingOf) {
+  const transition = values[rule.of] ?? gap("The animation of the transition is not known");
+  const spec = isNode(transition) ? transition : (rule.timings[transition] ?? ruleOf(platform, "transitions", transition)?.defaults?.$spec);
+  return { timing: timingOf(platform, spec ?? gap("The animation of the transition is not known", transition)).timing };
 }

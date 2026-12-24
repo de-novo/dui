@@ -41731,7 +41731,7 @@
     "edgeAntialiasing",
     {
      "kind": "keyword",
-     "value": "auto"
+     "value": "top right bottom left"
     }
    ]
   ],
@@ -42032,6 +42032,12 @@
  },
  {
   "input": "iOS/QuartzCore.CALayer.edgeAntialiasingMask",
+  "with": [
+   [
+    "iOS/QuartzCore.CALayer.allowsEdgeAntialiasing",
+    true
+   ]
+  ],
   "value": [
    "layerLeftEdge",
    "layerBottomEdge"
@@ -51216,7 +51222,7 @@
     "fontLeading",
     {
      "kind": "keyword",
-     "value": "auto"
+     "value": "below"
     }
    ]
   ],
@@ -51317,6 +51323,13 @@
      "kind": "number",
      "value": 1.5
     }
+   ],
+   [
+    "leadingDistribution",
+    {
+     "kind": "number",
+     "value": 1
+    }
    ]
   ],
   "unresolved": 0
@@ -51347,6 +51360,13 @@
      "kind": "keyword",
      "value": "none"
     }
+   ],
+   [
+    "leadingDistribution",
+    {
+     "kind": "number",
+     "value": 1
+    }
    ]
   ],
   "unresolved": 0
@@ -51360,6 +51380,13 @@
     {
      "kind": "keyword",
      "value": "none"
+    }
+   ],
+   [
+    "leadingDistribution",
+    {
+     "kind": "number",
+     "value": 1
     }
    ]
   ],
@@ -51522,7 +51549,7 @@
     "fontLeading",
     {
      "kind": "keyword",
-     "value": "auto"
+     "value": "below"
     }
    ]
   ],
@@ -53283,6 +53310,13 @@
   },
   "style": [
    [
+    "fontLeading",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
     "fontSize",
     {
      "kind": "length",
@@ -53302,6 +53336,13 @@
   },
   "style": [
    [
+    "fontLeading",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
     "fontFamily",
     {
      "kind": "keyword",
@@ -53319,6 +53360,13 @@
    }
   },
   "style": [
+   [
+    "fontLeading",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
    [
     "fontFamily",
     {
@@ -53338,6 +53386,13 @@
   },
   "style": [
    [
+    "fontLeading",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
     "fontWeight",
     {
      "kind": "number",
@@ -53355,6 +53410,13 @@
    }
   },
   "style": [
+   [
+    "fontLeading",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
    [
     "fontVariationAxes",
     {
@@ -53380,6 +53442,13 @@
   },
   "style": [
    [
+    "fontLeading",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
     "fontStyle",
     {
      "kind": "keyword",
@@ -53400,6 +53469,13 @@
    }
   },
   "style": [
+   [
+    "fontLeading",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
    [
     "fontFeatures",
     {

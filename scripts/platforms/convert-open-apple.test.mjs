@@ -114,9 +114,20 @@ test("the bottom edge of an antialiasing mask is the one of the least y", () => 
   const edges = ["layerBottomEdge", "layerLeftEdge"];
   const mask = (platform, more) =>
     drawn(fact(platform + "/" + LAYER + "edgeAntialiasingMask", edges, more)).edgeAntialiasing;
-  assert.equal(mask("iOS"), "top left");
+  // Measured with UIKit (`edges-*`): a layer that is not told to smooth its edges smooths none.
+  assert.equal(mask("iOS"), "none");
+  const allowed = (value, ...more) => drawn(fact("iOS/" + LAYER + "allowsEdgeAntialiasing", value), ...more).edgeAntialiasing;
+  const given = fact("iOS/" + LAYER + "edgeAntialiasingMask", edges);
+  assert.deepEqual([allowed(true, given), allowed(false, given), allowed(true)], ["top left", "none", "top right bottom left"]);
   assert.equal(mask("macOS"), "bottom left");
   assert.equal(mask("macOS", { yAxis: "down" }), "top left");
+});
+
+test("a path casts the shadow of its layer in place of what the layer draws", () => {
+  const cast = (...more) => Object.keys(drawn(fact("iOS/" + LAYER + "shadowOpacity", 0.5), ...more)).sort();
+  assert.deepEqual(cast(), ["filter"]);
+  const path = fact("iOS/" + LAYER + "shadowPath", { data: "M0 0H12L6 8Z", fillType: "evenOdd" });
+  assert.deepEqual(cast(path), ["shadowBlur", "shadowColor", "shadowOutline", "shadowSpread", "shadowX", "shadowY"]);
 });
 
 test("ticks are shares of the range of the slider", () => {

@@ -407,6 +407,7 @@ impl Context {
         let image = sm::DrawCommand::Image {
             image: sm::DrawImageSource::Drawing {
                 drawing: Box::new(source),
+                pixels_per_unit: None,
             },
             x,
             y,

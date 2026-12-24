@@ -3,6 +3,8 @@
 //! - `fontLeading: none` leaves the line gap of the font out. Measured with TextKit on macOS
 //!   26 (`NSLayoutManager.usesFontLeading = false`): the line of nine families at 13, 16 and
 //!   40 points is the rounded ascent and the rounded descent, without the gap.
+//! - `below` keeps the whole gap under each line, where TextKit has it: `auto` rounds it and
+//!   puts a half of it above, as the reference engine does.
 //! - `tight` and `loose` are the variants of a text style. Core Text gives every text style a
 //!   gap 2 points smaller or larger there, on macOS and in UIKit.
 //! - `fallbackFontSpacing: none` keeps the lines as high as the first font makes them, however
@@ -22,6 +24,11 @@ const STEP: f64 = 2.0;
 /// ascent and descent (measured with TextKit for Thai and Devanagari in three families).
 pub(super) fn without_line_gap(style: &ComputedStyle) -> bool {
     keyword(&style.values, sm::StyleProperty::FontLeading) == Some("none")
+}
+
+/// Whether the whole gap lies under each line.
+pub(super) fn line_gap_below(style: &ComputedStyle) -> bool {
+    keyword(&style.values, sm::StyleProperty::FontLeading) == Some("below")
 }
 
 /// The line height the first font gives on its own (CSS pixels before zoom), when

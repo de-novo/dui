@@ -5,7 +5,8 @@
 //     point, default top left), sourceRect, shading, style: { eoFill, antialiased },
 //     paint: { alpha, blend, filterQuality } }
 // `asset` is an archive asset, `element` a child of the element (a SwiftUI symbol is a view
-// of the canvas), `drawing` recorded facts of their own ({ facts, width, height }), and
+// of the canvas), `drawing` recorded facts of their own ({ facts, width, height, and
+// `pixelsPerUnit` where the application made an image of them once }), and
 // `atlas` a Compose `TextureAtlas`: { width, height, sprites: [{ rect, ...a picture or
 // facts }] }, whose sprites are drawn where they were packed; drawing a sprite is drawing
 // the atlas with the sprite's `sourceRect`. `scale` is an asset's pixels in a unit.
