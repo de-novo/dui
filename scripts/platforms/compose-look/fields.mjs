@@ -120,6 +120,26 @@ function placeDatePattern(root, facts) {
   }
 }
 
+/// The texts before and after what is typed, beside the lines of the text. They come and go with
+/// the placeholder: an empty field that shows its label in place of the text has none of them
+/// (`PrefixSuffixTextPadding` and `prefixSuffixAlphaAnimatable` of
+/// https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/internal/TextFieldImpl.kt).
+function placeAffixes(root) {
+  const AFFIX = { room: 2, color: "$onSurfaceVariant", disabled: "$onSurfaceVariant/0.38" };
+  const texts = part(root, "texts");
+  const isLabel = (one) => one.name === "small-label" || one.name === "label";
+  const affix = (name, side) => ({
+    name,
+    type: "bodyLarge",
+    only: ["!slot:label or slot:text or focused or is:label-minimized=1"],
+    style: { color: AFFIX.color, whiteSpace: "nowrap", shrink: 0, [side]: AFFIX.room },
+    when: [{ if: ["disabled"], style: { color: AFFIX.disabled } }],
+    slot: name,
+  });
+  const lines = { name: "lines", style: { direction: "column", grow: 1, shrink: 1, minWidth: 0 }, parts: texts.parts.filter((one) => !isLabel(one)) };
+  texts.parts = [...texts.parts.filter(isLabel), { name: "typed-row", parts: [affix("prefix", "paddingEnd"), lines, affix("suffix", "paddingStart")] }];
+}
+
 /// A disabled filled field keeps its container, and a field's placeholder takes its color in
 /// each state (`TextFieldDefaults.colors`, `OutlinedTextFieldDefaults.colors`).
 export function textField(base, facts, tokens) {
@@ -135,5 +155,6 @@ export function textField(base, facts, tokens) {
         for (const placeholder of placeholders(entry.root)) placeholder.when.push({ if: [variant, state], style: { color } });
       }
     }
+    placeAffixes(entry.root);
   });
 }
