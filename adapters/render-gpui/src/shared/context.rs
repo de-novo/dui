@@ -53,6 +53,8 @@ pub struct SharedPaintContext {
     pub(super) style_keys: Rc<RefCell<BTreeMap<String, u64>>>,
     /// The highlights of the selected text and their `::selection` styles.
     pub(super) selection: super::text_selection::Selection,
+    /// The laid-out documents inside the frames.
+    pub(crate) embedded: super::embedded_document::EmbeddedCards,
 }
 
 /// The `::first-line` colour of a fragment on the first line of `node`, unless an element

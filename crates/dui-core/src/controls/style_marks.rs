@@ -11,8 +11,8 @@ const VARIANT: &str = "ticks";
 
 /// The value of the element's own style.
 fn stated(element: &Element, property: P) -> Option<&V> {
-    let declared = (element.style.iter().rev())
-        .find(|one| one.property == property && one.when.is_none())?;
+    let declared =
+        (element.style.iter().rev()).find(|one| one.property == property && one.when.is_none())?;
     match &declared.value {
         V::Token { resolved, .. } => resolved.as_deref(),
         value => Some(value),
@@ -65,7 +65,9 @@ pub(super) fn take(element: &mut Element, looks: &Looks) {
         return;
     };
     if places.is_empty() {
-        control.numbers.extend(count.map(|count| (NUMBER.to_owned(), count)));
+        control
+            .numbers
+            .extend(count.map(|count| (NUMBER.to_owned(), count)));
         if control.variant.is_none() && look.knows("variant", VARIANT) {
             control.variant = Some(VARIANT.to_owned());
         }
@@ -73,7 +75,10 @@ pub(super) fn take(element: &mut Element, looks: &Looks) {
     }
     // A look reads the place of a mark in the range of the control.
     let end = |name, plain| {
-        let number = control.numbers.get(name).or_else(|| look.defaults.get(name));
+        let number = control
+            .numbers
+            .get(name)
+            .or_else(|| look.defaults.get(name));
         number.copied().unwrap_or(plain)
     };
     let (low, high) = (end("minimum", 0.0), end("maximum", 1.0));

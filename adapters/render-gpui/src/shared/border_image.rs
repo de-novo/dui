@@ -972,7 +972,10 @@ mod tests {
             tiles(Tiling::RepeatEnd, 5.0, 17.0, 10.0, ALL),
             [(2.0, 10.0), (12.0, 10.0)]
         );
-        assert_eq!(tiles(Tiling::RepeatEnd, 0.0, 4.0, 10.0, ALL), [(-6.0, 10.0)]);
+        assert_eq!(
+            tiles(Tiling::RepeatEnd, 0.0, 4.0, 10.0, ALL),
+            [(-6.0, 10.0)]
+        );
     }
 
     #[test]

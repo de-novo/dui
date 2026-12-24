@@ -15,6 +15,9 @@ use std::{collections::BTreeMap, path::PathBuf, rc::Rc, sync::Arc};
 /// file.
 pub type ArchiveFiles = BTreeMap<String, Arc<[u8]>>;
 
+/// The canvas of a page without a background.
+const WHITE: u32 = 0xffff_ffff;
+
 /// A laid-out screen, ready to paint at any place and size.
 pub struct Card {
     pub layout: SharedLayout,
@@ -56,7 +59,7 @@ impl Card {
         text: Rc<WindowTextSystem>,
     ) -> Result<Self, String> {
         let env = render_env_for_model(model, env);
-        let layout = layout_shared(model, &env, None, text)?;
+        let layout = layout_shared(model, &env, None, text.clone())?;
         let mut context = layout
             .paint_context(model, &env)
             .ok_or("the laid-out component has no root to paint")?;
@@ -74,6 +77,14 @@ impl Card {
         // Images whose bytes the painter cannot draw are known once the context loaded them.
         context.report_unloaded_images(&env, &mut report);
         layout.report_page_fonts(&mut report);
+        context.embedded = crate::shared::embedded_document::lay_out(
+            &context.nodes,
+            &layout.tree.root,
+            &env,
+            files,
+            &text,
+            &mut report,
+        )?;
         Ok(Self {
             background: canvas_background(model, &env),
             layout,
@@ -107,19 +118,42 @@ impl Card {
             gpui::Bounds { origin, size },
             crate::hsla(self.background),
         ));
-        let ((), refused) = crate::raster::collect(|| {
-            crate::shared::paint_card(
-                &self.layout,
-                &self.context,
-                &self.env,
-                origin,
-                zoom,
-                self.background,
-                window,
-                cx,
-            )
-        });
+        let ((), refused) = crate::raster::collect(|| self.paint_boxes(origin, zoom, window, cx));
         refused
+    }
+
+    /// Paints the document inside a frame over the page around it, which shows through where
+    /// the document has no background of its own.
+    pub(crate) fn paint_over(
+        &self,
+        origin: Point<Pixels>,
+        zoom: f32,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        if self.background != WHITE {
+            let height = self.content_height().max(self.env.height);
+            let size = gpui::size(
+                Pixels::from(self.env.width * zoom),
+                Pixels::from(height * zoom),
+            );
+            let bounds = gpui::Bounds { origin, size };
+            window.paint_quad(gpui::fill(bounds, crate::hsla(self.background)));
+        }
+        self.paint_boxes(origin, zoom, window, cx);
+    }
+
+    fn paint_boxes(&self, origin: Point<Pixels>, zoom: f32, window: &mut Window, cx: &mut App) {
+        crate::shared::paint_card(
+            &self.layout,
+            &self.context,
+            &self.env,
+            origin,
+            zoom,
+            self.background,
+            window,
+            cx,
+        );
     }
 
     /// An element that fills its bounds with the screen, scaled to their width. The window

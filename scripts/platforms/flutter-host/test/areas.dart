@@ -54,7 +54,6 @@ Spec _area(
         isHugging: isWide != null,
         child: TextField(
           autofocus: states.contains('focused'),
-          showCursor: false,
           minLines: lines,
           maxLines: most == 0 ? null : most ?? lines ?? 1,
           controller: TextEditingController(text: text),

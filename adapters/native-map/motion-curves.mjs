@@ -1,5 +1,6 @@
 // Easing curves of the platforms as easings of the model (source model §9).
 import { approximated } from "./motion-approximated.mjs";
+import { pathDataSegments } from "./path-data.mjs";
 import { catmullRom } from "./motion-splines.mjs";
 import { argumentsOf, gap, isNode, isRecord, listOf, numberOf, own, ruleOf } from "./motion-table.mjs";
 
@@ -77,6 +78,28 @@ function tabled(easing, near) {
 const member = (values, path) =>
   path in values ? values[path] : path.split(".").reduce((value, key) => (value == null ? value : value[key]), values);
 
+/** The segments of `android:pathData` of a path interpolator, which must go from (0, 0) to (1, 1)
+ * in one contour without going back in time (PathInterpolator.initPath). */
+function pathEasing(data, near) {
+  if (typeof data !== "string") gap("The path data of the curve is not known");
+  // A path without a first move starts at (0, 0).
+  const all = pathDataSegments(data);
+  const [first] = all;
+  if (first?.kind === "move" && (first.x !== 0 || first.y !== 0)) gap("A path interpolator starts at (0, 0)");
+  const rest = first?.kind === "move" ? all.slice(1) : all;
+  let x = 0;
+  const segments = rest.map((segment) => {
+    const points = { line: ["x", "y"], quad: ["x1", "y1", "x", "y"], cubic: ["x1", "y1", "x2", "y2", "x", "y"] }[segment.kind];
+    if (!points) gap("A path interpolator has one contour of lines and curves", segment.kind);
+    if (segment.x < x) gap("A path interpolator does not go back in time");
+    x = segment.x;
+    return points.map((name) => segment[name]);
+  });
+  const end = segments.at(-1)?.slice(-2);
+  if (end?.[0] !== 1 || end[1] !== 1) gap("A path interpolator ends at (1, 1)");
+  return approximated(segments, near);
+}
+
 const CALLS = {
   spline: ({ rule }) => splineTable(rule),
   bezier({ points, numbers }) {
@@ -105,7 +128,7 @@ const CALLS = {
   // thirds of the way to it.
   path({ points, values, numbers, rule }) {
     const [x1, y1, x2] = points;
-    if (values.pathData !== undefined) gap("A curve drawn as path data is not read");
+    if (values[rule.data] !== undefined) return pathEasing(values[rule.data], rule.approximate);
     if (values[x2] !== undefined) return rule.approximate ? tabled(bezier(points.map(numbers)), rule.approximate) : bezier(points.map(numbers));
     const [x, y] = [numbers(x1), numbers(y1)];
     if (rule.approximate) return approximated([[x, y, 1, 1]], rule.approximate);

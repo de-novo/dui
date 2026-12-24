@@ -275,13 +275,17 @@ pub enum ImageBlend {
     None,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ColorBlend {
     pub space: FillInterpolation,
     /// Each channel blends without regard to the alpha channel.
     #[serde(default, skip_serializing_if = "is_false")]
     pub separate_alpha: bool,
+    /// The sRGB channels blend raised to this power and are taken back by its inverse, as
+    /// Android's `ArgbEvaluator` blends them at 2.2. Only with the space `srgb`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gamma: Option<f64>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

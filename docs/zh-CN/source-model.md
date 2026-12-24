@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-24：英文版新增了保存框架内文档的 `embeddedDocument` 的说明。本译文尚未同步。
 > 2026-12-24：英文版新增 Core Graphics 缩小图片方式（`stepped`）的实测说明，以及 GTK 的自动文字渲染等同于 `glyphHinting: slight` 的说明。本译文尚未同步。
 > 2026-12-24：英文版新增 `baselineChild` 的取值 `none`、`baselineGroupPosition` 与 `caretAspectRatio` 的整像素规则，以及 `glyphHinting`、`textBackgroundHeight` 的 GTK 4.24 实测说明。本译文尚未同步。
 > 2026-12-24：英文版新增 iPhone 的系统材质（`surfaceMaterialSystem: ios`）及其亮度曲线和模糊值的表格，以及材质上内容颜色（`contentVibrancy`）的规则和表格。本译文尚未同步。

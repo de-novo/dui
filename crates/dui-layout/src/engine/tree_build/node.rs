@@ -35,6 +35,7 @@ fn layer_element(layer: &sm::Layer) -> sm::Element {
         control: None,
         symbol: None,
         particles: None,
+        embedded_document: None,
         children: layer.children.clone(),
         shadow_root: None,
         location: layer.location.clone(),

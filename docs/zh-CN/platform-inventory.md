@@ -1,4 +1,6 @@
 [English](../en/platform-inventory.md) | 简体中文 | [한국어](../ko/platform-inventory.md)
+> 2026-12-24：英文版新增了转换只在某一状态下生效的 Compose `Style` 代码块的规则（`state-blocks.mjs`），以及日历和时钟按应用语言的数字书写数值的规则（`digits`）。本译文尚未同步。
+> 2026-12-24：英文版的图片比较说明中，文字颜色的比较规则（`textColor`）及其结果有所更改。本译文尚未同步。
 > 2026-12-24：英文版新增了 AppKit 和 Flutter 中位置偏移的文字的数量及原因。本译文尚未同步。
 > 2026-12-24：英文版新增了 Flutter 控件按应用语言书写的文字（`flutter-words.v1.json`），24 小时表盘和日期输入对话框的测量结果，以及绘制工具提示的条件（`tooltips.v1.json`）。本译文尚未同步。
 > 2026-12-24：英文版新增了共享面板的预览、选中的文字（`textSelection`）及其颜色、带有 `children` 的列表行、集合视图中去掉折叠项后的行、用户隐藏的标签页、处于编辑状态的表格和列表、分段标题的偏移，单元格各状态变化和 macOS 滑块刻度的测量结果，以及以类书写的 SwiftUI 样式、列表布局的集合视图、`listItemTint`、禁用的标签和 `NSView` 阴影的规则、单元格附件的顺序、边栏中的标签页和搜索框的位置，以及组合的 SwiftUI 形状的轮廓（`apple-outlines.mjs`）和由周围空间决定的 SwiftUI 视图尺寸（`apple-sizes.mjs`），还有按名称引用的字体和文字大小设置（`apple-fonts.mjs`，`environment` 的 `fonts`、`displayScale`）。还新增了没有颜色的 SwiftUI 描边和虚线 `strokeBorder` 的规则（`apple-strokes.mjs`）、SwiftUI 过渡类型和 `CAValueFunction`。还新增了 Apple 的视图、图层和图像的规则（覆盖层与背景、遮罩、cap inset、图像方向、符号配置、变暗的色调、边距、Core Image 滤镜）。本译文尚未同步。
@@ -8,7 +10,7 @@
 > 2026-12-24：英文版新增了 GTK 和 Android 放置文字时的取整规则（`text-point`、`text-pixel`）、窗口末端跳过的像素数的输出，以及更新后的 GTK 对比数字。本译文尚未同步。
 > 2026-12-24：英文版新增了将视图之间的 Auto Layout 约束、可视化格式、`autoresizingMask` 和 `CALayer` 约束转换为 `edgeConstraint` 的规则及测量值（系统间距、控件的抗拉伸优先级）、指明之后被修改的约束的 `id` 与 `of`、源代码读取器尚不能提供的事实，以及图片对比中已知差异的列表（`gap`），以及对齐矩形（`alignmentRectInsets`）和应用给出的轨道、滑块颜色的处理，还有 AppKit 数值宿主（`appkit-value-host`），以及在 iPhone 模拟器上绘制的相同用例（`--iphone`、`iphone-values`）及其已知差异，以及带有应用自有背景视图的弹出框（`popoverLayoutMargins`、`arrowHeight()`）的规则。本译文尚未同步。
 > 2026-12-24：英文版新增了 SwiftUI 文字宽度、省略号前填满的末行以及遮盖文字宽度的规则。本译文尚未同步。
-> 2026-12-24：英文版新增了导航打开或关闭的 Android 窗口动画（`navigation` 事实、`android-windows.v1.json`）、资源的 complex 值，以及 path interpolator 的点表。本译文尚未同步。
+> 2026-12-24：英文版新增了导航打开或关闭的 Android 窗口动画（`navigation` 事实、`android-windows.v1.json`）、资源的 complex 值、path interpolator 的点表、随时间改变数值的动画矢量图（`animatedVector` 事实：路径数据、修剪、旋转、颜色）、带 `fromId`/`toId`/`reversible` 过渡的动画选择器（`animatedSelector` 事实），以及启动画面图标动画的时长（`getTotalDuration`）。本译文尚未同步。
 > 2026-12-24：英文版新增了 Compose 以动画驱动的滚动（`animateScrollTo`、`animateScrollBy`、可见项的 `animateScrollToItem`、分页的 `animateScrollToPage`）以及 `TransformableState` 的缩放、平移和旋转（`animateZoomBy`、`animatePanBy`、`animateRotateBy`、`animateBy`）。本译文尚未同步。
 > 2026-12-24：英文版新增了 Compose 以动画驱动的滚动（`animateScrollTo`、`animateScrollBy`、可见项的 `animateScrollToItem`、分页的 `animateScrollToPage`）以及 `TransformableState` 的缩放、平移和旋转（`animateZoomBy`、`animatePanBy`、`animateRotateBy`、`animateBy`）以及共享元素的键和配置（`rememberSharedContentState`、`SharedContentConfig`、`enabled`）以及吸附式抛掷（`rememberSnapFlingBehavior`、`snapFlingBehavior`、`frameMs`、`snapPoints`）以及分页器抛掷（`PagerDefaults.flingBehavior`、`dragDelta`）以及锚点之间方框的抛掷（`AnchoredDraggableDefaults.flingBehavior`、`animateToWithDecay`、`anchors`）、工具提示的显示动画以及 `targetContentZIndex`/`initialContentZIndex`。本译文尚未同步。
 > 2026-12-24：英文版新增了 Android 导航期间窗口下方屏幕的背景（`navigationBackdrop` 事实、`showBackdrop`、`backdropColor`）以及框架移动的窗口的移动（`windowMove` 事实、`windowNoMoveAnimation`）。本译文尚未同步。

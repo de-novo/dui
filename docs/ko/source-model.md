@@ -1,4 +1,5 @@
 # dui 소스 모델
+> 2026-12-24: 영어판에 프레임 안의 문서를 담는 `embeddedDocument`의 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 Core Graphics가 그림을 줄이는 방식(`stepped`)의 실측 설명과 GTK의 자동 글자 그리기가 `glyphHinting: slight`와 같다는 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 `baselineChild`의 새 값 `none`과 `baselineGroupPosition`·`caretAspectRatio`의 정수 픽셀 규칙, `glyphHinting`·`textBackgroundHeight`의 GTK 4.24 실측 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 iPhone의 시스템 재질(`surfaceMaterialSystem: ios`)과 그 밝기 곡선·흐림 값의 표, 재질 위 내용의 색(`contentVibrancy`) 규칙과 표가 추가되었다. 이 번역은 아직 동기화되지 않았다.

@@ -36,6 +36,7 @@ import { gtkSizeRules } from "./gtk-sizes.mjs";
 import { insetRules } from "./screen-insets.mjs";
 import { pairRules } from "./paired-facts.mjs";
 import { scrollRules } from "./scroll-facts.mjs";
+import { withStateBlocks } from "./state-blocks.mjs";
 import { toolbarRules } from "./toolbar-places.mjs";
 import { Missing } from "./missing-fact.mjs";
 
@@ -95,7 +96,8 @@ function reader(platform, given) {
 /** The facts with those of every rule in the place of the facts it reads. */
 export function withSurroundings(facts, around = []) {
   const ruleOf = (fact) => surroundingRule(fact.platform, fact.path);
-  let found = withChosen(facts, (platform) => rules.platforms[platform]?.values, (platform) => reader(platform, around));
+  const held = withStateBlocks(facts, around, (platform) => rules.platforms[platform]?.states);
+  let found = withChosen(held, (platform) => rules.platforms[platform]?.values, (platform) => reader(platform, around));
   for (const rule of new Set(found.map(ruleOf))) {
     // An earlier rule may have changed or dropped a fact of this one.
     const read = found.filter((fact) => !fact.dropped && ruleOf(fact) === rule);

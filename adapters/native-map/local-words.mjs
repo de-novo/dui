@@ -52,6 +52,13 @@ const DIGITS = { "٠": "arab", "۰": "arabext", "০": "beng", "०": "deva", "�
  * table says which digits a language has. */
 const tagOf = (locale) => `${locale.replaceAll("_", "-")}-u-ca-gregory-nu-${DIGITS[datesFor(locale).zero] ?? "latn"}`;
 
+/** The first digit of the numbers of a language, when it is not that of Latin: `zeros` by locale.
+ * It can differ from that of the dates, as in Arabic outside Egypt. */
+function zeroOf(locale, zeros) {
+  const { language, region } = localeParts(locale) ?? {};
+  return own(zeros, nameOf({ language, region })) ?? own(zeros, language);
+}
+
 const languageHas = (name, label) => {
   const [library, word] = label.split(".");
   return own(languages[name][library], word) !== undefined;
@@ -117,7 +124,7 @@ export function speakerAt({ locale, words, isGlobal, targetPlatform } = {}, scre
     return word === undefined ? "" : filled(word, values);
   };
   const isKnown = (label) => locale !== undefined || own(words, label) !== undefined;
-  return { say, isKnown, targetPlatform, dates: (names) => datesOf(own(rules.dates, names.join("/")), { locale, isTranslated, words, say, isKnown }), complete: (node, library) => completed(node, rules.arguments, { say, library }) };
+  return { say, isKnown, targetPlatform, dates: (names) => datesOf(own(rules.dates, names.join("/")), { locale, isTranslated, words, say, isKnown, zeros: rules.digits?.zero }), complete: (node, library) => completed(node, rules.arguments, { say, library }) };
 }
 
 const COUNTS = { zero: "Zero", one: "One", two: "Two", few: "Few", many: "Many", other: "Other" };
@@ -142,7 +149,7 @@ const formsOf = (label, locale, words) =>
     .map((form) => wordIn(locale, form));
 
 /** What the language of the app says about the dates of a control. */
-function datesOf(rule, { locale: named, isTranslated, words = {}, say, isKnown }) {
+function datesOf(rule, { locale: named, isTranslated, words = {}, say, isKnown, zeros }) {
   if (!rule) return {};
   const locale = named && !datesIn(named) ? USUAL : named;
   const found = { words: { isTranslated } };
@@ -157,6 +164,9 @@ function datesOf(rule, { locale: named, isTranslated, words = {}, say, isKnown }
     found.words.clock = { separator: /[.h](?=[ ']*mm)/.exec(format)?.[0] ?? ":", isPeriodFirst: format.startsWith("a") };
   }
   if (rule.wheels && isTranslated) found.words.wheels = datesFor(locale);
+  if (rule.weeks && isTranslated) found.words.dates = datesFor(locale);
+  const zero = isTranslated && zeroOf(named, zeros);
+  if (zero && (rule.weeks || rule.clock)) found.words.zero = zero;
   if (rule.periods) found.words.periods = rule.periods.map((label) => say(label));
   if (rule.unset) found.words.unset = Object.fromEntries(Object.entries(rule.unset).map(([name, labels]) => [name, labels.map((label) => say(label))]));
   if (rule.today) found.words.today = say(rule.today);
