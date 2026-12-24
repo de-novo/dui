@@ -80,8 +80,6 @@ impl Viewer {
             "height": f32::from(window.viewport_size().height),
             "cards": self.archive.cards.len(),
             "painted": painted.screens,
-            // Screens that do not show their exact picture yet.
-            "waiting": painted.pace.waiting(),
             "visible": self.visible.len(),
             "edges": self.archive.edges.len(),
             "unresolved": painted.unresolved,
@@ -123,6 +121,8 @@ impl Viewer {
             let active = self.selected.and_then(|i| self.active_value_set(i));
             obj.insert("activeValueSet".into(), json!(active));
             obj.insert("live".into(), self.live_report());
+            // Screens that do not show their exact picture yet.
+            obj.insert("waiting".into(), json!(painted.pace.waiting()));
         }
         status
     }

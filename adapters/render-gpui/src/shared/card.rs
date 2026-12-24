@@ -207,6 +207,7 @@ pub(crate) fn paint_card(
     window: &mut Window,
     cx: &mut App,
 ) {
+    let t0 = std::time::Instant::now();
     let mut root = context.scrolled_root(&layout.tree.root);
     project(&mut root, origin, scale.into());
     let device = f64::from(window.scale_factor());
@@ -215,9 +216,11 @@ pub(crate) fn paint_card(
         pixel_snapping::settle_edges(&mut root, &context.styles, device);
     }
     pixel_snapping::apply(&mut root, &context.styles, device, zoomed);
+    let t1 = t0.elapsed();
     SharedPainter::new(context, env, &layout.coverage, scale)
         .with_canvas(&root.id, background)
         .paint_tree(&root, window, cx);
+    if std::env::var_os("COUNT").is_some() { eprintln!("TIME project {:.1} all {:.1}", t1.as_secs_f64()*1e3, t0.elapsed().as_secs_f64()*1e3); }
 }
 
 #[cfg(test)]
