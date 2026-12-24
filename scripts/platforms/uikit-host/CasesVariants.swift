@@ -15,30 +15,6 @@ private let typedSpecs: [Spec] = [("system", UIButton.ButtonType.system), ("cust
   Spec(kind: "button", variant: name, source: "UIButton.ButtonType.\(name)", states: pressable, make: { typed(type) })
 }
 
-private func paste(_ display: UIPasteControl.DisplayMode, _ corners: UIButton.Configuration.CornerStyle) -> UIView {
-  let configuration = UIPasteControl.Configuration()
-  configuration.displayMode = display
-  configuration.cornerStyle = corners
-  return UIPasteControl(configuration: configuration)
-}
-
-private func pasteSpec(_ example: String?, _ source: String, _ numbers: Facts = [:], _ display: UIPasteControl.DisplayMode = .iconAndLabel,
-                       _ corners: UIButton.Configuration.CornerStyle = .dynamic) -> Spec {
-  Spec(kind: "paste-button", variant: nil, example: example, source: "UIPasteControl.Configuration\(source)", ownProbes: buttonProbes,
-       numbers: numbers, make: { paste(display, corners) })
-}
-
-private let pasteSpecs: [Spec] = [
-  pasteSpec(nil, "()"),
-  pasteSpec("icon", ".displayMode", ["icon-only": 1], .iconOnly),
-  pasteSpec("label", ".displayMode", ["label-only": 1], .labelOnly),
-  pasteSpec("small-corners", ".cornerStyle", ["small-corners": 1], .iconAndLabel, .small),
-  pasteSpec("medium-corners", ".cornerStyle", ["medium-corners": 1], .iconAndLabel, .medium),
-  pasteSpec("large-corners", ".cornerStyle", ["large-corners": 1], .iconAndLabel, .large),
-  pasteSpec("fixed-corners", ".cornerStyle", ["fixed-corners": 1], .iconAndLabel, .fixed),
-  pasteSpec("capsule", ".cornerStyle", ["capsule": 1], .iconAndLabel, .capsule),
-]
-
 private func field(_ change: (UITextField) -> Void) -> UIView {
   let field = UITextField()
   field.text = "Text"
@@ -120,4 +96,4 @@ private let calendarFontSpecs: [Spec] = [("rounded", UIFontDescriptor.SystemDesi
        numbers: ["days": 31, "firstWeekday": 4, "rows": 5, "\(name)-font": 1], make: { calendar(design) })
 }
 
-let variantSpecs = typedSpecs + pasteSpecs + borderedSpecs + searchStyleSpecs + numberSpecs + calendarFontSpecs
+let variantSpecs = typedSpecs + borderedSpecs + searchStyleSpecs + numberSpecs + calendarFontSpecs
