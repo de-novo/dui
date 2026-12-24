@@ -11,6 +11,7 @@ use crate::{
     },
 };
 use gpui::{prelude::*, *};
+use std::collections::BTreeMap;
 
 fn style_value(value: &RValue) -> String {
     match value {
@@ -409,6 +410,37 @@ impl Viewer {
                 .flatten()
                 .map(|(property, reason)| format!("Unrenderable · {property} · {reason}")),
         );
-        issues
+        counted(issues)
+    }
+}
+
+/// Each line once, in the order of its first place, with how often it was there.
+fn counted(lines: Vec<String>) -> Vec<String> {
+    let mut known: Vec<(String, usize)> = Vec::new();
+    let mut places = BTreeMap::new();
+    for line in lines {
+        let place = *places.entry(line.clone()).or_insert(known.len());
+        match known.get_mut(place) {
+            Some((_, count)) => *count += 1,
+            None => known.push((line, 1)),
+        }
+    }
+    known
+        .into_iter()
+        .map(|(line, count)| match count {
+            1 => line,
+            count => format!("{line} · {count} times"),
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::counted;
+
+    #[test]
+    fn a_reason_shows_once_with_a_count() {
+        let lines = ["b", "a", "b", "b"].map(str::to_owned).to_vec();
+        assert_eq!(counted(lines), ["b · 3 times", "a"]);
     }
 }
