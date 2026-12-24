@@ -3,19 +3,42 @@
 //! value matches it exactly; otherwise its nearest end is compared in the order the
 //! specification gives. The faces left over form one segmented face: each character takes the
 //! last of them whose `unicode-range` holds it.
+//!
+//! The viewer and the expansion both choose with it, so both measure a text in the same font.
 
-use super::descriptors::{FaceRanges, FaceStyle};
+mod descriptors;
+
+pub use descriptors::{FaceRanges, FaceStyle, stretch_value};
+
+use crate::TextFont;
+use dui_core::source_model::FontVariationAxisOrigin;
 
 /// What the text asks for.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) struct Wanted {
+pub struct Wanted {
     pub weight: f64,
     pub stretch: f64,
     pub italic: bool,
 }
 
+impl Wanted {
+    /// What a text in `font` asks for.
+    pub fn of(font: &TextFont) -> Self {
+        let stretch = font
+            .variation_axes
+            .iter()
+            .find(|axis| axis.origin == FontVariationAxisOrigin::FontMatching && axis.tag == "wdth")
+            .map_or(100.0, |axis| axis.value);
+        Self {
+            weight: font.weight,
+            stretch,
+            italic: font.italic,
+        }
+    }
+}
+
 /// The faces of `faces` the wanted style matches, in definition order.
-pub(crate) fn matched(faces: &[&FaceRanges], wanted: Wanted) -> Vec<usize> {
+pub fn matched(faces: &[&FaceRanges], wanted: Wanted) -> Vec<usize> {
     let mut left: Vec<usize> = (0..faces.len()).collect();
     left = best(&left, |at| stretch_rank(faces[at].stretch, wanted.stretch));
     left = best(&left, |at| style_rank(faces[at].style, wanted.italic));

@@ -9,11 +9,12 @@ mod session;
 mod test_support;
 
 use dui_core::source_model as sm;
+use dui_layout::font_matching::Wanted;
 use dui_layout::{
     DeterministicTextMeasurer, FontMetrics, TextFont, TextMeasure, TextMeasurer, TextStyle,
     measure_with_advances_and_normal_metrics,
 };
-use face_choice::{Candidate, Choice, Reason, is_generic_family, unique_face, unquoted_family};
+use face_choice::{Candidate, Choice, Reason, is_generic_family, matching_faces, unquoted_family};
 use font_data::{Shaping, VerticalMetrics};
 use line_metrics::{
     FirstAvailableVertical, NormalLineHeight, PreparedLineMetrics, ScaledVerticalMetrics,
@@ -25,6 +26,36 @@ use std::collections::BTreeMap;
 
 const MAX_RUN_BYTES: usize = 512;
 const MAX_SHAPES: usize = 4096;
+
+/// What a text asks of the faces of a family.
+#[derive(Clone, Copy, Eq, Ord, PartialEq, PartialOrd)]
+struct Asked {
+    weight: u16,
+    /// `font-stretch` in hundredths of a percent.
+    stretch: u32,
+    italic: bool,
+}
+
+impl Asked {
+    fn wanted(self) -> Wanted {
+        Wanted {
+            weight: f64::from(self.weight),
+            stretch: f64::from(self.stretch) / 100.0,
+            italic: self.italic,
+        }
+    }
+}
+
+/// Whether the face of a character does not depend on the ones beside it, in text from left to
+/// right: no controls, joiners, variation selectors, marks or emoji.
+fn shapes_alone(c: char) -> bool {
+    matches!(c,
+        ' '..='~' | '\u{a1}'..='\u{2ff}' | '\u{370}'..='\u{482}' | '\u{48a}'..='\u{52f}'
+        | '\u{2010}'..='\u{2027}' | '\u{2030}'..='\u{205e}' | '\u{20a0}'..='\u{20bf}'
+        | '\u{3001}'..='\u{3029}' | '\u{3041}'..='\u{3096}' | '\u{30a0}'..='\u{30ff}'
+        | '\u{4e00}'..='\u{9fff}' | '가'..='힣' | '\u{ff01}'..='\u{ffee}')
+        && !matches!(c, '\u{ad}' | '\u{203c}' | '\u{2049}')
+}
 
 #[derive(Clone, Copy)]
 struct RunWidth {
@@ -38,9 +69,9 @@ struct RunWidth {
 pub(crate) struct PageTexts {
     fonts: BTreeMap<usize, Option<Loaded>>,
     reused_assets: usize,
-    choices: BTreeMap<(String, u16, char), Result<Choice, Reason>>,
+    choices: BTreeMap<(String, Asked, char), Result<Choice, Reason>>,
     cache: BTreeMap<(usize, u16, String, String), Option<f64>>,
-    runs: BTreeMap<(String, u16, String, String), Result<RunWidth, Reason>>,
+    runs: BTreeMap<(String, Asked, String, String), Result<RunWidth, Reason>>,
     shaped: usize,
     estimated: usize,
     secondary: usize,
@@ -92,6 +123,10 @@ impl<'a, 's> ArchiveText<'a, 's> {
                 .entry(face.family.to_ascii_lowercase())
                 .or_default()
                 .push(Candidate::new(index, face));
+        }
+        // Of the rules that match alike a later one wins, whatever sheet it is in.
+        for faces in families.values_mut() {
+            faces.sort_by_key(Candidate::position);
         }
         // Font provenance is recorded where its consumer produced it: the static document
         // style for build-stage intake, the executed document for runtime fetches. One cache
@@ -184,7 +219,7 @@ impl<'a, 's> ArchiveText<'a, 's> {
     fn select(
         &mut self,
         family: &str,
-        weight: u16,
+        asked: Asked,
         ch: char,
         require_glyph: bool,
     ) -> Result<Choice, Reason> {
@@ -200,46 +235,47 @@ impl<'a, 's> ArchiveText<'a, 's> {
                 .families
                 .get(&unquoted_family(name).to_ascii_lowercase())
                 .ok_or(reason)?;
-            let Some((candidate, variable)) = unique_face(candidates, weight, ch)? else {
+            let faces: Vec<_> = matching_faces(candidates, asked.wanted(), ch)?
+                .into_iter()
+                .map(|face| (face.index, face.weight(asked.weight), face.face))
+                .collect();
+            if faces.is_empty() {
                 reason = "unicode-excluded";
-                continue;
-            };
-            let index = candidate.index;
-            if self.found.fonts.len() >= MAX_FACES && !self.found.fonts.contains_key(&index) {
-                return Err("face-limit");
             }
-            let loaded = self
-                .found
-                .fonts
-                .entry(index)
-                .or_insert_with(|| {
-                    let (loaded, hit) = self.session.load(candidate.face, &self.records)?;
-                    self.found.verified += 1;
-                    self.found.reused_assets += usize::from(hit);
-                    Some(loaded)
-                })
-                .as_ref()
-                .ok_or("unavailable-asset")?;
-            if !loaded.data.maps_character(ch)? && require_glyph {
-                reason = "missing-glyph";
-                continue;
+            for (index, weight, face) in faces {
+                if !self.loaded(index, face)?.data.maps_character(ch)? && require_glyph {
+                    reason = "missing-glyph";
+                    continue;
+                }
+                return Ok(Choice {
+                    index,
+                    weight,
+                    secondary: position > 0,
+                });
             }
-            return Ok(Choice {
-                index,
-                variable,
-                secondary: position > 0,
-            });
         }
         Err(reason)
     }
 
-    fn advance(
-        &mut self,
-        choice: Choice,
-        weight: u16,
-        run: &str,
-        shaping: &Shaping,
-    ) -> Result<f64, Reason> {
+    fn loaded(&mut self, index: usize, face: &'a sm::FontFace) -> Result<&Loaded, Reason> {
+        if self.found.fonts.len() >= MAX_FACES && !self.found.fonts.contains_key(&index) {
+            return Err("face-limit");
+        }
+        self.found
+            .fonts
+            .entry(index)
+            .or_insert_with(|| {
+                let (loaded, hit) = self.session.load(face, &self.records)?;
+                self.found.verified += 1;
+                self.found.reused_assets += usize::from(hit);
+                Some(loaded)
+            })
+            .as_ref()
+            .ok_or("unavailable-asset")
+    }
+
+    fn advance(&mut self, choice: Choice, run: &str, shaping: &Shaping) -> Result<f64, Reason> {
+        let weight = choice.weight;
         let key = (choice.index, weight, run.to_owned(), shaping.key.clone());
         if let Some(result) = self.found.cache.get(&key) {
             return result.ok_or("unsupported-shaping");
@@ -256,7 +292,6 @@ impl<'a, 's> ArchiveText<'a, 's> {
         let shared = (
             font.digest.clone(),
             weight,
-            choice.variable,
             run.to_owned(),
             shaping.key.clone(),
         );
@@ -264,9 +299,7 @@ impl<'a, 's> ArchiveText<'a, 's> {
             self.found.reused += 1;
             Some(*em)
         } else {
-            let em = font
-                .data
-                .advance(run, weight, choice.variable, shaping, &mut font.plans);
+            let em = font.data.advance(run, weight, shaping, &mut font.plans);
             if let Some(value) = em
                 && self.session.advances.len() < MAX_SHAPES
             {
@@ -278,27 +311,26 @@ impl<'a, 's> ArchiveText<'a, 's> {
         result.ok_or("unsupported-shaping")
     }
 
-    fn choice_for(&mut self, family: &str, weight: u16, ch: char) -> Result<Choice, Reason> {
-        let key = (family.to_owned(), weight, ch);
+    fn choice_for(&mut self, family: &str, asked: Asked, ch: char) -> Result<Choice, Reason> {
+        let key = (family.to_owned(), asked, ch);
         if let Some(cached) = self.found.choices.get(&key) {
             return *cached;
         }
         if self.found.choices.len() >= MAX_SHAPES {
             return Err("selection-limit");
         }
-        let result = self.select(family, weight, ch, true);
+        let result = self.select(family, asked, ch, true);
         self.found.choices.insert(key, result);
         result
     }
 
-    fn metrics_weight(&self, style: &TextStyle) -> Result<u16, Reason> {
+    fn asked(&self, style: &TextStyle) -> Result<Asked, Reason> {
         let font = &style.font;
         if self.families.is_empty() {
             return Err("unavailable-family");
         }
         if font.family.len() > MAX_RUN_BYTES
             || font.family.contains('\\')
-            || font.italic
             || font.letter_spacing != 0.0
             || font.glyphs.is_some()
             || !font.size.is_finite()
@@ -307,13 +339,17 @@ impl<'a, 's> ArchiveText<'a, 's> {
         {
             return Err("unsupported-run");
         }
-        Ok(font.weight as u16)
+        let wanted = Wanted::of(font);
+        Ok(Asked {
+            weight: font.weight as u16,
+            stretch: (wanted.stretch * 100.0).round() as u32,
+            italic: wanted.italic,
+        })
     }
 
     fn vertical_for_choice(
         &mut self,
         choice: Choice,
-        weight: u16,
         axes: &[sm::FontVariationAxis],
     ) -> Result<VerticalMetrics, Reason> {
         let font = self
@@ -322,20 +358,20 @@ impl<'a, 's> ArchiveText<'a, 's> {
             .get(&choice.index)
             .and_then(Option::as_ref)
             .ok_or("unavailable-asset")?;
-        font.data.vertical_metrics(weight, choice.variable, axes)
+        font.data.vertical_metrics(choice.weight, axes)
     }
 
     fn first_available_vertical(
         &mut self,
         family: &str,
-        weight: u16,
+        asked: Asked,
         axes: &[sm::FontVariationAxis],
     ) -> FirstAvailableVertical {
         // CSS Fonts 4 defines the first available font by the U+0020
         // unicode-range match; whether that font actually has a space glyph
         // does not disqualify it.
-        match self.select(family, weight, ' ', false) {
-            Ok(choice) => match self.vertical_for_choice(choice, weight, axes) {
+        match self.select(family, asked, ' ', false) {
+            Ok(choice) => match self.vertical_for_choice(choice, axes) {
                 Ok(metrics) => FirstAvailableVertical::Metrics { choice, metrics },
                 Err(reason) => FirstAvailableVertical::Unknown(reason),
             },
@@ -357,7 +393,7 @@ impl<'a, 's> ArchiveText<'a, 's> {
     fn prepare_line_metrics(
         &mut self,
         family: &str,
-        weight: u16,
+        asked: Asked,
         text: &str,
         size: f64,
         axes: &[sm::FontVariationAxis],
@@ -365,7 +401,7 @@ impl<'a, 's> ArchiveText<'a, 's> {
         let size = size.max(0.0);
         let deterministic_height = (size * 1.2).max(size);
         let mut faces = BTreeMap::new();
-        let base = match self.first_available_vertical(family, weight, axes) {
+        let base = match self.first_available_vertical(family, asked, axes) {
             FirstAvailableVertical::Metrics { choice, metrics } => {
                 let scaled = Self::scaled_vertical(metrics, size);
                 faces.insert(choice.index, scaled);
@@ -383,10 +419,10 @@ impl<'a, 's> ArchiveText<'a, 's> {
             if choices.contains_key(&ch) {
                 continue;
             }
-            let choice = self.choice_for(family, weight, ch)?;
+            let choice = self.choice_for(family, asked, ch)?;
             choices.insert(ch, choice.index);
             if let std::collections::btree_map::Entry::Vacant(entry) = faces.entry(choice.index) {
-                let metrics = self.vertical_for_choice(choice, weight, axes)?;
+                let metrics = self.vertical_for_choice(choice, axes)?;
                 entry.insert(Self::scaled_vertical(metrics, size));
             }
         }
@@ -398,12 +434,11 @@ impl<'a, 's> ArchiveText<'a, 's> {
     }
 
     fn normal_line_height_state(&mut self, style: &TextStyle) -> NormalLineHeight {
-        let Ok(weight) = self.metrics_weight(style) else {
+        let Ok(asked) = self.asked(style) else {
             return NormalLineHeight::Deterministic;
         };
         let size = style.font.size.max(0.0);
-        match self.first_available_vertical(&style.font.family, weight, &style.font.variation_axes)
-        {
+        match self.first_available_vertical(&style.font.family, asked, &style.font.variation_axes) {
             FirstAvailableVertical::Metrics { metrics, .. } => {
                 NormalLineHeight::Archived(metrics.normal_line_height(size))
             }
@@ -417,20 +452,20 @@ impl<'a, 's> ArchiveText<'a, 's> {
     fn run_width(
         &mut self,
         family: &str,
-        weight: u16,
+        asked: Asked,
         run: &str,
         shaping: &Shaping,
     ) -> Result<RunWidth, Reason> {
         let key = (
             family.to_owned(),
-            weight,
+            asked,
             run.to_owned(),
             shaping.key.clone(),
         );
         if let Some(cached) = self.found.runs.get(&key) {
             return *cached;
         }
-        let result = self.shape_spans(family, weight, run, shaping);
+        let result = self.shape_spans(family, asked, run, shaping);
         if self.found.runs.len() < MAX_SHAPES {
             self.found.runs.insert(key, result);
         }
@@ -440,7 +475,7 @@ impl<'a, 's> ArchiveText<'a, 's> {
     fn shape_spans(
         &mut self,
         family: &str,
-        weight: u16,
+        asked: Asked,
         run: &str,
         shaping: &Shaping,
     ) -> Result<RunWidth, Reason> {
@@ -450,18 +485,18 @@ impl<'a, 's> ArchiveText<'a, 's> {
         let mut total = 0.0;
         let mut secondary = false;
         for (offset, ch) in run.char_indices() {
-            let choice = self.choice_for(family, weight, ch)?;
+            let choice = self.choice_for(family, asked, ch)?;
             secondary |= choice.secondary;
             if let Some(previous) = current
                 && previous.index != choice.index
             {
-                total += self.advance(previous, weight, &run[start..offset], shaping)?;
+                total += self.advance(previous, &run[start..offset], shaping)?;
                 start = offset;
             }
             current = Some(choice);
         }
         if let Some(last) = current {
-            total += self.advance(last, weight, &run[start..], shaping)?;
+            total += self.advance(last, &run[start..], shaping)?;
         }
         Ok(RunWidth {
             em: total,
@@ -475,13 +510,12 @@ impl<'a, 's> ArchiveText<'a, 's> {
         style: &TextStyle,
         limit: Option<f64>,
     ) -> Result<TextMeasure, Reason> {
-        let weight = self.metrics_weight(style)?;
+        let asked = self.asked(style)?;
         let font = &style.font;
         if text.is_empty()
             || text.len() > MAX_RUN_BYTES
             || !text.chars().all(|c| {
-                matches!(c,' '..='~'|'가'..='힣')
-                    || (c == '\u{a0}' && style.white_space == "pre" && limit.is_none())
+                shapes_alone(c) || (c == '\u{a0}' && style.white_space == "pre" && limit.is_none())
             })
         {
             return Err("unsupported-run");
@@ -490,9 +524,7 @@ impl<'a, 's> ArchiveText<'a, 's> {
         let line_metrics = style
             .line_height
             .is_none()
-            .then(|| {
-                self.prepare_line_metrics(&font.family, weight, text, font.size, &shaping.axes)
-            })
+            .then(|| self.prepare_line_metrics(&font.family, asked, text, font.size, &shaping.axes))
             .transpose()?;
         let mut secondary = false;
         let mut failure = "unsupported-shaping";
@@ -506,7 +538,7 @@ impl<'a, 's> ArchiveText<'a, 's> {
                 let width = self
                     .run_width(
                         &font.family,
-                        weight,
+                        asked,
                         if run.is_empty() { " " } else { run },
                         &shaping,
                     )
@@ -544,38 +576,38 @@ impl TextMeasurer for ArchiveText<'_, '_> {
 
     /// Another glyph is known by its other width.
     fn has_glyph_for(&mut self, feature: &str, ch: char, style: &TextStyle) -> bool {
-        let Ok(weight) = self.metrics_weight(style) else {
+        let Ok(asked) = self.asked(style) else {
             return false;
         };
-        let mut asked = style.font.clone();
-        asked.features.push(sm::FontFeatureSetting {
+        let mut varied = style.font.clone();
+        varied.features.push(sm::FontFeatureSetting {
             tag: feature.into(),
             value: 1,
         });
         let text = ch.to_string();
         let mut width = |font: &TextFont| {
-            self.run_width(&font.family, weight, &text, &Shaping::new(font))
+            self.run_width(&font.family, asked, &text, &Shaping::new(font))
                 .map(|width| width.em)
         };
-        match (width(&style.font), width(&asked)) {
-            (Ok(plain), Ok(asked)) => plain != asked,
+        match (width(&style.font), width(&varied)) {
+            (Ok(plain), Ok(varied)) => plain != varied,
             _ => false,
         }
     }
 
     fn shaped_font_metrics(&mut self, text: &str, style: &TextStyle) -> Option<(f64, f64)> {
-        let weight = self.metrics_weight(style).ok()?;
+        let asked = self.asked(style).ok()?;
         if text.len() > MAX_RUN_BYTES
-            || !text.chars().all(|c| {
-                matches!(c,' '..='~'|'가'..='힣') || (c == '\u{a0}' && style.white_space == "pre")
-            })
+            || !text
+                .chars()
+                .all(|c| shapes_alone(c) || (c == '\u{a0}' && style.white_space == "pre"))
         {
             return None;
         }
         let prepared = self
             .prepare_line_metrics(
                 &style.font.family,
-                weight,
+                asked,
                 text,
                 style.font.size,
                 &style.font.variation_axes,
@@ -588,11 +620,10 @@ impl TextMeasurer for ArchiveText<'_, '_> {
     fn first_available_font_metrics(&mut self, style: &TextStyle) -> Option<(f64, f64)> {
         // When no proven archived face is the first available font, the run
         // belongs to the fallback measurer just like its measurement does.
-        let Ok(weight) = self.metrics_weight(style) else {
+        let Ok(asked) = self.asked(style) else {
             return self.fallback.first_available_font_metrics(style);
         };
-        match self.first_available_vertical(&style.font.family, weight, &style.font.variation_axes)
-        {
+        match self.first_available_vertical(&style.font.family, asked, &style.font.variation_axes) {
             FirstAvailableVertical::Metrics { metrics, .. } => {
                 let size = style.font.size.max(0.0);
                 Some((metrics.scaled_ascent(size), metrics.scaled_descent(size)))
@@ -628,13 +659,12 @@ impl TextMeasurer for ArchiveText<'_, '_> {
     }
 
     fn first_available_font_metrics_unknown_reason(&mut self, style: &TextStyle) -> Option<String> {
-        let Ok(weight) = self.metrics_weight(style) else {
+        let Ok(asked) = self.asked(style) else {
             return self
                 .fallback
                 .first_available_font_metrics_unknown_reason(style);
         };
-        match self.first_available_vertical(&style.font.family, weight, &style.font.variation_axes)
-        {
+        match self.first_available_vertical(&style.font.family, asked, &style.font.variation_axes) {
             FirstAvailableVertical::Unknown(reason) => Some(format!(
                 "archived font vertical metrics are unknown: {reason}"
             )),
