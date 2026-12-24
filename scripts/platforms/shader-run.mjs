@@ -5,61 +5,17 @@
 // The compiler and the host run under `sandbox-exec` without network, without the user's
 // files and with one folder to write in, for a limited time and with limited memory. There is
 // no window and no simulator. A shader that cannot run gives a reason and no picture.
-import { execFileSync, spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
-import { copyFileSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { copyFileSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { CONFINER, MEMORY_LIMIT, UNCONFINED, buildHost, confined, ownFolder, sha256, text } from "./confined.mjs";
 
 const HOST = fileURLToPath(new URL("./shader-host/main.swift", import.meta.url));
-export const TIME_LIMIT = 30_000;
-const MEMORY_LIMIT = 1024 ** 3;
-
-export const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
-
-/** The rules of the sandbox: everything of the system, nothing of the user but `folder`. */
-export const profile = (folder) => `(version 1)
-(allow default)
-(deny network*)
-(deny file-read* (subpath "/Users") (subpath "/Volumes") (subpath "/private/tmp")
-  (subpath "/private/var/folders"))
-(deny file-write*)
-(allow file-read* file-write* (subpath ${JSON.stringify(folder)}))
-(allow file-write* (literal "/dev/null"))
-(deny appleevent-send)
-(deny process-exec* (subpath "/Users"))
-(allow process-exec* (subpath ${JSON.stringify(folder)}))`;
-
-const text = (command, ...args) => execFileSync(command, args, { encoding: "utf8" }).trim();
-
-export function confined({ folder, sdk }, command, args, limit = TIME_LIMIT) {
-  const run = spawnSync("/usr/bin/sandbox-exec", ["-p", profile(folder), command, ...args], {
-    cwd: folder,
-    encoding: "utf8",
-    timeout: limit,
-    killSignal: "SIGKILL",
-    maxBuffer: 1 << 22,
-    env: { PATH: "/usr/bin:/bin", HOME: folder, TMPDIR: folder, SDKROOT: sdk },
-  });
-  if (run.error?.code === "ETIMEDOUT") return `it did not end in ${limit / 1000} seconds`;
-  if (run.status === 3) return `it needed more than ${MEMORY_LIMIT / 1024 ** 2} MiB of memory`;
-  if (run.status !== 0) return (run.stderr || run.error?.message || `it ended with ${run.signal}`).trim();
-  return null;
-}
-
 /** The host, built once in a folder of its own, with the versions that decide the picture. */
 export function openShaderHost() {
-  const folder = realpathSync(mkdtempSync(join(tmpdir(), "dui-shader-host-")));
-  const binary = join(folder, "shader-host");
-  execFileSync("xcrun", ["swiftc", "-O", "-parse-as-library", HOST, "-o", binary]);
   const metal = text("xcrun", "--find", "metal");
-  const tools = [
-    { name: "macOS", version: `${text("sw_vers", "-productVersion")} (${text("sw_vers", "-buildVersion")})` },
-    { name: "metal", version: text(metal, "--version").split("\n")[0] },
-    { name: "shader-host", version: sha256(readFileSync(HOST)).slice(0, 16) },
-  ];
-  return { folder, binary, metal, sdk: text("xcrun", "--show-sdk-path"), tools, close: () => rmSync(folder, { recursive: true }) };
+  const { tools: [system, own], ...host } = buildHost("shader-host", HOST);
+  return { ...host, metal, tools: [system, { name: "metal", version: text(metal, "--version").split("\n")[0] }, own] };
 }
 
 /** The record of a run before it ran: everything but the picture. */
@@ -129,11 +85,11 @@ function gather(folder, { library, content, programs, ...given }) {
  * picture, which are used again when nothing changed.
  */
 export function runShaders(host, given, earlier) {
-  if (!existsSync("/usr/bin/sandbox-exec")) return { reason: "this system has no sandbox-exec to confine the shader" };
+  if (!existsSync(CONFINER)) return { reason: UNCONFINED };
   const planned = record(host, given);
   if (earlier && sameRun(earlier.execution, planned) && sha256(earlier.png) === earlier.execution.sha256)
     return { png: earlier.png, drawing: drawing(earlier.execution), reused: true };
-  const folder = realpathSync(mkdtempSync(join(tmpdir(), "dui-shader-")));
+  const folder = ownFolder("shader");
   try {
     const { source, library, run } = gather(folder, given);
     const [spec, out, binary] = ["run.json", "out.png", "shader-host"].map((name) => join(folder, name));
