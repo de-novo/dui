@@ -22,8 +22,9 @@ pub(super) fn paint(from: Bounds<Pixels>, to: Bounds<Pixels>, ink: u32, window: 
     }
 }
 
-/// The corners of the arrow. Neighbours get a straight line. Any other arrow leaves to the right
-/// and runs in the gutters above the row and beside the column, so it passes behind no card.
+/// The corners of the arrow. Neighbours in a row get a straight line. Any other arrow leaves to the
+/// right and arrives from the left, and between them it stays in the gutters, so it passes behind no
+/// card. It turns on its way to the row of its end; only an end in the same row needs a detour.
 fn route(from: Bounds<Pixels>, to: Bounds<Pixels>) -> Vec<Point<Pixels>> {
     let width = from.size.width;
     let same_row = from.origin.y == to.origin.y;
@@ -37,7 +38,17 @@ fn route(from: Bounds<Pixels>, to: Bounds<Pixels>) -> Vec<Point<Pixels>> {
     let (start, end) = (from.right_center(), to.left_center());
     // Half of the gutter between two frames.
     let turn = (width * 0.09).min(px(20.));
-    let lane = from.top() - turn.min(px(5.));
+    let gutter = end.x - start.x;
+    if gutter > px(0.) && gutter < turn * 3. {
+        let down = start.x + gutter / 2.;
+        return vec![start, point(down, start.y), point(down, end.y), end];
+    }
+    let gap = turn.min(px(5.));
+    let lane = if to.top() < from.top() {
+        to.bottom() + gap
+    } else {
+        to.top() - gap
+    };
     vec![
         start,
         point(start.x + turn, start.y),
@@ -81,11 +92,16 @@ mod tests {
             ((1, 1), (5, 1)),
             ((5, 1), (1, 1)),
             ((0, 0), (1, 1)),
+            ((0, 0), (1, 2)),
+            ((0, 2), (1, 0)),
+            ((0, 0), (4, 2)),
+            ((4, 0), (0, 2)),
             ((3, 2), (3, 0)),
         ] {
             let corners = route(frame(from.0, from.1), frame(to.0, to.1));
+            let end = corners.last().copied();
             assert_eq!(corners[0], frame(from.0, from.1).right_center());
-            assert_eq!(corners[5], frame(to.0, to.1).left_center());
+            assert_eq!(end, Some(frame(to.0, to.1).left_center()));
             for pair in corners.windows(2) {
                 let line = Bounds::from_corners(pair[0].min(&pair[1]), pair[0].max(&pair[1]));
                 for column in 0..6 {
@@ -99,5 +115,24 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn an_arrow_to_another_row_never_goes_back() {
+        for (from, to) in [((0, 0), (1, 1)), ((0, 0), (1, 2)), ((4, 0), (0, 2))] {
+            let (from, to) = (frame(from.0, from.1), frame(to.0, to.1));
+            assert!(
+                route(from, to)
+                    .windows(2)
+                    .all(|pair| pair[0].y <= pair[1].y)
+            );
+            assert!(
+                route(to, from)
+                    .windows(2)
+                    .all(|pair| pair[0].y >= pair[1].y)
+            );
+        }
+        let to_the_next_column = route(frame(0, 0), frame(1, 1));
+        assert_eq!(to_the_next_column.len(), 4);
     }
 }
