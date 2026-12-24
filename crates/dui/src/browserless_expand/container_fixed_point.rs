@@ -243,7 +243,8 @@ mod tests {
     use crate::archive_text::FontSession;
     use serde_json::{Map, json};
 
-    /// A container of 300 pixels in a page of 400, and one inside whose size a query decides.
+    /// A container of 300 pixels in a page of 400, and one inside whose size a query decides,
+    /// which therefore is not proven.
     fn page() -> sm::SourceModel {
         let location = json!({"file":"a.html","line":1,"column":1,"start":0,"end":1});
         let file = |path: &str, language: &str| json!({"path":path,"language":language,"sha256":"0".repeat(64)});
@@ -299,7 +300,14 @@ mod tests {
         };
         let new = expand(&BTreeMap::new());
         let sizes = &new.proven_container_inline_sizes;
-        assert_eq!(sizes.values().copied().collect::<Vec<_>>(), [200.0, 300.0]);
+        assert_eq!(*sizes, BTreeMap::from([("root@0".to_owned(), 300.0)]));
+        let page = serde_json::to_value(&new.expanded.model.components[0]).expect("page");
+        let inner = page["root"]["children"][0]["style"].as_array();
+        let width = inner.and_then(|style| style.iter().find(|fact| fact["property"] == "width"));
+        assert_eq!(
+            width.map(|width| &width["value"]["value"]),
+            Some(&json!(200.0))
+        );
         assert!(new.rounds > 1);
         let mut other = sizes.clone();
         for width in other.values_mut() {
