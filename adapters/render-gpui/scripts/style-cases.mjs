@@ -114,7 +114,8 @@ const WIDGETS = {
     Box: { display: word("flex"), direction: word("row") },
     TextView: { display: word("block"), whiteSpace: word("pre-wrap") },
     TextTag: { display: word("inline") },
-    ScrolledWindow: { overflowX: word("scroll"), overflowY: word("scroll") },
+    // It asks for no room for what it scrolls, only for the size it was given.
+    ScrolledWindow: { overflowX: word("scroll"), overflowY: word("scroll"), width: length(0), height: length(0) },
     Room: { position: word("relative") },
     Popover: { position: word("absolute"), placementAnchor: word(ANCHOR) },
   },
