@@ -105,6 +105,8 @@ struct Expected {
     part: Option<Slice>,
     /// How far the picture of the box is pulled from its edges.
     stretch: Option<[f64; 2]>,
+    /// How far down the box stands, in points.
+    top: Option<f64>,
 }
 
 #[derive(Deserialize)]
@@ -405,6 +407,13 @@ fn started_values_of_compose_move_as_compose_moves_them() {
     ));
 }
 
+#[test]
+fn flings_of_flutter_go_where_its_physics_takes_them() {
+    compare_recorded(include_str!(
+        "../../../fixtures/native-motion/flutter-physics.json"
+    ));
+}
+
 fn compare(rows: &[Animated]) {
     for row in rows {
         let model = screen(row);
@@ -431,6 +440,11 @@ fn compare(rows: &[Animated]) {
                     two && near(actual, expected),
                     "{place}: {actual}, not {expected}"
                 );
+            }
+            if let Some(expected) = expected.top {
+                let actual = drawn(row, &model, *time, ("card", StyleProperty::Top));
+                let actual = pixels(&actual.expect("a top"), 0.0);
+                assert!(near(actual, expected), "{place}: {actual}, not {expected}");
             }
             if let Some(expected) = expected.opacity {
                 let actual = drawn(row, &model, *time, ("card", StyleProperty::Opacity));

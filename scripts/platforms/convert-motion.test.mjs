@@ -412,8 +412,12 @@ test("a simulation is where Flutter's own class is at each tenth of a second", (
   const same = (at, samples) => samples.forEach(([place], tenth) => assert.ok(Math.abs(at(tenth * 100) - place) < 0.06, `${at(tenth * 100)}, not ${place}`));
   for (const { position, velocity, samples } of bouncing) same(places("BouncingScrollSimulation", { position, velocity, leadingExtent: 0, trailingExtent: 1000, spring }), samples);
   for (const { friction, xMin, xMax, dxMin, dxMax, samples } of clamped) same(places("ClampedSimulation", { simulation: call("FrictionSimulation", friction), xMin, xMax, dxMin, dxMax }), samples);
-  const steady = { position: 0, velocity: 9, leadingExtent: 0, trailingExtent: 10, spring, constantDeceleration: 5 };
-  assert.match(reason({ platform: "Flutter", motion: "animate", input: "widgets.Positioned.top", unit: "dp", spec: call("BouncingScrollSimulation", steady) }), /steady loss/);
+  // A steady loss of speed besides the drag (ScrollDecelerationRate.fast): Flutter's content stops
+  // at 557.0052 (BouncingScrollPhysics.fast in fixtures/native-motion/flutter-physics.json).
+  const tolerance = { velocity: 20, distance: 1, frame: 0.016 };
+  const steady = (constantDeceleration) => places("BouncingScrollSimulation", { position: 100, velocity: 2000, leadingExtent: 0, trailingExtent: 1000, spring, constantDeceleration, tolerance })(5000);
+  assert.ok(Math.abs(steady(1400) - 557.0052) < 0.06, `${steady(1400)}, not 557.0052`);
+  assert.ok(Math.abs(steady(0) - 557.0052) > 100, "without the steady loss the content goes further");
 });
 
 test("a scroll indicator fades and a cursor blinks as their platform lets them", () => {

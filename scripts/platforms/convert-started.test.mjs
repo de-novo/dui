@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { convertMotion } from "./convert-motion.mjs";
-import { between } from "./play-motion.mjs";
+import { valueAt } from "./started-values.mjs";
 
 const { rows } = JSON.parse(
   readFileSync(
@@ -18,32 +18,6 @@ const from = {
   text: "sample",
   location: { file: "a", line: 1, column: 1, start: 0, end: 6 },
 };
-const numberIn = (value) =>
-  value.kind === "number" ? value.value : value.operations[0].translate.x.value;
-
-/** Where one run of the animation is at `time`, as a time inside that run. */
-function runTime({ delayMs = 0, durationMs, iterations = 1, direction = "normal", paused }, time) {
-  const active = (paused ? 0 : time) - delayMs;
-  if (durationMs === undefined) return Math.max(active, 0);
-  if (active <= 0) return 0;
-  const runs = Math.min(active / durationMs, iterations === "infinite" ? Infinity : iterations);
-  const index = runs === iterations ? Math.ceil(runs) - 1 : Math.floor(runs);
-  const share = runs - index;
-  const isBack = (direction === "alternate" && index % 2 === 1) || direction === "reverse";
-  return (isBack ? 1 - share : share) * durationMs;
-}
-
-/** The value of the one track of the one animation at `time`. */
-function valueAt({ timing, tracks: [track] }, time) {
-  const [first, last] = [track.keyframes[0], track.keyframes.at(-1)].map(({ value }) =>
-    numberIn(value),
-  );
-  if (timing.durationMs === 0) return time < (timing.delayMs ?? 0) ? first : last;
-  const [start, end, share] = between(track, timing, runTime(timing, time));
-  const [one, other] = [start, end].map(({ value }) => numberIn(value));
-  return one + (other - one) * share;
-}
-
 const convert = (fact) =>
   convertMotion([{ from, platform: "Compose", ...fact }], { target: "card" });
 

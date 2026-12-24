@@ -3199,10 +3199,38 @@
         "TabBarIndicatorSize.tab": {"same": "TabIndicatorAnimation.linear"},
         "TabBarIndicatorSize.label": {"same": "TabIndicatorAnimation.elastic"}
       },
+      "starts": {
+        "ClampingScrollPhysics": {"moves": "ballistic", "ballistic": "clamping", "spring": {"type": "SpringDescription", "arguments": {"mass": 0.5, "stiffness": 100, "ratio": 1.1}}},
+        "BouncingScrollPhysics": {"moves": "ballistic", "ballistic": "bouncing", "spring": {"type": "SpringDescription", "arguments": {"mass": 0.5, "stiffness": 100, "ratio": 1.1}}, "rubberBand": {"type": "SpringDescription", "arguments": {"mass": 1, "stiffness": 9805163.549351, "damping": 990220.160045}}},
+        "PageScrollPhysics": {"moves": "ballistic", "ballistic": "page", "spring": {"type": "SpringDescription", "arguments": {"mass": 0.5, "stiffness": 100, "ratio": 1.1}}},
+        "RangeMaintainingScrollPhysics": {"moves": "ballistic", "ballistic": "parent", "reads": "parent"},
+        "AlwaysScrollableScrollPhysics": {"moves": "ballistic", "ballistic": "parent", "reads": "parent"},
+        "NeverScrollableScrollPhysics": {"moves": "ballistic", "ballistic": "none"},
+        "cupertino.CupertinoTextField.scrollPhysics": {"moves": "ballistic", "ballistic": "parent", "reads": "physics"},
+        "material.ReorderableListView.physics": {"moves": "ballistic", "ballistic": "parent", "reads": "physics"},
+        "material.SelectableText.scrollPhysics": {"moves": "ballistic", "ballistic": "parent", "reads": "physics"},
+        "material.Stepper.physics": {"moves": "ballistic", "ballistic": "parent", "reads": "physics"},
+        "material.TabBar.physics": {"moves": "ballistic", "ballistic": "parent", "reads": "physics"},
+        "material.TabBarView.physics": {"moves": "ballistic", "ballistic": "parent", "reads": "physics"},
+        "material.TextField.scrollPhysics": {"moves": "ballistic", "ballistic": "parent", "reads": "physics"},
+        "widgets.AnimatedGrid.physics": {"moves": "ballistic", "ballistic": "parent", "reads": "physics"},
+        "widgets.AnimatedList.physics": {"moves": "ballistic", "ballistic": "parent", "reads": "physics"},
+        "widgets.EditableText.scrollPhysics": {"moves": "ballistic", "ballistic": "parent", "reads": "physics"},
+        "widgets.ListWheelScrollView.physics": {"moves": "ballistic", "ballistic": "parent", "reads": "physics"},
+        "widgets.NestedScrollView.physics": {"moves": "ballistic", "ballistic": "parent", "reads": "physics"},
+        "widgets.PageView.physics": {"moves": "ballistic", "ballistic": "parent", "reads": "physics"},
+        "widgets.ReorderableList.physics": {"moves": "ballistic", "ballistic": "parent", "reads": "physics"},
+        "widgets.ScrollPosition.physics": {"moves": "ballistic", "ballistic": "parent", "reads": "physics"},
+        "widgets.ScrollView.physics": {"moves": "ballistic", "ballistic": "parent", "reads": "physics"},
+        "widgets.Scrollable.physics": {"moves": "ballistic", "ballistic": "parent", "reads": "physics"},
+        "widgets.ScrollableDetails.physics": {"moves": "ballistic", "ballistic": "parent", "reads": "physics"},
+        "widgets.SingleChildScrollView.physics": {"moves": "ballistic", "ballistic": "parent", "reads": "physics"}
+      },
       "simulations": {
         "FrictionSimulation": {
           "movement": "friction",
-          "ignore": ["drag", "position", "velocity", "constantDeceleration", "tolerance"]
+          "ignore": ["drag", "position", "velocity", "constantDeceleration", "tolerance"],
+          "defaults": {"constantDeceleration": 0}
         },
         "SpringSimulation": {
           "movement": "spring",
@@ -3211,7 +3239,7 @@
         "BouncingScrollSimulation": {
           "movement": "bouncing",
           "ignore": ["position", "velocity", "leadingExtent", "trailingExtent", "spring", "constantDeceleration", "tolerance"],
-          "defaults": {"drag": 0.135}
+          "defaults": {"drag": 0.135, "constantDeceleration": 0}
         },
         "ClampedSimulation": {
           "movement": "clamped",

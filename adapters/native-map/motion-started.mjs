@@ -6,6 +6,7 @@
 // and `velocity` how fast the value moves when it starts, in its own units per second. The
 // `starts` table of rules/input/motion.v1.json says what each call does. Measured with
 // scripts/platforms/compose-host/src/main/kotlin/Started.kt.
+import { ballistic } from "./motion-ballistic.mjs";
 import { springAt } from "./motion-springs.mjs";
 import { thinned } from "./motion-thin.mjs";
 import { gap, isRecord, numberOf, own, ruleOf } from "./motion-table.mjs";
@@ -169,7 +170,15 @@ function flings(fact, rule) {
   return { timing: later({ ...timing, fill: "both" }, fact), property: fact.input, from, to: from + distance };
 }
 
-const MOVES = { goes, snaps, stops, seeks, seeksOn, flings };
+const MOVES = {
+  goes,
+  snaps,
+  stops,
+  seeks,
+  seeksOn,
+  flings,
+  ballistic: (fact, rule) => ballistic(fact, rule, (name) => ruleOf(fact.platform, "starts", name) ?? gap("The physics is not known", name)),
+};
 
 function startedRun(fact) {
   const rule =
@@ -181,8 +190,8 @@ function startedRun(fact) {
 
 /** The animation of one started value. `tracksOf` makes the tracks of the model from two ends. */
 export function startedMotion(fact, tracksOf) {
-  const { timing, property, from, to } = startedRun(fact);
-  const frames = [
+  const { timing, property, from, to, frames: through } = startedRun(fact);
+  const frames = through ?? [
     { offset: 0, value: from },
     { offset: 1, value: to },
   ];
