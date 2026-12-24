@@ -137,7 +137,8 @@ export function dateField(facts) {
   return {
     source: "datePicker",
     open: ["mini", "small", "large", "extra-large"].map((size) => ({ if: [EQUAL, `size:${size}`], what: "The width of the numbers of SwiftUI in the other sizes" })),
-    plain: plain([...fonts.entries, ...rooms.flatMap(({ entries }) => entries)]),
+    // A mark is as wide as it is.
+    plain: [...plain([...fonts.entries, ...rooms.flatMap(({ entries }) => entries)]), "mark"],
     root: {
       name: "field",
       source: "measured",
