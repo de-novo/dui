@@ -207,7 +207,7 @@ mod tests {
             "@layer base{:where(.a)[b=c],d>e{f:g}}",
             "a:hover{b:c}}d{e:f}",
         ] {
-            assert_eq!(unread_declarations(css), [], "{css}");
+            assert!(unread_declarations(css).is_empty(), "{css}");
             assert_eq!(without_unread_declarations(Cow::Borrowed(css)), css);
         }
     }
