@@ -2387,8 +2387,7 @@
                 "index",
                 "today",
                 "first-enabled",
-                "last-enabled",
-                "week-start"
+                "last-enabled"
               ],
               "slots": {
                 "month": "month",

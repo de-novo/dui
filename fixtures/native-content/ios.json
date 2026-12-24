@@ -1374,12 +1374,12 @@
     {
       "widget": {"type":"UIKit.UICalendarView","arguments":{"visibleDateComponents":"2026-01-01","calendar":{"type":"Foundation.Calendar","arguments":{"identifier":"gregorian","locale":"de_DE"}}}},
       "proves": {"arguments/calendar":["UIKit.UICalendarView.calendar"]},
-      "gives": {"tag":"UIKit.UICalendarView","control":{"kind":"calendar","look":"uikit","numbers":{"days":31,"firstWeekday":3,"rows":5,"week-start":1}},"slots":{"month":["January 2026"],"weekdays":["MON","TUE","WED","THU","FRI","SAT","SUN"]}}
+      "gives": {"tag":"UIKit.UICalendarView","control":{"kind":"calendar","look":"uikit","numbers":{"days":31,"firstWeekday":3,"rows":5}},"slots":{"month":["January 2026"],"weekdays":["MON","TUE","WED","THU","FRI","SAT","SUN"]}}
     },
     {
       "widget": {"type":"UIKit.UICalendarView","arguments":{"visibleDateComponents":"2026-01-01","calendar":{"type":"Foundation.Calendar","arguments":{"identifier":"gregorian","firstWeekday":2}}}},
       "proves": {"arguments/calendar":["UIKit.UICalendarView.calendar"]},
-      "gives": {"tag":"UIKit.UICalendarView","control":{"kind":"calendar","look":"uikit","numbers":{"days":31,"firstWeekday":3,"rows":5,"week-start":1}},"slots":{"month":["January 2026"],"weekdays":["MON","TUE","WED","THU","FRI","SAT","SUN"]}}
+      "gives": {"tag":"UIKit.UICalendarView","control":{"kind":"calendar","look":"uikit","numbers":{"days":31,"firstWeekday":3,"rows":5}},"slots":{"month":["January 2026"],"weekdays":["MON","TUE","WED","THU","FRI","SAT","SUN"]}}
     },
     {
       "widget": {"type":"UIKit.UICalendarView","arguments":{"visibleDateComponents":"2026-01-01","locale":"fr_FR"}},
