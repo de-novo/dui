@@ -2148,7 +2148,7 @@
                           "alignItems": "center",
                           "justifyContent": "center",
                           "textAlign": "center",
-                          "width": "14.2857%",
+                          "width": "14.28571%",
                           "height": 48,
                           "color": "$onSurface"
                         },
@@ -2173,7 +2173,7 @@
                           "alignItems": "center",
                           "justifyContent": "center",
                           "textAlign": "center",
-                          "width": "14.2857%",
+                          "width": "14.28571%",
                           "height": 48,
                           "color": "$onSurface"
                         },
@@ -2224,7 +2224,7 @@
                           "alignItems": "center",
                           "justifyContent": "center",
                           "textAlign": "center",
-                          "width": "14.2857%",
+                          "width": "14.28571%",
                           "height": 48
                         },
                         "when": [
@@ -2235,7 +2235,7 @@
                             "style": {
                               "marginStart": {
                                 "times": "firstWeekday",
-                                "percent": 14.2857
+                                "percent": 14.28571
                               }
                             }
                           }
@@ -2423,7 +2423,7 @@
                           "alignItems": "center",
                           "justifyContent": "center",
                           "textAlign": "center",
-                          "width": "14.2857%",
+                          "width": "14.28571%",
                           "height": 48,
                           "color": "$onSurface"
                         },
@@ -2448,7 +2448,7 @@
                           "alignItems": "center",
                           "justifyContent": "center",
                           "textAlign": "center",
-                          "width": "14.2857%",
+                          "width": "14.28571%",
                           "height": 48,
                           "color": "$onSurface"
                         },
@@ -2529,7 +2529,7 @@
                               "alignItems": "center",
                               "justifyContent": "center",
                               "textAlign": "center",
-                              "width": "14.2857%",
+                              "width": "14.28571%",
                               "height": 48
                             },
                             "when": [
@@ -2540,7 +2540,7 @@
                                 "style": {
                                   "marginStart": {
                                     "times": "firstWeekday",
-                                    "percent": 14.2857
+                                    "percent": 14.28571
                                   }
                                 }
                               }
@@ -2750,7 +2750,7 @@
                                   "alignItems": "center",
                                   "justifyContent": "center",
                                   "textAlign": "center",
-                                  "width": "14.2857%",
+                                  "width": "14.28571%",
                                   "height": 48
                                 },
                                 "when": [
@@ -2761,7 +2761,7 @@
                                     "style": {
                                       "marginStart": {
                                         "times": "next-firstWeekday",
-                                        "percent": 14.2857
+                                        "percent": 14.28571
                                       }
                                     }
                                   }

@@ -124,6 +124,11 @@ pub(super) fn settle_edges(node: &mut BoxNode, styles: &BTreeMap<String, Values>
 /// is more than this beside its place.
 const ON_PLACE: f64 = 1e-3;
 
+/// How far, in device pixels, the noise of sums takes a box off half a pixel. Little enough for
+/// a text that is hardly wider than whole pixels: `AM` of a Compose time picker, 25.0016 wide,
+/// stands 0.0008 before the half.
+const NOISE: f64 = 3e-4;
+
 /// Where a text of a box starts, from its place there: at the whole point before it with
 /// `text-point`, at the device pixel before it with `text-pixel`. With `text-nearest-point`
 /// it starts across at the nearest whole point, and from halfway at the farther one.
@@ -266,9 +271,9 @@ fn settle(
     let half_down = node.pixel_snapping == PixelSnapping::RoundHalfDown;
     if (half_down || node.pixel_snapping == PixelSnapping::Round) && device > 0.0 {
         // The noise of sums, such as that of seven shares of a row, does not turn a half.
-        let farther = |at: f64| (at * device + 0.5 + ON_PLACE).floor() / device;
+        let farther = |at: f64| (at * device + 0.5 + NOISE).floor() / device;
         let edge = |at: f64| match half_down {
-            true => (at * device - 0.5 - ON_PLACE).ceil() / device,
+            true => (at * device - 0.5 - NOISE).ceil() / device,
             false => farther(at),
         };
         let (left, top) = (edge(node.x), edge(node.y));
@@ -424,10 +429,11 @@ mod tests {
             apply(&mut snapped, &BTreeMap::new(), 1.0, false);
             (snapped.x, snapped.width)
         };
-        // Seven shares of 14.2857% bring a half a hair less.
+        // Shares of a row, such as a seventh, bring a half a hair less.
         for x in [10.5, 10.4998] {
             assert_eq!(start(PixelSnapping::Round, x), (11.0, 35.0));
         }
+        assert_eq!(start(PixelSnapping::Round, 13.4992).0, 13.0);
         // The label under an icon of a Compose bar (`tab-bar-item.short-compose`).
         for x in [10.5, 10.5002] {
             assert_eq!(start(PixelSnapping::RoundHalfDown, x), (10.0, 35.0));
