@@ -28564,6 +28564,11 @@
       "kind": "rgba"
     },
     {
+      "input": "iOS/UIKit.UIBackgroundConfiguration.strokeOutset",
+      "property": "outlineOffset",
+      "kind": "signedDp"
+    },
+    {
       "input": "iOS/UIKit.UIBackgroundConfiguration.strokeWidth",
       "writes": [
         {
@@ -28733,6 +28738,37 @@
         "top": "column",
         "bottom": "column-reverse"
       }
+    },
+    {
+      "input": "iOS/UIKit.UIButton.Configuration.imageReservation",
+      "on": "icon",
+      "writes": [
+        {
+          "property": "minWidth",
+          "kind": "dp",
+          "values": {
+            "0": "auto"
+          },
+          "by": {
+            "input": "iOS/UIKit.UIButton.Configuration.imagePlacement",
+            "missing": "leading",
+            "cases": {
+              "leading": {
+                "property": "minWidth"
+              },
+              "trailing": {
+                "property": "minWidth"
+              },
+              "top": {
+                "property": "minHeight"
+              },
+              "bottom": {
+                "property": "minHeight"
+              }
+            }
+          }
+        }
+      ]
     },
     {
       "input": "iOS/UIKit.UIButton.Configuration.titleAlignment",
@@ -29612,12 +29648,39 @@
         {
           "property": "maxWidth",
           "kind": "positiveDp",
+          "values": {
+            "0": "none"
+          },
           "field": "width"
         },
         {
           "property": "maxHeight",
           "kind": "positiveDp",
+          "values": {
+            "0": "none"
+          },
           "field": "height"
+        }
+      ]
+    },
+    {
+      "input": "iOS/UIKit.UIListContentConfiguration.ImageProperties.reservedLayoutSize",
+      "writes": [
+        {
+          "property": "minWidth",
+          "kind": "dp",
+          "field": "width",
+          "values": {
+            "0": "auto"
+          }
+        },
+        {
+          "property": "minHeight",
+          "kind": "dp",
+          "field": "height",
+          "values": {
+            "0": "auto"
+          }
         }
       ]
     },

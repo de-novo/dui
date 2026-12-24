@@ -118,8 +118,9 @@ function ownRow(page, { items = [] }) {
 function rowsOf(pages, chosen, rule) {
   return pages.flatMap((page) => {
     const inner = rule.groups?.includes(page.type) ? childrenOf(page, rule) : undefined;
+    if (inner && rule.sidebar.flat && holds({ when: rule.sidebar.flat }, page.arguments ?? {})) return rowsOf(inner, chosen, rule);
     if (inner) {
-      const heading = { type: page.type, arguments: without(page.arguments, [rule.group, "selectedChild", "isSelected", "image"]) };
+      const heading = { type: page.type, arguments: without(page.arguments, [rule.group, "selectedChild", "sidebarAppearance", "isSelected", "image"]) };
       return [row(heading, { variant: "section", state: ["expanded"] }), ...rowsOf(inner, chosen, rule)];
     }
     const { arguments: given = {}, ...entry } = tabOf(page, rule, false) ?? page;

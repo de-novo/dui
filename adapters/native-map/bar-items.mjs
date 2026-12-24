@@ -3,7 +3,8 @@
 // a group. A `$bar` rule of rules/input/content.v1.json says what a class holds; the AppKit
 // reference host measured the arrangements (the cases navigation-bar-*).
 
-import { UIKIT_BARS } from "./uikit-bars.mjs";
+import { searchApart } from "./search-places.mjs";
+import { UIKIT_BARS, isInBar } from "./uikit-bars.mjs";
 
 const ITEM = "AppKit.NSToolbarItem";
 const isText = (value) => typeof value === "string";
@@ -42,26 +43,34 @@ function toolbar({ content = [], ...slots }, { displayMode, selectedItemIdentifi
   return { slots: { ...slots, content: selected } };
 }
 
-/** What SwiftUI makes of a view in a toolbar: a button becomes an item of the bar. */
-function toolOf(view) {
+/** What an item with both a title and an icon shows, by the style of the window's labels. */
+const LABELLED = { titleAndIcon: (title, image) => ({ ...image, label: title }), titleOnly: (title) => ({ label: title }) };
+
+/** What SwiftUI makes of a view in a toolbar: a button becomes an item of the bar, which shows its
+ * icon alone when it has one. */
+function toolOf(view, labelStyle) {
   if (nameOf(view) !== "Button") return { type: ITEM, arguments: { view } };
   const { _: title, label, systemImage, ...rest } = given(view);
   const image = systemImage === undefined ? {} : { image: { type: "SwiftUICore.Image", arguments: { systemName: systemImage } } };
-  return { ...view, type: ITEM, arguments: { ...rest, ...(systemImage === undefined ? { title: title ?? label } : image) } };
+  const text = title ?? label;
+  const shown = systemImage === undefined ? { title: text } : (LABELLED[labelStyle]?.(text, image) ?? image);
+  return { ...view, type: ITEM, arguments: { ...rest, ...shown } };
 }
 
 /** The bar SwiftUI makes for a page: its tools at the end, after them the search field, and
  * under the bar the scopes of the search. */
-function page({ trailing = [], leading = [], scopes = [], ...slots }, { tools, searchScope }) {
+function page({ trailing = [], leading = [], center = [], scopes = [], ...slots }, { tools, searchScope, toolbarLabelStyle, windowToolbarStyle }) {
   const ends = { leading: [...leading], trailing: [] };
-  for (const tool of listOf(tools)) {
+  for (const tool of listOf(tools).filter(isInBar)) {
     const isHolder = ["ToolbarItem", "ToolbarItemGroup"].includes(nameOf(tool));
     const end = isHolder && lastName(given(tool).placement) === "navigation" ? ends.leading : ends.trailing;
-    end.push(...(isHolder ? listOf(given(tool).content) : [tool]).map(toolOf));
+    end.push(...(isHolder ? listOf(given(tool).content) : [tool]).map((view) => toolOf(view, lastName(toolbarLabelStyle))));
   }
   const places = scopes.map((scope, index) => ({ type: ITEM, arguments: { title: scope, toolbarRole: "scope", isSelected: (scope.tag ?? given(scope).tag ?? index) === (searchScope ?? 0) } }));
-  const filled = { ...slots, leading: joined(ends.leading), trailing: [...joined(ends.trailing), ...trailing], scopes: places };
-  return { slots: Object.fromEntries(Object.entries(filled).filter(([, items]) => items.length)) };
+  const search = searchApart(trailing, ["toolbar"]);
+  const filled = { ...slots, leading: joined(ends.leading), center: [...center, ...search.center], trailing: [...joined(ends.trailing), ...search.others], scopes: places };
+  if (isNode(windowToolbarStyle) && given(windowToolbarStyle).showsTitle === false) filled.title = [];
+  return { slots: Object.fromEntries(Object.entries(filled).filter(([, items]) => items?.length)) };
 }
 
 /** Views in the title bar of a window: at its end, or under it, which is the default. The view that

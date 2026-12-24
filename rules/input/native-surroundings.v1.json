@@ -357,6 +357,8 @@
       "source": "measured with Xcode 26.6 on macOS 26 and Mac Catalyst (iPad idiom) by drawing the view with and without the value",
       "values": {},
       "rules": [
+        {"by": "marginInsets", "insets": "backgroundInsets", "margins": "UIKit.UIView.directionalLayoutMargins", "gives": "UIKit.UIBackgroundConfiguration.backgroundInsets", "inputs": ["UIKit.UIBackgroundConfiguration.edgesAddingLayoutMarginsToBackgroundInsets"]},
+        {"by": "strokeOutset", "width": "strokeWidth", "inputs": ["UIKit.UIBackgroundConfiguration.strokeOutset"]},
         {"by": "scenePadding", "length": 16, "gives": "SwiftUICore.View.padding(_:_:)", "inputs": ["SwiftUI.View.scenePadding(_:)"]},
         {"by": "scenePadding", "length": 16, "gives": "SwiftUICore.View.padding(_:_:)", "inputs": ["SwiftUI.View.scenePadding(_:edges:)"]},
         {"by": "unclipped", "gives": "UIKit.UIView.clipsToBounds", "inputs": ["SwiftUI.View.scrollClipDisabled(_:)"]},
@@ -370,6 +372,7 @@
       "source": "measured with Xcode 26.6 on macOS 26 and Mac Catalyst (iPad idiom) by drawing the view with and without the value",
       "values": {},
       "rules": [
+        {"by": "naturalSide", "text": "AppKit.NSControl.stringValue", "alignment": "alignment", "gives": "AppKit.NSControl.alignment", "inputs": ["AppKit.NSTextField.resolvesNaturalAlignmentWithBaseWritingDirection"]},
         {"by": "scenePadding", "length": 20, "gives": "SwiftUICore.View.padding(_:_:)", "inputs": ["SwiftUI.SwiftUICore.View.scenePadding(_:)"]},
         {"by": "scenePadding", "length": 20, "gives": "SwiftUICore.View.padding(_:_:)", "inputs": ["SwiftUI.SwiftUICore.View.scenePadding(_:edges:)"]},
         {"by": "unclipped", "gives": "AppKit.NSView.clipsToBounds", "inputs": ["SwiftUI.SwiftUICore.View.scrollClipDisabled(_:)"]},

@@ -14,6 +14,9 @@ const argument = ({ value }, name) => (isObject(value) ? value[name] : undefined
 /** The color of a measured part in the appearance around the view. */
 const schemeColor = (colors, { rule, around }) => own(colors, around(rule.scheme, "the appearance around the view"));
 
+/** The first letter with a direction decides that of the line, as Unicode's bidirectional rules say. */
+const RIGHT_TO_LEFT = /^[^\p{L}]*[\p{Script=Hebrew}\p{Script=Arabic}\p{Script=Syriac}\p{Script=Thaana}\p{Script=Nko}\p{Script=Adlam}]/u;
+
 export const applePlaceRules = {
   /** The padding of the scene at the edges that the view names: all of them unless it says so. */
   scenePadding({ rule, read: [fact], like }) {
@@ -67,5 +70,29 @@ export const applePlaceRules = {
     const { width = 0, height = 0 } = shadowOffset;
     const length = (one) => ({ value: one, unit: "dp" });
     return { gives: [like(rule.gives, { color: { value: shadowColor }, radius: length(radius), x: length(width), y: length(-height) })] };
+  },
+
+  /** A stroke that stands away from the edge of its box: the outset is that of its outer edge. */
+  strokeOutset({ rule, read: [{ path, value }], near, like }) {
+    const width = near(rule.width) ?? 0;
+    return { last: [like(path, value - width, { unit: "dp" })] };
+  },
+
+  /** The insets of a background, larger by the margins of its view at the edges that it names. */
+  marginInsets({ rule, read: [{ value }], near, take, around, like }) {
+    const edges = [value].flat().map(wordOf);
+    const margins = around(rule.margins, "the margins of the view");
+    const insets = near(rule.insets) ?? {};
+    const sides = ["top", "leading", "bottom", "trailing"].map((side) => [side, (insets[side] ?? 0) + (edges.includes("all") || edges.includes(side) ? margins[side] : 0)]);
+    if (sides.some(([, length]) => !Number.isFinite(length))) throw new Missing("The margins of the view are not given for each edge");
+    take(rule.insets);
+    return { gives: [like(rule.gives, Object.fromEntries(sides.map(([side, length]) => [side, { value: length, unit: "dp" }])))] };
+  },
+
+  /** A text without a side of its own that begins where its first letter says. */
+  naturalSide({ rule, read: [{ value }], near, around, like }) {
+    if (value !== true || !["natural", undefined].includes(wordOf(near(rule.alignment)))) return {};
+    const isTurned = RIGHT_TO_LEFT.test(around(rule.text, "the text of the field"));
+    return { gives: [like(rule.gives, isTurned ? "right" : "left")] };
   },
 };

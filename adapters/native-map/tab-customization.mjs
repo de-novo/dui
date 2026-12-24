@@ -13,13 +13,20 @@ function visibleTabs({ arguments: { tab = {}, sidebarVisibility = {}, ...others 
   return Object.keys(others).length || all.some(([, seen]) => seen === undefined) ? undefined : new Map(all);
 }
 
-/** The pages with a row in the sidebar, also those in a group. `undefined` when the
- * customization says something that is not known. */
-export function pagesInSidebar(pages, given, { groups = [], group, sidebar: { customized } }) {
+/** Whether the application lists a tab in the sidebar before a person changes anything. */
+function isListed(said, { by, in: place }) {
+  const value = own(said, by);
+  const where = place ? lastName(own(said, place) ?? "automatic") : undefined;
+  return value === true || (lastName(value) === "hidden" && ["sidebar", "automatic"].includes(where)) ? false : true;
+}
+
+/** The pages with a row in the sidebar, also those in a group. What a person chose is stronger
+ * than what the application begins with. `undefined` when the customization says something that
+ * is not known. */
+export function pagesInSidebar(pages, given, { groups = [], group, sidebar: { customized, unlisted = {} } }) {
   const customization = own(given, customized?.by);
-  if (!customization) return pages;
-  const visible = visibleTabs(customization);
-  const isSeen = ({ arguments: said }) => visible.get(own(said, customized.id)) !== false;
+  const visible = customization ? visibleTabs(customization) : new Map();
+  const isSeen = ({ arguments: said }) => visible?.get(own(said, customized?.id)) ?? isListed(said, unlisted);
   const seen = (some) =>
     some.filter(isSeen).map((page) => (groups.includes(page.type) && Array.isArray(page.arguments?.[group]) ? { ...page, arguments: { ...page.arguments, [group]: seen(page.arguments[group]) } } : page));
   return visible && seen(pages);

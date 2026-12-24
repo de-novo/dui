@@ -2,6 +2,8 @@
   "schemaVersion": 1,
   "platform": "macOS",
   "cases": [
+    {"facts":[["AppKit.NSTextField.resolvesNaturalAlignmentWithBaseWritingDirection",true,{"direction":"ltr"}]],"around":[["AppKit.NSControl.stringValue","שלום"]],"proves":{"facts/0":"AppKit.NSTextField.resolvesNaturalAlignmentWithBaseWritingDirection"},"gives":[{"style":[["textAlign",{"kind":"keyword","value":"end"}]]}]},
+    {"facts":[["AppKit.NSTextField.resolvesNaturalAlignmentWithBaseWritingDirection",true,{"direction":"ltr"}]],"around":[["AppKit.NSControl.stringValue","Hello"]],"proves":{"facts/0":"AppKit.NSTextField.resolvesNaturalAlignmentWithBaseWritingDirection"},"gives":[{"style":[["textAlign",{"kind":"keyword","value":"start"}]]}]},
     {"facts":[["SwiftUI.SwiftUICore.View.scenePadding(_:)","horizontal"]],"proves":{"facts/0":"SwiftUI.SwiftUICore.View.scenePadding(_:)"},"gives":[{"style":[["paddingStart",{"kind":"length","value":20,"unit":"dp"}],["paddingEnd",{"kind":"length","value":20,"unit":"dp"}]]}]},
     {"facts":[["SwiftUI.SwiftUICore.View.scenePadding(_:)","all"]],"proves":{"facts/0":"SwiftUI.SwiftUICore.View.scenePadding(_:)"},"gives":[{"style":[["paddingTop",{"kind":"length","value":20,"unit":"dp"}],["paddingBottom",{"kind":"length","value":20,"unit":"dp"}],["paddingStart",{"kind":"length","value":20,"unit":"dp"}],["paddingEnd",{"kind":"length","value":20,"unit":"dp"}]]}]},
     {"facts":[["SwiftUI.SwiftUICore.View.scenePadding(_:edges:)",{"_":"automatic","edges":"bottom"}]],"proves":{"facts/0":"SwiftUI.SwiftUICore.View.scenePadding(_:edges:)","facts/0/1/edges":"SwiftUI.SwiftUICore.View.scenePadding(_:edges:)"},"gives":[{"style":[["paddingBottom",{"kind":"length","value":20,"unit":"dp"}]]}]},

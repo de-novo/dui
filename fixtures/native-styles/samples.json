@@ -51895,6 +51895,22 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/UIKit.UIBackgroundConfiguration.strokeOutset",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "outlineOffset",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/UIKit.UIBackgroundConfiguration.strokeWidth",
   "value": 2,
   "unit": "dp",
@@ -52203,6 +52219,90 @@
     {
      "kind": "keyword",
      "value": "row"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIButton.Configuration.imageReservation",
+  "on": "icon",
+  "with": [
+   [
+    "iOS/UIKit.UIButton.Configuration.imagePlacement",
+    "leading"
+   ]
+  ],
+  "value": 0,
+  "style": [
+   [
+    "minWidth",
+    {
+     "kind": "keyword",
+     "value": "auto"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIButton.Configuration.imageReservation",
+  "on": "icon",
+  "with": [
+   [
+    "iOS/UIKit.UIButton.Configuration.imagePlacement",
+    "trailing"
+   ]
+  ],
+  "value": 0,
+  "style": [
+   [
+    "minWidth",
+    {
+     "kind": "keyword",
+     "value": "auto"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIButton.Configuration.imageReservation",
+  "on": "icon",
+  "with": [
+   [
+    "iOS/UIKit.UIButton.Configuration.imagePlacement",
+    "top"
+   ]
+  ],
+  "value": 0,
+  "style": [
+   [
+    "minHeight",
+    {
+     "kind": "keyword",
+     "value": "auto"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIButton.Configuration.imageReservation",
+  "on": "icon",
+  "with": [
+   [
+    "iOS/UIKit.UIButton.Configuration.imagePlacement",
+    "bottom"
+   ]
+  ],
+  "value": 0,
+  "style": [
+   [
+    "minHeight",
+    {
+     "kind": "keyword",
+     "value": "auto"
     }
    ]
   ],
@@ -53542,17 +53642,15 @@
   "input": "iOS/UIKit.UIListContentConfiguration.ImageProperties.maximumSize",
   "value": {
    "width": {
-    "value": 2,
-    "unit": "dp"
+    "value": 0
    }
   },
   "style": [
    [
     "maxWidth",
     {
-     "kind": "length",
-     "value": 2,
-     "unit": "dp"
+     "kind": "keyword",
+     "value": "none"
     }
    ]
   ],
@@ -53562,17 +53660,51 @@
   "input": "iOS/UIKit.UIListContentConfiguration.ImageProperties.maximumSize",
   "value": {
    "height": {
-    "value": 2,
-    "unit": "dp"
+    "value": 0
    }
   },
   "style": [
    [
     "maxHeight",
     {
-     "kind": "length",
-     "value": 2,
-     "unit": "dp"
+     "kind": "keyword",
+     "value": "none"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIListContentConfiguration.ImageProperties.reservedLayoutSize",
+  "value": {
+   "width": {
+    "value": 0
+   }
+  },
+  "style": [
+   [
+    "minWidth",
+    {
+     "kind": "keyword",
+     "value": "auto"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIListContentConfiguration.ImageProperties.reservedLayoutSize",
+  "value": {
+   "height": {
+    "value": 0
+   }
+  },
+  "style": [
+   [
+    "minHeight",
+    {
+     "kind": "keyword",
+     "value": "auto"
     }
    ]
   ],

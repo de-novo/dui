@@ -2,6 +2,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { acceleratorKeys, acceleratorOf, keySigns } from "./accelerators.mjs";
 import { browse } from "./browser-columns.mjs";
+import { accessories } from "./cell-accessories.mjs";
 import { calendarParts, isCalendarValue } from "./calendar-values.mjs";
 import { namedEntries } from "./content-rules.mjs";
 import { iconSymbol } from "./icon-names.mjs";
@@ -105,6 +106,7 @@ function addMark(found, mark) {
 }
 
 export const ACTIONS = {
+  accessories,
   tabs,
   stack,
   column,

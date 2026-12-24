@@ -2204,7 +2204,10 @@
         "AppKit.NSBrowser": {
           "kind": "column-browser",
           "absent": {"isTitled": {"number": "titled"}},
-          "arguments": {"isTitled": {"numberWhen": ["titled", true]}}
+          "arguments": {
+            "isTitled": {"numberWhen": ["titled", true]},
+            "separatesColumns": {"numberWhen": ["joined-columns", false]}
+          }
         },
         "AppKit.NSBrowserCell": {"kind": "browser-row", "arguments": {"isLeaf": {"numberWhen": ["children", false]}}},
         "AppKit.NSButton": {
@@ -2451,7 +2454,13 @@
         },
         "AppKit.NSToolbar": {"kind": "toolbar"},
         "AppKit.NSSearchToolbarItem": {"kind": "search-field", "variant": "toolbar", "numbers": {"pale-text": 1}},
-        "AppKit.NSToolbarItem": {"kind": "toolbar-button"},
+        "AppKit.NSToolbarItem": {
+          "kind": "toolbar-button",
+          "arguments": {
+            "isBordered": {"numberWhen": ["borderless", false]},
+            "bordered": {"numberWhen": ["borderless", false]}
+          }
+        },
         "AppKit.NSToolbarItemGroup": {"kind": "button-group"},
         "AppKit.NSButtonTouchBarItem": {"kind": "button"},
         "AppKit.NSCandidateListTouchBarItem": {"kind": "touch-bar-item", "variant": "suggestions"},
