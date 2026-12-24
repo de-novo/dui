@@ -1,6 +1,7 @@
 // Text fields and labels.
 import { round, sized } from "./facts.mjs";
 import { plain, selectable, text } from "./shared.mjs";
+import { arrows } from "./buttons.mjs";
 import { boxParts, DRAWN, markParts } from "./marks.mjs";
 import { chevron, magnifier } from "../shapes.mjs";
 
@@ -28,6 +29,29 @@ function textColor(facts, id, fallback) {
   if (!token) throw new Error(`${id} draws its text in ${name}, which the table does not name`);
   return `$${token}`;
 }
+
+/// A field without the usual bezel: with a line inside its frame, or with nothing around its words.
+/// The line of text, a whole number of points high, stands where its base line was measured.
+function plainer(facts, kind, name, style) {
+  const variant = `variant:${name}`;
+  const { regular, entries } = sized((size) => {
+    const id = `${kind}.${name}-${size}`;
+    const { font, titleRect } = facts.cell(id);
+    const { height, width } = facts.frame(id);
+    const line = Math.round(font.ascender) + Math.round(-font.descender);
+    const over = Math.round(facts.case(id).scenes.light.text.baseline - font.ascender);
+    const below = height - over - line;
+    return {
+      height,
+      paddingStart: facts.text(id).x,
+      paddingEnd: width - titleRect.x - titleRect.width,
+      paddingTop: Math.max(0, over - below),
+      paddingBottom: Math.max(0, below - over),
+    };
+  });
+  return [{ if: [variant], style: { borderRadius: 0, ...style, ...regular } }, ...entries.map((entry) => ({ if: [variant, ...entry.if], style: entry.style }))];
+}
+const BARE = { background: "#00000000", boxShadow: "none" };
 
 /// A bezeled field. Its 1-point border lies outside the frame, as a spread shadow does. Its
 /// words start where the host measured them: AppKit's text container keeps a padding inside
@@ -77,10 +101,15 @@ export function field(facts, kind = "text-field", token = "fieldBorder") {
 /// along it.
 export function textField(facts, kind = "text-field") {
   const look = field(facts, kind);
+  if (kind === "text-field") {
+    const line = facts.color("fieldLine", "text-field.bordered-regular", "line");
+    look.root.when.push(...plainer(facts, kind, "borderless", BARE), ...plainer(facts, kind, "bordered", { boxShadow: `inset 0px 0px 0px 1px ${line}` }));
+  }
   look.open = [
     ...look.open,
+    { if: ["variant:borderless"], what: "Whether the field fills its ground, which the control does not state" },
     {
-      if: ["scheme:dark"],
+      if: ["scheme:dark", "!variant:borderless|bordered"],
       what: "The outline brightens at the corners; an outline whose color changes along its length is not modeled",
     },
   ];
@@ -181,25 +210,30 @@ export function combo(facts) {
   }));
   look.open = [...look.open, DRAWN("The arrow"), ...bands];
   look.root.style.position = "relative";
+  look.root.when.push(...plainer(facts, "autocomplete-field", "borderless", BARE));
+  const bezeled = (part) => ({ ...part, only: ["!variant:borderless", ...part.only] });
   look.root.parts = [
     ...look.root.parts,
-    ...boxParts(facts, {
-      name: "button",
-      id,
-      probe: "button",
-      atEnd: true,
-      style: { background: fill },
-      when: [{ if: ["disabled"], style: { background: fillDisabled } }],
-    }),
-    ...markParts(facts, {
-      name: "arrow",
-      id,
-      probe: "arrow",
-      atEnd: true,
-      draw: (mark) => chevron(mark, "down", "drawn"),
-      style: { color: arrow },
-      when: [{ if: ["disabled"], style: { color: arrowDisabled } }],
-    }),
+    ...arrows(facts, "autocomplete-field.borderless", { upArrow: "up", downArrow: "down" }, "comboPlainArrow", {}, ["variant:borderless"]),
+    ...[
+      ...boxParts(facts, {
+        name: "button",
+        id,
+        probe: "button",
+        atEnd: true,
+        style: { background: fill },
+        when: [{ if: ["disabled"], style: { background: fillDisabled } }],
+      }),
+      ...markParts(facts, {
+        name: "arrow",
+        id,
+        probe: "arrow",
+        atEnd: true,
+        draw: (mark) => chevron(mark, "down", "drawn"),
+        style: { color: arrow },
+        when: [{ if: ["disabled"], style: { color: arrowDisabled } }],
+      }),
+    ].map(bezeled),
   ];
   return look;
 }

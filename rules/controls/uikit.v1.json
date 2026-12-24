@@ -6257,7 +6257,20 @@
           "if": [
             "variant:accessory-circular|accessory-circular-capacity"
           ],
-          "what": "A longer text in a ring, which SwiftUI draws in smaller letters until it fits"
+          "what": "The width of a text in a ring that is made smaller, because its letters stand wider in small sizes of the system font"
+        },
+        {
+          "if": [
+            "variant:accessory-circular",
+            "!slot:minimum-label|maximum-label"
+          ],
+          "what": "A long name under an open ring, which SwiftUI puts in the middle after it is cut"
+        },
+        {
+          "if": [
+            "variant:accessory-circular-capacity"
+          ],
+          "what": "The faint shadow at the end of the filled part of a ring, and where its two ends lie over the ring"
         },
         {
           "if": [
@@ -6787,6 +6800,9 @@
                       "letterSpacing": 0,
                       "lineHeight": 30,
                       "whiteSpace": "nowrap",
+                      "width": 40,
+                      "textAlign": "center",
+                      "textFit": "shrink",
                       "fontSize": 24.3,
                       "marginBottom": 1,
                       "fontWeight": 500
@@ -7007,6 +7023,9 @@
                       "letterSpacing": 0,
                       "lineHeight": 30,
                       "whiteSpace": "nowrap",
+                      "width": 40,
+                      "textAlign": "center",
+                      "textFit": "shrink",
                       "fontSize": 24.3,
                       "marginBottom": 1,
                       "fontWeight": 500
@@ -7065,9 +7084,12 @@
                   "fontWeight": 500,
                   "position": "absolute",
                   "top": 40.5,
-                  "left": 0,
-                  "right": 0,
-                  "justifyContent": "center"
+                  "left": 11.5,
+                  "width": 35,
+                  "display": "block",
+                  "textAlign": "center",
+                  "overflow": "hidden",
+                  "inlineTruncation": "ellipsis"
                 },
                 "slot": "label"
               }
@@ -7201,6 +7223,9 @@
                       "letterSpacing": 0,
                       "lineHeight": 31,
                       "whiteSpace": "nowrap",
+                      "width": 40,
+                      "textAlign": "center",
+                      "textFit": "shrink",
                       "fontSize": 25.2,
                       "fontWeight": 500
                     },
@@ -7232,8 +7257,13 @@
                       "letterSpacing": 0.2783,
                       "lineHeight": 18,
                       "whiteSpace": "nowrap",
+                      "width": 40,
+                      "textAlign": "center",
+                      "textFit": "grow-shrink",
                       "fontSize": 15,
-                      "fontWeight": 500
+                      "fontWeight": 500,
+                      "textFitMaximumSize": 25.2,
+                      "textFitStep": 0.01
                     },
                     "slot": "label"
                   }

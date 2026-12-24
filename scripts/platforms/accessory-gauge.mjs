@@ -105,13 +105,19 @@ function capacity(facts, colors) {
   };
 }
 
-/// The text in the middle of a ring. SwiftUI makes a longer one smaller until it fits.
+/// The text in the middle of a ring. SwiftUI makes a longer one smaller until it fits a width that
+/// the pictures of eight texts give.
+const INSIDE = 40;
 const inside = (slot, only, one) => ({
   name: "inside",
   only,
   style: { ...WHOLE, alignItems: "center", justifyContent: "center" },
-  parts: [text(slot, [], one)],
+  parts: [text(slot, [], { width: INSIDE, textAlign: "center", textFit: "shrink", ...one })],
 });
+
+/// The place of the name under an open ring: "Speed" with 34.1 pt fits, "Tempe…" does not.
+const UNDER = 35;
+const ONE_LINE = { display: "block", textAlign: "center", overflow: "hidden", inlineTruncation: "ellipsis" };
 
 /// How far each end of the open ring stands from its top, in turns: with numbers at its ends, and
 /// with only the name between them. Both are measured from the pictures.
@@ -132,6 +138,7 @@ function openRing(facts, { color, mark = color, bare }, digits, { name: ring, en
   const number = facts.probe(at, "words.maximum");
   const low = (slot, side, one) => text(slot, [], { ...typeOf(one), position: "absolute", top: round(one.y - one.top), ...side });
   const edge = round(width - number.x - number.width - number.bearing);
+  const under = { left: (width - UNDER) / 2, width: UNDER };
   const turned = (rotate) => ({ ...WHOLE, transformOriginX: "50%", transformOriginY: "50%", transform: { rotate } });
   return {
     name: ring,
@@ -147,7 +154,7 @@ function openRing(facts, { color, mark = color, bare }, digits, { name: ring, en
       inside("value-label", [], digits),
       low("minimum-label", { left: edge }, number),
       low("maximum-label", { right: edge }, number),
-      ...(only[0].startsWith("!") ? [low("label", { left: 0, right: 0, justifyContent: "center" }, name)] : silent(OPEN_RING, ["label"])),
+      ...(only[0].startsWith("!") ? [low("label", { ...under, ...ONE_LINE }, name)] : silent(OPEN_RING, ["label"])),
     ],
   };
 }
@@ -174,7 +181,8 @@ function wholeRing(facts, { color, mark = color, bare }, digits) {
       end(0),
       end({ times: "value", by: 360 }),
       inside("value-label", [], digits),
-      inside("label", ["!slot:value-label"], typeOf(name)),
+      // It starts at the size of the measured name and grows at most to that of the value.
+      inside("label", ["!slot:value-label"], { ...typeOf(name), textFit: "grow-shrink", textFitMaximumSize: digits.fontSize, textFitStep: 0.01 }),
       ...silent(RING, ["label", "minimum-label", "maximum-label"]),
     ],
   };
@@ -187,5 +195,7 @@ function wholeRing(facts, { color, mark = color, bare }, digits) {
 export const ACCESSORY = `variant:${[LINEAR, CAPACITY, OPEN_RING, RING].join("|")}`;
 export const accessoryGauges = (facts, colors, sizes) => [linear(facts, colors), capacity(facts, colors), ...ENDS.map((one) => openRing(facts, colors, sizes.open, one)), wholeRing(facts, colors, sizes.whole)];
 export const ACCESSORY_OPEN = [
-  { if: [`variant:${OPEN_RING}|${RING}`], what: "A longer text in a ring, which SwiftUI draws in smaller letters until it fits" },
+  { if: [`variant:${OPEN_RING}|${RING}`], what: "The width of a text in a ring that is made smaller, because its letters stand wider in small sizes of the system font" },
+  { if: [`variant:${OPEN_RING}`, "!slot:minimum-label|maximum-label"], what: "A long name under an open ring, which SwiftUI puts in the middle after it is cut" },
+  { if: [`variant:${RING}`], what: "The faint shadow at the end of the filled part of a ring, and where its two ends lie over the ring" },
 ];

@@ -1,6 +1,7 @@
 // Buttons: a flat bezel around a title.
 import { round, SIZES, sized } from "./facts.mjs";
 import { castShadow, glassEdge, wordColor } from "./paint.mjs";
+import { arrowless, capsule, tinted } from "./button-options.mjs";
 import { bordered, likeSystem, prominentGlass, swiftUIButtons } from "./swiftui-buttons.mjs";
 import { SWIFTUI } from "./swiftui-choices.mjs";
 import { plain, text, without } from "./shared.mjs";
@@ -348,6 +349,8 @@ export function button(facts) {
         ...bareVariant(facts),
         ...swiftUIButtons(facts),
         ...glassVariant(facts),
+        ...tinted(facts),
+        ...capsule(facts),
       ],
       parts: [
         ...outlined.map((one) => one.part),
@@ -363,7 +366,7 @@ export function button(facts) {
 /// probe with the direction of its chevron. A control whose arrows dim otherwise in an
 /// inactive window names its own `token`; `dims` holds, for each probe, the further conditions
 /// that dim its chevron alone.
-export function arrows(facts, kind, marks, token = "arrow", dims = {}) {
+export function arrows(facts, kind, marks, token = "arrow", dims = {}, conditions = []) {
   const id = (size, ...states) => [kind, size, ...states].join("-");
   const [first] = Object.keys(marks);
   const color = facts.color(token, id("regular"), first, "color");
@@ -374,6 +377,7 @@ export function arrows(facts, kind, marks, token = "arrow", dims = {}) {
       id,
       probe,
       atEnd: true,
+      conditions,
       draw: (mark) => chevron(mark, direction, "drawn"),
       style: { color },
       when: [["disabled"], ...(dims[probe] ? [dims[probe]] : [])].map((conditions) => ({ if: conditions, style: { color: disabled } })),
@@ -390,10 +394,11 @@ export function popup(facts, kind = "drop-down-list", marks = { upArrow: "up", d
   };
   const ends = sized((size) => ({ paddingStart: facts.cell(id(size)).titleRect.x, paddingEnd: end(size) }));
   const strip = (style) => without(style, "paddingX");
+  const bare = kind === "drop-down-list" ? arrowless(facts) : [];
   return {
     source: "popup",
     plain: plain([...entries, ...ends.entries]),
-    open: [DRAWN("The arrow")],
+    open: [bare.length ? { if: ["!has:no-arrow"], ...DRAWN("The arrow") } : DRAWN("The arrow")],
     root: {
       name: "bezel",
       source: "measured",
@@ -408,10 +413,11 @@ export function popup(facts, kind = "drop-down-list", marks = { upArrow: "up", d
       when: [
         ...entries.map((entry) => ({ if: entry.if, style: strip(entry.style) })),
         ...ends.entries,
+        ...bare,
         { if: ["pressed"], style: { background: "$buttonPressed" } },
         { if: ["disabled"], style: { background: "$buttonDisabled", color: "$disabledControlText" } },
       ],
-      parts: [text("content", "content"), text("label", "label"), ...arrows(facts, kind, marks)],
+      parts: [text("content", "content"), text("label", "label"), ...arrows(facts, kind, marks, "arrow", {}, bare.length ? ["!has:no-arrow"] : [])],
     },
   };
 }

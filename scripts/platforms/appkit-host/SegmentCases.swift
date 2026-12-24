@@ -10,6 +10,7 @@ private struct SegmentCase {
   var chosen: Set<Int> = [0]
   var disabled: Set<Int> = []
   var isEqual = false
+  var isCapsule = false
   var width: CGFloat? = nil
   var sizes: [NSControl.ControlSize] = [.regular]
   var states: [[String]] = [[]]
@@ -19,6 +20,7 @@ private func segmented(_ one: SegmentCase) -> NSSegmentedControl {
   let control = NSSegmentedControl(
     labels: one.labels, trackingMode: one.chosen.count > 1 ? .selectAny : .selectOne, target: nil, action: nil)
   if one.isEqual { control.segmentDistribution = .fillEqually }
+  if one.isCapsule { control.borderShape = .capsule }
   for at in one.pictures { control.setImage(blockImage(one.picture), forSegment: at) }
   for at in one.chosen { control.setSelected(true, forSegment: at) }
   for at in one.disabled { control.setEnabled(false, forSegment: at) }
@@ -55,6 +57,7 @@ func segments(_ view: NSView) -> [String: Probe] {
 
 private let segmentCases: [SegmentCase] = [
   SegmentCase(sizes: allSizes, states: [[], ["disabled"]]),
+  SegmentCase(name: "capsule", isCapsule: true, sizes: allSizes, states: [[], ["disabled"]]), SegmentCase(name: "capsule-second", chosen: [1], isCapsule: true), SegmentCase(name: "capsule-last", chosen: [2], isCapsule: true),
   SegmentCase(name: "second", chosen: [1]), SegmentCase(name: "last", chosen: [2]),
   SegmentCase(name: "none", chosen: [], sizes: allSizes), SegmentCase(name: "both", chosen: [0, 1]),
   SegmentCase(name: "wide", chosen: [1], width: 240), SegmentCase(name: "equal", labels: ["A", "Longer words"], chosen: [1], isEqual: true), SegmentCase(name: "part-disabled", disabled: [1]),
@@ -66,7 +69,7 @@ private let segmentCases: [SegmentCase] = [
 let segmentSpecs: [Spec] = segmentCases.map { one in
   Spec(
     kind: "segmented-control", variant: nil, source: "NSSegmentedControl(labels:trackingMode:target:action:)",
-    sizes: one.sizes, states: one.states, part: one.name, width: one.width, given: given(one), counts: one.isEqual ? ["equal": 1] : [:],
+    sizes: one.sizes, states: one.states, part: one.name, width: one.width, given: given(one), counts: one.isEqual ? ["equal": 1] : one.isCapsule ? ["capsule": 1] : [:],
     words: { view in
       if one.labels.allSatisfy(\.isEmpty) { return [] }
       if one.isEqual { return equalWords(one.labels, size: .regular, in: view.bounds) }

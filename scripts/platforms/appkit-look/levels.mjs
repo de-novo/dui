@@ -12,6 +12,13 @@ const past = (name, style) => [
   { if: ["less:critical=warning", `!less:${name}=value`], style },
 ];
 
+/// The same of one cell, for a level whose cells each have the color of their own place.
+const cellPast = (name, style) => [
+  { if: ["less:warning=critical", `!reaches:${name}=1.001`], style },
+  { if: ["less:critical=warning", `reaches:${name}=1`], style },
+];
+const TIERED = "has:tiered";
+
 /// How much black AppKit lays over the edge of a bar: the alpha that turns the fill of the bar
 /// into the measured edge, the same in both schemes and on every fill.
 function shade(facts, id) {
@@ -32,10 +39,9 @@ function bar(facts) {
   const color = (token, name) => facts.color(token, id(name), "filled");
   const rest = facts.color("gaugeRest", id(), "rest");
   const fill = color("gaugeFine");
-  const levels = [
-    ...past("warning", { background: color("gaugeWarning", "warning") }),
-    ...past("critical", { background: color("gaugeCritical", "critical") }),
-  ];
+  const by = (passes) => ["warning", "critical"].flatMap((name) => passes(name, { background: color(`gauge${name === "warning" ? "Warning" : "Critical"}`, name) }));
+  const levels = by(past);
+  const filled = (entries, ...conditions) => entries.map((entry) => ({ ...entry, if: ["reaches:level=1", ...conditions, ...entry.if] }));
   const part = (name, only, style, rest = {}) => ({ name, source: "measured", only: [only], style, ...rest });
   return {
     name: "bar",
@@ -48,7 +54,8 @@ function bar(facts) {
         repeat: "units",
         when: [
           { if: ["reaches:level=1"], style: { background: fill } },
-          ...levels.map((entry) => ({ ...entry, if: ["reaches:level=1", ...entry.if] })),
+          ...filled(levels, `!${TIERED}`),
+          ...filled(by(cellPast), TIERED),
         ],
       }),
     ],
@@ -73,6 +80,7 @@ export function gauge(facts) {
     defaults: { minimum: 0, maximum: 5, value: 0, warning: 0, critical: 0 },
     open: [
       { if: ["has:tickMarks"], what: "The tick marks under the bar" },
+      { if: [TIERED, "!is:minimum=0"], what: "Where the colors of the cells change when the level does not begin at zero" },
       ...ACCESSORY_OPEN,
     ],
     root: {
@@ -125,7 +133,7 @@ export function rating(facts) {
             {
               name: "empty-star",
               source: "measured",
-              only: ["!slot:filled-icon|empty-icon", ...holds.map((one) => `!${one}`)],
+              only: ["!slot:filled-icon|empty-icon", "!has:filled-only", ...holds.map((one) => `!${one}`)],
               glyph: "star",
               style: { square: height, color: ink("starEmpty", "rest") },
             },
