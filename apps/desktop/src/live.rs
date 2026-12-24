@@ -1,6 +1,7 @@
 //! How the desktop reaches the `dui` that follows the developer's running server for it.
 
 use crate::model_card::{ModelLoad, RunModel, read_model};
+use dui_core::source_model::unshared_text;
 use dui_render_gpui::viewer::{
     Archive, ProjectEntry, ProjectManifest,
     live::{LiveQuery, LiveSource},
@@ -80,7 +81,7 @@ impl LiveSource for Desk {
             .load_images(async |name, limit| self.file(&query.entry.archive, name, limit).await)
             .await;
         Ok(RunModel {
-            expanded: read_model(model),
+            expanded: read_model(&unshared_text(model)?),
             source: ModelLoad::Missing,
             dir: Some(self.files.path().to_owned()),
         })

@@ -4,7 +4,7 @@
 
 use serde::{Deserialize, de::IgnoredAny};
 use serde_json::{Map, Value};
-use std::collections::BTreeMap;
+use std::{borrow::Cow, collections::BTreeMap};
 
 const TABLES: &str = "sharedStyles";
 const MODEL: &str = "model";
@@ -97,6 +97,15 @@ pub fn shares_styles(text: &str) -> bool {
         _tables: IgnoredAny,
     }
     serde_json::from_str::<Document>(text).is_ok()
+}
+
+/// The text of the plain model, for a reader that works on the text itself.
+pub fn unshared_text(text: &str) -> Result<Cow<'_, str>, String> {
+    if !shares_styles(text) {
+        return Ok(Cow::Borrowed(text));
+    }
+    let document = serde_json::from_str(text).map_err(|error| error.to_string())?;
+    unshare_styles(document).map(|model| Cow::Owned(model.to_string()))
 }
 
 /// The model of a document that [`share_styles`] wrote. A plain model comes back as it is.
@@ -224,7 +233,11 @@ mod tests {
     fn a_plain_model_stays_as_it_is() {
         assert_eq!(unshare_styles(page(2)), Ok(page(2)));
         assert!(!shares_styles(&page(2).to_string()));
-        assert!(shares_styles(&share_styles(page(2)).to_string()));
+        let sent = share_styles(page(2)).to_string();
+        assert!(shares_styles(&sent));
+        let plain = page(2).to_string();
+        assert_eq!(unshared_text(&plain).as_deref(), Ok(&*plain));
+        assert_eq!(unshared_text(&sent).as_deref(), Ok(&*plain));
     }
 
     #[test]
