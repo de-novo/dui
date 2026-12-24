@@ -1,73 +1,96 @@
 {
-  "android-material": [
-    "back-button"
-  ],
-  "android-material2": [
-    "back-button"
-  ],
-  "compose": [
-    "alert-dialog",
-    "badge",
-    "bottom-sheet",
-    "card",
-    "divider",
-    "icon",
-    "navigation-drawer",
-    "navigation-drawer-item",
-    "page",
-    "password-field",
-    "snack-bar",
-    "surface",
-    "switch",
-    "tab",
-    "tab-strip",
-    "text-label",
-    "toggle-button"
-  ],
-  "flutter": [
-    "about-dialog",
-    "alert-dialog",
-    "autocomplete-field",
-    "badge",
-    "bottom-sheet",
-    "card",
-    "carousel",
-    "corner-ribbon",
-    "dialog",
-    "divider",
-    "drop-down-list",
-    "error-box",
-    "grid-cell",
-    "icon",
-    "license-page",
-    "list",
-    "menu",
-    "menu-bar",
-    "menu-button",
-    "menu-separator",
-    "navigation-drawer",
-    "navigation-drawer-header",
-    "navigation-drawer-item",
-    "page",
-    "page-indicator",
-    "picker-wheel",
-    "placeholder-box",
-    "refresh-indicator",
-    "scrollbar",
-    "search-field",
-    "surface",
-    "tab",
-    "tab-bar",
-    "tab-bar-item",
-    "tab-strip",
-    "text-label",
-    "text-magnifier",
-    "toolbar"
-  ],
-  "uikit": [
-    "menu-button",
-    "swipe-action",
-    "swipe-actions",
-    "text-magnifier"
-  ]
+  "android-material": {
+    "proven": {},
+    "unchecked": [
+      "back-button"
+    ]
+  },
+  "android-material2": {
+    "proven": {},
+    "unchecked": [
+      "back-button"
+    ]
+  },
+  "compose": {
+    "proven": {
+      "switch": [
+        "switch-compose",
+        "switch-compose-checked",
+        "switch-compose-disabled",
+        "switch-compose-checked-disabled",
+        "switch-compose-pressed",
+        "switch-compose-focused"
+      ]
+    },
+    "unchecked": [
+      "alert-dialog",
+      "badge",
+      "bottom-sheet",
+      "card",
+      "divider",
+      "icon",
+      "navigation-drawer",
+      "navigation-drawer-item",
+      "page",
+      "password-field",
+      "snack-bar",
+      "surface",
+      "tab",
+      "tab-strip",
+      "text-label",
+      "toggle-button"
+    ]
+  },
+  "flutter": {
+    "proven": {},
+    "unchecked": [
+      "about-dialog",
+      "alert-dialog",
+      "autocomplete-field",
+      "badge",
+      "bottom-sheet",
+      "card",
+      "carousel",
+      "corner-ribbon",
+      "dialog",
+      "divider",
+      "drop-down-list",
+      "error-box",
+      "grid-cell",
+      "icon",
+      "license-page",
+      "list",
+      "menu",
+      "menu-bar",
+      "menu-button",
+      "menu-separator",
+      "navigation-drawer",
+      "navigation-drawer-header",
+      "navigation-drawer-item",
+      "page",
+      "page-indicator",
+      "picker-wheel",
+      "placeholder-box",
+      "refresh-indicator",
+      "scrollbar",
+      "search-field",
+      "surface",
+      "tab",
+      "tab-bar",
+      "tab-bar-item",
+      "tab-strip",
+      "text-label",
+      "text-magnifier",
+      "toolbar"
+    ]
+  },
+  "uikit": {
+    "proven": {},
+    "unchecked": [
+      "menu-button",
+      "swipe-action",
+      "swipe-actions",
+      "text-magnifier"
+    ]
+  }
 }
