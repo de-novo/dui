@@ -8593,7 +8593,9 @@
     "carousel": {
       "source": "scrubber",
       "hands": [
-        "variant"
+        "variant",
+        "number:item-width",
+        "number:share"
       ],
       "plain": [
         "outlined"
@@ -8652,6 +8654,14 @@
               }
             },
             "when": [
+              {
+                "if": [
+                  "has:share"
+                ],
+                "style": {
+                  "width": "fill"
+                }
+              },
               {
                 "if": [
                   "has:arrows"
@@ -8758,6 +8768,9 @@
     },
     "carousel-item": {
       "source": "scrubber",
+      "defaults": {
+        "item-width": 50
+      },
       "root": {
         "name": "item",
         "source": "measured",
@@ -8767,10 +8780,28 @@
           "alignItems": "center",
           "justifyContent": "center",
           "height": "fill",
+          "width": {
+            "times": "item-width",
+            "dp": 1
+          },
           "color": "$onAccent",
           "fontFamily": "\".SF Compact\", system-ui",
           "fontSize": 15
         },
+        "when": [
+          {
+            "if": [
+              "has:share"
+            ],
+            "style": {
+              "width": {
+                "times": "share",
+                "percent": 100
+              },
+              "flexShrink": 0
+            }
+          }
+        ],
         "parts": [
           {
             "name": "label",

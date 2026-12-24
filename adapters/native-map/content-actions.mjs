@@ -27,6 +27,8 @@ import { stepsActions } from "./steps.mjs";
 import { collectionActions } from "./collection-grids.mjs";
 import { edgeActions } from "./edge-rooms.mjs";
 import { sizingActions } from "./offered-room.mjs";
+import { maskActions } from "./shown-states.mjs";
+import { stripActions } from "./strip-items.mjs";
 import { treeActions } from "./tree-rows.mjs";
 import { column, panes } from "./split-panes.mjs";
 import { buttons, tabs } from "./tab-pages.mjs";
@@ -362,6 +364,8 @@ export const ACTIONS = {
   ...cellPulseActions,
   ...gtkAboutActions,
   ...gtkAppsActions,
+  ...maskActions,
+  ...stripActions,
   ...treeActions,
   ...annotatedTextActions,
   // One name or a list of names, each of which is a state, the variant or a number of the

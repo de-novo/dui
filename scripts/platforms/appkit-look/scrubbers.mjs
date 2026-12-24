@@ -40,7 +40,7 @@ export function scrubber(facts) {
   const { x, width } = facts.probe(ARROWS, "arrowLine");
   return {
     source: "scrubber",
-    hands: ["variant"],
+    hands: ["variant", "number:item-width", "number:share"],
     // The items draw the outline of the chosen one.
     plain: ["outlined"],
     // The spacing of a new flow layout.
@@ -59,7 +59,10 @@ export function scrubber(facts) {
         {
           name: "items",
           style: { alignItems: "stretch", gap: { times: "gap", dp: 1 } },
-          when: [{ if: [HAS_ARROWS], style: { marginStart: x + width, marginEnd: x + width, overflow: "hidden" } }],
+          when: [
+            { if: ["has:share"], style: { width: "fill" } },
+            { if: [HAS_ARROWS], style: { marginStart: x + width, marginEnd: x + width, overflow: "hidden" } },
+          ],
           slot: "content",
         },
         button(facts, "left"),
@@ -87,10 +90,14 @@ export function scrubberItem(facts) {
   const more = round(white.height - 1);
   return {
     source: "scrubber",
+    // The size of an item of a new flow layout.
+    defaults: { "item-width": 50 },
     root: {
       name: "item",
       source: "measured",
-      style: { position: "relative", alignItems: "center", justifyContent: "center", height: "fill", color: "$onAccent", fontFamily: FONT, fontSize: 15, lineHeight: "normal" },
+      style: { position: "relative", alignItems: "center", justifyContent: "center", height: "fill", width: { times: "item-width", dp: 1 }, color: "$onAccent", fontFamily: FONT, fontSize: 15, lineHeight: "normal" },
+      // As many items as the layout asks for fill the strip.
+      when: [{ if: ["has:share"], style: { width: { times: "share", percent: 100 }, flexShrink: 0 } }],
       parts: [
         text("label", "content"),
         line("edge", outside.width, -outside.width, dark),

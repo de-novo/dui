@@ -522,6 +522,26 @@
       "proves": {"arguments/splitViewItems/0/arguments/topAlignedAccessoryViewControllers/0/arguments/automaticallyAppliesContentInsets":["AppKit.NSSplitViewItemAccessoryViewController.automaticallyAppliesContentInsets"]},
       "instead": {"arguments/splitViewItems/0/arguments/topAlignedAccessoryViewControllers/0/arguments/automaticallyAppliesContentInsets":true},
       "gives": {"tag":"AppKit.NSSplitViewController","control":{"kind":"split-view","look":"appkit"},"slots":{"pane":[{"tag":"beside","style":{"display":"flex","direction":"column","grow":1},"content":[{"tag":"bar","style":{"alignSelf":"stretch"},"content":[{"tag":"AppKit.NSSplitViewItemAccessoryViewController","content":[{"tag":"AppKit.NSSearchField","control":{"kind":"search-field","look":"appkit"}}]}]},{"tag":"room","style":{"grow":1,"shrink":1,"minHeight":0},"content":[{"tag":"AppKit.NSTextField","control":{"kind":"text-label","look":"appkit"},"content":["Folders"]}]}]}]}}
+    },
+    {
+      "widget": {"type":"AppKit.NSScrubber","arguments":{"itemViews":[{"type":"AppKit.NSScrubberTextItemView","arguments":{"title":"One"}},{"type":"AppKit.NSScrubberTextItemView","arguments":{"title":"Two"}}],"scrubberLayout":{"type":"AppKit.NSScrubberProportionalLayout","arguments":{"numberOfVisibleItems":2}}}},
+      "proves": {"arguments/scrubberLayout/arguments/numberOfVisibleItems":["AppKit.NSScrubberProportionalLayout.numberOfVisibleItems"]},
+      "gives": {"tag":"AppKit.NSScrubber","control":{"kind":"carousel","look":"appkit","numbers":{"share":0.5}},"content":[{"tag":"AppKit.NSScrubberTextItemView","control":{"look":"appkit","kind":"carousel-item"},"content":["One"]},{"tag":"AppKit.NSScrubberTextItemView","control":{"look":"appkit","kind":"carousel-item"},"content":["Two"]}]}
+    },
+    {
+      "widget": {"type":"AppKit.NSScrubber","arguments":{"itemViews":[{"type":"AppKit.NSScrubberTextItemView","arguments":{"title":"One"}},{"type":"AppKit.NSScrubberTextItemView","arguments":{"title":"Two"}}],"scrubberLayout":{"type":"AppKit.NSScrubberFlowLayout","arguments":{"itemSize":[60,30],"itemSpacing":4}}}},
+      "proves": {"arguments/scrubberLayout/arguments/itemSize":["AppKit.NSScrubberFlowLayout.itemSize"],"arguments/scrubberLayout/arguments/itemSpacing":["AppKit.NSScrubberFlowLayout.itemSpacing"]},
+      "gives": {"tag":"AppKit.NSScrubber","control":{"kind":"carousel","look":"appkit","numbers":{"gap":4,"item-width":60}},"content":[{"tag":"AppKit.NSScrubberTextItemView","control":{"look":"appkit","kind":"carousel-item"},"content":["One"]},{"tag":"AppKit.NSScrubberTextItemView","control":{"look":"appkit","kind":"carousel-item"},"content":["Two"]}]}
+    },
+    {
+      "widget": {"type":"AppKit.NSButton","arguments":{"title":"Save","isHighlighted":true,"cell":{"type":"AppKit.NSButtonCell","arguments":{"highlightsBy":[]}}}},
+      "proves": {"arguments/cell/arguments/highlightsBy":["AppKit.NSButtonCell.highlightsBy"]},
+      "gives": {"tag":"AppKit.NSButton","control":{"kind":"button","look":"appkit"},"slots":{"label":["Save"]}}
+    },
+    {
+      "widget": {"type":"AppKit.NSButton","arguments":{"title":"Bold","buttonType":"pushOnPushOff","state":"on","cell":{"type":"AppKit.NSButtonCell","arguments":{"showsStateBy":["contentsCellMask"]}}}},
+      "proves": {"arguments/cell/arguments/showsStateBy":["AppKit.NSButtonCell.showsStateBy"]},
+      "gives": {"tag":"AppKit.NSButton","control":{"kind":"toggle-button","look":"appkit"},"slots":{"label":["Bold"]}}
     }
   ]
 }
