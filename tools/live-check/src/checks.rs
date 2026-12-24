@@ -40,10 +40,17 @@ const SLOW: Duration = Duration::from_secs(3);
 /// How long nothing may come any more after the last picture.
 const REST: Duration = Duration::from_secs(5);
 
+/// Waits until nothing came for a while: a file that was just put back shows as well.
 fn settled(live: &mut Live) -> Result<(), Box<dyn Error>> {
     live.hear()?;
-    live.until("the end of loading", |live| Ok(live.quiet()))?;
-    Ok(())
+    loop {
+        live.until("the end of loading", |live| Ok(live.quiet()))?;
+        let heard = live.pictures.len();
+        live.for_a_while(REST)?;
+        if live.quiet() && live.pictures.len() == heard {
+            return Ok(());
+        }
+    }
 }
 
 fn number(live: &Live, screen: &str) -> Option<u64> {
@@ -63,8 +70,8 @@ fn numbers(live: &Live) -> BTreeMap<String, Option<u64>> {
         .collect()
 }
 
-/// Waits for a current picture of `screen` that holds `text`.
-fn shows(live: &mut Live, screen: &str, text: &str) -> Result<Duration, Box<dyn Error>> {
+/// Waits for a current picture of `screen` that holds `text`, and says when it came.
+fn shows(live: &mut Live, screen: &str, text: &str) -> Result<Instant, Box<dyn Error>> {
     let mut read = None;
     live.until(&format!("{text:?} in {screen}"), |live| {
         let picture = number(live, screen);
@@ -73,28 +80,45 @@ fn shows(live: &mut Live, screen: &str, text: &str) -> Result<Duration, Box<dyn 
         }
         read = picture;
         live.holds(screen, text)
-    })
+    })?;
+    let heard = live.screens.get(screen).and_then(|screen| screen.heard);
+    Ok(heard.ok_or("no picture")?)
 }
 
 fn quick(plan: &Plan, live: &mut Live) -> Found {
     let mut found = Vec::new();
+    let mut slow_ones = false;
     for (name, change) in [("text", &plan.text), ("color", &plan.color)] {
         settled(live)?;
         let file = Saved::open(&plan.app, change)?;
         let mut times = Vec::new();
+        let mut steps: BTreeMap<String, Vec<f64>> = BTreeMap::new();
         for save in 0..SAVES {
             let value = save % change.values.len();
             let started = Instant::now();
             file.save(&change.values[value])?;
-            shows(live, &plan.shown, change.shown(value))?;
-            times.push(started.elapsed());
+            times.push(shows(live, &plan.shown, change.shown(value))? - started);
+            for (step, time) in &live.screens[&plan.shown].steps {
+                steps.entry(step.clone()).or_default().push(*time);
+            }
         }
         times.sort();
         let (middle, slow) = (times[SAVES / 2], times[SAVES * 19 / 20]);
-        found.push(format!("{name}: p50 {middle:.2?}, p95 {slow:.2?}"));
-        if middle > MIDDLE || slow > SLOW {
-            return Err(format!("too slow: {}", found.join("; ")).into());
-        }
+        slow_ones |= middle > MIDDLE || slow > SLOW;
+        let steps: Vec<_> = steps
+            .into_iter()
+            .map(|(step, mut times)| {
+                times.sort_by(f64::total_cmp);
+                format!("{step} {:.0}", times[times.len() / 2])
+            })
+            .collect();
+        let steps = steps.join(", ");
+        found.push(format!(
+            "{name}: p50 {middle:.2?}, p95 {slow:.2?} ({steps})"
+        ));
+    }
+    if slow_ones {
+        return Err(format!("too slow: {}", found.join("; ")).into());
     }
     Ok(found.join("; "))
 }
@@ -206,7 +230,8 @@ fn many(plan: &Plan, live: &mut Live) -> Found {
         thread::sleep(PACE);
     }
     let last = change.shown((SAVES - 1) % change.values.len());
-    let time = shows(live, &plan.shown, last)?;
+    let saved = Instant::now();
+    let time = shows(live, &plan.shown, last)? - saved;
     live.until("the end of loading", |live| Ok(live.quiet()))?;
     let drawn = live.pictures.len() - heard;
     live.for_a_while(REST)?;

@@ -19,6 +19,10 @@ pub struct Screen {
     pub condition: String,
     pub reason: Option<String>,
     pub number: Option<u64>,
+    /// When the picture was heard of.
+    pub heard: Option<Instant>,
+    /// How many milliseconds each step to the picture took.
+    pub steps: BTreeMap<String, f64>,
 }
 
 #[derive(Deserialize)]
@@ -38,6 +42,7 @@ struct ScreenAnswer {
 #[derive(Deserialize)]
 struct Picture {
     number: u64,
+    times: Value,
 }
 
 pub struct Live {
@@ -86,18 +91,23 @@ impl Live {
         let answer: Answer = serde_json::from_str(&self.read(&format!("/api/live?{since}"))?)?;
         self.revision = Some(answer.revision);
         for new in answer.screens {
-            let number = new.picture.map(|picture| picture.number);
+            let number = new.picture.as_ref().map(|picture| picture.number);
             let known = self.screens.entry(new.screen.clone()).or_default();
             if let Some(number) = number
                 && known.number != Some(number)
             {
                 self.pictures.push((new.screen, number));
             }
-            *known = Screen {
-                condition: new.condition,
-                reason: new.reason,
-                number,
-            };
+            if known.number != number {
+                known.heard = Some(Instant::now());
+                known.steps.clear();
+                if let Some(picture) = &new.picture {
+                    collect_steps(&picture.times, &mut known.steps);
+                }
+            }
+            known.condition = new.condition;
+            known.reason = new.reason;
+            known.number = number;
         }
         Ok(())
     }
@@ -147,6 +157,18 @@ impl Live {
                 .screens
                 .values()
                 .all(|screen| screen.condition != "loading")
+    }
+}
+
+/// Every `…Ms` of a picture's report, at whatever depth.
+fn collect_steps(times: &Value, steps: &mut BTreeMap<String, f64>) {
+    for (name, value) in times.as_object().into_iter().flatten() {
+        match value.as_f64() {
+            Some(time) if name.ends_with("Ms") && name != "atMs" => {
+                steps.insert(name.clone(), time);
+            }
+            Some(_) | None => collect_steps(value, steps),
+        }
     }
 }
 
