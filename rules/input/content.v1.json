@@ -914,7 +914,7 @@
         "AppKit.NSSecureTextField": {"cell":{"spread":true}},
         "*": {},
         "AppKit.NSImage": {"systemSymbolName":{"symbol":"sf-symbols"},"named":{"image":true},"contentsOfFile":{"image":true},"contentsOf":{"image":true},"byReferencing":{"image":true},"accessibilityDescription":null},
-        "AppKit.NSImageView": {"$frame":{"by":"imageFrameStyle","of":{"photo":"photo","grayBezel":"gray-bezel","groove":"groove","button":"button"},"control":"image-view","slot":"icon","picture":["imageScaling","imageAlignment","contentTintColor"],"declares":[["width","100%"],["height","100%"],["objectFit","scale-down"]]},"image":{"image":true},"imageFrameStyle":null},
+        "AppKit.NSImageView": {"$frame":{"by":"imageFrameStyle","of":{"photo":"photo","grayBezel":"gray-bezel","groove":"groove","button":"button"},"control":"image-view","slot":"icon","picture":["imageScaling","imageAlignment","contentTintColor"],"declares":[["width","100%"],["height","100%"],["replacedContentFit","scale-down"]]},"image":{"image":true},"imageFrameStyle":null},
         "SwiftUICore.Image": {"$also":true,"$style":{}},
         "AppKit.NSRulerView": {"markers":{"slot":"markers"},"accessoryView":{"slot":"accessory"},"measurementUnits":{"marks":{"inches":null,"points":"variant points","centimeters":"variant centimeters","picas":"variant picas"}},"orientation":{"marks":{"horizontalRuler":null,"verticalRuler":"number vertical"}},"clientView":null},
         "AppKit.NSRulerMarker": {"$control":{"kind":"ruler-marker"},"image":{"slot":"icon"},"markerLocation":{"amount":"location"},"imageOrigin":{"range":["origin","lift"]},"isMovable":null,"isRemovable":null},

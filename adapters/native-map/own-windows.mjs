@@ -66,7 +66,7 @@ function menuWindow(rule, node, parent, anchor) {
  * stays while its window is open, without its `content`. */
 function inPage(node, { type, hides, content, state }, isClosed) {
   if (own(node.arguments, hides) === true) return;
-  const { [hides]: _, [content]: items, [state]: held, ...others } = node.arguments ?? {};
+  const { [hides]: _, [content]: items, [state]: _held, ...others } = node.arguments ?? {};
   return { ...node, type, arguments: { ...others, ...(isClosed && items !== undefined && { [content]: items }) } };
 }
 
@@ -105,7 +105,7 @@ export function withAnchor(rules, node, { isControl }) {
     if (others.length !== 1) return views.map((view) => (isMenu(view) ? { ...view, unplaced: true } : view));
     return views.map((view) => (isMenu(view) ? view : { type: "opener", declares: [["anchorName", rules.anchor]], children: [view] }));
   };
-  const views = [...Object.values(node.arguments ?? {}), ...[node.children ?? []]].flat();
+  const views = [...Object.values(node.arguments ?? {}), node.children ?? []].flat();
   if (!views.some(isMenu)) return node;
   if (!isControl) return { ...node, declares: [...(node.declares ?? []), ...anchored(rules.anchor)] };
   const args = Object.fromEntries(Object.entries(node.arguments ?? {}).map(([name, value]) => [name, change(value)]));
