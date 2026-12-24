@@ -466,7 +466,7 @@
         "GtkFontChooserWidget": {"preview-text":{"slot":"text"}},
         "GtkFontChooserDialog": {"preview-text":{"slot":"text"}},
         "GtkAppChooserDialog": {"$given":{"buttons":true},"heading":{"slot":"heading"},"buttons":{"appButtons":"apps"},"apps":{"installed":"focused"}},
-        "GtkAppChooserWidget": {"apps":{"installed":"list"},"show-all":null},
+        "GtkAppChooserWidget": {"apps":{"installed":"list"},"show-all":null,"show-default":null,"show-recommended":null,"show-other":null},
         "GtkColorDialogButton": {"rgba":{"color":"accentColor"}},
         "GtkColorButton": {"rgba":{"color":"accentColor"}},
         "GtkColorChooserWidget": {"rgba":{"color":"accentColor"},"show-editor":{"marks":{"true":"variant editor","false":null}}},
