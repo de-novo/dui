@@ -14052,6 +14052,15 @@
       ]
     },
     {
+      "input": "Flutter/widgets.EditableText.forceLine",
+      "property": "width",
+      "kind": "keyword",
+      "values": {
+        "true": "fill",
+        "false": "fit"
+      }
+    },
+    {
       "input": "Flutter/widgets.EditableText.paintCursorAboveText",
       "property": "caretLayer",
       "kind": "keyword",
@@ -14812,6 +14821,27 @@
           "skip": [
             null
           ]
+        }
+      ]
+    },
+    {
+      "input": "Flutter/widgets.Overlay.alwaysSizeToContent",
+      "writes": [
+        {
+          "property": "width",
+          "kind": "keyword",
+          "values": {
+            "true": "fit",
+            "false": "fill"
+          }
+        },
+        {
+          "property": "height",
+          "kind": "keyword",
+          "values": {
+            "true": "fit",
+            "false": "fill"
+          }
         }
       ]
     },

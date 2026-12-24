@@ -28268,6 +28268,20 @@
   "unresolved": 0
  },
  {
+  "input": "Flutter/widgets.EditableText.forceLine",
+  "value": true,
+  "style": [
+   [
+    "width",
+    {
+     "kind": "keyword",
+     "value": "fill"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Flutter/widgets.EditableText.paintCursorAboveText",
   "value": true,
   "style": [
@@ -29326,6 +29340,27 @@
      "kind": "length",
      "value": 2,
      "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.Overlay.alwaysSizeToContent",
+  "value": true,
+  "style": [
+   [
+    "width",
+    {
+     "kind": "keyword",
+     "value": "fit"
+    }
+   ],
+   [
+    "height",
+    {
+     "kind": "keyword",
+     "value": "fit"
     }
    ]
   ],

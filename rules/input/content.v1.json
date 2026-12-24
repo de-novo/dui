@@ -23,6 +23,7 @@
         "widgets.ImageIcon": {"$style":{"width":24,"height":24},"image":{"image":true},"semanticLabel":null},
         "widgets.Image": {"image":{"image":true},"semanticLabel":null,"excludeFromSemantics":null,"gaplessPlayback":null},
         "widgets.RawImage": {"image":{"image":true}},
+        "rendering.RenderImage": {"image":{"image":true}},
         "widgets.FadeInImage": {"image":{"image":true},"placeholder":null,"placeholderErrorBuilder":null,"imageErrorBuilder":null},
         "painting.AssetImage": {"assetName":{"image":true},"bundle":null,"package":null},
         "painting.ExactAssetImage": {"assetName":{"image":true},"scale":null,"bundle":null,"package":null},
