@@ -38,6 +38,7 @@ private let documents = URL(fileURLWithPath: NSHomeDirectory() + "/Documents/")
 nonisolated(unsafe) private var asked = "page"
 @MainActor private var allCases: [PanelCase] {
   panelCases + sheetCases + barCases + columnCases + popoverCases + knobCases + statusBarCases + pasteCases + glassCases
+    + interactionCases
 }
 
 private final class Page: UIViewController {
