@@ -271,11 +271,12 @@ fn percentage_query_width_through_stretched_fractional_grid_item() {
         (true, 120.)
     );
     // CSS Grid §6.6: the automatic minimum of an item is zero in columns with a minimum of
-    // zero, whatever it holds. In plain `1fr` columns it counts the contents.
+    // zero, whatever it holds. In plain `1fr` columns it counts the contents, unless the
+    // item sets a minimum of its own (§12.5).
     let automatic = || vec![declaration(P::MinWidth, keyword("auto"))];
     assert_eq!(case(false, vec![], automatic(), vec![]), (true, 150.));
     assert!(!case(true, vec![], automatic(), vec![]).0);
-    assert!(!case(true, vec![], vec![], vec![]).0);
+    assert_eq!(case(true, vec![], vec![], vec![]), (true, 150.));
     assert!(
         !case(
             false,
@@ -305,6 +306,84 @@ fn percentage_query_width_through_stretched_fractional_grid_item() {
                 vec![declaration(property, length(50., sm::LengthUnit::Percent))]
             )
             .0
+        );
+    }
+}
+
+/// Widths of Chrome 161. The grid is 300 px wide, and the first item holds a box of
+/// 180 px that only a column with an `auto` minimum counts.
+#[test]
+fn a_query_container_in_a_grid_column_is_as_wide_as_the_column() {
+    use sm::StyleProperty as P;
+    let fixed = || {
+        sm::GridTrack::Length(
+            sm::Length {
+                value: 80.,
+                unit: sm::LengthUnit::Px,
+            }
+            .into(),
+        )
+    };
+    let share = |fr| sm::GridTrack::Fraction(sm::FractionTrack { fr });
+    let case = |tracks: Vec<sm::GridTrack>, grid_rules: Vec<_>, item_rules: Vec<_>| {
+        let mut wide = element("wide", "div", vec![]);
+        wide.style.push(declaration(P::Width, px(180.)));
+        let first = element("first", "div", vec![sm::Node::Element(wide)]);
+        let mut content = element("content", "div", vec![]);
+        content.style.push(declaration(P::Width, px(900.)));
+        let mut query = element("query", "div", vec![sm::Node::Element(content)]);
+        query
+            .style
+            .push(declaration(P::ContainerType, keyword("inline-size")));
+        let mut item = element("item", "div", vec![sm::Node::Element(query)]);
+        item.style.extend(item_rules);
+        let mut grid = element(
+            "grid",
+            "div",
+            vec![sm::Node::Element(first), sm::Node::Element(item)],
+        );
+        grid.style.extend([
+            declaration(P::Display, keyword("grid")),
+            declaration(P::Width, px(300.)),
+        ]);
+        if !tracks.is_empty() {
+            let columns = sm::StyleValue::Tracks { tracks };
+            grid.style
+                .push(declaration(P::GridTemplateColumns, columns));
+        }
+        grid.style.extend(grid_rules);
+        let root = element("root", "div", vec![sm::Node::Element(grid)]);
+        let (tree, facts) = layout_test_tree_facts(root);
+        (
+            facts["query"].inline_size_input_proven,
+            box_by_id(&tree, "query").width,
+        )
+    };
+    let least = || vec![declaration(P::MinWidth, px(0.))];
+    for (tracks, width) in [
+        (vec![fixed(), share(1.)], 220.),
+        (vec![share(1.), share(1.)], 120.),
+        (vec![share(1.), share(2.)], 120.),
+        (vec![fixed(), fixed()], 80.),
+        (vec![], 300.),
+    ] {
+        assert_eq!(
+            case(tracks.clone(), vec![], least()),
+            (true, width),
+            "{tracks:?}"
+        );
+    }
+    // A fixed column has no automatic minimum for its items to count in (§6.6), a share has.
+    assert_eq!(case(vec![fixed(), fixed()], vec![], vec![]), (true, 80.));
+    let start = || vec![declaration(P::JustifyContent, keyword("start"))];
+    for (tracks, grid_rules, item_rules) in [
+        (vec![fixed(), share(1.)], vec![], vec![]),
+        (vec![], vec![], vec![]),
+        (vec![], start(), least()),
+    ] {
+        assert!(
+            !case(tracks.clone(), grid_rules, item_rules).0,
+            "{tracks:?}"
         );
     }
 }

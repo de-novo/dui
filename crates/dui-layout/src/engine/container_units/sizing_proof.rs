@@ -1,6 +1,9 @@
 //! Proves that the size of a query container does not depend on its contents.
 
-use super::axis::ContainerAxis;
+use super::{
+    axis::ContainerAxis,
+    grid_columns::{columns_beside_contents, stretched_grid_item},
+};
 use crate::engine::{
     tree_build::{
         builder::Builder,
@@ -12,9 +15,7 @@ use dui_core::source_model as sm;
 use std::collections::BTreeMap;
 use taffy::{
     NodeId,
-    prelude::{
-        Dimension, Display, FlexDirection, FlexWrap, GridAutoFlow, LengthPercentageAuto, Style,
-    },
+    prelude::{Dimension, Display, FlexDirection, FlexWrap, LengthPercentageAuto, Style},
 };
 
 /// Unresolved parent properties that decide which flex/grid axis and alignment
@@ -265,53 +266,6 @@ fn column_item_stretches_inline(
         && flex.aspect_ratio.is_none()
 }
 
-/// Grid §§7.2, 8.5, 12.7: auto placement in row order cannot create
-/// implicit columns here. With a definite grid width, fixed gaps and zero
-/// track minima, no item's intrinsic contribution can change its area.
-fn stretched_fractional_grid_item(
-    builder: &Builder<'_>,
-    indices: &BTreeMap<u64, usize>,
-    item: &Record,
-    style: &Style,
-    parent: &Record,
-    grid: &Style,
-) -> bool {
-    use taffy::style::{AlignItemsKeyword, ExpandedLengthPercentageAuto as Auto};
-    grid.grid_auto_flow == GridAutoFlow::Row
-        && grid.grid_template_areas.is_none()
-        && !grid.grid_template_columns.is_empty()
-        && grid
-            .grid_template_columns
-            .iter()
-            .all(|track| *track == taffy::style_helpers::flex(1.))
-        && matches!(
-            grid.gap.width.expand(),
-            taffy::style::ExpandedLengthPercentage::Length(_)
-        )
-        && matches!(
-            style.justify_self.unwrap_or(grid.justify_items).keyword(),
-            AlignItemsKeyword::Stretch | AlignItemsKeyword::Normal
-        )
-        && [style.margin.left, style.margin.right]
-            .into_iter()
-            .all(|v| matches!(v.expand(), Auto::Length(_)))
-        && container_dimension_proven(item, ContainerAxis::Inline)
-        && container_dimension_proven(parent, ContainerAxis::Inline)
-        && !record_geometry_unproven(parent)
-        && !record_geometry_unproven(item)
-        && !atomic_parent_context_unproven(parent)
-        && builder.tree.children(parent.taffy).is_ok_and(|children| {
-            children.into_iter().all(|child| {
-                indices
-                    .get(&u64::from(child))
-                    .is_some_and(|&i| !record_geometry_unproven(&builder.records[i]))
-                    && builder.tree.style(child).is_ok_and(|s| {
-                        s.grid_column == Default::default() && s.grid_row == Default::default()
-                    })
-            })
-        })
-}
-
 /// The proof that the size of one box along an axis does not depend on its contents.
 struct AxisProof<'a, 'b> {
     builder: &'a Builder<'b>,
@@ -452,17 +406,17 @@ impl AxisProof<'_, '_> {
             Display::Flex => column_item_stretches_inline(record, style, parent, parent_style),
             Display::Grid => {
                 // CSS Grid §6.6: an item that spans no column with an `auto` minimum has an
-                // automatic minimum of zero, and these columns all have a minimum of zero.
-                container_definite_input_proven(self.builder, record, style, (self.axis, true))
-                    && stretched_fractional_grid_item(
-                        self.builder,
-                        self.indices,
-                        record,
-                        style,
-                        parent,
-                        parent_style,
-                    )
-                    && parent.display.as_deref() != Some("inline")
+                // automatic minimum of zero. In any other column the item has to set a
+                // minimum of its own, or its contents count.
+                columns_beside_contents(parent_style).is_some_and(|zero_minimum| {
+                    let input = (self.axis, zero_minimum);
+                    container_definite_input_proven(self.builder, record, style, input)
+                }) && stretched_grid_item(
+                    self.builder,
+                    self.indices,
+                    (record, style),
+                    (parent, parent_style),
+                ) && parent.display.as_deref() != Some("inline")
             }
             _ => self.definite_input() && parent.display.as_deref() != Some("inline"),
         };
