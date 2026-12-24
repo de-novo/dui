@@ -33,6 +33,41 @@ Spec _dressed(String name, Widget widget, String type, Map<String, Object?> argu
       },
     );
 
+const _add = {
+  'type': 'widgets.Icon',
+  'arguments': {'icon': 'Icons.add'},
+};
+
+/// `BorderSide` with its own defaults.
+Object _side(Color color, double width) => {
+      'color': {'value': bytes(color)},
+      'width': dp(width),
+      'style': {'value': 'solid'},
+      'strokeAlign': {'value': BorderSide.strokeAlignInside},
+    };
+
+/// A field with these arguments of its decoration, and the inputs that dress its parts.
+Spec _field(String name, InputDecoration decoration, Map<String, Object?> written, List<Fact> facts, {String text = 'Text'}) => _dressed(
+      name,
+      Material(
+        type: MaterialType.transparency,
+        child: TextField(
+          controller: TextEditingController(text: text),
+          decoration: decoration,
+        ),
+      ),
+      'TextField',
+      {
+        'controller': {
+          'type': 'widgets.TextEditingController',
+          'arguments': {'text': text},
+        },
+        'decoration': {'type': 'material.InputDecoration', 'arguments': written},
+      },
+      facts,
+      width: 240,
+    );
+
 const _on = {'onChanged': true};
 const _off = {'onChanged': null};
 
@@ -170,6 +205,188 @@ final dressedSpecs = [
         ['ListTile.leadingAndTrailingTextStyle', _ink(blue, 16)],
       ],
       width: 240),
+  _dressed(
+    'switch_icon',
+    const Switch(
+      value: true,
+      onChanged: ignore,
+      thumbIcon: WidgetStatePropertyAll(Icon(Icons.add, color: red)),
+    ),
+    'Switch',
+    {
+      'value': true,
+      ..._on,
+      'thumbIcon': const {
+        'type': 'widgets.Icon',
+        'arguments': {'icon': 'Icons.add', 'color': 'red'},
+      },
+    },
+    const [],
+  ),
+  _dressed(
+    'checkbox_off',
+    const Checkbox(
+      value: false,
+      onChanged: ignore,
+      activeColor: red,
+      side: BorderSide(color: blue, width: 3),
+    ),
+    'Checkbox',
+    {'value': false, ..._on},
+    [
+      ['Checkbox.activeColor', red],
+      ['Checkbox.side', _side(blue, 3)],
+    ],
+  ),
+  _dressed(
+    'checkbox_disabled',
+    const Checkbox(value: true, onChanged: null, activeColor: red, checkColor: sand),
+    'Checkbox',
+    {'value': true, ..._off},
+    [
+      ['Checkbox.activeColor', red],
+      ['Checkbox.checkColor', sand],
+    ],
+  ),
+  _dressed(
+    'chip_avatar',
+    const Chip(
+      avatar: Icon(Icons.add),
+      label: Text('Chip'),
+      iconTheme: IconThemeData(color: red),
+      backgroundColor: sand,
+      side: BorderSide(color: blue),
+    ),
+    'Chip',
+    {'label': 'Chip', 'avatar': _add},
+    [
+      ['Chip.iconTheme', _ink(red)],
+      ['Chip.backgroundColor', sand],
+      ['Chip.side', _side(blue, 1)],
+    ],
+  ),
+  _dressed(
+    'tile_icons',
+    const Material(
+      type: MaterialType.transparency,
+      child: ListTile(leading: Icon(Icons.add), title: Text('Tile'), trailing: Icon(Icons.add), iconColor: red),
+    ),
+    'ListTile',
+    {'leading': _add, 'title': 'Tile', 'trailing': _add},
+    [
+      ['ListTile.iconColor', red],
+    ],
+    width: 240,
+  ),
+  _dressed(
+    'tile_selected',
+    const Material(
+      type: MaterialType.transparency,
+      child: ListTile(selected: true, leading: Icon(Icons.add), title: Text('Tile'), selectedColor: green, iconColor: red),
+    ),
+    'ListTile',
+    {'selected': true, 'leading': _add, 'title': 'Tile'},
+    [
+      ['ListTile.selectedColor', green],
+      ['ListTile.iconColor', red],
+    ],
+    width: 240,
+  ),
+  _field(
+    'field_texts',
+    const InputDecoration(
+      labelText: 'Name',
+      helperText: 'More',
+      prefixText: r'$',
+      suffixText: 'kg',
+      counterText: '3',
+      floatingLabelStyle: TextStyle(color: red),
+      helperStyle: TextStyle(color: green),
+      prefixStyle: TextStyle(color: blue),
+      suffixStyle: TextStyle(color: red),
+      counterStyle: TextStyle(color: blue),
+    ),
+    {'labelText': 'Name', 'helperText': 'More', 'prefixText': r'$', 'suffixText': 'kg', 'counterText': '3'},
+    [
+      ['InputDecoration.floatingLabelStyle', _ink(red)],
+      ['InputDecoration.helperStyle', _ink(green)],
+      ['InputDecoration.prefixStyle', _ink(blue)],
+      ['InputDecoration.suffixStyle', _ink(red)],
+      ['InputDecoration.counterStyle', _ink(blue)],
+    ],
+  ),
+  _field(
+    'field_hint',
+    const InputDecoration(
+      hintText: 'Hint',
+      hintStyle: TextStyle(color: red),
+    ),
+    {'hintText': 'Hint'},
+    [
+      ['InputDecoration.hintStyle', _ink(red)],
+    ],
+    text: '',
+  ),
+  _field(
+    'field_label',
+    const InputDecoration(
+      labelText: 'Name',
+      labelStyle: TextStyle(color: red),
+    ),
+    {'labelText': 'Name'},
+    [
+      ['InputDecoration.labelStyle', _ink(red)],
+    ],
+    text: '',
+  ),
+  _field(
+    'field_error',
+    const InputDecoration(
+      errorText: 'Wrong',
+      errorStyle: TextStyle(color: blue),
+    ),
+    {'errorText': 'Wrong'},
+    [
+      ['InputDecoration.errorStyle', _ink(blue)],
+    ],
+  ),
+  _field(
+    'field_icons',
+    const InputDecoration(prefixIcon: Icon(Icons.add), suffixIcon: Icon(Icons.add), prefixIconColor: red, suffixIconColor: blue),
+    {'prefixIcon': _add, 'suffixIcon': _add},
+    [
+      ['InputDecoration.prefixIconColor', red],
+      ['InputDecoration.suffixIconColor', blue],
+    ],
+  ),
+  _dressed(
+    'bar',
+    SizedBox(
+      height: 56,
+      child: AppBar(
+        automaticallyImplyLeading: false,
+        leading: const Icon(Icons.add),
+        title: const Text('Inbox'),
+        actions: const [Icon(Icons.add)],
+        iconTheme: const IconThemeData(color: red),
+        actionsIconTheme: const IconThemeData(color: blue),
+        titleTextStyle: const TextStyle(color: green, fontSize: 20),
+      ),
+    ),
+    'AppBar',
+    {
+      'automaticallyImplyLeading': false,
+      'leading': _add,
+      'title': 'Inbox',
+      'actions': const [_add],
+    },
+    [
+      ['AppBar.iconTheme', _ink(red)],
+      ['AppBar.actionsIconTheme', _ink(blue)],
+      ['AppBar.titleTextStyle', _ink(green, 20)],
+    ],
+    width: 360,
+  ),
   _dressed('progress_line', const LinearProgressIndicator(value: 0.4, color: red, backgroundColor: sand), 'LinearProgressIndicator', {'value': 0.4}, [
     ['LinearProgressIndicator.color', red],
     ['LinearProgressIndicator.backgroundColor', sand],

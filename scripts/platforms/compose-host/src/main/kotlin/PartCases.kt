@@ -1,13 +1,18 @@
 // Controls with parts that the app gives a color of its own, through the `colors` of the composable.
 // Each case names the composable with its arguments and colors, as the converter reads them.
-@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.RadioButton
@@ -18,6 +23,8 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -48,6 +55,7 @@ private fun part(name: String, type: String, arguments: Map<String, Any?>, color
 private val rail = mapOf("thumbColor" to blue, "activeTrackColor" to red, "inactiveTrackColor" to sand)
 private val room = Modifier.width(WIDE.dp)
 private const val FIELD = 200
+private const val LINE = 320
 
 val partSpecs = listOf(
     part("slider", "Slider", mapOf("value" to 0.25, "onValueChange" to true), "SliderColors", rail, WIDE) {
@@ -89,5 +97,29 @@ val partSpecs = listOf(
     part("field_outlined", "OutlinedTextField", mapOf("value" to "Text", "label" to "Name", "onValueChange" to true), "TextFieldColors",
         mapOf("unfocusedLabelColor" to red, "unfocusedIndicatorColor" to blue), FIELD) {
         OutlinedTextField("Text", {}, Modifier.width(FIELD.dp), label = { Label("Name") }, colors = OutlinedTextFieldDefaults.colors(unfocusedLabelColor = red, unfocusedBorderColor = blue))
+    },
+    part("field_hint", "TextField", mapOf("value" to "", "placeholder" to "Hint", "onValueChange" to true), "TextFieldColors", mapOf("unfocusedPlaceholderColor" to red), FIELD) {
+        TextField("", {}, Modifier.width(FIELD.dp), placeholder = { Label("Hint") }, colors = TextFieldDefaults.colors(unfocusedPlaceholderColor = red))
+    },
+    part("field_error", "TextField", mapOf("value" to "Text", "label" to "Name", "supportingText" to "Wrong", "isError" to true, "onValueChange" to true), "TextFieldColors",
+        mapOf("errorLabelColor" to red, "errorSupportingTextColor" to green, "errorIndicatorColor" to blue, "unfocusedLabelColor" to sand), FIELD) {
+        TextField("Text", {}, Modifier.width(FIELD.dp), label = { Label("Name") }, supportingText = { Label("Wrong") }, isError = true,
+            colors = TextFieldDefaults.colors(errorLabelColor = red, errorSupportingTextColor = green, errorIndicatorColor = blue, unfocusedLabelColor = sand))
+    },
+    part("chip_icons", "AssistChip", mapOf("label" to "Chip", "leadingIcon" to "A", "trailingIcon" to "B", "onClick" to true), "ChipColors",
+        mapOf("labelColor" to red, "leadingIconContentColor" to green, "trailingIconContentColor" to blue)) {
+        AssistChip({}, { Label("Chip") }, leadingIcon = { Label("A") }, trailingIcon = { Label("B") },
+            colors = AssistChipDefaults.assistChipColors(labelColor = red, leadingIconContentColor = green, trailingIconContentColor = blue))
+    },
+    part("chip_chosen", "FilterChip", mapOf("selected" to true, "label" to "Chip", "onClick" to true), "SelectableChipColors", mapOf("labelColor" to red, "selectedLabelColor" to green, "selectedContainerColor" to sand)) {
+        FilterChip(true, {}, { Label("Chip") }, colors = FilterChipDefaults.filterChipColors(labelColor = red, selectedLabelColor = green, selectedContainerColor = sand))
+    },
+    part("list_item", "ListItem", mapOf("headlineContent" to "Item", "overlineContent" to "Over", "supportingContent" to "More", "leadingContent" to "A", "trailingContent" to "9"), "ListItemColors",
+        mapOf("headlineColor" to red, "overlineColor" to green, "supportingTextColor" to blue, "leadingIconColor" to green, "trailingIconColor" to red), LINE) {
+        ListItem({ Label("Item") }, Modifier.width(LINE.dp), { Label("Over") }, { Label("More") }, { Label("A") }, { Label("9") },
+            ListItemDefaults.colors(headlineColor = red, overlineColor = green, supportingColor = blue, leadingIconColor = green, trailingIconColor = red))
+    },
+    part("top_bar", "TopAppBar", mapOf("title" to "Inbox", "subtitle" to "New"), "TopAppBarColors", mapOf("titleContentColor" to red, "subtitleContentColor" to green), LINE) {
+        TopAppBar({ Label("Inbox") }, { Label("New") }, Modifier.width(LINE.dp), colors = TopAppBarDefaults.topAppBarColors(titleContentColor = red, subtitleContentColor = green))
     },
 )
