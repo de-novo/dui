@@ -20,7 +20,7 @@ use gpui::{Hsla, Rgba, Window};
 use std::collections::BTreeMap;
 
 /// Rounded areas are drawn on this part of a device pixel, far finer than a color can show.
-const FINEST: f64 = 1.0 / 4096.0;
+pub(super) const FINEST: f64 = 1.0 / 4096.0;
 
 /// Whether `rect`, an area of `node`, has an edge between two device pixels that it covers in
 /// part.
