@@ -219,7 +219,7 @@ flowchart LR
 | `documentAncestry` | Optional additive occurrence-specific proofs that two intrinsic source elements are direct parent and child in one emitted initial document. Each proof is scoped to one application root, concrete route, build, output digest and pre-script input state; it is never evidence for another state or for a settled post-script tree |
 | `edges` | Navigation: `id`, the trigger node `from`, `kind`, `to`, `origin`, `location` |
 | `diagnostics` | `code`, `message` and an optional `location` for anything else the adapter wants to report |
-| `mockValues` | Optional expansion-only evidence: input `value`s selected from type-derived mock states, each with its `slot` or `expression` key and provenance. Source extraction does not write this field. |
+| `mockValues` | Optional expansion-only evidence: input `value`s selected from type-derived mock states and the mocked answers an executed screen was drawn with, each with its `slot` or `expression` key and provenance. Source extraction does not write this field. |
 | `viewportValues` | Optional expansion-only evidence: values proven exactly from the expansion viewport or proven document colour scheme, each with its `slot` key, concrete `value`, and `viewport:` provenance. Source extraction does not write this field |
 | `executedDocument` | Optional expansion-only evidence written by `dui expand --execute`: the settled `url` of the executed document and `servedRoot`, the `file:` directory URL of the client build output the executor served at the root path of that URL's origin. Additive `time` records the selected virtual execution time, the bounded offered time states, and their `time:` provenance. Additive `determinism` records the executor's sandbox inputs (`schemaVersion`, `fixedNow`, `seed`, `locale`, `timezone`) together with observed implicit wall-clock and randomness read counts (`clockReads`, `randomReads`) so opt-in Chrome reference comparisons can verify matching inputs and detect clock- or random-dependent output on legacy unseeded references ([#998](https://github.com/de-novo/dui/issues/998)). `determinism.unseeded` names the operations of the page and of its server render whose random results no seed reaches, such as `RSA-PSS generateKey`. When it is present, the `random-values-unseeded` diagnostic leaves the screen unverified, because another run can draw another screen. Additive `remoteResources` lists, sorted by `url` and `kind`, every remote response the final execution read for the document (`url`, `finalUrl`, `kind` `stylesheet`, `font`, `fetch`, `xml-http-request`, `img`, `svg-image` or `svg-use`, optional `contentType` and `accessControlAllowOrigin`, optional `requestOrigin` recording the `Origin` header the request carried — present exactly for CORS-mode fetches such as font files, `sha256`, `bytes`, `fetchedAt`, and `asset` = `remote-<sha256>`). Kind `icon` stays valid in models written before [#1484](https://github.com/de-novo/dui/issues/1484); the executor no longer requests icon links. Source extraction does not write this field |
 | `textSelection` | Optional expansion-only input state: the selected text, `start` and `end`, each `{node, offset}`. `node` is the id of a text node; `offset` counts UTF-8 bytes into that node's literal text (the unit of `location.start` and `location.end`) and must fall on a character boundary. `start` comes before or at `end` in the document order of one component, so a range can span nodes, as a DOM `Range` does. A model that breaks any of these rules is rejected. Expansion copies it from the selected state's `textSelection`, whose nodes are source ids, and names the first expanded copy of each node, as it does for motion targets; a selection that does not fit the expanded tree is an input error. Absent means nothing is selected, and nothing is ever selected by default |
@@ -641,7 +641,48 @@ Static style and asset evidence requires a unique original element with matching
 
 For `fetch` and `XMLHttpRequest`, an undeclared request can use a static file or a fixed remote response only for a GET without a body or application headers. A local response requires a regular file. Explicit credential inclusion also prevents cross-origin replay. Unreadable headers also prevent replay. A request with credentials in its URL fails and records only the origin. Pending request evidence records `hasAuthorHeaders` instead of header names or values. The host still rejects nonempty header lists from older reports. Explicit response fixtures remain labeled as mocks. Other request URLs, including query parameters, can still appear in reports.
 
-For an answered `XMLHttpRequest`, the worker converts the original bytes according to `responseType`. Both `blob` and `arraybuffer` preserve the exact byte range. Blobs carry the supplied content type when known. Text uses UTF-8. Empty or invalid JSON produces `null`. Accessing `responseText` for a non-text response raises `InvalidStateError`. The same rules apply to local files, declared responses and permitted offline copies. This conversion grants no additional resource access.
+`XMLHttpRequest` follows the [XMLHttpRequest Standard](https://xhr.spec.whatwg.org/): its states, events, upload events, response types, character sets, synchronous requests and errors. The same rules apply to local files, declared responses and permitted offline copies. The conversion of a response grants no additional resource access.
+
+**Written answers.** An entry of `execution.resources` is `"failed"`, `"unknown"`, one answer, or a list of answers that each name their `request`. The key is an absolute URL, or the path of a same-origin address with or without its query.
+
+```json
+{
+  "/api/items": [
+    { "request": { "method": "GET" }, "body": [{ "id": 1 }] },
+    { "request": { "method": "POST" }, "status": 422, "headers": { "X-Reason": "duplicate" }, "body": { "error": "duplicate" } }
+  ],
+  "/api/session": { "status": 204 },
+  "/api/broken": "failed"
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `body` | A string is sent as written. Any other JSON value is sent as JSON |
+| `status` | 200 to 599 without redirects; 200 when absent. An answer needs a `body` or a `status`. The statuses 204, 205 and 304 have no body |
+| `statusText` | Empty when absent, as over HTTP/2 |
+| `headers` | Text or a list of texts for each name. `Set-Cookie` is refused, because no page can read it; write `execution.cookies` |
+| `contentType` | The `Content-Type` when `headers` has none; `application/json` when both are absent and there is a body |
+| `request` | The `method`, and for GraphQL the `query` and `operationName`, that the answer is for |
+| `provenance` | Where the answer comes from, for the label of the screen |
+
+An unknown field or a value that no server can send makes the input invalid, and the message names its place. The page receives the answer as the [Fetch Standard](https://fetch.spec.whatwg.org/) says: a 500 is an answer, while `"failed"` is a network error, a `TypeError` for `fetch` and an `error` event for `XMLHttpRequest`. A cross-origin answer to a `no-cors` request is opaque.
+
+**Requests that nothing answers** stay in flight. An abort by the page rejects with its reason and takes the request out of the record. Virtual time passes at once, so after the document has settled every time limit of a page is reached, however long it is. A time limit then says nothing about the screen: the abort of a request that nothing answers has no effect, and the `timeout` of an `XMLHttpRequest` does not pass. The screen keeps its loading design.
+
+**States of the requests.** `execution.requests` decides about every request of a script that only a backend can answer, written answers included. `"waiting"` leaves them in flight and `"failed"` ends each with a network error. Files of the build and copies of public addresses stay answered, because they are parts of the application.
+
+A screen that asks a backend for something also has generated states. They keep the storage, the slots and the environment of the state they belong to, and are named after it:
+
+| Name | The screen |
+|---|---|
+| `<state>@loading` | while its requests wait |
+| `<state>@error` | when its requests fail |
+| `<state>@empty` | when the outermost lists of the written answers have no items. It exists only when such an answer has a list with items. Other fields, such as a total, stay as written |
+
+Whether a screen asks a backend is known after one run of it. The evidence of that run lists the names in `requestStates`, also when the run fell back to the static expansion: an application can draw nothing until its first request is answered. `dui expand --state` and the execution of the viewer accept the names without an entry in `sourceInputs`. A state of the project with the same name wins.
+
+The answers that a screen was drawn with and that no backend gave are listed in `mockValues` of the expanded model as `execution.resources.<key>`, with their provenance. The evidence has the same list in `mockedAnswers`.
 
 For non-modal `dialog` elements the worker supports `close()` and `returnValue`. Closing a closed dialog leaves the result and event queue unchanged. Closing an open one dispatches `beforetoggle`, rechecks the open state and, if still open, removes `open` and stores any supplied result. The virtual scheduler coalesces pending `toggle` events per dialog and delivers a `close` event for each completed close. This does not provide modal top-layer rendering, focus restoration or `showModal()`.
 
