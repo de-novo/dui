@@ -12,7 +12,11 @@ export const sizeName = (size) => size?.replace(/[A-Z]/g, (letter) => `-${letter
 
 /// The size the app gives a control, as a container gives one, and how far below the edge of the
 /// picture it starts: the app's layout, not the look.
-export const givenStyle = (given) => [["width", "width"], ["height", "height"], ["top", "marginTop"], ["elevation", "elevation"]].filter(([side]) => given[side] !== undefined && given[side] !== null).map(([side, property]) => declare(property, px(given[side])));
+const GIVEN_SIDES = { width: "width", height: "height", top: "marginTop", elevation: "elevation", rowDividerInsetCapStart: "rowDividerInsetCapStart", rowDividerInsetCapEnd: "rowDividerInsetCapEnd" };
+export const givenStyle = (given) => [
+  ...Object.entries(GIVEN_SIDES).filter(([name]) => given[name] != null).map(([name, property]) => declare(property, px(given[name]))),
+  ...(given.rowDividerColor ? [declare("rowDividerColor", { kind: "color", value: given.rowDividerColor })] : []),
+];
 
 /// The text of a control, as the application wrote it.
 export const textNode = (text, id) => ({ kind: "text", id, location, parts: [literal(text)] });

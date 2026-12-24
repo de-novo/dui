@@ -4,10 +4,20 @@
 import SwiftUI
 
 private let red = Color(red: 1, green: 0, blue: 0)
+private let blue = Color(red: 0, green: 0, blue: 1)
 private let yellow = Color(red: 1, green: 0.8, blue: 0)
 
-private func row(_ title: String, _ numbers: [String: Double] = [:], under: [Any] = []) -> Facts {
-  inner("list-row", under.isEmpty ? ["content": [title]] : ["content": [title], "background": under]).merging(["numbers": numbers]) { $1 }
+private func row(_ title: String, _ numbers: [String: Double] = [:], under: [Any] = [], line: String? = nil) -> Facts {
+  let facts: Facts = line.map { ["numbers": numbers, "given": ["rowDividerColor": $0]] } ?? ["numbers": numbers]
+  return inner("list-row", under.isEmpty ? ["content": [title]] : ["content": [title], "background": under]).merging(facts) { $1 }
+}
+
+private func labelRow(_ title: String, _ numbers: [String: Double] = [:]) -> Facts {
+  inner("list-row", ["content": [inner("icon-label", ["label": [title], "icon": [box(20, 20)]])]]).merging(["numbers": numbers.merging(["labelled": 1]) { $1 }]) { $1 }
+}
+
+private func labelled(_ title: String) -> some View {
+  Label { Text(title) } icon: { Image(uiImage: blockImage(20, 20)) }
 }
 
 /// The line at the end of each row, and the ground of the row at its start and in its middle.
@@ -43,10 +53,15 @@ private func list(_ variant: String, _ example: String, _ source: String, _ rows
 
 private func rowCases(_ variant: String) -> [Spec] {
   let hidden = [
-    row("Alpha"), row("Beta", ["lineless-above": 1, "lineless-below": 1]), row("Gamma"), row("Delta", ["lineless-below": 1]), row("Epsilon"), row("Zeta", ["lineless-above": 1]),
-    row("Eta"), row("Last", ["lineless-above": 1, "lineless-below": 1]),
+    row("Alpha"), row("Beta", ["no-line-above": 1, "no-line-below": 1]), row("Gamma"), row("Delta", ["no-line-below": 1]), row("Epsilon"), row("Zeta", ["no-line-above": 1]),
+    row("Eta"), row("Last", ["no-line-above": 1, "no-line-below": 1]),
   ]
+  // The line under a row has the color that the row gives it, or else that of the next one.
+  let coloredBelow = { (rows: KeyValuePairs<String, String?>) in rows.map { row($0.key, line: $0.value) } }
+  let colored = coloredBelow(["Alpha": "#ff0000", "Beta": "#ff0000", "Gamma": nil, "Delta": "#ff0000", "Epsilon": "#ff0000", "Zeta": nil, "Last": nil])
+  let coloredTwice = coloredBelow(["Alpha": "#ff0000", "Beta": "#0000ff", "Gamma": "#ff0000", "Delta": nil, "Last": nil])
   let moved = [row("Alpha"), row("Beta", ["line-start": 0]), row("Gamma", ["line-start": 30]), row("Delta", ["line-end": 40]), row("Last")]
+  let movedLabels = [labelRow("Alpha"), labelRow("Beta", ["line-start": 0]), labelRow("Gamma", ["line-end": 200]), labelRow("Last")]
   let grounds = [row("Alpha"), row("Beta", under: ["#ffcc00"]), row("Gamma"), row("Last", under: ["#ffcc00"])]
   return [
     list(variant, "lines-hidden", "SwiftUI.View.listRowSeparator(_:edges:)", hidden) {
@@ -61,7 +76,7 @@ private func rowCases(_ variant: String) -> [Spec] {
         Text("Last").listRowSeparator(.hidden)
       }
     },
-    list(variant, "lines-colored", "SwiftUI.View.listRowSeparatorTint(_:edges:)", ["Alpha", "Beta", "Gamma", "Delta", "Epsilon", "Zeta", "Last"].map { row($0) }) {
+    list(variant, "lines-colored", "SwiftUI.View.listRowSeparatorTint(_:edges:)", colored) {
       List {
         Text("Alpha")
         Text("Beta").listRowSeparatorTint(red)
@@ -70,6 +85,24 @@ private func rowCases(_ variant: String) -> [Spec] {
         Text("Epsilon")
         Text("Zeta").listRowSeparatorTint(red, edges: .top)
         Text("Last")
+      }
+    },
+    // Two rows that both color the line between them.
+    list(variant, "lines-colored-twice", "SwiftUI.View.listRowSeparatorTint(_:edges:)", coloredTwice) {
+      List {
+        Text("Alpha").listRowSeparatorTint(red)
+        Text("Beta").listRowSeparatorTint(blue)
+        Text("Gamma").listRowSeparatorTint(red, edges: .bottom)
+        Text("Delta").listRowSeparatorTint(blue, edges: .top)
+        Text("Last")
+      }
+    },
+    list(variant, "lines-moved-labels", "SwiftUICore.HorizontalAlignment.listRowSeparatorLeading", movedLabels) {
+      List {
+        labelled("Alpha")
+        labelled("Beta").alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
+        labelled("Gamma").alignmentGuide(.listRowSeparatorTrailing) { _ in 200 }
+        labelled("Last")
       }
     },
     list(variant, "lines-moved", "SwiftUICore.HorizontalAlignment.listRowSeparatorLeading", moved) {
@@ -139,5 +172,34 @@ private func layoutCases(_ variant: String, _ appearance: UICollectionLayoutList
   ]
 }
 
+/// What an application says of the lines of a UITableView.
+private func tableCases(_ variant: String, _ style: UITableView.Style) -> [Spec] {
+  let made = { (example: String, name: String, given: Facts, change: @escaping (UITableView) -> Void) in
+    let rows = ["Title", "Second"].enumerated().map { at, title in
+      let ends: Facts = variant == "plain" ? ["line": 1] : at == 0 ? ["line": 1, "first": 1, "untitled": 1] : ["last": 1]
+      return inner("list-row", variant: variant, ["title": [title]]).merging(["numbers": ends, "given": given]) { $1 }
+    }
+    return Spec(
+      kind: "list", variant: variant, example: example, source: "UITableView.\(name)", slots: ["content": rows],
+      make: {
+        let table = RowsTable(style)
+        change(table)
+        table.sized()
+        return table
+      })
+  }
+  let inset = UIEdgeInsets(top: 0, left: 40, bottom: 0, right: 30)
+  let insets: Facts = ["rowDividerInsetCapStart": 40, "rowDividerInsetCapEnd": 30]
+  return [
+    made("table-lines-colored", "separatorColor", ["rowDividerColor": "#ff0000"]) { $0.separatorColor = .init(red: 1, green: 0, blue: 0, alpha: 1) },
+    made("table-lines-moved", "separatorInset", insets) { $0.separatorInset = inset },
+    made("table-lines-moved-further", "separatorInsetReference", insets) {
+      $0.separatorInsetReference = .fromAutomaticInsets
+      $0.separatorInset = inset
+    },
+  ]
+}
+
 let listLineSpecs: [Spec] =
   ["inset-grouped", "grouped", "plain", "inset"].flatMap(rowCases) + layoutCases("inset-grouped", .insetGrouped) + layoutCases("grouped", .grouped) + layoutCases("plain", .plain)
+  + tableCases("plain", .plain) + tableCases("grouped", .grouped) + tableCases("inset-grouped", .insetGrouped)
