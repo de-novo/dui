@@ -54,7 +54,7 @@ import { seedColors, withThemeColors } from "../../../adapters/native-map/theme-
 import { valueCases, valueModel } from "./value-models.mjs";
 import { controlOf, lookTables } from "../../../scripts/platforms/look-tables.mjs";
 import { colorsOfMac } from "../../../scripts/platforms/uikit-look.mjs";
-import { SHAPED_BY_PHONE, limitOfPhone, reasonOfMac } from "../../../scripts/platforms/uikit-look/phone.mjs";
+import { SHAPED_BY_PHONE, limitOfMac, limitOfPhone, reasonOfMac } from "../../../scripts/platforms/uikit-look/phone.mjs";
 import { fonts as composeFonts } from "../../../scripts/platforms/compose-controls.mjs";
 
 const HOSTS = {
@@ -86,6 +86,7 @@ const HOSTS = {
     compared: (one) => !SHAPED_BY_PHONE.includes(one.kind) && (Boolean(one.slots) || !one.source.startsWith("SwiftUI.")),
     // A control with more than its own box, such as the list under a search bar, sizes itself.
     framesRoom: (one) => one.given?.inset !== undefined,
+    limit: limitOfMac,
     // The look has the colors of an iPhone.
     colors: colorsOfMac,
   },
