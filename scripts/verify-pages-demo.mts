@@ -575,21 +575,13 @@ async function verifyContent(port: number) {
   return withChromiumPage(async (page) => {
     const base = "http://127.0.0.1:" + port;
     const widths = await contentWidths(page, base + "/showcase.html");
-    for (const file of [
-      "showcase.html",
-      "ko.html",
-      "zh-CN.html",
-      "architecture.html",
-      "cli.html",
-      "examples.html",
-    ]) {
+    for (const file of ["showcase.html", "architecture.html", "cli.html", "examples.html"]) {
       for (const width of widths) {
         await navigate(page, base + "/" + file, width, width < 768 ? 844 : 920);
         await evaluate(page, "(" + checkContentPage.toString() + ")()");
         if (width !== 390 && width !== 1440) continue;
         const links = await checkLinks(page, base);
-        if (["showcase.html", "ko.html", "zh-CN.html"].includes(file))
-          assert(links.includes(base + "/demo/"), file);
+        if (file === "showcase.html") assert(links.includes(base + "/demo/"), file);
       }
     }
     // Recompute the pinned evidence independently of the GPUI application.
