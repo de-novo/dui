@@ -99,7 +99,7 @@ pub(super) fn author_css_properties(
     out.into_iter().collect()
 }
 
-fn unmodeled_candidate_rule_ids(
+pub(super) fn unmodeled_candidate_rule_ids(
     table: &sm::BuiltCssCascade,
     table_id: usize,
     css_property: &str,
