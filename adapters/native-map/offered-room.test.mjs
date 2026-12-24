@@ -42,3 +42,12 @@ test("a sheet that is fitted to its content offers no room", () => {
   assert.deepEqual(offeredRoom(content, rules, { sizing: ".page" }), { wide: 1, high: 1 });
   assert.deepEqual(offeredRoom(content, rules, { sizing: ".fitted" }), {});
 });
+
+test("a size that is fitted across still offers its height", () => {
+  const list = [view("SwiftUI.List")];
+  const across = (self) => ({ sizing: view("SwiftUI.PresentationSizing.fitted(horizontal:vertical:)", { self, horizontal: true, vertical: false }) });
+  assert.deepEqual(offeredRoom(list, rules, across("page")), { high: 1 });
+  assert.deepEqual(offeredRoom(list, rules, across("fitted")), {});
+  const sticky = { sizing: view("SwiftUI.PresentationSizing.sticky(horizontal:vertical:)", { self: "page", horizontal: true, vertical: true }) };
+  assert.deepEqual(offeredRoom(list, rules, sticky), { wide: 1, high: 1 });
+});

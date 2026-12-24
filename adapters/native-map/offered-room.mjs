@@ -36,9 +36,28 @@ export function takenAxes(node, rules) {
   return new Set(AXES.filter((axis) => set[axis] ?? (own.includes(axis) || deeper.includes(axis))));
 }
 
-/** The numbers of a sheet with this content. One that is fitted to its content offers nothing. */
-export function offeredRoom(content, rules, { sizing }) {
-  if (wordOf(sizing) === "fitted") return {};
-  const axes = content.length === 1 ? takenAxes(content[0], rules) : new Set();
-  return Object.fromEntries([...axes].map((axis) => [axis, 1]));
+/** What the sizing of a sheet says: the size it starts from (`word`), and the axes on which the
+ * content is fitted, all of them for `fitted` alone. One that another sizing holds is its `self`. */
+function sizingOf(value) {
+  if (!isNode(value)) return { word: wordOf(value), fitted: wordOf(value) === "fitted" ? AXES : [] };
+  const { self, horizontal, vertical } = value.arguments ?? {};
+  const inner = self === undefined ? { word: wordOf(value.type?.split("(")[0]), fitted: [] } : sizingOf(self);
+  const own = value.type?.includes(".fitted(") ? AXES.filter((axis) => (axis === "wide" ? horizontal : vertical) === true) : [];
+  return { ...inner, fitted: [...inner.fitted, ...own] };
 }
+
+/** The numbers of a sheet with this content. An axis that is fitted to the content offers nothing. */
+export function offeredRoom(content, rules, { sizing }) {
+  const axes = content.length === 1 ? takenAxes(content[0], rules) : new Set();
+  const { fitted } = sizingOf(sizing);
+  return Object.fromEntries([...axes].filter((axis) => !fitted.includes(axis)).map((axis) => [axis, 1]));
+}
+
+export const sizingActions = {
+  // The size that a sheet starts from: the number for each word that has one.
+  startsAs(found, value, { rule }) {
+    const { word } = sizingOf(value);
+    if (!Object.hasOwn(rule.startsAs, word ?? "")) return false;
+    if (rule.startsAs[word]) found.numbers[rule.startsAs[word]] = 1;
+  },
+};

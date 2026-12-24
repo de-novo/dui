@@ -22,6 +22,7 @@ import { evenTicks, stepTicks } from "./slider-ticks.mjs";
 import { stepsActions } from "./steps.mjs";
 import { collectionActions } from "./collection-grids.mjs";
 import { edgeActions } from "./edge-rooms.mjs";
+import { sizingActions } from "./offered-room.mjs";
 import { column, panes } from "./split-panes.mjs";
 import { buttons, tabs } from "./tab-pages.mjs";
 import { columns, rows, table } from "./table-rows.mjs";
@@ -336,6 +337,7 @@ export const ACTIONS = {
   ...hiddenTextActions,
   ...collectionActions,
   ...edgeActions,
+  ...sizingActions,
   ...movedContentActions,
   ...barOfTabsActions,
   ...fieldLinesActions,
