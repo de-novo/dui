@@ -13,10 +13,10 @@ function normalizeTransferList(value) {
   if (typeof value === 'object' && value.transfer !== undefined) return normalizeTransferList(value.transfer);
   return [];
 }
-function cloneMessagePayload(message, transfer) {
+export function cloneMessagePayload(message, transfer = []) {
   return globalThis.structuredClone(message, transfer.length ? { transfer } : undefined);
 }
-function enqueuePostedMessage(target, event, { owner, isCancelled = () => false } = {}) {
+export function enqueuePostedMessage(target, event, { owner, isCancelled = () => false } = {}) {
   enqueueVirtualTask(() => {
     if (!isCancelled()) target.dispatchEvent(event);
   }, {
