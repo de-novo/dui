@@ -153,21 +153,26 @@ fn list() -> Value {
             "location": from}]})
 }
 
-/// The darkest, the mean and the lightest red of each block of a picture. A soft picture is a
-/// little off, so a block is larger than what a line of text may move.
-fn blocks(picture: &[u8]) -> Vec<[usize; 3]> {
+/// How far a soft picture may be off, in pixels.
+const OFF: usize = 4;
+
+/// The darkest, the mean and the lightest red of each block of a picture, without the `inset`
+/// at its edges.
+fn blocks(picture: &[u8], inset: usize) -> Vec<[usize; 3]> {
     const SIDE: usize = 24;
     let corners = (0..300 / SIDE).flat_map(|y| (0..400 / SIDE).map(move |x| (x, y)));
+    let inner = inset..SIDE - inset;
     corners
         .map(|(x, y)| {
-            let reds = (0..SIDE * SIDE).map(|at| {
-                let (x, y) = (x * SIDE + at % SIDE, y * SIDE + at / SIDE);
-                usize::from(picture[(y * 400 + x) * 4])
+            let rows = inner.clone().map(|row| (y * SIDE + row) * 400);
+            let reds = rows.flat_map(|row| {
+                let columns = inner.clone().map(move |column| row + x * SIDE + column);
+                columns.map(|at| usize::from(picture[at * 4]))
             });
             let (low, sum, high) = reds.fold((255, 0, 0), |(low, sum, high), red| {
                 (red.min(low), sum + red, red.max(high))
             });
-            [low, sum / (SIDE * SIDE), high]
+            [low, sum / inner.len().pow(2), high]
         })
         .collect()
 }
@@ -176,11 +181,12 @@ fn blocks(picture: &[u8]) -> Vec<[usize; 3]> {
 /// how many have text.
 fn lost(exact: &[u8], moving: &[u8]) -> (usize, usize) {
     let has_text = |[low, _, high]: [usize; 3]| high - low > 60;
-    let pairs = blocks(exact).into_iter().zip(blocks(moving));
-    let lost = pairs.filter(|&(exact, moving)| {
-        has_text(exact) && !has_text(moving) || exact[1].abs_diff(moving[1]) > 60
+    let inside = blocks(exact, OFF);
+    let pairs = inside.iter().zip(blocks(exact, 0)).zip(blocks(moving, 0));
+    let lost = pairs.filter(|&((&inside, exact), moving)| {
+        has_text(inside) && !has_text(moving) || exact[1].abs_diff(moving[1]) > 60
     });
-    let text = blocks(exact).into_iter().filter(|&block| has_text(block));
+    let text = inside.iter().filter(|&&block| has_text(block));
     (lost.count(), text.count())
 }
 
@@ -216,17 +222,21 @@ fn zoom_out(whole_before: bool) {
     }
     settle(&mut screen.cx, screen.window, near).expect("the card from close by");
     let mut soft = 0;
+    let mut lacking = Vec::new();
     for (step, (place, exact)) in out.zip(&exact).enumerate() {
         frame_on_map(&mut screen.cx, screen.window, place).expect("a frame");
         let shown = screen.shown();
-        let (lost, drawn) = lost(exact, &shown);
-        assert!(drawn > 15, "{drawn} blocks have text in them");
-        assert_eq!(
-            lost, 0,
-            "with {drawn} blocks of text in frame {step} of the movement"
-        );
+        let (lost, text) = lost(exact, &shown);
+        assert!(text > 15, "{text} blocks have text in them");
+        if lost > 0 {
+            lacking.push((step, lost, text));
+        }
         soft += usize::from(&shown != exact);
     }
+    assert!(
+        lacking.is_empty(),
+        "frame, blocks that lack something, blocks with text: {lacking:?}"
+    );
     // It was the kept pictures that showed.
     assert!(soft > 20, "{soft}");
 }
