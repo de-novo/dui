@@ -47,7 +47,7 @@ pub struct Card {
     pub lists: Vec<ListControl>,
     pub frame: Result<Rc<Frame>, String>,
     /// Whether the picture is missing or old until it is this screen's turn.
-    pub(super) waits: bool,
+    pub(in crate::viewer) waits: bool,
     pub(super) variants: BTreeMap<String, Variant>,
     pub(super) component: Rc<Value>,
     /// Where `metadata` and `component` come from again once they are given up.
