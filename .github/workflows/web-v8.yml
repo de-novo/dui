@@ -1,0 +1,232 @@
+name: Web execution in V8 beside Node
+
+# Step A of the V8 plan: the same browserless worker runs in Node and in the V8 embedded in dui
+# (`--features v8`, `DUI_JS_ENGINE=v8`). Started by hand; Linux only. Each app of the corpus is
+# built at its fixed commit, mapped once, and every screen is executed by both engines on the same
+# runner; the report names, per screen, equal or the first difference.
+on:
+  # On a pull request only when it changes the V8 engine, its shims or this run itself.
+  pull_request:
+    paths:
+      - ".github/workflows/web-v8.yml"
+      - ".github/web-v8-corpus.json"
+      - "adapters/v8-node-shims/**"
+      - "crates/dui-render-browserless/src/v8_engine/**"
+  workflow_dispatch:
+    inputs:
+      apps:
+        description: "Corpus keys separated by spaces (empty: all of .github/web-v8-corpus.json)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  # A new commit on the same pull request cancels the superseded run; a run by hand is never cancelled.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_DEV_DEBUG: "0"
+
+jobs:
+  checks:
+    name: tests in Node and in V8
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 26
+          cache: npm
+      - name: Install Node.js build dependencies
+        run: npm ci
+      - name: Use the latest stable Rust toolchain
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          rustup component add clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: web-v8
+          cache-on-failure: true
+      - name: Clippy with the V8 engine
+        run: cargo clippy --locked -p dui-render-browserless -p dui --features dui/v8 --all-targets -- -D warnings
+      - name: Build dui with the V8 engine
+        run: cargo build --locked -p dui --features v8
+      - name: Renderer tests in Node
+        run: cargo test --locked -p dui-render-browserless --features v8
+      - name: Renderer tests in V8
+        id: renderer-v8
+        continue-on-error: true
+        env:
+          DUI_JS_ENGINE: v8
+          DUI_V8_PROGRAM: ${{ github.workspace }}/target/debug/dui
+        run: cargo test --locked -p dui-render-browserless --features v8 --no-fail-fast 2>&1 | tee renderer-v8.log
+      - name: Worker tests in Node and in V8
+        id: worker
+        continue-on-error: true
+        run: |
+          bundle=$(find target/debug/build -name browserless-worker-v8.js -printf '%T@ %p\n' | sort -n | tail -1 | cut -d' ' -f2)
+          tests=$(grep -rlE "runWorker|served-page" adapters/browserless-execute --include='*.test.mjs' --include='*.test.mts' | sort)
+          node --test --test-concurrency=2 $tests 2>&1 | tee worker-node.log
+          DUI_JS_ENGINE=v8 DUI_V8_PROGRAM="$PWD/target/debug/dui" DUI_V8_WORKER="$PWD/$bundle" \
+            node --test --test-concurrency=2 $tests 2>&1 | tee worker-v8.log
+      - name: Report
+        if: always()
+        run: |
+          {
+            echo "## Tests in Node and in V8"
+            echo
+            echo "Renderer tests in V8:"
+            echo '```'
+            grep -E "^test result|FAILED$" renderer-v8.log || true
+            echo '```'
+            for engine in node v8; do
+              echo "Worker tests in $engine:"
+              echo '```'
+              grep -E "^ℹ (tests|pass|fail)" worker-$engine.log || true
+              grep -E "^✖ " worker-$engine.log | sort -u | head -40 || true
+              echo '```'
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    name: dui with V8
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 26
+          cache: npm
+      - name: Install Node.js build dependencies
+        run: npm ci
+      - name: Use the latest stable Rust toolchain
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: web-v8-build
+          cache-on-failure: true
+      - name: Build
+        run: cargo build --locked --release -p dui --features v8
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dui-v8
+          path: target/release/dui
+          retention-days: 3
+
+  apps:
+    name: the corpus apps
+    runs-on: ubuntu-latest
+    outputs:
+      apps: ${{ steps.list.outputs.apps }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - id: list
+        env:
+          APPS: ${{ inputs.apps }}
+        run: |
+          if [ -z "$APPS" ]; then
+            echo "apps=$(jq -c '[.[].key]' .github/web-v8-corpus.json)" >> "$GITHUB_OUTPUT"
+          else
+            echo "apps=$(jq -nc --arg apps "$APPS" '$apps | split(" ") | map(select(. != ""))')" >> "$GITHUB_OUTPUT"
+          fi
+
+  corpus:
+    name: ${{ matrix.app }} in Node and in V8
+    needs: [build, apps]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.apps.outputs.apps) }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 26
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dui-v8
+          path: bin
+      - name: Fetch and build the app
+        env:
+          APP: ${{ matrix.app }}
+        run: |
+          chmod +x bin/dui
+          jq -e --arg app "$APP" '.[] | select(.key == $app)' .github/web-v8-corpus.json > app.json
+          repo=$(jq -r .repo app.json); commit=$(jq -r .commit app.json)
+          if [ -n "$repo" ]; then
+            git clone --quiet --filter=blob:none "$repo" app
+            git -C app checkout --quiet "$commit"
+            cd app
+          fi
+          bash -c "$(jq -r .install "$GITHUB_WORKSPACE/app.json")"
+          bash -c "$(jq -r .build "$GITHUB_WORKSPACE/app.json")"
+          echo "APP_TOP=$PWD" >> "$GITHUB_ENV"
+      - name: Map the app once
+        run: |
+          project="$APP_TOP/$(jq -r .project app.json)"
+          out="$APP_TOP/$(jq -r .out app.json)"
+          mkdir -p results
+          HOME="$PWD/home" bin/dui map "$project" --build-dir "$out" > results/map.json
+          jq -r '.output + "/source-model.json"' results/map.json > model-path
+          test -f "$(cat model-path)"
+      - name: Execute every screen in Node, then in V8
+        run: |
+          for engine in node v8; do
+            if [ "$engine" = v8 ]; then export DUI_JS_ENGINE=v8; else unset DUI_JS_ENGINE; fi
+            start=$(date +%s)
+            HOME="$PWD/home" /usr/bin/time -v bin/dui expand --all-screens "$(cat model-path)" \
+              --width 1440 --height 900 --execute --out "results/$engine.json" \
+              > "results/$engine.stdout" 2> "results/$engine.stderr" || echo "exit $?" >> "results/$engine.stderr"
+            echo "$engine $(( $(date +%s) - start )) s, peak $(grep 'Maximum resident' results/$engine.stderr | awk '{print int($NF/1024)}') MB" >> results/times.txt
+          done
+      - name: Compare, screen by screen
+        if: always()
+        env:
+          APP: ${{ matrix.app }}
+        run: |
+          # Time and memory figures are left out; every other value must be equal.
+          normal='walk(if type == "object" then with_entries(select(.key | IN("wallMs", "cpuMs", "rssBytes", "maxRssBytes", "heapBytes", "externalBytes", "measuredBytes", "startedMs", "endedMs", "waitedMs", "durationMs", "elapsedMs", "totalMs", "memory", "timing") | not)) else . end)'
+          {
+            echo "## $APP"
+            echo '```'
+            cat results/times.txt
+            echo '```'
+            if [ -f results/node.json ] && [ -f results/v8.json ]; then
+              for engine in node v8; do jq -S "$normal" "results/$engine.json" > "results/$engine.normal.json"; done
+              jq -r '(.screens // .components // [])[] | (.id // .route // .screen // "?")' results/node.normal.json > results/screens.txt || true
+              echo "screens: $(wc -l < results/screens.txt)"
+              if cmp -s results/node.normal.json results/v8.normal.json; then
+                echo "equal: every screen"
+              else
+                jq -c --stream . results/node.normal.json > results/node.stream
+                jq -c --stream . results/v8.normal.json > results/v8.stream
+                echo "first differences (path and value, node then v8):"
+                echo '```'
+                diff results/node.stream results/v8.stream | head -20
+                echo '```'
+              fi
+            else
+              echo "no result of one engine; see its stderr in the artifact"
+              tail -5 results/node.stderr results/v8.stderr 2>/dev/null
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: corpus-${{ matrix.app }}
+          path: |
+            results/times.txt
+            results/*.stderr
+            results/*.normal.json
+          retention-days: 7

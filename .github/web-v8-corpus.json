@@ -1,0 +1,110 @@
+[
+  {
+    "key": "large-router",
+    "repo": "",
+    "commit": "",
+    "install": "npm ci --prefix fixtures/large-router",
+    "build": "npm run --prefix fixtures/large-router build",
+    "project": "fixtures/large-router",
+    "out": "fixtures/large-router/dist"
+  },
+  {
+    "key": "astrowind",
+    "repo": "https://github.com/onwidget/astrowind.git",
+    "commit": "14e1a69",
+    "install": "npm ci",
+    "build": "npm run build",
+    "project": ".",
+    "out": "dist"
+  },
+  {
+    "key": "astro-paper",
+    "repo": "https://github.com/satnaing/astro-paper.git",
+    "commit": "217c4e3",
+    "install": "corepack enable && pnpm install --frozen-lockfile",
+    "build": "pnpm run build",
+    "project": ".",
+    "out": "dist"
+  },
+  {
+    "key": "shadcn-admin",
+    "repo": "https://github.com/satnaing/shadcn-admin.git",
+    "commit": "e16c87f",
+    "install": "corepack enable && pnpm install --frozen-lockfile",
+    "build": "pnpm run build",
+    "project": ".",
+    "out": "dist"
+  },
+  {
+    "key": "shadcn-vue-admin",
+    "repo": "https://github.com/Whbbit1999/shadcn-vue-admin.git",
+    "commit": "8979c8e",
+    "install": "corepack enable && pnpm install --frozen-lockfile",
+    "build": "pnpm run build",
+    "project": ".",
+    "out": "dist"
+  },
+  {
+    "key": "svelte-vite-takeka",
+    "repo": "https://github.com/ichsanputr/takeka.git",
+    "commit": "e273e47",
+    "install": "npm ci",
+    "build": "npm run build",
+    "project": "dist",
+    "out": "dist"
+  },
+  {
+    "key": "angular-coreui",
+    "repo": "https://github.com/coreui/coreui-free-angular-admin-template.git",
+    "commit": "d4a8a03",
+    "install": "npm ci",
+    "build": "npm run build",
+    "project": ".",
+    "out": "dist/coreui-free-angular-admin-template/browser"
+  },
+  {
+    "key": "preact-www",
+    "repo": "https://github.com/preactjs/preact-www.git",
+    "commit": "9bf32a4",
+    "install": "npm ci",
+    "build": "npm run build",
+    "project": "build",
+    "out": "build"
+  },
+  {
+    "key": "solid-codeimage",
+    "repo": "https://github.com/riccardoperra/codeimage.git",
+    "commit": "7501d99",
+    "install": "corepack enable && pnpm install --frozen-lockfile",
+    "build": "pnpm libs:build && pnpm --filter @codeimage/app build",
+    "project": "apps/codeimage",
+    "out": "apps/codeimage/dist"
+  },
+  {
+    "key": "react-admin-demo",
+    "repo": "https://github.com/marmelab/react-admin.git",
+    "commit": "39faa4f",
+    "install": "corepack enable && yarn install --immutable",
+    "build": "yarn build && yarn build-demo",
+    "project": "examples/demo",
+    "out": "examples/demo/dist"
+  },
+  {
+    "key": "excalidraw",
+    "repo": "https://github.com/excalidraw/excalidraw.git",
+    "commit": "a0351b8",
+    "install": "corepack enable && pnpm install --frozen-lockfile",
+    "build": "pnpm build:app",
+    "project": "excalidraw-app/build",
+    "out": "excalidraw-app/build"
+  },
+  {
+    "key": "hoppscotch",
+    "repo": "https://github.com/hoppscotch/hoppscotch.git",
+    "commit": "f690151",
+    "install": "corepack enable && cp .env.example .env && pnpm install --frozen-lockfile",
+    "build": "pnpm --filter @hoppscotch/selfhost-web... run build",
+    "project": "packages/hoppscotch-selfhost-web/dist",
+    "out": "packages/hoppscotch-selfhost-web/dist"
+  }
+]
