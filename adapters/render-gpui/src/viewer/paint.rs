@@ -393,12 +393,23 @@ impl Viewer {
             return None;
         }
         // A card without a picture shows no data and no other page.
-        let marks = if card.frame.is_ok() {
-            marks(card.ends_at(), card.data_mark())
+        Some(if card.frame.is_ok() {
+            caption(label, card.ends_at(), card.data_mark(), max)
         } else {
-            Vec::new()
-        };
-        Some(captioned(label, &marks, max))
+            cut(label, max)
+        })
+    }
+}
+
+/// The caption of a card with a picture: its name, where the application went, and where the data
+/// is from. A card that ends elsewhere keeps its own name first, so that the two stay apart.
+fn caption(name: &str, ends_at: Option<&str>, data: Option<DataMark>, max: usize) -> String {
+    let whole = captioned(name, &marks(ends_at, data), max);
+    match ends_at.filter(|_| data.is_none()) {
+        Some(route) if !whole.starts_with(name) || whole.contains('…') => {
+            cut(&format!("{name} → {route}"), max)
+        }
+        _ => whole,
     }
 }
 
@@ -425,23 +436,24 @@ const LEAST_NAME: usize = 3;
 
 /// A caption of at most `max` characters. The mark stays when the name does not fit.
 fn captioned(name: &str, marks: &[String], max: usize) -> String {
-    let short = |text: &str, max: usize| {
-        if text.chars().count() > max {
-            format!("{}…", text.chars().take(max - 1).collect::<String>())
-        } else {
-            text.into()
-        }
-    };
     let beside = marks.iter().find_map(|words| {
         let room = max.checked_sub(words.chars().count() + 3)?;
-        (room >= LEAST_NAME).then(|| format!("{} · {words}", short(name, room)))
+        (room >= LEAST_NAME).then(|| format!("{} · {words}", cut(name, room)))
     });
-    beside.unwrap_or_else(|| short(marks.last().map_or(name, String::as_str), max))
+    beside.unwrap_or_else(|| cut(marks.last().map_or(name, String::as_str), max))
+}
+
+fn cut(text: &str, max: usize) -> String {
+    if text.chars().count() > max {
+        format!("{}…", text.chars().take(max - 1).collect::<String>())
+    } else {
+        text.into()
+    }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{captioned, marks, shortened};
+    use super::{caption, shortened};
     use crate::viewer::archive::DataMark;
 
     #[test]
@@ -457,7 +469,7 @@ mod tests {
     }
     #[test]
     fn a_caption_says_that_data_is_mocked_at_every_width() {
-        let captioned = |name, data, max| captioned(name, &marks(None, data), max);
+        let captioned = |name, data, max| caption(name, None, data, max);
         let mocked = Some(DataMark::Mocked);
         assert_eq!(captioned("/orders", None, 40), "/orders");
         assert_eq!(captioned("/orders", mocked, 40), "/orders · mock data");
@@ -477,9 +489,11 @@ mod tests {
 
     #[test]
     fn a_caption_says_where_the_application_went() {
-        let caption = |data, max| captioned("/start", &marks(Some("/home"), data), max);
+        let caption = |data, max| caption("/start", Some("/home"), data, max);
         assert_eq!(caption(None, 40), "/start · ends at /home");
-        assert_eq!(caption(None, 9), "ends at …");
+        assert_eq!(caption(None, 16), "/start → /home");
+        assert_eq!(caption(None, 11), "/start → /…");
+        assert_eq!(caption(None, 4), "/st…");
         let own = Some(DataMark::OwnSignIn);
         assert_eq!(caption(own, 40), "/start · ends at /home · own sign-in");
         assert_eq!(caption(own, 23), "/start · own sign-in");
