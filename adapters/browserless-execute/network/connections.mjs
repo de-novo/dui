@@ -1,6 +1,7 @@
 // Connections this runtime never opens: sockets, event sources, workers and beacons.
 import { define, window } from '../host/sandbox.mjs';
 import { network } from './ledger.mjs';
+import { liveConnections } from './live-connections.mts';
 
 class PendingWebSocket extends window.EventTarget {
   constructor(url) {
@@ -26,8 +27,9 @@ export function installConnections() {
   PendingWebSocket.OPEN = 1;
   PendingWebSocket.CLOSING = 2;
   PendingWebSocket.CLOSED = 3;
-  define('WebSocket', PendingWebSocket);
-  define('EventSource', PendingEventSource);
+  const live = liveConnections(PendingWebSocket, PendingEventSource);
+  define('WebSocket', live?.WebSocket ?? PendingWebSocket);
+  define('EventSource', live?.EventSource ?? PendingEventSource);
   if (!window.Worker) {
     define('Worker', class InertWorker {
       constructor(url) { network.pending.push({ url: String(url), type: 'Worker' }); }

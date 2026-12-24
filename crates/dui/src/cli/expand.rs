@@ -2,6 +2,7 @@
 
 mod all_screens;
 mod arguments;
+mod follow;
 mod moments;
 mod output;
 mod selection;
@@ -50,24 +51,26 @@ fn expand_command_with_os_language(
         .map_err(|reason| failure(2, &reason))?;
     select_environment(&mut values, &mut arguments, os_language);
     arguments.execute.language = values.environment.language.clone();
+    let page = follow::open_page(&mut arguments)?;
     let options = expand_options(component, values, &arguments);
     let is_executed = arguments.execute.enabled;
     let model_sha256 = is_executed.then(|| format!("{:x}", sha2::Sha256::digest(&model_bytes)));
     drop(model_bytes);
-    let mut preparation = browserless_expand::prepare_model(
-        &model,
-        &PrepareModelRequest {
-            model_path,
-            component: &options.component,
-            inputs: inputs.as_ref(),
-            state: arguments.state.as_deref(),
-            width: arguments.width,
-            height: arguments.height,
-            model_sha256: model_sha256.as_deref(),
-            options: &arguments.execute,
-            expand_options: is_executed.then_some(&options),
-        },
-    )?;
+    let request = PrepareModelRequest {
+        model_path,
+        component: &options.component,
+        inputs: inputs.as_ref(),
+        state: arguments.state.as_deref(),
+        width: arguments.width,
+        height: arguments.height,
+        model_sha256: model_sha256.as_deref(),
+        options: &arguments.execute,
+        expand_options: is_executed.then_some(&options),
+    };
+    if arguments.follow && page.is_some() {
+        return follow::follow(&model, &request, &arguments);
+    }
+    let mut preparation = browserless_expand::prepare_model(&model, &request)?;
     // Offline proof collection needs the execution evidence, never the
     // substitute model. Leave existing outputs untouched on rejection.
     if arguments.omit_static_fallback

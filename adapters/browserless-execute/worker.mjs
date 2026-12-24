@@ -61,7 +61,9 @@ import { installImages } from './images/image-loading.mjs';
 import { installSvgMeasurementBridge } from './svg/svg-geometry.mjs';
 import { installCanvasContexts, installCanvasElements } from './canvas/canvas-elements.mjs';
 import { executionResult, writeResult } from './report/result.mjs';
+import { followServer, installReload } from './run/follow.mts';
 import { driveRouteProbe, settleDocument, settlingProgress } from './run/settle.mjs';
+import { followMode, servedMode } from './host/options.mjs';
 
 installEventHandlerAttributes();
 installRoutingEvidence();
@@ -128,6 +130,7 @@ installMissingAccessorProbes();
 installMissingBrowserApiProbes();
 installPlatformNames();
 installFrames();
+if (servedMode) installReload();
 
 await runDocument(mappedDialog);
 const progress = settlingProgress();
@@ -137,5 +140,12 @@ await driveRouteProbe(progress);
 await memoryCheckpoint('probe-complete');
 await hostTaskBoundary();
 await memoryCheckpoint('before-serialization');
-documentScriptObserver?.disconnect();
-await writeResult(executionResult(mappedDialog, progress));
+const result = () => executionResult(mappedDialog, progress);
+if (followMode) {
+  await followServer(progress, (file) => writeResult(result(), false, file));
+} else {
+  documentScriptObserver?.disconnect();
+  await writeResult(result());
+}
+// An open connection to the server keeps the process alive.
+if (servedMode) process.exit(0);

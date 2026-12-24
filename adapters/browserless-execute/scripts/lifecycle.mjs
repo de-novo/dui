@@ -6,7 +6,9 @@ import { observeMount } from '../document/mount.mjs';
 import { artifactReads, assetPrefix, state } from '../host/artifacts.mjs';
 import { moduleError, serializeError, setModuleError } from '../host/errors.mjs';
 import { memoryCheckpoint } from '../host/memory.mjs';
-import { baseUrl, documentScriptsMode, htmlPath, shellClassicScriptsMode } from '../host/options.mjs';
+import {
+  baseUrl, documentScriptsMode, htmlPath, servedMode, shellClassicScriptsMode,
+} from '../host/options.mjs';
 import { context, window } from '../host/sandbox.mjs';
 import { hostTaskBoundary } from '../host/task-boundary.mjs';
 import { documentBaseUrl } from '../network/served-resources.mjs';
@@ -102,7 +104,7 @@ export function documentLifecyclePlan() {
       inlineSource: external ? null : (script.textContent ?? ''),
       initialUrl,
       moduleSrc: kind === 'module' && external
-        ? new URL(script.getAttribute('src'), scriptBase)[assetPrefix ? 'href' : 'pathname']
+        ? new URL(script.getAttribute('src'), scriptBase)[assetPrefix || servedMode ? 'href' : 'pathname']
         : null,
       moduleIndex: kind === 'module' ? moduleIndex++ : -1,
     });

@@ -35,6 +35,7 @@ pub(super) struct ProbeContext {
     pub(super) static_document_module_scripts: bool,
     pub(super) route_shell: bool,
     pub(super) shell_classic_scripts: bool,
+    pub(super) served: bool,
     pub(super) timeout: Duration,
     pub(super) memory_cap_bytes: u64,
     pub(super) cancellation: Option<Arc<AtomicBool>>,

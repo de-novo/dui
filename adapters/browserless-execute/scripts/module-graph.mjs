@@ -8,6 +8,7 @@ import {
 } from '../host/artifacts.mjs';
 import { baseUrl, htmlPath, root } from '../host/options.mjs';
 import { context } from '../host/sandbox.mjs';
+import { requestServed, servedAt, servedFile, servedOrigin } from '../network/served-origin.mts';
 import { documentBaseUrl } from '../network/served-resources.mjs';
 
 export const moduleCache = new Map();
@@ -16,6 +17,8 @@ export function asFileUrl(file) {
   return pathToFileURL(file).href;
 }
 export function asWebUrl(file) {
+  const served = servedAt(file);
+  if (served) return served.url;
   const normalized = path.normalize(file);
   if (insideRoot(normalized)) {
     const relative = path.relative(assetPrefix ? rootReal : root, normalized).split(path.sep).map(encodeURIComponent).join('/');
@@ -23,7 +26,22 @@ export function asWebUrl(file) {
   }
   throw new Error('module URL lies outside the artifact root');
 }
+// The URL a specifier names on a page of a running server, or null for another origin.
+function servedModuleUrl(specifier, referrerFile) {
+  if (!/^(?:\.{0,2}\/|https?:)/.test(specifier)) return null;
+  const url = new URL(specifier, (referrerFile && servedAt(referrerFile)?.url) || documentBaseUrl());
+  url.hash = '';
+  return url.origin === servedOrigin ? url.href : null;
+}
 export function resolveSpecifier(specifier, referrerFile, moduleRole = 'dependency') {
+  if (servedOrigin) {
+    if (servedAt(specifier)) return specifier;
+    const url = servedModuleUrl(specifier, referrerFile);
+    if (!url) throw moduleLoadError(`unsupported module specifier ${specifier}`);
+    const served = servedFile(url);
+    if (!served) throw moduleLoadError(`the local server has no module ${url}`);
+    return served.file;
+  }
   if (assetPrefix) {
     const referrer = referrerFile && referrerFile !== path.resolve(htmlPath)
       ? asWebUrl(referrerFile) : documentBaseUrl();
@@ -44,6 +62,7 @@ export function resolveSpecifier(specifier, referrerFile, moduleRole = 'dependen
   return path.resolve(base, specifier);
 }
 function resolveHtmlModuleSpecifier(specifier, htmlFile) {
+  if (servedOrigin) return resolveSpecifier(specifier, htmlFile);
   const direct = resolveSpecifier(specifier, htmlFile);
   if (!/^(node:|https?:|data:|blob:)/.test(direct)) {
     const file = path.normalize(direct);
@@ -56,6 +75,7 @@ function resolveHtmlModuleSpecifier(specifier, htmlFile) {
   return direct;
 }
 function instantiateResolvedModule(resolved) {
+  if (servedOrigin) return instantiateModule(resolved);
   if (assetPrefix) return instantiateModule(asWebUrl(resolved));
   const file = path.normalize(resolved);
   if (!/^(node:|https?:|data:|blob:)/.test(resolved) && insideRoot(file)) {
@@ -81,7 +101,7 @@ export function instantiateModule(specifier, referrerFile = null, role = 'depend
   const cached = moduleCache.get(file);
   if (cached) return cached.mod;
   if (!insideRoot(file) || !existsSync(file)) throw moduleFileError(file, role);
-  if (/\.css($|\?)/.test(file)) {
+  if (!servedOrigin && /\.css($|\?)/.test(file)) {
     const mod = new vm.SourceTextModule('export default {};', { context, identifier: asFileUrl(file) });
     registerModule(file, mod);
     return mod;
@@ -102,6 +122,13 @@ export function instantiateModule(specifier, referrerFile = null, role = 'depend
     importModuleDynamically: async (spec, _referencingModule) => loadDynamicModule(spec, file),
   });
   const record = registerModule(file, mod);
+  if (servedOrigin) {
+    // Every import is on its way before the first one is waited for.
+    for (const request of mod.moduleRequests) {
+      const url = servedModuleUrl(moduleRequestSpecifier(request), file);
+      if (url) requestServed(url);
+    }
+  }
   for (const request of mod.moduleRequests) {
     const childSpecifier = moduleRequestSpecifier(request);
     record.dependencies.set(childSpecifier, instantiateModule(childSpecifier, file));
@@ -161,7 +188,7 @@ async function finishDynamicModule(dynamic) {
 async function loadDynamicModule(spec, referrerFile) {
   // import(new URL("./chunk.js", import.meta.url)) now supplies a web URL.
   // Resolve only same-origin build files through the normal local module loader.
-  if (/^https?:/.test(spec)) {
+  if (!servedOrigin && /^https?:/.test(spec)) {
     const url = new URL(spec);
     if (!url.username && !url.password && !url.search && !url.hash &&
         url.origin === new URL(baseUrl).origin) {

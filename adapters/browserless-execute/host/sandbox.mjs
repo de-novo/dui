@@ -23,7 +23,7 @@ fixHardware();
 // a browser makes it, so a refused sheet never enters jsdom's CSSOM and its owner fires
 // `error` rather than `load`.
 const localResourceInterceptor = requestInterceptor(async (request, { element } = {}) => {
-  const file = resolveLocal(request.url);
+  const file = resolveLocal(request.url, false, stylesheetFetchOwner(element) ? 'style' : undefined);
   if (file) {
     let bytes;
     try {

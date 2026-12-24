@@ -37,6 +37,8 @@ pub struct ExecuteOptions {
     /// Also serve a byte-bound literal HTML document under the public prefix.
     pub site_prefix: bool,
     pub html: Option<PathBuf>,
+    /// The document comes from the running local server that `base_url` names.
+    pub served: bool,
     pub module: Option<String>,
     pub virtual_clock: bool,
     pub bootstrap_js: Option<PathBuf>,

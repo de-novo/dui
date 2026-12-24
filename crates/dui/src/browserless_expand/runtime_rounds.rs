@@ -32,6 +32,9 @@ fn hash_retry_context(context: &ProbeContext, output: &Value) -> Option<ProbeCon
 }
 
 fn observe_boot_routing_mode(context: &ProbeContext) -> Option<String> {
+    if context.served {
+        return None;
+    }
     // This fallback runs only after a route module failure. A site-wide
     // answer keyed by HTML cannot identify the current JS, viewport,
     // resource replies or session, even when the shell is byte-identical.
@@ -49,6 +52,7 @@ fn observe_boot_routing_mode(context: &ProbeContext) -> Option<String> {
         probe_global: None,
         document_scripts: context.static_document,
         shell_classic_scripts: context.shell_classic_scripts,
+        served: false,
         timeout: context.timeout,
         wall_backstop: None,
         memory_cap_bytes: context.memory_cap_bytes,

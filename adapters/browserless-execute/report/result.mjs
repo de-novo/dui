@@ -183,12 +183,12 @@ export function executionResult(dialog, progress) {
     memory: memoryEvidence(),
   };
 }
-export async function writeResult(result) {
+export async function writeResult(result, last = true, file = out) {
   await memoryCheckpoint('output');
   result.memory = memoryEvidence();
   result.artifactReads = artifactConflict ? null : [...artifactReads.values()];
-  mkdirSync(path.dirname(out), { recursive: true });
-  writeFileSync(out, `${JSON.stringify(result)}\n`);
-  window.close();
+  mkdirSync(path.dirname(file), { recursive: true });
+  writeFileSync(file, `${JSON.stringify(result)}\n`);
+  if (last) window.close();
   console.log(JSON.stringify({ out, settled: result.settled, completedWithoutFatalError: result.completedWithoutFatalError, elements: result.metrics.elementCount, wallMs: result.metrics.wallMs, maxRssBytes: result.metrics.maxRssBytes, moduleError: moduleError?.message, pendingNetwork: result.network.pending.length }));
 }

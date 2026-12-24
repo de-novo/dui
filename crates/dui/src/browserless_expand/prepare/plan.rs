@@ -403,6 +403,7 @@ impl<'r> RoutedRequest<'r> {
                 .is_some_and(|scripts| scripts.modules > 0),
             route_shell: self.shell.is_shell,
             shell_classic_scripts: classic_scripts_in_document_order(&self.execution),
+            served: self.options.served,
             timeout: self.timeout,
             memory_cap_bytes: self.memory_cap_bytes,
             cancellation: self.options.cancellation.clone(),

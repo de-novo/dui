@@ -7,13 +7,14 @@
 
 use dui_ports::{
     BrowserlessExecutionJob, BrowserlessExecutionOutput, BrowserlessServerRenderJob,
-    BrowserlessServerRenderOutput, Renderer,
+    BrowserlessServerRenderOutput, FollowEnd, Renderer,
 };
 use serde_json::Value;
 use std::{error::Error, path::PathBuf};
 
 pub mod budget;
 mod client;
+mod follow;
 mod process;
 mod server;
 mod snapshot;
@@ -63,6 +64,14 @@ impl Renderer for BrowserlessRenderer {
         measure: Option<&mut dui_ports::ResizeMeasurement<'_>>,
     ) -> Result<BrowserlessExecutionOutput, Box<dyn Error>> {
         client::execute(&self.node(), job, measure)
+    }
+
+    fn follow_browserless(
+        &mut self,
+        job: &BrowserlessExecutionJob,
+        take: &mut dyn FnMut(BrowserlessExecutionOutput) -> bool,
+    ) -> Result<FollowEnd, Box<dyn Error>> {
+        follow::follow(&self.node(), job, take)
     }
 
     fn render_browserless_server(

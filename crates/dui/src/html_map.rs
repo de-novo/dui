@@ -81,6 +81,11 @@ impl Renderer for HtmlLinks<'_> {
     }
 }
 
+/// The HTML that the local server at `port` answers for `path`.
+pub(crate) fn page(port: u16, path: &str) -> Result<String, Box<dyn std::error::Error>> {
+    fetch(port, path).map(|(_, html)| html)
+}
+
 /// `GET path` on the loopback server at `port`, following same-origin redirects: the path the
 /// page was served at and its HTML.
 fn fetch(port: u16, path: &str) -> Result<(String, String), Box<dyn std::error::Error>> {
