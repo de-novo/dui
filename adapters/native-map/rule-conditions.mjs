@@ -7,10 +7,10 @@ const isText = (value) => typeof value === "string";
 const isSame = (value, wanted) => value === wanted || (wanted === "*" && Boolean(value)) || (isText(value) && isText(wanted) && value.endsWith("." + wanted));
 
 /** Whether the other arguments let this one show: `when` one has a value, or one of several
- * such lists holds, `unless` one is there, and not while one has a value that makes it `hidden`. */
+ * such lists holds, `unless` one or one of several is there, and not while one has a value that makes it `hidden`. */
 export function holds({ when = {}, hidden = {}, unless, default: defaults }, given) {
   const valueOf = (key) => (Object.hasOwn(given, key) ? given[key] : own(defaults, key));
   const has = ([key, value]) => isSame(valueOf(key), value);
   const allSame = (wanted) => Object.entries(wanted).every(has);
-  return [when].flat().some(allSame) && !Object.entries(hidden).some(has) && (!unless || valueOf(unless) == null);
+  return [when].flat().some(allSame) && !Object.entries(hidden).some(has) && [unless ?? []].flat().every((name) => valueOf(name) == null);
 }

@@ -24,11 +24,12 @@ import { typeOf } from "./value-types.mjs";
 import registry from "../../rules/input/native.v1.json" with { type: "json" };
 import android from "../../rules/input/native-inputs/android.v1.json" with { type: "json" };
 import apple from "../../rules/input/native-inputs/apple.v1.json" with { type: "json" };
+import appleStates from "../../rules/input/native-inputs/apple-states.v1.json" with { type: "json" };
 import desktop from "../../rules/input/native-inputs/desktop.v1.json" with { type: "json" };
 import flutter from "../../rules/input/native-inputs/flutter.v1.json" with { type: "json" };
 import web from "../../rules/input/native-inputs/react-native.v1.json" with { type: "json" };
 
-export const INPUT_FILES = [android, apple, desktop, flutter, web];
+export const INPUT_FILES = [android, apple, appleStates, desktop, flutter, web];
 
 const aliases = new Map();
 const bundles = new Map();

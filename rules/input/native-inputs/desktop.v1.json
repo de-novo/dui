@@ -491,6 +491,17 @@
       ],
       "unconverted": [
         {
+          "reason": "element",
+          "inputs": [
+            "Button.icon-name",
+            "CellRendererPixbuf.icon-name",
+            "Image.icon-name",
+            "LevelBar.max-value",
+            "LevelBar.min-value",
+            "MenuButton.icon-name"
+          ]
+        },
+        {
           "reason": "component",
           "needs": "CellRenderer.cell-background-rgba: whether that attribute applies; an unset one arrives as no fact",
           "inputs": [
@@ -975,8 +986,6 @@
           "inputs": [
             "CellRendererProgress.inverted",
             "LevelBar.inverted",
-            "LevelBar.max-value",
-            "LevelBar.min-value",
             "LevelBar.mode",
             "ProgressBar.inverted",
             "Range.inverted",
@@ -1494,12 +1503,8 @@
           "reason": "resource",
           "needs": "the icon image of this name in the icon theme",
           "inputs": [
-            "Button.icon-name",
-            "CellRendererPixbuf.icon-name",
             "IconPaintable.icon-name",
             "IconPaintable.size",
-            "Image.icon-name",
-            "MenuButton.icon-name",
             "ShortcutsShortcut.icon",
             "StackPage.icon-name"
           ]

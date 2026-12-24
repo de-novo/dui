@@ -188,7 +188,9 @@ These fields describe Android and Compose inputs:
 | `generic` | On an entry or a list: the reference documents the name, but the SDK data does not list it, such as a parameter of a composable. |
 | `style` | On a bundle: the value is a style resource. An attribute that the element sets itself wins over the same one in the style. |
 
-A fact also carries what its meaning depends on. `owner` is the element tag. `container` holds the `tag` and `orientation` of the element around it, which decide what `layout_gravity` means. `parent` is the layout axis, `row` or `column`. The XML reader fills in the first two, reads `layoutDirection` from the element or its ancestors, and turns `?attr/name` into a theme value.
+A fact also carries what its meaning depends on. `owner` is the element tag. `container` holds the `tag` and `orientation` of the element around it, which decide what `layout_gravity` means. `parent` is the layout axis, `row` or `column`. `size`, a `width` and a `height` in dp, is the laid-out box, which Compose polygons in the smaller side need. The XML reader fills in the first two, reads `layoutDirection` from the element or its ancestors, and turns `?attr/name` into a theme value.
+
+A Compose shape that is no rectangle becomes a `boxPath` in shares of the box: a `clipShape` for a clip, a `boxShape` for a background, a border or a shadow. [`material-shapes.v1.json`](../../rules/input/material-shapes.v1.json) holds the outlines of `MaterialShapes` as the library answers them, and `toShape(startAngle)` turns them. `regularPolygon`, `star`, `pillStar` and the steps of `PolygonShape.transform` are calculated from the fact's `size`; without it the fact stays unresolved and says so. The tests compare the calculation with outlines of the library ([`compose-polygons.json`](../../fixtures/compose-polygons.json)). Record both files again with `node scripts/platforms/compose-shapes.mjs --write`. A corner with `smoothing` and the outline between two polygons (`MorphPolygonShape`) stay unresolved.
 
 A chain of Compose modifiers converts when one element can express it:
 
@@ -369,9 +371,6 @@ The host also answers what the constants alone do not:
 
 ## Controls
 
-A platform control such as `Switch(checked = true)` becomes the [`control`](source-model.md#platform-controls) of an element. [`rules/controls/bindings.v1.json`](../../rules/controls/bindings.v1.json) says which SDK class is which control, which look draws it, and what its arguments mean. It binds the classes of the visible controls in the SDK snapshots: Android views 44, Material Components for Android 37 and 29 in its design before Material 3, Compose 89, Flutter 165, GTK 90, WinUI 112, iOS 115, macOS 24, Qt Quick 4.
-A platform control such as `Switch(checked = true)` becomes the [`control`](source-model.md#platform-controls) of an element. [`rules/controls/bindings.v1.json`](../../rules/controls/bindings.v1.json) says which SDK class is which control, which look draws it, and what its arguments mean. The arguments that decide the kind are read first, in the order of the table, because another argument can mean something else for each kind: `state` of an `NSButton` is `checked` for a checkbox and `expanded` for a disclosure button. It binds the classes of the visible controls in the SDK snapshots: Android views 44, Material Components for Android 25, Compose 89, Flutter 165, GTK 90, WinUI 112, iOS 115, macOS 98, Qt Quick 4.
-A platform control such as `Switch(checked = true)` becomes the [`control`](source-model.md#platform-controls) of an element. [`rules/controls/bindings.v1.json`](../../rules/controls/bindings.v1.json) says which SDK class is which control, which look draws it, and what its arguments mean. The arguments that decide the kind are read first, in the order of the table, because another argument can mean something else for each kind: `state` of an `NSButton` is `checked` for a checkbox and `expanded` for a disclosure button. It binds the classes of the visible controls in the SDK snapshots: Android views 44, Material Components for Android 33, Compose 89, Flutter 165, GTK 90, WinUI 112, iOS 115, macOS 101, Qt Quick 4.
 A platform control such as `Switch(checked = true)` becomes the [`control`](source-model.md#platform-controls) of an element. [`rules/controls/bindings.v1.json`](../../rules/controls/bindings.v1.json) says which SDK class is which control, which look draws it, and what its arguments mean. The arguments that decide the kind are read first, in the order of the table, because another argument can mean something else for each kind: `state` of an `NSButton` is `checked` for a checkbox and `expanded` for a disclosure button. It binds the classes of the visible controls in the SDK snapshots: Android views 44, Material Components for Android 37 and 29 in its design before Material 3, Compose 89, Flutter 165, GTK 90, WinUI 112, iOS 115, macOS 101, Qt Quick 4.
 
 ```sh
@@ -945,6 +944,36 @@ A `CAEmitterLayer` becomes [`particles`](source-model.md#icons-and-particles). W
 
 `entries` of a platform lists what its own names show, such as `UITabBarItem.SystemItem.search`. `node scripts/platforms/uikit-names.mjs` compares these lists with UIKit under Mac Catalyst; it needs macOS with Xcode. The labels "Share…" and "Rename" of `ShareLink` and `RenameButton` were read from pictures of the same SDK in English. GTK texts with markup are read by [`pango-markup.mjs`](../../adapters/native-map/pango-markup.mjs), which leaves a text with an unknown tag or attribute unresolved.
 
+Rules of one concept that touch several classes stand in a file of their own in [`rules/input/content`](../../rules/input/content), in the same form as `content.v1.json`. [`content-tables.mjs`](../../adapters/native-map/content-tables.mjs) puts them together, and no two files may say something about the same argument.
+
+Some arguments are code that the converter does not run. The producer runs it and gives the result:
+
+- The argument of a closure holds the views that it returned: `content` of `ForEach`, `rowContent` of `List`, one entry for each row on screen. The data of the closure is a `through` rule: it shows nothing of its own, and it stays open when the result is missing.
+- A format, a formatter, a date style or a span of time is an object with the text that it wrote in `output`. A value without that text stays open.
+- The `runs` of an attributed string are its parts in order. Each is an attributed string with its own style facts, a text, a picture or a view.
+
+Some values hold for every view inside the one that says them. `environment` lists them: `values` says what each one does to the controls in it (`states`) or which classes take it as an `argument`, `holders` names the arguments of UIKit that carry traits, and [`environment-values.mjs`](../../adapters/native-map/environment-values.mjs) hands them down.
+
+- `disabled(true)` and `environment(\.isEnabled, false)` give the same pictures on macOS 26.5. `disabled(false)` enables nothing that a view around it disabled.
+- `activeAppearance` is the trait with which the inactive UIKit look was measured. In SwiftUI on macOS only the prominent button follows `appearsActive` and `controlActiveState`; 24 other controls and texts keep their picture.
+- At compact width a split view shows one column. The application says which (`preferredCompactColumn`, `compact`, or `topColumn` of a `UISplitViewController`); without that the view stays open.
+- On macOS the size classes and `isLuminanceReduced` changed no picture. `isFocused`, `isPresented`, `isSearching` and `colorSchemeContrast` can only be read, so they set nothing.
+
+Where a scroll view starts is read by [`scroll-position.mjs`](../../adapters/native-map/scroll-position.mjs) from `$scroll` of its class. It was measured on macOS 26.5 and with Mac Catalyst, in a view of 200 by 120 with rows of 50.
+
+- An offset holds as given (`initialScrollOffsetX`, `initialScrollOffsetY`), and an edge shows that end of the content (`initialScrollPosition`). A `contentOffset` of UIKit counts from the content, so the `contentInset` before it is added. A place before the start shows empty space and stays open. The model ends every offset at the end of the content; UIKit can show empty space there.
+- An id that is set after the view has appeared moves the view with that id into sight. The `anchor` of the modifier says where; the one inside `ScrollPosition` changed nothing. Without an anchor a view larger than the scroll view shows its start on macOS (`into-view`) and its end on Mac Catalyst. An id that is there before the view appears moves nothing, so the producer leaves it out for that first picture.
+
+A list or a group of SwiftUI that reads rows from `children` shows each entry that has any as a closed group: [`outline-rows.mjs`](../../adapters/native-map/outline-rows.mjs) looks at the key path in the data of each row. A producer that knows which groups are open gives them as the `DisclosureGroup` that SwiftUI makes. Without the data of every row the argument stays open. macOS lists report it too, because the `appkit` look has no such row.
+
+The `snapshot` of a `UICollectionView` holds the items of an outline, each with the cell that the application's code made for it. [`snapshot-rows.mjs`](../../adapters/native-map/snapshot-rows.mjs) leaves out the cells of items in one that is not expanded. A tab that `TabViewCustomization` hides has no row in the sidebar, and the bar of tabs keeps it; this was measured on macOS 26.5 and with Mac Catalyst.
+
+On macOS a `step` gives a SwiftUI slider a mark at every step, and the marks in `ticks` replace those. A step that does not end at the end of the range stays open.
+
+The states of a cell were compared with `updated(for:)` of the default backgrounds and contents under Mac Catalyst 26.5. A cell that a drop would go into looks as a selected one. `isPinned`, `isExpanded` and `cellDragState` change nothing. `isFocused`, `isSwiped` and `isReordering` change the ground of a row, which the look does not draw yet.
+
+A widget that is no control shows its `content` as children. Something for another place of a control is then reported.
+
 The text of a date or a time comes from the published format of its platform in [`rules/input/calendar-formats.v1.json`](../../rules/input/calendar-formats.v1.json), with the date, time zone and locale the application gives. No clock is read.
 
 ```sh
@@ -954,6 +983,8 @@ node scripts/platforms/content-verdicts.mjs content-inputs.tsv verdicts.tsv
 The script reads lines of `platform<TAB>path` and names for each input where the converter puts it, from the same tables.
 
 An input that the list has as `needs-control` is `converted` only with a case in [`fixtures/native-content`](../../fixtures/native-content) that proves it. A case is a widget as an application writes it, the facts it gives, and the inputs that each place in it stands for. The input is proven when three things hold: the whole widget converts, removing the value changes the facts, and the look of the control has a place for the change. Every argument label of a Swift initializer has to pass on its own. An input whose value reaches the model without a place in the look stays `needs-control`, and the note names the missing place. `node scripts/platforms/input-proofs.mjs` compares the cases with what the converter gives, and `--write` records it.
+
+An input whose meaning comes from what stands around the element has a rule in [`native-surroundings.v1.json`](../../rules/input/native-surroundings.v1.json): the safe area, the keyboard, a text direction of its own, the scroll position, the size of a parent or child, or another fact of the same element. The caller gives these as facts of the platform in `around`, such as `widgets.MediaQueryData.padding`, and `Class.member@part` in a rule names the fact of a part. Without one of them the result is unresolved and names it. The rules `callback` and `callbackPlace` read what the app's own code returns, which the caller runs and gives as `{ result }`. Each input has a case in [`fixtures/native-surroundings`](../../fixtures/native-surroundings), and `node scripts/platforms/surroundings-proofs.mjs` checks that the value and every fact around it matter.
 
 | Verdict | Meaning |
 | --- | --- |

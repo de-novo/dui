@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import Ajv2020 from "ajv/dist/2020.js";
+import { platforms as content } from "../../adapters/native-map/content-tables.mjs";
 import { bindingFor, controlTree, readControl } from "../../adapters/native-map/controls.mjs";
 import { androidLayout } from "./android.mjs";
 import { convertElement } from "./convert.mjs";
@@ -19,7 +20,6 @@ import { table as uikitTable } from "./uikit-look.mjs";
 const read = (path) => JSON.parse(readFileSync(new URL("../../" + path, import.meta.url), "utf8"));
 const schema = read("schemas/source-model.v1.schema.json");
 const bindings = read("rules/controls/bindings.v1.json");
-const content = read("rules/input/content.v1.json");
 const looks = lookTables();
 const ajv = new Ajv2020({ strict: false });
 ajv.addSchema(schema);
@@ -374,7 +374,7 @@ test("every binding names a kind that its look draws, or one that is documented 
     const look = looks[table.look];
     assert.ok(look, `${platform} has a look`);
     // Classes name a kind, and so do some of their arguments and the entries of a control.
-    for (const [name, kind] of kindsIn([table.classes, content.platforms[platform]], table.look))
+    for (const [name, kind] of kindsIn([table.classes, content[platform]], table.look))
       if (!controlOf(looks, name, kind)) undrawn.add(`${name}/${kind}`);
   }
   // The kinds without a published description are listed in the document, one row per look.

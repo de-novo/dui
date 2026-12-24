@@ -1,0 +1,40 @@
+{
+  "schemaVersion":1,"platform":"macos","inventory":"macOS",
+  "cases": [
+    {
+      "widget": {"type":"SwiftUICore.Text","arguments":{"_":"2026-01-05T09:41:00Z","format":{"type":"SwiftUICore.Foundation.FormatStyle.stopwatch","arguments":{"startingAt":"2026-01-05T09:41:00Z","showsHours":true,"maxFieldCount":4,"maxPrecision":"milliseconds","output":"0:04.20"}}}},
+      "proves": {"arguments/format":["SwiftUICore.Foundation.FormatStyle.stopwatch(startingAt:showsHours:maxFieldCount:maxPrecision:)"]},
+      "gives": {"tag":"SwiftUICore.Text","content":["0:04.20"]}
+    },
+    {
+      "widget": {"type":"SwiftUICore.Text","arguments":{"_":"2026-01-05T09:41:00Z","format":{"type":"SwiftUICore.Foundation.FormatStyle.timer","arguments":{"countingDownIn":["2026-01-05T09:41:00Z","2026-01-05T09:41:00Z"],"showsHours":true,"maxFieldCount":3,"maxPrecision":"seconds","output":"4:32"}}}},
+      "proves": {"arguments/format":["SwiftUICore.Foundation.FormatStyle.timer(countingDownIn:showsHours:maxFieldCount:maxPrecision:)"]},
+      "gives": {"tag":"SwiftUICore.Text","content":["4:32"]}
+    },
+    {
+      "widget": {"type":"SwiftUICore.Text","arguments":{"_":"2026-01-05T09:41:00Z","format":{"type":"SwiftUICore.Foundation.FormatStyle.timer","arguments":{"countingUpIn":["2026-01-05T09:41:00Z","2026-01-05T09:41:00Z"],"showsHours":true,"maxFieldCount":3,"maxPrecision":"seconds","output":"4:32"}}}},
+      "proves": {"arguments/format":["SwiftUICore.Foundation.FormatStyle.timer(countingUpIn:showsHours:maxFieldCount:maxPrecision:)"]},
+      "gives": {"tag":"SwiftUICore.Text","content":["4:32"]}
+    },
+    {
+      "widget": {"type":"SwiftUICore.Text","arguments":{"_":"2026-01-05T09:41:00Z","style":{"type":"SwiftUICore.Text.DateStyle.date","arguments":{"output":"January 5, 2026"}}}},
+      "proves": {"arguments/style":["SwiftUICore.Text.date"]},
+      "gives": {"tag":"SwiftUICore.Text","content":["January 5, 2026"]}
+    },
+    {
+      "widget": {"type":"SwiftUICore.Text","arguments":{"_":"2026-01-05T09:41:00Z","style":{"type":"SwiftUICore.Text.DateStyle.relative","arguments":{"output":"4 min, 32 sec"}}}},
+      "proves": {"arguments/style":["SwiftUICore.Text.relative"]},
+      "gives": {"tag":"SwiftUICore.Text","content":["4 min, 32 sec"]}
+    },
+    {
+      "widget": {"type":"SwiftUICore.Text","arguments":{"_":"2026-01-05T09:41:00Z","style":{"type":"SwiftUICore.Text.DateStyle.timer","arguments":{"output":"4:32"}}}},
+      "proves": {"arguments/style":["SwiftUICore.Text.timer"]},
+      "gives": {"tag":"SwiftUICore.Text","content":["4:32"]}
+    },
+    {
+      "widget": {"type":"SwiftUICore.Text","arguments":{"_":{"type":"SwiftUICore.LocalizedStringKey","arguments":{"stringInterpolation":{"type":"SwiftUICore.LocalizedStringKey.StringInterpolation","calls":[{"name":"appendLiteral(_:)","arguments":{"_":"Order "}},{"name":"appendInterpolation(_:)","arguments":{"_":"A7"}},{"name":"appendInterpolation(_:format:)","arguments":{"_":2,"format":{"type":"Foundation.IntegerFormatStyle","arguments":{"output":"2"}}}},{"name":"appendInterpolation(_:formatter:)","arguments":{"_":3.5,"formatter":{"type":"Foundation.NumberFormatter","arguments":{"output":"3.5"}}}},{"name":"appendInterpolation(_:specifier:)","arguments":{"_":0.25,"specifier":{"type":"Swift.String","arguments":{"format":"%.1f","output":"0.3"}}}},{"name":"appendInterpolation(_:style:)","arguments":{"_":"2026-01-05T09:41:00Z","style":{"type":"SwiftUICore.Text.DateStyle.time","arguments":{"output":"9:41 AM"}}}},{"name":"appendInterpolation(timerInterval:pauseTime:countsDown:showsHours:)","arguments":{"timerInterval":{"type":"ClosedRange","arguments":{"lowerBound":"2026-01-05T09:41:00Z","upperBound":"2026-01-05T09:46:00Z","output":"4:32"}},"pauseTime":null,"countsDown":true,"showsHours":false}}]}}}}},
+      "proves": {"arguments/_/arguments/stringInterpolation/calls/0":["SwiftUICore.LocalizedStringKey.appendLiteral(_:)"],"arguments/_/arguments/stringInterpolation/calls/1":["SwiftUICore.LocalizedStringKey.appendInterpolation(_:)","SwiftUICore.LocalizedStringKey.StringInterpolation.appendInterpolation(_:)"],"arguments/_/arguments/stringInterpolation/calls/2":["SwiftUICore.LocalizedStringKey.appendInterpolation(_:format:)","SwiftUICore.LocalizedStringKey.StringInterpolation.appendInterpolation(_:format:)"],"arguments/_/arguments/stringInterpolation/calls/3":["SwiftUICore.LocalizedStringKey.appendInterpolation(_:formatter:)"],"arguments/_/arguments/stringInterpolation/calls/4":["SwiftUICore.LocalizedStringKey.appendInterpolation(_:specifier:)"],"arguments/_/arguments/stringInterpolation/calls/5":["SwiftUICore.LocalizedStringKey.StringInterpolation.appendInterpolation(_:style:)"],"arguments/_/arguments/stringInterpolation/calls/6":["SwiftUICore.LocalizedStringKey.StringInterpolation.appendInterpolation(timerInterval:pauseTime:countsDown:showsHours:)"]},
+      "gives": {"tag":"SwiftUICore.Text","content":[{"tag":"SwiftUICore.LocalizedStringKey","content":[{"tag":"SwiftUICore.LocalizedStringKey.StringInterpolation","content":["Order A723.50.39:41 AM4:32"]}]}]}
+    }
+  ]
+}

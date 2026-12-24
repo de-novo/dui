@@ -49,10 +49,33 @@ export const unmeasured = (what, ...conditions) => ({
 /// where the corner's box begins: (r − inset)² + (r − depth)² = r².
 export const cornerAt = (inset, depth) => round(inset + depth + Math.sqrt(2 * inset * depth));
 
+const channels = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+const byte = (value) => Math.round(Math.min(Math.max(value, 0), 255)).toString(16).padStart(2, "0");
+const total = (values) => values.reduce((all, value) => all + value, 0);
+
+/// The translucent color that turns two grounds into two seen colors: what is left of their
+/// distance is what the color lets through.
+function between(grounds, colors) {
+  const [[ground, other], [color, second]] = [grounds.map(channels), colors.map(channels)];
+  const through = (total(second) - total(color)) / (total(other) - total(ground));
+  const own = color.map((value, at) => byte((value - through * ground[at]) / (1 - through)));
+  return `#${own.join("")}${byte(255 * (1 - through))}`;
+}
+
+/// A token for a translucent color, from what a probe shows of it over two grounds. The ground is
+/// the background of the case or, as `under`, the light and the dark color that lie behind it.
+export function film(facts, token, over) {
+  const color = ({ id, name }, scheme) => facts.case(id).scenes[scheme].measured[name].color ?? facts.case(id).scenes[scheme].measured[name];
+  const [light, dark] = ["light", "dark"].map((scheme, at) =>
+    between(over.map(({ id, under }) => under?.[at] ?? facts.case(id).given.background), over.map((one) => color(one, scheme))),
+  );
+  facts.add(token, { light, dark, source: "measured" });
+  return `$${token}`;
+}
+
 /// The opacity that turns `color` over `window` into `seen`, from the channel that changes
 /// most, to two decimals.
 export function opacity(color, seen, window) {
-  const channels = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
   const [from, to, base] = [channels(color), channels(seen), channels(window)];
   const at = [0, 1, 2].reduce((best, one) => (Math.abs(from[one] - base[one]) > Math.abs(from[best] - base[best]) ? one : best), 0);
   return round((to[at] - base[at]) / (from[at] - base[at]));

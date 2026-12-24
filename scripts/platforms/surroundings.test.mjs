@@ -1,0 +1,51 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { readFileSync } from "node:fs";
+import { convertCase, readSurroundings, surroundingFiles, surroundingProofs } from "./surroundings-proofs.mjs";
+
+const rules = JSON.parse(readFileSync(new URL("../../rules/input/native-surroundings.v1.json", import.meta.url), "utf8"));
+const element = (platform, facts, around) => convertCase({ platform, facts, around })[0] ?? { style: [] };
+
+test("every input that depends on its surroundings is proven with and without them", () => {
+  const proofs = surroundingProofs();
+  assert.deepEqual([...proofs].filter(([, problem]) => problem), []);
+  const inputs = Object.entries(rules.platforms).flatMap(([platform, group]) => group.rules.flatMap((rule) => rule.inputs.map((input) => `${platform}\t${input}`)));
+  assert.deepEqual(inputs.filter((input) => !proofs.has(input)), []);
+  assert.equal(new Set(inputs).size, inputs.length);
+});
+
+test("the recorded results of the cases are up to date", () => {
+  for (const name of surroundingFiles()) {
+    const { platform, cases } = readSurroundings(name);
+    for (const entry of cases) assert.deepEqual(convertCase({ platform, ...entry }), entry.gives, JSON.stringify(entry.facts));
+  }
+});
+
+test("the screen gives its insets in physical pixels too, and the nearest fact wins", () => {
+  const facts = [["widgets.SafeArea.top", true]];
+  const top = (around) => element("Flutter", facts, around).style.find(([property]) => property === "paddingTop")?.[1].value;
+  const pixels = [["dart:ui.FlutterView.padding", { top: 72 }], ["widgets.MediaQueryData.devicePixelRatio", 3]];
+  assert.equal(top(pixels), 24);
+  assert.equal(top([...pixels, ["widgets.MediaQueryData.padding", { top: 8 }]]), 8);
+  assert.match(element("Flutter", facts, [pixels[0]]).open[0], /MediaQueryData\.padding/);
+});
+
+test("code of the app is run by the caller, and never guessed", () => {
+  const clip = (value) => element("Flutter", [["widgets.ClipRect.clipper", value]]);
+  assert.match(clip({ class: "Wave" }).open[0], /is code of the app/);
+  assert.deepEqual(clip(null), { style: [] });
+  assert.deepEqual(clip({ result: { left: 0, top: 0, right: 8 } }).style, []);
+});
+
+test("the weights of a carousel share the viewport and grow with the scroll position", () => {
+  const lengths = (pixels, more = []) =>
+    convertCase({
+      platform: "Flutter",
+      facts: [["material.CarouselView.flexWeights", [1, 2, 1]], ["material.CarouselView.scrollDirection", "horizontal"], ...more],
+      around: [["widgets.ScrollMetrics.viewportDimension", 400], ["widgets.ScrollMetrics.pixels", pixels]],
+    }).map(({ on, style }) => [on ?? "before", style.find(([property]) => ["paddingStart", "width"].includes(property))?.[1].value]).filter(([, length]) => length);
+  // The greatest weight belongs to the first item, so the place before it stays empty.
+  assert.deepEqual(lengths(0), [["before", 100], ["item-1", 200], ["item-2", 100]]);
+  assert.deepEqual(lengths(0, [["material.CarouselView.consumeMaxWeight", false]]), [["item-1", 100], ["item-2", 200], ["item-3", 100]]);
+  assert.deepEqual(lengths(150), [["item-1", 50], ["item-2", 150], ["item-3", 150], ["item-4", 50]]);
+});

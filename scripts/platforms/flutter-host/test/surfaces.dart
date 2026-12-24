@@ -226,6 +226,14 @@ final List<Spec> surfaceSpecs = [
           ? CupertinoSwitch(value: states.contains('checked'), onChanged: ignore, activeThumbImage: const Solid(_red), inactiveThumbImage: const Solid(_blue))
           : Switch(value: states.contains('checked'), onChanged: ignore, activeThumbImage: const Solid(_red), inactiveThumbImage: const Solid(_blue)),
     ),
+  Spec(
+    kind: 'switch',
+    variant: 'themed',
+    look: Look.cupertino,
+    source: 'CupertinoSwitch(applyTheme: true)',
+    states: const [[], ['checked'], ['checked', 'disabled']],
+    build: (states) => CupertinoSwitch(value: states.contains('checked'), applyTheme: true, onChanged: states.contains('disabled') ? null : ignore),
+  ),
   for (final size in [CupertinoButtonSize.small, CupertinoButtonSize.medium])
     for (final filled in [false, true])
       Spec(

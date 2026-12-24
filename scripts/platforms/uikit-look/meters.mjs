@@ -1,4 +1,4 @@
-// Controls that show a number, a color or a page: the gauge, the color well and the page dots.
+// Controls that show a number or a color: the gauge and the color well.
 // SwiftUI and the color well have no labels to ask, so the places come from the pictures.
 import { ACCESSORY, ACCESSORY_OPEN, accessoryGauges } from "../accessory-gauge.mjs";
 import { round } from "../look-facts.mjs";
@@ -98,47 +98,6 @@ export function colorButton(facts) {
           parts: [
             { name: "color", style: { ...capsule(shape), background: { author: "accentColor", else: seen(facts, "color-button.empty", "color").color } } },
             { name: "rim", style: { ...capsule({ x: 0, y: 0, width, height }), boxShadow: `inset 0px 0px 0px ${inside.y}px ${veil(facts, "colorWellRim", id, "rim")}` } },
-          ],
-        },
-      ],
-    },
-  };
-}
-
-/// The dots of a page control. The dot of a page that counts down is a longer capsule, which
-/// fills from one dot to its whole length.
-export function pageIndicator(facts) {
-  const id = "page-indicator";
-  const window = facts.case(id).given.background;
-  const { width, height } = facts.frame(id);
-  const [first, second, third] = [0, 1, 2].map((place) => facts.probe(id, `dot.${place}`));
-  const [long, after] = [0, 1].map((place) => facts.probe("page-indicator.progress", `dot.${place}`));
-  const size = long.height;
-  const pitch = round(second.x - first.x);
-  const wide = round(after.x - long.x - pitch + size);
-  if (window !== "#000000" || third.x - second.x !== pitch) throw new Error("the page dots are not measured on black at one distance");
-  const share = Math.round(parseInt(first.color.slice(1, 3), 16)).toString(16).padStart(2, "0");
-  facts.add("pageDot", { light: `#ffffff${share}`, dark: `#ffffff${share}`, source: "measured" });
-  facts.add("pageDotCurrent", { light: second.color, dark: second.color, source: "measured" });
-  return {
-    source: "pageControl",
-    defaults: { index: 0 },
-    open: [{ if: ["!has:count"], what: "The number of pages is not known" }],
-    root: {
-      name: "dots",
-      source: "measured",
-      style: { alignItems: "center", justifyContent: "center", height, paddingX: round((width - 3 * pitch) / 2) },
-      parts: [
-        {
-          name: "dot",
-          repeat: "count",
-          style: { width: size, height: size, marginX: round((pitch - size) / 2), borderRadius: size / 2, background: "$pageDot" },
-          when: [
-            { if: ["current", "!has:progress"], style: { background: "$pageDotCurrent" } },
-            { if: ["current", "has:progress"], style: { width: wide } },
-          ],
-          parts: [
-            { name: "progress", only: ["current", "has:progress"], style: { height: size, borderRadius: size / 2, width: { times: "progress", dp: round(wide - size), plus: size }, background: "$pageDotCurrent" } },
           ],
         },
       ],

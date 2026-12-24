@@ -3,7 +3,8 @@
 //!
 //! Flutter lays the child out without constraints, keeps the box at its own size, and paints
 //! the child under the scale and placement `applyBoxFit` gives for the child size and the box
-//! size, with both rectangles centred (`Alignment.center`), and without a clip
+//! size, both rectangles placed by its alignment (`replacedContentPosition`, the middle by
+//! default), and without a clip
 //! (https://github.com/flutter/flutter/blob/master/packages/flutter/lib/src/rendering/proxy_box.dart
 //! `RenderFittedBox`, https://github.com/flutter/flutter/blob/master/packages/flutter/lib/src/painting/box_fit.dart
 //! `applyBoxFit`). dui lays the child out at its declared size, so the box and its one child
@@ -21,6 +22,9 @@ use std::collections::{BTreeMap, BTreeSet};
 const NOT_ONE_CHILD: &str = "subtreeFit: only a box with exactly one child element is scaled";
 const NOT_SIZED: &str =
     "subtreeFit: the box and its child need a definite pixel width and height to fit";
+
+const NOT_SHARES: &str =
+    "subtreeFit: the content position is not a share of the free space on both axes";
 
 /// The ways a child is scaled into its box (Flutter `BoxFit`).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -110,7 +114,7 @@ impl BoxFit {
 /// width and height.
 #[derive(Default)]
 pub(crate) struct Fits {
-    fits: BTreeMap<String, BoxFit>,
+    fits: BTreeMap<String, (BoxFit, Option<(f64, f64)>)>,
     sized: BTreeSet<String>,
 }
 
@@ -139,7 +143,9 @@ impl Fits {
         if let Some(sm::StyleValue::Keyword { value }) = declared(sm::StyleProperty::SubtreeFit)
             && let Some(fit) = BoxFit::of(value)
         {
-            self.fits.insert(element.id.clone(), fit);
+            let place = declared(sm::StyleProperty::ReplacedContentPosition)
+                .map_or(Some((0.5, 0.5)), shares_of);
+            self.fits.insert(element.id.clone(), (fit, place));
         }
         let pixels = |property| {
             matches!(
@@ -161,8 +167,11 @@ impl Fits {
     /// The fit of the child of every fitting box, by the child's id. A box that cannot fit
     /// is reported.
     pub(crate) fn place(&self, node: &mut BoxNode, out: &mut BTreeMap<String, Matrix4>) {
-        if let Some(fit) = self.fits.get(&node.id) {
-            match self.matrix(*fit, node) {
+        if let Some((fit, place)) = self.fits.get(&node.id) {
+            match place
+                .ok_or(NOT_SHARES)
+                .and_then(|place| self.matrix(*fit, place, node))
+            {
                 Ok((child, matrix)) => {
                     out.insert(child, matrix);
                 }
@@ -175,7 +184,13 @@ impl Fits {
     }
 
     /// The child of `node` and the matrix that fits it, in the child's own coordinates.
-    fn matrix(&self, fit: BoxFit, node: &BoxNode) -> Result<(String, Matrix4), &'static str> {
+    /// `place` is the share of the free space before the content on each axis.
+    fn matrix(
+        &self,
+        fit: BoxFit,
+        place: (f64, f64),
+        node: &BoxNode,
+    ) -> Result<(String, Matrix4), &'static str> {
         let [child] = node.children.as_slice() else {
             return Err(NOT_ONE_CHILD);
         };
@@ -205,11 +220,11 @@ impl Fits {
         }
         let (part, shown) = fit.sizes(input, output);
         let scale = (shown.0 / part.0, shown.1 / part.1);
-        // Both rectangles are centred: the part in the child, the shown size in the box.
-        let from = ((input.0 - part.0) / 2.0, (input.1 - part.1) / 2.0);
+        // Both rectangles lie at the place: the part in the child, the shown size in the box.
+        let from = ((input.0 - part.0) * place.0, (input.1 - part.1) * place.1);
         let to = (
-            left + (output.0 - shown.0) / 2.0,
-            top + (output.1 - shown.1) / 2.0,
+            left + (output.0 - shown.0) * place.0,
+            top + (output.1 - shown.1) * place.1,
         );
         let mut matrix = IDENTITY;
         matrix[0][0] = scale.0;
@@ -218,6 +233,14 @@ impl Fits {
         matrix[1][3] = to.1 - child.y - scale.1 * from.1;
         Ok((child.id.clone(), matrix))
     }
+}
+
+/// A position that is only a share of the free space on both axes, as Flutter `Alignment` is.
+fn shares_of(value: &sm::StyleValue) -> Option<(f64, f64)> {
+    let sm::StyleValue::Position { x, y } = value else {
+        return None;
+    };
+    (x.offset.is_none() && y.offset.is_none()).then_some((x.alignment, y.alignment))
 }
 
 #[cfg(test)]

@@ -187,7 +187,7 @@ func tableProbes(_ view: UIView) -> [String: Probe] {
   }
   var probes: [String: Probe] = [
     "header.1": .text(CGRect(x: 4, y: 6, width: half - 40, height: 30), "Name"),
-    "header.2": .text(CGRect(x: half - 8, y: 6, width: half - 40, height: 30), "Color"),
+    "header.2": .text(CGRect(x: half - 8, y: 6, width: half, height: 30), "Color"),
     "cell.1": .text(row(0, 0), "One"), "cell.2": .text(row(0, 1), "Red"),
     "next.1": .text(row(1, 0), "Four"),
     "line": line(84), "next.line": line(128),

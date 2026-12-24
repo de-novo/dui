@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "description": "Lists that a data source fills. The application's code that makes a cell runs in the producer, which gives each cell with its item; which cells show follows from the items that are expanded. The titles of the index beside a table are those that the data source returned.",
+  "platforms": {
+    "ios": {
+      "calls": {
+        "expand(_:)": {"list":"expandedItems","adds":"_"},
+        "collapse(_:)": {"list":"expandedItems","drops":"_"},
+        "deleteAll()": {"list":"items","clear":true}
+      },
+      "types": {
+        "UIKit.UICollectionView": {"snapshot":{"outline":"items","expanded":"expandedItems"}},
+        "UIKit.UITableView": {"sectionIndexTitles":{"slot":"index"}}
+      }
+    }
+  },
+  "inputs": {
+    "iOS": [
+      {"verdict":"not-visual","note":"the SDK only lets it be read; the items that show follow from what the application appended, expanded and collapsed","inputs":["UIKit.NSDiffableDataSourceSectionSnapshot.isExpanded(_:)","UIKit.NSDiffableDataSourceSectionSnapshot.isVisible(_:)","UIKit.NSDiffableDataSourceSectionSnapshot.expandedItems","UIKit.NSDiffableDataSourceSectionSnapshot.items","UIKit.NSDiffableDataSourceSectionSnapshotReference.isExpanded(_:)","UIKit.NSDiffableDataSourceSectionSnapshotReference.isVisible(_:)","UIKit.NSDiffableDataSourceSectionSnapshotReference.expandedItems()","UIKit.NSDiffableDataSourceSectionSnapshotReference.items"]},
+      {"verdict":"not-visual","note":"the SDK only lets it be read; the application returns these titles to its table, where they convert as the index and the section titles","inputs":["UIKit.UILocalizedIndexedCollation.section*Titles"]},
+      {"verdict":"converted","where":"child elements","inputs":["UIKit.NSDiffableDataSourceSectionSnapshot.expand(_:)","UIKit.NSDiffableDataSourceSectionSnapshot.collapse(_:)","UIKit.NSDiffableDataSourceSectionSnapshot.deleteAll()"]},
+      {"verdict":"converted","where":"slot index","inputs":["UIKit.UITableViewDataSource.sectionIndexTitles(for:)","UIKit.UITableViewDiffableDataSource.sectionIndexTitles(for:)"]}
+    ]
+  }
+}

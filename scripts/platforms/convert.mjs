@@ -13,6 +13,7 @@ import { controlTree } from "../../adapters/native-map/controls.mjs";
 import { definingInput, expandBundles } from "../../adapters/native-map/native-inputs.mjs";
 import { arrangeModifiers } from "../../adapters/native-map/compose-modifiers.mjs";
 import { resolveNamedValues } from "../../adapters/native-map/named-values.mjs";
+import { withSurroundings } from "../../adapters/native-map/surroundings.mjs";
 import { composeModifiers } from "../../adapters/native-map/native-modifiers.mjs";
 import { factProblem, fitArguments, resolveValues, withDeclared } from "../../adapters/native-map/native-values.mjs";
 import { foldSelection } from "./selection-highlight.mjs";
@@ -257,7 +258,9 @@ export function convertElement(facts, sourceForGroup, options = {}) {
   const groups = new Map([["[null,null]", []]]);
   const declared = (fact) => withDeclared(fact, ruleFor(fact.platform + "/" + fact.path)?.declared);
   // `values` holds the values of the app's theme, such as `ColorScheme.primary`.
-  const all = unstyled(expandBundles(resolveValues(resolveNamedValues(facts, options.values).map(declared))));
+  // `around` holds facts of what stands around the element, such as the safe area.
+  const placed = withSurroundings(facts, options.around);
+  const all = unstyled(expandBundles(resolveValues(resolveNamedValues(placed, options.values).map(declared))));
   for (const fact of all) {
     const key = JSON.stringify([fact.on ?? null, fact.state ?? null]);
     if (!groups.has(key)) groups.set(key, []);

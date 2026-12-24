@@ -80,7 +80,7 @@ function along(facts) {
   const plain = (id, from) => width(facts, id) - from - start;
   const [copy, paste] = [plain("menu-icon-state", label(facts, "menu-icon-state").frame.x), plain("menu-separator", start)];
   const [character, command] = [1, 2].map((at) => label(facts, "menu-shortcut", at).frame);
-  const keys = { width: command.width + character.width, end: width(facts, "menu-shortcut") - character.x - character.width };
+  const keys = { signs: command.width, key: character.width, end: width(facts, "menu-shortcut") - character.x - character.width };
   const badge = facts.probe("menu-badge", "badge1");
   const badgeEnd = round(width(facts, "menu-badge") - badge.x - badge.width);
   const column = label(facts, "menu-states").frame.x;
@@ -89,7 +89,7 @@ function along(facts) {
     column,
     level: label(facts, "menu-level", 1).frame.x - start,
     submenu: start + width(facts, "menu-submenu") - width(facts, "menu"),
-    keys: { ...keys, gap: width(facts, "menu-highlighted") - column - copy - keys.width - keys.end },
+    keys: { ...keys, gap: width(facts, "menu-highlighted") - column - copy - keys.signs - keys.key - keys.end },
     badge: { end: badgeEnd, gap: round(width(facts, "menu-badge") - start - paste - badge.width - badgeEnd) },
   };
 }
@@ -117,6 +117,20 @@ function badge(facts, place) {
   return { name: "badge", source: "measured", only: ["slot:badge"], style, slot: "badge" };
 }
 
+// A menu gives each sign a whole number of points and one more, two around all of them and four
+// after the key, whose own width it rounds up too.
+const SIGNS = { around: 2, spacing: 1.13, afterKey: 4 };
+
+/** The keys of a shortcut: the signs of the modifiers, which end where the column of the key begins. */
+function shortcut(facts, { signs, key, gap }) {
+  const color = token(label(facts, "menu-shortcut", 1));
+  const part = (name, style) => ({ name, source: "measured", only: [`slot:${name}`], style: { ...style, color }, when: inks(facts), slot: name });
+  return [
+    part("shortcut-modifiers", { marginStart: gap, shrink: 0, minWidth: signs, paddingX: SIGNS.around, justifyContent: "end", letterSpacing: SIGNS.spacing, textWidthRounding: "none" }),
+    part("shortcut", { shrink: 0, minWidth: key, paddingEnd: SIGNS.afterKey }),
+  ];
+}
+
 export function menuItem(facts) {
   const at = along(facts);
   const height = rowHeight(facts);
@@ -132,6 +146,7 @@ export function menuItem(facts) {
       { if: ["has:submenu"], ...DRAWN("The arrow") },
       { if: ["slot:state-icon"], what: "The size of the image, which moves the words; it is drawn as large as the check mark of AppKit" },
       { if: ["slot:shortcut"], what: "The font of the keys, which AppKit keeps for itself; the system font is drawn" },
+      { if: ["slot:shortcut-modifiers"], what: "The column of the keys, which is as wide as the widest key of the menu; a row knows only its own" },
     ],
     root: {
       name: "item",
@@ -160,7 +175,7 @@ export function menuItem(facts) {
         { name: "icon", only: ["slot:icon"], style: { width: icon.width, height: icon.height, marginEnd: label(facts, "menu-icon").frame.x - icon.x - icon.width }, slot: "icon" },
         words(facts),
         { name: "content", only: ["slot:content"], style: { grow: 1, direction: "column" }, slot: "content" },
-        { name: "shortcut", source: "measured", only: ["slot:shortcut"], style: { marginStart: at.keys.gap, minWidth: at.keys.width, justifyContent: "center", color: token(label(facts, "menu-shortcut", 1)) }, when: inks(facts), slot: "shortcut" },
+        ...shortcut(facts, at.keys),
         badge(facts, at.badge),
         submenuArrow(facts),
       ],

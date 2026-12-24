@@ -56,7 +56,7 @@ func apply(_ state: String, to view: UIView) -> Bool {
   case ("selected", let table as OneRowTable): table.selectRow(at: IndexPath(row: 0, section: 0), animated: false, scrollPosition: .none)
   case ("focused", _) where !(view is UIControl): return true
   // The application gives a view of SwiftUI these states before it is hosted.
-  case ("disabled", _) where !(view is UIControl), ("checked", _) where !(view is UIControl): return true
+  case ("disabled", _) where !(view is UIControl), ("checked", _) where !(view is UIControl), ("expanded", _) where !(view is UIControl): return true
   case ("selected", let control as UIControl): control.isSelected = true
   default: return false
   }

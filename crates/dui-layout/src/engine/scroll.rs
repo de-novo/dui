@@ -10,7 +10,12 @@
 //!   container is this one is aligned in the snapport by its `scrollSnapAlign`, `start` when
 //!   the axis has `none` (CSS Scroll Snap 2 §scroll-initial-target). Its `scrollMargin`
 //!   counts only when the container snaps on that axis;
+//! - a target with `into-view` moves the content as little as it takes to show the box, or its
+//!   start when it is larger than the snapport (SwiftUI `scrollPosition(id:)`, measured on
+//!   macOS 26.5);
 //! - without a target the content takes `initialScrollPosition`, `start start` in CSS;
+//! - `initialScrollOffsetX` and `initialScrollOffsetY` say where the application has scrolled
+//!   to. They are stronger than both, and the container does not snap away from there;
 //! - the offset is clamped to the scrollable overflow, which ends at the margin box of the
 //!   last in-flow child plus the end padding (CSS Overflow 3 §2.2);
 //! - a container that snaps on an axis then moves to the nearest snap position
@@ -69,6 +74,10 @@ pub(super) const PAGE_SCROLL_UNSUPPORTED: &str =
 /// Why a scroll padding does not take part.
 pub(super) const SCROLL_PADDING_UNKNOWN: &str =
     "scroll: a scroll padding could not be resolved against the scrollport";
+
+/// Why a scroll container keeps the start of its content in sight.
+pub(super) const SCROLL_OFFSET_UNKNOWN: &str =
+    "scroll: an initial scroll offset could not be resolved against the scrollport";
 /// Why an inline-level box takes no part in scrolling.
 pub(super) const INLINE_SCROLL_UNSUPPORTED: &str = "scroll: snapping, initial targets and \
      sticky positioning of an inline-level box are not computed";
@@ -134,7 +143,7 @@ fn indicator_style(
     }
 }
 
-/// A scroll padding, resolved against the scrollport size of its axis.
+/// A scroll padding or a scroll offset, resolved against the scrollport size of its axis.
 #[derive(Clone, Debug)]
 struct Inset {
     value: Option<sm::StyleValue>,
@@ -154,6 +163,25 @@ impl Inset {
     }
 }
 
+/// How an initial scroll target comes into sight.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Target {
+    /// At the edge its `scrollSnapAlign` names.
+    Aligned,
+    /// Moved no further than it takes.
+    IntoView,
+}
+
+impl Target {
+    fn of(value: Option<&str>) -> Option<Self> {
+        match value {
+            Some("nearest") => Some(Self::Aligned),
+            Some("into-view") => Some(Self::IntoView),
+            _ => None,
+        }
+    }
+}
+
 /// The scroll styles of one element. Only elements with one of them keep it.
 #[derive(Clone, Debug)]
 pub(super) struct ScrollStyle {
@@ -163,9 +191,11 @@ pub(super) struct ScrollStyle {
     snap_y: Option<bool>,
     align_block: Align,
     align_inline: Align,
-    target: bool,
+    target: Option<Target>,
     start_x: Align,
     start_y: Align,
+    /// Where the application has scrolled to, from the left and from the top.
+    placed: [Option<Inset>; 2],
     /// Top, right, bottom, left.
     padding: [Inset; 4],
     margin: [f64; 4],
@@ -208,10 +238,18 @@ impl ScrollStyle {
         let (block, inline) = keyword(values, P::ScrollSnapAlign)
             .and_then(|value| value.split_once(' '))
             .unwrap_or(("none", "none"));
-        let target = keyword(values, P::InitialScrollTarget) == Some("nearest");
+        let target = Target::of(keyword(values, P::InitialScrollTarget));
         let (start_x, start_y) = keyword(values, P::InitialScrollPosition)
             .and_then(|value| value.split_once(' '))
             .unwrap_or(("start", "start"));
+        let placed = [P::InitialScrollOffsetX, P::InitialScrollOffsetY].map(|property| {
+            let value = values.get(&property).cloned();
+            (value.is_some() && keyword(values, property) != Some("auto")).then_some(Inset {
+                value,
+                env,
+                font_size,
+            })
+        });
         let padding = [
             P::ScrollPaddingTop,
             P::ScrollPaddingRight,
@@ -242,7 +280,7 @@ impl ScrollStyle {
             || keyword(values, P::OverflowY) == Some("clip");
         let snap_type = axis != "none";
         let fade = edge_fade::style(style, env, font_size).filter(|_| container);
-        if !clips && !aligned && !target && !margined && !snap_type && fade.is_none() {
+        if !clips && !aligned && target.is_none() && !margined && !snap_type && fade.is_none() {
             return None;
         }
         Some(Box::new(Self {
@@ -254,6 +292,7 @@ impl ScrollStyle {
             target,
             start_x: Align::of(start_x),
             start_y: Align::of(start_y),
+            placed,
             padding,
             margin,
             rtl: keyword(values, P::WritingDirection) == Some("rtl"),
@@ -481,6 +520,10 @@ impl Axis {
             scroll.start_x
         }
     }
+
+    fn placed(self, scroll: &ScrollStyle) -> Option<&Inset> {
+        scroll.placed[usize::from(self.vertical)].as_ref()
+    }
 }
 
 /// The snap area of a box: its border box grown by its scroll margins.
@@ -522,10 +565,11 @@ fn initial_offset(
         snapport: snapport(scroll, port, unresolved),
         extent: scrollable_extent(flat, at, &contents, port),
     };
-    let target = contents
-        .iter()
-        .copied()
-        .find(|index| flat[*index].scroll.is_some_and(|scroll| scroll.target));
+    let target = contents.iter().copied().find(|index| {
+        flat[*index]
+            .scroll
+            .is_some_and(|scroll| scroll.target.is_some())
+    });
     let mut offset = ScrollPosition::default();
     for axis in [Axis { vertical: false }, Axis { vertical: true }] {
         let Some(value) = axis_offset(flat, at, &contents, target, axis, &view, unresolved) else {
@@ -609,11 +653,13 @@ fn axis_offset(
     unresolved: &mut Vec<String>,
 ) -> Option<f64> {
     let scroll = flat[at].scroll?;
+    let placed = axis.placed(scroll);
     let moved = target.is_some()
+        || placed.is_some()
         || axis.snap(scroll).is_some()
         || !matches!(axis.start(scroll), Align::None | Align::Start);
     if !axis.vertical && scroll.rtl {
-        if target.is_some() || scroll.snap_x.is_some() {
+        if target.is_some() || placed.is_some() || scroll.snap_x.is_some() {
             unresolved.push(RTL_SCROLL_UNSUPPORTED.to_owned());
         }
         return None;
@@ -635,13 +681,28 @@ fn axis_offset(
     }
     let (port_start, port_end) = axis.span(view.snapport);
     let limit = (axis.span(view.extent).1 - axis.span(view.port).1).max(0.0);
+    if let Some(placed) = placed {
+        let (start, end) = axis.span(view.port);
+        let value = placed.px(end - start);
+        if value.is_none() {
+            unresolved.push(SCROLL_OFFSET_UNKNOWN.to_owned());
+        }
+        return value.map(|value| value.min(limit));
+    }
     let snaps = axis.snap(scroll);
     let value = match target {
         Some(index) => {
             let item = &flat[index];
             let (start, end) = axis.span(snap_area(item, snaps.is_some()));
-            let align = item.scroll.map_or(Align::Start, |own| axis.align(own));
-            aligned(align, start, end, port_start, port_end)
+            match item.scroll {
+                Some(own) if own.target == Some(Target::IntoView) => {
+                    (start - port_start).min(end - port_end)
+                }
+                own => {
+                    let align = own.map_or(Align::Start, |own| axis.align(own));
+                    aligned(align, start, end, port_start, port_end)
+                }
+            }
         }
         None => match axis.start(scroll) {
             Align::None | Align::Start => 0.0,
@@ -818,7 +879,8 @@ fn report_page_scrolling(
     for index in 0..flat.len() {
         let page = scroller(flat, cb, index).is_none()
             && flat[index].scroll.is_some_and(|scroll| {
-                scroll.target || (index == 0 && scroll.snap_type && !is_container(&flat[0]))
+                scroll.target.is_some()
+                    || (index == 0 && scroll.snap_type && !is_container(&flat[0]))
             });
         if page {
             reasons

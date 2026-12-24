@@ -41,15 +41,23 @@ impl Scene<'_> {
             }
             "level" => self.raw("value").map(|value| value - low),
             // How often the part that another number tells fits into the range.
-            _ => match (name.strip_prefix("whole-"), name.rsplit_once('/')) {
-                (Some(part), _) => self.computed(part)?.map(turned),
-                // One number in as many parts as another tells.
-                (None, Some((whole, parts))) => self
-                    .computed(whole)?
-                    .zip(self.computed(parts)?.filter(|parts| *parts != 0.0))
-                    .map(|(whole, parts)| whole / parts),
-                (None, None) => self.stated(name)?,
-            },
+            _ => {
+                if let Some(part) = name.strip_prefix("whole-") {
+                    self.computed(part)?.map(turned)
+                } else if let Some((whole, parts)) = name.rsplit_once('/') {
+                    // One number in as many parts as another tells.
+                    self.computed(whole)?
+                        .zip(self.computed(parts)?.filter(|parts| *parts != 0.0))
+                        .map(|(whole, parts)| whole / parts)
+                } else if let Some(number) = name.strip_prefix("item:") {
+                    // `item:depth`: a number of the control in this repetition of a slot.
+                    self.item
+                        .and_then(|item| self.items.get(item.index))
+                        .map(|inner| inner.number(number))
+                } else {
+                    self.stated(name)?
+                }
+            }
         })
     }
 
