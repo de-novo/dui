@@ -1,5 +1,6 @@
 //! What the host keeps between calls, in one slot of the isolate.
 
+use super::compress::Codec;
 use super::files::Files;
 use std::{
     collections::{BTreeMap, HashMap, VecDeque},
@@ -49,6 +50,9 @@ pub(super) struct Host {
     pub unhandled: Option<v8::Global<v8::Function>>,
     pub rejections: Vec<(v8::Global<v8::Promise>, v8::Global<v8::Value>)>,
     pub files: Files,
+    /// Open streaming codecs, by number.
+    pub codecs: HashMap<u64, Codec>,
+    pub next_codec: u64,
     pub exit_code: Option<i32>,
     /// The main module, the worker bundle, and its `import.meta.url`.
     pub main: Option<(v8::Global<v8::Module>, String)>,

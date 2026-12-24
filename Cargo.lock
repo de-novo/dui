@@ -496,6 +496,7 @@ version = "0.2.1"
 dependencies = [
  "brotli-decompressor",
  "dui-ports",
+ "flate2",
  "libc",
  "miniz_oxide 0.9.1",
  "serde_json",

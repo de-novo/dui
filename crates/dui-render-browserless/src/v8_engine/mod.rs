@@ -8,7 +8,9 @@
 //! `node-shims/`, which leave with step C of the plan.
 
 mod bind;
+mod clone;
 mod codecs;
+mod compress;
 mod contexts;
 mod files;
 mod limits;
@@ -197,6 +199,8 @@ fn install_host(scope: &mut v8::PinScope<'_, '_>, worker: &Path, rest: &[String]
     tasks::install(scope, object);
     files::install(scope, object);
     codecs::install(scope, object);
+    clone::install(scope, object);
+    compress::install(scope, object);
     limits::install(scope, object);
     let mut argv = vec!["dui".to_owned(), worker.to_string_lossy().into_owned()];
     argv.extend(rest.iter().cloned());

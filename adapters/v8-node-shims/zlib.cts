@@ -1,7 +1,8 @@
-// Leaving with step C: the synchronous `node:zlib` functions the worker uses, over the host's
-// Rust decoders. Its streams are absent: only undici's HTTP decoding would use them.
-import { absent, host, withAbsent } from "./host.cts";
+// Leaving with step C: `node:zlib` over the host's Rust codecs: the synchronous functions the worker
+// uses, and the stream functions (compression.cts) that its CompressionStream wraps.
+import { host, withAbsent } from "./host.cts";
 const buffer: typeof import("./buffer.cts") = require("./buffer.cts");
+const compression: typeof import("./compression.cts") = require("./compression.cts");
 
 const { Buffer } = buffer;
 
@@ -61,10 +62,6 @@ const exported = withAbsent("zlib", {
   },
   brotliDecompressSync: (data: Uint8Array, options?: Options) =>
     limited(host.brotliDecompress(bytesOf(data)), options),
-  createInflate: absent("zlib.createInflate"),
-  createInflateRaw: absent("zlib.createInflateRaw"),
-  createGunzip: absent("zlib.createGunzip"),
-  createBrotliDecompress: absent("zlib.createBrotliDecompress"),
-  createZstdDecompress: absent("zlib.createZstdDecompress"),
+  ...compression.zlibStreams,
 });
 export = exported;

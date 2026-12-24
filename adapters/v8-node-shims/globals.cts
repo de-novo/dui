@@ -9,6 +9,7 @@ const url: typeof import("./url.cts") = require("./url.cts");
 const consoleModule: typeof import("./console.cts") = require("./console.cts");
 const crypto: typeof import("./crypto.cts") = require("./crypto.cts");
 const webFetch: typeof import("./web-fetch.cts") = require("./web-fetch.cts");
+const compression: typeof import("./compression.cts") = require("./compression.cts");
 // The Streams standard; pages see these classes (host/platform-globals.mjs copies them).
 const webStreams = require("web-streams-polyfill") as Record<string, unknown>;
 const assert: typeof import("./assert.cts") = require("./assert.cts");
@@ -190,53 +191,15 @@ class HostAbortController {
   }
 }
 
-/** The structured clone of plain data, as the worker hands it between its own parts. */
-function structuredClone<T>(value: T, seen = new Map<unknown, unknown>()): T {
-  if (typeof value !== "object" || value === null) {
-    if (typeof value === "function" || typeof value === "symbol")
-      throw new HostDOMException(`${String(value)} could not be cloned.`, "DataCloneError");
-    return value;
+/** `structuredClone` by V8's own serializer, as Node's; its errors are DataCloneError exceptions. */
+function structuredClone<T>(value: T): T {
+  try {
+    return host.structuredClone(value);
+  } catch (error) {
+    if (error instanceof Error && error.name === "DataCloneError")
+      throw new HostDOMException(error.message, "DataCloneError");
+    throw error;
   }
-  if (seen.has(value)) return seen.get(value) as T;
-  const remember = <U,>(copy: U): U => (seen.set(value, copy), copy);
-  if (value instanceof Date) return remember(new Date(value.getTime())) as T;
-  if (value instanceof RegExp) return remember(new RegExp(value.source, value.flags)) as T;
-  if (value instanceof ArrayBuffer) return remember(value.slice(0)) as T;
-  if (ArrayBuffer.isView(value)) {
-    const view = value as unknown as Uint8Array;
-    const Kind = view.constructor as new (buffer: ArrayBuffer, offset: number, length: number) => T;
-    const copy = view.buffer.slice(
-      view.byteOffset,
-      view.byteOffset + view.byteLength,
-    ) as ArrayBuffer;
-    return remember(
-      new Kind(
-        copy,
-        0,
-        view.byteLength / ((view as { BYTES_PER_ELEMENT?: number }).BYTES_PER_ELEMENT ?? 1),
-      ),
-    );
-  }
-  if (value instanceof Map) {
-    const copy = remember(new Map());
-    for (const [key, entry] of value)
-      copy.set(structuredClone(key, seen), structuredClone(entry, seen));
-    return copy as T;
-  }
-  if (value instanceof Set) {
-    const copy = remember(new Set());
-    for (const entry of value) copy.add(structuredClone(entry, seen));
-    return copy as T;
-  }
-  if (value instanceof Error) {
-    const copy = remember(new (value.constructor as ErrorConstructor)(value.message));
-    copy.stack = value.stack;
-    return copy as T;
-  }
-  const copy = remember(Array.isArray(value) ? [] : {}) as Record<string, unknown>;
-  for (const key of Object.keys(value))
-    copy[key] = structuredClone((value as Record<string, unknown>)[key], seen);
-  return copy as T;
 }
 
 const performance = {
@@ -256,8 +219,6 @@ const performance = {
 const absentWebClasses = [
   "TextDecoderStream",
   "TextEncoderStream",
-  "CompressionStream",
-  "DecompressionStream",
   "Blob",
   "File",
   "FormData",
@@ -310,7 +271,7 @@ const globals: Record<string, unknown> = {
   DOMException: HostDOMException,
   AbortController: HostAbortController,
   AbortSignal: HostAbortSignal,
-  structuredClone: <T,>(value: T) => structuredClone(value),
+  structuredClone,
   atob: buffer.atob,
   btoa: buffer.btoa,
   performance,
@@ -325,6 +286,8 @@ const globals: Record<string, unknown> = {
   Request: webFetch.Request,
   Response: webFetch.Response,
   fetch: webFetch.fetch,
+  CompressionStream: compression.CompressionStream,
+  DecompressionStream: compression.DecompressionStream,
 };
 for (const name of absentWebClasses) globals[name] = absent(name);
 

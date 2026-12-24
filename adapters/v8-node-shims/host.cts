@@ -74,6 +74,20 @@ export interface DuiHost {
     encoding: "utf-8" | "utf-16le" | "utf-16be" | "latin1" | "windows-1252",
     fatal: boolean,
   ): string;
+  structuredClone<T>(value: T): T;
+  codecOpen(
+    kind:
+      | "deflate"
+      | "deflate-raw"
+      | "gzip"
+      | "inflate"
+      | "inflate-raw"
+      | "gunzip"
+      | "brotli-decompress",
+  ): number;
+  codecWrite(id: number, data: Bytes): Bytes;
+  codecFinish(id: number): Bytes;
+  codecClose(id: number): void;
   heapStatistics(): Record<string, number>;
   resourceUsage(): [number, number, number];
   setFlags(flags: string): void;

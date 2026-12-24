@@ -9,6 +9,7 @@ publish = false
 dui-ports.workspace = true
 miniz_oxide.workspace = true
 brotli-decompressor = { workspace = true, optional = true }
+flate2 = { workspace = true, optional = true }
 sha2 = { workspace = true, optional = true }
 serde_json.workspace = true
 tempfile.workspace = true
@@ -16,7 +17,7 @@ v8 = { workspace = true, optional = true }
 
 [features]
 # Runs the same worker bundle in V8 embedded in dui instead of a Node process.
-v8 = ["dep:v8", "dep:brotli-decompressor", "dep:sha2"]
+v8 = ["dep:v8", "dep:brotli-decompressor", "dep:flate2", "dep:sha2"]
 
 [target.'cfg(unix)'.dependencies]
 libc.workspace = true
