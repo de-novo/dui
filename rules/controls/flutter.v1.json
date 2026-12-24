@@ -19,6 +19,7 @@
     "flutterCalendar": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/CalendarDatePicker-class.html, https://api.flutter.dev/flutter/material/YearPicker-class.html: seven columns of 48dp rows inside 12dp, the chosen day filled, today outlined, and three columns of years between two lines",
     "flutterDatePicker": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/DatePickerDialog-class.html, https://api.flutter.dev/flutter/material/DateRangePickerDialog-class.html: the dialog in portrait, the entry mode with a field, and the range that covers the screen",
     "flutterTimePicker": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/TimePickerDialog-class.html: the dial and the entry mode with two fields, in portrait",
+    "flutterStepper": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/Stepper-class.html: circles of 24dp joined by lines, the open step with its two buttons, and a row of headers in a list that lies",
     "flutterTable": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/DataTable-class.html: a line above each data row, and an arrow after the label of the sorted column",
     "flutterAppBar": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/AppBar-class.html: 56dp tall, a leading widget in 56dp and the title 16dp after it, what the app puts behind the bar covers it; the tall bars of https://api.flutter.dev/flutter/material/SliverAppBar-class.html are 112 and 152dp with 64dp for the buttons and the title below them",
     "flutterIndicator": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/NavigationIndicator-class.html: the pill behind a chosen destination, in the secondary color unless the app gives one",
@@ -162,6 +163,7 @@
       "stroke": 2,
       "source": "flutterIcons"
     },
+    "stepError": {"viewBox": "0 0 24 24", "d": "M0 22.392H24L12 1.608Z", "source": "flutterStepper"},
     "sliderTip": {"viewBox": "0 0 20 10", "d": "M0 0H20L10 10Z", "source": "flutterSlider"},
     "sliderSmallTip": {"viewBox": "0 0 16 8", "d": "M0 0H16L8 8Z", "source": "flutterRangeSlider"}
   },
@@ -1195,7 +1197,7 @@
     },
     "text-field": {
       "source": "flutterTextField",
-      "defaults": {"density-horizontal": 0, "density-vertical": 0},
+      "defaults": {"density-horizontal": 0, "density-vertical": 0, "lines": 1, "most-lines": 1, "hint-lines": 1},
       "root": {
         "name": "field",
         "style": {"width": "fill", "gap": 16},
@@ -1218,6 +1220,7 @@
                 "style": {
                   "alignItems": "center",
                   "minHeight": {"times": "density-vertical", "dp": 4, "plus": 40, "least": 48},
+                  "paddingY": {"times": "density-vertical", "dp": 2, "plus": 8, "least": 0},
                   "gap": 16,
                   "color": "$onSurface"
                 },
@@ -1225,29 +1228,39 @@
                   {
                     "if": ["slot:label"],
                     "style": {
-                      "minHeight": {"times": "density-vertical", "dp": 4, "plus": 56, "least": 48}
+                      "minHeight": {"times": "density-vertical", "dp": 4, "plus": 56, "least": 48},
+                      "paddingY": {"times": "density-vertical", "dp": 2, "plus": 6, "least": 0}
                     }
                   },
                   {
                     "if": ["variant:outlined"],
                     "style": {
                       "minHeight": {"times": "density-vertical", "dp": 4, "plus": 56, "least": 48},
+                      "paddingY": {"times": "density-vertical", "dp": 2, "plus": 16, "least": 0},
                       "paddingX": 16
                     }
                   },
                   {
                     "if": ["size:dense"],
                     "style": {
-                      "minHeight": {"times": "density-vertical", "dp": 4, "plus": 32, "least": 24}
+                      "minHeight": {"times": "density-vertical", "dp": 4, "plus": 32, "least": 24},
+                      "paddingY": {"times": "density-vertical", "dp": 2, "plus": 4, "least": 0}
                     }
                   },
                   {
                     "if": ["size:dense", "slot:label or variant:outlined"],
                     "style": {
-                      "minHeight": {"times": "density-vertical", "dp": 4, "plus": 48, "least": 24}
+                      "minHeight": {"times": "density-vertical", "dp": 4, "plus": 48, "least": 24},
+                      "paddingY": {"times": "density-vertical", "dp": 2, "plus": 2, "least": 0}
                     }
                   },
-                  {"if": ["size:collapsed"], "style": {"minHeight": 24}},
+                  {
+                    "if": ["size:dense", "variant:outlined"],
+                    "style": {
+                      "paddingY": {"times": "density-vertical", "dp": 2, "plus": 12, "least": 0}
+                    }
+                  },
+                  {"if": ["size:collapsed"], "style": {"minHeight": 24, "paddingY": 0}},
                   {
                     "if": ["size:collapsed", "slot:label", "!variant:outlined"],
                     "style": {"minHeight": 40}
@@ -1270,6 +1283,10 @@
                           "height": "fill"
                         },
                         "when": [
+                          {
+                            "if": ["has:label-on-text", "slot:leading-icon"],
+                            "style": {"width": 48}
+                          },
                           {"if": [], "style": {"border": [1, 0, 1, 1], "borderColor": "$outline"}},
                           {
                             "if": ["focused"],
@@ -1281,7 +1298,7 @@
                       },
                       {
                         "name": "gap",
-                        "style": {"paddingX": 4, "height": "fill"},
+                        "style": {"paddingX": 4, "height": "fill", "shrink": 1, "minWidth": 0},
                         "when": [
                           {"if": [], "style": {"border": [0, 0, 1, 0], "borderColor": "$outline"}},
                           {
@@ -1297,6 +1314,9 @@
                             "type": "bodySmall",
                             "style": {
                               "whiteSpace": "nowrap",
+                              "overflow": "hidden",
+                              "inlineTruncation": "ellipsis",
+                              "maxWidth": "100%",
                               "paddingX": 0,
                               "color": "$onSurfaceVariant",
                               "height": 16,
@@ -1315,6 +1335,7 @@
                         "name": "end",
                         "style": {
                           "grow": 1,
+                          "minWidth": 12,
                           "borderTopRightRadius": 4,
                           "borderBottomRightRadius": 4,
                           "height": "fill"
@@ -1385,11 +1406,26 @@
                     "style": {"direction": "column", "grow": 1, "shrink": 1, "minWidth": 0},
                     "parts": [
                       {
+                        "name": "label-room",
+                        "only": ["!variant:outlined", "slot:label", "!slot:text", "!focused", "!is:label-raised=1"],
+                        "style": {"height": 16, "marginBottom": 2}
+                      },
+                      {
+                        "name": "label-width",
+                        "type": "bodyLarge",
+                        "only": ["has:label-wide"],
+                        "copies": true,
+                        "style": {"height": 0, "overflow": "hidden", "whiteSpace": "nowrap", "visibility": "hidden"},
+                        "slot": "label"
+                      },
+                      {
                         "name": "small-label",
                         "type": "bodySmall",
                         "only": ["!variant:outlined", "slot:text or focused or is:label-raised=1"],
                         "style": {
                           "whiteSpace": "nowrap",
+                          "overflow": "hidden",
+                          "inlineTruncation": "ellipsis",
                           "color": "$onSurfaceVariant",
                           "marginBottom": 2
                         },
@@ -1404,17 +1440,30 @@
                       {
                         "name": "label",
                         "type": "bodyLarge",
-                        "style": {"whiteSpace": "nowrap", "color": "$onSurfaceVariant"},
+                        "only": ["!slot:text", "!focused", "!is:label-raised=1"],
+                        "style": {
+                          "position": "absolute",
+                          "left": 0,
+                          "maxWidth": "100%",
+                          "top": 0,
+                          "bottom": 0,
+                          "alignItems": "center",
+                          "whiteSpace": "nowrap",
+                          "overflow": "hidden",
+                          "inlineTruncation": "ellipsis",
+                          "color": "$onSurfaceVariant"
+                        },
                         "when": [
+                          {"if": ["has:label-on-text"], "style": {"alignItems": "start"}},
+                          {"if": ["has:label-on-text", "!variant:outlined"], "style": {"top": 18}},
                           {"if": ["error"], "style": {"color": "$error"}},
                           {"if": ["disabled"], "style": {"color": "$onSurface/0.38"}}
                         ],
-                        "slot": "label",
-                        "only": ["!slot:text", "!focused", "!is:label-raised=1"]
+                        "slot": "label"
                       },
                       {
                         "name": "line",
-                        "style": {"alignItems": "center"},
+                        "style": {"alignItems": "start"},
                         "parts": [
                           {
                             "name": "prefix",
@@ -1425,12 +1474,27 @@
                           },
                           {
                             "name": "input",
-                            "style": {"direction": "column", "grow": 1, "shrink": 1, "minWidth": 0},
+                            "style": {
+                              "display": "grid",
+                              "alignItems": "start",
+                              "grow": 1,
+                              "shrink": 1,
+                              "minWidth": 0,
+                              "minHeight": {"times": "lines", "dp": 24}
+                            },
                             "parts": [
                               {
                                 "name": "text",
                                 "type": "bodyLarge",
+                                "style": {
+                                  "gridRowStart": 1,
+                                  "gridColumnStart": 1,
+                                  "maxHeight": {"times": "most-lines", "dp": 24},
+                                  "overflow": "hidden"
+                                },
                                 "when": [
+                                  {"if": ["is:most-lines=0"], "style": {"maxHeight": "none"}},
+                                  {"if": ["is:most-lines=1"], "style": {"whiteSpace": "nowrap"}},
                                   {"if": ["disabled"], "style": {"color": "$onSurface/0.38"}}
                                 ],
                                 "slot": "text"
@@ -1439,16 +1503,37 @@
                                 "name": "placeholder",
                                 "type": "bodyLarge",
                                 "only": [
-                                  "!slot:text",
-                                  "!slot:label or focused or is:label-raised=1"
+                                  "!has:loose-hint or !slot:text",
+                                  "!has:loose-hint or !slot:label or focused or is:label-raised=1"
                                 ],
-                                "style": {"color": "$onSurfaceVariant"},
+                                "style": {
+                                  "gridRowStart": 1,
+                                  "gridColumnStart": 1,
+                                  "maxLines": {"times": "hint-lines"},
+                                  "overflow": "hidden",
+                                  "color": "$onSurfaceVariant"
+                                },
                                 "when": [
+                                  {"if": ["is:hint-lines=0"], "style": {"maxLines": "none"}},
+                                  {
+                                    "if": ["is:hint-lines=1"],
+                                    "style": {"whiteSpace": "nowrap", "inlineTruncation": "ellipsis"}
+                                  },
+                                  {"if": ["slot:text"], "style": {"visibility": "hidden"}},
+                                  {
+                                    "if": ["slot:label", "!focused", "!is:label-raised=1"],
+                                    "style": {"visibility": "hidden"}
+                                  },
                                   {"if": ["disabled"], "style": {"color": "$onSurface/0.38"}}
                                 ],
                                 "slot": "placeholder"
                               },
-                              {"name": "content", "type": "bodyLarge", "slot": "content"}
+                              {
+                                "name": "content",
+                                "type": "bodyLarge",
+                                "style": {"gridRowStart": 1, "gridColumnStart": 1},
+                                "slot": "content"
+                              }
                             ]
                           },
                           {
@@ -1465,8 +1550,7 @@
                       {
                         "if": [
                           "!variant:outlined",
-                          "slot:label",
-                          "slot:text or focused or is:label-raised=1"
+                          "slot:label"
                         ],
                         "style": {"paddingBottom": 2}
                       }
@@ -2677,14 +2761,7 @@
     },
     "time-picker": {
       "source": "flutterTimePicker",
-      "open": [
-        {
-          "if": [
-            "!has:hour"
-          ],
-          "what": "The hand of the dial; the hour is not known"
-        }
-      ],
+      "open": [{"if": ["!has:hour"], "what": "The hand of the dial; the hour is not known"}],
       "root": {
         "name": "container",
         "style": {
@@ -2701,29 +2778,15 @@
           {
             "name": "title",
             "type": "bodyMedium",
-            "style": {
-              "whiteSpace": "nowrap"
-            },
+            "style": {"whiteSpace": "nowrap"},
             "parts": [
-              {
-                "name": "words",
-                "only": [
-                  "!slot:title"
-                ],
-                "text": "Select time"
-              },
-              {
-                "name": "own",
-                "slot": "title"
-              }
+              {"name": "words", "only": ["!slot:title"], "text": "Select time"},
+              {"name": "own", "slot": "title"}
             ]
           },
           {
             "name": "time",
-            "style": {
-              "alignItems": "start",
-              "marginTop": 20
-            },
+            "style": {"alignItems": "start", "marginTop": 20},
             "parts": [
               {
                 "name": "hour",
@@ -2742,12 +2805,7 @@
               {
                 "name": "separator",
                 "type": "displayLarge",
-                "style": {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "width": 24,
-                  "height": 80
-                },
+                "style": {"alignItems": "center", "justifyContent": "center", "width": 24, "height": 80},
                 "text": ":"
               },
               {
@@ -2766,9 +2824,7 @@
               },
               {
                 "name": "period",
-                "only": [
-                  "!variant:twenty-four"
-                ],
+                "only": ["!variant:twenty-four"],
                 "style": {
                   "direction": "column",
                   "width": 52,
@@ -2793,13 +2849,12 @@
                     },
                     "when": [
                       {
-                        "if": [
-                          "!variant:pm"
-                        ],
-                        "style": {
-                          "background": "$tertiaryContainer",
-                          "color": "$onTertiaryContainer"
-                        }
+                        "if": ["!variant:pm"],
+                        "style": {"background": "$tertiaryContainer", "color": "$onTertiaryContainer"}
+                      },
+                      {
+                        "if": ["has:lying"],
+                        "style": {"flexBasis": 0, "border": [0, 2, 0, 0], "borderColor": "$outline"}
                       }
                     ],
                     "text": "AM"
@@ -2815,19 +2870,36 @@
                     },
                     "when": [
                       {
-                        "if": [
-                          "variant:pm"
-                        ],
-                        "style": {
-                          "background": "$tertiaryContainer",
-                          "color": "$onTertiaryContainer"
-                        }
-                      }
+                        "if": ["variant:pm"],
+                        "style": {"background": "$tertiaryContainer", "color": "$onTertiaryContainer"}
+                      },
+                      {"if": ["has:lying"], "style": {"flexBasis": 0}}
                     ],
                     "text": "PM"
                   }
+                ],
+                "when": [
+                  {
+                    "if": ["has:lying"],
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "top": 95,
+                      "width": 216,
+                      "height": 40,
+                      "direction": "row",
+                      "marginStart": 0
+                    }
+                  }
                 ]
               }
+            ],
+            "when": [
+              {
+                "if": ["has:lying"],
+                "style": {"position": "absolute", "left": 24, "top": 99.5, "width": 216, "marginTop": 0}
+              },
+              {"if": ["has:lying", "variant:twenty-four"], "style": {"top": 129}}
             ]
           },
           {
@@ -2849,13 +2921,12 @@
                   "square": 8,
                   "borderRadius": 9999,
                   "background": "$primary"
-                }
+                },
+                "when": [{"if": ["has:lying"], "style": {"left": 118, "top": 118}}]
               },
               {
                 "name": "hand",
-                "only": [
-                  "has:hour"
-                ],
+                "only": ["has:hour"],
                 "style": {
                   "position": "absolute",
                   "left": 127,
@@ -2865,13 +2936,9 @@
                   "background": "$primary",
                   "transformOriginX": "50%",
                   "transformOriginY": "100%",
-                  "transform": {
-                    "rotate": {
-                      "times": "hour",
-                      "by": 30
-                    }
-                  }
-                }
+                  "transform": {"rotate": {"times": "hour", "by": 30}}
+                },
+                "when": [{"if": ["has:lying"], "style": {"left": 121, "height": 94}}]
               },
               {
                 "name": "hour",
@@ -2887,15 +2954,8 @@
                   "top": 17.4
                 },
                 "when": [
-                  {
-                    "if": [
-                      "is:hour=1"
-                    ],
-                    "style": {
-                      "background": "$primary",
-                      "color": "$onPrimary"
-                    }
-                  }
+                  {"if": ["has:lying"], "style": {"left": 145.0, "top": 16.6}},
+                  {"if": ["is:hour=1"], "style": {"background": "$primary", "color": "$onPrimary"}}
                 ],
                 "text": "1"
               },
@@ -2913,15 +2973,8 @@
                   "top": 54.0
                 },
                 "when": [
-                  {
-                    "if": [
-                      "is:hour=2"
-                    ],
-                    "style": {
-                      "background": "$primary",
-                      "color": "$onPrimary"
-                    }
-                  }
+                  {"if": ["has:lying"], "style": {"left": 179.4, "top": 51.0}},
+                  {"if": ["is:hour=2"], "style": {"background": "$primary", "color": "$onPrimary"}}
                 ],
                 "text": "2"
               },
@@ -2939,15 +2992,8 @@
                   "top": 104.0
                 },
                 "when": [
-                  {
-                    "if": [
-                      "is:hour=3"
-                    ],
-                    "style": {
-                      "background": "$primary",
-                      "color": "$onPrimary"
-                    }
-                  }
+                  {"if": ["has:lying"], "style": {"left": 192.0, "top": 98.0}},
+                  {"if": ["is:hour=3"], "style": {"background": "$primary", "color": "$onPrimary"}}
                 ],
                 "text": "3"
               },
@@ -2965,15 +3011,8 @@
                   "top": 154.0
                 },
                 "when": [
-                  {
-                    "if": [
-                      "is:hour=4"
-                    ],
-                    "style": {
-                      "background": "$primary",
-                      "color": "$onPrimary"
-                    }
-                  }
+                  {"if": ["has:lying"], "style": {"left": 179.4, "top": 145.0}},
+                  {"if": ["is:hour=4"], "style": {"background": "$primary", "color": "$onPrimary"}}
                 ],
                 "text": "4"
               },
@@ -2991,15 +3030,8 @@
                   "top": 190.6
                 },
                 "when": [
-                  {
-                    "if": [
-                      "is:hour=5"
-                    ],
-                    "style": {
-                      "background": "$primary",
-                      "color": "$onPrimary"
-                    }
-                  }
+                  {"if": ["has:lying"], "style": {"left": 145.0, "top": 179.4}},
+                  {"if": ["is:hour=5"], "style": {"background": "$primary", "color": "$onPrimary"}}
                 ],
                 "text": "5"
               },
@@ -3017,15 +3049,8 @@
                   "top": 204.0
                 },
                 "when": [
-                  {
-                    "if": [
-                      "is:hour=6"
-                    ],
-                    "style": {
-                      "background": "$primary",
-                      "color": "$onPrimary"
-                    }
-                  }
+                  {"if": ["has:lying"], "style": {"left": 98.0, "top": 192.0}},
+                  {"if": ["is:hour=6"], "style": {"background": "$primary", "color": "$onPrimary"}}
                 ],
                 "text": "6"
               },
@@ -3043,15 +3068,8 @@
                   "top": 190.6
                 },
                 "when": [
-                  {
-                    "if": [
-                      "is:hour=7"
-                    ],
-                    "style": {
-                      "background": "$primary",
-                      "color": "$onPrimary"
-                    }
-                  }
+                  {"if": ["has:lying"], "style": {"left": 51.0, "top": 179.4}},
+                  {"if": ["is:hour=7"], "style": {"background": "$primary", "color": "$onPrimary"}}
                 ],
                 "text": "7"
               },
@@ -3069,15 +3087,8 @@
                   "top": 154.0
                 },
                 "when": [
-                  {
-                    "if": [
-                      "is:hour=8"
-                    ],
-                    "style": {
-                      "background": "$primary",
-                      "color": "$onPrimary"
-                    }
-                  }
+                  {"if": ["has:lying"], "style": {"left": 16.6, "top": 145.0}},
+                  {"if": ["is:hour=8"], "style": {"background": "$primary", "color": "$onPrimary"}}
                 ],
                 "text": "8"
               },
@@ -3095,15 +3106,8 @@
                   "top": 104.0
                 },
                 "when": [
-                  {
-                    "if": [
-                      "is:hour=9"
-                    ],
-                    "style": {
-                      "background": "$primary",
-                      "color": "$onPrimary"
-                    }
-                  }
+                  {"if": ["has:lying"], "style": {"left": 4.0, "top": 98.0}},
+                  {"if": ["is:hour=9"], "style": {"background": "$primary", "color": "$onPrimary"}}
                 ],
                 "text": "9"
               },
@@ -3121,15 +3125,8 @@
                   "top": 54.0
                 },
                 "when": [
-                  {
-                    "if": [
-                      "is:hour=10"
-                    ],
-                    "style": {
-                      "background": "$primary",
-                      "color": "$onPrimary"
-                    }
-                  }
+                  {"if": ["has:lying"], "style": {"left": 16.6, "top": 51.0}},
+                  {"if": ["is:hour=10"], "style": {"background": "$primary", "color": "$onPrimary"}}
                 ],
                 "text": "10"
               },
@@ -3147,15 +3144,8 @@
                   "top": 17.4
                 },
                 "when": [
-                  {
-                    "if": [
-                      "is:hour=11"
-                    ],
-                    "style": {
-                      "background": "$primary",
-                      "color": "$onPrimary"
-                    }
-                  }
+                  {"if": ["has:lying"], "style": {"left": 51.0, "top": 16.6}},
+                  {"if": ["is:hour=11"], "style": {"background": "$primary", "color": "$onPrimary"}}
                 ],
                 "text": "11"
               },
@@ -3173,109 +3163,58 @@
                   "top": 4.0
                 },
                 "when": [
-                  {
-                    "if": [
-                      "is:hour=12"
-                    ],
-                    "style": {
-                      "background": "$primary",
-                      "color": "$onPrimary"
-                    }
-                  }
+                  {"if": ["has:lying"], "style": {"left": 98.0, "top": 4.0}},
+                  {"if": ["is:hour=12"], "style": {"background": "$primary", "color": "$onPrimary"}}
                 ],
                 "text": "12"
               }
+            ],
+            "when": [
+              {
+                "if": ["has:lying"],
+                "style": {"position": "absolute", "left": 304, "top": 47, "square": 244, "marginTop": 0}
+              }
             ]
           },
-          {
-            "name": "space",
-            "style": {
-              "grow": 1
-            }
-          },
+          {"name": "space", "style": {"grow": 1}},
           {
             "name": "actions",
-            "style": {
-              "alignItems": "center",
-              "height": 40,
-              "gap": 8,
-              "marginBottom": 28
-            },
+            "style": {"alignItems": "center", "height": 40, "gap": 8, "marginBottom": 28},
             "parts": [
               {
                 "name": "toggle",
-                "only": [
-                  "!is:mode-toggle=0"
-                ],
-                "style": {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "square": 40,
-                  "marginStart": 4
-                },
+                "only": ["!is:mode-toggle=0"],
+                "style": {"alignItems": "center", "justifyContent": "center", "square": 40, "marginStart": 4},
                 "parts": [
-                  {
-                    "name": "i",
-                    "only": [
-                      "!slot:mode-icon"
-                    ],
-                    "style": {
-                      "square": 24
-                    },
-                    "glyph": "keyboard"
-                  },
-                  {
-                    "name": "own",
-                    "style": {
-                      "square": 24
-                    },
-                    "slot": "mode-icon"
-                  }
+                  {"name": "i", "only": ["!slot:mode-icon"], "style": {"square": 24}, "glyph": "keyboard"},
+                  {"name": "own", "style": {"square": 24}, "slot": "mode-icon"}
                 ]
               },
-              {
-                "name": "space",
-                "style": {
-                  "grow": 1
-                }
-              },
+              {"name": "space", "style": {"grow": 1}},
               {
                 "name": "cancel",
-                "style": {
-                  "direction": "column",
-                  "minWidth": 64
-                },
+                "style": {"direction": "column", "minWidth": 64},
                 "use": {
                   "kind": "button",
                   "variant": "text",
-                  "slots": {
-                    "label": "cancel"
-                  },
-                  "texts": {
-                    "label": "Cancel"
-                  }
+                  "slots": {"label": "cancel"},
+                  "texts": {"label": "Cancel"}
                 }
               },
               {
                 "name": "confirm",
-                "style": {
-                  "direction": "column",
-                  "minWidth": 64
-                },
+                "style": {"direction": "column", "minWidth": 64},
                 "use": {
                   "kind": "button",
                   "variant": "text",
-                  "slots": {
-                    "label": "confirm"
-                  },
-                  "texts": {
-                    "label": "OK"
-                  }
+                  "slots": {"label": "confirm"},
+                  "texts": {"label": "OK"}
                 }
               }
             ]
           }
-        ]
+        ],
+        "when": [{"if": ["has:lying"], "style": {"width": 572, "height": 390}}]
       }
     },
     "time-input": {
@@ -3576,6 +3515,17 @@
         ]
       }
     },
+    "table": {
+      "source": "flutterTable",
+      "hands": ["number:lines-below"],
+      "root": {
+        "name": "table",
+        "style": {"direction": "column", "width": "fill", "background": "$surface", "color": "$onSurface"},
+        "parts": [
+          {"name": "rows", "type": "bodyMedium", "style": {"direction": "column"}, "slot": "content", "stretch": true}
+        ]
+      }
+    },
     "table-row": {
       "source": "flutterTable",
       "root": {
@@ -3600,6 +3550,10 @@
               "minHeight": 56,
               "borderTop": 0
             }
+          },
+          {
+            "if": ["has:lines-below"],
+            "style": {"borderTop": 0, "borderBottom": 1, "borderBottomColor": "$outlineVariant"}
           },
           {
             "if": [
@@ -4226,6 +4180,57 @@
         ]
       }
     },
+    "back-button": {
+      "source": "flutterIconButton",
+      "root": {
+        "name": "target",
+        "style": {"alignItems": "center", "justifyContent": "center", "square": 48},
+        "parts": [
+          {
+            "name": "container",
+            "style": {
+              "alignItems": "center",
+              "justifyContent": "center",
+              "square": 40,
+              "borderRadius": 9999,
+              "color": "$onSurfaceVariant"
+            },
+            "when": [
+              {"if": ["variant:filled"], "style": {"background": "$primary", "color": "$onPrimary"}},
+              {
+                "if": ["variant:tonal"],
+                "style": {"background": "$secondaryContainer", "color": "$onSecondaryContainer"}
+              },
+              {"if": ["variant:outlined"], "style": {"border": 1, "borderColor": "$outline"}},
+              {"if": ["selected", "!variant:filled|tonal|outlined"], "style": {"color": "$primary"}},
+              {"if": ["disabled"], "style": {"color": "$onSurface/0.38"}},
+              {"if": ["disabled", "variant:filled|tonal"], "style": {"background": "$onSurface/0.12"}},
+              {"if": ["disabled", "variant:outlined"], "style": {"borderColor": "$onSurface/0.12"}}
+            ],
+            "parts": [
+              {
+                "name": "hover",
+                "only": ["hovered", "!disabled", "!pressed"],
+                "style": {"inset": 0, "borderRadius": 9999, "background": "$onSurfaceVariant/0.08"}
+              },
+              {
+                "name": "press",
+                "only": ["pressed", "!disabled"],
+                "style": {"inset": 0, "borderRadius": 9999, "background": "$onSurfaceVariant/0.1"}
+              },
+              {
+                "name": "focus",
+                "only": ["focused", "!disabled", "!pressed", "!hovered"],
+                "style": {"inset": 0, "borderRadius": 9999, "background": "$onSurfaceVariant/0.1"}
+              },
+              {"name": "icon", "style": {"square": 24}, "slot": "icon"},
+              {"name": "content", "style": {"square": 24}, "slot": "content"},
+              {"name": "arrow", "style": {"square": 24}, "glyph": "back", "only": ["!slot:icon"]}
+            ]
+          }
+        ]
+      }
+    },
     "icon-button": {
       "source": "flutterIconButton",
       "defaults": {"density-horizontal": 0, "density-vertical": 0},
@@ -4293,6 +4298,8 @@
               },
               {"name": "icon", "style": {"square": 24}, "slot": "icon"},
               {"name": "content", "style": {"square": 24}, "slot": "content"},
+              {"name": "close", "only": ["variant:close", "!slot:icon"], "style": {"square": 24}, "glyph": "close"},
+              {"name": "menu", "only": ["variant:menu", "!slot:icon"], "style": {"square": 24}, "glyph": "menu"},
               {
                 "name": "chevron",
                 "only": ["variant:expand"],
@@ -6582,6 +6589,412 @@
             "style": {"whiteSpace": "nowrap", "color": "$onSurface", "paddingTop": 4},
             "when": [{"if": ["disabled"], "style": {"color": "$onSurface/0.38"}}],
             "slot": "label"
+          }
+        ]
+      }
+    },
+    "step-list": {
+      "source": "flutterStepper",
+      "root": {
+        "name": "steps",
+        "style": {"direction": "column", "width": "fill"},
+        "parts": [
+          {
+            "name": "headers",
+            "style": {"direction": "column"},
+            "when": [
+              {
+                "if": ["has:lying"],
+                "style": {
+                  "direction": "row",
+                  "alignItems": "center",
+                  "paddingX": 24,
+                  "background": "$surface",
+                  "elevation": 2
+                }
+              }
+            ],
+            "slot": "content"
+          },
+          {
+            "name": "body",
+            "only": ["has:lying"],
+            "style": {"direction": "column", "padding": 24},
+            "parts": [
+              {"name": "content", "style": {"direction": "column"}, "slot": "body", "stretch": true},
+              {
+                "name": "controls",
+                "only": ["slot:continue"],
+                "style": {"alignItems": "center", "height": 48, "marginTop": 16, "gap": 8, "width": "fill"},
+                "parts": [
+                  {
+                    "name": "continue",
+                    "type": "labelLarge",
+                    "style": {
+                      "alignItems": "center",
+                      "justifyContent": "center",
+                      "minHeight": 40,
+                      "minWidth": 64,
+                      "paddingX": 16,
+                      "borderRadius": 2,
+                      "color": "$onSurface/0.38"
+                    },
+                    "when": [
+                      {
+                        "if": ["has:can-continue"],
+                        "style": {"color": "$onPrimary", "background": "$primary"}
+                      },
+                      {
+                        "if": ["has:can-continue", "scheme:dark"],
+                        "style": {"color": "$onSurface", "background": "#00000000"}
+                      }
+                    ],
+                    "slot": "continue"
+                  },
+                  {
+                    "name": "cancel",
+                    "type": "labelLarge",
+                    "style": {
+                      "alignItems": "center",
+                      "justifyContent": "center",
+                      "minHeight": 40,
+                      "minWidth": 64,
+                      "paddingX": 16,
+                      "borderRadius": 2,
+                      "color": "$onSurface/0.38"
+                    },
+                    "when": [
+                      {"if": ["has:can-cancel"], "style": {"color": "#0000008a"}},
+                      {"if": ["has:can-cancel", "scheme:dark"], "style": {"color": "#ffffffb3"}}
+                    ],
+                    "slot": "cancel"
+                  }
+                ]
+              },
+              {"name": "own-controls", "only": ["slot:controls"], "slot": "controls"}
+            ]
+          }
+        ]
+      }
+    },
+    "step": {
+      "source": "flutterStepper",
+      "root": {
+        "name": "step",
+        "style": {"direction": "column", "width": "fill"},
+        "when": [
+          {
+            "if": ["has:lying"],
+            "style": {"direction": "row", "alignItems": "center", "width": "auto", "grow": 1}
+          },
+          {"if": ["has:lying", "has:last-step"], "style": {"grow": 0}}
+        ],
+        "parts": [
+          {
+            "name": "header",
+            "only": ["!has:lying"],
+            "style": {"alignItems": "center", "paddingX": 24},
+            "parts": [
+              {
+                "name": "rail",
+                "style": {"direction": "column", "alignItems": "center"},
+                "parts": [
+                  {"name": "gap", "only": ["has:first-step"], "style": {"height": 16}},
+                  {
+                    "name": "connector",
+                    "only": ["!has:first-step"],
+                    "style": {"width": 1, "height": 16, "background": "#bdbdbd"},
+                    "when": [{"if": ["has:after-active"], "style": {"background": "$primary"}}]
+                  },
+                  {
+                    "name": "icon",
+                    "only": ["!error"],
+                    "type": "bodyMedium",
+                    "style": {
+                      "square": 24,
+                      "marginTop": 8,
+                      "marginBottom": 8,
+                      "alignItems": "center",
+                      "justifyContent": "center",
+                      "borderRadius": 9999,
+                      "background": "$onSurface/0.38",
+                      "color": "#ffffff",
+                      "fontSize": 12
+                    },
+                    "when": [
+                      {"if": ["scheme:dark"], "style": {"background": "$surface"}},
+                      {"if": ["selected"], "style": {"background": "$primary"}},
+                      {
+                        "if": ["selected", "scheme:dark"],
+                        "style": {"background": "$secondary", "color": "#000000dd"}
+                      }
+                    ],
+                    "parts": [
+                      {"name": "number", "only": ["!checked", "!has:editing"], "slot": "number"},
+                      {"name": "check", "only": ["checked"], "style": {"square": 18}, "glyph": "check"},
+                      {
+                        "name": "pencil",
+                        "only": ["has:editing"],
+                        "style": {"square": 18},
+                        "glyph": "pencil"
+                      }
+                    ]
+                  },
+                  {
+                    "name": "icon",
+                    "only": ["error"],
+                    "style": {"square": 24, "marginTop": 8, "marginBottom": 8, "color": "#f44336"},
+                    "when": [{"if": ["scheme:dark"], "style": {"color": "#ef5350"}}],
+                    "parts": [
+                      {
+                        "name": "triangle",
+                        "style": {"position": "absolute", "inset": 0},
+                        "glyph": "stepError"
+                      },
+                      {
+                        "name": "sign",
+                        "type": "bodyMedium",
+                        "style": {
+                          "position": "absolute",
+                          "left": 0,
+                          "right": 0,
+                          "top": 5,
+                          "justifyContent": "center",
+                          "color": "#ffffff",
+                          "fontSize": 12
+                        },
+                        "text": "!"
+                      }
+                    ]
+                  },
+                  {
+                    "name": "connector",
+                    "only": ["!has:last-step"],
+                    "style": {"width": 1, "height": 16, "background": "#bdbdbd"},
+                    "when": [{"if": ["selected"], "style": {"background": "$primary"}}]
+                  },
+                  {"name": "gap", "only": ["has:last-step"], "style": {"height": 16}}
+                ]
+              },
+              {
+                "name": "texts",
+                "style": {"direction": "column", "gap": 2, "paddingStart": 12, "shrink": 1, "minWidth": 0},
+                "parts": [
+                  {
+                    "name": "title",
+                    "type": "bodyLarge",
+                    "style": {"color": "$onSurface"},
+                    "when": [
+                      {"if": ["disabled"], "style": {"color": "#00000061"}},
+                      {"if": ["disabled", "scheme:dark"], "style": {"color": "#ffffff62"}},
+                      {"if": ["error"], "style": {"color": "#f44336"}},
+                      {"if": ["error", "scheme:dark"], "style": {"color": "#ef5350"}}
+                    ],
+                    "slot": "title"
+                  },
+                  {
+                    "name": "subtitle",
+                    "type": "bodySmall",
+                    "style": {"color": "$onSurface"},
+                    "when": [
+                      {"if": ["disabled"], "style": {"color": "#00000061"}},
+                      {"if": ["disabled", "scheme:dark"], "style": {"color": "#ffffff62"}},
+                      {"if": ["error"], "style": {"color": "#f44336"}},
+                      {"if": ["error", "scheme:dark"], "style": {"color": "#ef5350"}}
+                    ],
+                    "slot": "subtitle"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "body",
+            "only": ["has:open"],
+            "style": {
+              "direction": "column",
+              "alignItems": "center",
+              "paddingStart": 60,
+              "paddingEnd": 24,
+              "paddingBottom": 24
+            },
+            "parts": [
+              {
+                "name": "connector",
+                "only": ["!has:last-step"],
+                "style": {
+                  "position": "absolute",
+                  "top": 0,
+                  "bottom": 0,
+                  "left": 35.5,
+                  "width": 1,
+                  "background": "#bdbdbd"
+                },
+                "when": [{"if": ["selected"], "style": {"background": "$primary"}}]
+              },
+              {"name": "content", "slot": "content"},
+              {
+                "name": "controls",
+                "only": ["slot:continue"],
+                "style": {"alignItems": "center", "height": 48, "marginTop": 16, "gap": 8, "width": "fill"},
+                "parts": [
+                  {
+                    "name": "continue",
+                    "type": "labelLarge",
+                    "style": {
+                      "alignItems": "center",
+                      "justifyContent": "center",
+                      "minHeight": 40,
+                      "minWidth": 64,
+                      "paddingX": 16,
+                      "borderRadius": 2,
+                      "color": "$onSurface/0.38"
+                    },
+                    "when": [
+                      {
+                        "if": ["has:can-continue"],
+                        "style": {"color": "$onPrimary", "background": "$primary"}
+                      },
+                      {
+                        "if": ["has:can-continue", "scheme:dark"],
+                        "style": {"color": "$onSurface", "background": "#00000000"}
+                      }
+                    ],
+                    "slot": "continue"
+                  },
+                  {
+                    "name": "cancel",
+                    "type": "labelLarge",
+                    "style": {
+                      "alignItems": "center",
+                      "justifyContent": "center",
+                      "minHeight": 40,
+                      "minWidth": 64,
+                      "paddingX": 16,
+                      "borderRadius": 2,
+                      "color": "$onSurface/0.38"
+                    },
+                    "when": [
+                      {"if": ["has:can-cancel"], "style": {"color": "#0000008a"}},
+                      {"if": ["has:can-cancel", "scheme:dark"], "style": {"color": "#ffffffb3"}}
+                    ],
+                    "slot": "cancel"
+                  }
+                ]
+              },
+              {"name": "own-controls", "only": ["slot:controls"], "slot": "controls"}
+            ]
+          },
+          {
+            "name": "rail",
+            "only": ["has:lying"],
+            "style": {"direction": "column", "alignItems": "center", "justifyContent": "center", "height": 72},
+            "when": [{"if": ["has:labelled"], "style": {"height": 104}}],
+            "parts": [
+              {"name": "gap", "only": ["slot:label"], "style": {"height": 24}},
+              {
+                "name": "icon",
+                "only": ["!error"],
+                "type": "bodyMedium",
+                "style": {
+                  "square": 24,
+                  "marginTop": 8,
+                  "marginBottom": 8,
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "borderRadius": 9999,
+                  "background": "$onSurface/0.38",
+                  "color": "#ffffff",
+                  "fontSize": 12
+                },
+                "when": [
+                  {"if": ["scheme:dark"], "style": {"background": "$surface"}},
+                  {"if": ["selected"], "style": {"background": "$primary"}},
+                  {
+                    "if": ["selected", "scheme:dark"],
+                    "style": {"background": "$secondary", "color": "#000000dd"}
+                  }
+                ],
+                "parts": [
+                  {"name": "number", "only": ["!checked", "!has:editing"], "slot": "number"},
+                  {"name": "check", "only": ["checked"], "style": {"square": 18}, "glyph": "check"},
+                  {"name": "pencil", "only": ["has:editing"], "style": {"square": 18}, "glyph": "pencil"}
+                ]
+              },
+              {
+                "name": "icon",
+                "only": ["error"],
+                "style": {"square": 24, "marginTop": 8, "marginBottom": 8, "color": "#f44336"},
+                "when": [{"if": ["scheme:dark"], "style": {"color": "#ef5350"}}],
+                "parts": [
+                  {"name": "triangle", "style": {"position": "absolute", "inset": 0}, "glyph": "stepError"},
+                  {
+                    "name": "sign",
+                    "type": "bodyMedium",
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "right": 0,
+                      "top": 5,
+                      "justifyContent": "center",
+                      "color": "#ffffff",
+                      "fontSize": 12
+                    },
+                    "text": "!"
+                  }
+                ]
+              },
+              {
+                "name": "label",
+                "type": "bodyLarge",
+                "only": ["slot:label"],
+                "style": {"height": 24, "whiteSpace": "nowrap", "color": "$onSurface"},
+                "when": [
+                  {"if": ["disabled"], "style": {"color": "#00000061"}},
+                  {"if": ["disabled", "scheme:dark"], "style": {"color": "#ffffff62"}},
+                  {"if": ["error"], "style": {"color": "#f44336"}},
+                  {"if": ["error", "scheme:dark"], "style": {"color": "#ef5350"}}
+                ],
+                "slot": "label"
+              }
+            ]
+          },
+          {
+            "name": "texts",
+            "style": {"direction": "column", "gap": 2, "paddingStart": 12, "shrink": 1, "minWidth": 0},
+            "parts": [
+              {
+                "name": "title",
+                "type": "bodyLarge",
+                "style": {"color": "$onSurface"},
+                "when": [
+                  {"if": ["disabled"], "style": {"color": "#00000061"}},
+                  {"if": ["disabled", "scheme:dark"], "style": {"color": "#ffffff62"}},
+                  {"if": ["error"], "style": {"color": "#f44336"}},
+                  {"if": ["error", "scheme:dark"], "style": {"color": "#ef5350"}}
+                ],
+                "slot": "title"
+              },
+              {
+                "name": "subtitle",
+                "type": "bodySmall",
+                "style": {"color": "$onSurface"},
+                "when": [
+                  {"if": ["disabled"], "style": {"color": "#00000061"}},
+                  {"if": ["disabled", "scheme:dark"], "style": {"color": "#ffffff62"}},
+                  {"if": ["error"], "style": {"color": "#f44336"}},
+                  {"if": ["error", "scheme:dark"], "style": {"color": "#ef5350"}}
+                ],
+                "slot": "subtitle"
+              }
+            ],
+            "only": ["has:lying"]
+          },
+          {
+            "name": "connector",
+            "only": ["has:lying", "!has:last-step"],
+            "style": {"grow": 1, "height": 1, "marginX": 8, "background": "#bdbdbd"},
+            "when": [{"if": ["selected"], "style": {"background": "$primary"}}]
           }
         ]
       }

@@ -11,14 +11,15 @@ final _range = DateTimeRange(start: _day, end: DateTime(2025, 1, 16));
 const _monthNumbers = {'days': 31, 'firstWeekday': 3, 'index': 9, 'today': 14, 'first-enabled': 4, 'last-enabled': 27};
 
 Spec _picker(String? variant, String source, Size size, Map<String, String> slots, Map<String, num> numbers,
-        Widget Function() make, {String kind = 'date-picker'}) =>
+        Widget Function() make, {String kind = 'date-picker', String? name}) =>
     Spec(
       kind: kind,
+      name: name,
       variant: variant,
       look: Look.material3,
       source: source,
       states: const [[]],
-      window: const Size(520, 1000),
+      window: Size(size.width > 520 ? 640 : 520, 1000),
       describes: true,
       raised: true,
       content: written(slots),
@@ -89,4 +90,7 @@ final List<Spec> entrySpecs = [
   for (final (kind, mode) in [('time-picker', TimePickerEntryMode.dial), ('time-input', TimePickerEntryMode.input)])
     _picker(null, 'TimePickerDialog(initialEntryMode: ${mode.name})', _portrait, const {'hour': '7', 'minute': '05'}, const {'hour': 7}, kind: kind,
         () => TimePickerDialog(initialTime: const TimeOfDay(hour: 7, minute: 5), initialEntryMode: mode)),
+  _picker(null, 'TimePickerDialog(orientation: landscape)', const Size(604, double.infinity), const {'hour': '7', 'minute': '05'}, const {'hour': 7, 'lying': 1},
+      kind: 'time-picker', name: 'lying',
+      () => const TimePickerDialog(initialTime: TimeOfDay(hour: 7, minute: 5), orientation: Orientation.landscape)),
 ];

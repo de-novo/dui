@@ -17,11 +17,13 @@ import { card, sharePreview } from "./share-previews.mjs";
 import { ungrouped } from "./entry-groups.mjs";
 import { outline } from "./snapshot-rows.mjs";
 import { evenTicks, stepTicks } from "./slider-ticks.mjs";
+import { stepsActions } from "./steps.mjs";
 import { column, panes } from "./split-panes.mjs";
 import { buttons, tabs } from "./tab-pages.mjs";
 import { columns, rows, table } from "./table-rows.mjs";
 import { formatFacts, formatRows, formatWord } from "./text-formats.mjs";
 import { decorations } from "./window-decorations.mjs";
+import { fieldLinesActions } from "./field-lines.mjs";
 import { hosted, windowTabs } from "./window-tabs.mjs";
 import { runs } from "./text-runs.mjs";
 import { selects } from "./text-selection.mjs";
@@ -303,6 +305,8 @@ export const ACTIONS = {
   decorations,
   ...hiddenTextActions,
   ...barOfTabsActions,
+  ...fieldLinesActions,
+  ...stepsActions,
   // One name or a list of names, each of which is a state, the variant or a number of the
   // control, 1 for a part that is there. Content of its own class, such as another track,
   // goes by the name of the class.
