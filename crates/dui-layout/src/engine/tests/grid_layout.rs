@@ -722,3 +722,37 @@ fn grid_template_areas_rejects_non_rectangular_and_keeps_unresolved_evidence() {
         "{grid_box:?}"
     );
 }
+
+/// CSS Grid 1 §12.6: the rows of a grid without a height take the height of their contents,
+/// also when the flex row around the grid is lower and the items clip their overflow.
+#[test]
+fn clipped_rows_of_a_centered_grid_keep_the_height_of_their_contents() {
+    use sm::StyleProperty as P;
+    let rows = |align: &str| {
+        let line = |id: &str, height: f64| {
+            let mut content = element(&format!("{id}-content"), "div", vec![]);
+            content.style.push(declaration(P::Height, px(height)));
+            let mut line = element(id, "div", vec![sm::Node::Element(content)]);
+            line.style.extend([
+                declaration(P::OverflowX, keyword("hidden")),
+                declaration(P::OverflowY, keyword("hidden")),
+            ]);
+            sm::Node::Element(line)
+        };
+        let mut grid = element("grid", "div", vec![line("name", 17.5), line("mail", 16.0)]);
+        grid.style.push(declaration(P::Display, keyword("grid")));
+        let mut root = element("root", "div", vec![sm::Node::Element(grid)]);
+        root.style.extend([
+            declaration(P::Display, keyword("flex")),
+            declaration(P::Direction, keyword("row")),
+            declaration(P::AlignItems, keyword(align)),
+            declaration(P::Height, px(32.0)),
+        ]);
+        let tree = layout_test_tree(root);
+        ["grid", "name", "mail"].map(|id| box_by_id(&tree, id).height)
+    };
+    assert_eq!(rows("center"), [33.5, 17.5, 16.0]);
+    // A stretched grid has the height of the row, so its clipped rows share it.
+    let [grid, name, mail] = rows("stretch");
+    assert_eq!((grid, name + mail), (32.0, 32.0));
+}

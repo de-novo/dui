@@ -477,7 +477,10 @@ pub(crate) fn compute_style_in(
             env.width,
             0,
         ) {
-            Ok(value) => {
+            Ok(mut value) => {
+                if property == "fontSize" {
+                    value = crate::font_size::in_pixels(value, declaration, parent_font_size);
+                }
                 declared.insert(property.clone());
                 values.insert(property.clone(), value);
             }
@@ -623,7 +626,7 @@ pub(crate) fn document_inherited_values(
             if !is_inherited(&property) {
                 continue;
             }
-            if let Ok(value) = resolve_style_value(
+            if let Ok(mut value) = resolve_style_value(
                 declaration.get("value").unwrap_or(&Value::Null),
                 &property,
                 &parent_values,
@@ -633,6 +636,9 @@ pub(crate) fn document_inherited_values(
                 env.width,
                 0,
             ) {
+                if property == "fontSize" {
+                    value = crate::font_size::in_pixels(value, declaration, parent_font_size);
+                }
                 values.insert(property, value);
             }
         }

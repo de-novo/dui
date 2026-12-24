@@ -101,7 +101,7 @@ fn a_page_that_opens_without_a_script_of_the_picture_takes_no_place() {
         opened
     };
     assert!(screens.finish("b", opened(), 5).is_some());
-    let refused = Condition::Failed("The server refuses /b?t=5".to_owned());
+    let refused = Condition::Failed("The server refuses /b".to_owned());
     assert_eq!(condition(&screens, "b"), refused);
     assert!(screens.model(3).is_some(), "the last good picture stays");
     // What the server said itself is the better reason.

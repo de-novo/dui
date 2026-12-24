@@ -13,11 +13,21 @@ pub fn font_extension(path: &str) -> Option<&'static str> {
 }
 
 /// Whether a browser loads a `src` entry with this `format()` hint (CSS Fonts 4 §4.3.1). The
-/// list is what Chrome 161 loads: it skips `ttf`, `otf` and the `-variations` forms.
+/// list is what Chrome 161 loads. The older `-variations` hints are strings only: Chrome skips
+/// them written without quotes, which the model does not tell apart, and it skips
+/// `collection-variations`, `ttf` and `otf`.
 pub fn font_format_supported(format: &str) -> bool {
     matches!(
         format.trim().to_ascii_lowercase().as_str(),
-        "woff2" | "woff" | "truetype" | "opentype" | "collection"
+        "woff2"
+            | "woff"
+            | "truetype"
+            | "opentype"
+            | "collection"
+            | "woff2-variations"
+            | "woff-variations"
+            | "truetype-variations"
+            | "opentype-variations"
     )
 }
 
@@ -78,6 +88,8 @@ mod tests {
         assert_eq!(font_type_of(b"ttcf...."), Some("ttc"));
         assert_eq!(font_type_of(b"<html>.."), None);
         assert!(font_format_supported("Collection") && !font_format_supported("ttf"));
+        assert!(font_format_supported("woff2-variations"));
+        assert!(!font_format_supported("collection-variations"));
         assert!(font_tech_supported("color-COLRv1") && !font_tech_supported("color-svg"));
     }
 }

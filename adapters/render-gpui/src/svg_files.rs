@@ -94,6 +94,27 @@ pub(crate) fn svg_attribute_of(node: &Value, property: &str) -> Option<&'static 
     )
 }
 
+fn last_declaration<'a>(node: &'a Value, property: &str) -> Option<&'a Value> {
+    let style = node.get("style").and_then(Value::as_array)?;
+    style.iter().rfind(|item| item["property"] == property)
+}
+
+/// Whether the element has `property` only as the copy of an inherited value, which an
+/// executed page writes on every element. The declaring element speaks for it.
+pub(crate) fn is_inherited_copy(node: &Value, property: &str) -> bool {
+    last_declaration(node, property).is_some_and(|item| item["provenance"] == "inherited")
+}
+
+/// Whether `property` is the untyped copy of the `d` attribute. The rasterizer reads the
+/// attribute, whose path data is no CSS value (SVG 2 §9.3).
+pub(crate) fn is_outline_attribute(node: &Value, property: &str) -> bool {
+    property == "pathData"
+        && last_declaration(node, property).is_some_and(|item| {
+            let outline = node["props"]["d"]["value"].as_str();
+            outline.is_some_and(|outline| item["value"]["text"] == outline.trim())
+        })
+}
+
 /// Winning declarations of a vector element in this environment, with the font size its
 /// own `em` lengths use.
 pub(crate) fn svg_declarations<'a>(node: &'a Value, env: &RenderEnv) -> (Vec<&'a Value>, f64) {
@@ -206,6 +227,10 @@ pub(crate) fn serialize_svg_node(
     }
     write_start_tag(node, (tag, depth), attrs, walk, out)?;
     let children = child_nodes(node);
+    let elsewhere = match depth {
+        0 => env.page_references.used_by(node),
+        _ => &[],
+    };
     if children.is_empty() {
         out.push_str("/>");
     } else {
@@ -219,6 +244,7 @@ pub(crate) fn serialize_svg_node(
         if depth == 0 && svg_viewbox(node).is_none() {
             child_scope.viewport = walk.root_box;
         }
+        copies(elsewhere, (env, color), walk, child_scope, out);
         serialize_children(children, (tag, depth), (env, color), walk, child_scope, out)?;
         inline_svg::linear_light::finish(stops, out, walk);
         out.push_str("</");
@@ -509,6 +535,32 @@ fn write_start_tag(
         out.push('"');
     }
     Ok(())
+}
+
+/// Copies of the elements this drawing uses from others, which only show where it names them.
+/// One that cannot be written leaves its reference without a target, as a missing element.
+fn copies(
+    elements: &[Value],
+    (env, color): (&RenderEnv, Option<u32>),
+    walk: &mut inline_svg::SvgWalk,
+    mut scope: inline_svg::SvgScope,
+    out: &mut String,
+) {
+    if elements.is_empty() {
+        return;
+    }
+    scope.droppable = false;
+    out.push_str("<defs>");
+    for element in elements {
+        let mut part = String::new();
+        match serialize_svg_node(element, &mut part, 1, env, false, color, walk, scope) {
+            Ok(()) => out.push_str(&part),
+            Err(error) => walk
+                .dropped
+                .push(format!("an element of another drawing: {error}")),
+        }
+    }
+    out.push_str("</defs>");
 }
 
 /// The children in order; a child that fails is left out when nothing else depends on it.

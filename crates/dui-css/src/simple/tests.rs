@@ -376,6 +376,7 @@ fn split_longhands_give_every_part_or_none() {
         ("initial-letter", "2 1.5"),
         ("overflow-clip-margin", "4px 5px"),
         ("text-decoration-inset", "inherit"),
+        ("font-size-adjust", "unset"),
         ("perspective-origin", "var(--x)"),
     ] {
         assert_eq!(split(css, raw), None, "{css}: {raw}");

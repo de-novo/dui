@@ -199,6 +199,14 @@ pub(super) fn tokenize(input: &str) -> Result<Vec<Token>, MathError> {
             }
             continue;
         }
+        // The one constant that has a sign of its own (CSS Values 4 §10.7.1).
+        const NEGATIVE: &str = "-infinity";
+        let word = input.get(at..at + NEGATIVE.len());
+        if word.is_some_and(|word| word.eq_ignore_ascii_case(NEGATIVE)) {
+            at += NEGATIVE.len();
+            tokens.push(Token::Ident(NEGATIVE.to_owned()));
+            continue;
+        }
         match byte {
             b'+' | b'-' => {
                 at += 1;
