@@ -1,0 +1,331 @@
+{
+  "schemaVersion": 1,
+  "description": "The parts of a control that an app can style, by what they are on the screen, and the parts of the looks in rules/controls that draw them. `kinds` lists for each kind of control and each name its places: the name of a part in the look, or a rule. `looks` limits a rule to some looks and `if` to some conditions, `in` to what stands in some slots, `takes` names the property that takes a value in the place of another one, and `gives` hands the style to that part of the control in this place. `content:kind` stands for each control of that kind in the content. `fills` names the part that a style of the whole control fills, in a look that does not read that style itself. See docs/en/source-model.md, \"Parts of a control\".",
+  "fills": {"controlThumbColor": "thumb", "controlTrackColor": "track"},
+  "parts": {
+    "label": "The text that names the control, or one of its items",
+    "title": "The main line of a row, a bar, a dialog or a page",
+    "subtitle": "The line below the title of a bar",
+    "supporting-text": "The smaller text below: the second line of a row, the help or the error below a field, the message of a dialog or of a bar",
+    "overline": "The small line above the title of a row",
+    "placeholder": "The hint in an empty field",
+    "prefix": "The text before what is typed in a field",
+    "suffix": "The text after what is typed in a field",
+    "counter": "The number of characters below a field",
+    "outside-icon": "The icon beside the box of a field",
+    "floating-label": "The label of a field that has moved up, out of the way of the text",
+    "icon": "The icon of the control, or of one of its items",
+    "leading-icon": "The icon at the start of the control",
+    "trailing-icon": "The icon at the end of the control, such as the cross that removes a chip",
+    "avatar": "The picture of a person or thing at the start of a chip",
+    "selected-icon": "The icon that says that a segment is chosen",
+    "leading": "What stands at the start of a row or a bar",
+    "trailing": "What stands at the end of a row or a bar",
+    "actions": "The buttons of a bar or a dialog",
+    "close": "The cross that closes a message",
+    "navigation-icon": "The button at the start of a bar that leads back or opens a menu",
+    "shortcut": "The keys that do the same as a menu item",
+    "badge": "The small number or dot on an item",
+    "thumb": "The piece that a person drags or that slides, of a slider, a switch or a scroll bar",
+    "thumb-icon": "The icon on the thumb",
+    "track": "What the thumb runs on; of a slider or a progress bar, the part that is still ahead",
+    "active-track": "The part of the track up to the value",
+    "secondary-track": "The part of the track up to a second value, such as what a player has loaded",
+    "tick": "A mark of a step that is still ahead",
+    "active-tick": "A mark of a step up to the value",
+    "value-label": "The bubble with the value over the thumb",
+    "box": "The square of a check box or the circle of a radio button",
+    "mark": "What a check box, a radio button or a chosen chip or menu item shows inside while it is on",
+    "state-layer": "The veil over the control while it is hovered, pressed or focused",
+    "indicator": "The shape that marks the chosen item: the line below a tab, the pill behind an icon",
+    "item": "The box of one of several equal pieces, such as a segment or a dot",
+    "chosen-item": "That box while it is the chosen one, where the pieces are no controls of their own",
+    "divider": "The thin line between two areas",
+    "ribbon": "The band across a corner",
+    "edge": "The line around a field, or below it",
+    "arrow": "The mark that says that a row opens",
+    "handle": "The short bar at the top of a sheet, by which it is dragged",
+    "header": "The row that is always on show, of something that opens",
+    "body": "What a control shows when it is open"
+  },
+  "kinds": {
+    "slider": {
+      "thumb": ["handle", "thumb", "knob"],
+      "track": ["inactive", {"name": "track", "looks": ["cupertino", "android-views", "winui", "gtk", "adwaita"]}],
+      "active-track": ["active", {"name": "stop", "looks": ["flutter"]}, {"name": "stop", "looks": ["compose", "android-material"], "if": ["is:steps=0"]}, {"name": "fill", "looks": ["cupertino", "android-views", "winui", "gtk", "adwaita", "uikit"]}, {"name": "filled", "looks": ["appkit"]}],
+      "secondary-track": ["secondary"],
+      "tick": [{"name": "tick", "looks": ["flutter"], "if": ["!below:value", "!at:value"]}, {"name": "to", "looks": ["flutter"]}, {"name": "step", "looks": ["compose"], "if": ["!below:value"]}, {"name": "stop", "looks": ["compose"], "if": ["!is:steps=0"]}],
+      "active-tick": [{"name": "tick", "looks": ["flutter"], "if": ["below:value or at:value"]}, {"name": "from", "looks": ["flutter"]}, {"name": "step", "looks": ["compose"], "if": ["below:value"]}, {"name": "start", "looks": ["compose"], "if": ["!is:steps=0"]}],
+      "value-label": [{"name": "box", "looks": ["flutter"]}, {"name": "tip", "looks": ["flutter"], "takes": {"background": "color"}}],
+      "state-layer": ["state-layer", "halo"]
+    },
+    "range-slider": {
+      "thumb": ["start-handle", "end-handle"],
+      "track": ["inactive", "before", "after"],
+      "active-track": ["active", {"name": "stop", "looks": ["flutter"]}, {"name": "stop", "looks": ["compose", "android-material"], "if": ["is:steps=0"]}],
+      "tick": [{"name": "tick", "looks": ["flutter"], "if": ["!below:value", "!at:value"]}, {"name": "to", "looks": ["flutter"]}, {"name": "step", "looks": ["compose"], "if": ["!below:value"]}, {"name": "stop", "looks": ["compose"], "if": ["!is:steps=0"]}],
+      "active-tick": [{"name": "tick", "looks": ["flutter"], "if": ["below:value or at:value"]}, {"name": "from", "looks": ["flutter"]}, {"name": "step", "looks": ["compose"], "if": ["below:value"]}, {"name": "start", "looks": ["compose"], "if": ["!is:steps=0"]}],
+      "value-label": [{"name": "box", "looks": ["flutter"]}, {"name": "tip", "looks": ["flutter"], "takes": {"background": "color"}}],
+      "state-layer": ["state-layer"]
+    },
+    "switch": {
+      "thumb": ["handle", "thumb", "knob"],
+      "thumb-icon": ["icon"],
+      "track": ["track"],
+      "state-layer": ["halo", "press", "focus"],
+      "label": ["label"]
+    },
+    "checkbox": {
+      "box": ["box"],
+      "mark": ["mark", "dash", "check"],
+      "state-layer": ["hover", "press", "focus", "halo"],
+      "label": ["label"]
+    },
+    "radio-button": {
+      "box": ["ring", "box"],
+      "mark": ["dot", {"name": "ring", "takes": {"background": "borderColor"}}],
+      "state-layer": ["hover", "press", "focus", "halo"],
+      "label": ["label"]
+    },
+    "chip": {
+      "label": ["label", "content"],
+      "icon": ["icon"],
+      "avatar": ["avatar"],
+      "trailing-icon": ["trailing-icon", "remove"],
+      "mark": ["check"],
+      "state-layer": ["hover", "press", "focus"]
+    },
+    "list-row": {
+      "title": ["title", "content"],
+      "supporting-text": ["supporting-text"],
+      "overline": ["overline"],
+      "leading": ["leading"],
+      "trailing": ["trailing"],
+      "arrow": ["open", "closed"],
+      "state-layer": ["hover", "press", "focus"]
+    },
+    "expander": {
+      "title": [{"name": "header", "looks": ["flutter"], "gives": "title"}, "title"],
+      "supporting-text": [{"name": "header", "looks": ["flutter"], "gives": "supporting-text"}],
+      "arrow": [{"name": "header", "looks": ["flutter"], "gives": "arrow"}, "open", "closed", "opened"],
+      "leading": [{"name": "header", "looks": ["flutter"], "gives": "leading"}, "leading"],
+      "body": ["body"],
+      "state-layer": [{"name": "header", "looks": ["flutter"], "gives": "state-layer"}],
+      "header": ["header"]
+    },
+    "text-field": {
+      "label": ["label", "row-title"],
+      "floating-label": ["small-label", "outline-label"],
+      "placeholder": ["placeholder", "box-placeholder"],
+      "prefix": ["prefix"],
+      "suffix": ["suffix"],
+      "leading-icon": ["leading-icon"],
+      "trailing-icon": ["trailing-icon"],
+      "supporting-text": ["supporting-text", "description"],
+      "counter": ["counter"],
+      "outside-icon": ["outside-icon"],
+      "edge": [{"name": "underline", "looks": ["flutter"]}, {"name": "outline", "takes": {"background": "borderColor"}}, {"name": "start", "takes": {"background": "borderColor"}}, {"name": "gap", "takes": {"background": "borderColor"}}, {"name": "end", "takes": {"background": "borderColor"}}]
+    },
+    "navigation-bar": {
+      "title": ["title", "low-title"],
+      "subtitle": ["subtitle"],
+      "leading": ["leading"],
+      "trailing": ["trailing"],
+      "actions": [
+        "actions",
+        {"name": "content:icon-button", "in": ["actions"], "gives": "icon"},
+        {"name": "content:menu-button", "in": ["actions"], "gives": "icon"}
+      ],
+      "navigation-icon": [
+        "leading",
+        {"name": "content:icon-button", "in": ["leading"], "gives": "icon"},
+        {"name": "back", "looks": ["flutter", "material3", "android-material", "android-material2"], "gives": "icon"}
+      ]
+    },
+    "back-button": {
+      "icon": ["icon", "arrow", {"name": "i", "looks": ["android-views", "cupertino"]}]
+    },
+    "tab-strip": {
+      "divider": ["divider"],
+      "label": [{"name": "content:tab", "gives": "label"}],
+      "icon": [{"name": "content:tab", "gives": "icon"}],
+      "indicator": [{"name": "content:tab", "gives": "indicator"}],
+      "state-layer": [{"name": "content:tab", "gives": "state-layer"}]
+    },
+    "tab-bar": {
+      "label": [{"name": "content:tab-bar-item", "gives": "label"}],
+      "icon": [{"name": "content:tab-bar-item", "gives": "icon"}],
+      "indicator": [{"name": "content:tab-bar-item", "gives": "indicator"}],
+      "state-layer": [{"name": "content:tab-bar-item", "gives": "state-layer"}],
+      "badge": [{"name": "content:tab-bar-item", "gives": "badge"}]
+    },
+    "navigation-rail": {
+      "label": [{"name": "content:navigation-rail-item", "gives": "label"}],
+      "icon": [{"name": "content:navigation-rail-item", "gives": "icon"}],
+      "indicator": [{"name": "content:navigation-rail-item", "gives": "indicator"}],
+      "state-layer": [{"name": "content:navigation-rail-item", "gives": "state-layer"}]
+    },
+    "navigation-drawer": {
+      "label": [{"name": "content:navigation-drawer-item", "gives": "label"}],
+      "icon": [{"name": "content:navigation-drawer-item", "gives": "icon"}],
+      "indicator": [{"name": "content:navigation-drawer-item", "gives": "indicator"}],
+      "state-layer": [{"name": "content:navigation-drawer-item", "gives": "state-layer"}],
+      "badge": [{"name": "content:navigation-drawer-item", "gives": "badge"}]
+    },
+    "tab-bar-item": {
+      "label": ["label"],
+      "icon": ["icon"],
+      "state-layer": ["hover", "press", "focus"],
+      "indicator": ["indicator"],
+      "badge": ["badge"]
+    },
+    "navigation-rail-item": {
+      "label": ["label"],
+      "icon": ["icon"],
+      "state-layer": ["hover", "press", "focus"],
+      "indicator": ["indicator"]
+    },
+    "navigation-drawer-item": {
+      "label": ["label"],
+      "icon": ["icon"],
+      "state-layer": ["hover", "press", "focus"],
+      "indicator": [{"name": "item", "looks": ["material3", "android-material"], "if": ["selected"]}, {"name": "ground", "looks": ["android-material2"]}],
+      "badge": ["badge"]
+    },
+    "button": {
+      "label": ["label"],
+      "icon": ["icon"],
+      "state-layer": ["hover", "press", "focus"]
+    },
+    "floating-action-button": {
+      "label": ["label"],
+      "icon": ["icon"],
+      "state-layer": ["hover", "press", "focus"]
+    },
+    "segmented-control": {
+      "item": [{"name": "content:segment", "gives": "item"}],
+      "label": [{"name": "content:segment", "gives": "label"}],
+      "icon": [{"name": "content:segment", "gives": "icon"}],
+      "selected-icon": [{"name": "content:segment", "gives": "selected-icon"}],
+      "state-layer": [{"name": "content:segment", "gives": "state-layer"}]
+    },
+    "segment": {
+      "item": ["container", "segment"],
+      "label": ["label"],
+      "icon": ["icon"],
+      "state-layer": ["hover", "press", "focus"],
+      "selected-icon": ["selected-icon", "check"]
+    },
+    "menu-item": {
+      "label": ["label"],
+      "icon": ["icon"],
+      "state-layer": ["hover", "press", "focus"],
+      "mark": ["check", "mark"],
+      "shortcut": ["shortcut"],
+      "trailing-icon": ["trailing-icon"]
+    },
+    "progress-bar": {
+      "track": ["rail", {"name": "track", "looks": ["android-views", "appkit", "uikit", "winui", "compose", "android-material", "gtk", "adwaita"]}],
+      "active-track": ["indicator", "stop", "fill", "filled", {"name": "line", "looks": ["compose", "android-material"]}]
+    },
+    "progress-ring": {
+      "track": ["track"],
+      "active-track": ["indicator", "arc", {"name": "shape", "looks": ["compose", "android-material"]}]
+    },
+    "alert-dialog": {
+      "icon": ["icon"],
+      "title": ["title"],
+      "supporting-text": ["text"],
+      "body": ["content"],
+      "actions": ["actions", "buttons"]
+    },
+    "dialog": {
+      "icon": ["icon"],
+      "title": ["title"],
+      "supporting-text": ["text"],
+      "body": ["content"],
+      "actions": ["buttons", "actions", "commands"]
+    },
+    "bottom-sheet": {
+      "handle": ["grip"]
+    },
+    "scrollbar": {
+      "thumb": ["thumb", "knob"],
+      "track": ["trough", "slot"]
+    },
+    "divider": {
+      "divider": ["line"]
+    },
+    "tab": {
+      "label": ["label"],
+      "icon": ["icon"],
+      "state-layer": ["hover", "press", "focus"],
+      "indicator": ["indicator", "wide-indicator", "line", "pill"]
+    },
+    "classic-tab-bar": {
+      "label": [{"name": "content:classic-tab-bar-item", "gives": "label"}],
+      "icon": [{"name": "content:classic-tab-bar-item", "gives": "icon"}]
+    },
+    "classic-tab-bar-item": {
+      "label": ["label"],
+      "icon": ["icon"]
+    },
+    "icon-button": {
+      "icon": ["icon", "content", "close", "menu", "chevron"],
+      "label": ["label"],
+      "state-layer": ["hover", "press", "focus"]
+    },
+    "menu-button": {
+      "icon": ["icon", "content", "more"],
+      "label": ["label"],
+      "state-layer": ["hover", "press", "focus"]
+    },
+    "menu-separator": {
+      "divider": ["line"]
+    },
+    "snack-bar": {
+      "supporting-text": ["text", "content"],
+      "actions": [{"name": "content:button", "in": ["action"], "gives": "label"}],
+      "close": ["close"]
+    },
+    "message-bar": {
+      "title": ["title"],
+      "supporting-text": ["text", "content"],
+      "leading": ["leading"],
+      "icon": ["icon", "mark"],
+      "actions": ["actions"],
+      "close": ["close"],
+      "divider": ["divider"]
+    },
+    "step": {
+      "title": ["title"],
+      "supporting-text": ["subtitle"],
+      "icon": ["icon"]
+    },
+    "search-field": {
+      "state-layer": ["hover", "press", "focus"],
+      "placeholder": ["placeholder"],
+      "leading-icon": ["leading-icon", "lens", "search", "magnifier", "i"],
+      "trailing-icon": ["trailing-icon", {"name": "clear", "looks": ["cupertino", "adwaita", "gtk"]}]
+    },
+    "search-view": {
+      "placeholder": ["placeholder", "hint"],
+      "divider": ["divider", "line"],
+      "leading-icon": ["leading-icon", "leading"],
+      "trailing-icon": ["trailing-icon", "trailing"]
+    },
+    "page-indicator": {
+      "item": [{"name": "dot", "if": ["!current"]}],
+      "chosen-item": [{"name": "dot", "if": ["current"]}]
+    },
+    "drop-down-button": {
+      "placeholder": ["hint"],
+      "trailing-icon": ["arrow"],
+      "edge": ["line"]
+    },
+    "corner-ribbon": {
+      "ribbon": ["ribbon"],
+      "label": ["text"]
+    }
+  }
+}

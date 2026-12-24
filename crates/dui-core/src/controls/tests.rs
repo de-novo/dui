@@ -12,6 +12,7 @@ use std::collections::{BTreeMap, BTreeSet};
 mod app_values;
 mod drawings;
 mod moves;
+mod parts;
 mod selected_text;
 mod theme_colors;
 

@@ -1,0 +1,195 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { convertElement } from "../../scripts/platforms/convert.mjs";
+import { waitsFor } from "./control-parts.mjs";
+import { bindingFor, controlTree } from "./controls.mjs";
+import { nativeAliases, nativeBundles } from "./native-inputs.mjs";
+
+const read = (path) => JSON.parse(readFileSync(new URL(`../../rules/${path}`, import.meta.url), "utf8"));
+const table = read("input/control-parts.v1.json");
+const shared = read("control-parts.v1.json");
+const location = { file: "main.dart", line: 1, column: 1, start: 0, end: 1 };
+const from = { syntax: "inline", text: "part", location };
+const RED = [255, 0, 0, 255];
+const BLUE = [0, 0, 255, 255];
+const icon = { type: "widgets.Icon", arguments: { icon: "Icons.add" } };
+
+/** The element of a Flutter widget with these style inputs, from `[path, value, state]`. */
+const built = (type, given, ...inputs) => {
+  const facts = inputs.map(([path, value, state]) => ({ platform: "Flutter", path: `material.${path}`, value, from, ...(state && { state }) }));
+  return controlTree({ platform: "flutter", type: `material.${type}`, arguments: given, facts, location }, convertElement);
+};
+const said = ({ control }) => (control.parts ?? []).map(({ part, state = [], style }) => [part, ...state, ...style.map(({ property, value }) => `${property} ${value.value}`)].join(" "));
+/** What counts in the end: the last one for each part. */
+const last = (element) => Object.fromEntries((element.control.parts ?? []).map(({ part, style }) => [part, style.at(-1).value.value]));
+
+test("a style for a state counts while the control is in it, and a brief state is waited for", () => {
+  assert.deepEqual(waitsFor("selected", ["checked"]), []);
+  assert.equal(waitsFor("selected", []), null);
+  assert.deepEqual(waitsFor("selected/hovered", ["selected"]), ["hovered"]);
+  assert.equal(waitsFor("enabled", ["disabled"]), null);
+  assert.deepEqual(waitsFor("dragged", []), ["pressed"]);
+  assert.equal(waitsFor("saved", []), undefined);
+});
+
+test("a color for the whole slider reaches its parts, and one for a part is stronger", () => {
+  const slider = (...inputs) => last(built("Slider", { value: 0.5, onChanged: true }, ...inputs));
+  assert.deepEqual(slider(["Slider.activeColor", RED]), {
+    "active-track": "#ff0000ff",
+    tick: "#ff0000ff",
+    thumb: "#ff0000ff",
+    "value-label": "#ff0000ff",
+    "state-layer": "#ff00001f",
+  });
+  assert.equal(slider(["Slider.thumbColor", BLUE], ["Slider.activeColor", RED]).thumb, "#0000ffff");
+  assert.equal(slider(["Slider.activeColor", RED], ["SliderThemeData.thumbColor", BLUE]).thumb, "#ff0000ff");
+  const off = built("Slider", { value: 0.5, onChanged: null }, ["Slider.activeColor", RED], ["SliderThemeData.disabledThumbColor", BLUE]);
+  assert.deepEqual(last(off), { thumb: "#0000ffff" });
+});
+
+test("a list row hands the colors of its switch to the switch", () => {
+  const row = built("SwitchListTile", { value: true, onChanged: true, title: "A" }, ["SwitchListTile.activeTrackColor", RED], ["ListTileThemeData.textColor", BLUE]);
+  assert.equal(last(row).title, "#0000ffff");
+  assert.equal(last(row).track, undefined);
+  const inner = row.children.find(({ control }) => control?.kind === "switch");
+  assert.deepEqual(said(inner), ["track background #ff0000ff"]);
+});
+
+test("a color of icons does not reach a text in the same place", () => {
+  const row = (leading) => Object.keys(last(built("ListTile", { leading, title: "A" }, ["ListTile.iconColor", RED])));
+  assert.deepEqual(row("B"), ["arrow"]);
+  assert.deepEqual(row(icon), ["leading", "arrow"]);
+});
+
+test("an item gets the style of its own state from the control around it", () => {
+  const bar = built("ToggleButtons", { isSelected: [true, false], onPressed: true, children: ["A", "B"] }, ["ToggleButtonsThemeData.selectedColor", RED], ["ToggleButtons.color", BLUE]);
+  assert.deepEqual(said(bar), []);
+  assert.deepEqual(bar.children.map(said), [["item color #ff0000ff"], ["item color #0000ffff"]]);
+  const off = built("ToggleButtons", { isSelected: [true, false], onPressed: null, children: ["A", "B"] }, ["ToggleButtons.selectedColor", RED], ["ToggleButtons.disabledColor", BLUE]);
+  assert.deepEqual(off.children.map(said), [["item color #0000ffff"], ["item color #0000ffff"]]);
+});
+
+test("a name without a part in the model is reported", () => {
+  const button = built("PopupMenuButton", {}, ["PopupMenuButton.color", RED], ["PopupMenuButton.iconColor", BLUE]);
+  assert.deepEqual(said(button), ["icon color #0000ffff"]);
+  assert.deepEqual(button.unresolvedStyle.map(({ reason }) => reason), ["The background of menu of material.PopupMenuButton has no place in the model"]);
+});
+
+/** Classes that carry the style of another widget. */
+const FOR = {
+  ButtonBar: "button",
+  ButtonBarThemeData: "button",
+  ButtonStyle: "button",
+  ButtonTheme: "button",
+  CheckmarkableChipAttributes: "chip",
+  ChipAttributes: "chip",
+  CupertinoThumbPainter: "slider",
+  DataCell: "table",
+  DataColumn: "table",
+  DatePickerThemeData: "date-picker",
+  DeletableChipAttributes: "chip",
+  DrawerController: "navigation-drawer",
+  EditableText: "text-field",
+  InputDecoration: "text-field",
+  InputDecorationTheme: "text-field",
+  InputDecorationThemeData: "text-field",
+  ListWheelViewport: "picker-wheel",
+  MenuThemeData: "menu",
+  NavigationToolbar: "navigation-bar",
+  PopupMenuThemeData: "menu-button",
+  ExpansionPanel: "panel",
+  ProgressIndicatorThemeData: "progress-bar",
+  RawMaterialButton: "button",
+  RenderEditable: "text-field",
+  RenderListWheelViewport: "picker-wheel",
+  RenderParagraph: "text-label",
+  RichText: "text-label",
+  RoundRangeSliderThumbShape: "range-slider",
+  RoundRangeSliderTickMarkShape: "range-slider",
+  RoundSliderOverlayShape: "slider",
+  RoundSliderThumbShape: "slider",
+  RoundSliderTickMarkShape: "slider",
+  ScrollbarPainter: "scrollbar",
+  SearchAnchor: "search-view",
+  SearchViewThemeData: "search-view",
+  SelectableChipAttributes: "chip",
+  SubmenuButton: "menu-item",
+  TextSelectionThemeData: "text-field",
+  TimePickerThemeData: "time-picker",
+  ToggleablePainter: "checkbox",
+  UnderlineTabIndicator: "tab-strip",
+  UserAccountsDrawerHeader: "navigation-drawer-header",
+};
+
+/** Classes with a part that is not one of a control: routes, the colors of a whole app and the bars
+ * of the device. */
+const NO_CONTROL = [
+  "BoxDecoration",
+  "CupertinoModalPopupRoute",
+  "CupertinoRouteTransitionMixin",
+  "CupertinoTextThemeData",
+  "CupertinoThemeData",
+  "DefaultSelectionStyle",
+  "FadeInImage",
+  "GlowingOverscrollIndicator",
+  "InkResponse",
+  "InteractiveInkFeature",
+  "MaterialRouteTransitionMixin",
+  "MediaQueryData",
+  "ModalRoute",
+  "NoDefaultCupertinoThemeData",
+  "PageRouteBuilder",
+  "RawDialogRoute",
+  "SpellCheckConfiguration",
+  "SystemUiOverlayStyle",
+  "TextTheme",
+  "ThemeData",
+  "TreeSliverNode",
+];
+
+/** Every input of a toolkit that speaks of a part of a widget, as `[path, name of the part]`. */
+function partInputs(platform) {
+  const own = new Map(read("input/native.v1.json").entries.map(({ input, on }) => [input, on]));
+  const nameOf = (path, depth = 0) => {
+    const alias = nativeAliases.get(path) ?? nativeBundles.get(path);
+    if (!alias) return own.get(path);
+    const next = alias.as && depth < 6 ? nameOf(alias.as, depth + 1) : undefined;
+    return alias.part ?? ([alias.on, next].filter(Boolean).join("/") || undefined);
+  };
+  const paths = new Set([...own.keys(), ...nativeAliases.keys(), ...nativeBundles.keys()]);
+  const inputs = [...paths].filter((path) => path.startsWith(`${platform}/`)).map((path) => [path.slice(platform.length + 1), nameOf(path)]);
+  // `child`, `item` and `row-2` are widgets of their own, and `ElevatedButton` is a whole one.
+  return inputs.filter(([, on]) => on && !/^[A-Z]|^(page|child|item|cell|sliver|row)(-\d+)?$/.test(on));
+}
+
+test("every name of a part is mapped to a part of the model, or listed as open", () => {
+  const missing = new Set();
+  const homeless = new Set();
+  for (const [path, on] of partInputs("Flutter")) {
+    const [type] = path.split("(")[0].split(/\.(?=[^.]*$)/);
+    const base = type.split(".").at(-1);
+    const kind = FOR[base] ?? bindingFor("flutter", type)?.kind ?? bindingFor("flutter", type.replace(/Theme(Data)?$|Style$/, ""))?.kind;
+    if (!kind) {
+      homeless.add(base);
+      continue;
+    }
+    const { names = {}, inputs = {}, open = [] } = table.platforms.flutter.kinds[kind] ?? {};
+    if (!names[on] && !inputs[path.split(".").slice(-2).join(".")] && !open.includes(on)) missing.add(`${kind} ${on}`);
+  }
+  assert.deepEqual([...missing].sort(), []);
+  assert.deepEqual([...homeless].sort(), NO_CONTROL);
+});
+
+test("the tables of the toolkits use the names of the model", () => {
+  for (const [platform, { kinds }] of Object.entries(table.platforms))
+    for (const [kind, { items, names = {}, inputs = {} }] of Object.entries(kinds)) {
+      const targets = [...Object.values(names), ...Object.values(inputs).flatMap((rules) => rules.map(({ to }) => to))].flat();
+      for (const target of targets) {
+        const part = /^[a-z-]+/.exec(target)[0];
+        assert.ok(shared.parts[part], `${platform} ${kind}: ${part}`);
+        assert.ok(shared.kinds[kind]?.[part], `${kind} has no ${part}`);
+      }
+      for (const part of items?.parts ?? []) assert.ok(shared.kinds[items.kind][part], `${items.kind} has no ${part}`);
+    }
+});

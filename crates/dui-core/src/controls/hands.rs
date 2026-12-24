@@ -1,6 +1,6 @@
 //! What a control hands to the controls inside it. The size and the disabled state of a
 //! segmented control, for example, are those of each of its segments.
-use super::{Chain, Looks};
+use super::{Chain, Looks, parts};
 use crate::source_model::{Control, ControlState, Element, Node};
 use std::collections::BTreeMap;
 
@@ -9,9 +9,16 @@ pub(super) fn hand_down(element: &mut Element, looks: &Looks) -> Result<(), Stri
         return Ok(());
     };
     let chain = Chain::new(looks.chain(&control.look));
-    let Some((_, look)) = chain.control(&control.kind) else {
+    let Some((table, look)) = chain.control(&control.kind) else {
         return Ok(());
     };
+    parts::hand_down(
+        control,
+        &element.style,
+        &table.look,
+        &look.root,
+        &mut element.children,
+    )?;
     let mut handed = Handed::default();
     for name in &look.hands {
         handed.add(name, control)?;

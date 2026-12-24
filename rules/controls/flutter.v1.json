@@ -1170,6 +1170,12 @@
         "style": {"square": 36},
         "parts": [
           {
+            "name": "track",
+            "only": ["has:value", "!indeterminate", "!is:year-2024=1", "part:track"],
+            "style": {"inset": -2, "color": "#00000000"},
+            "arc": {"size": 40, "stroke": 4, "from": 0, "to": 1}
+          },
+          {
             "name": "indicator",
             "only": ["has:value", "!indeterminate", "!is:year-2024=1"],
             "style": {"inset": -2, "color": "$primary"},
