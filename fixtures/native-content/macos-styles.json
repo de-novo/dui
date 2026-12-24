@@ -28,27 +28,27 @@
     },
     {
       "widget": {"type":"SwiftUI.VStack","arguments":{"content":[{"type":"SwiftUI.Gauge","arguments":{"value":0.4,"label":{"type":"SwiftUICore.Text","arguments":{"_":"Speed"}}},"modifiers":[{"name":"gaugeStyle","arguments":{"_":"accessoryCircular"}}]}]},"modifiers":[{"name":"gaugeStyle","arguments":{"_":"accessoryLinear"}}]},
-      "proves": {"arguments/content/0/modifiers/0":["SwiftUI.GaugeStyle.accessoryCircular","SwiftUI.View.gaugeStyle(_:)"]},
+      "proves": {"arguments/content/0/modifiers/0":["SwiftUI.GaugeStyle.accessoryCircular","SwiftUI.SwiftUICore.View.gaugeStyle(_:)"]},
       "gives": {"tag":"SwiftUI.VStack","content":[{"tag":"SwiftUI.Gauge","control":{"kind":"gauge","look":"appkit","variant":"accessory-circular","numbers":{"value":0.4}},"slots":{"label":[{"tag":"SwiftUICore.Text","content":["Speed"]}]}}]}
     },
     {
       "widget": {"type":"SwiftUI.VStack","arguments":{"content":[{"type":"SwiftUI.Gauge","arguments":{"value":0.4,"label":{"type":"SwiftUICore.Text","arguments":{"_":"Speed"}}},"modifiers":[{"name":"gaugeStyle","arguments":{"_":"accessoryCircularCapacity"}}]}]},"modifiers":[{"name":"gaugeStyle","arguments":{"_":"accessoryLinear"}}]},
-      "proves": {"arguments/content/0/modifiers/0":["SwiftUI.GaugeStyle.accessoryCircularCapacity","SwiftUI.View.gaugeStyle(_:)"]},
+      "proves": {"arguments/content/0/modifiers/0":["SwiftUI.GaugeStyle.accessoryCircularCapacity","SwiftUI.SwiftUICore.View.gaugeStyle(_:)"]},
       "gives": {"tag":"SwiftUI.VStack","content":[{"tag":"SwiftUI.Gauge","control":{"kind":"gauge","look":"appkit","variant":"accessory-circular-capacity","numbers":{"value":0.4}},"slots":{"label":[{"tag":"SwiftUICore.Text","content":["Speed"]}]}}]}
     },
     {
       "widget": {"type":"SwiftUI.VStack","arguments":{"content":[{"type":"SwiftUI.Gauge","arguments":{"value":0.4,"label":{"type":"SwiftUICore.Text","arguments":{"_":"Speed"}}},"modifiers":[{"name":"gaugeStyle","arguments":{"_":"accessoryLinearCapacity"}}]}]},"modifiers":[{"name":"gaugeStyle","arguments":{"_":"accessoryLinear"}}]},
-      "proves": {"arguments/content/0/modifiers/0":["SwiftUI.GaugeStyle.accessoryLinearCapacity","SwiftUI.View.gaugeStyle(_:)"]},
+      "proves": {"arguments/content/0/modifiers/0":["SwiftUI.GaugeStyle.accessoryLinearCapacity","SwiftUI.SwiftUICore.View.gaugeStyle(_:)"]},
       "gives": {"tag":"SwiftUI.VStack","content":[{"tag":"SwiftUI.Gauge","control":{"kind":"gauge","look":"appkit","variant":"accessory-linear-capacity","numbers":{"value":0.4}},"slots":{"label":[{"tag":"SwiftUICore.Text","content":["Speed"]}]}}]}
     },
     {
       "widget": {"type":"SwiftUI.VStack","arguments":{"content":[{"type":"SwiftUI.Gauge","arguments":{"value":0.4,"label":{"type":"SwiftUICore.Text","arguments":{"_":"Speed"}}},"modifiers":[{"name":"gaugeStyle","arguments":{"_":"linearCapacity"}}]}]},"modifiers":[{"name":"gaugeStyle","arguments":{"_":"accessoryLinear"}}]},
-      "proves": {"arguments/content/0/modifiers/0":["SwiftUI.GaugeStyle.linearCapacity","SwiftUI.View.gaugeStyle(_:)"]},
+      "proves": {"arguments/content/0/modifiers/0":["SwiftUI.GaugeStyle.linearCapacity","SwiftUI.SwiftUICore.View.gaugeStyle(_:)"]},
       "gives": {"tag":"SwiftUI.VStack","content":[{"tag":"SwiftUI.Gauge","control":{"kind":"gauge","look":"appkit","variant":"linear","numbers":{"value":0.4}},"slots":{"label":[{"tag":"SwiftUICore.Text","content":["Speed"]}]}}]}
     },
     {
       "widget": {"type":"SwiftUI.VStack","arguments":{"content":[{"type":"SwiftUI.Gauge","arguments":{"value":0.4,"label":{"type":"SwiftUICore.Text","arguments":{"_":"Speed"}}},"modifiers":[{"name":"gaugeStyle","arguments":{"_":"accessoryLinear"}}]}]},"modifiers":[{"name":"gaugeStyle","arguments":{"_":"linearCapacity"}}]},
-      "proves": {"arguments/content/0/modifiers/0":["SwiftUI.GaugeStyle.accessoryLinear","SwiftUI.View.gaugeStyle(_:)"]},
+      "proves": {"arguments/content/0/modifiers/0":["SwiftUI.GaugeStyle.accessoryLinear","SwiftUI.SwiftUICore.View.gaugeStyle(_:)"]},
       "gives": {"tag":"SwiftUI.VStack","content":[{"tag":"SwiftUI.Gauge","control":{"kind":"gauge","look":"appkit","variant":"accessory-linear","numbers":{"value":0.4}},"slots":{"label":[{"tag":"SwiftUICore.Text","content":["Speed"]}]}}]}
     }
   ]

@@ -43,7 +43,20 @@ private func probes(_ given: Facts) -> (NSView) -> [String: Probe] {
   }
 }
 
-let accessorySpecs: [Spec] = styles.flatMap { style -> [Spec] in
+/// Texts that are longer than the place in a ring, which SwiftUI draws in smaller letters.
+private let longer: [Spec] = [("100", "AQI"), ("1,234", "Speed"), ("12,345.6", "Temperature")].flatMap { value, label -> [Spec] in
+  let shown = AnyView(Gauge(value: 0.4) { Text(label) } currentValueLabel: { Text(value) })
+  let named = AnyView(Gauge(value: 0.4) { Text(label) })
+  return styles.filter { $0.name.contains("circular") }.flatMap { style -> [Spec] in
+    [(value, shown, ["label": [label], "value-label": [value]] as Facts), (label, named, ["label": [label]])].map { name, view, given in
+      Spec(
+        kind: "gauge", variant: style.name, source: "SwiftUI.GaugeStyle.\(style.source)", part: "text-\(name.replacingOccurrences(of: ",", with: ""))",
+        given: given, counts: ["value": 0.4, "minimum": 0, "maximum": 1], make: { hosted(style.view(view), .nothing) })
+    }
+  }
+}
+
+let accessorySpecs: [Spec] = longer + styles.flatMap { style -> [Spec] in
   let width: CGFloat? = style.name.contains("linear") ? 200 : nil
   let full = AnyView(Gauge(value: 0.4) { Text("Label") } currentValueLabel: { Text("40") } minimumValueLabel: { Text("0") } maximumValueLabel: { Text("9") })
   let bare = AnyView(Gauge(value: 0.4) { Text("Label") })
