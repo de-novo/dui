@@ -33,6 +33,7 @@ test("a gesture shows its text, and an unknown one stays open", () => {
   const row = (args) => tree("GtkShortcutsShortcut", { title: "Zoom", ...args });
   const subtitle = (node) => node.children.find(({ id }) => node.control.slots.subtitle?.includes(id))?.parts[0].value;
   assert.equal(subtitle(row({ "shortcut-type": "GTK_SHORTCUT_GESTURE_PINCH" })), "Two finger pinch");
+  assert.equal(row({ "shortcut-type": "GTK_SHORTCUT_GESTURE_ROTATE_CLOCKWISE" }).control.variant, "rotate-clockwise");
   assert.equal(subtitle(row({ "shortcut-type": "GTK_SHORTCUT_GESTURE", subtitle: "Own" })), "Own");
   assert.equal(row({ "shortcut-type": "GTK_SHORTCUT_ACCELERATOR", accelerator: "a" }).control.numbers, undefined);
   assert.match(open(row({ "shortcut-type": "GTK_SHORTCUT_GESTURE_ROTATE_COUNTERCLOCKWISE" }))[0], /shortcut-type/);

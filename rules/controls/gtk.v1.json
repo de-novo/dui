@@ -126,6 +126,54 @@
     "head": {"style": {"fontSize": 14.667, "fontWeight": 700}, "source": "measured"}
   },
   "glyphs": {
+    "gesture-pinch": {
+      "viewBox": "0 0 64 64",
+      "d": "M7 50A7 7 0 1 0 21 50A7 7 0 1 0 7 50ZM43 14A7 7 0 1 0 57 14A7 7 0 1 0 43 14ZM24.08 39.92L29.84 34.16M22.84 34.16L29.84 34.16L29.84 41.16M39.92 24.08L34.16 29.84M41.16 29.84L34.16 29.84L34.16 22.84",
+      "source": "drawn",
+      "stroke": 4
+    },
+    "gesture-stretch": {
+      "viewBox": "0 0 64 64",
+      "d": "M7 50A7 7 0 1 0 21 50A7 7 0 1 0 7 50ZM43 14A7 7 0 1 0 57 14A7 7 0 1 0 43 14ZM29.84 34.16L24.08 39.92M31.08 39.92L24.08 39.92L24.08 32.92M34.16 29.84L39.92 24.08M32.92 24.08L39.92 24.08L39.92 31.08",
+      "source": "drawn",
+      "stroke": 4
+    },
+    "gesture-rotate-clockwise": {
+      "viewBox": "0 0 64 64",
+      "d": "M13 44A7 7 0 1 0 27 44A7 7 0 1 0 13 44ZM37 44A7 7 0 1 0 51 44A7 7 0 1 0 37 44ZM12 26A22 22 0 0 1 52 26M54.17 19.34L52 26L45.34 23.83",
+      "source": "drawn",
+      "stroke": 4
+    },
+    "gesture-rotate-counterclockwise": {
+      "viewBox": "0 0 64 64",
+      "d": "M13 44A7 7 0 1 0 27 44A7 7 0 1 0 13 44ZM37 44A7 7 0 1 0 51 44A7 7 0 1 0 37 44ZM52 26A22 22 0 0 0 12 26M18.66 23.83L12 26L9.83 19.34",
+      "source": "drawn",
+      "stroke": 4
+    },
+    "gesture-two-finger-swipe-left": {
+      "viewBox": "0 0 64 64",
+      "d": "M41 20A7 7 0 1 0 55 20A7 7 0 1 0 41 20ZM41 44A7 7 0 1 0 55 44A7 7 0 1 0 41 44ZM34 32L8 32M12.95 36.95L8 32L12.95 27.05",
+      "source": "drawn",
+      "stroke": 4
+    },
+    "gesture-two-finger-swipe-right": {
+      "viewBox": "0 0 64 64",
+      "d": "M9 20A7 7 0 1 0 23 20A7 7 0 1 0 9 20ZM9 44A7 7 0 1 0 23 44A7 7 0 1 0 9 44ZM30 32L56 32M51.05 27.05L56 32L51.05 36.95",
+      "source": "drawn",
+      "stroke": 4
+    },
+    "gesture-swipe-left": {
+      "viewBox": "0 0 64 64",
+      "d": "M41 32A7 7 0 1 0 55 32A7 7 0 1 0 41 32ZM34 32L8 32M12.95 36.95L8 32L12.95 27.05",
+      "source": "drawn",
+      "stroke": 4
+    },
+    "gesture-swipe-right": {
+      "viewBox": "0 0 64 64",
+      "d": "M9 32A7 7 0 1 0 23 32A7 7 0 1 0 9 32ZM30 32L56 32M51.05 27.05L56 32L51.05 36.95",
+      "source": "drawn",
+      "stroke": 4
+    },
     "check": {"viewBox": "0 0 16 16", "d": "M3.7 7.1L7.2 10.5L13.9 4.7", "source": "drawn", "stroke": 3},
     "dash": {"viewBox": "0 0 16 16", "d": "M4 6H10A2 2 0 0 1 10 10H4A2 2 0 0 1 4 6Z", "source": "drawn"},
     "itemCheck": {"viewBox": "0 0 16 16", "d": "M3 8L6.5 11.5L12.5 4.5", "source": "drawn", "stroke": 2},
@@ -384,12 +432,6 @@
                   "direction": "column",
                   "alignItems": "center"
                 },
-                "when": [
-                  {
-                    "if": ["inactive"],
-                    "style": {"opacity": 0.5}
-                  }
-                ],
                 "parts": [
                   {
                     "name": "pages",
@@ -5038,6 +5080,405 @@
         ]
       }
     },
+    "font-picker": {
+      "source": "measured",
+      "open": [
+        {"if": ["!has:every-font"], "what": "The fonts that are installed"},
+        {"if": ["!slot:size"], "what": "The size of the font"},
+        {
+          "if": ["variant:dialog"],
+          "what": "The reference host draws the chooser without the window of its dialog"
+        },
+        {
+          "what": "The face of each font in the list; the names stand in the font of the app"
+        },
+        {"what": "The thumb beside the list, which follows the scroll position"}
+      ],
+      "root": {
+        "name": "picker",
+        "type": "body",
+        "style": {"direction": "column", "color": "$text"},
+        "when": [
+          {
+            "if": ["variant:dialog"],
+            "style": {
+              "width": 249,
+              "height": 300,
+              "background": "$window",
+              "overflow": "hidden",
+              "borderTopLeftRadius": 15,
+              "borderTopRightRadius": 15,
+              "boxShadow": "0px 3px 9px 1px #00000080"
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "header",
+            "style": {
+              "alignItems": "center",
+              "height": 47,
+              "width": "fill",
+              "paddingX": 6,
+              "gap": 6,
+              "background": "$headerLow",
+              "fillLayers": {
+                "kind": "fillLayers",
+                "layers": [
+                  {
+                    "paint": {
+                      "kind": "linearGradient",
+                      "angle": 180,
+                      "stops": [
+                        {
+                          "color": "$header"
+                        },
+                        {
+                          "color": "$headerLow",
+                          "start": {
+                            "sum": [
+                              {
+                                "value": 100,
+                                "unit": "percent"
+                              },
+                              {
+                                "value": -1,
+                                "unit": "dp"
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "color": "$headerEnd"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              "borderBottom": 1,
+              "borderBottomColor": "$headerLine",
+              "color": "$text"
+            },
+            "when": [
+              {
+                "if": ["inactive"],
+                "style": {
+                  "background": "$window",
+                  "fillLayers": {
+                    "kind": "fillLayers",
+                    "layers": []
+                  },
+                  "borderBottomColor": "$dimLine"
+                }
+              }
+            ],
+            "parts": [
+              {
+                "name": "start",
+                "style": {
+                  "alignItems": "center",
+                  "grow": 1,
+                  "flexBasis": 0,
+                  "gap": 6
+                },
+                "parts": [
+                  {
+                    "name": "cancel",
+                    "use": {
+                      "kind": "button",
+                      "texts": {
+                        "label": "Cancel"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "title",
+                "type": "bold",
+                "style": {"whiteSpace": "nowrap"},
+                "slot": "title",
+                "text": "Pick a Font"
+              },
+              {
+                "name": "end",
+                "style": {
+                  "alignItems": "center",
+                  "grow": 1,
+                  "flexBasis": 0,
+                  "gap": 6,
+                  "justifyContent": "end"
+                },
+                "parts": [
+                  {
+                    "name": "select",
+                    "use": {
+                      "kind": "button",
+                      "texts": {
+                        "label": "Select"
+                      },
+                      "variant": "suggested"
+                    }
+                  }
+                ]
+              }
+            ],
+            "only": ["variant:dialog"]
+          },
+          {
+            "name": "chooser",
+            "style": {
+              "direction": "column",
+              "grow": 1,
+              "minHeight": 0
+            },
+            "when": [
+              {
+                "if": ["variant:dialog"],
+                "style": {"padding": 5}
+              }
+            ],
+            "parts": [
+              {
+                "name": "search",
+                "style": {"height": 34, "shrink": 0},
+                "parts": [
+                  {
+                    "name": "field",
+                    "style": {
+                      "grow": 1,
+                      "minWidth": 0,
+                      "borderTopRightRadius": 0,
+                      "borderBottomRightRadius": 0,
+                      "borderRightWidth": 0
+                    },
+                    "use": {
+                      "kind": "search-field",
+                      "texts": {
+                        "placeholder": "Search font name"
+                      }
+                    }
+                  },
+                  {
+                    "name": "filter",
+                    "style": {
+                      "alignItems": "center",
+                      "justifyContent": "center",
+                      "height": 34,
+                      "paddingX": 0,
+                      "border": 1,
+                      "background": "$raisedLow",
+                      "fillLayers": {
+                        "kind": "fillLayers",
+                        "layers": [
+                          {
+                            "paint": {
+                              "kind": "linearGradient",
+                              "angle": 180,
+                              "stops": [
+                                {
+                                  "color": "$raised"
+                                },
+                                {
+                                  "color": "$raisedLow",
+                                  "start": {
+                                    "sum": [
+                                      {
+                                        "value": 100,
+                                        "unit": "percent"
+                                      },
+                                      {
+                                        "value": -1,
+                                        "unit": "dp"
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "color": "$raisedEnd"
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      },
+                      "borderColor": "$line",
+                      "boxShadow": "0px 1px 0px 0px #00000011",
+                      "color": "$text",
+                      "gap": 6,
+                      "minWidth": 0,
+                      "width": 36,
+                      "marginStart": 0,
+                      "borderTopRightRadius": 5,
+                      "borderBottomRightRadius": 5
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "inactive"
+                        ],
+                        "style": {
+                          "background": "$window",
+                          "fillLayers": {
+                            "kind": "fillLayers",
+                            "layers": [
+
+                            ]
+                          },
+                          "borderColor": "$dimLine",
+                          "boxShadow": "none",
+                          "color": "$dimText"
+                        }
+                      }
+                    ],
+                    "parts": [
+                      {
+                        "name": "arrow",
+                        "style": {
+                          "square": 16
+                        },
+                        "glyph": "down"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "list",
+                "style": {
+                  "direction": "column",
+                  "grow": 1,
+                  "shrink": 1,
+                  "flexBasis": 0,
+                  "minHeight": 0,
+                  "marginTop": 6,
+                  "border": 1,
+                  "borderColor": "$line",
+                  "background": "$view",
+                  "color": "$viewText",
+                  "overflow": "hidden"
+                },
+                "parts": [
+                  {
+                    "name": "row",
+                    "repeat": "slot:content",
+                    "style": {
+                      "alignItems": "center",
+                      "shrink": 0,
+                      "height": 42,
+                      "paddingX": 22,
+                      "whiteSpace": "nowrap"
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "current:chosen"
+                        ],
+                        "style": {
+                          "background": "$tableSelected",
+                          "color": "$onAccent"
+                        }
+                      }
+                    ],
+                    "slot": "item"
+                  }
+                ]
+              },
+              {
+                "name": "preview",
+                "style": {
+                  "width": "fill",
+                  "shrink": 0,
+                  "marginTop": 6
+                },
+                "use": {
+                  "kind": "text-field",
+                  "slots": {"text": "text"},
+                  "texts": {
+                    "text": "The quick brown fox jumps over the lazy dog."
+                  }
+                }
+              },
+              {
+                "name": "size",
+                "style": {
+                  "height": 40,
+                  "marginTop": 6,
+                  "shrink": 0
+                },
+                "parts": [
+                  {
+                    "name": "label",
+                    "style": {
+                      "alignSelf": "center",
+                      "whiteSpace": "nowrap",
+                      "marginEnd": 6
+                    },
+                    "text": "Size"
+                  },
+                  {
+                    "name": "slider",
+                    "style": {
+                      "grow": 1,
+                      "shrink": 1,
+                      "flexBasis": 0,
+                      "minWidth": 0,
+                      "height": 40,
+                      "marginTop": 0,
+                      "marginBottom": 0
+                    },
+                    "use": {
+                      "kind": "slider",
+                      "numbers": {
+                        "value": {
+                          "times": "size",
+                          "by": 0.01515,
+                          "plus": -0.09091,
+                          "least": 0,
+                          "most": 1
+                        },
+                        "mark-after-1": 0,
+                        "mark-after-2": 0.0303,
+                        "mark-after-3": 0.04545,
+                        "mark-after-4": 0.06061,
+                        "mark-after-5": 0.07576,
+                        "mark-after-6": 0.09091,
+                        "mark-after-7": 0.10606,
+                        "mark-after-8": 0.12121,
+                        "mark-after-9": 0.15152,
+                        "mark-after-10": 0.21212,
+                        "mark-after-11": 0.27273,
+                        "mark-after-12": 0.45455,
+                        "mark-after-13": 0.63636,
+                        "mark-after-14": 1
+                      }
+                    }
+                  },
+                  {
+                    "name": "number",
+                    "style": {
+                      "width": 112,
+                      "alignSelf": "center",
+                      "marginStart": 6
+                    },
+                    "use": {
+                      "kind": "number-field",
+                      "slots": {
+                        "text": "size"
+                      },
+                      "texts": {
+                        "text": "10"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
     "gauge": {
       "source": "measured",
       "open": [{"if": ["!has:value"], "what": "The level is not known"}],
@@ -5148,6 +5589,108 @@
                 ]
               }
             ]
+          }
+        ]
+      }
+    },
+    "grid-cell": {
+      "source": "measured",
+      "open": [
+        {
+          "if": ["variant:icons", "slot:icon", "!has:picture"],
+          "what": "The height of the picture, which the cell keeps free"
+        }
+      ],
+      "root": {
+        "name": "cell",
+        "type": "body",
+        "style": {"alignItems": "center", "padding": 3, "borderRadius": 0},
+        "when": [
+          {
+            "if": ["has:share"],
+            "style": {"width": {"times": "share", "percent": 100}}
+          },
+          {
+            "if": ["variant:icons"],
+            "style": {
+              "direction": "column",
+              "alignItems": "center",
+              "width": 62,
+              "padding": 6,
+              "borderRadius": 3
+            }
+          },
+          {
+            "if": ["selected"],
+            "style": {"background": "$accent", "color": "$onAccent"}
+          }
+        ],
+        "parts": [
+          {
+            "name": "picture",
+            "only": ["variant:icons", "slot:icon"],
+            "style": {
+              "shrink": 0,
+              "alignItems": "center",
+              "justifyContent": "center",
+              "minHeight": 16,
+              "height": {"times": "picture", "by": 1}
+            },
+            "parts": [
+              {
+                "name": "icon",
+                "style": {"square": 16},
+                "slot": "icon"
+              }
+            ]
+          },
+          {
+            "name": "title",
+            "only": ["variant:icons"],
+            "style": {
+              "width": "fill",
+              "minWidth": 0,
+              "justifyContent": "center",
+              "textAlign": "center",
+              "paddingY": 2
+            },
+            "slot": "title"
+          },
+          {
+            "name": "content",
+            "only": ["!variant:icons"],
+            "style": {"direction": "column", "grow": 1, "minWidth": 0},
+            "slot": "content"
+          }
+        ]
+      }
+    },
+    "grid-list": {
+      "source": "measured",
+      "open": [
+        {
+          "if": ["variant:icons"],
+          "what": "A number of columns that the app sets below the one that fits"
+        }
+      ],
+      "root": {
+        "name": "list",
+        "style": {"width": "fill", "background": "$view", "color": "$viewText"},
+        "parts": [
+          {
+            "name": "items",
+            "style": {"wrap": "wrap", "width": "fill"},
+            "when": [
+              {
+                "if": ["variant:icons"],
+                "style": {
+                  "padding": 6,
+                  "gap": 6,
+                  "alignContent": "start"
+                }
+              }
+            ],
+            "slot": "content"
           }
         ]
       }
@@ -5830,7 +6373,7 @@
       "open": [
         {
           "if": ["has:gesture", "!slot:icon"],
-          "what": "The picture that the toolkit brings for a gesture; its place is kept"
+          "what": "The hand that the toolkit draws for a gesture; a simple shape says the same"
         }
       ],
       "root": {
@@ -5952,6 +6495,94 @@
                       "fontSize": 64
                     },
                     "slot": "icon"
+                  },
+                  {
+                    "name": "pinch",
+                    "only": [
+                      "variant:pinch",
+                      "!slot:icon"
+                    ],
+                    "style": {
+                      "square": 64
+                    },
+                    "glyph": "gesture-pinch"
+                  },
+                  {
+                    "name": "stretch",
+                    "only": [
+                      "variant:stretch",
+                      "!slot:icon"
+                    ],
+                    "style": {
+                      "square": 64
+                    },
+                    "glyph": "gesture-stretch"
+                  },
+                  {
+                    "name": "rotate-clockwise",
+                    "only": [
+                      "variant:rotate-clockwise",
+                      "!slot:icon"
+                    ],
+                    "style": {
+                      "square": 64
+                    },
+                    "glyph": "gesture-rotate-clockwise"
+                  },
+                  {
+                    "name": "rotate-counterclockwise",
+                    "only": [
+                      "variant:rotate-counterclockwise",
+                      "!slot:icon"
+                    ],
+                    "style": {
+                      "square": 64
+                    },
+                    "glyph": "gesture-rotate-counterclockwise"
+                  },
+                  {
+                    "name": "two-finger-swipe-left",
+                    "only": [
+                      "variant:two-finger-swipe-left",
+                      "!slot:icon"
+                    ],
+                    "style": {
+                      "square": 64
+                    },
+                    "glyph": "gesture-two-finger-swipe-left"
+                  },
+                  {
+                    "name": "two-finger-swipe-right",
+                    "only": [
+                      "variant:two-finger-swipe-right",
+                      "!slot:icon"
+                    ],
+                    "style": {
+                      "square": 64
+                    },
+                    "glyph": "gesture-two-finger-swipe-right"
+                  },
+                  {
+                    "name": "swipe-left",
+                    "only": [
+                      "variant:swipe-left",
+                      "!slot:icon"
+                    ],
+                    "style": {
+                      "square": 64
+                    },
+                    "glyph": "gesture-swipe-left"
+                  },
+                  {
+                    "name": "swipe-right",
+                    "only": [
+                      "variant:swipe-right",
+                      "!slot:icon"
+                    ],
+                    "style": {
+                      "square": 64
+                    },
+                    "glyph": "gesture-swipe-right"
                   }
                 ]
               }
@@ -6210,6 +6841,25 @@
                       "minWidth": 0,
                       "width": 36
                     },
+                    "when": [
+                      {
+                        "if": [
+                          "inactive"
+                        ],
+                        "style": {
+                          "background": "$window",
+                          "fillLayers": {
+                            "kind": "fillLayers",
+                            "layers": [
+
+                            ]
+                          },
+                          "borderColor": "$dimLine",
+                          "boxShadow": "none",
+                          "color": "$dimText"
+                        }
+                      }
+                    ],
                     "parts": [
                       {
                         "name": "search",
@@ -6228,16 +6878,6 @@
                   "direction": "column",
                   "alignItems": "center"
                 },
-                "when": [
-                  {
-                    "if": [
-                      "inactive"
-                    ],
-                    "style": {
-                      "opacity": 0.5
-                    }
-                  }
-                ],
                 "parts": [
                   {
                     "name": "title",
@@ -6245,6 +6885,16 @@
                     "style": {
                       "whiteSpace": "nowrap"
                     },
+                    "when": [
+                      {
+                        "if": [
+                          "inactive"
+                        ],
+                        "style": {
+                          "opacity": 0.5
+                        }
+                      }
+                    ],
                     "slot": "title",
                     "text": "Shortcuts"
                   }
@@ -6581,6 +7231,57 @@
             ]
           },
           {"name": "trailing", "slot": "trailing"}
+        ]
+      }
+    },
+    "list-section-header": {
+      "source": "measured",
+      "root": {
+        "name": "header",
+        "type": "body",
+        "style": {"width": "fill", "color": "$viewText"},
+        "when": [
+          {
+            "if": ["variant:table"],
+            "style": {"display": "table-row"}
+          }
+        ],
+        "parts": [
+          {
+            "name": "title",
+            "only": ["!variant:table"],
+            "style": {
+              "grow": 1,
+              "paddingX": 0,
+              "paddingTop": 0,
+              "paddingBottom": 0
+            },
+            "parts": [
+              {
+                "name": "content",
+                "style": {"grow": 1},
+                "slot": "content"
+              }
+            ]
+          },
+          {
+            "name": "across",
+            "only": ["variant:table"],
+            "style": {
+              "display": "table-cell",
+              "columnSpan": "all",
+              "paddingX": 0,
+              "paddingTop": 0,
+              "paddingBottom": 0
+            },
+            "parts": [
+              {
+                "name": "content",
+                "style": {"grow": 1},
+                "slot": "content"
+              }
+            ]
+          }
         ]
       }
     },
@@ -11726,19 +12427,79 @@
                   {
                     "name": "item",
                     "style": {"grow": 1},
+                    "when": [
+                      {
+                        "if": [
+                          "variant:header"
+                        ],
+                        "style": {
+                          "grow": 0
+                        }
+                      }
+                    ],
                     "slot": "item"
                   },
                   {
                     "name": "ascending",
                     "style": {"square": 16},
                     "glyph": "down",
-                    "only": ["current:ascending"]
+                    "only": [
+                      "variant:tree-header",
+                      "current:ascending"
+                    ]
                   },
                   {
                     "name": "descending",
                     "style": {"square": 16},
                     "glyph": "up",
-                    "only": ["current:descending"]
+                    "only": [
+                      "variant:tree-header",
+                      "current:descending"
+                    ]
+                  },
+                  {
+                    "name": "sorted-ascending",
+                    "style": {
+                      "square": 16,
+                      "color": "$headText",
+                      "shrink": 0,
+                      "marginStart": 0,
+                      "marginTop": 0
+                    },
+                    "glyph": "up",
+                    "only": [
+                      "variant:header",
+                      "current:ascending"
+                    ]
+                  },
+                  {
+                    "name": "sorted-descending",
+                    "style": {
+                      "square": 16,
+                      "color": "$headText",
+                      "shrink": 0,
+                      "marginStart": 0,
+                      "marginTop": 0
+                    },
+                    "glyph": "down",
+                    "only": [
+                      "variant:header",
+                      "current:descending"
+                    ]
+                  },
+                  {
+                    "name": "sorted-room",
+                    "only": [
+                      "variant:header",
+                      "current:sortable",
+                      "!current:ascending",
+                      "!current:descending"
+                    ],
+                    "style": {
+                      "shrink": 0,
+                      "marginStart": 0,
+                      "width": 16
+                    }
                   }
                 ]
               }
@@ -12078,18 +12839,29 @@
           {
             "name": "titles",
             "style": {"direction": "column", "alignItems": "center"},
-            "when": [{"if": ["inactive"], "style": {"opacity": 0.5}}],
             "parts": [
               {
                 "name": "title",
                 "type": "bold",
                 "style": {"whiteSpace": "nowrap"},
+                "when": [
+                  {
+                    "if": ["inactive"],
+                    "style": {"opacity": 0.5}
+                  }
+                ],
                 "slot": "title"
               },
               {
                 "name": "subtitle",
                 "type": "small",
                 "style": {"opacity": 0.55},
+                "when": [
+                  {
+                    "if": ["inactive"],
+                    "style": {"opacity": 0.275}
+                  }
+                ],
                 "slot": "subtitle"
               },
               {"name": "content", "slot": "content"}
@@ -12731,6 +13503,50 @@
           {
             "name": "content",
             "style": {"direction": "column"},
+            "slot": "content"
+          }
+        ]
+      }
+    },
+    "tree-expander": {
+      "source": "measured",
+      "root": {
+        "name": "row",
+        "type": "body",
+        "style": {"alignItems": "center", "width": "fill", "gap": 4},
+        "parts": [
+          {
+            "name": "indent",
+            "only": ["has:depth"],
+            "style": {
+              "shrink": 0,
+              "width": {
+                "times": "depth",
+                "by": 12,
+                "plus": -4
+              }
+            }
+          },
+          {
+            "name": "open",
+            "style": {"square": 16, "color": "$viewText"},
+            "glyph": "down",
+            "only": ["has:children", "expanded"]
+          },
+          {
+            "name": "closed",
+            "style": {"square": 16, "color": "$viewText"},
+            "glyph": "right",
+            "only": ["has:children", "!expanded"]
+          },
+          {
+            "name": "leaf",
+            "only": ["!has:children", "!has:bare"],
+            "style": {"shrink": 0, "width": 8}
+          },
+          {
+            "name": "content",
+            "style": {"grow": 1, "minWidth": 0},
             "slot": "content"
           }
         ]

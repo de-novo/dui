@@ -611,6 +611,30 @@ fn growing_columns_are_as_wide_as_their_contents_and_share_the_rest() {
 }
 
 #[test]
+fn a_cell_that_spans_all_columns_does_so_only_in_a_growing_table() {
+    let grow = || (P::Grow, sm::StyleValue::Number { value: 1.0 });
+    let columns = |layout: &str| {
+        let title = vec![(P::ColumnSpan, keyword("all"))];
+        let rows = vec![
+            tr("title", vec![td("all", block(20.0, 10.0), title)]),
+            tr(
+                "body",
+                vec![
+                    td("first", block(35.0, 10.0), vec![grow()]),
+                    td("second", block(47.0, 10.0), vec![grow()]),
+                ],
+            ),
+        ];
+        let style = vec![(P::Width, px(240.0)), (P::TableLayout, keyword(layout))];
+        let tree = layout_test_tree(element("root", "div", nodes(vec![table(rows, style)])));
+        ["all", "first", "second"].map(|id| box_by_id(&tree, id).width)
+    };
+    assert_eq!(columns("grow"), [240.0, 114.0, 126.0]);
+    let [title, first, _] = columns("auto");
+    assert_eq!(title, first);
+}
+
+#[test]
 fn fixed_table_shares_first_row_tracks_across_groups_and_keeps_both_gaps() {
     let table = fixed_test_table(
         math_dimension(0.125, sm::LengthUnit::Rem),

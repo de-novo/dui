@@ -30,23 +30,25 @@ export function titleBar(facts) {
   facts.paint("title-bar", "line", "$headerLine over $headerInactive", { inactive: true });
   const end = { alignItems: "center", grow: 1, flexBasis: 0, gap: 6 };
   const slots = (...names) => names.map((name) => ({ name, style: { alignItems: "center", gap: 6 }, slot: name }));
+  // Everything in the bar of a window without the focus is dimmed, the window's buttons too.
+  const away = [{ if: ["inactive"], style: { opacity: DISABLED } }];
   return look({
     name: "bar",
     style: { alignItems: "center", height: frame.height, width: "fill", paddingX: box.x - side, gap: 6, background: "$header", borderLeftWidth: side, borderLeftStyle: "solid", borderLeftColor: "$border", borderRightWidth: side, borderRightStyle: "solid", borderRightColor: "$border", borderBottom: 1, borderBottomColor: "$headerLine", color: facts.ink("title-bar", "label", "$text") },
     when: [{ if: ["inactive"], style: { background: "$headerInactive" } }],
     parts: [
-      { name: "start", style: end, parts: slots("leading") },
+      { name: "start", style: end, when: away, parts: slots("leading") },
       {
         name: "titles",
         style: { direction: "column", alignItems: "center" },
-        when: [{ if: ["inactive"], style: { opacity: DISABLED } }],
+        when: away,
         parts: [
           { name: "title", type: "bold", style: { whiteSpace: "nowrap" }, slot: "title" },
           { name: "subtitle", type: "small", style: { opacity: 0.55 }, slot: "subtitle" },
           { name: "content", slot: "content" },
         ],
       },
-      { name: "end", style: { ...end, justifyContent: "end" }, parts: slots("trailing", "actions") },
+      { name: "end", style: { ...end, justifyContent: "end" }, when: away, parts: slots("trailing", "actions") },
     ],
   });
 }

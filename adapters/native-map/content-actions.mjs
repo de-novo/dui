@@ -14,6 +14,7 @@ import { stack } from "./page-bars.mjs";
 import { cellPulseActions } from "./cell-pulses.mjs";
 import { gtkAboutActions } from "./gtk-about.mjs";
 import { gtkAppsActions } from "./gtk-apps.mjs";
+import { gtkFontsActions } from "./gtk-fonts.mjs";
 import { pagedRowsActions } from "./paged-rows.mjs";
 import { panelListActions } from "./panel-lists.mjs";
 import { pangoMarkup } from "./pango-markup.mjs";
@@ -352,6 +353,7 @@ export const ACTIONS = {
   ...cellPulseActions,
   ...gtkAboutActions,
   ...gtkAppsActions,
+  ...gtkFontsActions,
   ...treeActions,
   ...annotatedTextActions,
   // One name or a list of names, each of which is a state, the variant or a number of the

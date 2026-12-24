@@ -189,7 +189,7 @@
     {
       "widget": {"type":"GtkFontChooserDialog","arguments":{"title":"Pick a font"}},
       "proves": {"":["FontChooserDialog"]},
-      "gives": {"tag":"GtkFontChooserDialog","control":{"kind":"font-picker","look":"adwaita"},"slots":{"title":["Pick a font"]}}
+      "gives": {"tag":"GtkFontChooserDialog","control":{"kind":"font-picker","look":"adwaita","variant":"dialog"},"slots":{"title":["Pick a font"]}}
     },
     {
       "widget": {"type":"GtkFontChooserWidget","arguments":{"title":"Pick a font"}},
@@ -449,7 +449,7 @@
     {
       "widget": {"type":"GtkShortcutsShortcut","arguments":{"title":"Zoom","shortcut-type":"GTK_SHORTCUT_GESTURE_PINCH"}},
       "proves": {"arguments/shortcut-type":["ShortcutsShortcut.shortcut-type"]},
-      "gives": {"tag":"GtkShortcutsShortcut","control":{"kind":"keyboard-shortcuts-row","look":"adwaita","numbers":{"gesture":1}},"slots":{"subtitle":["Two finger pinch"],"title":["Zoom"]}}
+      "gives": {"tag":"GtkShortcutsShortcut","control":{"kind":"keyboard-shortcuts-row","look":"adwaita","variant":"pinch","numbers":{"gesture":1}},"slots":{"subtitle":["Two finger pinch"],"title":["Zoom"]}}
     },
     {
       "widget": {"type":"GtkShortcutsShortcut","arguments":{"title":"Zoom","subtitle":"With three fingers","shortcut-type":"GTK_SHORTCUT_GESTURE","icon":{"type":"GFileIcon","arguments":{"file":"zoom.svg"}}}},

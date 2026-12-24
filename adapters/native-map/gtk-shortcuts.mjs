@@ -41,6 +41,7 @@ export const gtkShortcutsActions = {
     if (!name.startsWith("gesture")) return false;
     found.numbers.gesture = 1;
     if (name === "gesture") return;
+    found.variant = name.slice("gesture-".length);
     const text = given.subtitle ?? rule.gesture[name];
     if (text === undefined) return false;
     if (given.subtitle === undefined) (found.slots.subtitle ??= []).push(text);
