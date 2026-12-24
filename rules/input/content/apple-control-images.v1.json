@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "description": "Images of an application in place of the parts of a UIKit control. The image for the state that shows counts, or the one for `normal`. An image behind a part is as wide as the part; one of a track keeps its own height.",
+  "platforms": {
+    "ios": {
+      "calls": {
+        "setBackgroundImage(_:for:)": {"gives":{"_":"backgroundImage"},"inState":"for"},
+        "setThumbImage(_:for:)": {"gives":{"_":"thumbImage"},"inState":"for"},
+        "setMinimumTrackImage(_:for:)": {"gives":{"_":"minimumTrackImage"},"inState":"for"},
+        "setMaximumTrackImage(_:for:)": {"gives":{"_":"maximumTrackImage"},"inState":"for"},
+        "setIncrementImage(_:for:)": {"gives":{"_":"incrementImage"},"inState":"for"},
+        "setDecrementImage(_:for:)": {"gives":{"_":"decrementImage"},"inState":"for"},
+        "setDividerImage(_:forLeftSegmentState:rightSegmentState:)": {"gives":{"_":"dividerImage"},"when":{"forLeftSegmentState":"normal","rightSegmentState":"normal"}},
+        "setDividerImage(_:forLeftSegmentState:rightSegmentState:barMetrics:)": {"gives":{"_":"dividerImage"},"when":{"forLeftSegmentState":"normal","rightSegmentState":"normal"},"silent":["barMetrics"]},
+        "setSearchFieldBackgroundImage(_:for:)": {"gives":{"_":"searchFieldBackgroundImage"},"inState":"for"}
+      },
+      "callsOf": [
+        {"classes": ["UISegmentedControl"], "calls": {
+          "setBackgroundImage(_:for:barMetrics:)": {"named":"for","of":{"normal":"backgroundImage","selected":"selectedBackgroundImage"},"silent":["barMetrics"]}
+        }},
+        {"classes": ["UISearchBar"], "calls": {
+          "setBackgroundImage(_:for:barMetrics:)": {"gives":{"_":"backgroundImage"},"when":{"barMetrics":"default"},"silent":["for"]}
+        }}
+      ],
+      "types": {
+        "UIKit.UISlider": {"thumbImage":{"slot":"thumb-image","sized":"own"},"minimumTrackImage":{"slot":"filled-image","sized":"across"},"maximumTrackImage":{"slot":"track-image","sized":"across"}},
+        "UIKit.UIProgressView": {"progressImage":{"slot":"filled-image","sized":"across"},"trackImage":{"slot":"track-image","sized":"across"}},
+        "UIKit.UIStepper": {"backgroundImage":{"slot":"background-image","sized":"fills"},"dividerImage":{"slot":"divider-image","sized":"own"},"incrementImage":{"slot":"increment-image","sized":"own"},"decrementImage":{"slot":"decrement-image","sized":"own"}},
+        "UIKit.UISegmentedControl": {"backgroundImage":{"slot":"background-image","sized":"fills"},"selectedBackgroundImage":{"slot":"selected-image","sized":"fills"},"dividerImage":{"slot":"divider-image","sized":"own"}},
+        "UIKit.UITextField": {"background":{"slot":"background-image","sized":"fills"},"disabledBackground":{"slot":"disabled-background-image","sized":"fills"}},
+        "UIKit.UISearchBar": {"backgroundImage":{"slot":"background-image","sized":"fills"},"searchFieldBackgroundImage":{"slot":"field-image","sized":"fills"}},
+        "UIKit.UIButton": {"backgroundImage":{"slot":"background-image","sized":"fills"}}
+      }
+    }
+  }
+}

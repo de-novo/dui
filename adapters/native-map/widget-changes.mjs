@@ -2,6 +2,7 @@
 // and view modifiers such as `.navigationTitle(_:)`. Both become arguments of the widget they
 // belong to, so that the converter has one form to read. rules/input/content.v1.json has the
 // meaning of each in `calls` and `modifiers`.
+import { callsInState } from "./control-states.mjs";
 import { handedDown } from "./environment-values.mjs";
 import { marked, moved, replaced } from "./list-entries.mjs";
 import { beside, isAnchored, layered, overlay } from "./overlays.mjs";
@@ -19,7 +20,12 @@ function taken(gives, given) {
 }
 
 // A setter whose other argument names the place: `setViewController(_:for:)`.
-const placed = ({ named }, given) => (named ? { [nameOf(given[named])]: given._ } : {});
+// With `of`, the argument that takes the value goes by that place: `setBackgroundImage(_:for:)` of a segment.
+function placed({ named, of }, given) {
+  const place = named && nameOf(given[named]);
+  const name = of ? own(of, place) : place;
+  return name ? { [name]: given._ } : {};
+}
 
 // One change of a list that the widget holds, such as its segments.
 function changedList(list, rule, given) {
@@ -39,7 +45,7 @@ function changedList(list, rule, given) {
 }
 
 /** The calls that mean something else on objects of this class than on others. */
-const callsFor = (type, callsOf) => callsOf.find(({ classes }) => classes.includes(nameOf(type)))?.calls;
+const callsFor = (type, callsOf, calls) => ({ ...calls, ...callsOf.find(({ classes }) => classes.includes(nameOf(type)))?.calls });
 
 /** The other one of two values than an argument has, or the second when it has none. */
 function flipped({ flips }, given) {
@@ -51,7 +57,7 @@ function flipped({ flips }, given) {
 function withCalls(node, rules) {
   const { calls = [], ...rest } = node;
   const output = { ...rest, arguments: { ...node.arguments }, unread: [...(node.unread ?? [])] };
-  for (const { name, arguments: given = {} } of calls) {
+  for (const { name, arguments: given = {} } of callsInState(calls, (called) => own(rules, called), output.arguments)) {
     const rule = own(rules, name);
     // A text for another state than the one on screen.
     if (rule && Object.entries(rule.when ?? {}).some(([key, value]) => nameOf(given[key]) !== value)) continue;
@@ -264,7 +270,7 @@ export function settled(root, { calls = {}, callsOf = [], modifiers = {}, enviro
     if (node.modifiers) inside.modifiers = node.modifiers.map(modified);
     if (node.calls) inside.calls = node.calls.map(changed);
     for (const key of ["children", "content"]) if (node[key]) inside[key] = mapValue(node[key], inner);
-    const { node: done, up } = withModifiers(withCalls(inside, callsFor(inside.type, callsOf) ?? calls), modifiers, environment, fills);
+    const { node: done, up } = withModifiers(withCalls(inside, callsFor(inside.type, callsOf, calls)), modifiers, environment, fills);
     const kind = kindOf(node);
     const [mine, others] = [waiting.filter(({ on }) => on === kind), waiting.filter(({ on }) => on !== kind)];
     others.push(...told(done, mine));

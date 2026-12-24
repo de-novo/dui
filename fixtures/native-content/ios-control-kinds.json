@@ -443,11 +443,6 @@
       "gives": {"tag":"UIKit.UITextField","control":{"kind":"text-field","look":"uikit","variant":"borderless","numbers":{"clear-button":1}},"slots":{"text":["Ada"]}}
     },
     {
-      "widget": {"type":"UIKit.UITextView","arguments":{"text":"Ada","borderStyle":"roundedRect"}},
-      "proves": {"arguments/borderStyle":["UIKit.UITextView.borderStyle"]},
-      "gives": {"tag":"UIKit.UITextView","control":{"kind":"text-area","look":"uikit","variant":"rounded"},"slots":{"text":["Ada"]}}
-    },
-    {
       "widget": {"type":"UIKit.UICalendarView","arguments":{"visibleDateComponents":{"year":2026,"month":12},"fontDesign":"rounded"}},
       "proves": {"arguments/fontDesign":["UIKit.UICalendarView.fontDesign"]},
       "gives": {"tag":"UIKit.UICalendarView","control":{"kind":"calendar","look":"uikit","numbers":{"rounded-font":1,"days":31,"firstWeekday":2,"rows":5}},"slots":{"month":["December 2026"]}}

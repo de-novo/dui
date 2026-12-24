@@ -5,6 +5,7 @@ import { annotatedTextActions } from "./annotated-texts.mjs";
 import { barOfTabsActions } from "./bar-of-tabs.mjs";
 import { browse } from "./browser-columns.mjs";
 import { accessories } from "./cell-accessories.mjs";
+import { ownPicture, stretchedPicture } from "./bar-appearance.mjs";
 import { calendarParts, isCalendarValue } from "./calendar-values.mjs";
 import { namedEntries } from "./content-rules.mjs";
 import { iconSymbol } from "./icon-names.mjs";
@@ -110,6 +111,10 @@ function iconAt([lowest, highest = lowest, ...between], at) {
 /// How UIKit's content modes that scale place a picture.
 const FITS = { scaleToFill: "fill", scaleAspectFit: "contain", scaleAspectFill: "cover", center: "none" };
 const fitted = (item, fit) => ({ ...item, declares: [["width", "100%"], ["height", "100%"], ["replacedContentFit", fit]] });
+
+/// The size of a picture in place of a part of a control: that of the part, as wide as the part with
+/// its own height, or its own.
+const SIZED = { fills: (item) => fitted(item, "fill"), across: (item) => stretchedPicture(item), own: ownPicture };
 
 /** What each rule does with a value. An action adds to `found` and answers `false` for a value
  * it does not understand. `read` reads the content of a widget inside the value. */
@@ -441,6 +446,9 @@ export const ACTIONS = {
     const fit = rule.fitted && own(FITS, lastName(given[rule.fitted] ?? "scaleToFill"));
     if (rule.fitted && !fit) return false;
     if (fit) items.splice(0, items.length, ...items.map((item) => fitted(item, fit)));
+    if (rule.sized) items.splice(0, items.length, ...items.map(SIZED[rule.sized]));
+    // The height of a picture that keeps it is not known.
+    if (items.includes(undefined)) return false;
     // An entry that is an object, not a widget, shows one of its arguments.
     const said = rule.words ? items.map((item) => (isNode(item) ? speaker.complete(item, rule.words) : item)) : items;
     const shown = rule.entry ? said.map((item) => (isNode(item) && Object.hasOwn(item.arguments ?? {}, rule.entry) ? item.arguments[rule.entry] : item)) : items;
