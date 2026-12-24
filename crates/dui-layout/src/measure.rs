@@ -102,8 +102,8 @@ impl MetricsRounding {
 }
 
 /// What `glyphScaleX`, `glyphSkewX`, `fixedGlyphAdvance`, `glyphPlacement`,
-/// `glyphAdvanceRounding`, `fontMetricsRounding` and `fontLeading` do to the glyphs and their
-/// lines.
+/// `glyphAdvanceRounding`, `fontMetricsRounding`, `fontAscentOverride`, `fontDescentOverride` and
+/// `fontLeading` do to the glyphs and their lines.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GlyphShape {
@@ -126,6 +126,14 @@ pub struct GlyphShape {
     /// How the ascent and the descent of the font are rounded (`fontMetricsRounding`).
     #[serde(default, skip_serializing_if = "MetricsRounding::is_nearest")]
     pub metrics: MetricsRounding,
+    /// The ascent of the first available font in place of its own, as a part of the font size
+    /// (`fontAscentOverride`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ascent: Option<f64>,
+    /// The descent of the first available font in place of its own, as a part of the font size
+    /// (`fontDescentOverride`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub descent: Option<f64>,
     /// The lines are as high as the ascent and the descent of their fonts, without the line gap
     /// (`fontLeading: none`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -153,6 +161,8 @@ impl Default for GlyphShape {
             whole_places: false,
             whole_advances: None,
             metrics: MetricsRounding::Nearest,
+            ascent: None,
+            descent: None,
             without_line_gap: false,
             line_gap_below: false,
         }
@@ -164,6 +174,14 @@ impl GlyphShape {
     /// glyphs.
     pub fn advance(self, advance: f64) -> f64 {
         self.fixed_advance.unwrap_or(advance * self.scale_x)
+    }
+
+    /// The ascent and the descent of the first available font at `size`, whose own ones are
+    /// `font`. Like `ascent-override` and `descent-override` of a web font, the style says
+    /// nothing about a font that only stands in for a missing glyph.
+    pub fn font_extent(self, font: (f64, f64), size: f64) -> (f64, f64) {
+        let own = |part: Option<f64>, own: f64| part.map_or(own, |part| part * size);
+        (own(self.ascent, font.0), own(self.descent, font.1))
     }
 }
 

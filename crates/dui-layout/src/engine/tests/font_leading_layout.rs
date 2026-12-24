@@ -160,3 +160,58 @@ fn a_text_scale_multiplies_the_used_font_size() {
     assert_eq!(text(None), (20.0, 25.0, 20.0));
     assert_eq!(text(Some(1.5)), (30.0, 37.5, 20.0));
 }
+
+/// A measurer that reads the style as the painter's does: the own ascent and descent of the
+/// font, 0.9 and 0.2 of the size, unless the style gives others.
+struct Overridden(DeterministicTextMeasurer);
+
+impl Overridden {
+    fn extent(style: &TextStyle) -> (f64, f64) {
+        let size = style.font.size;
+        let glyphs = style.font.glyphs.unwrap_or_default();
+        glyphs.font_extent((size * 0.9, size * 0.2), size)
+    }
+}
+
+impl TextMeasurer for Overridden {
+    fn measure(&mut self, text: &str, style: &TextStyle, width: Option<f64>) -> TextMeasure {
+        self.0.measure(text, style, width)
+    }
+
+    fn first_available_font_metrics(&mut self, style: &TextStyle) -> Option<(f64, f64)> {
+        Some(Self::extent(style))
+    }
+
+    fn shaped_font_metrics(&mut self, _: &str, style: &TextStyle) -> Option<(f64, f64)> {
+        let (ascent, descent) = Self::extent(style);
+        Some((ascent.round(), descent.round()))
+    }
+}
+
+/// The baseline of the first line of 20px text and the height of its box.
+fn overridden(styles: &[(P, sm::StyleValue)]) -> (f64, f64) {
+    let mut root = sized_text_root("root", "one", 200.0);
+    root.style.push(declaration(P::FontSize, px(20.0)));
+    for (property, value) in styles {
+        root.style.push(declaration(*property, value.clone()));
+    }
+    let mut measurer = Overridden(DeterministicTextMeasurer::default());
+    let tree = layout_test_tree_with_measurer(root, &mut measurer);
+    let node = box_by_id(&tree, "root");
+    (node.text_lines[0].baseline - node.y, node.height)
+}
+
+#[test]
+fn a_style_gives_the_ascent_and_the_descent_of_the_font() {
+    let number = |value| sm::StyleValue::Number { value };
+    let ascent = (P::FontAscentOverride, number(1.1));
+    let descent = (P::FontDescentOverride, number(0.4));
+    assert_eq!(overridden(&[]), (18.0, 22.0));
+    assert_eq!(overridden(std::slice::from_ref(&ascent)), (22.0, 26.0));
+    assert_eq!(overridden(std::slice::from_ref(&descent)), (18.0, 26.0));
+    let normal = (P::FontAscentOverride, keyword("normal"));
+    assert_eq!(overridden(&[normal, descent.clone()]), (18.0, 26.0));
+    // In a line of its own height the leading goes around the given extent: 30 and 40px high.
+    let line = (P::LineHeight, px(40.0));
+    assert_eq!(overridden(&[ascent, descent, line]), (27.0, 40.0));
+}

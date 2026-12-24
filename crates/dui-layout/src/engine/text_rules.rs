@@ -401,6 +401,8 @@ pub(super) fn glyph_shape(
             Some("whole") => crate::measure::MetricsRounding::Whole,
             Some(_) | None => crate::measure::MetricsRounding::Nearest,
         },
+        ascent: number(sm::StyleProperty::FontAscentOverride).filter(|part| *part >= 0.0),
+        descent: number(sm::StyleProperty::FontDescentOverride).filter(|part| *part >= 0.0),
         without_line_gap: super::font_leading::without_line_gap(style),
         line_gap_below: super::font_leading::line_gap_below(style),
     };
