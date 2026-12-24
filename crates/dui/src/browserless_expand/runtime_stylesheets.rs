@@ -7,7 +7,7 @@ use super::{
 };
 use dui_core::source_model::{self as sm, SourceModel};
 use serde_json::{Map, Value};
-use std::{collections::BTreeSet, path::Path};
+use std::{collections::BTreeSet, path::Path, sync::Mutex};
 
 fn empty_runtime_cascade() -> sm::BuiltCssCascade {
     sm::BuiltCssCascade {
@@ -261,14 +261,45 @@ fn unreadable_document(reason: &str) -> sm::BuiltCssCascade {
     table
 }
 
+/// The rules of a document's stylesheets, and what the parser dropped.
+pub(super) type ReadCascade = (sm::BuiltCssCascade, Vec<sm::Diagnostic>);
+
+/// The stylesheets that an open document had last, read. Most changes leave them as they are.
+#[derive(Default)]
+pub(super) struct KnownStylesheets(Mutex<Option<(Value, ReadCascade)>>);
+
+impl KnownStylesheets {
+    /// [`runtime_stylesheet_cascade`], for executions with one and the same `remote`.
+    pub(super) fn read(
+        &self,
+        execution: &Value,
+        remote: &Map<String, Value>,
+    ) -> Option<ReadCascade> {
+        let mut known = self.0.lock().ok()?;
+        if let Some((stylesheets, cascade)) = &*known
+            && *stylesheets == execution["stylesheets"]
+        {
+            return Some(cascade.clone());
+        }
+        let cascade = runtime_stylesheet_cascade(execution, remote)?;
+        // A sheet that could not be read may be explained by more than the sheets.
+        *known = cascade
+            .0
+            .unknown_sheets
+            .is_empty()
+            .then(|| (execution["stylesheets"].clone(), cascade.clone()));
+        Some(cascade)
+    }
+}
+
 /// Build the author cascade observed by the settled execution. The probe output is the
 /// ordering evidence: document owner nodes first, then adopted sheets. Every sheet is
 /// parsed through the same concatenated built-CSS path instead of being simulated.
 /// `remote` is the remote stylesheet input the shell gave the executor.
-fn runtime_stylesheet_cascade(
+pub(super) fn runtime_stylesheet_cascade(
     execution: &Value,
     remote: &Map<String, Value>,
-) -> Option<(sm::BuiltCssCascade, Vec<sm::Diagnostic>)> {
+) -> Option<ReadCascade> {
     let sheets: Vec<_> = execution
         .get("stylesheets")?
         .as_array()?
@@ -593,11 +624,11 @@ pub(super) fn apply_runtime_stylesheet_cascade(
     execution: &Value,
     project_root: &Path,
     html: &Path,
-    remote: &Map<String, Value>,
+    cascade: Option<ReadCascade>,
     viewport_width: f64,
     viewport_height: Option<f64>,
 ) {
-    let Some((table, parse_drops)) = runtime_stylesheet_cascade(execution, remote) else {
+    let Some((table, parse_drops)) = cascade else {
         record_initial_stylesheet_evidence(model, execution, project_root, html);
         record_failed_stylesheet_loads(model, execution);
         return;

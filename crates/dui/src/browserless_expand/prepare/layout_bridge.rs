@@ -105,6 +105,8 @@ pub(super) struct LayoutBridge<'a> {
     report: BridgeReport,
     canvas_sizes: BTreeMap<String, (f64, f64, f64)>,
     max_rounds: u32,
+    /// The sizes of the query containers in the last layout.
+    containers: BTreeMap<String, f64>,
 }
 
 impl<'a> LayoutBridge<'a> {
@@ -142,6 +144,7 @@ impl<'a> LayoutBridge<'a> {
             report: BridgeReport::default(),
             canvas_sizes: BTreeMap::new(),
             max_rounds: MAX_ROUNDS,
+            containers: BTreeMap::new(),
         }
     }
 
@@ -151,9 +154,20 @@ impl<'a> LayoutBridge<'a> {
         self
     }
 
+    /// Begins with the container sizes of an earlier layout of the document.
+    pub(super) fn starting_from(mut self, containers: BTreeMap<String, f64>) -> Self {
+        self.containers = containers;
+        self
+    }
+
+    /// The container sizes of the last layout.
+    pub(super) fn into_containers(self) -> BTreeMap<String, f64> {
+        self.containers
+    }
+
     /// Repeats `run` until its reads agree with layout, and returns the expansion to publish.
     pub(super) fn settle(
-        mut self,
+        &mut self,
         run: &mut ExecutedRun,
         recovered: &RecoveredReads,
     ) -> Result<Option<ExpandedModel>, BridgeStop> {
@@ -193,7 +207,7 @@ impl<'a> LayoutBridge<'a> {
                 preview_grid_slots(&mut component.root, &mut expanded.model.diagnostics);
             }
         }
-        self.report.attach(&mut run.output, recovered);
+        std::mem::take(&mut self.report).attach(&mut run.output, recovered);
         Ok(expanded)
     }
 
@@ -350,7 +364,10 @@ impl<'a> LayoutBridge<'a> {
             } else {
                 dui_expand::expand_model
             },
+            &self.containers,
         )?;
+        self.containers
+            .clone_from(&fixed_point.proven_container_inline_sizes);
         // Only component props can change during image measurement. Keep
         // the public tree separate without copying the CSS or other metadata.
         // Pending observers always re-expand before publishing.
@@ -381,9 +398,15 @@ impl<'a> LayoutBridge<'a> {
         }
         drop(expanded);
         let mut fonts = FontSession::executing(self.model_path);
-        expand_container_query_fixed_point(&mut fonts, model, &self.options)
-            .map(|fixed_point| fixed_point.expanded)
-            .map_err(internal)
+        expand_container_query_fixed_point_with(
+            &mut fonts,
+            model,
+            &self.options,
+            dui_expand::expand_model,
+            &self.containers,
+        )
+        .map(|fixed_point| fixed_point.expanded)
+        .map_err(internal)
     }
 
     /// Requests or measures the rectangle of one read. True when the next run can use it.

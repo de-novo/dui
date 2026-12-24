@@ -3,6 +3,7 @@
 use super::{
     build_evidence,
     routes::{RedirectExpectation, observed_routing_mode_from_output, url_with_route},
+    runtime_stylesheets::KnownStylesheets,
     selected_state::merge_objects,
 };
 use dui_core::source_model::{self as sm};
@@ -51,6 +52,8 @@ pub(super) struct ProbeContext {
     pub(super) server_output: Option<Arc<Value>>,
     /// Set when the requested route is a declared redirect source (#915).
     pub(super) redirect: Option<RedirectExpectation>,
+    /// Set for a document that stays open.
+    pub(super) known_stylesheets: Option<Arc<KnownStylesheets>>,
 }
 
 impl ProbeContext {
