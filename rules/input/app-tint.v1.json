@@ -3,14 +3,14 @@
   "description": "Where an app says the color that everything in a view is tinted with, and the colors of the look that change with it. `tokens` become the tint itself, and what the look makes from them follows. `shades` are the colors of glass and the grays that no mix of the tint and one color gives: a channel is `base`, plus `own` times that channel of the tint, `luma` times its luma and `gray` times the gray of its luminance, not above `most[0]` plus `most[1]` times the channel. A tint with a luma above `above` takes the values of `bright`. A string is one color for every tint.",
   "sources": {
     "uikit": "https://developer.apple.com/documentation/uikit/uiview/tintcolor: a view without a color of its own has that of the view around it",
-    "swiftui": "https://developer.apple.com/documentation/swiftui/view/tint(_:)-93mfq: the tint within the view, over the accent color of the app",
+    "swiftui": "https://developer.apple.com/documentation/swiftui/view/tint(_:)-93mfq: the tint within the view, over the accent color of the app. `accentColor(_:)` was drawn beside it in every case of the host: it colors what `tintColor` does, and leaves switches, activity rings, destructive prominent buttons, accessory gauges and the fill of bordered buttons as they are",
     "shades": "rules/controls/measured/uikit-tints.v1.json: ten tints, met to 3 of 255 in every channel. The luma from which on a title turns dark lies between that of #c0c0c0 (192) and that of #ffc500 (195.1). A gray tint on glass is drawn lighter than the tint itself; that is not taken over yet"
   },
   "platforms": {
     "ios": {
       "says": [
-        {"arguments": ["tintColor"], "facts": ["UIKit.UIView.tintColor"]},
-        {"arguments": ["tint"], "facts": ["SwiftUICore.View.tint(_:)", "SwiftUICore.View.accentColor(_:)"], "tokens": ["switchTrackOn", "switchTrackOnInactive", "ringTick", "destructiveFill", "gaugeMark"], "shades": [{"tokens": ["borderedAccentFill"], "light": {"base": 209.1, "own": 0.18}, "dark": {"base": 22.5, "own": 0.25}}]}
+        {"arguments": ["tintColor"], "facts": ["UIKit.UIView.tintColor", "SwiftUICore.View.accentColor(_:)"]},
+        {"arguments": ["tint"], "facts": ["SwiftUICore.View.tint(_:)"], "tokens": ["switchTrackOn", "switchTrackOnInactive", "ringTick", "destructiveFill", "gaugeMark"], "shades": [{"tokens": ["borderedAccentFill"], "light": {"base": 209.1, "own": 0.18}, "dark": {"base": 22.5, "own": 0.25}}]}
       ],
       "tokens": ["tint", "tintInactive", "sliderFillInactive", "tintedTitleInactive", "calendarChosen", "calendarWeek", "tabChosen", "selectionTint"],
       "shades": [
