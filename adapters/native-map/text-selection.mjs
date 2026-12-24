@@ -31,7 +31,7 @@ export function rangesOf(value) {
   return ranges.some((range) => !range || range[0] === range[1]) ? undefined : ranges;
 }
 
-// The place of the text cursor, of `TextRange(3)` or `TextSelection.collapsed(offset: 3)`.
+// The place of the text cursor, of `TextRange(3)` or `TextSelection.collapsed(offset: 3)`, which is -1 for none.
 function cursorOf({ arguments: { index, offset, start, end, baseOffset, extentOffset } = {} } = {}) {
   const [from = index ?? offset, to = from] = baseOffset === undefined ? [start, end] : [baseOffset, extentOffset];
   return from === to ? from : undefined;
@@ -41,6 +41,8 @@ function cursorOf({ arguments: { index, offset, start, end, baseOffset, extentOf
  * `cursor`: the look draws the text cursor of a focused field, behind its text. */
 export function selects(found, value, { rule }) {
   const cursor = rule.cursor && isNode(value) ? cursorOf(value) : undefined;
+  // A field of Flutter without a place moves the cursor to the end when it takes the focus.
+  if (cursor === -1) return;
   if (cursor !== undefined) return void (found.selected = { cursor });
   const ranges = rangesOf(value);
   if (!ranges) return false;

@@ -23,6 +23,21 @@ class _EarlyHalf extends DefaultMaterialLocalizations {
   String formatHour(TimeOfDay timeOfDay, {bool alwaysUse24HourFormat = false}) => '${timeOfDay.hourOfPeriod}';
 }
 
+/// English with every digit exchanged for the one that makes nine with it, as a language with
+/// digits of its own writes them. The font of the pictures has only Latin ones.
+String _exchanged(String text) => text.replaceAllMapped(RegExp(r'\d'), (digit) => '${9 - int.parse(digit[0]!)}');
+
+class _OtherDigits extends DefaultMaterialLocalizations {
+  const _OtherDigits();
+  @override
+  String formatDecimal(int number) => _exchanged(super.formatDecimal(number));
+  @override
+  String formatHour(TimeOfDay timeOfDay, {bool alwaysUse24HourFormat = false}) =>
+      alwaysUse24HourFormat ? _exchanged('${timeOfDay.hour}'.padLeft(2, '0')) : formatDecimal(timeOfDay.hourOfPeriod == 0 ? 12 : timeOfDay.hourOfPeriod);
+  @override
+  String formatMinute(TimeOfDay timeOfDay) => _exchanged(super.formatMinute(timeOfDay));
+}
+
 class _EarlyWheel extends DefaultCupertinoLocalizations {
   const _EarlyWheel();
   @override
@@ -87,6 +102,22 @@ const _latin = [
 TimePickerDialog _time(TimePickerEntryMode mode, [Orientation? orientation]) =>
     TimePickerDialog(initialTime: const TimeOfDay(hour: 19, minute: 5), initialEntryMode: mode, orientation: orientation);
 const _dialog = 360.0;
+
+/// The dialogs whose numbers are in other digits: each day, and each hour around the dial.
+List<Spec> _otherDigits() {
+  const own = [_Fixed<MaterialLocalizations>(_OtherDigits())];
+  Map<String, String> each(String slot, Iterable<String> numbers) => {for (final number in numbers) '$slot-$number': _exchanged(number)};
+  return [
+    _said('date-picker', 'other-digits', 'DatePickerDialog', _dialog, {
+      'headline': 'Fri, Jan 10', 'month': 'January 2025', ...each('day', _numbers(1, 31)),
+    }, _month, () => _in(const Locale('en'), DatePickerDialog(initialDate: _day, firstDate: _first, lastDate: _last, currentDate: DateTime(2024)), own)),
+    for (final isLong in [false, true])
+      _said('time-picker', 'other-digits', 'TimePickerDialog(alwaysUse24HourFormat: $isLong)', _dialog, {
+        'hour': _exchanged(isLong ? '19' : '7'), 'minute': _exchanged('05'), ...each('dial', isLong ? ['00', ..._numbers(1, 23)] : _numbers(1, 12)),
+      }, {'hour': isLong ? 19 : 7}, () => _in(const Locale('en'), Builder(builder: (context) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: isLong), child: _time(TimePickerEntryMode.dial))), own), variant: isLong ? 'twenty-four' : 'pm'),
+  ];
+}
 
 List<Spec> _dialogs() => [
       for (final words in _latin) ...[
@@ -155,4 +186,4 @@ List<Spec> _wheels() => [
             () => _in(const Locale('de'), CupertinoTimerPicker(mode: mode, initialTimerDuration: const Duration(hours: 2, minutes: 5, seconds: 20), onTimerDurationChanged: (_) {}))),
     ];
 
-final List<Spec> wordSpecs = [..._dialogs(), ..._wheels()];
+final List<Spec> wordSpecs = [..._dialogs(), ..._otherDigits(), ..._wheels()];

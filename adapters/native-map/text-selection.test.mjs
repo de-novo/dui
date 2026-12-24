@@ -77,3 +77,15 @@ test("a field of Flutter shows its selection while it has the focus", () => {
   assert.equal(field({ focusNode: { type: "widgets.FocusNode", arguments: { hasFocus: true } } }).textSelection?.end.offset, 2);
   assert.equal(field({}).textSelection, undefined);
 });
+
+test("the cursor of a Flutter field stands at the end until the application moves it", () => {
+  const field = (offset, more) => {
+    const selection = { type: "services.TextSelection", arguments: { baseOffset: offset, extentOffset: offset } };
+    return screen("flutter", { type: "material.TextField", arguments: { hasFocus: true, controller: { type: "widgets.TextEditingController", arguments: { text: "Ada", selection } }, ...more } }).node;
+  };
+  assert.equal(field(-1).unresolvedStyle, undefined);
+  assert.equal(field(3).unresolvedStyle, undefined);
+  assert.match(field(1).unresolvedStyle[0].reason, /cursor/);
+  const caretOf = (more) => field(3, more).style?.find(({ property }) => property === "caretColor")?.value.value;
+  assert.deepEqual([{}, { cursorColor: "#ff0000" }, { cursorColor: "#ff0000", showCursor: false }, { readOnly: true }, { readOnly: true, showCursor: true }].map(caretOf), [undefined, "#ff0000", "#00000000", "#00000000", undefined]);
+});
