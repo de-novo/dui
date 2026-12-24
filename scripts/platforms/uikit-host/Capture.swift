@@ -5,6 +5,17 @@ import UIKit
 /// Whether the host runs alone in the runtime of an iPhone, without a device that is started.
 var standsAlone = false
 
+/// The pixels of a point on an iPhone.
+private let phoneScale: CGFloat = 3
+
+/// The bare runtime has no screen and says that one point is one pixel. SwiftUI asks the screen and
+/// not the traits: it would draw its texts and shapes that coarsely, to be enlarged in the picture.
+func takeScreenOfPhone() {
+  guard let scale = class_getInstanceMethod(UIScreen.self, #selector(getter: UIScreen.scale)) else { return }
+  let answer: @convention(block) (UIScreen) -> CGFloat = { _ in phoneScale }
+  method_setImplementation(scale, imp_implementationWithBlock(answer))
+}
+
 /// Light or dark, in an active or inactive window.
 struct Scene {
   let dark: Bool
@@ -30,7 +41,7 @@ extension UIWindow {
     traitOverrides.activeAppearance = scene.active ? .active : .inactive
     guard standsAlone else { return }
     traitOverrides.userInterfaceIdiom = .phone
-    traitOverrides.displayScale = 3
+    traitOverrides.displayScale = phoneScale
     traitOverrides.horizontalSizeClass = .compact
     traitOverrides.verticalSizeClass = .regular
   }

@@ -72,10 +72,10 @@ private let styledGauges: [Spec] = gaugeStyles.flatMap { style -> [Spec] in
   let full = Gauge(value: 0.4) { Text("Label") } currentValueLabel: { Text("40") } minimumValueLabel: { Text("0") } maximumValueLabel: { Text("9") }
   let numbers: Facts = ["value": 0.4, "minimum": 0, "maximum": 1]
   return [
-    Spec(kind: "gauge", variant: style.name, source: "SwiftUI.\(style.source)", ownProbes: styledGaugeProbes,
+    Spec(kind: "gauge", variant: style.name, source: "SwiftUI.\(style.source)", ownProbes: styledGaugeProbes(style.name, isNameOnly: false),
          slots: ["label": ["Label"], "value-label": ["40"], "minimum-label": ["0"], "maximum-label": ["9"]], numbers: numbers,
          make: { hosted(style.view(AnyView(full)).frame(width: width)) }),
-    Spec(kind: "gauge", variant: style.name, example: "bare", source: "SwiftUI.\(style.source)", ownProbes: styledGaugeProbes, slots: ["label": ["Label"]], numbers: numbers,
+    Spec(kind: "gauge", variant: style.name, example: "bare", source: "SwiftUI.\(style.source)", ownProbes: styledGaugeProbes(style.name, isNameOnly: true), slots: ["label": ["Label"]], numbers: numbers,
          make: { hosted(style.view(AnyView(Gauge(value: 0.4) { Text("Label") })).frame(width: width)) }),
   ]
 }
@@ -101,7 +101,7 @@ private let groups: [Spec] = [
   Spec(kind: "segmented-control", variant: nil, example: "control-group", source: "SwiftUI.ControlGroupStyle.automatic", frame: CGSize(width: 240, height: 0),
        slots: ["content": [inner("segment", ["label": ["One"]]), inner("segment", ["label": ["Two"]])]],
        make: { hosted(ControlGroup { Button("One") {}; Button("Two") {} }.frame(width: 240)) }),
-  Spec(kind: "button-group", variant: "apart", source: "SwiftUI.ControlGroupStyle.navigation",
+  Spec(kind: "button-group", variant: "apart", source: "SwiftUI.ControlGroupStyle.navigation", ownProbes: pairWordProbes,
        slots: ["content": [inner("button", variant: "borderless", ["label": ["One"]]), inner("button", variant: "borderless", ["label": ["Two"]])]],
        make: { hosted(ControlGroup { Button("One") {}; Button("Two") {} }.controlGroupStyle(.navigation).fixedSize()) }),
   Spec(kind: "segmented-control", variant: nil, example: "control-group-icons", source: "SwiftUI.ControlGroupStyle.automatic", frame: CGSize(width: 240, height: 0),

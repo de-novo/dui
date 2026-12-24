@@ -13,9 +13,16 @@ func ringWordProbes(_ view: UIView) -> [String: Probe] {
 func barWordProbes(_ view: UIView) -> [String: Probe] {
   guard let bar = pictureFrames(in: view).first else { return [:] }
   let size = view.bounds.size
-  var probes: [String: Probe] = ["words.label": .text(CGRect(x: 0, y: 0, width: size.width, height: bar.minY), "Label")]
-  if size.height > bar.maxY { probes["words.value"] = .text(CGRect(x: 0, y: bar.maxY, width: size.width, height: size.height - bar.maxY), "40%") }
+  var probes: [String: Probe] = ["words.label": .text(CGRect(x: 0, y: 0, width: size.width, height: bar.minY - 1), "Label")]
+  let below = bar.maxY + 1
+  if size.height > below { probes["words.value"] = .text(CGRect(x: 0, y: below, width: size.width, height: size.height - below), "40%") }
   return probes
+}
+
+/// Two texts side by side, one in each half.
+func pairWordProbes(_ view: UIView) -> [String: Probe] {
+  let half = CGSize(width: view.bounds.width / 2, height: view.bounds.height)
+  return ["words.first": .text(CGRect(origin: .zero, size: half), "One"), "words.second": .text(CGRect(origin: CGPoint(x: half.width, y: 0), size: half), "Two")]
 }
 
 /// The page and the inspector beside it.
@@ -49,12 +56,19 @@ func findProbes(_ view: UIView) -> [String: Probe] {
   ]
 }
 
-/// The letters of an index beside a table.
+/// The height of a letter of an index.
+#if targetEnvironment(macCatalyst)
+private let letterHeight: CGFloat = 24
+#else
+private let letterHeight: CGFloat = 14.33
+#endif
+
+/// The letters of an index beside a table with four rows.
 func indexProbes(_ view: UIView) -> [String: Probe] {
   let size = view.bounds.size
-  var probes: [String: Probe] = ["line": .extent(CGPoint(x: 240, y: 51.25))]
+  var probes: [String: Probe] = ["line": .extent(CGPoint(x: 240, y: size.height / 4 - 0.25))]
   for (at, letter) in ["A", "B", "C"].enumerated() {
-    probes["words.\(letter)"] = .text(CGRect(x: size.width - 16, y: size.height / 2 - 12 + CGFloat(at - 1) * 24, width: 16, height: 24), letter)
+    probes["words.\(letter)"] = .text(CGRect(x: size.width - 16, y: size.height / 2 + (CGFloat(at) - 1.5) * letterHeight, width: 16, height: letterHeight), letter)
   }
   return probes
 }

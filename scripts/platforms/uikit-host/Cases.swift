@@ -89,9 +89,16 @@ func hosted<Content: View>(_ content: Content, size: CGSize? = nil) -> UIView {
 private func hosting<Content: View>(_ content: Content, size: CGSize?) -> UIView {
   let controller = UIHostingController(rootView: content)
   controller.view.backgroundColor = .clear
-  controller.view.frame.size = size ?? controller.sizeThatFits(in: CGSize(width: 1000, height: 1000))
+  let fit = { controller.sizeThatFits(in: CGSize(width: 1000, height: 1000)) }
+  controller.view.frame.size = size ?? fit()
+  if size == nil { fits[ObjectIdentifier(controller.view)] = fit }
   return controller.view
 }
+
+/// How large the views of SwiftUI want to be that the last case made. SwiftUI rounds to the pixels
+/// of the screen a view is on, and to whole points before it is on one, so a view is asked again
+/// once it is in its window. The question keeps the view until the next case is made.
+var fits: [ObjectIdentifier: () -> CGSize] = [:]
 
 /// A plain rectangle stands in for content, so the gaps around it read exactly.
 func block(_ width: CGFloat, _ height: CGFloat) -> some View {
@@ -127,7 +134,7 @@ let spacingSpecs: [Spec] = [
 ]
 
 let newSpecs = listSpecs + listContentSpecs + listTableSpecs + listSectionSpecs + calendarSpecs + calendarMarkSpecs + dateSpecs + labelledDateSpecs + emptySpecs + alertSpecs + searchSpecs + tabSpecs + tabScreenSpecs + tableSpecs + outlineSpecs + listLineSpecs + textAreaSpecs
-  + navigationSpecs + toolbarSpecs + valueSpecs + fieldSpecs + boxSpecs + buttonPartSpecs + partSpecs + styleSpecs
+  + navigationSpecs + toolbarSpecs + valueSpecs + fieldSpecs + boxSpecs + buttonPartSpecs + partSpecs + styleSpecs + plainSpecs
 
 let specs = (buttonSpecs + controlSpecs + spacingSpecs + newSpecs).map { spec in
   var spec = spec

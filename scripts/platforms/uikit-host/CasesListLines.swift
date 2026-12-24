@@ -46,9 +46,10 @@ private func sectionProbes(_ view: UIView) -> [String: Probe] {
 }
 
 private func list(_ variant: String, _ example: String, _ source: String, _ rows: [Facts], _ make: @escaping () -> some View) -> Spec {
-  Spec(
+  let content = [inner("list-section", variant: variant, ["content": rows])]
+  return Spec(
     kind: "list", variant: variant, example: example, source: source, ownProbes: sectionProbes,
-    slots: ["content": [inner("list-section", variant: variant, ["content": rows])]], numbers: ["sections": 1], make: { HostedList(styled(make(), variant)) })
+    slots: ["content": content], numbers: ["sections": 1], make: { HostedList(styled(make(), variant), shows: content) })
 }
 
 private func rowCases(_ variant: String) -> [Spec] {
@@ -62,7 +63,7 @@ private func rowCases(_ variant: String) -> [Spec] {
   let coloredTwice = coloredBelow(["Alpha": "#ff0000", "Beta": "#0000ff", "Gamma": "#ff0000", "Delta": nil, "Last": nil])
   let moved = [row("Alpha"), row("Beta", ["line-start": 0]), row("Gamma", ["line-start": 30]), row("Delta", ["line-end": 40]), row("Last")]
   let movedLabels = [labelRow("Alpha"), labelRow("Beta", ["line-start": 0]), labelRow("Gamma", ["line-end": 200]), labelRow("Last")]
-  let grounds = [row("Alpha"), row("Beta", under: ["#ffcc00"]), row("Gamma"), row("Last", under: ["#ffcc00"])]
+  let grounds = [row("Alpha"), row("Beta", under: [["cover": "#ffcc00"]]), row("Gamma"), row("Last", under: [["cover": "#ffcc00"]])]
   return [
     list(variant, "lines-hidden", "SwiftUI.View.listRowSeparator(_:edges:)", hidden) {
       List {
@@ -188,10 +189,10 @@ private func layoutCases(_ variant: String, _ appearance: UICollectionLayoutList
 
 /// What an application says of the lines of a UITableView.
 private func tableCases(_ variant: String, _ style: UITableView.Style) -> [Spec] {
-  let made = { (example: String, name: String, given: Facts, change: @escaping (UITableView) -> Void) in
+  let made = { (example: String, name: String, extra: Facts, given: Facts, change: @escaping (UITableView) -> Void) in
     let rows = ["Title", "Second"].enumerated().map { at, title in
       let ends: Facts = variant == "plain" ? ["line": 1] : at == 0 ? ["line": 1, "first": 1, "untitled": 1] : ["last": 1]
-      return inner("list-row", variant: variant, ["title": [title]]).merging(["numbers": ends, "given": given]) { $1 }
+      return inner("list-row", variant: variant, ["title": [title]]).merging(["numbers": ends.merging(extra) { $1 }, "given": given]) { $1 }
     }
     return Spec(
       kind: "list", variant: variant, example: example, source: "UITableView.\(name)", slots: ["content": rows],
@@ -205,9 +206,9 @@ private func tableCases(_ variant: String, _ style: UITableView.Style) -> [Spec]
   let inset = UIEdgeInsets(top: 0, left: 40, bottom: 0, right: 30)
   let insets: Facts = ["rowDividerInsetCapStart": 40, "rowDividerInsetCapEnd": 30]
   return [
-    made("table-lines-colored", "separatorColor", ["rowDividerColor": "#ff0000"]) { $0.separatorColor = .init(red: 1, green: 0, blue: 0, alpha: 1) },
-    made("table-lines-moved", "separatorInset", insets) { $0.separatorInset = inset },
-    made("table-lines-moved-further", "separatorInsetReference", insets) {
+    made("table-lines-colored", "separatorColor", [:], ["rowDividerColor": "#ff0000"]) { $0.separatorColor = .init(red: 1, green: 0, blue: 0, alpha: 1) },
+    made("table-lines-moved", "separatorInset", [:], insets) { $0.separatorInset = inset },
+    made("table-lines-moved-further", "separatorInsetReference", ["line-automatic": 1], insets) {
       $0.separatorInsetReference = .fromAutomaticInsets
       $0.separatorInset = inset
     },
