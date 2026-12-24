@@ -309,7 +309,7 @@ function convertValue(kind, value, unit, values, options = {}) {
     case "dp":
     case "signedDp":
       if (unit === "dp" && (kind === "signedDp" || value >= 0))
-        return { kind: "length", value: value * (options.factor ?? 1), unit };
+        return { kind: "length", value: value * (options.factor ?? 1) + (options.plus ?? 0), unit };
       return;
     // Zero is a hairline or a platform default here, not an absent stroke.
     case "positiveDp":

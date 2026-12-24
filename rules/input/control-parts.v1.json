@@ -143,7 +143,9 @@
             "CupertinoSwitch.inactiveTrackColor": [{"to": ["track"], "while": "!selected"}],
             "CupertinoSwitch.trackColor": [{"to": ["track"], "while": "!selected"}],
             "CupertinoSwitch.thumbColor": [{"to": ["thumb"], "level": 1}],
-            "CupertinoSwitch.inactiveThumbColor": [{"to": ["thumb"], "level": 2, "while": "!selected"}]
+            "CupertinoSwitch.inactiveThumbColor": [{"to": ["thumb"], "level": 2, "while": "!selected"}],
+            "Switch.trackOutlineColor": [{"to": ["track"]}],
+            "Switch.trackOutlineWidth": [{"to": ["track"]}]
           },
           "open": ["offLabel"]
         },

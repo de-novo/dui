@@ -122,6 +122,19 @@ test("a chosen list tile keeps the size of its title style, and not the color", 
   assert.deepEqual(title({ selected: true }), ["title fontSize 20"]);
 });
 
+test("the outline of a switch is that of its track, one dp inside of its edge", () => {
+  const edge = built(
+    "Switch",
+    { value: false, onChanged: true },
+    ["Switch.trackOutlineColor", RED],
+    ["Switch.trackOutlineWidth", { value: 4, unit: "dp" }],
+  );
+  assert.deepEqual(said(edge), [
+    "track outlineColor #ff0000ff outlineStyle solid",
+    "track outlineWidth 4 outlineOffset -3",
+  ]);
+});
+
 test("a color of icons does not reach a text in the same place", () => {
   const row = (leading) =>
     Object.keys(last(built("ListTile", { leading, title: "A" }, ["ListTile.iconColor", RED])));
