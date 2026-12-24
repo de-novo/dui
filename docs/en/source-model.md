@@ -1207,6 +1207,7 @@ The additive v1 style vocabulary adds these properties. As with the original voc
 | `contentTintMode` | keyword: `source-in`, `source-atop`, `source-over`, `multiply`, `screen`, `plus` | How `contentTintColor` combines with the image (Android `tintMode`). |
 | `surfaceMaterial` | keyword: `none`, `ultra-thin`, `thin`, `regular`, `thick`, `ultra-thick`, `bar`, `chrome`, `glass`, `glass-clear` | The system material behind the content (SwiftUI `Material`, UIKit `UIBlurEffect`). See [System materials](#system-materials). |
 | `surfaceMaterialTint` | color, or keyword `none` | The tint of `surfaceMaterial`. |
+| `surfaceMaterialSystem` | keyword: `auto`, `ios` | Whose materials `surfaceMaterial` means. `ios` is the look of an iPhone, which has its own colors and a narrower blur; `auto` is the look of a Mac. Glass is the same on both. |
 | `contentVibrancy` | keyword: `none`, `label`, `secondary-label`, `tertiary-label`, `quaternary-label`, `fill`, `secondary-fill`, `tertiary-fill`, `separator` | Inherited. How content on a material takes color from it (UIKit `UIVibrancyEffectStyle`). |
 | `shadowBlurStyle` | keyword: `normal`, `solid`, `outer`, `inner` | Which parts of a blurred box shadow are drawn around the outline (Flutter `BlurStyle`): fuzzy on both sides, solid inside and fuzzy outside, fuzzy outside only, or fuzzy inside only. |
 | `grainTexture` | number from 0 to 1 | The amount of fine noise laid over a blurred surface (Compose `BlurRadiusSpec` `grainIntensity`). |
@@ -1473,7 +1474,19 @@ Built-CSS `transform-origin` is one authored declaration that feeds both model a
 
 With `materialActivity: inactive` the material is one opaque grey: 0.9412 in a light window and 0.1569 in a dark one, and for `bar` its own grey. `auto` and `match-window` show an active window. `chrome` has no inactive look.
 
-These are the values of SwiftUI on macOS 26.5, and for `chrome` those of UIKit in Mac Catalyst 26.5. They were not checked on an iPhone. macOS also lays 5% of the color of the desktop picture over a material (10% over some in a dark window); a model has no desktop picture, so a renderer leaves it out.
+These are the values of SwiftUI on macOS 26.5, and for `chrome` those of UIKit in Mac Catalyst 26.5. macOS also lays 5% of the color of the desktop picture over a material (10% over some in a dark window); a model has no desktop picture, so a renderer leaves it out.
+
+With `surfaceMaterialSystem: ios` a material is the one of an iPhone. It gives what is behind the box another brightness and then blurs it. The brightness `L` is `0.2126 r + 0.7152 g + 0.0722 b` in sRGB. The table gives its new value `T(L)` for `L` of 0, 1/4, 1/2, 3/4 and 1, with straight lines between them. A channel `c` becomes `T(L) + k (c - L)`, cut to the range from 0 to 1.
+
+| Value | Blur (standard deviation) | Light: `T`, `k` | Dark: `T`, `k` |
+|---|---|---|---|
+| `ultra-thin` | 22.5px | 0.344, 0.508, 0.665, 0.822, 0.959; 0.55 | 0.120, 0.250, 0.391, 0.540, 0.696; 0.55 |
+| `thin` | 29.5px | 0.559, 0.690, 0.789, 0.875, 0.961; 0.54 | 0.122, 0.216, 0.299, 0.385, 0.493; 0.54 |
+| `regular` | 30px | 0.773, 0.816, 0.879, 0.932, 0.961; 0.37 | 0.120, 0.208, 0.252, 0.281, 0.324; 0.375 |
+| `thick`, `ultra-thick` | 46px | 0.913, 0.924, 0.945, 0.961, 0.961; 0.175 | 0.121, 0.153, 0.165, 0.161, 0.145; 0.18 |
+| `chrome`, `bar` | 22.5px | 0.702, 0.829, 0.942, 1, 0.971; 0.27 | 0.074, 0.235, 0.292, 0.312, 0.343; 0.505 |
+
+These were measured on a simulated iPhone 17 with iOS 26.5 ([`iphone.json`](../../fixtures/native-materials/iphone.json)): 12 even grounds and an edge between black and white under UIKit's and SwiftUI's materials, which are the same. Every one of the 792 channels is within 4.5 of 255, and 1 on average. `materialActivity` changes nothing there. Mac Catalyst draws UIKit's materials in yet another way, so its pictures say nothing about an iPhone.
 
 <a id="glass"></a>
 

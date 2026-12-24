@@ -25732,6 +25732,20 @@
             "bar": "bar"
           },
           "field": "style.material"
+        },
+        {
+          "property": "surfaceMaterialSystem",
+          "kind": "keyword",
+          "values": {
+            "ultraThin": "ios",
+            "thin": "ios",
+            "regular": "ios",
+            "thick": "ios",
+            "ultraThick": "ios",
+            "bar": "ios"
+          },
+          "field": "style.material",
+          "partial": true
         }
       ],
       "ignore": [
@@ -25790,6 +25804,20 @@
             "bar": "bar"
           },
           "field": "style.material"
+        },
+        {
+          "property": "surfaceMaterialSystem",
+          "kind": "keyword",
+          "values": {
+            "ultraThin": "ios",
+            "thin": "ios",
+            "regular": "ios",
+            "thick": "ios",
+            "ultraThick": "ios",
+            "bar": "ios"
+          },
+          "field": "style.material",
+          "partial": true
         },
         {
           "property": "borderTopLeftRadius",
@@ -31227,6 +31255,29 @@
             "systemChromeMaterialDark": "chrome"
           },
           "field": "blurEffect.style"
+        },
+        {
+          "property": "surfaceMaterialSystem",
+          "kind": "keyword",
+          "values": {
+            "systemUltraThinMaterial": "ios",
+            "systemThinMaterial": "ios",
+            "systemMaterial": "ios",
+            "systemThickMaterial": "ios",
+            "systemChromeMaterial": "ios",
+            "systemUltraThinMaterialLight": "ios",
+            "systemUltraThinMaterialDark": "ios",
+            "systemThinMaterialLight": "ios",
+            "systemThinMaterialDark": "ios",
+            "systemMaterialLight": "ios",
+            "systemMaterialDark": "ios",
+            "systemThickMaterialLight": "ios",
+            "systemThickMaterialDark": "ios",
+            "systemChromeMaterialLight": "ios",
+            "systemChromeMaterialDark": "ios"
+          },
+          "field": "blurEffect.style",
+          "partial": true
         },
         {
           "property": "colorScheme",

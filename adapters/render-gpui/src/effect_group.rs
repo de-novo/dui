@@ -37,7 +37,8 @@ pub(crate) fn extent(steps: &[Step]) -> [f32; 4] {
             | Step::Opacity(_)
             | Step::AlphaThreshold { .. }
             | Step::EdgeStretch(_)
-            | Step::Tinted(_) => {}
+            | Step::Tinted(_)
+            | Step::Toned(_) => {}
         }
     }
     out
@@ -180,6 +181,12 @@ pub(crate) fn apply(
                 for pixel in &mut raster.pixels {
                     let ([red, green, blue], alpha) = tinted.over(straight(*pixel), pixel[3]);
                     *pixel = premultiply([red, green, blue, alpha].map(|v| v.clamp(0.0, 1.0)));
+                }
+            }
+            Step::Toned(toned) => {
+                for pixel in &mut raster.pixels {
+                    let [red, green, blue] = toned.over(straight(*pixel), pixel[3]);
+                    *pixel = [red, green, blue, 1.0].map(|v| v.clamp(0.0, 1.0));
                 }
             }
             Step::Opacity(amount) => {

@@ -116,6 +116,33 @@ pub(crate) enum Step {
     EdgeExtend([f32; 4]),
     /// A system material over what is behind it.
     Tinted(Tinted),
+    /// A brightness by a curve, for the materials of an iPhone.
+    Toned(Toned),
+}
+
+/// Another brightness for each brightness, with a part of the color around it, in sRGB.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Toned {
+    /// What becomes of 0, 1/4, 1/2, 3/4 and 1; straight lines join them.
+    pub brightness: [f32; 5],
+    /// The part that stays of how far a channel is from the brightness.
+    pub color: f32,
+    /// The grey behind what lets light through.
+    pub ground: f32,
+}
+
+impl Toned {
+    /// What it makes of a color, not premultiplied, that covers the share `alpha`. The result
+    /// covers everything.
+    pub(crate) fn over(self, color: [f32; 3], alpha: f32) -> [f32; 3] {
+        let color = color.map(|part| part * alpha + self.ground * (1.0 - alpha));
+        let luminance = 0.2126 * color[0] + 0.7152 * color[1] + 0.0722 * color[2];
+        let place = luminance.clamp(0.0, 1.0) * 4.0;
+        let from = (place as usize).min(3);
+        let (low, high) = (self.brightness[from], self.brightness[from + 1]);
+        let brightness = low + (high - low) * (place - from as f32);
+        color.map(|part| brightness + self.color * (part - luminance))
+    }
 }
 
 /// More saturation, a grey over it and a limit, all mixed in Display P3.
@@ -299,7 +326,8 @@ pub(crate) fn exact(steps: &[Step]) -> Option<Matrix> {
         | Step::AlphaThreshold { .. }
         | Step::EdgeStretch(_)
         | Step::EdgeExtend(_)
-        | Step::Tinted(_) => None,
+        | Step::Tinted(_)
+        | Step::Toned(_) => None,
     })
 }
 

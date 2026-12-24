@@ -2,7 +2,7 @@
 //! drawn as nothing at its initial value and reported by name otherwise, so a card never
 //! shows a guessed material, light or shader.
 //!
-//! - `surfaceMaterial` with `materialActivity`, and the outlines that `materialUnion` and
+//! - `surfaceMaterial` with `surfaceMaterialSystem` and `materialActivity`, and the outlines that `materialUnion` and
 //!   `materialUnionDistance` join: measured and drawn (`group::material`, `group::glass`).
 //! - `surfaceMaterialTint`: measured and drawn for glass. The other materials of the platforms
 //!   take no tint.
@@ -28,7 +28,11 @@ pub(crate) fn support(values: &Values, property: &str) -> Option<Result<(), &'st
     let reason = match property {
         "surfaceMaterial" if group::draws_material(values) => return Some(Ok(())),
         "surfaceMaterialTint" if group::draws_glass(values) => return Some(Ok(())),
-        "materialActivity" | "materialEmphasis" | "materialUnion" | "materialUnionDistance" => {
+        "materialActivity"
+        | "materialEmphasis"
+        | "materialUnion"
+        | "materialUnionDistance"
+        | "surfaceMaterialSystem" => {
             return Some(Ok(()));
         }
         "surfaceMaterial" | "surfaceMaterialTint" => MATERIAL,
