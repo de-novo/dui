@@ -25,7 +25,9 @@ fn hex(text: &str) -> Option<[u8; 4]> {
 
 fn colors(node: &Value) -> Colors {
     let mut found = Colors::new();
-    for one in node["style"].as_array().into_iter().flatten() {
+    // A declaration with a condition shows on a selection or in another state only.
+    let declared = node["style"].as_array().into_iter().flatten();
+    for one in declared.filter(|one| one.get("when").is_none()) {
         let Some((_, part)) = PARTS.iter().find(|(name, _)| one["property"] == *name) else {
             continue;
         };
