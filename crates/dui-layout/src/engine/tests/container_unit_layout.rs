@@ -270,6 +270,11 @@ fn percentage_query_width_through_stretched_fractional_grid_item() {
         ),
         (true, 120.)
     );
+    // CSS Grid §6.6: the automatic minimum of an item is zero in columns with a minimum of
+    // zero, whatever it holds. In plain `1fr` columns it counts the contents.
+    let automatic = || vec![declaration(P::MinWidth, keyword("auto"))];
+    assert_eq!(case(false, vec![], automatic(), vec![]), (true, 150.));
+    assert!(!case(true, vec![], automatic(), vec![]).0);
     assert!(!case(true, vec![], vec![], vec![]).0);
     assert!(
         !case(
@@ -285,7 +290,6 @@ fn percentage_query_width_through_stretched_fractional_grid_item() {
         (P::AspectRatio, sm::StyleValue::Number { value: 2. }),
         (P::GridColumnStart, sm::StyleValue::Number { value: 3. }),
         (P::MaxWidth, length(50., sm::LengthUnit::Percent)),
-        (P::MinWidth, keyword("auto")),
     ] {
         assert!(
             !case(false, vec![], vec![declaration(property, value)], vec![]).0,

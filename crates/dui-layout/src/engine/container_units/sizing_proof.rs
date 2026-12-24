@@ -155,12 +155,13 @@ fn container_fill_margins_absolute_or_auto(style: &Style) -> bool {
 /// items have such content-based automatic minima; ordinary block layout treats the
 /// automatic minimum as zero. Table layout can grow even a fixed preferred width from
 /// contents, so it is outside the proven subset. The automatic minimum of a box whose
-/// contents the containment pass took out of its width does not count them either.
+/// contents the containment pass took out of its width does not count them either, nor does
+/// that of an item in grid columns without an automatic minimum (`zero_minimum`).
 fn container_definite_input_proven(
     builder: &Builder<'_>,
     record: &Record,
     style: &Style,
-    axis: ContainerAxis,
+    (axis, zero_minimum): (ContainerAxis, bool),
 ) -> bool {
     use taffy::style::ExpandedLengthPercentageAuto as Auto;
     if !container_display_supports_size_containment(record.display.as_deref()) {
@@ -173,7 +174,8 @@ fn container_definite_input_proven(
     {
         return false;
     }
-    let contents_counted = axis == ContainerAxis::Block || !builder.detached_inline(record.taffy);
+    let contents_counted =
+        !zero_minimum && (axis == ContainerAxis::Block || !builder.detached_inline(record.taffy));
     let sized_by_line = || {
         record.parent.is_some_and(|parent| {
             builder.tree.style(parent).is_ok_and(|parent_style| {
@@ -322,7 +324,7 @@ struct AxisProof<'a, 'b> {
 
 impl AxisProof<'_, '_> {
     fn definite_input(&self) -> bool {
-        container_definite_input_proven(self.builder, self.record, self.style, self.axis)
+        container_definite_input_proven(self.builder, self.record, self.style, (self.axis, false))
     }
 
     fn record_index(&self, node: NodeId) -> Option<usize> {
@@ -449,7 +451,9 @@ impl AxisProof<'_, '_> {
         let filled = match parent_style.display {
             Display::Flex => column_item_stretches_inline(record, style, parent, parent_style),
             Display::Grid => {
-                self.definite_input()
+                // CSS Grid §6.6: an item that spans no column with an `auto` minimum has an
+                // automatic minimum of zero, and these columns all have a minimum of zero.
+                container_definite_input_proven(self.builder, record, style, (self.axis, true))
                     && stretched_fractional_grid_item(
                         self.builder,
                         self.indices,
