@@ -9,6 +9,7 @@ import { contentRules } from "./content-rules.mjs";
 import { editedRow, editingNames, editsIn, editsOf } from "./edited-rows.mjs";
 import { branched, outlineOf, placedRow } from "./outline-rows.mjs";
 import { rowLabel, tintColor } from "./row-labels.mjs";
+import { inColumns } from "./form-rows.mjs";
 import { holds } from "./rule-conditions.mjs";
 import { spaced } from "./section-spacing.mjs";
 import { scrolled } from "./scroll-position.mjs";
@@ -24,14 +25,19 @@ const isOf = (type, name) => type === name || Boolean(type?.startsWith(`${name}(
 const eachNode = (value, change) => (Array.isArray(value) ? value.map((one) => (isEntry(one) ? change(one) : one)) : isEntry(value) ? change(value) : value);
 
 /** The rules hold for the arguments a widget has: `arguments` go to the classes in `to`, under
- * what those say themselves. */
+ * what those say themselves, also inside the classes in `through`. */
 function passed(node, passes, kindOf) {
   const going = passes.filter((rule) => holds(rule, node.arguments ?? {}));
   if (!going.length) return node;
-  const change = (inner) =>
-    going
+  const reached = (inner, rules) =>
+    rules
       .filter(({ to }) => to.some((name) => name === kindOf(inner) || isOf(inner.type, name)))
       .reduce((one, rule) => ({ ...one, arguments: { ...rule.arguments, ...one.arguments } }), inner);
+  // A group or a section only holds them (`through`): what the container says goes on inside.
+  const change = (inner) => {
+    const further = going.filter(({ through }) => through?.includes(inner.type)).map(({ when, ...rule }) => rule);
+    return passed(reached(inner, going), further, kindOf);
+  };
   const output = { ...node };
   for (const key of ["children", "content"]) if (node[key]) output[key] = eachNode(node[key], change);
   if (node.arguments) output.arguments = Object.fromEntries(Object.entries(node.arguments).map(([name, value]) => [name, eachNode(value, change)]));
@@ -217,12 +223,13 @@ function gathered(node, { from, argument, into }) {
 
 /** A widget whose inner ones know what it says about them, and that knows what they say. */
 export function withParts(widget, kindOf) {
-  const { $passes: passes, $gathers: gathers, $rows: rows, $scroll: scroll, $list: list } = contentRules(widget.platform, widget.type).exact ?? {};
+  const { $passes: passes, $gathers: gathers, $rows: rows, $scroll: scroll, $list: list, $titles: titles } = contentRules(widget.platform, widget.type).exact ?? {};
   const placed = scroll ? scrolled(widget, scroll) : widget;
   const node = gathers ? gathered(placed, gathers) : placed;
   const told = passes ? passed(node, passes, kindOf) : node;
   const filled = rows && holds(rows, told.arguments ?? {}) ? rowed(withBranches(filledBy(told, rows.made), rows), rows, kindOf) : told;
-  const table = asTable(filled, list);
+  const beside = titles ? inColumns(filled, titles, { read: (one) => childrenOf(one)[1], write: (one, cells) => withChildren(one, () => cells) }) : filled;
+  const table = asTable(beside, list);
   const sections = contentRules(table.platform, table.type).exact?.$sections;
   return sections ? sectioned(table, sections, kindOf) : table;
 }
