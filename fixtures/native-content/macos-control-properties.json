@@ -511,6 +511,17 @@
       "proves": {"arguments/displayedWhenStopped":["AppKit.NSProgressIndicator.displayedWhenStopped"]},
       "instead": {"arguments/displayedWhenStopped":true},
       "gives": {"tag":"AppKit.NSProgressIndicator","control":{"kind":"progress-ring","look":"appkit"},"style":{"visibility":"hidden"}}
+    },
+    {
+      "widget": {"type":"SwiftUI.NavigationSplitView","arguments":{"sidebar":{"type":"SwiftUI.List","arguments":{"content":[{"type":"SwiftUICore.Text","arguments":{"_":"One"}}]},"modifiers":[{"name":"searchable","arguments":{"text":"","prompt":"Find","placement":"sidebar"}}]},"detail":{"type":"SwiftUICore.Text","arguments":{"_":"Page"}}}},
+      "proves": {"arguments/sidebar/modifiers/0":["SwiftUI.SearchFieldPlacement.sidebar"]},
+      "gives": {"tag":"SwiftUI.NavigationSplitView","control":{"kind":"split-view","look":"appkit"},"slots":{"pane":[{"tag":"beside","style":{"display":"flex","direction":"column","grow":1},"content":[{"tag":"bar","style":{"alignSelf":"stretch","paddingTop":9,"paddingBottom":9,"paddingStart":10,"paddingEnd":10},"content":[{"tag":"AppKit.NSSearchField","control":{"kind":"search-field","look":"appkit","size":"large"},"slots":{"placeholder":["Find"],"text":[""]}}]},{"tag":"room","style":{"grow":1,"shrink":1,"minHeight":0},"content":[{"tag":"SwiftUI.List","control":{"kind":"list","look":"appkit"},"content":[{"tag":"list-row","control":{"look":"appkit","kind":"list-row"},"content":[{"tag":"SwiftUICore.Text","content":["One"]}]}]}]}]}]},"content":[{"tag":"SwiftUICore.Text","content":["Page"]}]}
+    },
+    {
+      "widget": {"type":"AppKit.NSSplitViewController","arguments":{"splitViewItems":[{"type":"AppKit.NSSplitViewItem","arguments":{"sidebarWithViewController":{"type":"AppKit.NSTextField","arguments":{"labelWithString":"Folders"}},"topAlignedAccessoryViewControllers":[{"type":"AppKit.NSSplitViewItemAccessoryViewController","arguments":{"view":{"type":"AppKit.NSSearchField","arguments":{}},"automaticallyAppliesContentInsets":false}}]}}]}},
+      "proves": {"arguments/splitViewItems/0/arguments/topAlignedAccessoryViewControllers/0/arguments/automaticallyAppliesContentInsets":["AppKit.NSSplitViewItemAccessoryViewController.automaticallyAppliesContentInsets"]},
+      "instead": {"arguments/splitViewItems/0/arguments/topAlignedAccessoryViewControllers/0/arguments/automaticallyAppliesContentInsets":true},
+      "gives": {"tag":"AppKit.NSSplitViewController","control":{"kind":"split-view","look":"appkit"},"slots":{"pane":[{"tag":"beside","style":{"display":"flex","direction":"column","grow":1},"content":[{"tag":"bar","style":{"alignSelf":"stretch"},"content":[{"tag":"AppKit.NSSplitViewItemAccessoryViewController","content":[{"tag":"AppKit.NSSearchField","control":{"kind":"search-field","look":"appkit"}}]}]},{"tag":"room","style":{"grow":1,"shrink":1,"minHeight":0},"content":[{"tag":"AppKit.NSTextField","control":{"kind":"text-label","look":"appkit"},"content":["Folders"]}]}]}]}}
     }
   ]
 }

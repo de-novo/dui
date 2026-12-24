@@ -13,9 +13,9 @@ function paneOf(given, { panes, behavior: [argument, places] }) {
 }
 
 /** What a pane shows, between its bars when it has some. */
-function withBars(view, given, { bars, inset }) {
+function withBars(view, given, { bars, inset, insetBy }) {
   const [top, bottom] = [own(given, bars.top), own(given, bars.bottom)];
-  return top?.length || bottom?.length ? between(view, { top, bottom, inset }) : view;
+  return top?.length || bottom?.length ? between(view, { top, bottom, inset, insetBy }) : view;
 }
 
 /** A pane that is never thinner or thicker than its item says. A negative thickness says nothing. */
@@ -31,6 +31,24 @@ export function panes(found, items, { rule }) {
   const read = open.map((given) => [paneOf(given, rule), given]);
   if (read.some(([pane]) => !pane)) return false;
   for (const [{ view, slot }, given] of read) (found.slots[slot] ??= []).push(sized(withBars(view, given, rule), given, rule));
+}
+
+/** What the content of a split view says of its bar, without a search field whose placement puts it
+ * into a pane (`placement`): that one stands over what the pane (`into`) shows, as `makes` has it.
+ * `said` are the arguments for the widgets around the split view. */
+export function searchedPane(node, said, { placement, into, inset, makes }) {
+  const isHere = ({ arguments: given }) => isNode(given.search) && lastName(given.search.arguments?.placement) === placement;
+  const found = said.find(isHere);
+  const view = found && own(node.arguments, into);
+  if (!isNode(view)) return { node, said };
+  const { search, ...others } = found.arguments;
+  const { placement: _read, toolbarRole: _role, ...given } = search.arguments;
+  const field = { ...search, arguments: { ...given, ...makes } };
+  const rest = said.filter((one) => one !== found);
+  return {
+    node: { ...node, arguments: { ...node.arguments, [into]: between(view, { top: [field], inset }) } },
+    said: Object.keys(others).length ? [...rest, { ...found, arguments: others }] : rest,
+  };
 }
 
 /** The one column that a split view shows where it is narrow. Which one is on top depends on where

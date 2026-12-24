@@ -46,10 +46,11 @@ export function beside(view, bar, { edge, alignment = "center", gap }) {
 }
 
 /** A view between the bars over and under it, which run from the top down. Each is as wide as
- * the view, with `inset` points around it: above and below, and at its sides. */
-export function between(view, { top = [], bottom = [], inset: [above, aside] }) {
+ * the view, with `inset` points around it: above and below, and at its sides. A bar whose
+ * argument `insetBy` is false has none. */
+export function between(view, { top = [], bottom = [], inset: [above, aside], insetBy }) {
   const padding = [["paddingTop", above], ["paddingBottom", above], ["paddingStart", aside], ["paddingEnd", aside]];
-  const bar = (item) => ({ type: "bar", declares: [["alignSelf", "stretch"], ...padding], children: [item] });
+  const bar = (item) => ({ type: "bar", declares: [["alignSelf", "stretch"], ...(item.arguments?.[insetBy] === false ? [] : padding)], children: [item] });
   const declares = [["display", "flex"], ["direction", "column"], ["grow", 1]];
   return { type: "beside", declares, children: [...top.map(bar), roomFor(view, "minHeight"), ...bottom.map(bar)] };
 }
