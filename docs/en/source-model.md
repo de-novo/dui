@@ -1229,7 +1229,7 @@ The additive v1 style vocabulary adds these properties. As with the original voc
 | `surfaceMaterial` | keyword: `none`, `ultra-thin`, `thin`, `regular`, `thick`, `ultra-thick`, `bar`, `chrome`, `glass`, `glass-clear` | The system material behind the content (SwiftUI `Material`, UIKit `UIBlurEffect`). See [System materials](#system-materials). |
 | `surfaceMaterialTint` | color, or keyword `none` | The tint of `surfaceMaterial`. |
 | `surfaceMaterialSystem` | keyword: `auto`, `ios` | Inherited. Whose materials `surfaceMaterial` and `contentVibrancy` mean. `ios` is the look of an iPhone, which has its own colors and a narrower blur; `auto` is the look of a Mac. Glass is the same on both. |
-| `contentVibrancy` | keyword: `none`, `label`, `secondary-label`, `tertiary-label`, `quaternary-label`, `fill`, `secondary-fill`, `tertiary-fill`, `separator` | Inherited. How content on a material takes color from it (UIKit `UIVibrancyEffectStyle`). See [Vibrancy](#vibrancy). |
+| `contentVibrancy` | keyword: `none`, `label`, `secondary-label`, `tertiary-label`, `quaternary-label`, `fill`, `secondary-fill`, `tertiary-fill`, `separator`, `glass-label` | Inherited. How content on a material takes color from it (UIKit `UIVibrancyEffectStyle`). See [Vibrancy](#vibrancy). |
 | `shadowBlurStyle` | keyword: `normal`, `solid`, `outer`, `inner` | Which parts of a blurred box shadow are drawn around the outline (Flutter `BlurStyle`): fuzzy on both sides, solid inside and fuzzy outside, fuzzy outside only, or fuzzy inside only. |
 | `grainTexture` | number from 0 to 1 | The amount of fine noise laid over a blurred surface (Compose `BlurRadiusSpec` `grainIntensity`). |
 | `materialUnion` | quoted text, or keyword `none` | The group of glass elements drawn as one joined shape; elements with the same text join (SwiftUI `glassEffectUnion`). The joined shape is that of the elements, drawn once in the box around them. |
@@ -1528,6 +1528,9 @@ These were measured on a simulated iPhone 17 with iOS 26.5 ([`iphone.json`](../.
 | `fill` | 0.066, 0.37, 2 | 0.5, 0.5, 1.75 |
 | `fill` on `chrome` | 0.097, 0.502, 1.5 | 0.461, 0.446, 0.75 |
 | `tertiary-fill` | -0.084, 1.01, 1.25 | 0.123, 0.96, 1.1 |
+| `glass-label` | 0, 0.099, 1 | 0.948, 0.055, 1 |
+
+`glass-label` is what stands on the glass of a bar of iOS 26, whatever material is around it. Its `L` is `0.2126 r + 0.7152 g + 0.0722 b`. Six shades, over white, black, red and blue, are within 2.5 of 255.
 
 The numbers come from the same 12 grounds under white content, and 840 shades are within 4.5 of 255. That the color of the content does not count shows in 16 pictures with white, black, red and half see-through content. How a Mac does this was not measured, so a renderer reports vibrancy without `surfaceMaterialSystem: ios`.
 

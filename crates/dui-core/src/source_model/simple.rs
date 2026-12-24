@@ -555,7 +555,8 @@ simple_styles! {
         SimpleValue::Color(&["none"]);
     ContentVibrancy, "contentVibrancy", true, false, SimpleInitial::Keyword("none"),
         SimpleValue::Keywords(&["none", "label", "secondary-label", "tertiary-label",
-        "quaternary-label", "fill", "secondary-fill", "tertiary-fill", "separator"]);
+        "quaternary-label", "fill", "secondary-fill", "tertiary-fill", "separator",
+        "glass-label"]);
     LeadingDistribution, "leadingDistribution", true, true, SimpleInitial::Number(0.5),
         SimpleValue::Number { min: 0.0, max: 1.0, integer: false, keywords: &["proportional"] };
     MinLineBoxHeight, "minLineBoxHeight", true, true, SimpleInitial::Keyword("none"),

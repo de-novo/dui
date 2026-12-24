@@ -70,6 +70,10 @@ const BACK_GROUND = { start: 9, end: 13 };
 const BUTTON_GROUND = 13;
 const behind = (place) => ({ name: "background", style: { position: "absolute", top: 0, bottom: 0, ...place }, slot: "background" });
 
+/// What stands on glass takes color from it, unless the application gave it one of its own
+/// (`navigation-bar-color`, `navigation-bar-image`: a bar button on a blue and on a red bar).
+const onGlass = (...only) => ({ if: ["!styled:color", "!disabled", ...only], style: { contentVibrancy: "glass-label", surfaceMaterialSystem: "ios" } });
+
 /// The button that goes back: an arrow on glass and, when it names the page, the name.
 export function backButton(facts) {
   const { height } = room(facts);
@@ -93,9 +97,9 @@ export function backButton(facts) {
       ],
       parts: [
         behind({ left: BACK_GROUND.start, right: BACK_GROUND.end, alignItems: "center" }),
-        { ...mark, only: ["!slot:icon"], style: { width: style.width, height: style.height, marginTop: style.top } },
+        { ...mark, only: ["!slot:icon"], style: { width: style.width, height: style.height, marginTop: style.top }, when: [onGlass()] },
         { name: "icon", style: { alignSelf: "center" }, slot: "icon" },
-        { name: "label", style: { whiteSpace: "nowrap", lineHeight: text.frame.height, marginTop: text.frame.y, marginStart: round(text.frame.x - beside.x - arrow.width), color: wordColor(facts) }, slot: "label" },
+        { name: "label", style: { whiteSpace: "nowrap", lineHeight: text.frame.height, marginTop: text.frame.y, marginStart: round(text.frame.x - beside.x - arrow.width), color: wordColor(facts) }, when: [onGlass()], slot: "label" },
       ],
     },
   };
@@ -291,8 +295,8 @@ export function toolbarButton(facts) {
       parts: [
         // The image keeps its size, and the words stand in its middle.
         { name: "background", slot: "background" },
-        { name: "icon", slot: "icon" },
-        { name: "label", style: { whiteSpace: "nowrap", lineHeight: text.frame.height }, when: [{ if: ["slot:background"], style: { position: "absolute", inset: 0, alignItems: "center", justifyContent: "center" } }], slot: "label" },
+        { name: "icon", when: [onGlass("!variant:prominent|bare")], slot: "icon" },
+        { name: "label", style: { whiteSpace: "nowrap", lineHeight: text.frame.height }, when: [onGlass("!variant:prominent|bare"), { if: ["slot:background"], style: { position: "absolute", inset: 0, alignItems: "center", justifyContent: "center" } }], slot: "label" },
         { name: "content", slot: "content" },
         // Apart from the capsule, so that it does not shine on the badge.
         {

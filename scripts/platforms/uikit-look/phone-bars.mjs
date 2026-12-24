@@ -53,7 +53,7 @@ export function phoneBars(facts, controls) {
     ...back.root.when.map((one) => (one.if.join() === "slot:label" ? { ...one, style: { ...one.style, paddingStart: start } } : one)),
     { if: PICTURED, style: { paddingStart: before } },
   ];
-  const nearer = back.root.parts.map((part) => (part.name === "label" ? { ...part, when: [{ if: PICTURED, style: { marginStart: after } }] } : part));
+  const nearer = back.root.parts.map((part) => (part.name === "label" ? { ...part, when: [...(part.when ?? []), { if: PICTURED, style: { marginStart: after } }] } : part));
   const item = label(facts, TABS, "Two").frame;
   return {
     "navigation-bar": withStyles(controls["navigation-bar"], titlesAt(title)),

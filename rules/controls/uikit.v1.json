@@ -2693,6 +2693,18 @@
             },
             "only": [
               "!slot:icon"
+            ],
+            "when": [
+              {
+                "if": [
+                  "!styled:color",
+                  "!disabled"
+                ],
+                "style": {
+                  "contentVibrancy": "glass-label",
+                  "surfaceMaterialSystem": "ios"
+                }
+              }
             ]
           },
           {
@@ -2711,7 +2723,6 @@
               "marginStart": 10,
               "color": "$barWord"
             },
-            "slot": "label",
             "when": [
               {
                 "if": [
@@ -2723,6 +2734,16 @@
               },
               {
                 "if": [
+                  "!styled:color",
+                  "!disabled"
+                ],
+                "style": {
+                  "contentVibrancy": "glass-label",
+                  "surfaceMaterialSystem": "ios"
+                }
+              },
+              {
+                "if": [
                   "slot:icon",
                   "slot:label"
                 ],
@@ -2730,7 +2751,8 @@
                   "marginStart": 6
                 }
               }
-            ]
+            ],
+            "slot": "label"
           }
         ]
       }
@@ -15979,6 +16001,19 @@
           },
           {
             "name": "icon",
+            "when": [
+              {
+                "if": [
+                  "!styled:color",
+                  "!disabled",
+                  "!variant:prominent|bare"
+                ],
+                "style": {
+                  "contentVibrancy": "glass-label",
+                  "surfaceMaterialSystem": "ios"
+                }
+              }
+            ],
             "slot": "icon"
           },
           {
@@ -15989,6 +16024,17 @@
               "marginTop": 0.33
             },
             "when": [
+              {
+                "if": [
+                  "!styled:color",
+                  "!disabled",
+                  "!variant:prominent|bare"
+                ],
+                "style": {
+                  "contentVibrancy": "glass-label",
+                  "surfaceMaterialSystem": "ios"
+                }
+              },
               {
                 "if": [
                   "slot:background"
