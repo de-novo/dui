@@ -33,6 +33,7 @@ function tableOf(platform) {
     inlineContent: table.inlineContent ?? base.inlineContent,
     lazyItems: table.lazyItems ?? base.lazyItems,
     modelLists: table.modelLists ?? base.modelLists,
+    movedBars: table.movedBars ?? base.movedBars,
     contentColors: table.contentColors ?? base.contentColors,
   };
 }

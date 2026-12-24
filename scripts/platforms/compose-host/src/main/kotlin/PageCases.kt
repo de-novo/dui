@@ -1,10 +1,9 @@
-// The cases of what divides a page: the handle between two panes, the app bar with two rows,
-// the row of items around a large one, and the places a field's label can take.
+// The cases of what divides a page: the handle between two panes, the row of items around a
+// large one, and the places a field's label can take.
 @file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
@@ -16,8 +15,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldLabelPosition
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.TwoRowsTopAppBar
 import androidx.compose.material3.VerticalDragHandle
 import androidx.compose.material3.VerticalDragHandleDefaults
 import androidx.compose.material3.carousel.HorizontalCenteredHeroCarousel
@@ -26,8 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.dp
 
-private const val PAGE = 360
-private const val ICON = 24
 private const val CARDS = 5
 private const val CARD = 160
 
@@ -44,29 +39,6 @@ private val handle = Spec(
         )
     },
     build = { _, _ -> VerticalDragHandle() },
-)
-
-private fun bar(subtitle: Boolean) = Spec(
-    kind = "navigation-bar",
-    variant = "two-rows",
-    form = "subtitle".takeIf { subtitle },
-    source = "TwoRowsTopAppBar",
-    states = listOf(emptyList()),
-    width = PAGE,
-    content = { listOfNotNull(block(ICON).at("leading"), words("Title").at("title"), words("Subtitle").at("subtitle").takeIf { subtitle }, block(ICON).at("actions")) },
-    style = { TopAppBarDefaults.topAppBarColors().run { colors("container" to containerColor, "navigation" to navigationIconContentColor, "title" to titleContentColor, "subtitle" to subtitleContentColor, "actions" to actionIconContentColor) } },
-    build = { _, _ ->
-        Box(Modifier.width(PAGE.dp)) {
-            // Only the row on show is recorded: the other one is there too, transparent.
-            TwoRowsTopAppBar(
-                title = { expanded -> if (expanded) Label("Title") else androidx.compose.material3.Text("Title") },
-                subtitle = if (subtitle) ({ expanded -> if (expanded) Label("Subtitle") else androidx.compose.material3.Text("Subtitle") }) else null,
-                navigationIcon = { Block(ICON, "leading") },
-                actions = { Block(ICON, "actions") },
-                windowInsets = WindowInsets(0, 0, 0, 0),
-            )
-        }
-    },
 )
 
 /** A row of items around a large one, before it is scrolled, in rooms of two widths. */
@@ -109,4 +81,4 @@ private val labels = listOf(false, true).flatMap { outlined ->
     listOf(labelled("label", outlined, false, "", at(false)), labelled("label-text", outlined, false, "Text", at(false)), labelled("label-minimized", outlined, true, "", at(true)))
 }
 
-val pageSpecs: List<Spec> = labels + listOf(handle, bar(false), bar(true), carousel(360), carousel(600))
+val pageSpecs: List<Spec> = labels + listOf(handle, carousel(360), carousel(600))

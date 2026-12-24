@@ -184,17 +184,17 @@
     {
       "widget": {"type":"MediumFlexibleTopAppBar","arguments":{"title":{"type":"Text","arguments":{"text":"Inbox"}},"navigationIcon":{"type":"IconButton","arguments":{"content":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Menu"}}}}}},
       "proves": {"":["androidx.compose.material3.AppBarKt.MediumFlexibleTopAppBar"]},
-      "gives": {"tag":"MediumFlexibleTopAppBar","control":{"kind":"navigation-bar","look":"compose","variant":"medium"},"slots":{"leading":[{"tag":"IconButton","control":{"kind":"icon-button","look":"compose"},"content":[{"tag":"Icon","symbol":"filled/menu of Material Icons","style":{"fontSize":24}}]}],"title":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Inbox"]}]}}
+      "gives": {"tag":"MediumFlexibleTopAppBar","control":{"kind":"navigation-bar","look":"compose","variant":"medium-flexible"},"slots":{"leading":[{"tag":"IconButton","control":{"kind":"icon-button","look":"compose"},"content":[{"tag":"Icon","symbol":"filled/menu of Material Icons","style":{"fontSize":24}}]}],"title":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Inbox"]}]}}
     },
     {
       "widget": {"type":"LargeFlexibleTopAppBar","arguments":{"title":{"type":"Text","arguments":{"text":"Inbox"}}}},
       "proves": {"":["androidx.compose.material3.AppBarKt.LargeFlexibleTopAppBar"]},
-      "gives": {"tag":"LargeFlexibleTopAppBar","control":{"kind":"navigation-bar","look":"compose","variant":"large"},"slots":{"title":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Inbox"]}]}}
+      "gives": {"tag":"LargeFlexibleTopAppBar","control":{"kind":"navigation-bar","look":"compose","variant":"large-flexible"},"slots":{"title":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Inbox"]}]}}
     },
     {
       "widget": {"type":"FlexibleBottomAppBar","arguments":{"content":[{"type":"IconButton","arguments":{"content":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Check"}}}}]}},
       "proves": {"":["androidx.compose.material3.AppBarKt.FlexibleBottomAppBar"]},
-      "gives": {"tag":"FlexibleBottomAppBar","control":{"kind":"toolbar","look":"compose"},"content":[{"tag":"IconButton","control":{"kind":"icon-button","look":"compose"},"content":[{"tag":"Icon","symbol":"filled/check of Material Icons","style":{"fontSize":24}}]}]}
+      "gives": {"tag":"FlexibleBottomAppBar","control":{"kind":"toolbar","look":"compose","variant":"flexible"},"content":[{"tag":"IconButton","control":{"kind":"icon-button","look":"compose"},"content":[{"tag":"Icon","symbol":"filled/check of Material Icons","style":{"fontSize":24}}]}]}
     },
     {
       "widget": {"type":"AppBarRow","arguments":{"content":[{"type":"AppBarScope.clickableItem","arguments":{"icon":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Edit"}},"label":"Edit"}},{"type":"AppBarScope.toggleableItem","arguments":{"icon":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Favorite"}},"label":"Like","checked":true}},{"type":"AppBarScope.customItem","arguments":{"appbarContent":{"type":"Text","arguments":{"text":"3 of 9"}},"menuContent":{"type":"Text","arguments":{"text":"hidden"}}}}]}},
