@@ -1,6 +1,6 @@
 // The fields of GTK's own theme: a box with an edge, and a ring on it while it has the focus.
-import { hidden } from "../gtk-look/fields.mjs";
-import { FAINT, look, mark } from "../gtk-look/shared.mjs";
+import { hidden, numberCell } from "../gtk-look/fields.mjs";
+import { FAINT, look, mark, selectedText } from "../gtk-look/shared.mjs";
 import { EDGE, NONE, box, ring } from "./boxes.mjs";
 
 const line = { grow: 1, shrink: 1, minWidth: 0, whiteSpace: "nowrap" };
@@ -75,19 +75,23 @@ export function numberField(facts) {
   const step = (name, glyph, end) => ({
     name,
     style: { alignItems: "center", justifyContent: "center", width: less.width, height: less.height, borderLeftWidth: EDGE, borderLeftStyle: "solid", borderLeftColor: "$line/0.3", color: "$stepText" },
-    when: [["disabled"], end].map((state) => ({ if: state, style: { color: "$dimText/0.15" } })),
+    when: [...[["disabled"], end].map((state) => ({ if: state, style: { color: "$dimText/0.15" } })), { if: ["has:cell"], style: { height: facts.node("tree-edited-spin-0", "spinbutton").height } }],
     parts: [mark("mark", glyph)],
   });
   const shown = { ...line, minWidth: inner.width };
   base.root.style = { ...base.root.style, paddingX: undefined, paddingStart: inner.x - EDGE, gap: text.x + text.width - inner.x - inner.width };
   base.root.parts = [
-    { name: "text", style: shown, slot: "text" },
+    { name: "text", only: ["!has:cell"], style: shown, slot: "text" },
+    selectedText(["has:cell"], true),
+    { name: "rest", only: ["has:cell"], style: { grow: 1 } },
     { name: "content", style: shown, slot: "content" },
     { name: "zero", only: ["!slot:text|content"], style: shown, text: "0" },
     { name: "buttons", parts: [step("less", "minus", ["has:value", "!above:0"]), step("more", "plus", ["is:value=1"])] },
     ...base.root.parts,
   ];
   if (more.x - less.x !== less.width) throw new Error("the buttons of a spin button do not touch");
+  // The ring of an edited cell lies on the field itself, without the line around it.
+  base.root.when.push(numberCell(facts, EDGE), { if: ["has:cell"], style: { borderColor: "#00000000" } });
   return base;
 }
 

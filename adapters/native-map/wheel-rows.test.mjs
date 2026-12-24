@@ -13,7 +13,8 @@ test("the days a month does not have are on the wheel and cannot be chosen", () 
   const { slots, numbers } = date({ selected: at(2025, 1, 1) });
   assert.deepEqual(slots.day, ["28", "29", "30", "31", "1", "2", "3", "4", "5"]);
   assert.deepEqual([numbers["day-row"], numbers["day-closed"], numbers["day-closed-end"]], [4, 1, 3]);
-  assert.deepEqual(slots["month-widest"], ["September"]);
+  // A line for each name: the font knows which is the widest.
+  assert.deepEqual(slots["month-widest"][0].split("\n").slice(7, 10), ["August", "September", "October"]);
 });
 
 test("limits close the values around them, and years outside a range are not there", () => {

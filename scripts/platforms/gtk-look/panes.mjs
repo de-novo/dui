@@ -17,9 +17,13 @@ export function circles(facts) {
   return { one, gap: buttons[1].x - buttons[0].width, height: buttons[0].height };
 }
 
+/// A maximized window has a button that gives it its size back in place of the one that maximizes it.
+export const WINDOW_BUTTONS = ["minimize", "maximize", "restore", "close"];
+export const buttonShown = (name) => (name === "maximize" ? ["!has:without-maximize", "!has:maximized"] : name === "restore" ? ["!has:without-maximize", "has:maximized"] : [`!has:without-${name}`]);
+
 export function windowControls(facts) {
   const { one, gap, height } = circles(facts);
-  return look({ name: "row", style: { alignItems: "center", height, gap }, parts: ["minimize", "maximize", "close"].map((name) => ({ ...one(name), only: [`!has:without-${name}`] })) });
+  return look({ name: "row", style: { alignItems: "center", height, gap }, parts: WINDOW_BUTTONS.map((name) => ({ ...one(name), only: buttonShown(name) })) });
 }
 
 export function titleBar(facts) {
@@ -35,7 +39,12 @@ export function titleBar(facts) {
   return look({
     name: "bar",
     style: { alignItems: "center", height: frame.height, width: "fill", paddingX: box.x - side, gap: 6, background: "$header", borderLeftWidth: side, borderLeftStyle: "solid", borderLeftColor: "$border", borderRightWidth: side, borderRightStyle: "solid", borderRightColor: "$border", borderBottom: 1, borderBottomColor: "$headerLine", color: facts.ink("title-bar", "label", "$text") },
-    when: [{ if: ["inactive"], style: { background: "$headerInactive" } }],
+    when: [
+      { if: ["inactive"], style: { background: "$headerInactive" } },
+      // In the frame of a window the bar covers the lines at its sides.
+      { if: ["has:solid"], style: { borderLeftColor: "$header", borderRightColor: "$header" } },
+      { if: ["has:solid", "inactive"], style: { borderLeftColor: "$headerInactive", borderRightColor: "$headerInactive" } },
+    ],
     parts: [
       { name: "start", style: end, when: away, parts: slots("leading") },
       {

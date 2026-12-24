@@ -9,6 +9,7 @@ mod condition;
 pub(crate) mod copy;
 mod draw;
 mod drawing;
+mod fitted;
 mod hands;
 mod hsv;
 mod moves;

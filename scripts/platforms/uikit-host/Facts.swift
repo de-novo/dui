@@ -52,8 +52,9 @@ func parts(_ view: UIView) -> Facts {
     return ["trackRect": rect(track),
             "thumbRect": rect(slider.thumbRect(forBounds: slider.bounds, trackRect: track, value: slider.value))]
   case let field as UITextField:
-    return ["textRect": rect(field.textRect(forBounds: field.bounds)),
-            "font": field.font.map(describe) ?? [:]]
+    let facts: Facts = ["textRect": rect(field.textRect(forBounds: field.bounds)), "font": field.font.map(describe) ?? [:]]
+    guard field.isSecureTextEntry, let bullet = bulletGlyph() else { return facts }
+    return facts.merging(["bullet": bullet]) { $1 }
   case let bar as UISearchBar:
     let field = bar.searchTextField
     var facts: Facts = ["fieldFrame": rect(field.convert(field.bounds, to: bar))]
@@ -76,6 +77,10 @@ func parts(_ view: UIView) -> Facts {
     return textAreaFacts(area)
   case let cell as UICollectionViewListCell:
     return listCellFacts(cell)
+  case let room as LoadingRoom:
+    return ["ring": loadingFacts(room)]
+  case let page as FlashingScrollView:
+    return ["indicators": indicatorFacts(page)]
   case let list as HostedList:
     return ["places": list.places.mapValues { $0.map(rect) }]
   default:

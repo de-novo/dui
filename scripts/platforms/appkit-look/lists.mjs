@@ -3,13 +3,13 @@
 // next one and hides the lines beside it; a row places and colors its content.
 import { row } from "./containers.mjs";
 import { round } from "./facts.mjs";
-import { ICONS_HANDED, background, badge, bands, wordsOverBackground, wordsStart } from "./list-rows.mjs";
+import { ICONS_HANDED, background, badge, bands, sizedRows, wordsOverBackground, wordsStart } from "./list-rows.mjs";
 import { CARDS_HANDED, IN_CARD, cardRow, cardSection, inCardRow } from "./swiftui-forms.mjs";
 import { bandCorner } from "./tables.mjs";
 
 /// SwiftUI's own styles; a list that names none is inset.
 const STYLES = { inset: "list", plain: "list.plain", sidebar: "list.sidebar", bordered: "list.bordered" };
-const HANDS = ["variant:inset", "focused", "inactive"];
+const HANDS = ["variant:inset", "size", "focused", "inactive"];
 const SIDEBAR = ["variant:sidebar"];
 const ROUND = ["!variant:plain|bordered"];
 
@@ -267,6 +267,7 @@ export function listRow(facts) {
   const inList = "variant:inset|plain|sidebar|bordered";
   const when = [
     ...styles,
+    ...sizedRows(facts),
     { if: SIDEBAR, style: { color: facts.color("sidebarListInk", "list.sidebar", "rowInk", "color") } },
     ...base.root.when.map((one) => ({ ...one, if: [...one.if, `!${inList}`] })),
     { if: [...SIDEBAR, "selected"], style: { color: facts.color("sidebarListChosenInk", "list.sidebar-one", "chosenInk", "color") } },

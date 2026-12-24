@@ -414,7 +414,7 @@
     {
       "widget": {"type":"GtkCellRendererCombo","arguments":{"text":"Tea","editing":true,"has-entry":false}},
       "proves": {"arguments/has-entry":["CellRendererCombo.has-entry"]},
-      "gives": {"tag":"GtkCellRendererCombo","control":{"kind":"drop-down-list","look":"adwaita","numbers":{"cell":1}},"slots":{"text":["Tea"]}}
+      "gives": {"tag":"GtkCellRendererCombo","control":{"kind":"drop-down-list","look":"adwaita","numbers":{"editor":1,"cell":1}},"slots":{"text":["Tea"]}}
     },
     {
       "widget": {"type":"GtkSwitch","arguments":{"active":true},"environment":{"gtk-show-status-shapes":true}},
@@ -516,27 +516,27 @@
     {
       "widget": {"type":"GtkListView","arguments":{"model":{"type":"GtkSingleSelection","arguments":{"model":{"type":"GtkStringList","arguments":{"strings":["Tea","Milk"]}},"selected":1}},"factory":{"type":"GtkSignalListItemFactory","result":[{"type":"GtkLabel","arguments":{"label":"Tea"}},{"type":"GtkLabel","arguments":{"label":"Milk"}}]}}},
       "proves": {"arguments/model":["ListView.model"],"arguments/factory":["ListView.factory"],"arguments/model/arguments/model":["SingleSelection.model"],"arguments/model/arguments/selected":["SingleSelection.selected"]},
-      "gives": {"tag":"GtkListView","control":{"kind":"list","look":"adwaita"},"content":[{"tag":"GtkListItem","control":{"look":"adwaita","kind":"list-row"},"content":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["Tea"]}]},{"tag":"GtkListItem","control":{"look":"adwaita","kind":"list-row","state":["selected"]},"content":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["Milk"]}]}]}
+      "gives": {"tag":"GtkListView","control":{"kind":"list","look":"adwaita"},"content":[{"tag":"GtkListItem","control":{"look":"adwaita","kind":"list-row","variant":"view"},"content":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["Tea"]}]},{"tag":"GtkListItem","control":{"look":"adwaita","kind":"list-row","variant":"view","state":["selected"]},"content":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["Milk"]}]}]}
     },
     {
       "widget": {"type":"GtkListView","arguments":{"model":{"type":"GtkSingleSelection","arguments":{"model":{"type":"GListStore","arguments":{"items":[{"type":"GtkStringObject","arguments":{"string":"Tea"}},{"type":"GtkStringObject","arguments":{"string":"Milk"}}]}},"selected-item":{"type":"GtkStringObject","arguments":{"string":"Milk"}}}},"factory":{"type":"GtkSignalListItemFactory","result":[{"type":"GtkLabel","arguments":{"label":"Tea"}},{"type":"GtkLabel","arguments":{"label":"Milk"}}]}}},
       "proves": {"arguments/model/arguments/selected-item":["SingleSelection.selected-item"]},
-      "gives": {"tag":"GtkListView","control":{"kind":"list","look":"adwaita"},"content":[{"tag":"GtkListItem","control":{"look":"adwaita","kind":"list-row"},"content":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["Tea"]}]},{"tag":"GtkListItem","control":{"look":"adwaita","kind":"list-row","state":["selected"]},"content":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["Milk"]}]}]}
+      "gives": {"tag":"GtkListView","control":{"kind":"list","look":"adwaita"},"content":[{"tag":"GtkListItem","control":{"look":"adwaita","kind":"list-row","variant":"view"},"content":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["Tea"]}]},{"tag":"GtkListItem","control":{"look":"adwaita","kind":"list-row","variant":"view","state":["selected"]},"content":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["Milk"]}]}]}
     },
     {
       "widget": {"type":"GtkListView","arguments":{"factory":{"type":"GtkSignalListItemFactory","result":[{"type":"GtkListItem","arguments":{"child":{"type":"GtkLabel","arguments":{"label":"Tea"}},"selected":true}}]}}},
       "proves": {"arguments/factory/result/0/arguments/child":["ListItem.child"],"arguments/factory/result/0/arguments/selected":["ListItem.selected"]},
-      "gives": {"tag":"GtkListView","control":{"kind":"list","look":"adwaita"},"content":[{"tag":"GtkListItem","control":{"look":"adwaita","kind":"list-row","state":["selected"]},"content":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["Tea"]}]}]}
+      "gives": {"tag":"GtkListView","control":{"kind":"list","look":"adwaita"},"content":[{"tag":"GtkListItem","control":{"look":"adwaita","kind":"list-row","variant":"view","state":["selected"]},"content":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["Tea"]}]}]}
     },
     {
       "widget": {"type":"GtkListView","arguments":{"factory":{"type":"GtkBuilderListItemFactory","arguments":{"resource":"/row.ui"},"result":[{"type":"GtkLabel","arguments":{"label":"Tea"}}]}}},
       "proves": {"arguments/factory/result":["BuilderListItemFactory.resource"]},
-      "gives": {"tag":"GtkListView","control":{"kind":"list","look":"adwaita"},"content":[{"tag":"GtkListItem","control":{"look":"adwaita","kind":"list-row"},"content":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["Tea"]}]}]}
+      "gives": {"tag":"GtkListView","control":{"kind":"list","look":"adwaita"},"content":[{"tag":"GtkListItem","control":{"look":"adwaita","kind":"list-row","variant":"view"},"content":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["Tea"]}]}]}
     },
     {
       "widget": {"type":"GtkListView","arguments":{"factory":{"type":"GtkSignalListItemFactory","result":[{"type":"GtkLabel","arguments":{"label":"Tea"}},{"type":"GtkLabel","arguments":{"label":"Milk"}}]},"header-factory":{"type":"GtkSignalListItemFactory","result":[{"type":"GtkListHeader","arguments":{"child":{"type":"GtkLabel","arguments":{"label":"Drinks"}}}}]}}},
       "proves": {"arguments/header-factory":["ListView.header-factory"],"arguments/header-factory/result/0/arguments/child":["ListHeader.child"]},
-      "gives": {"tag":"GtkListView","control":{"kind":"list","look":"adwaita"},"content":[{"tag":"GtkListHeader","control":{"look":"adwaita","kind":"list-section-header"},"content":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["Drinks"]}]},{"tag":"GtkListItem","control":{"look":"adwaita","kind":"list-row"},"content":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["Tea"]}]},{"tag":"GtkListItem","control":{"look":"adwaita","kind":"list-row"},"content":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["Milk"]}]}]}
+      "gives": {"tag":"GtkListView","control":{"kind":"list","look":"adwaita"},"content":[{"tag":"GtkListHeader","control":{"look":"adwaita","kind":"list-section-header"},"content":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["Drinks"]}]},{"tag":"GtkListItem","control":{"look":"adwaita","kind":"list-row","variant":"view"},"content":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["Tea"]}]},{"tag":"GtkListItem","control":{"look":"adwaita","kind":"list-row","variant":"view"},"content":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["Milk"]}]}]}
     },
     {
       "widget": {"type":"GtkGridView","arguments":{"model":{"type":"GtkNoSelection","arguments":{"model":{"type":"GtkStringList","arguments":{"strings":["Tea","Milk"]}}}},"factory":{"type":"GtkSignalListItemFactory","result":[{"type":"GtkLabel","arguments":{"label":"Tea"}},{"type":"GtkLabel","arguments":{"label":"Milk"}}]}}},
@@ -591,7 +591,7 @@
     {
       "widget": {"type":"GtkListView","arguments":{"model":{"type":"GtkSortListModel","arguments":{"model":{"type":"GtkStringList","arguments":{"strings":["Tea","Milk"]}},"sorter":{"type":"GtkCustomSorter","result":[0,1]},"section-sorter":{"type":"GtkCustomSorter","result":[0,1]}}},"factory":{"type":"GtkSignalListItemFactory","result":[{"type":"GtkLabel","arguments":{"label":"Tea"}},{"type":"GtkLabel","arguments":{"label":"Milk"}}]},"header-factory":{"type":"GtkSignalListItemFactory","result":[{"type":"GtkLabel","arguments":{"label":"Hot"}},{"type":"GtkLabel","arguments":{"label":"Cold"}}]}}},
       "proves": {"arguments/model/arguments/section-sorter":["SortListModel.section-sorter"]},
-      "gives": {"tag":"GtkListView","control":{"kind":"list","look":"adwaita"},"content":[{"tag":"GtkListHeader","control":{"look":"adwaita","kind":"list-section-header"},"content":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["Hot"]}]},{"tag":"GtkListItem","control":{"look":"adwaita","kind":"list-row"},"content":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["Tea"]}]},{"tag":"GtkListHeader","control":{"look":"adwaita","kind":"list-section-header"},"content":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["Cold"]}]},{"tag":"GtkListItem","control":{"look":"adwaita","kind":"list-row"},"content":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["Milk"]}]}]}
+      "gives": {"tag":"GtkListView","control":{"kind":"list","look":"adwaita"},"content":[{"tag":"GtkListHeader","control":{"look":"adwaita","kind":"list-section-header"},"content":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["Hot"]}]},{"tag":"GtkListItem","control":{"look":"adwaita","kind":"list-row","variant":"view"},"content":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["Tea"]}]},{"tag":"GtkListHeader","control":{"look":"adwaita","kind":"list-section-header"},"content":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["Cold"]}]},{"tag":"GtkListItem","control":{"look":"adwaita","kind":"list-row","variant":"view"},"content":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["Milk"]}]}]}
     },
     {
       "widget": {"type":"GtkDropDown","arguments":{"model":{"type":"GtkDirectoryList","arguments":{"file":"file:///home"},"result":[{"type":"GtkStringObject","arguments":{"string":"notes.txt"}}]},"selected":0}},
@@ -606,12 +606,12 @@
     {
       "widget": {"type":"GtkListView","arguments":{"factory":{"type":"GtkSignalListItemFactory","result":[{"type":"GtkTreeExpander","arguments":{"child":{"type":"GtkLabel","arguments":{"label":"Tea"}},"list-row":{"type":"GtkTreeListRow","arguments":{"expanded":true}}}}]}}},
       "proves": {"arguments/factory/result/0/arguments/list-row/arguments/expanded":["TreeListRow.expanded"]},
-      "gives": {"tag":"GtkListView","control":{"kind":"list","look":"adwaita"},"content":[{"tag":"GtkListItem","control":{"look":"adwaita","kind":"list-row"},"content":[{"tag":"GtkTreeExpander","control":{"kind":"tree-expander","look":"adwaita","state":["expanded"]},"content":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["Tea"]}]}]}]}
+      "gives": {"tag":"GtkListView","control":{"kind":"list","look":"adwaita"},"content":[{"tag":"GtkListItem","control":{"look":"adwaita","kind":"list-row","variant":"view"},"content":[{"tag":"GtkTreeExpander","control":{"kind":"tree-expander","look":"adwaita","state":["expanded"]},"content":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["Tea"]}]}]}]}
     },
     {
       "widget": {"type":"GtkListView","arguments":{"model":{"type":"GListStore","arguments":{"items":[{"type":"GtkEnumListItem","arguments":{"value":1}}]}},"factory":{"type":"GtkSignalListItemFactory","result":[{"type":"GtkLabel","arguments":{"label":"Horizontal"}}]}}},
       "proves": {"arguments/factory/result":["EnumListItem.value"]},
-      "gives": {"tag":"GtkListView","control":{"kind":"list","look":"adwaita"},"content":[{"tag":"GtkListItem","control":{"look":"adwaita","kind":"list-row"},"content":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["Horizontal"]}]}]}
+      "gives": {"tag":"GtkListView","control":{"kind":"list","look":"adwaita"},"content":[{"tag":"GtkListItem","control":{"look":"adwaita","kind":"list-row","variant":"view"},"content":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["Horizontal"]}]}]}
     },
     {
       "widget": {"type":"GtkTreeView","arguments":{"model":{"type":"GtkListStore","arguments":{"rows":[{"values":["t","Tea","<b>Tea</b>","tea.png"]},{"values":["m","Milk","<b>Milk</b>","milk.png"]}]}},"columns":[{"type":"GtkTreeViewColumn","arguments":{"title":"Name","cells":[{"type":"GtkCellRendererText","arguments":{},"attributes":{"text":1}}]}}]}},
@@ -731,7 +731,27 @@
     {
       "widget": {"type":"GtkCellRendererSpin","arguments":{"text":"3","digits":2,"editing":true}},
       "proves": {"arguments/digits":["CellRendererSpin.digits"]},
-      "gives": {"tag":"GtkCellRendererSpin","control":{"kind":"number-field","look":"adwaita"},"slots":{"text":["3.00"]}}
+      "gives": {"tag":"GtkCellRendererSpin","control":{"kind":"number-field","look":"adwaita","state":["focused"],"numbers":{"cell":1}},"slots":{"text":["3.00"]}}
+    },
+    {
+      "widget": {"type":"GtkEntry","arguments":{"text":"al","completion":{"type":"GtkEntryCompletion","arguments":{"model":{"type":"GtkListStore","arguments":{"rows":[{"values":["Alpha"]},{"values":["Beta"]},{"values":["Alps"]}]}},"text-column":0,"isPopupShowing":true}}}},
+      "proves": {"arguments/completion/arguments/model":["EntryCompletion.model"],"arguments/completion/arguments/text-column":["EntryCompletion.text-column"]},
+      "gives": {"tag":"GtkEntry","control":{"kind":"text-field","look":"adwaita"},"slots":{"text":["al"]},"style":{"position":"relative"},"content":[{"tag":"overlay","style":{"position":"absolute","top":100,"left":0,"right":0},"content":[{"tag":"GtkEntryCompletion.popup","control":{"look":"adwaita","kind":"menu","variant":"completion"},"content":[{"tag":"GtkTreeViewRow","control":{"look":"adwaita","kind":"tree-item","numbers":{"flat":1}},"slots":{"cells":["Alpha"]}},{"tag":"GtkTreeViewRow","control":{"look":"adwaita","kind":"tree-item","numbers":{"flat":1}},"slots":{"cells":["Alps"]}}]}]}]}
+    },
+    {
+      "widget": {"type":"GtkCellRendererCombo","arguments":{"text":"Tea","editing":true,"has-entry":false,"isPopupShowing":true,"model":{"type":"GtkListStore","arguments":{"rows":[{"values":["Tea"]},{"values":["Milk"]}]}},"text-column":0}},
+      "proves": {"arguments/model":["CellRendererCombo.model"],"arguments/text-column":["CellRendererCombo.text-column"]},
+      "gives": {"tag":"GtkCellRendererCombo","control":{"kind":"drop-down-list","look":"adwaita","numbers":{"editor":1,"cell":1}},"slots":{"text":["Tea"]},"style":{"position":"relative"},"content":[{"tag":"overlay","style":{"position":"absolute","top":100,"left":0,"right":0},"content":[{"tag":"GtkComboBox.popup","control":{"look":"adwaita","kind":"menu","variant":"combo"},"content":[{"tag":"GtkComboBoxItem","control":{"look":"adwaita","kind":"menu-item","numbers":{"cell":1}},"slots":{"label":["Tea"]}},{"tag":"GtkComboBoxItem","control":{"look":"adwaita","kind":"menu-item","numbers":{"cell":1}},"slots":{"label":["Milk"]}}]}]}]}
+    },
+    {
+      "widget": {"type":"GtkWindow","arguments":{"titlebar":{"type":"GtkHeaderBar","arguments":{"title-widget":{"type":"GtkLabel","arguments":{"label":"Inbox"}},"decoration-layout":":minimize,maximize,close"}},"child":{"type":"GtkLabel","arguments":{"label":"Text"}},"maximized":true}},
+      "proves": {"arguments/maximized":["Window.maximized"]},
+      "gives": {"tag":"GtkWindow","control":{"kind":"window","look":"adwaita","numbers":{"maximized":1}},"slots":{"title-bar":[{"tag":"GtkHeaderBar","control":{"kind":"title-bar","look":"adwaita"},"slots":{"title":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["Inbox"]}],"trailing":[{"tag":"GtkWindowControls","control":{"kind":"window-controls","look":"adwaita","numbers":{"maximized":1}}}]}}]},"content":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["Text"]}]}
+    },
+    {
+      "widget": {"type":"GtkWindow","arguments":{"titlebar":{"type":"GtkHeaderBar","arguments":{"title-widget":{"type":"GtkLabel","arguments":{"label":"Inbox"}},"decoration-layout":":minimize,maximize,close"}},"child":{"type":"GtkLabel","arguments":{"label":"Text"}},"fullscreened":true}},
+      "proves": {"arguments/fullscreened":["Window.fullscreened"]},
+      "gives": {"tag":"GtkWindow","control":{"kind":"window","look":"adwaita","numbers":{"fullscreen":1}},"slots":{"title-bar":[{"tag":"GtkHeaderBar","control":{"kind":"title-bar","look":"adwaita"},"slots":{"title":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["Inbox"]}],"trailing":[{"tag":"GtkWindowControls","control":{"kind":"window-controls","look":"adwaita"}}]}}]},"content":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["Text"]}]}
     }
   ]
 }

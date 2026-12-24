@@ -14,8 +14,8 @@ export function iconLabel(facts) {
       name: "row",
       source: "measured",
       style: { alignItems: "center", gap, ...regular },
-      // In a list the words have the color of their row.
-      when: [...entries, { if: ["!has:in-list", "!has:in-sidebar"], style: { color: "$label" } }],
+      // In a list or a table the words have the color of their row.
+      when: [...entries, { if: ["!has:in-list", "!has:in-sidebar", "!has:in-row"], style: { color: "$label" } }],
       parts: [{ name: "icon", style: { alignItems: "center" }, slot: "icon", when: iconInRow(facts, gap) }, text("label", "label"), text("content", "content")],
     },
   };

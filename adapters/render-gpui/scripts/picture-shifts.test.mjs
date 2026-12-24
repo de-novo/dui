@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { isAnotherText, movedTexts, reportMoved, shiftOf } from "./picture-shifts.mjs";
+import { isAnotherText, lostTexts, movedTexts, reportMoved, shiftOf } from "./picture-shifts.mjs";
 
 const [WHITE, BLACK, GREY, BLUE] = [[255, 255, 255], [0, 0, 0], [90, 90, 90], [0, 0, 255]];
 /// The stems of a word: their places and heights differ, so that it fits only itself.
@@ -86,4 +86,17 @@ test("a moved text is named, and a shift by one pixel is counted apart", () => {
     { id: "error", scene: "light" },
   ];
   assert.deepEqual(reportMoved(rows, "gtk"), ['gtk button "Save": +3,-2 px (light, dark)', "2 texts moved, 1 more by one pixel"]);
+});
+
+test("a text that stands further off than it is looked for is not found near its place", () => {
+  // The title of a bar that stands eight pixels off the middle.
+  const place = [{ text: "Title", frame }];
+  assert.equal(shiftOf(picture(28, 14), host, frame), undefined);
+  assert.deepEqual(lostTexts(place, [picture(28, 14), host]), place);
+  for (const near of [host, picture(23, 12), picture(21, 14, { ink: GREY })]) assert.deepEqual(lostTexts(place, [near, host]), []);
+});
+
+test("nothing is told of a text beside which something stronger stands in one picture", () => {
+  const badge = picture(28, 14, { ink: WHITE, ground: [255, 59, 48] });
+  assert.deepEqual(lostTexts([{ text: "3", frame }], [badge, picture(20, 14, { ink: BLACK, ground: [255, 59, 48] })]), []);
 });
