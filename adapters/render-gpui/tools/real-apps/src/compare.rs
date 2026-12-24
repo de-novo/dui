@@ -56,6 +56,24 @@ fn parent(xpath: &str) -> &str {
     xpath.rsplit_once('/').map_or("", |(parent, _)| parent)
 }
 
+/// Whether an element is a part of a drawing. The report of dui has the drawing as one box, so
+/// only its picture tells whether the parts are right.
+fn in_drawing(xpath: &str) -> bool {
+    xpath
+        .split_once("/svg[")
+        .is_some_and(|(_, rest)| rest.contains('/'))
+}
+
+/// Whether the text is that of a field, which the report does not list. The ink of its line and
+/// the picture are compared.
+fn of_field(xpath: &str) -> bool {
+    let tag = xpath
+        .rsplit('/')
+        .next()
+        .and_then(|step| step.split('[').next());
+    matches!(tag, Some("input" | "textarea"))
+}
+
 fn in_view(rect: [f64; 4], width: f64, height: f64) -> bool {
     rect[0] < width && rect[1] < height && rect[0] + rect[2] > 0.0 && rect[1] + rect[3] > 0.0
 }
@@ -96,7 +114,7 @@ fn boxes(
     }
     let (mut compared, mut far, mut far_seen, mut seen, mut missing) = (0, 0, 0, 0, Vec::new());
     let mut starts = Vec::new();
-    for one in chrome {
+    for one in chrome.iter().filter(|one| !in_drawing(&one.xpath)) {
         let view = one.seen && in_view(one.rect, width, height);
         seen += usize::from(view);
         let Some((a, b)) = known.get(one.xpath.as_str()) else {
@@ -155,7 +173,8 @@ fn texts(chrome: Vec<Text>, report: &Value, paths: &Paths, (width, height): (f64
             .push((rect[1] / 3.0).round() as i64);
     }
     let mut page: BTreeMap<String, Text> = BTreeMap::new();
-    for text in chrome {
+    let listed = |text: &Text| !in_drawing(&text.xpath) && !of_field(&text.xpath);
+    for text in chrome.into_iter().filter(listed) {
         match page.get_mut(&text.xpath) {
             Some(all) => {
                 all.text.push_str(&text.text);
