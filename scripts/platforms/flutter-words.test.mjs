@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { sparse, TABLE, wordsIn } from "./flutter-words.mjs";
+import { differingDefaults, sparse, TABLE, wordsIn } from "./flutter-words.mjs";
 
 const DATES = `
   'en': intl.DateSymbols(
@@ -45,4 +45,10 @@ test("the table names its source, and the languages of it have the letters of a 
   // The package has no dates of Tibetan and Uyghur, and writes the English ones.
   assert.deepEqual(without.map(([name]) => name), ["bo", "ug"]);
   assert.equal(languages.ko.material.cancelButtonLabel, "취소");
+});
+
+test("the usual localizations have the English words of the table", () => {
+  const text = "class DefaultMaterialLocalizations implements MaterialLocalizations {\n  String get okButtonLabel => 'OK';\n  String get cancelButtonLabel =>\n      'Cancel';\n  String get dialogLabel => 'Dialog';\n}\n";
+  assert.deepEqual(differingDefaults("material", text, { okButtonLabel: "OK", cancelButtonLabel: "CANCEL" }), ["material.cancelButtonLabel"]);
+  assert.throws(() => differingDefaults("material", "", {}), /No words/);
 });

@@ -3,12 +3,14 @@
 //! `LIST` is `MODEL<TAB>OUT.png<TAB>WIDTH<TAB>HEIGHT`, and may end with `<TAB>SCALE`, the
 //! whole number of picture pixels of one logical pixel (1), and `<TAB>SCREEN`, the device
 //! pixels that one has on the screen the layout is for (`SCALE`): a toolkit can draw a picture
-//! at 1x of what it laid out for a screen at 2x. The report goes to `OUT.png.json`.
+//! at 1x of what it laid out for a screen at 2x. The report goes to `OUT.png.json`: what is not
+//! drawn, and every line of text with the place where it is painted (`texts`).
 //! With `DUI_DRAW_FRAMES=N` each model is painted `N` times more and the times are printed.
 
 use dui_core::source_model::SourceModel;
 use dui_render_gpui::{
-    Card, RenderEnv, begin_frame, card_env, know_font_files, register_text_system, weight_faces,
+    Card, RenderEnv, begin_frame, card_env, know_font_files, painted_texts, register_text_system,
+    weight_faces,
 };
 use gpui::prelude::*;
 use gpui::{HeadlessAppContext, Window, WindowHandle, div, px, size};
@@ -55,10 +57,10 @@ fn draw(
         device_scale: screen,
         ..card_env(&model, width, height, asset_dir)
     };
-    let report = cx
+    let (report, texts) = cx
         .update_window(window.into(), |view, window, cx| {
             let card = Card::lay_out(&model, &env, None, window.text_system().clone())?;
-            let report = card.report.clone();
+            let report = (card.report.clone(), painted_texts(&card.layout.tree));
             let view = view
                 .downcast::<Sheet>()
                 .map_err(|_| "the window has another view".to_owned())?;
@@ -81,7 +83,9 @@ fn draw(
         .capture_screenshot(window.into())
         .map_err(|error| error.to_string())?;
     picture.save(out).map_err(|error| error.to_string())?;
-    serde_json::to_value(&report).map_err(|error| error.to_string())
+    let mut report = serde_json::to_value(&report).map_err(|error| error.to_string())?;
+    report["texts"] = json!(texts);
+    Ok(report)
 }
 
 /// Prints how long the CPU works on a frame of a card that was already painted once: the

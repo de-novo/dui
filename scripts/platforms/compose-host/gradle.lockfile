@@ -56,7 +56,6 @@ org.jetbrains.compose.animation:animation-core-desktop:1.13.0=compileClasspath,r
 org.jetbrains.compose.animation:animation-core:1.13.0=compileClasspath,runtimeClasspath
 org.jetbrains.compose.animation:animation-desktop:1.13.0=compileClasspath,runtimeClasspath
 org.jetbrains.compose.animation:animation:1.13.0=compileClasspath,runtimeClasspath
-org.jetbrains.compose.desktop:desktop-jvm-macos-arm64:1.13.0=compileClasspath,runtimeClasspath
 org.jetbrains.compose.desktop:desktop-jvm:1.13.0=compileClasspath,runtimeClasspath
 org.jetbrains.compose.desktop:desktop:1.13.0=compileClasspath,runtimeClasspath
 org.jetbrains.compose.foundation:foundation-desktop:1.13.0=compileClasspath,runtimeClasspath

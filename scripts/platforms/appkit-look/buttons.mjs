@@ -2,7 +2,7 @@
 import { round, SIZES, sized } from "./facts.mjs";
 import { castShadow, glassEdge, wordColor } from "./paint.mjs";
 import { arrowless, capsule, tinted } from "./button-options.mjs";
-import { bordered, likeSystem, paleGlass, prominentGlass, swiftUIButtons } from "./swiftui-buttons.mjs";
+import { bordered, clearGlass, likeSystem, paleGlass, prominentGlass, swiftUIButtons } from "./swiftui-buttons.mjs";
 import { SWIFTUI } from "./swiftui-choices.mjs";
 import { plain, text, without } from "./shared.mjs";
 import { DRAWN, markParts, only } from "./marks.mjs";
@@ -205,6 +205,7 @@ function glassVariant(facts) {
     prominentGlass(facts),
     { if: [variant, "disabled"], style: paint("Disabled", "disabled") },
     ...paleGlass(facts),
+    ...clearGlass(facts),
     { if: [variant, "inactive"], style: { boxShadow: "none" } },
   ];
 }

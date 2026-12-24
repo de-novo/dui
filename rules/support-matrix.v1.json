@@ -31722,7 +31722,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 6
         },
         "gtk": {
           "supported": 0,
@@ -34484,7 +34484,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 6,
           "total": 11
         },
         "gtk": {
@@ -38061,7 +38061,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 25,
           "total": 37
         },
         "gtk": {
@@ -38103,7 +38103,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 25,
           "total": 37
         },
         "gtk": {
@@ -38187,7 +38187,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 25,
           "total": 36
         },
         "gtk": {
@@ -38229,7 +38229,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 25,
           "total": 36
         },
         "gtk": {
@@ -38271,7 +38271,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 25,
           "total": 36
         },
         "gtk": {
@@ -38313,7 +38313,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 25,
           "total": 36
         },
         "gtk": {
@@ -38355,7 +38355,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 2,
           "total": 5
         },
         "gtk": {
@@ -42958,15 +42958,15 @@
     "chromePropertiesMeasured": 733,
     "inputConverterRegistryEntries": 15,
     "modelProperties": 546,
-    "modelPropertiesWithoutRendererSupport": 66,
+    "modelPropertiesWithoutRendererSupport": 58,
     "renderers": {
       "android": {
         "supported": 211,
         "total": 1623
       },
       "gpui": {
-        "supported": 6806,
-        "total": 8852
+        "supported": 6964,
+        "total": 8858
       },
       "gtk": {
         "supported": 448,

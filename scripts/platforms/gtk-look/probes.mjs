@@ -172,6 +172,7 @@ const barOf = (shot, one, { x, y }) => {
 /// Below the header the tree draws its cells itself, without nodes: the marks of its arrow, of
 /// the two numbers in the second column, and of the arrow of the sorted column.
 const tree = (shot, one) => {
+  if (one.source.includes("Spinner")) return { spokes: [[120, 3], [114, 9], [120, 15]].map(([x, y]) => shot.paint({ x, y })) };
   // A tree without a header has no cell of a known place.
   if (!nodesOf(one, "button").length) return { view: shot.paint({ x: one.geometry.frame.width - 10, y: one.geometry.frame.height - 5 }) };
   const cell = { x: nodeOf(one, "button").x, y: one.geometry.frame.height - 5 };
@@ -216,9 +217,33 @@ const shortcutsWindow = (shot, one) => {
   };
 };
 
+/// The dialog about an app: the frame of the window, the page that scrolls, and the name while it
+/// is selected.
+const aboutApp = (shot, one) => {
+  const [view, name] = [nodesOf(one, "scrolledwindow")[0], one.parts.labels[0].frame];
+  return {
+    frame: shot.runs("x", one.geometry.frame.height / 2, 0, 8),
+    selected: shot.paint({ x: name.x + 1, y: name.y + 1 }),
+    ...(view ? { edge: shot.paint({ x: view.x + 10, y: view.y + 0.5 }), view: shot.paint({ x: view.x + 3, y: view.y + 3 }) } : {}),
+  };
+};
+
 const divided = (shot, one) => ({ lines: shot.runs(one.variant === "vertical" ? "x" : "y", 40, 0, one.numbers?.wide ? 5 : 1) });
 
+/// The list of applications in a line, and the row that is selected.
+const appList = (shot, one) => {
+  const [frame, row] = [nodeOf(one, "scrolledwindow"), nodesOf(one, "row")[0]];
+  const right = frame.x + frame.width - 10;
+  return {
+    edge: shot.paint({ x: right, y: frame.y + 0.5 }),
+    view: shot.paint({ x: right, y: frame.y + 3 }),
+    ...(row ? { chosen: shot.paint({ x: right, y: row.y + row.height / 2 }) } : {}),
+  };
+};
+
 export const PROBES = {
+  "about-dialog": aboutApp,
+  "app-picker": appList,
   "alert-dialog": dialog,
   button: box,
   calendar,

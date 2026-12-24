@@ -11,6 +11,7 @@
   },
   "sources": {
     "measured": "rules/controls/measured/flutter.v1.json (scripts/platforms/flutter-host, flutter test)",
+    "flutterIcon": "https://github.com/flutter/flutter/blob/3.50.4/packages/flutter/lib/src/material/theme_data.dart: the icon theme of a theme without one of its own is kDefaultIconDarkColor in a light theme and kDefaultIconLightColor in a dark one",
     "flutterTooltip": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/Tooltip-class.html: a gray box with 0.9 of alpha, white in a dark theme, at least 32dp tall with 16dp at the sides, and 24dp with 8dp and smaller letters on a desktop",
     "flutterSwitch": "https://api.flutter.dev/flutter/material/Switch-class.html: the widget is the 52dp track plus a 20dp reaction radius on each side less the track's half height, 60dp wide, where Compose's Switch is the 52dp track",
     "flutterSlider": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/Slider-class.html: the 2023 Material 3 slider that Flutter draws by default, its track inset by the 24dp overlay radius, the active part 2dp taller than the 4dp track, the widget as tall as the overlay and as wide as its parent lets it be. With https://api.flutter.dev/flutter/material/Slider/year2023.html false it draws the 2024 slider with a 16dp track, a 4dp handle and a gap of 6dp on each side of it. The shapes are those of https://api.flutter.dev/flutter/material/SliderThemeData-class.html",
@@ -49,6 +50,7 @@
   "colors": {
     "tooltipFill": {"light": "#616161e6", "dark": "#ffffffe6", "source": "flutterTooltip"},
     "tooltipText": {"light": "#ffffff", "dark": "#000000", "source": "flutterTooltip"},
+    "icon": {"light": "#000000dd", "dark": "#ffffff", "source": "flutterIcon"},
     "hintColor": {
       "light": "#00000099",
       "dark": "#ffffff99",
@@ -175,6 +177,7 @@
     "sliderSmallTip": {"viewBox": "0 0 16 8", "d": "M0 0H16L8 8Z", "source": "flutterRangeSlider"}
   },
   "controls": {
+    "theme-icon": {"source": "flutterIcon", "root": {"name": "icon", "style": {"color": "$icon"}}},
     "switch": {
       "source": "flutterSwitch",
       "root": {
@@ -1663,13 +1666,13 @@
         {
           "if": [
             "!has:days",
-            "!variant:years"
+            "!variant:years|picking-year"
           ],
           "what": "The month to show is not known"
         },
         {
           "if": [
-            "variant:years",
+            "variant:years|picking-year",
             "!slot:years"
           ],
           "what": "The years to show are not known"
@@ -1685,7 +1688,7 @@
         "when": [
           {
             "if": [
-              "variant:years"
+              "variant:years|picking-year"
             ],
             "style": {
               "height": "fill"
@@ -1716,10 +1719,23 @@
               },
               {
                 "name": "i",
+                "only": [
+                  "!variant:picking-year"
+                ],
                 "style": {
                   "square": 24
                 },
                 "glyph": "dropDown"
+              },
+              {
+                "name": "i",
+                "only": [
+                  "variant:picking-year"
+                ],
+                "style": {
+                  "square": 24
+                },
+                "glyph": "dropUp"
               },
               {
                 "name": "space",
@@ -1729,6 +1745,9 @@
               },
               {
                 "name": "previous",
+                "only": [
+                  "!variant:picking-year"
+                ],
                 "style": {
                   "alignItems": "center",
                   "justifyContent": "center",
@@ -1756,6 +1775,9 @@
               },
               {
                 "name": "next",
+                "only": [
+                  "!variant:picking-year"
+                ],
                 "style": {
                   "alignItems": "center",
                   "justifyContent": "center",
@@ -1786,7 +1808,7 @@
           {
             "name": "weekdays",
             "only": [
-              "!variant:years"
+              "!variant:years|picking-year"
             ],
             "style": {
               "width": "fill",
@@ -1838,7 +1860,7 @@
           {
             "name": "days",
             "only": [
-              "!variant:years"
+              "!variant:years|picking-year"
             ],
             "style": {
               "width": "fill",
@@ -1932,7 +1954,7 @@
           {
             "name": "line",
             "only": [
-              "variant:years"
+              "variant:years|picking-year"
             ],
             "style": {
               "height": 1,
@@ -1943,7 +1965,7 @@
           {
             "name": "years",
             "only": [
-              "variant:years"
+              "variant:years|picking-year"
             ],
             "style": {
               "grow": 1,
@@ -2025,7 +2047,7 @@
           {
             "name": "line",
             "only": [
-              "variant:years"
+              "variant:years|picking-year"
             ],
             "style": {
               "height": 1,
@@ -2205,14 +2227,19 @@
                   "alignItems": "center",
                   "justifyContent": "spaceBetween",
                   "marginTop": 28,
-                  "height": 40
+                  "height": 40,
+                  "gap": 4
                 },
                 "parts": [
                   {
                     "name": "headline",
                     "type": "headlineLarge",
                     "style": {
-                      "whiteSpace": "nowrap"
+                      "whiteSpace": "nowrap",
+                      "shrink": 1,
+                      "minWidth": 0,
+                      "overflow": "hidden",
+                      "inlineTruncation": "ellipsis"
                     },
                     "slot": "headline"
                   },
@@ -2377,7 +2404,8 @@
             "name": "calendar",
             "only": [
               "!variant:range",
-              "!variant:input|range-input"
+              "!variant:input|range-input",
+              "!variant:picking-year"
             ],
             "use": {
               "kind": "calendar",
@@ -2401,6 +2429,30 @@
                 "day-25": "day-25", "day-26": "day-26", "day-27": "day-27", "day-28": "day-28",
                 "day-29": "day-29", "day-30": "day-30", "day-31": "day-31"
               }
+            }
+          },
+          {
+            "name": "calendar",
+            "only": [
+              "variant:picking-year"
+            ],
+            "use": {
+              "kind": "calendar",
+              "variant": "picking-year",
+              "shared": [
+                "index",
+                "today",
+                "first-enabled",
+                "last-enabled"
+              ],
+              "slots": {
+                "month": "month",
+                "years": "years"
+              }
+            },
+            "style": {
+              "direction": "column",
+              "height": 388
             }
           },
           {
@@ -2660,12 +2712,15 @@
             ],
             "style": {
               "paddingX": 24,
-              "paddingTop": 22,
+              "paddingTop": 21,
               "alignItems": "start"
             },
             "parts": [
               {
                 "name": "text",
+                "only": [
+                  "!has:error"
+                ],
                 "style": {
                   "grow": 1,
                   "flexBasis": 0,
@@ -2688,6 +2743,45 @@
                     "focused"
                   ]
                 }
+              },
+              {
+                "name": "text",
+                "only": [
+                  "has:error"
+                ],
+                "style": {
+                  "grow": 1,
+                  "flexBasis": 0,
+                  "minWidth": 0
+                },
+                "use": {
+                  "kind": "text-field",
+                  "variant": "outlined",
+                  "slots": {
+                    "text": "text",
+                    "label": "label",
+                    "placeholder": "placeholder",
+                    "supporting-text": "supporting-text"
+                  },
+                  "texts": {
+                    "label": "Enter Date",
+                    "placeholder": "mm/dd/yyyy"
+                  },
+                  "state": [
+                    "focused",
+                    "error"
+                  ]
+                }
+              }
+            ],
+            "when": [
+              {
+                "if": [
+                  "has:error or has:error-end"
+                ],
+                "style": {
+                  "paddingTop": 11
+                }
               }
             ]
           },
@@ -2705,6 +2799,10 @@
             "parts": [
               {
                 "name": "text",
+                "only": [
+                  "!has:error",
+                  "!has:error-end"
+                ],
                 "style": {
                   "grow": 1,
                   "flexBasis": 0,
@@ -2729,7 +2827,63 @@
                 }
               },
               {
+                "name": "text",
+                "only": [
+                  "!has:error",
+                  "has:error-end"
+                ],
+                "style": {
+                  "grow": 1,
+                  "flexBasis": 0,
+                  "minWidth": 0
+                },
+                "use": {
+                  "kind": "text-field",
+                  "variant": "outlined",
+                  "slots": {
+                    "text": "text",
+                    "label": "label",
+                    "placeholder": "placeholder",
+                    "supporting-text": "supporting-text"
+                  },
+                  "texts": {
+                    "label": "Start Date",
+                    "placeholder": "mm/dd/yyyy"
+                  }
+                }
+              },
+              {
+                "name": "text",
+                "only": [
+                  "has:error"
+                ],
+                "style": {
+                  "grow": 1,
+                  "flexBasis": 0,
+                  "minWidth": 0
+                },
+                "use": {
+                  "kind": "text-field",
+                  "variant": "outlined",
+                  "slots": {
+                    "text": "text",
+                    "label": "label",
+                    "placeholder": "placeholder",
+                    "supporting-text": "supporting-text"
+                  },
+                  "texts": {
+                    "label": "Start Date",
+                    "placeholder": "mm/dd/yyyy"
+                  },
+                  "state": ["error"]
+                }
+              },
+              {
                 "name": "text-end",
+                "only": [
+                  "!has:error",
+                  "!has:error-end"
+                ],
                 "style": {
                   "grow": 1,
                   "flexBasis": 0,
@@ -2747,6 +2901,74 @@
                     "label": "End Date",
                     "placeholder": "mm/dd/yyyy"
                   }
+                }
+              },
+              {
+                "name": "text-end",
+                "only": [
+                  "has:error",
+                  "!has:error-end"
+                ],
+                "style": {
+                  "grow": 1,
+                  "flexBasis": 0,
+                  "minWidth": 0
+                },
+                "use": {
+                  "kind": "text-field",
+                  "variant": "outlined",
+                  "slots": {
+                    "text": "text-end",
+                    "label": "label-end",
+                    "placeholder": "placeholder-end",
+                    "supporting-text": "supporting-text-end"
+                  },
+                  "texts": {
+                    "label": "End Date",
+                    "placeholder": "mm/dd/yyyy"
+                  },
+                  "state": [
+                    "focused"
+                  ]
+                }
+              },
+              {
+                "name": "text-end",
+                "only": [
+                  "has:error-end"
+                ],
+                "style": {
+                  "grow": 1,
+                  "flexBasis": 0,
+                  "minWidth": 0
+                },
+                "use": {
+                  "kind": "text-field",
+                  "variant": "outlined",
+                  "slots": {
+                    "text": "text-end",
+                    "label": "label-end",
+                    "placeholder": "placeholder-end",
+                    "supporting-text": "supporting-text-end"
+                  },
+                  "texts": {
+                    "label": "End Date",
+                    "placeholder": "mm/dd/yyyy"
+                  },
+                  "state": [
+                    "focused",
+                    "error"
+                  ]
+                }
+              }
+            ],
+            "when": [
+              {
+                "if": [
+                  "has:error or has:error-end"
+                ],
+                "style": {
+                  "paddingTop": 12
                 }
               }
             ]
@@ -4179,14 +4401,35 @@
                       "alignItems": "center",
                       "justifyContent": "center",
                       "height": 72,
+                      "paddingEnd": 3,
                       "borderRadius": 8,
                       "background": "$surfaceContainerHighest",
                       "color": "$onSurface"
                     },
-                    "slot": "hour"
+                    "when": [
+                      {
+                        "if": [
+                          "has:hour-error"
+                        ],
+                        "style": {
+                          "border": 2,
+                          "borderColor": "$error"
+                        }
+                      }
+                    ],
+                    "parts": [
+                      {
+                        "name": "digits",
+                        "slot": "hour"
+                      }
+                    ]
                   },
                   {
                     "name": "hour-label",
+                    "only": [
+                      "!has:hour-error",
+                      "!has:minute-error"
+                    ],
                     "type": "bodySmall",
                     "style": {"whiteSpace": "nowrap", "marginTop": 10},
                     "parts": [{"name": "words", "only": ["!slot:hour-label"], "text": "Hour"}, {"name": "own", "slot": "hour-label"}]
@@ -4212,14 +4455,77 @@
                       "alignItems": "center",
                       "justifyContent": "center",
                       "height": 72,
+                      "paddingEnd": 3,
                       "borderRadius": 8,
                       "background": "$surfaceContainerHighest",
                       "color": "$onSurface"
                     },
-                    "slot": "minute"
+                    "when": [
+                      {
+                        "if": [
+                          "has:hour-error or has:minute-error"
+                        ],
+                        "style": {
+                          "background": "$primary/0.12 over $primaryContainer",
+                          "color": "$onPrimaryContainer",
+                          "border": 2,
+                          "borderColor": "$primary"
+                        }
+                      },
+                      {
+                        "if": [
+                          "has:minute-error"
+                        ],
+                        "style": {
+                          "border": 2,
+                          "borderColor": "$error"
+                        }
+                      }
+                    ],
+                    "parts": [
+                      {
+                        "name": "digits",
+                        "slot": "minute"
+                      },
+                      {
+                        "name": "caret-place",
+                        "only": [
+                          "has:hour-error or has:minute-error"
+                        ],
+                        "style": {
+                          "width": 0,
+                          "height": 52
+                        },
+                        "parts": [
+                          {
+                            "name": "caret",
+                            "style": {
+                              "position": "absolute",
+                              "left": 0,
+                              "top": 0,
+                              "width": 2,
+                              "height": 52,
+                              "background": "$primary"
+                            },
+                            "when": [
+                              {
+                                "if": [
+                                  "has:minute-error"
+                                ],
+                                "style": {"background": "$error"}
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
                   },
                   {
                     "name": "minute-label",
+                    "only": [
+                      "!has:hour-error",
+                      "!has:minute-error"
+                    ],
                     "type": "bodySmall",
                     "style": {"whiteSpace": "nowrap", "marginTop": 10},
                     "parts": [{"name": "words", "only": ["!slot:minute-label"], "text": "Minute"}, {"name": "own", "slot": "minute-label"}]
@@ -4268,6 +4574,19 @@
                 ]
               }
             ]
+          },
+          {
+            "name": "supporting-text",
+            "only": [
+              "has:hour-error or has:minute-error"
+            ],
+            "type": "bodyMedium",
+            "style": {
+              "color": "$error",
+              "marginTop": 12,
+              "whiteSpace": "nowrap"
+            },
+            "slot": "supporting-text"
           },
           {"name": "space", "style": {"grow": 1}},
           {
@@ -7673,11 +7992,12 @@
                       }
                     ],
                     "parts": [
-                      {"name": "number", "only": ["!checked", "!has:editing"], "slot": "number"},
-                      {"name": "check", "only": ["checked"], "style": {"square": 18}, "glyph": "check"},
+                      {"name": "own-icon", "only": ["slot:own-icon"], "slot": "own-icon"},
+                      {"name": "number", "only": ["!slot:own-icon", "!checked", "!has:editing"], "slot": "number"},
+                      {"name": "check", "only": ["!slot:own-icon", "checked"], "style": {"square": 18}, "glyph": "check"},
                       {
                         "name": "pencil",
-                        "only": ["has:editing"],
+                        "only": ["!slot:own-icon", "has:editing"],
                         "style": {"square": 18},
                         "glyph": "pencil"
                       }
@@ -7695,7 +8015,29 @@
                         "glyph": "stepError"
                       },
                       {
+                        "name": "own-sign",
+                        "only": ["slot:own-icon"],
+                        "type": "bodyMedium",
+                        "style": {
+                          "position": "absolute",
+                          "left": 0,
+                          "right": 0,
+                          "top": 1.608,
+                          "height": 20.785,
+                          "direction": "column",
+                          "alignItems": "center",
+                          "color": "#ffffff",
+                          "fontSize": 12
+                        },
+                        "parts": [
+                          {"name": "above", "style": {"grow": 9}},
+                          {"name": "own-icon", "slot": "own-icon"},
+                          {"name": "below", "style": {"grow": 1}}
+                        ]
+                      },
+                      {
                         "name": "sign",
+                        "only": ["!slot:own-icon"],
                         "type": "bodyMedium",
                         "style": {
                           "position": "absolute",
@@ -7859,9 +8201,10 @@
                   }
                 ],
                 "parts": [
-                  {"name": "number", "only": ["!checked", "!has:editing"], "slot": "number"},
-                  {"name": "check", "only": ["checked"], "style": {"square": 18}, "glyph": "check"},
-                  {"name": "pencil", "only": ["has:editing"], "style": {"square": 18}, "glyph": "pencil"}
+                  {"name": "own-icon", "only": ["slot:own-icon"], "slot": "own-icon"},
+                  {"name": "number", "only": ["!slot:own-icon", "!checked", "!has:editing"], "slot": "number"},
+                  {"name": "check", "only": ["!slot:own-icon", "checked"], "style": {"square": 18}, "glyph": "check"},
+                  {"name": "pencil", "only": ["!slot:own-icon", "has:editing"], "style": {"square": 18}, "glyph": "pencil"}
                 ]
               },
               {
@@ -7872,7 +8215,29 @@
                 "parts": [
                   {"name": "triangle", "style": {"position": "absolute", "inset": 0}, "glyph": "stepError"},
                   {
+                    "name": "own-sign",
+                    "only": ["slot:own-icon"],
+                    "type": "bodyMedium",
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "right": 0,
+                      "top": 1.608,
+                      "height": 20.785,
+                      "direction": "column",
+                      "alignItems": "center",
+                      "color": "#ffffff",
+                      "fontSize": 12
+                    },
+                    "parts": [
+                      {"name": "above", "style": {"grow": 9}},
+                      {"name": "own-icon", "slot": "own-icon"},
+                      {"name": "below", "style": {"grow": 1}}
+                    ]
+                  },
+                  {
                     "name": "sign",
+                    "only": ["!slot:own-icon"],
                     "type": "bodyMedium",
                     "style": {
                       "position": "absolute",

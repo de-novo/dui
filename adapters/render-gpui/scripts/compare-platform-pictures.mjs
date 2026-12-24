@@ -25,7 +25,9 @@
 // A text must be there on both sides (picture-texts.mjs): a picture without one of its texts,
 // or with a text the model has no place for, is `textMissing`, and one whose text shows in
 // another color is `textColor`, whatever the pixels around it say. Two rasterizers may put the
-// same ink on more or fewer pixels; that is no other color.
+// same ink on more or fewer pixels; that is no other color. One that shows another word at a
+// place than the host is `textWrong`: by the host's own text (picture-words.mjs), or by the
+// shapes of the glyphs where the host says none and both sides draw the same faces.
 // The shift of each text that stands elsewhere than in the host's picture is reported too
 // (picture-shifts.mjs), as a number of its own that changes no verdict.
 // The color limit hides an edge fainter than it, such as a field's border. So every color
@@ -42,7 +44,8 @@ import { adapterRoot, drawInDui, option, repoRoot, run } from "./chrome-models.m
 import { contentNodes, declare, givenStyle, location, px, sizeName, textNode } from "./picture-content.mjs";
 import { exactMarks, gapsGone, marks, reportGaps, reportSkipped, windowEnd } from "./picture-diff.mjs";
 import { androidEnvironment, androidTree, factEnvironment, factSelection, factTree } from "./style-cases.mjs";
-import { movedTexts, reportMoved } from "./picture-shifts.mjs";
+import { isAnotherText, movedTexts, reportMoved } from "./picture-shifts.mjs";
+import { compareWords, waysToWrite } from "./picture-words.mjs";
 import { colorAt, compareTexts, spread, textFrames, textPlaces } from "./picture-texts.mjs";
 import { readPng } from "./png.mjs";
 import { cellUses, hostFindings, isProof, proofsPath, rewrittenModel, sameValueTries, triedPictures, valueWords, withoutCell, writeHostProofs } from "./platform-proofs.mjs";
@@ -63,6 +66,8 @@ const HOSTS = {
     pictures: "target/appkit-host/pictures",
     margin: 8,
     windowColor: "windowBackgroundColor",
+    // Both sides draw the faces of the system with Core Text.
+    sameFaces: true,
     // AppKit lays its views out for the screen of the Mac, also for the pictures at 1x.
     screenScale: 2,
     compared: () => true,
@@ -71,6 +76,7 @@ const HOSTS = {
     platform: "ios",
     // SwiftUI tints its views, UIKit its window.
     seeds: ({ source }) => (source.startsWith("SwiftUI.") ? "tint" : "tintColor"),
+    sameFaces: true,
     measured: "rules/controls/measured/uikit.v1.json",
     pictures: "target/uikit-host/pictures",
     margin: 8,
@@ -155,6 +161,7 @@ const HOSTS = {
   },
   // Desktop Compose draws Material 3 with Skia on the JVM; see scripts/platforms/compose-host.
   compose: {
+    sameFaces: true,
     measured: "rules/controls/measured/compose.v1.json",
     pictures: "target/compose-host/pictures",
     margin: 8,
@@ -277,7 +284,7 @@ HOSTS["uikit-phone"] = {
 const SCENES = ["light", "dark", "light-inactive", "dark-inactive"];
 /// Where each recorded text of the host goes in the control, by kind.
 const SLOTS = {
-  title: { "group-box": "title", "keyboard-shortcuts-row": "title", default: "label" },
+  title: { "group-box": "title", "keyboard-shortcuts-row": "title", "about-dialog": "title", default: "label" },
   subtitle: { default: "subtitle" },
   string: { "text-label": "content", default: "text" },
   placeholder: { default: "placeholder" },
@@ -287,6 +294,9 @@ const SLOTS = {
   month: { default: "month" },
   year: { default: "year" },
   value: { default: "value" },
+  // Names that the hosts and the looks share: the words of a button for a permission, and what
+  // the dialog about an app says.
+  ...Object.fromEntries(["lock", "unlock", "version", "website", "legal", "license", "document"].map((name) => [name, { default: name }])),
 };
 
 /// Texts the host records as items, each one a control of its own in the content, selected
@@ -529,11 +539,12 @@ const rootOf = (job) => JSON.parse(fs.readFileSync(job.expanded, "utf8")).compon
 
 /// What the comparison of one case says. A text that is missing or has another color decides
 /// before the pixels around it do.
-function verdictOf(job, { pixels, texts }, { most, near }) {
+function verdictOf(job, { pixels, texts, words }, { most, near }) {
   const { width, height } = job.case.geometry.frame;
   if (job.case.captureLimit) return "limited";
   if (pixels < 0) return "error";
   if (texts.missing.length) return "textMissing";
+  if (words.wrong.length) return "textWrong";
   if (texts.recolored.length) return "textColor";
   if (pixels <= most) return "equal";
   return pixels <= near * width * height * scale ** 2 ? "near" : "different";
@@ -542,6 +553,21 @@ function verdictOf(job, { pixels, texts }, { most, near }) {
 /// A case that is there for the pixels an edge covers is compared pixel for pixel.
 // A case may ask for a smaller difference of color than the run, for something faint.
 const marksOf = (one) => (a, b) => (one.exact ? exactMarks : marks)(a, b, one.limit ?? limit);
+
+/// The texts of a case at whose places dui shows another word than the host. The words that the
+/// host records decide, and the shapes of the glyphs where it records none.
+function otherWords(job, places, painted, [dui, platform]) {
+  const inPixels = (line) => ({ ...line, x: line.x * scale, y: line.y * scale, width: line.width * scale, height: line.height * scale });
+  const said = (some) => compareWords(some, painted.map(inPixels), waysToWrite(rootOf(job)));
+  const { wrong, unread } = said(places.filter(({ isSaid }) => isSaid));
+  // The other places have the texts of the app in their order, which the shapes confirm.
+  const guessed = places.filter(({ isSaid }) => !isSaid);
+  const strange = said(guessed);
+  const isGiven = ({ frame }) => ![...unread, ...strange.unread, ...strange.wrong].some((one) => one.frame === frame);
+  const others = host.sameFaces ? [...guessed, ...unread] : [];
+  const byShape = others.filter((place) => isAnotherText(dui, platform, place.frame, scale, isGiven(place))).map(({ text, frame }) => ({ text, frame }));
+  return { wrong: [...wrong, ...byShape], unread };
+}
 
 function compare(job, limit) {
   const report = JSON.parse(fs.readFileSync(`${job.dui}.json`, "utf8"));
@@ -564,8 +590,10 @@ function compare(job, limit) {
   });
   const faint = faintEdges(job, dui, platform, limit);
   const texts = compareTexts(job.case, rootOf(job), [dui, platform], { margin: marginOf(job.case), scale, limit });
-  const moved = movedTexts(textPlaces(job.case, marginOf(job.case), scale), [dui, platform], scale);
-  return { pixels, text, skipped, texts, moved, faint, unrenderable: (report.unrenderable ?? []).map((issue) => issue.property) };
+  const places = textPlaces(job.case, marginOf(job.case), scale);
+  const words = otherWords(job, places, report.texts, [dui, platform]);
+  const moved = movedTexts(places, [dui, platform], scale);
+  return { pixels, text, skipped, texts, words, moved, faint, unrenderable: (report.unrenderable ?? []).map((issue) => issue.property) };
 }
 
 const filters = option("--filter")?.split(",").filter(Boolean);
@@ -625,7 +653,7 @@ const rows = jobs.map((job) => {
 });
 const kinds = {};
 for (const row of rows) {
-  const entry = (kinds[row.kind] ??= { equal: 0, near: 0, different: 0, textMissing: 0, textColor: 0, limited: 0, error: 0, unchecked: 0, text: 0, faint: 0, faintMissing: 0 });
+  const entry = (kinds[row.kind] ??= { equal: 0, near: 0, different: 0, textMissing: 0, textWrong: 0, textColor: 0, limited: 0, error: 0, unchecked: 0, text: 0, faint: 0, faintMissing: 0 });
   entry[row.verdict] += 1;
   entry.text += row.text > 0 ? 1 : 0;
   entry.unchecked += row.texts?.unchecked ?? 0;
@@ -633,7 +661,7 @@ for (const row of rows) {
   entry.faintMissing += row.faint?.missing.length ?? 0;
 }
 for (const [kind, count] of Object.entries(kinds).sort(([a], [b]) => a.localeCompare(b))) {
-  const more = [count.textMissing && `${count.textMissing} with a missing text`, count.textColor && `${count.textColor} with a text in another color`, count.limited && `${count.limited} limited`, count.error && `${count.error} errors`].filter(Boolean);
+  const more = [count.textMissing && `${count.textMissing} with a missing text`, count.textWrong && `${count.textWrong} with another text`, count.textColor && `${count.textColor} with a text in another color`, count.limited && `${count.limited} limited`, count.error && `${count.error} errors`].filter(Boolean);
   const faint = count.faint ? `; faint edges ${count.faint - count.faintMissing}/${count.faint}` : "";
   const unchecked = count.unchecked ? `; ${count.unchecked} texts without a recorded place` : "";
   console.log(`${kind}: ${count.equal} equal, ${count.near} near, ${count.different} different${more.map((one) => `, ${one}`).join("")}; text differs in ${count.text}${faint}${unchecked}`);

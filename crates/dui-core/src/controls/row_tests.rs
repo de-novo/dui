@@ -76,6 +76,25 @@ fn a_table_hands_its_numbers_to_the_rows() {
 }
 
 #[test]
+fn a_list_hands_some_numbers_down_only_in_some_of_its_variants() {
+    let rows = [row("one", json!([]))];
+    let hands = json!(["number:tinted=1 if variant:inset|plain"]);
+    let handed = |variant: Option<&str>| {
+        let (mut element, looks) = table(&rows, json!({}), hands.clone());
+        let list = element.control.as_mut().expect("a list");
+        list.variant = variant.map(str::to_owned);
+        super::hands::hand_down(&mut element, &looks).expect("a number to hand down");
+        let Some(Node::Element(row)) = element.children.first() else {
+            panic!("the row is an element");
+        };
+        let numbers = &row.control.as_ref().expect("a row").numbers;
+        numbers.contains_key("tinted")
+    };
+    let found = [Some("plain"), Some("sidebar"), None].map(handed);
+    assert_eq!(found, [true, false, false]);
+}
+
+#[test]
 fn a_look_cannot_hand_down_what_is_no_number() {
     let (mut element, looks) = table(&[], json!({}), json!(["number:barred=yes"]));
     let handed = super::hands::hand_down(&mut element, &looks);

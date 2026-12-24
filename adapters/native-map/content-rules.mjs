@@ -28,6 +28,16 @@ function tableOf(platform) {
     themes: table.themes ?? base.themes,
     words: table.words ?? base.words,
     tooltips: table.tooltips ?? base.tooltips,
+    icons: table.icons ?? base.icons,
+    replacedBy: table.replacedBy ?? base.replacedBy,
+    inlineContent: table.inlineContent ?? base.inlineContent,
+    lazyItems: table.lazyItems ?? base.lazyItems,
+    modelLists: table.modelLists ?? base.modelLists,
+    windows: table.windows ?? base.windows,
+    callsOf: table.callsOf ?? base.callsOf,
+    overflow: table.overflow ?? base.overflow,
+    movedBars: table.movedBars ?? base.movedBars,
+    contentColors: table.contentColors ?? base.contentColors,
   };
 }
 const tables = new Map();

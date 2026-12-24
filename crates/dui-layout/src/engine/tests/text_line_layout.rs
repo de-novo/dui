@@ -576,3 +576,26 @@ fn the_text_of_the_next_node_starts_on_a_whole_layout_unit() {
     // 3 letters of 7.1 px take 1363.2 units and 2 letters 908.8.
     assert_eq!(starts, [0.0, 1364.0, 2273.0]);
 }
+
+#[test]
+fn an_atomic_box_keeps_its_own_width_whatever_its_text_takes() {
+    use sm::StyleProperty as P;
+    let mut atomic = element("i", "span", vec![text("a", "abc")]);
+    atomic.style = vec![
+        declaration(P::Display, keyword("inline-block")),
+        declaration(P::Width, px(16.0)),
+    ];
+    let root = element(
+        "root",
+        "div",
+        vec![text("b", "de"), sm::Node::Element(atomic), text("c", "f")],
+    );
+    let tree = layout_test_tree_with_measurer(root, &mut WideLetters);
+    // The text before the box takes whole units, 14.203125 px for 14.2, and the box 16 px.
+    assert_eq!(box_by_id(&tree, "i").x, 14.203125);
+    let last = box_by_id(&tree, "root")
+        .text_lines
+        .last()
+        .map(|line| line.x);
+    assert_eq!(last, Some(30.203125));
+}

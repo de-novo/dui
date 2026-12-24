@@ -4,6 +4,13 @@
 // say how much of a screen depends on such results.
 import { Missing } from "./missing-fact.mjs";
 
+/** What code of the app returned: the `result` of the value, or views that stand there without
+ * one. `undefined` when the facts have only the code. */
+export function returned(value) {
+  if (value !== null && typeof value === "object" && Object.hasOwn(value, "result")) return value.result;
+  return typeof value === "string" ? undefined : value;
+}
+
 export const callbackRules = {
   callback({ rule, read, near, like }) {
     const { value, path } = read.at(-1);

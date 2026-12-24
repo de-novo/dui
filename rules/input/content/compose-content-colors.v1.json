@@ -1,0 +1,20 @@
+{
+  "description": "The two colors that Compose hands down to content. `content`: the content color, which texts and icons take, with a fact that gives a color to all content. `styles`: the color of a text style that a call provides (`providers`), which only the `texts` in it take. `resets`: the calls that provide a text style of their own.",
+  "sources": [
+    {"platform": "compose", "url": "https://developer.android.com/reference/kotlin/androidx/compose/material3/package-summary#Icon(androidx.compose.ui.graphics.vector.ImageVector,kotlin.String,androidx.compose.ui.Modifier,androidx.compose.ui.graphics.Color)", "facts": "the tint of an icon is LocalContentColor"},
+    {"platform": "compose", "url": "https://developer.android.com/reference/kotlin/androidx/compose/material3/package-summary#Text(kotlin.String,androidx.compose.ui.Modifier,androidx.compose.ui.graphics.Color,androidx.compose.foundation.text.TextAutoSize,androidx.compose.ui.unit.TextUnit,androidx.compose.ui.text.font.FontStyle,androidx.compose.ui.text.font.FontWeight,androidx.compose.ui.text.font.FontFamily,androidx.compose.ui.unit.TextUnit,androidx.compose.ui.text.style.TextDecoration,androidx.compose.ui.text.style.TextAlign,androidx.compose.ui.unit.TextUnit,androidx.compose.ui.text.style.TextOverflow,kotlin.Boolean,kotlin.Int,kotlin.Int,kotlin.Function1,androidx.compose.ui.text.TextStyle)", "facts": "the color of a text is its own, else that of its style, else LocalContentColor"},
+    {"platform": "compose", "url": "https://developer.android.com/reference/kotlin/androidx/compose/material3/package-summary#ProvideTextStyle(androidx.compose.ui.text.TextStyle,kotlin.Function0)", "facts": "the given style is merged with the one around it"}
+  ],
+  "platforms": {
+    "compose": {
+      "contentColors": {
+        "content": {"androidx.compose.material3.ContentColorKt.LocalContentColor": "androidx.compose.material3.CardColors.contentColor"},
+        "styles": ["androidx.compose.ui.text.TextStyle.color"],
+        "providers": {"ProvideTextStyle": true, "CompositionLocalProvider": true},
+        "texts": {"Text": true},
+        "text": {"type": "Text", "argument": "text"},
+        "resets": {"MaterialTheme": true, "MaterialExpressiveTheme": true}
+      }
+    }
+  }
+}

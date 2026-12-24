@@ -1,0 +1,37 @@
+{
+  "description": "The bars of Compose that move while the page scrolls. `argument`: the argument with the scroll behavior, whose `state` holds the position. `states`: the names in the state objects of these classes, first where the bar stands, then where it began: `moved`, how far the bar has moved, `limit`, how far it can, `gone`, how far the content has scrolled, all in pixels of the screen, and `share`, how much of the way the bar has moved. `bars`: what each bar does (moved-bars.mjs), its height in dp, the height of a bar with two rows with a subtitle and of its first row, and the bar it is then.",
+  "sources": [
+    {"platform": "compose", "url": "https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt", "facts": "a top bar is as high as its height and its height offset together, with its content in the middle, and has the scrolled color when the content has scrolled more than a hundredth of its height; a bar with two rows shows the title of the first one when its height offset is at its limit; a bottom bar keeps its size and takes its height and its height offset as its room"},
+    {"platform": "compose", "url": "https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/FloatingToolbar.kt", "facts": "a floating toolbar is drawn its offset away in its exit direction, in its own room; start and end change sides from right to left"}
+  ],
+  "platforms": {
+    "compose": {
+      "movedBars": {
+        "argument": "scrollBehavior",
+        "states": [
+          {"classes": ["TopAppBarState", "rememberTopAppBarState", "BottomAppBarState", "rememberBottomAppBarState"], "moved": ["heightOffset", "initialHeightOffset"], "limit": ["heightOffsetLimit", "initialHeightOffsetLimit"], "gone": ["contentOffset", "initialContentOffset"], "share": ["collapsedFraction"]},
+          {"classes": ["FloatingToolbarState", "rememberFloatingToolbarState"], "moved": ["offset", "initialOffset"], "limit": ["offsetLimit", "initialOffsetLimit"], "gone": ["contentOffset", "initialContentOffset"], "share": []}
+        ],
+        "bars": {
+          "TopAppBar": {"does": "lower", "height": 64},
+          "CenterAlignedTopAppBar": {"does": "lower", "height": 64},
+          "MediumTopAppBar": {"does": "rows", "height": 112, "collapsed": 64, "as": "TopAppBar"},
+          "LargeTopAppBar": {"does": "rows", "height": 152, "collapsed": 64, "as": "TopAppBar"},
+          "MediumFlexibleTopAppBar": {"does": "rows", "height": 112, "subtitled": 136, "collapsed": 64, "as": "TopAppBar"},
+          "LargeFlexibleTopAppBar": {"does": "rows", "height": 120, "subtitled": 152, "collapsed": 64, "as": "TopAppBar"},
+          "TwoRowsTopAppBar": {"does": "rows", "height": 112, "subtitled": 136, "collapsed": 64, "as": "TopAppBar"},
+          "BottomAppBar": {"does": "below", "height": 80},
+          "FlexibleBottomAppBar": {"does": "below", "height": 64},
+          "HorizontalFloatingToolbar": {"does": "out", "sides": {"Start": ["x", 1], "End": ["x", -1], "Top": ["y", 1], "Bottom": ["y", -1]}},
+          "VerticalFloatingToolbar": {"does": "out", "sides": {"Start": ["x", 1], "End": ["x", -1], "Top": ["y", 1], "Bottom": ["y", -1]}}
+        }
+      }
+    }
+  },
+  "inputs": {
+    "Compose": [
+      {"verdict": "not-visual", "note": "counts how far the page has scrolled; the bar is placed by its own offset alone", "inputs": ["*.BottomAppBarState.contentOffset", "*FloatingToolbarState.contentOffset"]},
+      {"verdict": "converted", "where": "number `scrolled` of the bar, `height`, `marginBottom` or `transform`", "note": "offsets are in pixels of the screen and need its density; a bar with two rows that is between its two heights stays open", "inputs": ["*AppBarKt.*AppBarState", "*.TopAppBarState.*", "*.BottomAppBarState.*", "*AppBarScrollBehavior.state", "*FloatingToolbarState", "*FloatingToolbarScrollBehavior.state"]}
+    ]
+  }
+}

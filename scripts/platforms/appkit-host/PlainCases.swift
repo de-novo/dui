@@ -55,12 +55,12 @@ private func label(_ part: String?, _ given: Facts, _ view: some View) -> Hosted
 
 /// The title of a field beside it.
 private func fieldParts(_ view: NSView) -> [String: Probe] {
-  ["title": .text(NSRect(x: 0, y: 20, width: 38, height: 18), "Name"), "field": .extent(200, 29)]
+  ["title": .text(NSRect(x: 0, y: 20, width: 38, height: 18), "Name"), "field": .fill(NSRect(x: 40, y: 8, width: 265, height: 38), background: (41, 9))]
 }
 /// The cards of two sections, one under the other, the title of the first and the footer of the last.
 private func sectionParts(_ view: NSView) -> [String: Probe] {
   [
-    "firstCard": .extent(150, 60), "secondCard": .extent(150, 110), "title": .text(NSRect(x: 26, y: 18, width: 60, height: 22), "Net"),
+    "firstCard": .fill(NSRect(x: 10, y: 42, width: 280, height: 45), background: (12, 60)), "secondCard": .fill(NSRect(x: 10, y: 88, width: 280, height: 44), background: (12, 110)), "title": .text(NSRect(x: 26, y: 18, width: 60, height: 22), "Net"),
     "footer": .text(NSRect(x: 26, y: 134, width: 60, height: 22), "Loud"),
   ]
 }

@@ -1,6 +1,7 @@
 """What GTK answers about a widget through its public API, in logical pixels."""
 from gi.repository import Graphene, Gtk, Pango
 
+import cell_texts
 from spec import descendants
 
 
@@ -67,8 +68,17 @@ def label(widget, inside):
     }
 
 
+def cells(view, inside):
+    """The texts in the cells of a tree view, as `label` tells those of a label."""
+    left, top = content_point(view, inside)
+    for layout, x, y in cell_texts.texts(view):
+        _, logical = layout.get_pixel_extents()
+        yield {"frame": box(left + x + logical.x, top + y + logical.y, logical.width, logical.height), "text": layout.get_text(),
+               "font": font(view), "baseline": number(top + y + layout.get_baseline() / Pango.SCALE)}
+
+
 def labels(widget):
-    found = []
+    found, views = [], []
     for one in descendants(widget):
         if not one.get_mapped() or one.get_width() == 0:
             continue
@@ -77,7 +87,10 @@ def labels(widget):
         elif isinstance(one, (Gtk.Text, Gtk.TextView, Gtk.Inscription)):
             entry = {"frame": bounds(one, widget), "font": font(one)}
             found.append({**entry, "text": one.get_text()} if isinstance(one, Gtk.Text) and one.get_text() else entry)
-    return found
+        elif isinstance(one, Gtk.TreeView):
+            views.append(one)
+    # The texts of cells come after those that are widgets.
+    return [*found, *(text for view in views for text in cells(view, widget))]
 
 
 def nodes(widget):

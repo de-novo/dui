@@ -5499,6 +5499,12 @@
           "inputs": [
             "widgets.MediaQueryData.invertColors"
           ]
+        },
+        {
+          "as": "widgets.ScrollController.initialScrollOffset",
+          "inputs": [
+            "widgets.TrackingScrollController.initialScrollOffset"
+          ]
         }
       ],
       "bundles": [

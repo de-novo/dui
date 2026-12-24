@@ -4,6 +4,7 @@
 #   DUI_GTK_RUN=answers run.sh ROOT OUT    only answers the questions of answers.py
 #   DUI_GTK_RUN=styles run.sh ROOT OUT     only draws the style values of styles.py
 #   DUI_GTK_RUN=boxes run.sh ROOT OUT      only measures the box of a missing glyph (boxes.py)
+#   DUI_GTK_RUN=marks run.sh ROOT OUT      only measures the marks for characters without ink (marks.py)
 #   DUI_GTK_RUN=options run.sh ROOT OUT    only draws the options of cases_options.py
 #   DUI_GTK_RUN=dialogs run.sh ROOT OUT    only draws the pages and cells of cases_dialogs.py
 set -eu
@@ -28,7 +29,7 @@ if [ "$run" = answers ]; then
   kill "$server"
   exit "$status"
 fi
-if [ "$run" = styles ] || [ "$run" = boxes ]; then
+if [ "$run" = styles ] || [ "$run" = boxes ] || [ "$run" = marks ]; then
   status=0
   for scale in 1 2; do
     Xvfb ":14$scale" -screen 0 2560x2048x24 -nolisten tcp >/dev/null 2>&1 &
@@ -38,8 +39,12 @@ if [ "$run" = styles ] || [ "$run" = boxes ]; then
     kill "$server"
   done
   mkdir -p /out/fonts
-  # The digits of a missing glyph can come from any font.
-  [ "$run" != boxes ] || find /usr/share/fonts -type f -name '*.[ot]tf' -exec cp {} /out/fonts/ \;
+  # The digits of a missing glyph and the marks can come from any font; its package has its licence.
+  if [ "$run" != styles ]; then
+    find /usr/share/fonts -type f -name '*.[ot]tf' -exec cp {} /out/fonts/ \;
+    mkdir -p /out/licences
+    for one in /usr/share/doc/fonts-*/copyright; do cp "$one" "/out/licences/$(basename "$(dirname "$one")").txt"; done
+  fi
   find /usr/share/fonts -name 'Adwaita*' -exec cp {} /out/fonts/ \;
   dpkg-query -W libgtk-4-1 libpango-1.0-0 libcairo2 fonts-adwaita-sans > /out/packages.txt
   exit "$status"

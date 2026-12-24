@@ -125,11 +125,18 @@ export function findBar(facts) {
   };
 }
 
-/// A sheet with an app's own content, as large as that.
+/// A sheet with an app's own content, as large as that, and with what the app puts behind it.
 export function sheet() {
   return {
     source: "sheet",
     open: [{ what: "The round corners, the shadow and the place of a sheet, which the window server gives it" }],
-    root: { name: "sheet", style: { direction: "column", background: "$window", color: "$label" }, parts: [{ name: "content", style: { direction: "column" }, slot: "content" }] },
+    root: {
+      name: "sheet",
+      style: { position: "relative", direction: "column", background: "$window", color: "$label" },
+      parts: [
+        { name: "backdrop", style: { position: "absolute", inset: 0, direction: "column" }, slot: "background", stretch: true },
+        { name: "content", style: { position: "relative", direction: "column" }, slot: "content" },
+      ],
+    },
   };
 }

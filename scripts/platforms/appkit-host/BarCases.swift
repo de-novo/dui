@@ -42,8 +42,8 @@ func button(_ slots: Facts, variant: String? = nil, state: [String] = []) -> Fac
   return button
 }
 /// Icons side by side, which AppKit draws on one piece of glass.
-private func joined(_ count: Int) -> Facts {
-  group("joined", (0..<count).map { _ in button(["icon": [glyph]], variant: "joined") })
+func joined(_ count: Int, _ icon: Facts = iconSlots) -> Facts {
+  group("joined", (0..<count).map { _ in button(icon, variant: "joined") })
 }
 private func group(_ variant: String, _ items: [Facts]) -> Facts {
   ["kind": "button-group", "variant": variant, "slots": ["content": items]]
@@ -116,6 +116,9 @@ private let pair: [String: Probe] = [
 ]
 
 private struct Token: Identifiable { let id: String }
+private let bare: Facts = ["numbers": ["borderless": 1]]
+private let space: Facts = ["space": true]
+private func room(_ width: CGFloat) -> Facts { ["holds": [Facts](), "width": width] }
 private let barCases: [BarCase] = [
   BarCase(given: ["title": ["Notes"]], probes: lights(16, 16).merging(["title": .mark(NSRect(x: 82, y: 8, width: 44, height: 16), background: nil)]) { $1 }),
   BarCase(name: "subtitle", subtitle: "3 notes", given: ["title": ["Notes"], "subtitle": ["3 notes"]]),
@@ -147,6 +150,9 @@ private let barCases: [BarCase] = [
   bar("view", [button(["content": [block(60, 20)]], variant: "plain")]) {
     [item("v") { $0.view = blockView(60, 20).sized(); $0.isBordered = false }]
   },
+  bar("borderless", [button(iconSlots).merging(bare) { $1 }, button(["label": ["Save"]]).merging(bare) { $1 }]) { [icon("a") { $0.isBordered = false }, words("Save") { $0.isBordered = false }] },
+  bar("space", [iconButton, room(24), iconButton]) { [icon("a"), NSToolbarItem(itemIdentifier: .space), icon("b")] },
+  bar("flexible-space", [iconButton, space, iconButton]) { [icon("a"), NSToolbarItem(itemIdentifier: .flexibleSpace), icon("b")] },
   bar(
     "select-one", [group("select-one", parts([iconSlots, iconSlots], chosen: true))],
     probes: ["chosen": .extent(440.5, 26), "chosenFill": .color(440.5, 26), "chosenInk": .color(452, 26), "glass": .color(405, 26)]
@@ -189,7 +195,7 @@ private func accessory(_ name: String, _ side: NSLayoutConstraint.Attribute, _ v
 }
 
 /// Items of which one is chosen, as in the settings window of an application.
-private func picked(_ name: String, _ contents: [Facts], _ items: @escaping () -> [NSToolbarItem]) -> BarCase {
+func picked(_ name: String, _ contents: [Facts], _ items: @escaping () -> [NSToolbarItem]) -> BarCase {
   let shown = contents.enumerated().map { at, slots in button(slots, variant: "selectable", state: at == 0 ? ["selected"] : []) }
   return BarCase(
     name: name, items: items, selected: "a", given: ["title": ["Notes"], "trailing": shown],
@@ -218,12 +224,33 @@ private func page(_ name: String, width: CGFloat = 480, _ view: some View, given
 /// The shadow above and below a wide piece of glass, which stands from 8 to 44.
 private let shadow: [String: Probe] = Dictionary(uniqueKeysWithValues: [-6, -3, 0, 3, 6, 45, 47, 49, 51, 53, 55, 57, 59].map { y in ("shadow\(y)", .color(600, CGFloat(y) + 0.25)) })
 private var note: some View { Text("P").navigationTitle("Notes") }
+/// Two icons of the application with a space of the bar between them.
+private func pair(_ sizing: SpacerSizing) -> some View {
+  let square = Rectangle().frame(width: 16, height: 16)
+  return note.toolbar {
+    ToolbarItem { Button {} label: { square } }
+    ToolbarSpacer(sizing)
+    ToolbarItem { Button {} label: { square } }
+  }
+}
 private let typed: Facts = ["text": ["milk"], "placeholder": ["Find"]]
 private let pageCases: [BarCase] = [
   page("swiftui-center", note.toolbar { ToolbarItem(placement: .principal) { Text("Page") } }, given: ["center": ["Page"]]),
+  BarCase(
+    source: "SwiftUI", name: "swiftui-untitled", page: AnyView(NavigationStack { note.toolbar { ToolbarItem { Button("Save") {} } }.toolbar(removing: .title) }),
+    given: ["trailing": [button(["label": ["Save"]])]]),
+  page("swiftui-center-wide", width: 700, note.toolbar { ToolbarItem(placement: .principal) { Text("Page") } }, given: ["center": ["Page"]]),
+  page(
+    "swiftui-center-tools", width: 700, note.toolbar { ToolbarItem(placement: .principal) { Text("Page") }; ToolbarItem { Button("Save") {} } },
+    given: ["center": ["Page"], "trailing": [button(["label": ["Save"]])]]),
+  page(
+    "swiftui-center-search-wide", width: 1000, note.searchable(text: .constant(""), placement: .toolbarPrincipal, prompt: "Find"),
+    given: ["center": [search(["placeholder": ["Find"]])]]),
   page(
     "swiftui-center-search", width: 700, note.searchable(text: .constant(""), placement: .toolbarPrincipal, prompt: "Find"),
     given: ["center": [search(["placeholder": ["Find"]])]]),
+  page("swiftui-space", pair(.fixed), given: ["trailing": [iconButton, iconButton]]),
+  page("swiftui-flexible-space", pair(.flexible), given: ["trailing": [iconButton, space, iconButton]]),
   page("swiftui-subtitle", note.navigationSubtitle("3 notes"), given: ["subtitle": ["3 notes"]]),
   page(
     "swiftui-search", note.searchable(text: .constant("milk"), prompt: "Find"), given: ["trailing": [search(typed)]],

@@ -16,38 +16,56 @@ struct More {
     width: f64,
 }
 
+/// A text of a line that something may follow: its width and its last piece, as the indices of
+/// the entry, the token and the segment.
+#[derive(Default)]
+struct LineText {
+    width: f64,
+    last: Option<(usize, usize, usize)>,
+}
+
+impl LineText {
+    /// Ends the text, and says what widens its last piece to the units that hold the text.
+    fn end(&mut self) -> Option<More> {
+        let Self { width, last } = std::mem::take(self);
+        let (entry, token, segment) = last?;
+        let more = layout_units(width) - width;
+        (more > LEAST).then_some(More {
+            entry,
+            token,
+            segment,
+            width: more,
+        })
+    }
+}
+
 /// What widens the texts of a line to the units that hold them there. The last text of a line
-/// has nothing after it and stays as it is.
+/// has nothing after it and stays as it is. An atomic box has a width of its own, whatever the
+/// text in it takes.
 fn more_of(tokens: &[InlineToken], line: &InlineLine) -> Vec<More> {
     let mut all = Vec::new();
-    let mut width = 0.0;
-    let mut last: Option<(usize, usize, usize)> = None;
+    let mut text = LineText::default();
     for (entry, on_line) in line.entries.iter().enumerate() {
         let Some(token) = on_line.token else {
             continue;
         };
         if tokens[token].tab.is_some() {
-            (width, last) = (0.0, None);
+            text = LineText::default();
+            continue;
+        }
+        if tokens[token].atomic.is_some() {
+            all.extend(text.end());
             continue;
         }
         for (segment, here) in tokens[token].segments.iter().enumerate() {
-            if let Some((entry, token, segment)) = last
-                && tokens[token].segments[segment].node_id != here.node_id
+            if let Some((_, token, piece)) = text.last
+                && tokens[token].segments[piece].node_id != here.node_id
             {
-                let more = layout_units(width) - width;
-                if more > LEAST {
-                    all.push(More {
-                        entry,
-                        token,
-                        segment,
-                        width: more,
-                    });
-                }
-                (width, last) = (0.0, None);
+                all.extend(text.end());
             }
             if !here.text.is_empty() {
-                width += tokens[token].segment_width(here, on_line);
-                last = Some((entry, token, segment));
+                text.width += tokens[token].segment_width(here, on_line);
+                text.last = Some((entry, token, segment));
             }
         }
     }

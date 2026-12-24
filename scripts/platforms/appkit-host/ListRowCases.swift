@@ -8,6 +8,8 @@ private struct RowsCase {
   var variant: String? = nil
   var counts: Facts = [:]
   let rows: [Facts]
+  /// The table under the list has the keyboard, for a list with a chosen row.
+  var focused = false
   var probes: ([NSRect], NSView) -> [String: Probe] = { _, _ in [:] }
   let view: AnyView
 }
@@ -61,16 +63,16 @@ private func grounds(_ rects: [NSRect], _ view: NSView) -> [String: Probe] {
   }
 }
 
-private func icon(_ title: String) -> some View {
-  Label { Text(title) } icon: { Image(nsImage: templateImage).renderingMode(.template) }
+private func icon(_ title: String, side: CGFloat = 14) -> some View {
+  Label { Text(title) } icon: { Image(nsImage: templateImage(side)).renderingMode(.template) }
 }
-private let templateImage: NSImage = {
-  let image = blockImage(14)
+private func templateImage(_ side: CGFloat) -> NSImage {
+  let image = blockImage(side)
   image.isTemplate = true
   return image
-}()
-private func iconRow(_ title: String, tinted: Bool = false, numbers: Facts = [:]) -> Facts {
-  let picture: Facts = ["block": ["width": 14, "height": 14, "color": tinted ? "#008080" : "ink"]]
+}
+private func iconRow(_ title: String, side: CGFloat = 14, tinted: Bool = false, numbers: Facts = [:]) -> Facts {
+  let picture: Facts = ["block": ["width": number(side), "height": number(side), "color": tinted ? "#008080" : "ink"]]
   return row(["kind": "icon-label", "slots": ["icon": [picture], "label": [title]]] as Facts, numbers: numbers)
 }
 
@@ -117,24 +119,60 @@ private func dressed(_ variant: String?) -> RowsCase {
     })))
 }
 
+/// A row with a view behind it beside plain ones, and a line that ends early.
+private let lined = RowsCase(
+  name: "lined",
+  rows: [row("Alpha"), row("Beta", ["background": [["block": ["color": "#008080"]] as Facts]]), row("Gamma", numbers: ["line-end": 60]), row("Delta")], probes: grounds,
+  view: AnyView(styled(nil, List {
+    Text("Alpha")
+    Text("Beta").listRowBackground(green)
+    Text("Gamma").alignmentGuide(.listRowSeparatorTrailing) { _ in 60 }
+    Text("Delta")
+  })))
+
+/// Icons of several widths, which stand in the middle of one column.
+private func widths(_ variant: String?) -> RowsCase {
+  let sides: [CGFloat] = [8, 14, 18, 24]
+  return RowsCase(
+    name: "icon-widths", variant: variant, rows: zip(four, sides).map { iconRow($0, side: $1) }, probes: starts,
+    view: AnyView(styled(variant, List { ForEach(Array(zip(four, sides)), id: \.0) { icon($0.0, side: $0.1) } })))
+}
+
+/// The first row is the chosen one: the colors of its icon and of its badge.
+private func chosen(_ variant: String?, focused: Bool) -> RowsCase {
+  func picked(_ row: Facts) -> Facts { row.merging(["state": ["selected"]]) { $1 } }
+  let badged = row("Beta", ["badge": ["4"]])
+  return RowsCase(
+    name: focused ? "dressed-chosen-focused" : "dressed-chosen", variant: variant, rows: [picked(iconRow("Alpha")), picked(badged), row("Gamma"), row("Delta")], focused: focused,
+    probes: { ends(Array($0), $1).merging(starts($0, $1)) { $1 } },
+    view: AnyView(styled(variant, List(selection: .constant(Set(["Alpha", "Beta"]))) {
+      icon("Alpha").tag("Alpha")
+      Text("Beta").badge(4).tag("Beta")
+      Text("Gamma").tag("Gamma")
+      Text("Delta").tag("Delta")
+    })))
+}
+
 private func striped(_ variant: String?, _ list: some View) -> RowsCase {
   RowsCase(name: "striped", variant: variant, counts: ["striped": 1], rows: plainRows, probes: grounds, view: AnyView(list))
 }
 
 private let rowCases: [RowsCase] = [
-  badges(nil), badges("sidebar"), badges("bordered"), icons(nil), icons("sidebar"), dressed(nil), dressed("sidebar"), dressed("plain"),
+  badges(nil), badges("sidebar"), badges("bordered"), icons(nil), icons("sidebar"), dressed(nil), dressed("sidebar"), dressed("plain"), lined, widths(nil), widths("sidebar"),
+  chosen(nil, focused: false), chosen(nil, focused: true), chosen("sidebar", focused: false), chosen("sidebar", focused: true),
   striped(nil, List { ForEach(four, id: \.self) { Text($0) } }.listStyle(.inset(alternatesRowBackgrounds: true))),
   striped("bordered", List { ForEach(four, id: \.self) { Text($0) } }.listStyle(.bordered(alternatesRowBackgrounds: true))),
 ]
 
 let listRowSpecs: [Spec] = rowCases.map { one in
   Spec(
-    kind: "list", variant: one.variant, source: "SwiftUI.List", part: one.name, probes: { one.probes(rowRects($0), $0) }, given: ["content": one.rows], counts: one.counts,
-    words: { rowRects($0).map { NSRect(x: 40, y: $0.minY + 4, width: 60, height: $0.height - 6) } },
+    kind: "list", variant: one.variant, source: "SwiftUI.List", states: [one.focused ? ["focused"] : []], part: one.name, probes: { one.probes(rowRects($0), $0) }, given: ["content": one.rows], counts: one.counts,
+    // The words stand behind the icons, if any.
+    words: { rowRects($0).map { NSRect(x: one.name.contains("icon") ? 40 : 6, y: $0.minY + 4, width: 80, height: $0.height - 6) } },
     reads: four,
     stage: { scene in
       let view = NSHostingView(rootView: one.view.frame(width: size.width, height: size.height))
       view.frame = NSRect(origin: .zero, size: size)
-      return stagedLayers(view, in: scene)
+      return focusedTable(stagedLayers(view, in: scene), view, one.focused)
     }, make: { NSView() })
 }
