@@ -1,6 +1,6 @@
 //! One screen as dui draws it against the same screen in Chrome.
 
-use crate::{colors, model::Paths, picture::Picture};
+use crate::{colors, ink, model::Paths, picture::Picture};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, fs};
@@ -283,6 +283,7 @@ pub fn compare(model: &str, dui: &str, chrome: &str) -> Result<Value, String> {
         "boxes": boxes(&elements, &known, &paths, size),
         "texts": texts(words, &report, &paths, size),
         "colors": painted,
+        "ink": ink::compare(&report["texts"], &own, &other),
         "blame": blame(&elements, &places, &paths),
         "unrenderable": refused, "chrome": facts,
     }))

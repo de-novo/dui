@@ -11,6 +11,7 @@ mod capture;
 mod chrome;
 mod colors;
 mod compare;
+mod ink;
 mod model;
 mod picture;
 
