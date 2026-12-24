@@ -618,7 +618,6 @@
         "empty-state": {"configuration":{"spread":true},"isLoading":{"marks":{"true":"variant loading","false":null}},"icon":{"slot":"icon"},"image":{"slot":"icon"},"text":{"as":"label"},"label":{"slot":"label"},"attributedText":{"slot":"label"},"description":{"slot":"supporting-text"},"secondaryText":{"slot":"supporting-text"},"secondaryAttributedText":{"slot":"supporting-text"},"actions":{"slot":"actions"},"button":{"slot":"actions"},"secondaryButton":{"slot":"actions"},"buttonProperties":{"belongs":"button"},"secondaryButtonProperties":{"belongs":"secondaryButton"}},
         "list": {"selection":null},
         "table": {"selection":null,"sortOrder":null},
-        "text-area": {"selection":null},
         "icon-label": {"icon":{"slot":"icon"}},
         "drop-down-list": {"options":{"chosen":"selection","among":"sources","by":"tag","into":"text"},"selection":null,"sources":null},
         "menu-button": {"options":{"chosen":"selection","among":"sources","by":"tag","into":"content"},"selection":null,"sources":null},

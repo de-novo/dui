@@ -21,6 +21,7 @@ import { columns, rows, table } from "./table-rows.mjs";
 import { formatFacts, formatRows, formatWord } from "./text-formats.mjs";
 import { hosted, windowTabs } from "./window-tabs.mjs";
 import { runs } from "./text-runs.mjs";
+import { selects } from "./text-selection.mjs";
 import { output, pieces } from "./written-values.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
@@ -99,6 +100,7 @@ export const ACTIONS = {
   columns,
   panes,
   outline,
+  selects,
   grid,
   windowTabs,
   hosted,

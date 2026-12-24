@@ -7,7 +7,7 @@ import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import { changeRules, contentRule } from "../../adapters/native-map/content-rules.mjs";
-import { bindingFor, controlTree } from "../../adapters/native-map/controls.mjs";
+import { bindingFor, controlScreen } from "../../adapters/native-map/controls.mjs";
 import { holds } from "../../adapters/native-map/rule-conditions.mjs";
 import { colorsOf } from "../../adapters/native-map/look-colors.mjs";
 import { placesOf } from "./look-places.mjs";
@@ -19,7 +19,10 @@ const folder = new URL("../../fixtures/native-content/", import.meta.url);
 const tables = lookTables();
 const location = { file: "app", line: 1, column: 1 };
 const convert = () => ({ style: [], unresolvedStyle: [] });
-export const convertWidget = (platform, widget) => shortForm(controlTree({ platform, ...widget, location }, convert));
+export function convertWidget(platform, widget) {
+  const { node, ...screen } = controlScreen({ platform, ...widget, location }, convert);
+  return { ...shortForm(node), ...screen };
+}
 
 /** The widget without the value at `path`, such as `arguments/state/arguments/value`. */
 function without(widget, path) {
