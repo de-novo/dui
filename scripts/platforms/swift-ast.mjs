@@ -52,6 +52,23 @@ export function bare(node) {
   return node;
 }
 
+/**
+ * Puts the value of an `any` type where the compiler stands a placeholder for it, so that a
+ * member of such a value reads like one of any other.
+ */
+function opened(node) {
+  const { opaque_value: { identity }, existential_value: value } = node;
+  const put = (at) => {
+    for (const [key, one] of Object.entries(at)) {
+      if (one?._kind === "opaque_value_expr" && one.identity === identity) at[key] = value;
+      else if (isNode(one)) put(one);
+    }
+  };
+  put(node.sub_expr);
+  delete node.opaque_value;
+  delete node.existential_value;
+}
+
 /** A call as the symbol it runs, the value it runs on and its arguments. */
 export function callOf(node) {
   const call = bare(node);
@@ -89,16 +106,21 @@ function structureOf(args, value) {
 /**
  * The declarations of the trees and the values of their expressions. `fields` names, for the
  * symbol of a property, the member of a value that an assignment to it sets.
+ *
+ * An object, unlike a structure, can also be changed by whoever else has it. `objects` says how
+ * to follow one: `is(value)`, the symbols of its `reads`, and `setters`, a function that gives
+ * the member and the expression that a call sets.
  */
 export class Program {
-  constructor(trees, { platform, environment = {}, values = {}, fields = new Map() } = {}) {
-    Object.assign(this, { platform, environment, values, fields, parents: new Map(), files: new Map(), declared: new Map() });
+  constructor(trees, { platform, environment = {}, values = {}, fields = new Map(), objects = { is: () => false } } = {}) {
+    Object.assign(this, { platform, environment, values, fields, objects, parents: new Map(), files: new Map(), declared: new Map() });
     for (const { file, tree } of trees) this.#index(tree, undefined, file);
   }
 
   #index(node, parent, file) {
     if (Array.isArray(node)) return node.forEach((one) => this.#index(one, parent, file));
     if (!isNode(node)) return;
+    if (node._kind === "open_existential_expr" && node.existential_value) opened(node);
     this.parents.set(node, parent);
     if (!parent) this.files.set(node, file);
     if (node._kind === "var_decl" && node.usr) this.declared.set(node.usr, node);
@@ -189,7 +211,22 @@ export class Program {
     const constant = variable.let && !variable.attrs?.some(({ _kind }) => _kind === "property_wrapper_attr");
     const initial = constant ? this.#initial(variable) : this.#getter(variable);
     if (!initial) throw new Gap(`${nameOf(variable)} is state of the app`, usr);
-    return this.value(initial, known);
+    const value = this.value(initial, known);
+    if (this.objects.is(value) && this.#isShared(usr)) throw new Gap(`${nameOf(variable)} is an object that the app keeps and changes`, usr);
+    return value;
+  }
+
+  /** Whether anything but a read of it is done with the object that the property `usr` holds. */
+  #isShared(usr) {
+    for (const node of this.parents.keys())
+      if (/_ref_expr$|^declref_expr$/.test(node._kind) && usrOf(node) === usr && !this.#isRead(node)) return true;
+    return false;
+  }
+
+  #isRead(node) {
+    let at = this.parents.get(node);
+    while (at?.sub_expr && this.parents.get(at)) at = this.parents.get(at);
+    return at?._kind === "member_ref_expr" && this.objects.reads.has(usrOf(at));
   }
 
   #initial(variable) {
@@ -212,11 +249,15 @@ export class Program {
 
   /** The block that declares the local `name` for `node`, its binding and its place there. */
   scopeOf(node, name) {
-    for (let at = this.parents.get(node); at; at = this.parents.get(at)) {
+    for (let at = this.parents.get(node), inner = node; at; inner = at, at = this.parents.get(at)) {
       const parameters = [at.params, at.params?.params].find(Array.isArray) ?? [];
       if (parameters.some((one) => nameOf(one) === name)) return undefined;
+      if (at._kind === "if_stmt" && at.then_stmt === inner) {
+        const binding = conditionOf(at, name);
+        if (binding) return { ...binding, block: inner };
+      }
       if (at._kind !== "brace_stmt") continue;
-      const before = (at.elements ?? []).filter(({ range }) => !(range?.start >= node.range?.start));
+      const before = (at.elements ?? []).filter((one) => one !== inner && !(one.range?.start >= node.range?.start));
       const binding = bindingOf(before, name);
       if (binding) return { ...binding, block: at };
     }
@@ -228,7 +269,7 @@ export class Program {
     const scope = this.scopeOf(node, name);
     if (!scope?.init) throw new Gap(`${name} at ${place} is given when the app runs`, place);
     const start = this.value(scope.init, known);
-    const changes = this.#changes(scope, name);
+    const changes = this.#changes(scope, name, this.objects.is(start) ? known : undefined);
     return changes.reduce((value, { field, src, at }) => {
       if (!field || !(at < node.range.start) || !isNode(value))
         throw new Gap(`${name} at ${place} changes while the app runs`, place);
@@ -236,8 +277,11 @@ export class Program {
     }, start);
   }
 
-  /** The fields of a local that its block sets one after another; other changes have none. */
-  #changes({ block, statement }, name) {
+  /**
+   * The fields of a local that its block sets one after another; other changes have none. With
+   * `known` it is an object, which a call can change and which can be handed on.
+   */
+  #changes({ block, statement }, name, known) {
     const isRoot = (node) => {
       let at = bare(node);
       while (at?._kind === "member_ref_expr") at = bare(at.base);
@@ -252,16 +296,43 @@ export class Program {
         const direct = top && node._kind === "assign_expr" && bare(target)._kind === "member_ref_expr" && bare(bare(target).base)._kind === "declref_expr";
         found.push({ at: bare(target).range?.start ?? node.range?.start, field: direct ? this.fields.get(usrOf(bare(target))) : undefined, src: node.src });
       }
+      if (known && isRoot(node) && node._kind === "declref_expr" && !this.#isRead(node)) found.push(this.#use(node, block, known));
       for (const [key, one] of Object.entries(node)) if (key !== "range" && isNode(one)) look(one, false);
     };
-    for (const element of block.elements ?? []) if (element !== statement) look(element, true);
-    return found;
+    for (const element of block.elements ?? []) if (element !== statement) look(known ? bare(element) : element, true);
+    return found.filter(Boolean);
   }
 
+  /** What a use of an object that does not read it changes: a member, or anything. */
+  #use(node, block, known) {
+    let at = node;
+    for (let up = this.parents.get(at); up && up !== block; up = this.parents.get(up)) {
+      if (up._kind === "assign_expr" && bare(up.dest)?._kind === "member_ref_expr" && bare(bare(up.dest).base) === node) return undefined;
+      const call = up._kind === "call_expr" && callOf(up);
+      if (call && bare(call.on) === node) {
+        const set = block.elements.some((one) => bare(one) === up) && this.objects.setters(call, (one) => this.value(one, known));
+        return { at: node.range?.start, field: set?.field, src: set?.src };
+      }
+      at = up;
+    }
+    return { at: node.range?.start };
+  }
+}
+
+/** The binding of `name` in the conditions of an `if let` or a `guard let`. */
+function conditionOf(statement, name) {
+  const given = (statement.conditions ?? []).find(({ pattern }) => {
+    let named = pattern;
+    while (named?.sub_pattern) named = named.sub_pattern;
+    return named?._kind === "pattern_named" && nameOf(named) === name;
+  });
+  return given && { init: given.initializer, statement };
 }
 
 function bindingOf(list, name) {
   for (const statement of list) {
+    const condition = statement._kind === "guard_stmt" && conditionOf(statement, name);
+    if (condition) return condition;
     if (statement._kind !== "pattern_binding_decl") continue;
     for (const { pattern, original_init: init } of statement.pattern_entries ?? []) {
       const named = pattern?.sub_pattern ?? pattern;

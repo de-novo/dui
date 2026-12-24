@@ -68,7 +68,8 @@ impl DrawTile {
 
 /// How a picture is read between its pixels: the nearest one (`none`), mixed from the
 /// nearest four (`low`), from smaller copies too when it shrinks (`medium`), or by a cubic
-/// when it grows (`high`).
+/// when it grows (`high`). `stepped` is how Core Graphics enlarges a picture: from the nearest
+/// four, sharper than `low`, at places rounded to eighths of a pixel; it shrinks as `medium`.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum DrawInterpolation {
@@ -77,6 +78,7 @@ pub enum DrawInterpolation {
     Low,
     Medium,
     High,
+    Stepped,
 }
 
 impl DrawInterpolation {
