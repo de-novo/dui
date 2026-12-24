@@ -115,6 +115,7 @@ impl GlyphInk<'_> {
             return self.paint_outlines(outlines, Ink::Fill, ink, window, cx)
                 || glyph_outline::paint_coverage(self.line, form, self.origin, ink, window, cx);
         }
+        self.report_unknown_face(outlines, cx);
         // The toolkits that fit outlines fill them without the tone of macOS.
         if (self.hinting().is_some() || self.free())
             && keyword(self.owner, "glyphSmoothing") != Some("none")
@@ -148,6 +149,28 @@ impl GlyphInk<'_> {
         (edges == Edges::Plain && self.paint_outlines(outlines, Ink::Fill, ink, window, cx))
             || crate::glyph_paint::paint_glyphs(self.line, edges, self.origin, ink, window, cx)
     }
+
+    /// Names the values that need the outlines of the glyphs when the font file of one is not
+    /// known. The browser viewer never knows it, and says so for every text.
+    #[cfg(not(target_family = "wasm"))]
+    fn report_unknown_face(&self, outlines: &Outlines, cx: &App) {
+        let fitted = matches!(self.hinting(), Some(Hinting::Slight | Hinting::Full));
+        let placed = matches!(
+            keyword(self.owner, "glyphPlacement"),
+            Some("free" | "subpixel")
+        );
+        if !(fitted || placed) || glyph_outline::knows_faces(self.line, &outlines.fonts, cx) {
+            return;
+        }
+        for (asked, property) in [(fitted, "glyphHinting"), (placed, "glyphPlacement")] {
+            if asked {
+                crate::raster::report(property, "the font file of a glyph was not found");
+            }
+        }
+    }
+
+    #[cfg(target_family = "wasm")]
+    fn report_unknown_face(&self, _: &Outlines, _: &App) {}
 
     fn paint_stroke(&self, outlines: &Outlines, window: &mut Window, cx: &App) {
         let width = match self.owner.get("textStrokeWidth") {

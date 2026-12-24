@@ -282,6 +282,16 @@ fn face(run: &gpui::ShapedRun, fonts: &[(FontId, Font)], cx: &App) -> Option<ins
     installed::find(run.font_id, named, &glyphs, system.as_ref())
 }
 
+/// Whether the font files of all glyphs of a line are known. An emoji is a picture, which has
+/// no outline.
+#[cfg(not(target_family = "wasm"))]
+pub(crate) fn knows_faces(line: &ShapedLine, fonts: &[(FontId, Font)], cx: &App) -> bool {
+    line.runs
+        .iter()
+        .filter(|run| run.glyphs.iter().any(|glyph| !glyph.is_emoji))
+        .all(|run| face(run, fonts, cx).is_some())
+}
+
 /// A line along the outline, half of it on either side.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Line {
