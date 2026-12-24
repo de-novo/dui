@@ -304,7 +304,10 @@ mod tests {
         // All at once, as the library draws it.
         let size = (grid.columns, grid.rows);
         let whole = read().at_once(size, tile, grid.unit);
-        assert!(begun.ready[0].0.as_bytes(0) == Some(&whole[..]));
+        let made = begun.ready[0].0.as_bytes(0).expect("pixels");
+        let apart = made.iter().zip(&whole).filter(|(a, b)| a != b).count();
+        let most = made.iter().zip(&whole).map(|(a, b)| a.abs_diff(*b)).max();
+        assert_eq!((apart, most), (0, Some(0)), "of {}", whole.len());
     }
 
     #[test]

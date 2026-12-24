@@ -208,7 +208,8 @@ impl Vector {
         let tree = sheet.moved.as_ref().unwrap_or(&self.tree);
         let canvas = &mut sheet.pixmap.as_mut();
         let mut parts = Vec::new();
-        if elements(tree.root(), sheet.transform, &mut parts).is_none() {
+        let large = sheet.size.0 * sheet.size.1 > LARGE;
+        if !large || elements(tree.root(), sheet.transform, &mut parts).is_none() {
             resvg::render(tree, sheet.transform, canvas);
             return true;
         }
@@ -290,8 +291,9 @@ impl Sheet {
 }
 
 /// The elements of a group in the order they are drawn, each with the transform to give
-/// [`resvg::render_node`] so that it draws the pixels it has in the whole image. `None` when
-/// one cannot be drawn by itself.
+/// [`resvg::render_node`] so that it stands where it does in the whole image, but for the last
+/// bits of the numbers: less than a thousandth of a pixel. `None` when one cannot be drawn by
+/// itself.
 fn elements<'a>(
     group: &'a usvg::Group,
     transform: Transform,
@@ -305,20 +307,13 @@ fn elements<'a>(
             continue;
         }
         let corner = node.abs_layer_bounding_box()?;
-        out.push((node, away_from((corner.x(), corner.y()), transform)?));
+        out.push((node, transform.pre_translate(corner.x(), corner.y())));
     }
     Some(())
 }
 
-/// The transform that is `transform` again, to the last bit, once it moved to `corner`.
-fn away_from((x, y): (f32, f32), transform: Transform) -> Option<Transform> {
-    let near = transform.pre_translate(x, y);
-    let steps = |at: f32| [at, at.next_up(), at.next_down()];
-    steps(near.tx)
-        .into_iter()
-        .flat_map(|tx| steps(near.ty).map(|ty| Transform { tx, ty, ..near }))
-        .find(|away| away.pre_translate(-x, -y) == transform)
-}
+/// A drawing with more pixels takes longer than a frame has.
+const LARGE: u32 = 1 << 18;
 
 /// The least side of the canvas a drawing is rasterized on: tiny-skia 0.12 leaves out every
 /// stroke thinner than a pixel on a canvas of one or two pixels.
