@@ -14,6 +14,7 @@ import { servedStatistics } from "../network/served-origin.mts";
 import { noteStyleInputChange } from "../time/clock.mjs";
 import { settleAgain } from "../time/time-states.mjs";
 import { forgetReload, nextDocument } from "./navigation.mts";
+import { needsRenewal } from "./renewal.mts";
 import { settleDocument } from "./settle.mjs";
 import { serverMessage } from "./update-client.mts";
 
@@ -50,6 +51,8 @@ export async function followServer(progress: object, write: Write) {
     fetchMs: servedStatistics.waitedMs,
   });
   for (;;) {
+    // The caller keeps the picture: the new page shows the same.
+    if (await needsRenewal(serverSpoke)) return say({ follow: "reload", because: "memory" });
     await serverSpoke();
     const started = wallClockNow();
     const { waitedMs, requests } = servedStatistics;
