@@ -15,6 +15,8 @@ pub struct ProjectEntry {
     /// `dui open` marks runs whose comments accept `POST /api/comments`.
     /// Static hosts never set it, so the viewer stays read-only there.
     pub writable_comments: bool,
+    /// `dui open --server` marks the run whose screens come from the developer's own server.
+    pub follows_server: bool,
 }
 
 /// Multi-project / multi-run manifest loaded from `projects.json`, `runs.json`, or built-in showcase.
@@ -139,6 +141,7 @@ impl ProjectManifest {
                 diff,
                 writable_comments: comments.is_some() && item["writableComments"] == true,
                 comments,
+                follows_server: item["followsServer"] == true,
             });
         }
         Ok(Self { projects })

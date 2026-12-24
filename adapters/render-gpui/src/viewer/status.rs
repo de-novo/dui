@@ -120,6 +120,10 @@ impl Viewer {
             obj.insert("savedValueSets".into(), json!(sets));
             let active = self.selected.and_then(|i| self.active_value_set(i));
             obj.insert("activeValueSet".into(), json!(active));
+            obj.insert(
+                "live".into(),
+                json!(self.live.as_ref().map(|live| live.report())),
+            );
         }
         status
     }

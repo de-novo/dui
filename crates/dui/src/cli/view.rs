@@ -6,7 +6,7 @@ use super::{
 };
 use crate::{
     ports::{Reply, failure},
-    viewer,
+    served_page, viewer,
 };
 use serde_json::json;
 use std::{
@@ -14,29 +14,15 @@ use std::{
     path::PathBuf,
 };
 
-struct ViewInvocation {
-    viewer: viewer::Preference,
-    run_dirs: Vec<PathBuf>,
-    port: u16,
-    open_browser: bool,
-    execution_enabled: bool,
-}
-
 enum ViewParse {
     Help,
-    Run(ViewInvocation),
+    Run(viewer::ViewerOptions),
 }
 
 pub(super) fn view_command(command: &OsString, tail: &[OsString]) -> Reply {
     match parse_view_args(command, tail)? {
         ViewParse::Help => Ok(json!({ "__rawStdout": VIEW_HELP })),
-        ViewParse::Run(invocation) => viewer::serve(
-            invocation.run_dirs,
-            invocation.viewer,
-            invocation.port,
-            invocation.open_browser,
-            invocation.execution_enabled,
-        ),
+        ViewParse::Run(options) => viewer::serve(options),
     }
 }
 
@@ -45,6 +31,7 @@ fn parse_view_args(cmd: &OsString, tail: &[OsString]) -> Result<ViewParse, Failu
     let mut open_browser = cmd == "open";
     let mut requested = std::env::var_os("DUI_VIEWER");
     let mut execution_enabled = true;
+    let mut server = None;
     let mut run_dirs = Vec::new();
     let mut arguments = Arguments::new(tail);
     while let Some(arg) = arguments.next() {
@@ -54,6 +41,10 @@ fn parse_view_args(cmd: &OsString, tail: &[OsString]) -> Result<ViewParse, Failu
             open_browser = false;
         } else if arg == "--no-execute" {
             execution_enabled = false;
+        } else if arg == "--server" {
+            let origin = served_page::local_origin(arguments.text("--server")?)
+                .map_err(|reason| failure(2, &format!("invalid --server: {reason}")))?;
+            server = Some(origin);
         } else if arg == "--port" {
             port = arguments
                 .value("--port")?
@@ -97,12 +88,13 @@ fn parse_view_args(cmd: &OsString, tail: &[OsString]) -> Result<ViewParse, Failu
             ));
         }
     };
-    Ok(ViewParse::Run(ViewInvocation {
+    Ok(ViewParse::Run(viewer::ViewerOptions {
         viewer,
         run_dirs,
         port,
         open_browser,
         execution_enabled,
+        server,
     }))
 }
 

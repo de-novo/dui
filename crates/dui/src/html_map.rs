@@ -9,7 +9,7 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
     io::{Read, Write},
-    net::TcpStream,
+    net::{Ipv4Addr, Ipv6Addr, SocketAddr, TcpStream},
     path::Path,
     time::Duration,
 };
@@ -147,8 +147,18 @@ fn get(port: u16, path: &str) -> Result<Response, Box<dyn std::error::Error>> {
     }
 }
 
+/// Servers that listen on `localhost` may have only one of its two addresses.
+fn connect(port: u16) -> std::io::Result<TcpStream> {
+    TcpStream::connect(
+        &[
+            SocketAddr::from((Ipv4Addr::LOCALHOST, port)),
+            SocketAddr::from((Ipv6Addr::LOCALHOST, port)),
+        ][..],
+    )
+}
+
 fn get_once(port: u16, path: &str) -> Result<Response, Box<dyn std::error::Error>> {
-    let mut stream = TcpStream::connect(("127.0.0.1", port))?;
+    let mut stream = connect(port)?;
     stream.set_read_timeout(Some(Duration::from_secs(30)))?;
     write!(
         stream,

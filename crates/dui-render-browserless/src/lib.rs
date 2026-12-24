@@ -69,7 +69,7 @@ impl Renderer for BrowserlessRenderer {
     fn follow_browserless(
         &mut self,
         job: &BrowserlessExecutionJob,
-        take: &mut dyn FnMut(BrowserlessExecutionOutput) -> bool,
+        take: &mut dyn FnMut(dui_ports::FollowStep) -> bool,
     ) -> Result<FollowEnd, Box<dyn Error>> {
         follow::follow(&self.node(), job, take)
     }

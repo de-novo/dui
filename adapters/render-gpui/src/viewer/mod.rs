@@ -7,6 +7,7 @@ pub mod evidence;
 mod fixture;
 mod images;
 mod launch;
+pub mod live;
 mod load;
 pub mod manifest;
 mod page_font_files;
@@ -89,6 +90,7 @@ pub fn builtin_showcase() -> Vec<ProjectBundle> {
             diff: None,
             comments: None,
             writable_comments: false,
+            follows_server: false,
         },
         archive: Archive::read(&demo()),
         loaded: true,
@@ -127,6 +129,7 @@ pub fn builtin_showcase() -> Vec<ProjectBundle> {
             diff: Some("showcase/workspace/diff.json".into()),
             comments: Some("showcase/workspace/comments.json".into()),
             writable_comments: false,
+            follows_server: false,
         },
         archive: workspace_archive,
         loaded: true,
@@ -160,6 +163,7 @@ pub fn builtin_showcase() -> Vec<ProjectBundle> {
             diff: Some("showcase/dispatch/diff.json".into()),
             comments: Some("showcase/dispatch/comments.json".into()),
             writable_comments: false,
+            follows_server: false,
         },
         archive: dispatch_archive,
         loaded: true,
@@ -235,6 +239,7 @@ pub struct Viewer {
     /// What the renderer could not draw on each card the last time it was painted, by
     /// archive generation and card.
     paint_failures: std::cell::RefCell<BTreeMap<(u64, usize), Vec<crate::raster::Failure>>>,
+    live: Option<live::LivePicture>,
 }
 
 impl Viewer {
@@ -259,6 +264,7 @@ impl Viewer {
                 diff: None,
                 comments: None,
                 writable_comments: false,
+                follows_server: false,
             },
             archive: input,
             loaded: true,
@@ -287,6 +293,7 @@ impl Viewer {
                     diff: None,
                     comments: None,
                     writable_comments: false,
+                    follows_server: false,
                 },
                 archive: Err("No projects in manifest".into()),
                 loaded: true,
@@ -341,6 +348,7 @@ impl Viewer {
             searching: false,
             status,
             paint_failures: Default::default(),
+            live: None,
         }
     }
 

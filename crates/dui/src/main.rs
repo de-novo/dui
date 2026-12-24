@@ -45,6 +45,7 @@ mod retry;
 mod route_inventory;
 mod screen_map;
 mod script_effects;
+mod served_page;
 mod server_contracts;
 mod session_state;
 mod snapshot_assets;

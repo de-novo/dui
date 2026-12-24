@@ -1,6 +1,8 @@
 //! Owns what the server remembers between requests.
 
-use super::{http::Response, opened_archive::OpenedArchive, sessions::HotSessions};
+use super::{
+    http::Response, live::LiveServer, opened_archive::OpenedArchive, sessions::HotSessions,
+};
 use serde_json::Value;
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -28,6 +30,8 @@ pub(super) struct ViewerState {
     pub(super) hot_sessions: HotSessions,
     pub(super) execution_enabled: bool,
     pub(super) execution_assets: tempfile::TempDir,
+    /// The developer's running server, when `dui open` was given one.
+    pub(super) live: Option<LiveServer>,
 }
 
 impl Drop for ViewerState {
@@ -58,5 +62,6 @@ pub(super) fn new_state(
         hot_sessions: HotSessions::default(),
         execution_enabled,
         execution_assets,
+        live: None,
     }
 }

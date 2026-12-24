@@ -12,7 +12,7 @@ use super::{
     stop::Stop,
 };
 use dui_core::source_model::SourceModel;
-use dui_ports::{FollowEnd, Renderer as _};
+use dui_ports::{FollowEnd, FollowStep, Renderer as _};
 use serde_json::{Value, json};
 use std::{borrow::Cow, time::Instant};
 
@@ -31,7 +31,13 @@ pub fn follow_model(
         .ok_or("a followed document needs a viewport")?;
     let mut renderer = dui_render_browserless::BrowserlessRenderer::new();
     renderer
-        .follow_browserless(&execution_job(&active, None), &mut |result| {
+        .follow_browserless(&execution_job(&active, None), &mut |step| {
+            let result = match step {
+                FollowStep::Settled(result) => result,
+                FollowStep::Broken { reason } => {
+                    return take(failed(model, reason, None), Value::Null);
+                }
+            };
             let received = Instant::now();
             let metrics = result.output["metrics"]["follow"].clone();
             let converted = converted_output(

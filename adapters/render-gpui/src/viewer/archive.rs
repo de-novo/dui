@@ -93,6 +93,22 @@ impl Archive {
         }
     }
 
+    /// Draws the one screen `id` as `executed` has it; the position of its card.
+    pub(super) fn replace_picture(&mut self, id: &str, executed: Self) -> Result<usize, String> {
+        let picture = executed
+            .cards
+            .into_iter()
+            .find(|card| card.id == id)
+            .ok_or_else(|| format!("No picture of {id}"))?;
+        let index = self
+            .cards
+            .iter()
+            .position(|card| card.id == id)
+            .ok_or_else(|| format!("No screen {id}"))?;
+        self.cards[index].replace_picture(picture);
+        Ok(index)
+    }
+
     pub fn attach_diff(&mut self, diff: DiffReport) {
         self.diff = Some(diff);
     }
