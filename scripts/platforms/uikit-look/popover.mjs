@@ -7,7 +7,9 @@ import { bent, rim } from "./sheets.mjs";
 /// The side of the bubble at which its arrow stands, by the place of the bubble beside the view: over
 /// it without a variant.
 const ARROWS = { "": "bottom", below: "top", left: "right", right: "left" };
-const EDGE = { bottom: "marginBottom", top: "marginTop", left: "marginLeft", right: "marginRight" };
+/// The model has the room beside a box by reading direction only, so the sides are those of a page
+/// that is read from left to right.
+const EDGE = { bottom: "marginBottom", top: "marginTop", left: "marginStart", right: "marginEnd" };
 const PLACES = Object.keys(ARROWS).filter(Boolean);
 /// A bubble that may have no arrow on any side lies over the view.
 const BARE = "variant:bare";
@@ -21,6 +23,7 @@ export function popover(facts) {
     plain: ["above"],
     open: [
       { what: "Where along its side the arrow stands follows the view it points at; it is drawn in the middle" },
+      { if: ["variant:left|right"], what: "On a page read from right to left the room for the arrow stands on the other side of the bubble" },
       { if: [BARE], what: "How the glass blurs the view under it" },
     ],
     root: {

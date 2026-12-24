@@ -20153,6 +20153,12 @@
         },
         {
           "if": [
+            "variant:left|right"
+          ],
+          "what": "On a page read from right to left the room for the arrow stands on the other side of the bubble"
+        },
+        {
+          "if": [
             "variant:bare"
           ],
           "what": "How the glass blurs the view under it"
@@ -20193,7 +20199,7 @@
             ],
             "style": {
               "marginBottom": 0,
-              "marginRight": 13
+              "marginEnd": 13
             }
           },
           {
@@ -20202,7 +20208,7 @@
             ],
             "style": {
               "marginBottom": 0,
-              "marginLeft": 13
+              "marginStart": 13
             }
           },
           {

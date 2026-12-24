@@ -38602,6 +38602,11 @@
       "reason": "no-official-renderer-proof"
     },
     {
+      "cell": "style.contentVibrancy=glass-label",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
       "cell": "style.contentVibrancy=inherit",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
@@ -53770,6 +53775,11 @@
     },
     {
       "cell": "style.glyphPlacement=free",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.glyphPlacement=row-under",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
     },
