@@ -366,6 +366,14 @@ impl Card {
         self.waits = true;
     }
 
+    /// Keeps the picture it has until it is this screen's turn. Without one it says that it waits.
+    pub(super) fn wait_with_picture(&mut self) {
+        if self.frame.is_err() {
+            self.wait(super::WAITING);
+        }
+        self.waits = true;
+    }
+
     /// Gives up the model of a drawn card that can read it again; its id stays.
     pub(super) fn put_model_away(&mut self) {
         if self.kept.is_some() {
@@ -438,7 +446,7 @@ impl Card {
 #[cfg(test)]
 mod tests {
     use super::{
-        super::{Archive, test_support::interactive_fixture_json},
+        super::{Archive, WAITING, test_support::interactive_fixture_json},
         *,
     };
     use dui_core::source_model::SourceModel;
@@ -466,6 +474,18 @@ mod tests {
         assert_eq!(archive.edges.len(), 32);
         assert!(archive.edges.contains(&(3, 4)));
         assert!(!archive.edges.contains(&(4, 5)));
+    }
+
+    #[test]
+    fn a_card_without_a_picture_says_that_it_waits_for_one() {
+        let mut archive = Archive::read(&crate::viewer::demo()).expect("valid demo");
+        let card = &mut archive.cards[3];
+        let reason = card.frame.as_ref().err().cloned();
+        assert_ne!(reason.as_deref(), Some(WAITING));
+        card.wait_with_picture();
+        assert!(card.waits);
+        let reason = card.frame.as_ref().err().cloned();
+        assert_eq!(reason.as_deref(), Some(WAITING));
     }
 
     #[test]
