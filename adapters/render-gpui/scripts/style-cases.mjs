@@ -189,9 +189,15 @@ export const factEnvironment = ({ tree }) =>
   pieces(tree).some(({ scrollbar }) => scrollbar) ? { language: "en-US", languageSource: "state", scrollbar: { type: "classic" } } : undefined;
 
 /// A control that an app gave a style, whose `type` and arguments the converter reads.
-function widgetTree(platform, { type, arguments: given, facts }) {
-  const from = { syntax: "inline", text: type, location };
-  return controlTree({ platform: platform.toLowerCase(), type, arguments: given, facts: facts.map((fact) => ({ platform, direction: "ltr", ...fact, from: { ...from, text: fact.path } })), location, id: "case" }, convertElement);
+function widgetTree(platform, tree) {
+  const whole = (fact) => ({ platform, direction: "ltr", ...fact, from: { syntax: "inline", text: fact.path, location } });
+  // A widget in an argument of another has its facts as well.
+  const read = (value) => {
+    if (Array.isArray(value)) return value.map(read);
+    if (!value || typeof value !== "object") return value;
+    return Object.fromEntries(Object.entries(value).map(([name, one]) => [name, name === "facts" ? one.map(whole) : read(one)]));
+  };
+  return controlTree({ platform: platform.toLowerCase(), type: tree.type, arguments: read(tree.arguments), facts: tree.facts.map(whole), location, id: "case" }, convertElement);
 }
 
 /// The model of a case whose `tree` holds the widgets and what they were given.

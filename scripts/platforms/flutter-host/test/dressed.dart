@@ -216,9 +216,11 @@ final dressedSpecs = [
     {
       'value': true,
       ..._on,
-      'thumbIcon': const {
-        'type': 'widgets.Icon',
-        'arguments': {'icon': 'Icons.add', 'color': 'red'},
+      'thumbIcon': {
+        ..._add,
+        'facts': [
+          {'path': 'widgets.Icon.color', 'value': bytes(red)},
+        ],
       },
     },
     const [],
