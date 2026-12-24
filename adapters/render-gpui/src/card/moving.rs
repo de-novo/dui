@@ -312,15 +312,15 @@ impl Card {
             .sum()
     }
 
-    /// Lets go of the older one of two pictures, or else of all that the card drew; it is
-    /// painted from its boxes when it shows again. Gives whether there was anything.
-    pub fn let_go(&self) -> bool {
-        let mut kept = self.kept.borrow_mut();
-        if kept.whole.take().is_some() {
-            return true;
-        }
-        let kept = std::mem::take(&mut *kept);
-        kept.picture.is_some() || kept.next.is_some()
+    /// Lets go of the older one of two pictures and gives whether there was one. The card shows
+    /// the same, but may have gaps when it moves.
+    pub fn let_go_of_older(&self) -> bool {
+        self.kept.borrow_mut().whole.take().is_some()
+    }
+
+    /// Lets go of all that the card drew; it is painted from its boxes when it shows again.
+    pub fn let_go(&self) {
+        self.kept.take();
     }
 }
 
