@@ -261,7 +261,7 @@ mod tests {
             "components":[{"id":"page","name":"page","location":location,"root":root}]
         }))
         .expect("model");
-        let css = "*{box-sizing:border-box}
+        let css = "*{box-sizing:border-box;writing-mode:horizontal-tb;direction:ltr}
             .outer{container-type:inline-size;width:300px}
             .inner{color:#010203}
             @container (min-width:250px){.inner{color:#ff0000}}";
