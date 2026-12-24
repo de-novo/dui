@@ -14,7 +14,7 @@
     {
       "widget": {"type":"UIKit.UISearchController","arguments":{"text":"","isActive":true,"searchResultsController":{"type":"UIKit.UILabel","arguments":{"text":"3 results"}},"showsSearchResultsController":true}},
       "proves": {"arguments/showsSearchResultsController":["UIKit.UISearchController.showsSearchResultsController"]},
-      "gives": {"tag":"UIKit.UISearchController","control":{"kind":"search-field","look":"uikit","variant":"bar","state":["focused"]},"slots":{"text":[""]},"content":[{"tag":"overlay","style":{"position":"fixed","top":0,"right":0,"bottom":0,"left":0,"display":"flex","alignItems":"stretch","justifyContent":"stretch"},"content":[{"tag":"UIKit.UILabel","control":{"kind":"text-label","look":"uikit"},"content":["3 results"]}]}]}
+      "gives": {"tag":"UIKit.UISearchController","control":{"kind":"search-field","look":"uikit","variant":"bar","state":["focused"]},"content":[{"tag":"overlay","style":{"position":"fixed","top":0,"right":0,"bottom":0,"left":0,"display":"flex","alignItems":"stretch","justifyContent":"stretch"},"content":[{"tag":"UIKit.UILabel","control":{"kind":"text-label","look":"uikit"},"content":["3 results"]}]}]}
     },
     {
       "widget": {"type":"UIKit.UISearchController","arguments":{"text":"Kim","isActive":true,"searchResultsController":{"type":"UIKit.UILabel","arguments":{"text":"3 results"}},"automaticallyShowsSearchResultsController":false}},

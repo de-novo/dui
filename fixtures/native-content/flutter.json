@@ -89,7 +89,7 @@
     {
       "widget": {"type":"material.TabBar","arguments":{"tabs":[{"type":"material.Tab","arguments":{"text":"Cars"}},{"type":"material.Tab","arguments":{"text":"Bikes"}}],"controller":{"type":"material.TabController","arguments":{"index":1}}}},
       "proves": {"":["material.TabBar"],"arguments/controller/arguments/index":["material.TabController.index"]},
-      "gives": {"tag":"material.TabBar","control":{"kind":"tab-strip","look":"flutter"},"content":[{"tag":"tab","control":{"look":"flutter","kind":"tab"},"content":[{"tag":"material.Tab","control":{"kind":"tab","look":"flutter"},"slots":{"label":["Cars"]}}]},{"tag":"tab","control":{"look":"flutter","kind":"tab","state":["selected"]},"content":[{"tag":"material.Tab","control":{"kind":"tab","look":"flutter"},"slots":{"label":["Bikes"]}}]}]}
+      "gives": {"tag":"material.TabBar","control":{"kind":"tab-strip","look":"flutter"},"content":[{"tag":"material.Tab","control":{"kind":"tab","look":"flutter"},"slots":{"label":["Cars"]}},{"tag":"material.Tab","control":{"kind":"tab","look":"flutter","state":["selected"]},"slots":{"label":["Bikes"]}}]}
     },
     {
       "widget": {"type":"cupertino.CupertinoTextSelectionToolbar","arguments":{"children":[{"type":"cupertino.CupertinoTextSelectionToolbarButton","arguments":{"text":"Copy"}},{"type":"cupertino.CupertinoTextSelectionToolbarButton","arguments":{"buttonItem":{"type":"widgets.ContextMenuButtonItem","arguments":{"label":"Paste"}}}}]}},
@@ -1319,7 +1319,7 @@
     {
       "widget": {"type":"material.DefaultTabController","arguments":{"length":2,"initialIndex":1,"child":{"type":"material.TabBar","arguments":{"tabs":[{"type":"material.Tab","arguments":{"text":"One"}},{"type":"material.Tab","arguments":{"text":"Two"}}]}}}},
       "proves": {"arguments/initialIndex":["material.DefaultTabController.initialIndex"]},
-      "gives": {"tag":"material.DefaultTabController","content":[{"tag":"material.TabBar","control":{"kind":"tab-strip","look":"flutter"},"content":[{"tag":"tab","control":{"look":"flutter","kind":"tab"},"content":[{"tag":"material.Tab","control":{"kind":"tab","look":"flutter"},"slots":{"label":["One"]}}]},{"tag":"tab","control":{"look":"flutter","kind":"tab","state":["selected"]},"content":[{"tag":"material.Tab","control":{"kind":"tab","look":"flutter"},"slots":{"label":["Two"]}}]}]}]}
+      "gives": {"tag":"material.DefaultTabController","content":[{"tag":"material.TabBar","control":{"kind":"tab-strip","look":"flutter"},"content":[{"tag":"material.Tab","control":{"kind":"tab","look":"flutter"},"slots":{"label":["One"]}},{"tag":"material.Tab","control":{"kind":"tab","look":"flutter","state":["selected"]},"slots":{"label":["Two"]}}]}]}
     },
     {
       "widget": {"type":"cupertino.CupertinoTabScaffold","arguments":{"controller":{"type":"cupertino.CupertinoTabController","arguments":{"index":1}},"tabBar":{"type":"cupertino.CupertinoTabBar","arguments":{"items":[{"type":"widgets.BottomNavigationBarItem","arguments":{"label":"One"}},{"type":"widgets.BottomNavigationBarItem","arguments":{"label":"Two"}}]}},"tabBuilder":{"result":[{"type":"widgets.Text","arguments":{"data":"a"}},{"type":"widgets.Text","arguments":{"data":"b"}}]}}},
