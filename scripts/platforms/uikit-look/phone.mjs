@@ -34,6 +34,10 @@ export const reasonOfMac = (one) => Object.keys(OF_MAC).find((reason) => OF_MAC[
 /// ios-knob-places.mjs), where it is there.
 const KNOBS = { slider: ["thumb"], switch: ["knob"], "segmented-control": ["selected"] };
 const WITH_KNOBS = ["list.inset-grouped.form", "list.inset-grouped.form-fields", "list.inset-grouped.form-fields-plain"];
+/// The weight of the chosen title on the page of a started iPhone. The ink of the bare runtime lies
+/// halfway between two weights there; in the picture `knob-segments` 4 pixels differ with the lighter
+/// one and 71 with the heavier.
+const CHOSEN_TITLE = "medium";
 /// The dots of a page on a material, which the same runtime leaves out as well.
 const ON_MATERIAL = ["page.prominent"];
 /// Not a slider without a thumb, nor a control with images of the application in place of its knob.
@@ -108,7 +112,8 @@ function withKnobs(phone, mac, page) {
       .map((name) => [name, mac.scenes[scheme].measured[name]])
       .filter(([, value]) => value !== undefined)
       .map(([name, value]) => [name, { ...value, color: colorOn(page, scheme, name) ?? value.color }]);
-    return [scheme, { ...rest, measured: { ...measured, ...Object.fromEntries(knobs) } }];
+    const title = measured.selectedWeight && { selectedWeight: { ...measured.selectedWeight, weight: CHOSEN_TITLE } };
+    return [scheme, { ...rest, measured: { ...measured, ...Object.fromEntries(knobs), ...title } }];
   });
   return { ...phone, scenes: Object.fromEntries(scenes) };
 }
