@@ -259,6 +259,7 @@ fn modern(a: &Option<String>, b: &Option<String>) -> Option<ColorBlend> {
             hue: None,
         },
         separate_alpha: false,
+        gamma: None,
     })
 }
 
