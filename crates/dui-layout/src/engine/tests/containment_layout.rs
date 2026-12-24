@@ -789,9 +789,9 @@ fn a_box_that_is_no_query_container_takes_the_width_of_its_contents() {
 /// stays where it is written, so the container is laid out apart from its contents.
 #[test]
 fn a_query_container_holds_a_positioned_box_without_insets() {
-    let note = |inset: bool| {
+    let note = |position: &str, inset: bool| {
         let mut style = vec![
-            (P::Position, keyword("absolute")),
+            (P::Position, keyword(position)),
             (P::Width, px(1.0)),
             (P::Height, px(1.0)),
             (P::MarginTop, px(-1.0)),
@@ -802,7 +802,7 @@ fn a_query_container_holds_a_positioned_box_without_insets() {
         }
         styled(element("note", "div", Vec::new()), style)
     };
-    let tree = |inset: bool| {
+    let tree = |position: &str, inset: bool| {
         let block = styled(
             element("block", "div", Vec::new()),
             vec![(P::Height, px(30.0))],
@@ -811,7 +811,10 @@ fn a_query_container_holds_a_positioned_box_without_insets() {
             element(
                 "container",
                 "div",
-                vec![sm::Node::Element(block), sm::Node::Element(note(inset))],
+                vec![
+                    sm::Node::Element(block),
+                    sm::Node::Element(note(position, inset)),
+                ],
             ),
             vec![(P::ContainerType, keyword("inline-size"))],
         );
@@ -827,9 +830,11 @@ fn a_query_container_holds_a_positioned_box_without_insets() {
             .iter()
             .any(|reason| reason.starts_with("containerType:"))
     };
-    let held = tree(false);
-    assert!(!open(&held), "{:?}", box_by_id(&held, "container"));
-    assert_eq!(rect(&held, "container"), (0.0, 0.0, 240.0, 30.0));
-    assert_eq!(rect(&held, "note"), (-1.0, 29.0, 1.0, 1.0));
-    assert!(open(&tree(true)));
+    for position in ["absolute", "fixed"] {
+        let held = tree(position, false);
+        assert!(!open(&held), "{:?}", box_by_id(&held, "container"));
+        assert_eq!(rect(&held, "container"), (0.0, 0.0, 240.0, 30.0));
+        assert_eq!(rect(&held, "note"), (-1.0, 29.0, 1.0, 1.0));
+        assert!(open(&tree(position, true)));
+    }
 }

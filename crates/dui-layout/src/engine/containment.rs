@@ -50,7 +50,7 @@ pub(super) struct SizeBoundary {
     inner: NodeId,
 }
 
-/// Whether an absolutely positioned box has the same size and place in any containing block:
+/// Whether a box out of the flow has the same size and place in any containing block:
 /// no inset ties it to one (CSS 2.1 §10.3.7 and §10.6.4 leave it at its static position), and
 /// no size or edge is a share of one.
 fn placed_without_containing_block(style: &Style) -> bool {
@@ -65,7 +65,7 @@ fn placed_without_containing_block(style: &Style) -> bool {
     };
     let edges = |rect: Rect<LengthPercentageAuto>| [rect.left, rect.right, rect.top, rect.bottom];
     let padding = style.padding;
-    style.position == Position::Absolute
+    matches!(style.position, Position::Absolute | Position::Fixed)
         && edges(style.inset).into_iter().all(|inset| inset.is_auto())
         && fixed(style.size.width)
         && fixed(style.size.height)
@@ -93,10 +93,9 @@ fn independent(
     for child in tree.children(node)? {
         let style = tree.style(child)?;
         let position = style.position;
-        if position == Position::Fixed
-            || (position == Position::Absolute
-                && !positioned
-                && !placed_without_containing_block(style))
+        let outside =
+            position == Position::Fixed || (position == Position::Absolute && !positioned);
+        if (outside && !placed_without_containing_block(style))
             || !independent(tree, child, positioned || position.is_positioned())?
         {
             return Ok(false);
