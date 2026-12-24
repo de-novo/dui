@@ -425,7 +425,7 @@ function controlNode(one, scene) {
   // A size the app gave the control, as a container gives one, stays the app's layout.
   else if (one.given) element.style = givenStyle(one.given);
   // The color the application chose in the control, and the one it put behind it.
-  for (const property of ["accentColor", "background"]) if (one.given?.[property]) element.style = [...(element.style ?? []), declare(property, { kind: "color", value: one.given[property] })];
+  for (const property of ["accentColor", "background", "color"]) if (one.given?.[property]) element.style = [...(element.style ?? []), declare(property, { kind: "color", value: one.given[property] })];
   // The font of the system in a size of the app's own.
   if (one.given?.fontSize) element.style = [...(element.style ?? []), declare("fontFamily", { kind: "keyword", value: "system-ui" }), declare("fontSize", px(one.given.fontSize))];
   if (one.given?.lineHeight) element.style.push(declare("lineHeight", px(one.given.lineHeight)));

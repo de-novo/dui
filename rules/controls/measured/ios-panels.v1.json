@@ -10889,6 +10889,9 @@
    "states": [],
    "kind": "paste-button",
    "margin": 8,
+   "numbers": {
+    "square": 1
+   },
    "geometry": {
     "frame": {
      "width": 87.3333,
@@ -10970,6 +10973,7 @@
    "kind": "paste-button",
    "margin": 8,
    "numbers": {
+    "square": 1,
     "icon-only": 1
    },
    "geometry": {
@@ -11029,6 +11033,7 @@
    "kind": "paste-button",
    "margin": 8,
    "numbers": {
+    "square": 1,
     "label-only": 1
    },
    "geometry": {
@@ -11122,9 +11127,6 @@
    "states": [],
    "kind": "paste-button",
    "margin": 8,
-   "numbers": {
-    "medium-corners": 1
-   },
    "geometry": {
     "frame": {
      "width": 87.3333,
@@ -11187,13 +11189,13 @@
     }
    }
   },
-  "paste-button-fixed": {
+  "paste-button-capsule": {
    "source": "UIPasteControl.Configuration",
    "states": [],
    "kind": "paste-button",
    "margin": 8,
    "numbers": {
-    "fixed-corners": 1
+    "capsule": 1
    },
    "geometry": {
     "frame": {
@@ -11222,13 +11224,47 @@
     }
    }
   },
-  "paste-button-capsule": {
+  "paste-button-disabled": {
+   "source": "UIPasteControl.Configuration",
+   "states": [
+    "disabled"
+   ],
+   "kind": "paste-button",
+   "margin": 8,
+   "geometry": {
+    "frame": {
+     "width": 87.3333,
+     "height": 34.3333
+    }
+   },
+   "points": {
+    "fill": {
+     "x": 43.66665,
+     "y": 3
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "fill": "#c0e2ff"
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "fill": "#00243f"
+     }
+    }
+   }
+  },
+  "paste-button-color": {
    "source": "UIPasteControl.Configuration",
    "states": [],
    "kind": "paste-button",
    "margin": 8,
-   "numbers": {
-    "capsule": 1
+   "given": {
+    "background": "#008080"
    },
    "geometry": {
     "frame": {
@@ -11239,6 +11275,212 @@
    "points": {
     "fill": {
      "x": 43.66665,
+     "y": 3
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "fill": "#008080"
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "fill": "#008080"
+     }
+    }
+   }
+  },
+  "paste-button-tint": {
+   "source": "UIPasteControl.Configuration",
+   "states": [],
+   "kind": "paste-button",
+   "margin": 8,
+   "given": {
+    "accentColor": "#008080"
+   },
+   "geometry": {
+    "frame": {
+     "width": 86.6667,
+     "height": 34.3333
+    }
+   },
+   "points": {
+    "fill": {
+     "x": 43.66665,
+     "y": 3
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "fill": "#008081"
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "fill": "#008081"
+     }
+    }
+   }
+  },
+  "paste-button-colors": {
+   "source": "UIPasteControl.Configuration",
+   "states": [],
+   "kind": "paste-button",
+   "margin": 8,
+   "given": {
+    "background": "#ffdd00",
+    "color": "#000000"
+   },
+   "geometry": {
+    "frame": {
+     "width": 87.3333,
+     "height": 34.3333
+    }
+   },
+   "points": {
+    "fill": {
+     "x": 43.66665,
+     "y": 3
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "fill": "#ffdd00"
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "fill": "#ffdd00"
+     }
+    }
+   }
+  },
+  "paste-button-radius": {
+   "source": "UIPasteControl.Configuration",
+   "states": [],
+   "kind": "paste-button",
+   "margin": 8,
+   "numbers": {
+    "square": 1,
+    "radius": 10
+   },
+   "geometry": {
+    "frame": {
+     "width": 87.3333,
+     "height": 34.3333
+    }
+   },
+   "points": {
+    "fill": {
+     "x": 43.66665,
+     "y": 3
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "fill": "#0088ff"
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "fill": "#0091ff"
+     }
+    }
+   }
+  },
+  "paste-button-trailing": {
+   "source": "UIPasteControl.Configuration",
+   "states": [],
+   "kind": "paste-button",
+   "margin": 8,
+   "variant": "trailing",
+   "geometry": {
+    "frame": {
+     "width": 87.3333,
+     "height": 34.3333
+    }
+   },
+   "points": {
+    "fill": {
+     "x": 43.66665,
+     "y": 3
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "fill": "#0088ff"
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "fill": "#0091ff"
+     }
+    }
+   }
+  },
+  "paste-button-top": {
+   "source": "UIPasteControl.Configuration",
+   "states": [],
+   "kind": "paste-button",
+   "margin": 8,
+   "variant": "top",
+   "geometry": {
+    "frame": {
+     "width": 66.3333,
+     "height": 58.6667
+    }
+   },
+   "points": {
+    "fill": {
+     "x": 33.16665,
+     "y": 3
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "fill": "#0088ff"
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "fill": "#0091ff"
+     }
+    }
+   }
+  },
+  "paste-button-bottom": {
+   "source": "UIPasteControl.Configuration",
+   "states": [],
+   "kind": "paste-button",
+   "margin": 8,
+   "variant": "bottom",
+   "geometry": {
+    "frame": {
+     "width": 66.3333,
+     "height": 58.6667
+    }
+   },
+   "points": {
+    "fill": {
+     "x": 33.16665,
      "y": 3
     }
    },

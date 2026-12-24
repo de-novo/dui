@@ -1987,7 +1987,13 @@
           "arguments": {"navigationViewStyle": {"kindWhen": {"automatic": null, "stack": null, "columns": "split-view"}}}
         },
         "SwiftUI.NewDocumentButton": {"like": "SwiftUI.Button"},
-        "SwiftUI.PasteButton": {"kind": "paste-button"},
+        "SwiftUI.PasteButton": {
+          "kind": "paste-button",
+          "arguments": {
+            "labelStyle": {"numberWhen": {"automatic": null, "titleAndIcon": null, "iconOnly": "icon-only", "titleOnly": "label-only"}},
+            "buttonBorderShape": {"numberWhen": {"automatic": null, "roundedRectangle": null, "capsule": "capsule"}}
+          }
+        },
         "SwiftUI.Picker": {
           "kind": "drop-down-list",
           "arguments": {
@@ -2101,7 +2107,9 @@
           "kind": "paste-button",
           "arguments": {
             "displayMode": {"numberWhen": {"iconAndLabel": null, "iconOnly": "icon-only", "labelOnly": "label-only"}},
-            "cornerStyle": {"numberWhen": {"dynamic": null, "fixed": "fixed-corners", "capsule": "capsule", "large": "large-corners", "medium": "medium-corners", "small": "small-corners"}}
+            "cornerStyle": {"numberWhen": {"dynamic": "square", "fixed": "square", "capsule": "capsule", "large": "large-corners", "medium": null, "small": "small-corners"}},
+            "cornerRadius": {"number": "radius"},
+            "imagePlacement": {"variant": {"leading": null, "trailing": "trailing", "top": "top", "bottom": "bottom"}}
           }
         },
         "UIKit.UIPickerView": {"kind": "picker-wheel"},
