@@ -8,7 +8,7 @@ mod screens;
 
 pub(super) use screens::ScreenSource;
 
-use crate::served_inputs::ServedInputs;
+use crate::served_inputs::{ServedInput, ServedInputs};
 use screens::{Restylable, Screens};
 use serde_json::{Value, json};
 use std::{
@@ -103,6 +103,8 @@ struct Outcome {
     /// The model, and how long its steps took.
     picture: Result<(Arc<[u8]>, Value), String>,
     inputs: ServedInputs,
+    /// The scripts that the server refused.
+    refused: Vec<ServedInput>,
     /// The page, when it was loaded once and closed.
     kept: Option<Arc<dyn Restylable>>,
 }

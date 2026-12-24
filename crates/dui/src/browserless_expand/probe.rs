@@ -132,7 +132,12 @@ pub(super) fn converted_output(
     if let Some((reason, evidence)) = structured_runtime_failure(&output) {
         return Err(ProbeFailure::with_output(reason, output, Some(evidence)));
     }
-    if !context.build.record(&context.executed_files(), reads) {
+    let recorded = if context.served {
+        context.build.record_alone(&context.executed_files(), reads)
+    } else {
+        context.build.record(&context.executed_files(), reads)
+    };
+    if !recorded {
         return Err(ProbeFailure::without_output(
             "execution-input-missing: runtime file identities conflict or are unavailable".into(),
         ));

@@ -28,6 +28,7 @@ fn outcome(picture: Result<(), &str>, answers: &[(&str, Option<&str>)]) -> Outco
             .map(|()| (Arc::from(&b"{}"[..]), Value::Null))
             .map_err(str::to_owned),
         inputs: inputs(answers),
+        refused: Vec::new(),
         kept: None,
     }
 }
@@ -83,6 +84,34 @@ fn a_refused_file_marks_the_picture_old_and_its_repair_needs_no_loading() {
     assert!(screens.model(3).is_some(), "the last good picture stays");
     screens.compare("c", &answers(&[("/b", Some("1"))]), 6);
     assert_eq!(condition(&screens, "b"), Condition::Current);
+}
+
+#[test]
+fn a_page_that_opens_without_a_script_of_the_picture_takes_no_place() {
+    let mut screens = screens();
+    let mut opened = || {
+        let mut opened = outcome(Ok(()), &[("/b?t=5", None), ("/shared", Some("1"))]);
+        opened.picture = Ok((Arc::from(&b"[]"[..]), Value::Null));
+        opened.refused = opened
+            .inputs
+            .keys()
+            .filter(|input| input.url == "/b?t=5")
+            .cloned()
+            .collect();
+        opened
+    };
+    assert!(screens.finish("b", opened(), 5).is_some());
+    let refused = Condition::Failed("The server refuses /b?t=5".to_owned());
+    assert_eq!(condition(&screens, "b"), refused);
+    assert!(screens.model(3).is_some(), "the last good picture stays");
+    // What the server said itself is the better reason.
+    let said = Condition::Failed("b.tsx:3:1 missing bracket".to_owned());
+    screens.set_condition("b", said.clone(), 6);
+    assert!(screens.finish("b", opened(), 7).is_some());
+    assert_eq!(condition(&screens, "b"), said);
+    // A screen that never had the script shows what its page makes of it.
+    assert!(screens.finish("a", opened(), 8).is_none());
+    assert_eq!(condition(&screens, "a"), Condition::Current);
 }
 
 #[test]

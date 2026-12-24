@@ -5,7 +5,7 @@ use super::{Cancel, Condition, Frame, Outcome};
 use crate::{
     restyle::{Restyle, SheetSwaps},
     served_changes::{Harmless, Recorded, ServedAnswers},
-    served_inputs::{Reach, ServedInputs, reach},
+    served_inputs::{Reach, ServedInput, ServedInputs, lost, reach, refusal},
     viewer::{execution::ExecutionWork, hot_reload::HotSession},
 };
 use serde_json::{Value, json};
@@ -310,13 +310,26 @@ impl Screens {
         }
     }
 
-    /// Takes the end of an execution. A failure keeps the last good picture.
-    pub(super) fn finish(&mut self, name: &str, outcome: Outcome, revision: u64) {
-        let Some(screen) = self.known.get_mut(name) else {
-            return;
-        };
+    /// Takes the end of an execution. A failure keeps the last good picture. So does a page
+    /// that opened without a script of that picture, which this gives.
+    pub(super) fn finish(
+        &mut self,
+        name: &str,
+        outcome: Outcome,
+        revision: u64,
+    ) -> Option<ServedInput> {
+        let screen = self.known.get_mut(name)?;
         screen.revision = revision;
-        match outcome.picture {
+        let lost = lost(&outcome.refused, &screen.inputs).cloned();
+        let picture = match &lost {
+            Some(script) => outcome.picture.and(Err(match &screen.condition {
+                // It says what is wrong with the script.
+                Condition::Failed(reason) => reason.clone(),
+                Condition::Loading | Condition::Current => refusal(script),
+            })),
+            None => outcome.picture,
+        };
+        match picture {
             Ok((model, times)) => {
                 screen.show(model, times, revision);
                 screen.inputs = outcome.inputs;
@@ -331,6 +344,7 @@ impl Screens {
                 screen.failed = Some(outcome.inputs);
             }
         }
+        lost
     }
 
     /// Takes the picture that `name` has with other stylesheets. Without one it loads afresh.

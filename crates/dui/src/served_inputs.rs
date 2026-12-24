@@ -28,6 +28,15 @@ impl ServedInput {
         matches!(self.destination.as_str(), "script" | "style")
     }
 
+    fn is_script(&self) -> bool {
+        self.destination == "script"
+    }
+
+    /// The address without what asks for one version of it.
+    fn path(&self) -> &str {
+        self.url.split(['?', '#']).next().unwrap_or_default()
+    }
+
     /// The script that this one imports as `written` (HTML, "resolve a module specifier");
     /// nothing for a name that only an import map gives an address.
     pub(crate) fn import(&self, written: &str) -> Option<Self> {
@@ -53,6 +62,8 @@ pub struct ServedFacts {
     /// What the server's own client shows over the page: the picture is not the application's.
     pub(crate) message: Option<String>,
     pub(crate) inputs: ServedInputs,
+    /// The scripts that the server refused when they were asked for last.
+    pub(crate) refused: Vec<ServedInput>,
     /// The text of each stylesheet of the document.
     pub(crate) sheets: Vec<Arc<str>>,
     /// Requests of the page itself that the server answered while it applied an update.
@@ -69,7 +80,15 @@ impl ServedFacts {
         }
         let answers = Vec::<Answer>::deserialize(&output["served"]["inputs"]).unwrap_or_default();
         let answered = output["network"]["answered"].as_array();
+        // The list is in the order of the answers, and a new version has another query.
+        let mut latest = BTreeMap::new();
+        for answer in answers.iter().filter(|it| it.input.is_script()) {
+            latest.insert(answer.input.path(), answer);
+        }
+        let refused = latest.into_values().filter(|it| it.sha256.is_none());
+        let refused = refused.map(|answer| answer.input.clone()).collect();
         Self {
+            refused,
             message: output["served"]["message"].as_str().map(str::to_owned),
             inputs: answers
                 .into_iter()
@@ -98,6 +117,25 @@ pub(crate) enum Reach {
     Changed,
     /// The server had an answer for this address and refuses it now.
     Refused(String),
+}
+
+/// The first of the `refused` scripts that the server answered when a document loaded `inputs`:
+/// a document without it is not what the source says.
+pub(crate) fn lost<'a>(
+    refused: &'a [ServedInput],
+    inputs: &ServedInputs,
+) -> Option<&'a ServedInput> {
+    let answered = |script: &&ServedInput| {
+        inputs.iter().any(|(input, answer)| {
+            answer.is_some() && input.is_script() && input.path() == script.path()
+        })
+    };
+    refused.iter().find(answered)
+}
+
+/// What to say of a script that the server refuses.
+pub(crate) fn refusal(script: &ServedInput) -> String {
+    format!("The server refuses {}", script.url)
 }
 
 /// Compares what a screen loaded with what the server answers `now`. An address that `now` does
@@ -181,6 +219,28 @@ mod tests {
                 (input, sha256.map(str::to_owned))
             })
             .collect()
+    }
+
+    #[test]
+    fn a_script_is_lost_when_its_newest_version_is_refused() {
+        let facts = |answers: &[(&str, Option<&str>)]| {
+            let answers = answers.iter();
+            let list: Vec<_> = answers
+                .map(|(url, sha256)| json!({"url": url, "destination": "script", "sha256": sha256}))
+                .collect();
+            ServedFacts::of(&json!({"served": {"inputs": list}}))
+        };
+        let lost = |facts: &ServedFacts, inputs: &ServedInputs| {
+            lost(&facts.refused, inputs).map(|script| script.url.clone())
+        };
+        let broken = facts(&[("/a?t=2", Some("1")), ("/b", Some("1")), ("/a?t=1", None)]);
+        assert_eq!(lost(&broken, &broken.inputs).as_deref(), Some("/a?t=1"));
+        let repaired = facts(&[("/a", Some("1")), ("/a?t=1", None), ("/a?t=2", Some("1"))]);
+        assert_eq!(lost(&repaired, &repaired.inputs), None);
+        // A page that opens now was never given the script; an older one was.
+        let opened = facts(&[("/a?t=1", None)]);
+        assert_eq!(lost(&opened, &opened.inputs), None);
+        assert!(lost(&opened, &inputs(&[("/a", Some("1"))])).is_some());
     }
 
     #[test]
