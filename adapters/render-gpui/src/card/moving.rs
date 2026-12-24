@@ -4,7 +4,7 @@
 //! has time for.
 
 use super::Card;
-use crate::pen::{self, Place, Recording};
+use crate::pen::{Place, Recording};
 use crate::raster::Failure;
 use crate::shared::PlacedCard;
 use crate::turns::{self, Progress};

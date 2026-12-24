@@ -42,10 +42,6 @@ pub(crate) fn svg_declaration(
     if value["kind"] == "keyword" && value["value"] == "inherit" {
         return Some(dui_layout::SvgStyle::Inert);
     }
-    // Most styles of an element say nothing to a drawing: their values are not read.
-    if !dui_layout::is_svg_style(tag, property) {
-        return None;
-    }
     let value = dui_core::source_model::StyleValue::deserialize(value).ok()?;
     let style = dui_layout::svg_style(tag, property, &value, |length| {
         dui_layout::paint_length_px(
