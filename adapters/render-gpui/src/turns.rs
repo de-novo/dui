@@ -143,12 +143,7 @@ pub(crate) fn group(paint: impl FnOnce() -> bool) -> bool {
     match turn() {
         Turn::Free => paint(),
         Turn::Now => {
-            let t0 = Instant::now();
             let painted = alone(paint);
-            let ms = t0.elapsed().as_secs_f64() * 1e3;
-            if ms > 12.0 {
-                eprintln!("STEP {ms:.1}");
-            }
             RUN.with_borrow_mut(|run| {
                 run.as_mut().map(|run| match painted {
                     Some(painted) => run.follow(painted.into()),

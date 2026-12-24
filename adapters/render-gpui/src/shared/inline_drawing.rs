@@ -80,16 +80,11 @@ impl Begun {
                 self.ready.clear();
                 return true;
             };
-            let t0 = web_time::Instant::now();
-            let all = self.vector.go_on(&mut sheet, &late);
-            eprintln!("GO {:.1} all {all} {whole:?}", t0.elapsed().as_secs_f64() * 1e3);
-            if !all {
+            if !self.vector.go_on(&mut sheet, &late) {
                 self.sheet = Some(sheet);
                 return false;
             }
-            let t0 = web_time::Instant::now();
             let image = sheet.sprite();
-            eprintln!("SPRITE {:.1}", t0.elapsed().as_secs_f64() * 1e3);
             let image = image.and_then(|image| crate::image_with_opacity(image, self.opacity));
             self.ready
                 .extend(image.map(|image| (image, grid.share(tile))));

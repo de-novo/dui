@@ -175,14 +175,7 @@ impl Card {
         let next = kept.take_next(&look, moves);
         if way(&kept.picture) == Way::Anew {
             if pace.take() {
-                let t0 = Instant::now();
-                let had = next.is_some();
-                let done = self.further(next, &look, pace, window, cx);
-                let ms = t0.elapsed().as_secs_f64() * 1e3;
-                if ms > 12.0 {
-                    eprintln!("FURTHER {ms:.1} had {had} zoom {zoom}");
-                }
-                match done {
+                match self.further(next, &look, pace, window, cx) {
                     Ok(picture) => kept.picture = Some(picture),
                     Err(next) => kept.next = Some(next),
                 }
@@ -195,12 +188,7 @@ impl Card {
             self.paint_canvas(origin, zoom, window);
             return Vec::new();
         };
-        let t0 = Instant::now();
         picture.recording.paint(look.place, window);
-        let ms = t0.elapsed().as_secs_f64() * 1e3;
-        if ms > 3.0 {
-            eprintln!("REPLAY {ms:.1} {:?} zoom {zoom}", way(&kept.picture));
-        }
         picture.refused.clone()
     }
 

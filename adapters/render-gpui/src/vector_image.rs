@@ -208,21 +208,14 @@ impl Vector {
         let tree = sheet.moved.as_ref().unwrap_or(&self.tree);
         let canvas = &mut sheet.pixmap.as_mut();
         let mut parts = Vec::new();
-        let large = sheet.size.0 * sheet.size.1 > LARGE;
-        if !large || elements(tree.root(), sheet.transform, &mut parts).is_none() {
-            if large {
-                eprintln!("WHOLE");
-            }
+        let apart = elements(tree.root(), sheet.transform, &mut parts).is_some();
+        let pixels = sheet.size.0 as usize * sheet.size.1 as usize;
+        if !apart || pixels * parts.len() <= SMALL {
             resvg::render(tree, sheet.transform, canvas);
             return true;
         }
         for (element, transform) in parts.iter().skip(sheet.drawn) {
-            let t0 = web_time::Instant::now();
             resvg::render_node(element, *transform, canvas);
-            let ms = t0.elapsed().as_secs_f64() * 1e3;
-            if ms > 5.0 {
-                eprintln!("ELEMENT {ms:.1} {:?} {:?}", element.id(), element.abs_layer_bounding_box());
-            }
             sheet.drawn += 1;
             if sheet.drawn < parts.len() && late() {
                 return false;
@@ -320,8 +313,9 @@ fn elements<'a>(
     Some(())
 }
 
-/// A drawing with more pixels takes longer than a frame has.
-const LARGE: u32 = 1 << 18;
+/// The pixels of a drawing times its elements, up to which it is drawn at once: some
+/// milliseconds of work.
+const SMALL: usize = 1 << 21;
 
 /// The least side of the canvas a drawing is rasterized on: tiny-skia 0.12 leaves out every
 /// stroke thinner than a pixel on a canvas of one or two pixels.
