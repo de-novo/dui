@@ -1497,7 +1497,8 @@
                                   {"if": ["is:most-lines=1"], "style": {"whiteSpace": "nowrap"}},
                                   {"if": ["disabled"], "style": {"color": "$onSurface/0.38"}}
                                 ],
-                                "slot": "text"
+                                "slot": "text",
+                                "selection": {"background": "$primary/0.4"}
                               },
                               {
                                 "name": "placeholder",

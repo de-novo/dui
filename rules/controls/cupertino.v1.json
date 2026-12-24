@@ -1529,7 +1529,8 @@
             "name": "text",
             "style": {"grow": 1, "shrink": 1, "minWidth": 0, "padding": 7},
             "when": [{"if": ["!styled:textMask"], "style": {"textMask": "disc"}}],
-            "slot": "text"
+            "slot": "text",
+            "selection": {"background": "$tint/0.2"}
           },
           {
             "name": "content",
@@ -2173,7 +2174,8 @@
           {
             "name": "text",
             "style": {"grow": 1, "shrink": 1, "minWidth": 0, "padding": [8, 5.5, 8, 5.5]},
-            "slot": "text"
+            "slot": "text",
+            "selection": {"background": "$tint/0.2"}
           },
           {
             "name": "content",
@@ -2566,7 +2568,8 @@
           {
             "name": "text",
             "style": {"grow": 1, "shrink": 1, "minWidth": 0, "padding": 7},
-            "slot": "text"
+            "slot": "text",
+            "selection": {"background": "$tint/0.2"}
           },
           {
             "name": "content",
@@ -2635,7 +2638,8 @@
           {
             "name": "text",
             "style": {"grow": 1, "shrink": 1, "minWidth": 0, "padding": 7},
-            "slot": "text"
+            "slot": "text",
+            "selection": {"background": "$tint/0.2"}
           },
           {
             "name": "content",

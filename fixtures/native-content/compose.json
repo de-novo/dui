@@ -104,17 +104,17 @@
     {
       "widget": {"type":"BasicTextField","arguments":{"value":{"type":"TextFieldValue","arguments":{"text":"Ada"}}}},
       "proves": {"arguments/value/arguments/text":["androidx.compose.ui.text.input.TextFieldValue.text"]},
-      "gives": {"tag":"BasicTextField","content":[{"tag":"TextFieldValue","content":["Ada"]}]}
+      "gives": {"tag":"BasicTextField","content":["Ada"]}
     },
     {
       "widget": {"type":"BasicTextField","arguments":{"value":{"type":"TextFieldValue","arguments":{"annotatedString":{"type":"AnnotatedString","arguments":{"text":"Ada"}}}}}},
       "proves": {"arguments/value/arguments/annotatedString":["androidx.compose.ui.text.input.TextFieldValue.annotatedString"]},
-      "gives": {"tag":"BasicTextField","content":[{"tag":"TextFieldValue","content":[{"tag":"AnnotatedString","content":["Ada"]}]}]}
+      "gives": {"tag":"BasicTextField","content":[{"tag":"AnnotatedString","content":["Ada"]}]}
     },
     {
       "widget": {"type":"BasicTextField","arguments":{"state":{"type":"TextFieldState","arguments":{"text":"Ada"}}}},
       "proves": {"arguments/state/arguments/text":["androidx.compose.foundation.text.input.TextFieldState.text"]},
-      "gives": {"tag":"BasicTextField","content":[{"tag":"TextFieldState","content":["Ada"]}]}
+      "gives": {"tag":"BasicTextField","content":["Ada"]}
     },
     {
       "widget": {"type":"TextField","arguments":{"state":{"type":"rememberTextFieldState","arguments":{"initialText":"Ada"}},"label":{"type":"Text","arguments":{"text":"Name"}}}},
@@ -124,7 +124,7 @@
     {
       "widget": {"type":"BasicTextField","arguments":{"state":{"type":"TextFieldState","arguments":{"text":{"type":"TextFieldBuffer.append","arguments":{"text":"Ada"}}}}}},
       "proves": {"arguments/state/arguments/text":["androidx.compose.foundation.text.input.TextFieldBuffer.append"]},
-      "gives": {"tag":"BasicTextField","content":[{"tag":"TextFieldState","content":[{"tag":"TextFieldBuffer.append","content":["Ada"]}]}]}
+      "gives": {"tag":"BasicTextField","content":[{"tag":"TextFieldBuffer.append","content":["Ada"]}]}
     },
     {
       "widget": {"type":"TextFieldDefaults.DecorationBox","arguments":{"value":"Ada","label":{"type":"Text","arguments":{"text":"Name"}},"placeholder":{"type":"Text","arguments":{"text":"Full name"}},"leadingIcon":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Person"}},"supportingText":{"type":"Text","arguments":{"text":"Required"}},"isError":true}},
@@ -896,6 +896,16 @@
       "widget": {"type":"PullToRefreshDefaults.IndicatorBox","arguments":{"state":{"type":"PullToRefreshState","arguments":{"distanceFraction":0.25}},"isRefreshing":false,"content":{"type":"CircularProgressIndicator","arguments":{}}}},
       "proves": {"arguments/state":["androidx.compose.material3.pulltorefresh.PullToRefreshKt.PullToRefreshState","androidx.compose.material3.pulltorefresh.PullToRefreshKt.rememberPullToRefreshState"]},
       "gives": {"tag":"PullToRefreshDefaults.IndicatorBox","style":{"width":40,"height":40,"borderRadius":20,"display":"flex","alignItems":"center","justifyContent":"center","transform":{"kind":"transforms","operations":[{"translate":{"x":{"value":0,"unit":"dp"},"y":{"value":-20,"unit":"dp"}}}]},"elevation":3,"clipShape":{"kind":"clipShape","clips":[{"shape":{"inset":{"top":{"value":20,"unit":"dp"},"right":{"value":-40,"unit":"dp"},"bottom":{"value":-40,"unit":"dp"},"left":{"value":-40,"unit":"dp"}}}}]}},"content":[{"tag":"CircularProgressIndicator","control":{"kind":"progress-ring","look":"compose","state":["indeterminate"]}}]}
+    },
+    {
+      "widget": {"type":"TextField","arguments":{"value":{"type":"TextFieldValue","arguments":{"text":"Hello","selection":{"type":"TextRange","arguments":{"start":0,"end":2}}}}}},
+      "proves": {"arguments/value/arguments/selection":["androidx.compose.ui.text.input.TextFieldValue.selection"]},
+      "gives": {"tag":"TextField","control":{"kind":"text-field","look":"compose","numbers":{"selecting":1}},"slots":{"text":["Hello"]},"textSelection":{"start":{"node":"root.0","offset":0},"end":{"node":"root.0","offset":2}}}
+    },
+    {
+      "widget": {"type":"BasicTextField","arguments":{"state":{"type":"TextFieldState","arguments":{"text":"Hello","selection":{"type":"TextRange","arguments":{"start":1,"end":4}}}}}},
+      "proves": {"arguments/state/arguments/selection":["androidx.compose.foundation.text.input.TextFieldState.selection"]},
+      "gives": {"tag":"BasicTextField","content":["Hello"],"textSelection":{"start":{"node":"root.0","offset":1},"end":{"node":"root.0","offset":4}}}
     }
   ]
 }

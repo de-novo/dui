@@ -935,6 +935,11 @@
       "widget": {"type":"material.Scaffold","arguments":{"body":"Page","bottomSheet":"Sheet","bottomSheetScrimBuilder":{"type":"widgets.ModalBarrier","arguments":{}}}},
       "proves": {"arguments/bottomSheetScrimBuilder":["material.Scaffold.bottomSheetScrimBuilder"]},
       "gives": {"tag":"material.Scaffold","control":{"kind":"page","look":"flutter"},"slots":{"bottom-bar":["Sheet"]},"style":{"position":"relative"},"content":["Page",{"tag":"overlay","style":{"position":"absolute","top":0,"right":0,"bottom":0,"left":0,"display":"flex","alignItems":"stretch"},"content":[{"tag":"widgets.ModalBarrier"}]}]}
+    },
+    {
+      "widget": {"type":"material.TextField","arguments":{"focusNode":{"type":"widgets.FocusNode","arguments":{"hasFocus":true}},"controller":{"type":"widgets.TextEditingController","arguments":{"text":"Hello","selection":{"type":"services.TextSelection","arguments":{"baseOffset":0,"extentOffset":2}}}}}},
+      "proves": {"arguments/controller/arguments/selection":["widgets.TextEditingController.selection"]},
+      "gives": {"tag":"material.TextField","control":{"kind":"text-field","look":"flutter","state":["focused"]},"slots":{"text":["Hello"]},"textSelection":{"start":{"node":"root.0","offset":0},"end":{"node":"root.0","offset":2}}}
     }
   ]
 }
