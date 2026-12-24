@@ -47,6 +47,8 @@ mod screen_map;
 mod script_effects;
 mod server_contracts;
 mod session_state;
+#[cfg_attr(not(test), expect(dead_code, reason = "the live view shows its note"))]
+mod silent_save;
 mod snapshot_assets;
 mod source_assertions;
 #[cfg(feature = "source-edit")]
