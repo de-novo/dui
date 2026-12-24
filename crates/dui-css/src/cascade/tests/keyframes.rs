@@ -203,6 +203,14 @@ fn a_minified_rule_says_what_it_animates() {
         ),
         ("{0%{box-shadow:0 0 0 2px var(--c)}}", &["box-shadow"]),
         ("{0%{color:var(--c, #e03131)}}", &["color"]),
+        (
+            "{0%{background-position:100% 0}to{background-position:var(--p)}}",
+            &[
+                "background-position",
+                "background-position-x",
+                "background-position-y",
+            ],
+        ),
     ] {
         let css = format!("a{{color:red}}@keyframes x{rule}b{{color:red}}");
         let file = crate::StylesheetFile::parse("bundle.css", css).expect("sheet");
@@ -213,4 +221,16 @@ fn a_minified_rule_says_what_it_animates() {
         }
     }
     assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// CSS Cascade 5 §3.2 and CSS Animations 2 §4: these shorthands also reset properties that they
+/// cannot set, so their longhands are not everything they write.
+#[test]
+fn a_shorthand_with_other_resets_keeps_its_rule_open() {
+    for declaration in ["all:unset", "animation:none"] {
+        let css = format!("@keyframes x{{to{{{declaration}}}}}");
+        let file = crate::StylesheetFile::parse("bundle.css", css).expect("sheet");
+        let frames = parse_file(&file).model.keyframes;
+        assert!(frames[0].properties_unknown, "{declaration}: {frames:#?}");
+    }
 }

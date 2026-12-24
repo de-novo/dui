@@ -149,6 +149,31 @@ fn only_itself_in_chromium(name: &str) -> bool {
     !longhands.is_empty() && !longhands.iter().any(known)
 }
 
+/// The longhands of a shorthand that expansion keeps whole, from the grammar data of the
+/// specifications. A shorthand that also resets properties it cannot set, which that data does
+/// not list, has no such list (`animation-range` for `animation`, `mask-border` for `mask`,
+/// `font-synthesis-position` for `font-synthesis`).
+pub(super) fn listed_longhands(name: &str) -> Option<BTreeSet<&'static str>> {
+    if !shorthand_without_local_longhand_expansion(name)
+        || matches!(name, "all" | "animation" | "mask" | "font-synthesis")
+    {
+        return None;
+    }
+    let listed =
+        |name: &str| crate::property_values::facts(name).map_or(&[][..], |facts| &facts.longhands);
+    let mut pending: Vec<&'static str> = listed(name).iter().map(String::as_str).collect();
+    let mut found = BTreeSet::new();
+    while let Some(longhand) = pending.pop() {
+        if !crate::supports::known_declaration_property(longhand) {
+            return None;
+        }
+        if found.insert(longhand) {
+            pending.extend(listed(longhand).iter().map(String::as_str));
+        }
+    }
+    (!found.is_empty()).then_some(found)
+}
+
 /// `var()` in a declaration value keeps the value pending until computed-value time,
 /// but it never changes which properties the declaration writes: a longhand still
 /// writes itself, and a shorthand fills each of its longhands with a
