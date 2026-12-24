@@ -579,7 +579,7 @@
           {
             "name": "label",
             "type": "bodyMedium",
-            "style": {"whiteSpace": "nowrap"},
+            "style": {"whiteSpace": "nowrap", "color": "$onSurface"},
             "slot": "label"
           }
         ],
@@ -4653,7 +4653,7 @@
           {
             "name": "label",
             "type": "bodyMedium",
-            "style": {"whiteSpace": "nowrap"},
+            "style": {"whiteSpace": "nowrap", "color": "$onSurface"},
             "slot": "label"
           }
         ]

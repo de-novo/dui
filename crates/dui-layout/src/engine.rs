@@ -29,6 +29,7 @@ mod element_style;
 mod facts;
 mod fitting_alternative;
 mod fixed;
+mod flex_shares;
 mod flexible_rows;
 mod float_image_shape;
 mod float_lines;
