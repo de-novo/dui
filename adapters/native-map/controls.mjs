@@ -22,6 +22,7 @@ import { withLastLetter } from "./hidden-text.mjs";
 import { withInlineContent } from "./annotated-texts.mjs";
 import { standIn } from "./called-widgets.mjs";
 import { withLazyItems } from "./lazy-items.mjs";
+import { withoutLimit } from "./scroll-room.mjs";
 import { speakerAt, withLanguage, withWords } from "./local-words.mjs";
 import { namedArguments } from "./named-arguments.mjs";
 import { withParts } from "./table-parts.mjs";
@@ -379,6 +380,7 @@ export function controlScreen(root, convert) {
     for (const child of inside.length || read ? inside : (defaultContent(node).content ?? [])) add(child);
     if (style.length) element.style = style;
     withModelNames(children, names);
+    withoutLimit(children, style, from);
     if (children.length) element.children = children;
     const selected = own.selected ?? rest.selected;
     const reason = selected && selectIn(screen, element, selected);
