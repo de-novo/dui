@@ -385,13 +385,13 @@
     {
       "widget": {"type":"SwiftUI.Form","arguments":{"content":[{"type":"SwiftUI.Toggle","arguments":{"_":"Wifi","isOn":true}}]},"modifiers":[{"name":"formStyle","arguments":{"_":"grouped"}}]},
       "proves": {"modifiers/0":["SwiftUI.SwiftUICore.View.formStyle(_:)","SwiftUI.FormStyle.grouped"]},
-      "gives": {"tag":"SwiftUI.Form","control":{"kind":"form","look":"appkit","variant":"grouped"},"content":[{"tag":"SwiftUI.Toggle","control":{"kind":"checkbox","look":"appkit","state":["checked"]},"slots":{"label":["Wifi"]}}]}
+      "gives": {"tag":"SwiftUI.Form","control":{"kind":"form","look":"appkit","variant":"grouped"},"content":[{"tag":"SwiftUI.Toggle","control":{"kind":"checkbox","look":"appkit","variant":"swiftui","state":["checked"]},"slots":{"label":["Wifi"]}}]}
     },
     {
       "widget": {"type":"SwiftUI.Form","arguments":{"content":[{"type":"SwiftUI.Toggle","arguments":{"_":"Wifi","isOn":true}}]},"modifiers":[{"name":"formStyle","arguments":{"_":"columns"}}]},
       "proves": {"modifiers/0/arguments/_":["SwiftUI.FormStyle.columns"]},
       "instead": {"modifiers/0/arguments/_":"grouped"},
-      "gives": {"tag":"SwiftUI.Form","control":{"kind":"form","look":"appkit"},"content":[{"tag":"SwiftUI.Toggle","control":{"kind":"checkbox","look":"appkit","state":["checked"]},"slots":{"label":["Wifi"]}}]}
+      "gives": {"tag":"SwiftUI.Form","control":{"kind":"form","look":"appkit"},"content":[{"tag":"SwiftUI.Toggle","control":{"kind":"checkbox","look":"appkit","variant":"swiftui","state":["checked"]},"slots":{"label":["Wifi"]}}]}
     },
     {
       "widget": {"type":"SwiftUI.MenuButton","arguments":{"_":"Sort","content":[{"type":"SwiftUI.Button","arguments":{"_":"Name"}}]},"modifiers":[{"name":"menuButtonStyle","arguments":{"_":{"type":"SwiftUI.BorderlessButtonMenuButtonStyle"}}}]},

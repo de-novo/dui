@@ -9,6 +9,7 @@
 > 2026-12-24: 영어판에 SwiftUI 글자의 폭, 줄임표 앞을 채우는 마지막 줄, 가려진 글자의 폭 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 내비게이션이 띄우거나 닫는 Android 창의 애니메이션(`navigation` 사실, `android-windows.v1.json`), 리소스의 complex 값, path interpolator의 점 표가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 Compose가 애니메이션으로 움직이는 스크롤(`animateScrollTo`, `animateScrollBy`, 보이는 항목의 `animateScrollToItem`, 페이지 `animateScrollToPage`)과 `TransformableState`의 확대·이동·회전(`animateZoomBy`, `animatePanBy`, `animateRotateBy`, `animateBy`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 Compose가 애니메이션으로 움직이는 스크롤(`animateScrollTo`, `animateScrollBy`, 보이는 항목의 `animateScrollToItem`, 페이지 `animateScrollToPage`)과 `TransformableState`의 확대·이동·회전(`animateZoomBy`, `animatePanBy`, `animateRotateBy`, `animateBy`), 그리고 공유 요소의 키와 설정(`rememberSharedContentState`, `SharedContentConfig`, `enabled`), 스냅하는 플링(`rememberSnapFlingBehavior`, `snapFlingBehavior`, `frameMs`, `snapPoints`)와 페이저 플링(`PagerDefaults.flingBehavior`, `dragDelta`), 앵커 사이 상자의 플링(`AnchoredDraggableDefaults.flingBehavior`, `animateToWithDecay`, `anchors`), 툴팁의 표시 애니메이션과 `targetContentZIndex`/`initialContentZIndex`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 Android 내비게이션 동안 창 아래 화면의 배경(`navigationBackdrop` 사실, `showBackdrop`, `backdropColor`)과 프레임이 움직이는 창의 이동(`windowMove` 사실, `windowNoMoveAnimation`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 부모가 바뀌는 Android 뷰의 장면 전환(`reparent`, `reparentWithOverlay`, 측정값 `scene-reparent*`)과 입력기 추출 영역의 애니메이션(`imeExtractEnterAnimation`, `imeExtractExitAnimation`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 스타일의 전환으로 나타나고 사라지는 Android 팝업 창(`popupTransition` 사실, `popupEnterTransition`, `popupExitTransition`)과 그 측정값(`popup-*`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
@@ -108,9 +109,9 @@
 
 > 2026-12-24: 영어판에 글자가 호스트와 다른 자리에 그려졌는지 확인하는 검사(`picture-shifts.mjs`)의 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 
-> 2026-12-24: 영문판에 macOS 컨트롤의 선택 사항(캡슐 모양, 화살표 없는 팝업 버튼, 세로·원형 슬라이더, 테두리 종류 등)의 이름과 측정 방법, 새 비교 수량이 추가되었습니다. 이 번역에는 아직 반영되지 않았습니다.
-
 > 2026-12-24: 영어판에 값 하나씩을 그림으로 확인하는 호스트(`value-host`)와 그 측정 규칙, 변환 조건 `when`의 `owner`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+
+> 2026-12-24: 영문판에 macOS 컨트롤의 선택 사항(캡슐 모양, 화살표 없는 팝업 버튼, 세로·원형 슬라이더, 테두리 종류 등)의 이름과 측정 방법, 새 비교 수량이 추가되었습니다. 이 번역에는 아직 반영되지 않았습니다.
 
 데모 사용 여부와 무관하게 [참조 자료](../../scripts/platforms/sources.json)로 수집 범위를 정한다. 선택 사항인 스냅샷 생성에는 Python 3.10 이상, Xcode SDK 26.5와 Cargo 캐시의 GPUI 0.3.0이 필요하다. 기존 입력은 건너뛴다. 최신 자료를 받으려면 새 디렉터리를 사용한다. SDK 자료는 로컬에 보관한다.
 

@@ -9,6 +9,7 @@
 > 2026-12-24：英文版新增了 SwiftUI 文字宽度、省略号前填满的末行以及遮盖文字宽度的规则。本译文尚未同步。
 > 2026-12-24：英文版新增了导航打开或关闭的 Android 窗口动画（`navigation` 事实、`android-windows.v1.json`）、资源的 complex 值，以及 path interpolator 的点表。本译文尚未同步。
 > 2026-12-24：英文版新增了 Compose 以动画驱动的滚动（`animateScrollTo`、`animateScrollBy`、可见项的 `animateScrollToItem`、分页的 `animateScrollToPage`）以及 `TransformableState` 的缩放、平移和旋转（`animateZoomBy`、`animatePanBy`、`animateRotateBy`、`animateBy`）。本译文尚未同步。
+> 2026-12-24：英文版新增了 Compose 以动画驱动的滚动（`animateScrollTo`、`animateScrollBy`、可见项的 `animateScrollToItem`、分页的 `animateScrollToPage`）以及 `TransformableState` 的缩放、平移和旋转（`animateZoomBy`、`animatePanBy`、`animateRotateBy`、`animateBy`）以及共享元素的键和配置（`rememberSharedContentState`、`SharedContentConfig`、`enabled`）以及吸附式抛掷（`rememberSnapFlingBehavior`、`snapFlingBehavior`、`frameMs`、`snapPoints`）以及分页器抛掷（`PagerDefaults.flingBehavior`、`dragDelta`）以及锚点之间方框的抛掷（`AnchoredDraggableDefaults.flingBehavior`、`animateToWithDecay`、`anchors`）、工具提示的显示动画以及 `targetContentZIndex`/`initialContentZIndex`。本译文尚未同步。
 > 2026-12-24：英文版新增了 Android 导航期间窗口下方屏幕的背景（`navigationBackdrop` 事实、`showBackdrop`、`backdropColor`）以及框架移动的窗口的移动（`windowMove` 事实、`windowNoMoveAnimation`）。本译文尚未同步。
 > 2026-12-24：英文版新增了父视图改变的 Android 视图的场景过渡（`reparent`、`reparentWithOverlay`，测量值 `scene-reparent*`）以及输入法提取区域的动画（`imeExtractEnterAnimation`、`imeExtractExitAnimation`）。本译文尚未同步。
 > 2026-12-24：英文版新增了按样式中的过渡出现和消失的 Android 弹出窗口（`popupTransition` 事实、`popupEnterTransition`、`popupExitTransition`）及其测量值（`popup-*`）。本译文尚未同步。
@@ -112,9 +113,9 @@
 
 > 2026-12-24：英文版新增了检查文字是否画在与主机不同位置（`picture-shifts.mjs`）的说明。本译文尚未同步。
 
-> 2026-12-24：英文版新增了 macOS 控件选项（胶囊形状、无箭头的弹出按钮、垂直与圆形滑块、边框种类等）的名称与测量方法，以及新的对比数量。本译文尚未同步。
-
 > 2026-12-24：英文版新增逐个用图像验证数值的主机（`value-host`）及其测得的规则，以及转换条件 `when` 的 `owner`。本译文尚未同步。
+
+> 2026-12-24：英文版新增了 macOS 控件选项（胶囊形状、无箭头的弹出按钮、垂直与圆形滑块、边框种类等）的名称与测量方法，以及新的对比数量。本译文尚未同步。
 
 [参考输入](../../scripts/platforms/sources.json)定义采集范围，不依赖演示项目的使用情况。可选的快照步骤需要 Python 3.10 以上版本、Xcode SDK 26.5 和 Cargo 缓存中的 GPUI 0.3.0。已有文件会跳过。更新时请使用新目录。SDK 数据保留在本地。
 

@@ -7,37 +7,19 @@
 // `starts` table of rules/input/motion.v1.json says what each call does. Measured with
 // scripts/platforms/compose-host/src/main/kotlin/Started.kt.
 import { ballistic } from "./motion-ballistic.mjs";
-import { springAt } from "./motion-springs.mjs";
+import { anchoredFling, decaysTo } from "./motion-anchored-flings.mjs";
+import { snapFling } from "./motion-snap-flings.mjs";
+import { restSeconds, springAt } from "./motion-springs.mjs";
 import { thinned } from "./motion-thin.mjs";
 import { gap, isRecord, numberOf, own, ruleOf } from "./motion-table.mjs";
 import { timingOf } from "./motion-timing.mjs";
 
 /** The steps in which the end of a spring is looked for, and what no one sees of its way. */
-const LOOK_SECONDS = 1e-4;
 const ROW_SECONDS = 1e-4;
 const SEEN = 0.000005;
 
 const clean = (record) =>
   Object.fromEntries(Object.entries(record).filter(([, value]) => value !== undefined));
-
-/** How far from its goal the swing of a spring can still be after `seconds`, for a start one away
- * with `speed`: the largest value the place can have from then on. */
-function reach({ mass, stiffness, damping }, speed, seconds) {
-  const slowed = damping / (2 * mass);
-  const square = stiffness / mass - slowed ** 2;
-  if (square > 0)
-    return Math.exp(-slowed * seconds) * Math.hypot(1, (slowed - speed) / Math.sqrt(square));
-  return Math.abs(springAt({ mass, stiffness, damping }, -1, speed, seconds).place);
-}
-
-/** When a spring ends whose reach is within `threshold` of the goal. */
-function restSeconds(spring, share, threshold) {
-  const near = threshold / Math.abs(share.distance);
-  if (!(spring.damping > 0)) gap("A spring without damping never comes to rest");
-  let seconds = 0;
-  while (reach(spring, share.speed, seconds) >= near) seconds += LOOK_SECONDS;
-  return seconds;
-}
 
 /** A spring that Compose ends once the reach of its swing is within `threshold` of the goal, as
  * the share of the way it has done: Compose estimates its length by that reach (SpringEstimation.kt,
@@ -214,6 +196,9 @@ const MOVES = {
   seeksOn,
   flings,
   pages,
+  snapFling,
+  anchoredFling,
+  decaysTo,
   ballistic: (fact, rule) => ballistic(fact, rule, (name) => ruleOf(fact.platform, "starts", name) ?? gap("The physics is not known", name)),
 };
 

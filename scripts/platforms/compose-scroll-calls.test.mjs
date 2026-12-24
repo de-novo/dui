@@ -56,3 +56,52 @@ test("zoom, pan and rotation together need all their distances and the default s
   const [longer] = convert({ ...fact, together: [0, 3000, 0, 0] }).animations;
   assert.ok(longer.timing.durationMs > alone.timing.durationMs);
 });
+
+test("a snapping fling needs the layout, the screen and a provider whose rules are known", () => {
+  const fact = { values: { from: 0 }, velocity: 2000, itemSize: 50, snapPoints: [25, 75, 575, 625], frameMs: 16, density: 1 };
+  const reason = (more) => convert({ call: "LazyListSnapLayoutInfoProviderKt.rememberSnapFlingBehavior", ...fact, ...more }).unresolved[0]?.reason;
+  assert.equal(reason({}), undefined);
+  assert.match(reason({ snapPoints: undefined }), /`itemSize`.*`snapPoints`/);
+  assert.match(reason({ frameMs: undefined }), /`frameMs` and the `density`/);
+  const provided = (provider) =>
+    convert({ call: "SnapFlingBehaviorKt.rememberSnapFlingBehavior", ...fact, arguments: { snapLayoutInfoProvider: provider } });
+  assert.equal(provided({ type: "LazyListSnapLayoutInfoProviderKt.SnapLayoutInfoProvider", arguments: {} }).unresolved.length, 0);
+  assert.match(provided({ type: "MyProvider", arguments: {} }).unresolved[0].reason, /A provider of the application/);
+});
+
+test("a fling too slow to pass the snap point goes to the nearest one, and one that ends on it stays", () => {
+  const fling = (from, velocity, snapPoints) =>
+    convert({ call: "LazyListSnapLayoutInfoProviderKt.rememberSnapFlingBehavior", values: { from }, velocity, itemSize: 50, snapPoints, frameMs: 16, density: 1 }).animations[0];
+  assert.equal(valueAt(fling(0, 0, [-20, 30]), 5000), -20);
+  assert.equal(valueAt(fling(0, 0, [0, 50]), 5000), 0);
+  const fast = fling(0, 3000, Array.from({ length: 40 }, (_, item) => item * 50));
+  assert.equal(valueAt(fast, 10000) % 50, 0);
+});
+
+test("a slow fling of a pager goes by the drag that ended in it", () => {
+  const end = (from, dragDelta, more = {}) => {
+    const fact = { call: "PagerDefaults.flingBehavior", values: { from }, velocity: 100, pageSize: 400, pageCount: 10, bounds: [0, 3600], dragDelta, frameMs: 16, density: 1, ...more };
+    return valueAt(convert(fact).animations[0], 10000);
+  };
+  // Without a drag it goes to the nearest page; past half a page of drag to the next one; past
+  // 56 dp back to the page it left; and at the end of the pager it stays.
+  assert.deepEqual([end(120, 0), end(300, 0)], [0, 400]);
+  assert.equal(end(120, -210), 400);
+  assert.equal(end(120, -100), 0);
+  assert.equal(end(300, -100), 0);
+  assert.equal(end(300, -20), 400);
+  assert.equal(end(3600, -100), 3600);
+  assert.match(convert({ call: "PagerDefaults.flingBehavior", values: { from: 0 }, velocity: 100, pageSize: 400, pageCount: 10, bounds: [0, 3600], frameMs: 16, density: 1 }).unresolved[0].reason, /`dragDelta`/);
+});
+
+test("an anchored box picks its anchor as Compose does, and a spring stops there", () => {
+  const fling = (from, velocity, more = {}) =>
+    convert({ call: "AnchoredDraggableDefaults.flingBehavior", values: { from }, velocity, anchors: [0, 200, 400], frameMs: 16, density: 1, ...more });
+  const end = (...given) => valueAt(fling(...given).animations[0], 10000);
+  assert.deepEqual([end(130, 0), end(90, 0), end(330, -1000), end(330, -50), end(230, -50)], [200, 0, 200, 400, 200]);
+  const spring = { animationSpec: { type: "spring", arguments: { dampingRatio: 0.2 } } };
+  const [bouncy] = fling(130, 3000, { arguments: spring }).animations;
+  for (const ms of [0, 50, 100, 200, 400, 800]) assert.ok(valueAt(bouncy, ms) <= 200, `${ms} ms`);
+  assert.match(fling(80, 50, { arguments: { positionalThreshold: { type: "lambda" } } }).unresolved[0].reason, /positional threshold of the application/);
+  assert.match(fling(80, 50, { anchors: undefined }).unresolved[0].reason, /`anchors`/);
+});
