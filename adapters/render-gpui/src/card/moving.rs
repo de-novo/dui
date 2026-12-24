@@ -8,7 +8,7 @@ use crate::pen::{Place, Recording};
 use crate::raster::Failure;
 use crate::shared::PlacedCard;
 use crate::turns::{self, Progress};
-use gpui::{App, Bounds, Pixels, Point, Window};
+use gpui::{App, Bounds, ContentMask, Pixels, Point, Window, px};
 use std::{collections::BTreeMap, time::Duration};
 use web_time::Instant;
 
@@ -78,6 +78,9 @@ struct Next {
 pub(super) struct Kept {
     /// The last one that got ready.
     picture: Option<Picture>,
+    /// The last one with nothing cut off, while `picture` is not such a one. It shows, soft,
+    /// where `picture` has gaps.
+    whole: Option<Picture>,
     next: Option<Box<Next>>,
     /// Where the card was in the frame before.
     last: Option<Place>,
@@ -134,9 +137,53 @@ impl Picture {
             Way::Anew
         }
     }
+
+    /// The part of the card, at another place, that the end of the window did not cut off.
+    fn covered(&self, place: Place) -> Bounds<Pixels> {
+        self.recording.moved(self.shown, place)
+    }
+}
+
+/// Whether all of `inner` is in `outer`, but for what rounding makes.
+fn holds(outer: Bounds<Pixels>, inner: Bounds<Pixels>) -> bool {
+    let outer = outer.dilate(px(0.01));
+    inner.is_empty() || inner.intersect(&outer) == inner
 }
 
 impl Kept {
+    /// Takes a new picture in. The one before stays when it is whole and the new one is not.
+    fn replace(&mut self, picture: Picture) {
+        let cut = picture.recording.cut;
+        let before = self.picture.replace(picture);
+        if cut {
+            self.whole = before
+                .filter(|before| !before.recording.cut)
+                .or(self.whole.take());
+        } else {
+            self.whole = None;
+        }
+    }
+
+    /// Draws the last picture at the place of the card. Where it has gaps, the last whole one
+    /// shows.
+    fn paint(&self, card: Bounds<Pixels>, look: &Look, window: &mut Window) -> bool {
+        let Some(picture) = &self.picture else {
+            return false;
+        };
+        let covered = picture.covered(look.place);
+        match &self.whole {
+            Some(whole) if !holds(covered, card.intersect(&look.shown)) => {
+                whole.recording.paint(look.place, window);
+                let mask = ContentMask { bounds: covered };
+                window.with_content_mask(Some(mask), |window| {
+                    picture.recording.paint(look.place, window)
+                });
+            }
+            _ => picture.recording.paint(look.place, window),
+        }
+        true
+    }
+
     /// The picture in the making, if it still helps: one for this place, or for one that a
     /// moving card has just left.
     fn take_next(&mut self, look: &Look, moves: bool) -> Option<Box<Next>> {
@@ -176,7 +223,7 @@ impl Card {
         if way(&kept.picture) == Way::Anew {
             if pace.take() {
                 match self.further(next, &look, pace, window, cx) {
-                    Ok(picture) => kept.picture = Some(picture),
+                    Ok(picture) => kept.replace(picture),
                     Err(next) => kept.next = Some(next),
                 }
             } else {
@@ -184,12 +231,11 @@ impl Card {
             }
         }
         pace.inexact += usize::from(way(&kept.picture) != Way::Same);
-        let Some(picture) = &kept.picture else {
+        if !kept.paint(self.area(origin, zoom), &look, window) {
             self.paint_canvas(origin, zoom, window);
-            return Vec::new();
-        };
-        picture.recording.paint(look.place, window);
-        picture.refused.clone()
+        }
+        let picture = kept.picture.as_ref();
+        picture.map_or_else(Vec::new, |picture| picture.refused.clone())
     }
 
     /// Gets a picture further: a large card takes a frame to place, another to order, and
@@ -259,23 +305,29 @@ impl Card {
     pub fn kept_bytes(&self) -> usize {
         let kept = self.kept.borrow();
         let next = kept.next.as_ref().map(|next| &next.picture);
-        kept.picture
-            .iter()
+        (kept.picture.iter())
+            .chain(&kept.whole)
             .chain(next)
             .map(|picture| picture.recording.bytes())
             .sum()
     }
 
-    /// Lets go of what the card drew last; it is painted from its boxes when it shows again.
-    pub fn let_go(&self) {
-        self.kept.take();
+    /// Lets go of the older one of two pictures, or else of all that the card drew; it is
+    /// painted from its boxes when it shows again. Gives whether there was anything.
+    pub fn let_go(&self) -> bool {
+        let mut kept = self.kept.borrow_mut();
+        if kept.whole.take().is_some() {
+            return true;
+        }
+        let kept = std::mem::take(&mut *kept);
+        kept.picture.is_some() || kept.next.is_some()
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use gpui::{point, px, size};
+    use gpui::{point, size};
 
     fn look(x: f32, zoom: f32) -> Look {
         Look {
@@ -313,6 +365,36 @@ mod tests {
         assert_eq!(picture.way(&more, false), Way::Same);
         more.shown = more.shown.dilate(px(3.0));
         assert_eq!(picture.way(&more, false), Way::Anew);
+    }
+
+    #[test]
+    fn a_whole_picture_stays_until_there_is_another_one() {
+        let zoom = |kept: &Option<Picture>| kept.as_ref().map(|kept| kept.recording.place.zoom);
+        let at = |zoom: f32, cut: bool| {
+            let mut picture = picture(cut);
+            picture.recording.place.zoom = zoom;
+            picture
+        };
+        let mut kept = Kept::default();
+        let mut then = |zoomed, cut| {
+            kept.replace(at(zoomed, cut));
+            (zoom(&kept.picture), zoom(&kept.whole))
+        };
+        assert_eq!(then(3.0, true), (Some(3.0), None));
+        assert_eq!(then(1.0, false), (Some(1.0), None));
+        assert_eq!(then(4.0, true), (Some(4.0), Some(1.0)));
+        assert_eq!(then(5.0, true), (Some(5.0), Some(1.0)));
+        assert_eq!(then(0.5, false), (Some(0.5), None));
+    }
+
+    #[test]
+    fn a_picture_covers_what_the_window_showed_of_it() {
+        let picture = picture(true); // of the first nine pixels
+        let shown = look(0.0, 1.0).shown;
+        assert!(holds(picture.covered(look(0.0, 2.0).place), shown));
+        assert!(!holds(picture.covered(look(0.0, 0.5).place), shown));
+        assert!(!holds(picture.covered(look(-1.0, 1.0).place), shown));
+        assert!(!holds(picture.covered(look(1.0, 1.0).place), shown));
     }
 
     #[test]

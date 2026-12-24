@@ -115,42 +115,54 @@ fn valid_model(text: &str) -> Result<Value, String> {
     serde_json::from_str(text).map_err(|error| error.to_string())
 }
 
-/// Paints `card` on a map until nothing is left to paint: elsewhere and smaller at first, on
-/// the move, then at its place.
+/// Draws one frame of a map with the card at the place of `camera`. Gives how many cards were
+/// not exact yet.
+fn frame_on_map(
+    cx: &mut HeadlessAppContext,
+    window: WindowHandle<Sheet>,
+    camera: Camera,
+) -> Result<usize, String> {
+    let inexact = Inexact::default();
+    let map = inexact.clone();
+    cx.update_window(window.into(), |view, window, cx| {
+        let view = view.downcast::<Sheet>().map_err(|_| "another view")?;
+        view.update(cx, |sheet, _| {
+            (sheet.camera, sheet.map) = (camera, Some(map));
+        });
+        window.refresh();
+        window.draw(cx).clear(cx);
+        Ok(inexact.get())
+    })
+    .map_err(|error| error.to_string())?
+    .map_err(str::to_owned)
+}
+
+/// Draws the card on a map until nothing is left to paint.
+fn settle(
+    cx: &mut HeadlessAppContext,
+    window: WindowHandle<Sheet>,
+    place: Camera,
+) -> Result<(), String> {
+    for _ in 0..FRAMES {
+        if frame_on_map(cx, window, place)? == 0 {
+            return Ok(());
+        }
+    }
+    Err("the card on the map does not get ready".to_owned())
+}
+
+/// Paints the card of the window on a map that moves first and then rests at `place`.
 fn rest_on_map(
     cx: &mut HeadlessAppContext,
     window: WindowHandle<Sheet>,
     place: Camera,
 ) -> Result<(), String> {
-    let mut show = |camera: Camera| {
-        let inexact = Inexact::default();
-        let map = inexact.clone();
-        cx.update_window(window.into(), |view, window, cx| {
-            let view = view.downcast::<Sheet>().map_err(|_| "another view")?;
-            view.update(cx, |sheet, _| {
-                (sheet.camera, sheet.map) = (camera, Some(map));
-            });
-            window.refresh();
-            window.draw(cx).clear(cx);
-            Ok(inexact.get())
-        })
-        .map_err(|error| error.to_string())?
-        .map_err(str::to_owned)
-    };
     let small = Camera {
         away: 7.0,
         zoom: 0.8,
     };
-    let mut settle = |camera| -> Result<(), String> {
-        for _ in 0..FRAMES {
-            if show(camera)? == 0 {
-                return Ok(());
-            }
-        }
-        Err("the card on the map does not get ready".to_owned())
-    };
-    settle(small)?;
-    settle(place)
+    settle(cx, window, small)?;
+    settle(cx, window, place)
 }
 
 /// What the looks of the controls in a model leave open (`control.open`), each with its element.

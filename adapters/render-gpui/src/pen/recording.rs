@@ -202,6 +202,11 @@ impl Recording {
         paint_calls(&mut self.calls.iter(), shift.as_ref(), window);
     }
 
+    /// Where `area` of the place the calls were recorded at is with the card at `place`.
+    pub(crate) fn moved(&self, area: Area, place: Place) -> Area {
+        Shift::new(self.place, place).area(area)
+    }
+
     /// The bytes the calls take, about. A picture counts once, however often it is drawn.
     pub(crate) fn bytes(&self) -> usize {
         let mut pictures = BTreeSet::new();

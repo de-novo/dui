@@ -61,6 +61,11 @@ impl Screen {
     ) -> Vec<u8> {
         let extent = (400.0, 300.0, 1.0);
         show(&mut self.cx, self.window, (model, files), extent, place).expect("a drawn model");
+        self.shown()
+    }
+
+    /// The pixels of the last frame.
+    fn shown(&mut self) -> Vec<u8> {
         self.cx
             .capture_screenshot(self.window.into())
             .expect("picture")
@@ -116,4 +121,82 @@ fn an_image_that_comes_later_replaces_the_kept_picture() {
         changed += usize::from(with != without);
     }
     assert!(changed > 0);
+}
+
+/// Rows, each with a box and a line of text in it.
+fn list() -> Value {
+    let from = json!({"file": "a.html", "line": 1, "column": 1, "start": 0, "end": 1});
+    let px = |value: f64| json!({"kind": "length", "value": value, "unit": "px"});
+    let style = |values: Value| -> Value {
+        let values = values.as_object().expect("styles").clone();
+        let each = values.into_iter().map(|(property, value)| {
+            json!({"property": property, "value": value,
+                "from": {"syntax": "stylesheet", "text": "", "location": from}})
+        });
+        each.collect()
+    };
+    let rows = (0..10).map(|row| {
+        let text = json!({"kind": "text", "id": format!("text{row}"), "location": from,
+            "parts": [{"kind": "literal", "value": "Continue to the next of these rows"}]});
+        json!({"kind": "element", "id": format!("row{row}"), "tag": "div", "location": from,
+            "children": [text], "style": style(json!({
+                "height": px(28.0), "marginBottom": px(2.0), "fontSize": px(16.0),
+                "backgroundColor": {"kind": "color", "value": "#223344"},
+                "color": {"kind": "color", "value": "#ffffff"}}))})
+    });
+    let root = json!({"kind": "element", "id": "root", "tag": "div", "location": from,
+        "style": [], "children": rows.collect::<Vec<_>>()});
+    json!({"schemaVersion": 1, "extractor": {"name": "test", "version": "1"},
+        "files": [{"path": "a.html", "language": "html", "sha256": "0".repeat(64)}],
+        "components": [{"id": "page", "name": "page", "location": from, "root": root}],
+        "screens": [{"id": "page", "name": "page", "component": "page", "origin": "syntax",
+            "location": from}]})
+}
+
+/// How many blocks of a picture have something drawn in `exact` and are plain in `moving`.
+/// A soft picture is a little off, so a block is larger than what a line of text may move.
+fn lost(exact: &[u8], moving: &[u8]) -> (usize, usize) {
+    const SIDE: usize = 24;
+    let plain = |picture: &[u8], x: usize, y: usize| {
+        let pixels = (0..SIDE * SIDE).map(|at| {
+            let start = ((y + at / SIDE) * 400 + x + at % SIDE) * 4;
+            picture[start]
+        });
+        let (low, high) = pixels.fold((255, 0), |(low, high), red| (red.min(low), red.max(high)));
+        high - low < 40
+    };
+    let blocks = (0..300 / SIDE).flat_map(|y| (0..400 / SIDE).map(move |x| (x * SIDE, y * SIDE)));
+    let drawn: Vec<_> = blocks.filter(|&(x, y)| !plain(exact, x, y)).collect();
+    let lost = drawn.iter().filter(|&&(x, y)| plain(moving, x, y));
+    (lost.count(), drawn.len())
+}
+
+/// Whoever zooms out sees the card grow into the window. What comes into view was cut off in
+/// the picture from close by, but the card was whole before.
+#[test]
+fn a_card_that_was_whole_once_never_shows_less() {
+    let mut screen = Screen::new();
+    let model = list();
+    let at = |away: f32, zoom: f32| Camera { away, zoom };
+    let near = at(-500.0, 4.0);
+    let out = (1..=30).map(|step| {
+        let step = step as f32 / 30.0;
+        at(-500.0 * (1.0 - step), 4.0 - 3.0 * step)
+    });
+    let exact: Vec<_> = (out.clone())
+        .map(|place| screen.picture_at(&model, None, (place, false)))
+        .collect();
+    screen.picture_at(&model, None, (HOME, true));
+    settle(&mut screen.cx, screen.window, near).expect("the card from close by");
+    let mut soft = 0;
+    for (step, (place, exact)) in out.zip(&exact).enumerate() {
+        frame_on_map(&mut screen.cx, screen.window, place).expect("a frame");
+        let shown = screen.shown();
+        let (lost, drawn) = lost(exact, &shown);
+        assert!(drawn > 20, "{drawn} blocks have something in them");
+        assert_eq!(lost, 0, "of {drawn} blocks in frame {step} of the movement");
+        soft += usize::from(&shown != exact);
+    }
+    // It was the kept pictures that showed.
+    assert!(soft > 20, "{soft}");
 }
