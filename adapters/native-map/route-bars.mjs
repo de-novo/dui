@@ -94,7 +94,7 @@ export function withImpliedParts(rules, node, nameOf) {
   const unknown = [node.unknown, ...found.map((one) => one.unknown)].find(Boolean);
   if (environment.isResting && bar.rests && args[bar.rests] !== false) found.push({ numbers: { resting: 1 } });
   const numbers = Object.assign({}, node.gives?.numbers, ...found.map((one) => one.numbers));
-  const given = Object.assign(args, ...found.map(({ unknown: _, numbers: _numbers, ...parts }) => parts));
+  const given = Object.assign(args, ...found.map((one) => ({ ...one, unknown: undefined, numbers: undefined })));
   const read = [bar.leading, bar.actions, bar.rests, titleFlag];
   const known = Object.entries(given).filter(([name, value]) => value !== undefined && !read.includes(name));
   const gives = Object.keys(numbers).length ? { gives: { ...node.gives, numbers } } : {};
