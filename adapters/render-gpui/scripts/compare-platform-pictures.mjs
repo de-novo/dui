@@ -162,6 +162,8 @@ const HOSTS = {
   // Desktop Compose draws Material 3 with Skia on the JVM; see scripts/platforms/compose-host.
   compose: {
     sameFaces: true,
+    // Whose converter reads a case that names a composable with what the app gave it.
+    toolkit: "Compose",
     measured: "rules/controls/measured/compose.v1.json",
     pictures: "target/compose-host/pictures",
     margin: 8,
@@ -348,7 +350,7 @@ const scale = Number(option("--scale", host.scale ?? 1));
 const measured = host.values ? valueCases(host.values, read(host.measured)) : read(host.measured);
 if (host.limit) for (const [id, one] of Object.entries(measured.cases)) one.captureLimit ??= host.limit(id, one);
 const tables = lookTables();
-const drawn = (one) => Boolean(host.tree || host.values || controlOf(tables, lookOf(one), one.kind));
+const drawn = (one) => Boolean(one.tree || host.tree || host.values || controlOf(tables, lookOf(one), one.kind));
 const bareModelOf = host.values ? valueModel(host.values, host.margin, windowOf) : model;
 /// The model of a case, its controls in the colors of the app and the system around them.
 function modelOf(id, one, ...rest) {
@@ -432,7 +434,7 @@ const sizedAs = ({ width, height }) => [declare("width", px(width)), declare("he
 /// A model of one case in one scene: the window background with the control at the margin.
 function model(id, one, scene, width, height) {
   const dark = scene.startsWith("dark");
-  const element = host.tree?.(one, dark ? "dark" : "light") ?? controlNode(one, scene);
+  const element = (host.tree ?? (one.tree && factTree(host.toolkit)))?.(one, dark ? "dark" : "light") ?? controlNode(one, scene);
   const inset = px(one.given?.inset ?? 0);
   const room = host.framesRoom?.(one)
     ? {

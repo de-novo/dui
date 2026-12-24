@@ -7,8 +7,8 @@ import 'styles.dart';
 
 /// A style input as `[path, value, unit]`. The path stands without its library.
 Piece _fact(Fact fact) {
-  final [path, value, ...unit] = fact;
-  return {'path': 'material.$path', 'value': value is Color ? bytes(value) : value, if (unit.isNotEmpty) 'unit': unit.single};
+  final [path, value!, ...unit] = fact;
+  return {'path': 'material.$path', 'value': value is Color ? bytes(value) : value, if (unit.isNotEmpty) 'unit': unit.single!};
 }
 
 Object _ink(Color color, [double? size]) => {

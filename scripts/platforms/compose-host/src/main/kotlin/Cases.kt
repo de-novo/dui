@@ -66,6 +66,8 @@ class Spec(
     val pointer: Boolean = false,
     /** Whether the facts list the texts and boxes the composable makes itself. */
     val described: Boolean = false,
+    /** The composable with its arguments and style inputs, as the converter reads them. */
+    val tree: Map<String, Any>? = null,
     /** What Compose answers about the composable's style in the states, if it says. */
     val style: (@Composable (Set<String>) -> Map<String, Any>)? = null,
     /** The composable in the states, driven by the interaction source the host fills. */
@@ -229,7 +231,7 @@ val specs: List<Spec> = listOf(
     ),
 ) + groupedButtonSpecs + floatingButtonSpecs + toolbarSpecs + searchSpecs +
     listSpecs + navigationSpecs + sliderSpecs + progressSpecs +
-    timeSpecs + dateSpecs + iconButtonSpecs + menuSpecs + textMenuSpecs + overlaySpecs + pageSpecs + appBarSpecs
+    timeSpecs + dateSpecs + iconButtonSpecs + menuSpecs + textMenuSpecs + overlaySpecs + pageSpecs + appBarSpecs + partSpecs
 
 /// Three selected letters: a state keeps its selection until the field loses the focus.
 private fun selectedField() = Spec(

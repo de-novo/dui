@@ -124,7 +124,7 @@
       "supporting-text": ["supporting-text", "description"],
       "counter": ["counter"],
       "outside-icon": ["outside-icon"],
-      "edge": [{"name": "underline", "looks": ["flutter"]}, {"name": "outline", "takes": {"background": "borderColor"}}, {"name": "start", "takes": {"background": "borderColor"}}, {"name": "gap", "takes": {"background": "borderColor"}}, {"name": "end", "takes": {"background": "borderColor"}}]
+      "edge": [{"name": "underline", "looks": ["flutter"]}, {"name": "container", "looks": ["compose", "material3", "android-material", "android-material2"], "if": ["!variant:outlined"], "takes": {"background": "borderBottomColor"}}, {"name": "container", "looks": ["compose", "android-material", "android-material2"], "if": ["variant:outlined", "!slot:label or !slot:text", "!slot:label or slot:text or !focused", "!slot:label or slot:text or focused or !is:label-minimized=1"], "takes": {"background": "borderColor"}}, {"name": "container", "looks": ["material3"], "if": ["variant:outlined"], "takes": {"background": "borderColor"}}, {"name": "outline", "takes": {"background": "borderColor"}}, {"name": "start", "takes": {"background": "borderColor"}}, {"name": "gap", "takes": {"background": "borderColor"}}, {"name": "end", "takes": {"background": "borderColor"}}]
     },
     "navigation-bar": {
       "title": ["title", "low-title"],
@@ -144,6 +144,11 @@
     },
     "back-button": {
       "icon": ["icon", "arrow", {"name": "i", "looks": ["android-views", "cupertino"]}]
+    },
+    "tooltip": {
+      "title": ["title"],
+      "supporting-text": ["text", "rich-text"],
+      "actions": ["action", {"name": "content:button", "in": ["action"], "gives": "label"}]
     },
     "tab-strip": {
       "divider": ["divider"],
@@ -303,7 +308,6 @@
       "icon": ["icon"]
     },
     "search-field": {
-      "state-layer": ["hover", "press", "focus"],
       "placeholder": ["placeholder"],
       "leading-icon": ["leading-icon", "lens", "search", "magnifier", "i"],
       "trailing-icon": ["trailing-icon", {"name": "clear", "looks": ["cupertino", "adwaita", "gtk"]}]

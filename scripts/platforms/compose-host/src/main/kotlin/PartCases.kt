@@ -1,0 +1,93 @@
+// Controls with parts that the app gives a color of its own, through the `colors` of the composable.
+// Each case names the composable with its arguments and colors, as the converter reads them.
+@file:OptIn(ExperimentalMaterial3Api::class)
+
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+
+private val blue = Color(0xff204080)
+private val red = Color(0xffc04020)
+private val green = Color(0xff208040)
+private val sand = Color(0xffffe8d0)
+
+private fun bytes(color: Color) = listOf(color.red, color.green, color.blue, color.alpha).map { (it * 255).toInt() }
+
+private fun part(name: String, type: String, arguments: Map<String, Any?>, colors: String, inputs: Map<String, Color>, width: Int? = null, make: @Composable () -> Unit) = Spec(
+    kind = "part",
+    variant = name,
+    source = "$type($colors: ${inputs.keys.joinToString()})",
+    states = listOf(emptyList()),
+    width = width,
+    tree = mapOf(
+        "type" to type,
+        "arguments" to arguments,
+        "facts" to inputs.map { (member, color) -> mapOf("path" to "androidx.compose.material3.$colors.$member", "value" to bytes(color)) } +
+            listOfNotNull(width?.let { mapOf("path" to "androidx.compose.foundation.layout.SizeKt.width", "value" to it, "unit" to "dp") }),
+    ),
+    build = { _, _ -> make() },
+)
+
+private val rail = mapOf("thumbColor" to blue, "activeTrackColor" to red, "inactiveTrackColor" to sand)
+private val room = Modifier.width(WIDE.dp)
+private const val FIELD = 200
+
+val partSpecs = listOf(
+    part("slider", "Slider", mapOf("value" to 0.25, "onValueChange" to true), "SliderColors", rail, WIDE) {
+        Slider(0.25f, {}, room, colors = SliderDefaults.colors(thumbColor = blue, activeTrackColor = red, inactiveTrackColor = sand))
+    },
+    part("slider_steps", "Slider", mapOf("value" to 0.5, "steps" to 3, "onValueChange" to true), "SliderColors", rail + mapOf("activeTickColor" to sand, "inactiveTickColor" to green), WIDE) {
+        Slider(0.5f, {}, room, steps = 3, colors = SliderDefaults.colors(blue, red, sand, sand, green))
+    },
+    part("slider_off", "Slider", mapOf("value" to 0.25, "enabled" to false, "onValueChange" to true), "SliderColors",
+        mapOf("thumbColor" to green, "disabledThumbColor" to blue, "disabledActiveTrackColor" to red, "disabledInactiveTrackColor" to sand), WIDE) {
+        Slider(0.25f, {}, room, enabled = false, colors = SliderDefaults.colors(thumbColor = green, disabledThumbColor = blue, disabledActiveTrackColor = red, disabledInactiveTrackColor = sand))
+    },
+    part("switch_on", "Switch", mapOf("checked" to true, "onCheckedChange" to true), "SwitchColors", mapOf("checkedThumbColor" to sand, "checkedTrackColor" to red, "checkedBorderColor" to blue, "uncheckedThumbColor" to green)) {
+        Switch(true, {}, colors = SwitchDefaults.colors(checkedThumbColor = sand, checkedTrackColor = red, checkedBorderColor = blue, uncheckedThumbColor = green))
+    },
+    part("switch_off", "Switch", mapOf("checked" to false, "onCheckedChange" to true), "SwitchColors", mapOf("uncheckedThumbColor" to red, "uncheckedTrackColor" to sand, "uncheckedBorderColor" to blue, "checkedThumbColor" to green)) {
+        Switch(false, {}, colors = SwitchDefaults.colors(uncheckedThumbColor = red, uncheckedTrackColor = sand, uncheckedBorderColor = blue, checkedThumbColor = green))
+    },
+    part("checkbox_on", "Checkbox", mapOf("checked" to true, "onCheckedChange" to true), "CheckboxColors", mapOf("checkedBoxColor" to red, "checkedBorderColor" to red, "checkedCheckmarkColor" to sand)) {
+        Checkbox(true, {}, colors = CheckboxDefaults.colors(checkedColor = red, checkmarkColor = sand))
+    },
+    part("checkbox_off", "Checkbox", mapOf("checked" to false, "onCheckedChange" to true), "CheckboxColors", mapOf("uncheckedBorderColor" to blue)) {
+        Checkbox(false, {}, colors = CheckboxDefaults.colors(uncheckedColor = blue))
+    },
+    part("radio_on", "RadioButton", mapOf("selected" to true, "onClick" to true), "RadioButtonColors", mapOf("selectedColor" to red, "unselectedColor" to green)) {
+        RadioButton(true, {}, colors = RadioButtonDefaults.colors(selectedColor = red, unselectedColor = green))
+    },
+    part("radio_off", "RadioButton", mapOf("selected" to false, "onClick" to true), "RadioButtonColors", mapOf("selectedColor" to red, "unselectedColor" to green)) {
+        RadioButton(false, {}, colors = RadioButtonDefaults.colors(selectedColor = red, unselectedColor = green))
+    },
+    part("chip", "FilterChip", mapOf("selected" to false, "label" to "Chip", "onClick" to true), "SelectableChipColors", mapOf("labelColor" to red, "selectedLabelColor" to green)) {
+        FilterChip(false, {}, { Label("Chip") }, colors = FilterChipDefaults.filterChipColors(labelColor = red, selectedLabelColor = green))
+    },
+    part("field", "TextField", mapOf("value" to "Text", "label" to "Name", "supportingText" to "More", "onValueChange" to true), "TextFieldColors",
+        mapOf("unfocusedLabelColor" to red, "unfocusedSupportingTextColor" to green, "unfocusedIndicatorColor" to blue, "focusedLabelColor" to sand), FIELD) {
+        TextField("Text", {}, Modifier.width(FIELD.dp), label = { Label("Name") }, supportingText = { Label("More") },
+            colors = TextFieldDefaults.colors(unfocusedLabelColor = red, unfocusedSupportingTextColor = green, unfocusedIndicatorColor = blue, focusedLabelColor = sand))
+    },
+    part("field_outlined", "OutlinedTextField", mapOf("value" to "Text", "label" to "Name", "onValueChange" to true), "TextFieldColors",
+        mapOf("unfocusedLabelColor" to red, "unfocusedIndicatorColor" to blue), FIELD) {
+        OutlinedTextField("Text", {}, Modifier.width(FIELD.dp), label = { Label("Name") }, colors = OutlinedTextFieldDefaults.colors(unfocusedLabelColor = red, unfocusedBorderColor = blue))
+    },
+)

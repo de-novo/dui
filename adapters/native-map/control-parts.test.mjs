@@ -70,6 +70,23 @@ test("an item gets the style of its own state from the control around it", () =>
   assert.deepEqual(off.children.map(said), [["item color #0000ffff"], ["item color #0000ffff"]]);
 });
 
+test("the colors of Compose count in the states that they name", () => {
+  const compose = (type, given, colors, ...members) => {
+    const facts = members.map(([name, value]) => ({ platform: "Compose", path: `androidx.compose.material3.${colors}.${name}`, value, from }));
+    return controlTree({ platform: "compose", type, arguments: given, facts, location }, convertElement);
+  };
+  const green = [0, 255, 0, 255];
+  const both = [
+    ["checkedThumbColor", RED],
+    ["uncheckedThumbColor", BLUE],
+    ["disabledCheckedTrackColor", green],
+    ["uncheckedBorderColor", green],
+  ];
+  assert.deepEqual(said(compose("Switch", { checked: true }, "SwitchColors", ...both)), ["thumb background #ff0000ff"]);
+  assert.deepEqual(said(compose("Switch", { checked: false }, "SwitchColors", ...both)), ["thumb background #0000ffff", "track outlineColor #00ff00ff"]);
+  assert.deepEqual(said(compose("Switch", { checked: true, enabled: false }, "SwitchColors", ...both)), ["track background #00ff00ff"]);
+});
+
 test("a name without a part in the model is reported", () => {
   const button = built("PopupMenuButton", {}, ["PopupMenuButton.color", RED], ["PopupMenuButton.iconColor", BLUE]);
   assert.deepEqual(said(button), ["icon color #0000ffff"]);
@@ -78,75 +95,127 @@ test("a name without a part in the model is reported", () => {
 
 /** Classes that carry the style of another widget. */
 const FOR = {
-  ButtonBar: "button",
-  ButtonBarThemeData: "button",
-  ButtonStyle: "button",
-  ButtonTheme: "button",
-  CheckmarkableChipAttributes: "chip",
-  ChipAttributes: "chip",
-  CupertinoThumbPainter: "slider",
-  DataCell: "table",
-  DataColumn: "table",
-  DatePickerThemeData: "date-picker",
-  DeletableChipAttributes: "chip",
-  DrawerController: "navigation-drawer",
-  EditableText: "text-field",
-  InputDecoration: "text-field",
-  InputDecorationTheme: "text-field",
-  InputDecorationThemeData: "text-field",
-  ListWheelViewport: "picker-wheel",
-  MenuThemeData: "menu",
-  NavigationToolbar: "navigation-bar",
-  PopupMenuThemeData: "menu-button",
-  ExpansionPanel: "panel",
-  ProgressIndicatorThemeData: "progress-bar",
-  RawMaterialButton: "button",
-  RenderEditable: "text-field",
-  RenderListWheelViewport: "picker-wheel",
-  RenderParagraph: "text-label",
-  RichText: "text-label",
-  RoundRangeSliderThumbShape: "range-slider",
-  RoundRangeSliderTickMarkShape: "range-slider",
-  RoundSliderOverlayShape: "slider",
-  RoundSliderThumbShape: "slider",
-  RoundSliderTickMarkShape: "slider",
-  ScrollbarPainter: "scrollbar",
-  SearchAnchor: "search-view",
-  SearchViewThemeData: "search-view",
-  SelectableChipAttributes: "chip",
-  SubmenuButton: "menu-item",
-  TextSelectionThemeData: "text-field",
-  TimePickerThemeData: "time-picker",
-  ToggleablePainter: "checkbox",
-  UnderlineTabIndicator: "tab-strip",
-  UserAccountsDrawerHeader: "navigation-drawer-header",
+  Flutter: {
+    ButtonBar: "button",
+    ButtonBarThemeData: "button",
+    ButtonStyle: "button",
+    ButtonTheme: "button",
+    CheckmarkableChipAttributes: "chip",
+    ChipAttributes: "chip",
+    CupertinoThumbPainter: "slider",
+    DataCell: "table",
+    DataColumn: "table",
+    DatePickerThemeData: "date-picker",
+    DeletableChipAttributes: "chip",
+    DrawerController: "navigation-drawer",
+    EditableText: "text-field",
+    InputDecoration: "text-field",
+    InputDecorationTheme: "text-field",
+    InputDecorationThemeData: "text-field",
+    ListWheelViewport: "picker-wheel",
+    MenuThemeData: "menu",
+    NavigationToolbar: "navigation-bar",
+    PopupMenuThemeData: "menu-button",
+    ExpansionPanel: "panel",
+    ProgressIndicatorThemeData: "progress-bar",
+    RawMaterialButton: "button",
+    RenderEditable: "text-field",
+    RenderListWheelViewport: "picker-wheel",
+    RenderParagraph: "text-label",
+    RichText: "text-label",
+    RoundRangeSliderThumbShape: "range-slider",
+    RoundRangeSliderTickMarkShape: "range-slider",
+    RoundSliderOverlayShape: "slider",
+    RoundSliderThumbShape: "slider",
+    RoundSliderTickMarkShape: "slider",
+    ScrollbarPainter: "scrollbar",
+    SearchAnchor: "search-view",
+    SearchViewThemeData: "search-view",
+    SelectableChipAttributes: "chip",
+    SubmenuButton: "menu-item",
+    TextSelectionThemeData: "text-field",
+    TimePickerThemeData: "time-picker",
+    ToggleablePainter: "checkbox",
+    UnderlineTabIndicator: "tab-strip",
+    UserAccountsDrawerHeader: "navigation-drawer-header",
+  },
+  Compose: {
+    Above: "text-field",
+    AppBarWithSearchColors: "navigation-bar",
+    Attached: "text-field",
+    CheckboxColors: "checkbox",
+    ChipColors: "chip",
+    Cutout: "text-field",
+    DatePickerColors: "date-picker",
+    DialogProperties: "dialog",
+    FloatingToolbarColors: "toolbar",
+    Inside: "text-field",
+    ListItemColors: "list-row",
+    MenuItemColors: "menu-item",
+    NavigationBarItemColors: "tab-bar-item",
+    NavigationDrawerItemColors: "navigation-drawer-item",
+    NavigationItemColors: "tab-bar-item",
+    NavigationRailItemColors: "navigation-rail-item",
+    PopupProperties: "menu",
+    RadioButtonColors: "radio-button",
+    RichTooltipColors: "tooltip",
+    ScaffoldKt: "page",
+    SearchBarColors: "search-field",
+    SelectableChipColors: "chip",
+    SelectableMenuItemColors: "menu-item",
+    SliderColors: "slider",
+    SwitchColors: "switch",
+    TextFieldColors: "text-field",
+    TimeInputColors: "time-input",
+    TimePickerColors: "time-picker",
+    TimePickerShapes: "time-picker",
+    TopAppBarColors: "navigation-bar",
+    WideNavigationRailColors: "navigation-rail",
+    iconColor: "floating-action-button",
+    iconSize: "floating-action-button",
+    material3: "progress-bar",
+  },
 };
 
 /** Classes with a part that is not one of a control: routes, the colors of a whole app and the bars
  * of the device. */
-const NO_CONTROL = [
-  "BoxDecoration",
-  "CupertinoModalPopupRoute",
-  "CupertinoRouteTransitionMixin",
-  "CupertinoTextThemeData",
-  "CupertinoThemeData",
-  "DefaultSelectionStyle",
-  "FadeInImage",
-  "GlowingOverscrollIndicator",
-  "InkResponse",
-  "InteractiveInkFeature",
-  "MaterialRouteTransitionMixin",
-  "MediaQueryData",
-  "ModalRoute",
-  "NoDefaultCupertinoThemeData",
-  "PageRouteBuilder",
-  "RawDialogRoute",
-  "SpellCheckConfiguration",
-  "SystemUiOverlayStyle",
-  "TextTheme",
-  "ThemeData",
-  "TreeSliverNode",
-];
+const NO_CONTROL = {
+  Flutter: [
+    "BoxDecoration",
+    "CupertinoModalPopupRoute",
+    "CupertinoRouteTransitionMixin",
+    "CupertinoTextThemeData",
+    "CupertinoThemeData",
+    "DefaultSelectionStyle",
+    "FadeInImage",
+    "GlowingOverscrollIndicator",
+    "InkResponse",
+    "InteractiveInkFeature",
+    "MaterialRouteTransitionMixin",
+    "MediaQueryData",
+    "ModalRoute",
+    "NoDefaultCupertinoThemeData",
+    "PageRouteBuilder",
+    "RawDialogRoute",
+    "SpellCheckConfiguration",
+    "SystemUiOverlayStyle",
+    "TextTheme",
+    "ThemeData",
+    "TreeSliverNode",
+  ],
+  Compose: [
+    "AutofillHighlightKt",
+    "Bullet",
+    "InsetRing",
+    "InteractiveScrollbar",
+    "InteractiveScrollbarColors",
+    "NonInteractiveScrollbar",
+    "RippleAlpha",
+    "RippleConfiguration",
+    "TextSelectionColors",
+    "TextStyle",
+  ],
+};
 
 /** Every input of a toolkit that speaks of a part of a widget, as `[path, name of the part]`. */
 function partInputs(platform) {
@@ -163,23 +232,25 @@ function partInputs(platform) {
   return inputs.filter(([, on]) => on && !/^[A-Z]|^(page|child|item|cell|sliver|row)(-\d+)?$/.test(on));
 }
 
-test("every name of a part is mapped to a part of the model, or listed as open", () => {
-  const missing = new Set();
-  const homeless = new Set();
-  for (const [path, on] of partInputs("Flutter")) {
-    const [type] = path.split("(")[0].split(/\.(?=[^.]*$)/);
-    const base = type.split(".").at(-1);
-    const kind = FOR[base] ?? bindingFor("flutter", type)?.kind ?? bindingFor("flutter", type.replace(/Theme(Data)?$|Style$/, ""))?.kind;
-    if (!kind) {
-      homeless.add(base);
-      continue;
+for (const [platform, owners] of Object.entries(FOR))
+  test(`every name of a part in ${platform} is mapped to a part of the model, or listed as open`, () => {
+    const missing = new Set();
+    const homeless = new Set();
+    const name = platform.toLowerCase();
+    for (const [path, on] of partInputs(platform)) {
+      const [type] = path.split("(")[0].split(/\.(?=[^.]*$)/);
+      const base = type.split(".").at(-1);
+      const kind = owners[base] ?? bindingFor(name, type)?.kind ?? bindingFor(name, type.replace(/Theme(Data)?$|Style$/, ""))?.kind;
+      if (!kind) {
+        homeless.add(base);
+        continue;
+      }
+      const { names = {}, inputs = {}, open = [] } = table.platforms[name].kinds[kind] ?? {};
+      if (!names[on] && !inputs[path.split(".").slice(-2).join(".")] && !open.includes(on)) missing.add(`${kind} ${on} ${base}`);
     }
-    const { names = {}, inputs = {}, open = [] } = table.platforms.flutter.kinds[kind] ?? {};
-    if (!names[on] && !inputs[path.split(".").slice(-2).join(".")] && !open.includes(on)) missing.add(`${kind} ${on}`);
-  }
-  assert.deepEqual([...missing].sort(), []);
-  assert.deepEqual([...homeless].sort(), NO_CONTROL);
-});
+    assert.deepEqual([...missing].sort(), []);
+    assert.deepEqual([...homeless].sort(), NO_CONTROL[platform]);
+  });
 
 test("the tables of the toolkits use the names of the model", () => {
   for (const [platform, { kinds }] of Object.entries(table.platforms))

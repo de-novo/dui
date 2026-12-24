@@ -2,7 +2,8 @@
   "schemaVersion": 1,
   "description": "What the style inputs of a toolkit say of the parts of a control: the names on the right are those of rules/control-parts.v1.json. `names` maps a part as the toolkit's own inputs call it (`on` in native-inputs), and `inputs` those inputs that need more: `to` lists the parts that take the value, with `/0.12` for one that takes it so thin and `:icon` or `:text` for a place that takes it only for such content; `while` says when it counts; `state` replaces the state of the input; `property` is the property that the value sets instead; `level` is its strength. Later wins: a class in `weaker` has the level 0 and the others have 10. `items` names the kind of the controls inside whose own state counts for certain parts, and `open` lists the names for which the model has no part yet. `composed` names inputs that belong to a control that the widget builds into itself. See docs/en/source-model.md, \"Parts of a control\".",
   "sources": {
-    "flutter": "https://github.com/flutter/flutter/tree/3.50.4/packages/flutter/lib/src/material"
+    "flutter": "https://github.com/flutter/flutter/tree/3.50.4/packages/flutter/lib/src/material",
+    "compose": "https://cs.android.com/androidx/platform/frameworks/support/+/androidx-main:compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/"
   },
   "states": {
     "enabled": "!disabled",
@@ -322,8 +323,8 @@
           "open": ["connector", "header", "icon"]
         },
         "search-field": {
-          "names": {"hint": ["placeholder"], "placeholder": ["placeholder"], "overlay": ["state-layer"], "icon": ["leading-icon", "trailing-icon"]},
-          "open": ["prefix", "suffix"]
+          "names": {"hint": ["placeholder"], "placeholder": ["placeholder"], "icon": ["leading-icon", "trailing-icon"]},
+          "open": ["overlay", "prefix", "suffix"]
         },
         "search-view": {
           "names": {"header/hint": ["placeholder"], "divider": ["divider"], "leading": ["leading-icon"]},
@@ -412,6 +413,301 @@
         },
         "date-picker": {
           "open": ["cancelButton", "confirmButton", "day", "day/overlay", "dayOfWeek", "divider", "header", "header/headline", "header/help", "rangePicker", "rangePicker/header", "rangePicker/header/headline", "rangePicker/header/help", "rangeSelection", "rangeSelection/overlay", "subHeader", "textField", "timeSeparator", "today", "toggleButton", "weekday", "year", "year/overlay"]
+        }
+      }
+    },
+    "compose": {
+      "weaker": [],
+      "composed": {},
+      "kinds": {
+        "slider": {
+          "inputs": {
+            "SliderColors.thumbColor": [{"to": ["thumb"], "while": "!disabled"}],
+            "SliderColors.activeTrackColor": [{"to": ["active-track"], "while": "!disabled"}],
+            "SliderColors.activeTickColor": [{"to": ["active-tick"], "while": "!disabled"}],
+            "SliderColors.inactiveTrackColor": [{"to": ["track"], "while": "!disabled"}],
+            "SliderColors.inactiveTickColor": [{"to": ["tick"], "while": "!disabled"}],
+            "SliderColors.disabledThumbColor": [{"to": ["thumb"], "while": "disabled"}],
+            "SliderColors.disabledActiveTrackColor": [{"to": ["active-track"], "while": "disabled"}],
+            "SliderColors.disabledActiveTickColor": [{"to": ["active-tick"], "while": "disabled"}],
+            "SliderColors.disabledInactiveTrackColor": [{"to": ["track"], "while": "disabled"}],
+            "SliderColors.disabledInactiveTickColor": [{"to": ["tick"], "while": "disabled"}]
+          }
+        },
+        "range-slider": {
+          "inputs": {
+            "SliderColors.thumbColor": [{"to": ["thumb"], "while": "!disabled"}],
+            "SliderColors.activeTrackColor": [{"to": ["active-track"], "while": "!disabled"}],
+            "SliderColors.activeTickColor": [{"to": ["active-tick"], "while": "!disabled"}],
+            "SliderColors.inactiveTrackColor": [{"to": ["track"], "while": "!disabled"}],
+            "SliderColors.inactiveTickColor": [{"to": ["tick"], "while": "!disabled"}],
+            "SliderColors.disabledThumbColor": [{"to": ["thumb"], "while": "disabled"}],
+            "SliderColors.disabledActiveTrackColor": [{"to": ["active-track"], "while": "disabled"}],
+            "SliderColors.disabledActiveTickColor": [{"to": ["active-tick"], "while": "disabled"}],
+            "SliderColors.disabledInactiveTrackColor": [{"to": ["track"], "while": "disabled"}],
+            "SliderColors.disabledInactiveTickColor": [{"to": ["tick"], "while": "disabled"}]
+          }
+        },
+        "switch": {
+          "inputs": {
+            "SwitchColors.checkedThumbColor": [{"to": ["thumb"], "while": "selected and !disabled"}],
+            "SwitchColors.disabledCheckedThumbColor": [{"to": ["thumb"], "while": "selected and disabled"}],
+            "SwitchColors.checkedTrackColor": [{"to": ["track"], "while": "selected and !disabled"}],
+            "SwitchColors.disabledCheckedTrackColor": [{"to": ["track"], "while": "selected and disabled"}],
+            "SwitchColors.checkedBorderColor": [{"to": ["track"], "while": "selected and !disabled", "property": "outlineColor"}],
+            "SwitchColors.disabledCheckedBorderColor": [{"to": ["track"], "while": "selected and disabled", "property": "outlineColor"}],
+            "SwitchColors.checkedIconColor": [{"to": ["thumb-icon"], "while": "selected and !disabled", "property": "color"}],
+            "SwitchColors.disabledCheckedIconColor": [{"to": ["thumb-icon"], "while": "selected and disabled", "property": "color"}],
+            "SwitchColors.uncheckedThumbColor": [{"to": ["thumb"], "while": "!selected and !disabled"}],
+            "SwitchColors.disabledUncheckedThumbColor": [{"to": ["thumb"], "while": "!selected and disabled"}],
+            "SwitchColors.uncheckedTrackColor": [{"to": ["track"], "while": "!selected and !disabled"}],
+            "SwitchColors.disabledUncheckedTrackColor": [{"to": ["track"], "while": "!selected and disabled"}],
+            "SwitchColors.uncheckedBorderColor": [{"to": ["track"], "while": "!selected and !disabled", "property": "outlineColor"}],
+            "SwitchColors.disabledUncheckedBorderColor": [{"to": ["track"], "while": "!selected and disabled", "property": "outlineColor"}],
+            "SwitchColors.uncheckedIconColor": [{"to": ["thumb-icon"], "while": "!selected and !disabled", "property": "color"}],
+            "SwitchColors.disabledUncheckedIconColor": [{"to": ["thumb-icon"], "while": "!selected and disabled", "property": "color"}]
+          }
+        },
+        "checkbox": {
+          "inputs": {
+            "CheckboxColors.checkedCheckmarkColor": [{"to": ["mark"], "while": "!disabled"}],
+            "CheckboxColors.uncheckedCheckmarkColor": [{"to": ["mark"], "while": "!selected"}],
+            "CheckboxColors.disabledCheckmarkColor": [{"to": ["mark"], "while": "disabled"}],
+            "CheckboxColors.checkedBoxColor": [{"to": ["box"], "while": "selected and !disabled"}],
+            "CheckboxColors.uncheckedBoxColor": [{"to": ["box"], "while": "!selected and !disabled"}],
+            "CheckboxColors.disabledCheckedBoxColor": [{"to": ["box"], "while": "checked and disabled"}],
+            "CheckboxColors.disabledUncheckedBoxColor": [{"to": ["box"], "while": "!selected and disabled"}],
+            "CheckboxColors.disabledIndeterminateBoxColor": [{"to": ["box"], "while": "mixed and disabled"}],
+            "CheckboxColors.checkedBorderColor": [{"to": ["box"], "while": "selected and !disabled", "property": "outlineColor"}],
+            "CheckboxColors.uncheckedBorderColor": [{"to": ["box"], "while": "!selected and !disabled", "property": "outlineColor"}],
+            "CheckboxColors.disabledBorderColor": [{"to": ["box"], "while": "checked and disabled", "property": "outlineColor"}],
+            "CheckboxColors.disabledUncheckedBorderColor": [{"to": ["box"], "while": "!selected and disabled", "property": "outlineColor"}],
+            "CheckboxColors.disabledIndeterminateBorderColor": [{"to": ["box"], "while": "mixed and disabled", "property": "outlineColor"}]
+          }
+        },
+        "radio-button": {
+          "inputs": {
+            "RadioButtonColors.selectedColor": [{"to": ["mark"], "while": "selected and !disabled"}],
+            "RadioButtonColors.unselectedColor": [{"to": ["box"], "while": "!selected and !disabled", "property": "outlineColor"}],
+            "RadioButtonColors.disabledSelectedColor": [{"to": ["mark"], "while": "selected and disabled"}],
+            "RadioButtonColors.disabledUnselectedColor": [{"to": ["box"], "while": "!selected and disabled", "property": "outlineColor"}]
+          }
+        },
+        "chip": {
+          "inputs": {
+            "ChipColors.labelColor": [{"to": ["label"], "while": "!disabled"}],
+            "ChipColors.leadingIconContentColor": [{"to": ["icon", "avatar", "mark"], "while": "!disabled"}],
+            "ChipColors.trailingIconContentColor": [{"to": ["trailing-icon"], "while": "!disabled"}],
+            "ChipColors.disabledLabelColor": [{"to": ["label"], "while": "disabled"}],
+            "ChipColors.disabledLeadingIconContentColor": [{"to": ["icon", "avatar", "mark"], "while": "disabled"}],
+            "ChipColors.disabledTrailingIconContentColor": [{"to": ["trailing-icon"], "while": "disabled"}],
+            "SelectableChipColors.labelColor": [{"to": ["label"], "while": "!disabled and !selected"}],
+            "SelectableChipColors.leadingIconColor": [{"to": ["icon", "avatar", "mark"], "while": "!disabled and !selected"}],
+            "SelectableChipColors.trailingIconColor": [{"to": ["trailing-icon"], "while": "!disabled and !selected"}],
+            "SelectableChipColors.disabledLabelColor": [{"to": ["label"], "while": "disabled"}],
+            "SelectableChipColors.disabledLeadingIconColor": [{"to": ["icon", "avatar", "mark"], "while": "disabled"}],
+            "SelectableChipColors.disabledTrailingIconColor": [{"to": ["trailing-icon"], "while": "disabled"}],
+            "SelectableChipColors.selectedLabelColor": [{"to": ["label"], "while": "selected and !disabled"}],
+            "SelectableChipColors.selectedLeadingIconColor": [{"to": ["icon", "avatar", "mark"], "while": "selected and !disabled"}],
+            "SelectableChipColors.selectedTrailingIconColor": [{"to": ["trailing-icon"], "while": "selected and !disabled"}]
+          }
+        },
+        "list-row": {
+          "inputs": {
+            "ListItemColors.headlineColor": [{"to": ["title"], "while": "!disabled"}],
+            "ListItemColors.leadingIconColor": [{"to": ["leading"], "while": "!disabled"}],
+            "ListItemColors.trailingIconColor": [{"to": ["trailing"], "while": "!disabled"}],
+            "ListItemColors.overlineColor": [{"to": ["overline"], "while": "!disabled"}],
+            "ListItemColors.supportingTextColor": [{"to": ["supporting-text"], "while": "!disabled"}],
+            "ListItemColors.leadingContentColor": [{"to": ["leading"], "while": "!disabled and !selected"}],
+            "ListItemColors.selectedLeadingContentColor": [{"to": ["leading"], "while": "selected and !disabled"}],
+            "ListItemColors.draggedLeadingContentColor": [{"to": ["leading"], "while": "!disabled"}],
+            "ListItemColors.disabledLeadingContentColor": [{"to": ["leading"], "while": "disabled"}],
+            "ListItemColors.trailingContentColor": [{"to": ["trailing"], "while": "!disabled and !selected"}],
+            "ListItemColors.selectedTrailingContentColor": [{"to": ["trailing"], "while": "selected and !disabled"}],
+            "ListItemColors.draggedTrailingContentColor": [{"to": ["trailing"], "while": "!disabled"}],
+            "ListItemColors.disabledTrailingContentColor": [{"to": ["trailing"], "while": "disabled"}],
+            "ListItemColors.overlineContentColor": [{"to": ["overline"], "while": "!disabled and !selected"}],
+            "ListItemColors.selectedOverlineContentColor": [{"to": ["overline"], "while": "selected and !disabled"}],
+            "ListItemColors.draggedOverlineContentColor": [{"to": ["overline"], "while": "!disabled"}],
+            "ListItemColors.disabledOverlineContentColor": [{"to": ["overline"], "while": "disabled"}],
+            "ListItemColors.supportingContentColor": [{"to": ["supporting-text"], "while": "!disabled and !selected"}],
+            "ListItemColors.selectedSupportingContentColor": [{"to": ["supporting-text"], "while": "selected and !disabled"}],
+            "ListItemColors.draggedSupportingContentColor": [{"to": ["supporting-text"], "while": "!disabled"}],
+            "ListItemColors.disabledSupportingContentColor": [{"to": ["supporting-text"], "while": "disabled"}],
+            "ListItemColors.disabledHeadlineColor": [{"to": ["title"], "while": "disabled"}],
+            "ListItemColors.disabledLeadingIconColor": [{"to": ["leading"], "while": "disabled"}],
+            "ListItemColors.disabledTrailingIconColor": [{"to": ["trailing"], "while": "disabled"}]
+          }
+        },
+        "menu-item": {
+          "inputs": {
+            "MenuItemColors.textColor": [{"to": ["label"], "while": "!disabled and !selected"}],
+            "MenuItemColors.selectedTextColor": [{"to": ["label"], "while": "selected and !disabled"}],
+            "MenuItemColors.disabledTextColor": [{"to": ["label"], "while": "disabled"}],
+            "MenuItemColors.leadingIconColor": [{"to": ["icon", "mark"], "while": "!disabled and !selected"}],
+            "MenuItemColors.selectedLeadingIconColor": [{"to": ["icon", "mark"], "while": "selected and !disabled"}],
+            "MenuItemColors.disabledLeadingIconColor": [{"to": ["icon", "mark"], "while": "disabled"}],
+            "MenuItemColors.trailingIconColor": [{"to": ["trailing-icon", "shortcut"], "while": "!disabled and !selected"}],
+            "MenuItemColors.selectedTrailingIconColor": [{"to": ["trailing-icon", "shortcut"], "while": "selected and !disabled"}],
+            "MenuItemColors.disabledTrailingIconColor": [{"to": ["trailing-icon", "shortcut"], "while": "disabled"}],
+            "MenuItemColors.trailingContentColor": [{"to": ["trailing-icon", "shortcut"], "while": "!disabled and !selected"}],
+            "MenuItemColors.selectedTrailingContentColor": [{"to": ["trailing-icon", "shortcut"], "while": "selected and !disabled"}],
+            "MenuItemColors.disabledTrailingContentColor": [{"to": ["trailing-icon", "shortcut"], "while": "disabled"}],
+            "SelectableMenuItemColors.textColor": [{"to": ["label"], "while": "!disabled and !selected"}],
+            "SelectableMenuItemColors.selectedTextColor": [{"to": ["label"], "while": "selected and !disabled"}],
+            "SelectableMenuItemColors.disabledTextColor": [{"to": ["label"], "while": "disabled"}],
+            "SelectableMenuItemColors.leadingIconColor": [{"to": ["icon", "mark"], "while": "!disabled and !selected"}],
+            "SelectableMenuItemColors.selectedLeadingIconColor": [{"to": ["icon", "mark"], "while": "selected and !disabled"}],
+            "SelectableMenuItemColors.disabledLeadingIconColor": [{"to": ["icon", "mark"], "while": "disabled"}],
+            "SelectableMenuItemColors.trailingIconColor": [{"to": ["trailing-icon", "shortcut"], "while": "!disabled and !selected"}],
+            "SelectableMenuItemColors.selectedTrailingIconColor": [{"to": ["trailing-icon", "shortcut"], "while": "selected and !disabled"}],
+            "SelectableMenuItemColors.disabledTrailingIconColor": [{"to": ["trailing-icon", "shortcut"], "while": "disabled"}],
+            "SelectableMenuItemColors.trailingContentColor": [{"to": ["trailing-icon", "shortcut"], "while": "!disabled and !selected"}],
+            "SelectableMenuItemColors.selectedTrailingContentColor": [{"to": ["trailing-icon", "shortcut"], "while": "selected and !disabled"}],
+            "SelectableMenuItemColors.disabledTrailingContentColor": [{"to": ["trailing-icon", "shortcut"], "while": "disabled"}]
+          }
+        },
+        "navigation-bar": {
+          "inputs": {
+            "TopAppBarColors.titleContentColor": [{"to": ["title"]}],
+            "TopAppBarColors.subtitleContentColor": [{"to": ["subtitle"]}],
+            "TopAppBarColors.navigationIconContentColor": [{"to": ["navigation-icon"]}],
+            "TopAppBarColors.actionIconContentColor": [{"to": ["actions"]}],
+            "AppBarWithSearchColors.appBarNavigationIconColor": [{"to": ["navigation-icon"]}],
+            "AppBarWithSearchColors.appBarActionIconColor": [{"to": ["actions"]}]
+          },
+          "open": ["appBar", "searchBar"]
+        },
+        "navigation-drawer-item": {
+          "inputs": {
+            "NavigationDrawerItemColors.selectedIconColor": [{"to": ["icon"], "while": "selected and !disabled"}],
+            "NavigationDrawerItemColors.unselectedIconColor": [{"to": ["icon"], "while": "!selected and !disabled"}],
+            "NavigationDrawerItemColors.iconColor": [{"to": ["icon"], "while": "!selected and !disabled"}],
+            "NavigationDrawerItemColors.selectedTextColor": [{"to": ["label"], "while": "selected and !disabled"}],
+            "NavigationDrawerItemColors.unselectedTextColor": [{"to": ["label"], "while": "!selected and !disabled"}],
+            "NavigationDrawerItemColors.textColor": [{"to": ["label"], "while": "!selected and !disabled"}],
+            "NavigationDrawerItemColors.selectedBadgeColor": [{"to": ["badge"], "while": "selected and !disabled"}],
+            "NavigationDrawerItemColors.unselectedBadgeColor": [{"to": ["badge"], "while": "!selected and !disabled"}],
+            "NavigationDrawerItemColors.badgeColor": [{"to": ["badge"], "while": "!selected and !disabled"}]
+          }
+        },
+        "navigation-rail-item": {
+          "inputs": {
+            "NavigationRailItemColors.selectedIconColor": [{"to": ["icon"], "while": "selected and !disabled"}],
+            "NavigationRailItemColors.unselectedIconColor": [{"to": ["icon"], "while": "!selected and !disabled"}],
+            "NavigationRailItemColors.disabledIconColor": [{"to": ["icon"], "while": "disabled"}],
+            "NavigationRailItemColors.selectedTextColor": [{"to": ["label"], "while": "selected and !disabled"}],
+            "NavigationRailItemColors.unselectedTextColor": [{"to": ["label"], "while": "!selected and !disabled"}],
+            "NavigationRailItemColors.disabledTextColor": [{"to": ["label"], "while": "disabled"}],
+            "NavigationRailItemColors.selectedIndicatorColor": [{"to": ["indicator"], "while": "selected"}]
+          }
+        },
+        "tab-bar-item": {
+          "inputs": {
+            "NavigationBarItemColors.selectedIconColor": [{"to": ["icon"], "while": "selected and !disabled"}],
+            "NavigationBarItemColors.unselectedIconColor": [{"to": ["icon"], "while": "!selected and !disabled"}],
+            "NavigationBarItemColors.disabledIconColor": [{"to": ["icon"], "while": "disabled"}],
+            "NavigationBarItemColors.selectedTextColor": [{"to": ["label"], "while": "selected and !disabled"}],
+            "NavigationBarItemColors.unselectedTextColor": [{"to": ["label"], "while": "!selected and !disabled"}],
+            "NavigationBarItemColors.disabledTextColor": [{"to": ["label"], "while": "disabled"}],
+            "NavigationBarItemColors.selectedIndicatorColor": [{"to": ["indicator"], "while": "selected"}],
+            "NavigationItemColors.selectedIconColor": [{"to": ["icon"], "while": "selected and !disabled"}],
+            "NavigationItemColors.unselectedIconColor": [{"to": ["icon"], "while": "!selected and !disabled"}],
+            "NavigationItemColors.disabledIconColor": [{"to": ["icon"], "while": "disabled"}],
+            "NavigationItemColors.iconColor": [{"to": ["icon"], "while": "!selected and !disabled"}],
+            "NavigationItemColors.selectedTextColor": [{"to": ["label"], "while": "selected and !disabled"}],
+            "NavigationItemColors.unselectedTextColor": [{"to": ["label"], "while": "!selected and !disabled"}],
+            "NavigationItemColors.disabledTextColor": [{"to": ["label"], "while": "disabled"}],
+            "NavigationItemColors.textColor": [{"to": ["label"], "while": "!selected and !disabled"}],
+            "NavigationItemColors.selectedIndicatorColor": [{"to": ["indicator"], "while": "selected"}],
+            "NavigationItemColors.selectedTextColorTopIconPosition": [{"to": ["label"], "state": "", "while": "selected and !disabled"}]
+          },
+          "open": ["label"]
+        },
+        "text-field": {
+          "inputs": {
+            "TextFieldColors.unfocusedIndicatorColor": [{"to": ["edge"], "while": "!disabled and !error"}],
+            "TextFieldColors.focusedIndicatorColor": [{"to": ["edge"], "while": "!disabled and !error"}],
+            "TextFieldColors.errorIndicatorColor": [{"to": ["edge"], "while": "error and !disabled"}],
+            "TextFieldColors.disabledIndicatorColor": [{"to": ["edge"], "while": "disabled"}],
+            "TextFieldColors.indicatorColor": [{"to": ["edge"], "while": "!disabled and !error", "level": 9}],
+            "TextFieldColors.unfocusedLabelColor": [{"to": ["label", "floating-label"], "while": "!disabled and !error"}],
+            "TextFieldColors.focusedLabelColor": [{"to": ["label", "floating-label"], "while": "!disabled and !error"}],
+            "TextFieldColors.errorLabelColor": [{"to": ["label", "floating-label"], "while": "error and !disabled"}],
+            "TextFieldColors.disabledLabelColor": [{"to": ["label", "floating-label"], "while": "disabled"}],
+            "TextFieldColors.labelColor": [{"to": ["label", "floating-label"], "while": "!disabled and !error", "level": 9}],
+            "TextFieldColors.unfocusedLeadingIconColor": [{"to": ["leading-icon"], "while": "!disabled and !error"}],
+            "TextFieldColors.focusedLeadingIconColor": [{"to": ["leading-icon"], "while": "!disabled and !error"}],
+            "TextFieldColors.errorLeadingIconColor": [{"to": ["leading-icon"], "while": "error and !disabled"}],
+            "TextFieldColors.disabledLeadingIconColor": [{"to": ["leading-icon"], "while": "disabled"}],
+            "TextFieldColors.leadingIconColor": [{"to": ["leading-icon"], "while": "!disabled and !error", "level": 9}],
+            "TextFieldColors.unfocusedTrailingIconColor": [{"to": ["trailing-icon"], "while": "!disabled and !error"}],
+            "TextFieldColors.focusedTrailingIconColor": [{"to": ["trailing-icon"], "while": "!disabled and !error"}],
+            "TextFieldColors.errorTrailingIconColor": [{"to": ["trailing-icon"], "while": "error and !disabled"}],
+            "TextFieldColors.disabledTrailingIconColor": [{"to": ["trailing-icon"], "while": "disabled"}],
+            "TextFieldColors.trailingIconColor": [{"to": ["trailing-icon"], "while": "!disabled and !error", "level": 9}],
+            "TextFieldColors.unfocusedPlaceholderColor": [{"to": ["placeholder"], "while": "!disabled and !error"}],
+            "TextFieldColors.focusedPlaceholderColor": [{"to": ["placeholder"], "while": "!disabled and !error"}],
+            "TextFieldColors.errorPlaceholderColor": [{"to": ["placeholder"], "while": "error and !disabled"}],
+            "TextFieldColors.disabledPlaceholderColor": [{"to": ["placeholder"], "while": "disabled"}],
+            "TextFieldColors.placeholderColor": [{"to": ["placeholder"], "while": "!disabled and !error", "level": 9}],
+            "TextFieldColors.unfocusedPrefixColor": [{"to": ["prefix"], "while": "!disabled and !error"}],
+            "TextFieldColors.focusedPrefixColor": [{"to": ["prefix"], "while": "!disabled and !error"}],
+            "TextFieldColors.errorPrefixColor": [{"to": ["prefix"], "while": "error and !disabled"}],
+            "TextFieldColors.disabledPrefixColor": [{"to": ["prefix"], "while": "disabled"}],
+            "TextFieldColors.prefixColor": [{"to": ["prefix"], "while": "!disabled and !error", "level": 9}],
+            "TextFieldColors.unfocusedSuffixColor": [{"to": ["suffix"], "while": "!disabled and !error"}],
+            "TextFieldColors.focusedSuffixColor": [{"to": ["suffix"], "while": "!disabled and !error"}],
+            "TextFieldColors.errorSuffixColor": [{"to": ["suffix"], "while": "error and !disabled"}],
+            "TextFieldColors.disabledSuffixColor": [{"to": ["suffix"], "while": "disabled"}],
+            "TextFieldColors.suffixColor": [{"to": ["suffix"], "while": "!disabled and !error", "level": 9}],
+            "TextFieldColors.unfocusedSupportingTextColor": [{"to": ["supporting-text"], "while": "!disabled and !error"}],
+            "TextFieldColors.focusedSupportingTextColor": [{"to": ["supporting-text"], "while": "!disabled and !error"}],
+            "TextFieldColors.errorSupportingTextColor": [{"to": ["supporting-text"], "while": "error and !disabled"}],
+            "TextFieldColors.disabledSupportingTextColor": [{"to": ["supporting-text"], "while": "disabled"}],
+            "TextFieldColors.supportingTextColor": [{"to": ["supporting-text"], "while": "!disabled and !error", "level": 9}]
+          },
+          "open": ["label"]
+        },
+        "tooltip": {
+          "inputs": {
+            "RichTooltipColors.titleContentColor": [{"to": ["title"]}],
+            "RichTooltipColors.actionContentColor": [{"to": ["actions"]}]
+          }
+        },
+        "date-picker": {
+          "open": ["date", "dateField", "day", "headline", "navigation", "subhead", "title", "weekday", "year"]
+        },
+        "time-picker": {
+          "open": ["clockDial", "periodSelector", "selector", "timeField", "timeSelector"]
+        },
+        "time-input": {
+          "open": ["periodSelector", "timeField"]
+        },
+        "dialog": {
+          "open": ["scrim", "window"]
+        },
+        "floating-action-button": {
+          "open": ["icon"]
+        },
+        "menu": {
+          "open": ["scrim"]
+        },
+        "navigation-rail": {
+          "open": ["scrim"]
+        },
+        "page": {
+          "open": ["floating"]
+        },
+        "progress-bar": {
+          "open": ["indicator", "track"]
+        },
+        "search-field": {
+          "open": ["inputField"]
+        },
+        "toolbar": {
+          "open": ["fab", "toolbar"]
         }
       }
     }
