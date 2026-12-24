@@ -729,7 +729,7 @@
         "datePickerStyle": {"within":["SwiftUI.DatePicker"],"gives":{"_":"datePickerStyle"}},
         "tag": {"gives":{"_":"tag"},"silent":["includeOptional"]},
         "tint": {"gives":{"_":"tint"}},
-        "accentColor": {"gives":{"_":"tint"}},
+        "accentColor": {"gives":{"_":"tintColor"}},
         "tabItem": {"gives":{"_":"tabItem"}},
         "navigationSplitViewStyle": {"within":["SwiftUI.NavigationSplitView"],"gives":{"_":"navigationSplitViewStyle"}},
         "navigationViewStyle": {"within":["SwiftUI.NavigationView"],"gives":{"_":"navigationViewStyle"}},
