@@ -115,6 +115,25 @@ def pulled_cell(view):
     return pulled(part(view, "combobox"))
 
 
+def pointing(side):
+    """A button with a popover on this side of it, whose arrow points at the button."""
+
+    def made(states):
+        button = dress(Gtk.Button(label="Text"), states)
+        button.popover = Gtk.Popover(position=getattr(Gtk.PositionType, side.upper()), autohide=False, child=Gtk.Label(label="Content"))
+        button.popover.set_parent(button)
+        # GTK asks that the parent takes such a child away before it goes.
+        button.connect("destroy", lambda one: one.popover.unparent())
+        return button
+
+    return made
+
+
+def popped(button):
+    button.popover.popup()
+    return part(button, "popover")
+
+
 def window(change=None):
     """A window with a header and a text, in the state that the method `change` asks for."""
 
@@ -162,6 +181,8 @@ SHOWN = [
     Spec("menu", "Gtk.EntryCompletion", field, variant="completion", content=FOUND, width=WIDTH, opens=typed, subject=find("contents"), alone=True),
     Spec("menu", "Gtk.ComboBox.popup", box, variant="combo", content=ROWS, width=WIDTH, opens=pulled, subject=find("contents"), alone=True),
     Spec("menu", "Gtk.CellRendererCombo:model, text-column", combo_cell(False), variant="combo", name="cell", content=ROWS, width=WIDTH, height=80, opens=pulled_cell, subject=find("contents"), alone=True),
+    *[Spec("popover", "Gtk.Popover:has-arrow", pointing(side), name=f"arrow-{side}", numbers={f"arrow-{side}": 1}, texts={"content": "Content"}, opens=popped, subject=find("contents"), alone=True)
+      for side in ("top", "bottom", "left", "right")],
     *[Spec("window", source, window(change), name=name, stage="window", numbers={"solid": 1, **({name: 1} if change else {})}, content=[*([] if name == "fullscreen" else [bar(change)]), text("Text")], alone=True)
       for name, change, source in (("plain", None, "Gtk.Window"), ("maximized", "maximize", "Gtk.Window:maximized"), ("fullscreen", "fullscreen", "Gtk.Window:fullscreened"))],
     Spec("keyboard-shortcuts-window", "Gtk.ShortcutsSection:title", sections, name="sections", stage="window", numbers={"solid": 1}, content=[text("One", "section"), PAGE], alone=True),

@@ -48,7 +48,10 @@ def opened_place(subject, opened, widget):
     popup = opened.get_surface()
     x, y = surface_place(subject, opened)
     left, top = surface_place(widget, widget.get_root())
-    return {"x": number(popup.get_position_x() + x - left), "y": number(popup.get_position_y() + y - top)}
+    place = {"x": number(popup.get_position_x() + x - left), "y": number(popup.get_position_y() + y - top)}
+    # The arrow stands beside the content, in the coordinates of that.
+    arrow = next((one for one in descendants(opened) if one.get_css_name() == "arrow" and one.get_mapped() and one.get_width() > 0), None)
+    return {**place, **({"arrow": bounds(arrow, subject)} if arrow else {})}
 
 
 def content_point(widget, inside):
