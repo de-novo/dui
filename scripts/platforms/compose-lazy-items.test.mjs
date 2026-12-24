@@ -25,8 +25,9 @@ test("the views that the code of the items returned stand in the list, in their 
   assert.deepEqual(held(`${LAZY}LazyDslKt.LazyColumn`, { type: `${LAZY}LazyListScope.item`, arguments: { content: text("One"), key: "a", contentType: null } }), { shown: ["One"], open: [] });
 });
 
-test("an item without a view has no place", () => {
-  assert.deepEqual(held(`${LAZY}LazyDslKt.LazyColumn`, items([null, [], text("Three")])), { shown: ["Three"], open: [] });
+test("an item without a view keeps its place, which has the space of an item or a cell of a grid", () => {
+  assert.deepEqual(held(`${LAZY}LazyDslKt.LazyColumn`, items([null, text("Two")])), { shown: [["column"], "Two"], open: [] });
+  assert.deepEqual(held(`${LAZY}grid.LazyGridDslKt.LazyVerticalGrid`, items([null, text("Two")], {}, `${LAZY}grid.LazyGridDslKt.items`)), { shown: [["overlay"], "Two"], open: [] });
 });
 
 test("the views of one item follow each other in a list and lie over each other in the grids", () => {

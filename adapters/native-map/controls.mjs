@@ -23,6 +23,7 @@ import { withInlineContent } from "./annotated-texts.mjs";
 import { standIn } from "./called-widgets.mjs";
 import { withLazyItems } from "./lazy-items.mjs";
 import { withoutLimit } from "./scroll-room.mjs";
+import { startPadding, withStart } from "./start-items.mjs";
 import { speakerAt, withLanguage, withWords } from "./local-words.mjs";
 import { namedArguments } from "./named-arguments.mjs";
 import { withParts } from "./table-parts.mjs";
@@ -311,7 +312,7 @@ export function controlScreen(root, convert) {
     const placed = { ...atPlace(spoken, parent.environment, rules.environment), speaker: undefined };
     placed.speaker = speakerAt(placed.environment, screen, rules.words);
     const complete = withParts(placed.speaker.complete(placed), (one) => styledKind(parent.platform, one));
-    const colored = withContentColors(rules.contentColors, withInlineContent(rules.inlineContent, complete, nameOf), { around: parent.texts, nameOf });
+    const colored = withContentColors(rules.contentColors, withInlineContent(rules.inlineContent, withStart(rules.lazyItems, complete), nameOf), { around: parent.texts, nameOf });
     const { node, look: iconLook } = withIcons(rules.icons, colored.node, parent.icons, nameOf);
     // What the class itself says about an argument comes first, then the control, then what
     // the argument means on any widget of the platform.
@@ -373,7 +374,8 @@ export function controlScreen(root, convert) {
     for (const name of [...own.unresolved, ...rest.unresolved, ...Object.keys(rest.rest)])
       unresolvedStyle.push({ ...from, reason: uncalled.includes(name) ? `What the code in ${name} of ${node.type} returns is not known` : `The argument ${name} of ${node.type} is not ${what}` });
     if (node.unknown) unresolvedStyle.push({ ...from, reason: node.unknown });
-    const inside = withLazyItems(rules.lazyItems, node, [...withBetween(node, own.children), ...rest.children, ...held, ...(node.content ?? []), ...(node.children ?? [])], { nameOf, location });
+    const inside = withLazyItems(rules.lazyItems, node, [...withBetween(node, own.children), ...rest.children, ...held, ...(node.content ?? []), ...(node.children ?? [])], { nameOf, location, style });
+    style.push(...startPadding(node, rules.lazyItems, style));
     // A group outside a control can still say which of its members is on.
     if (!read) inside.splice(0, inside.length, ...withSelected(inside, own.select));
     node.icons = iconsIn(read?.control, "content");

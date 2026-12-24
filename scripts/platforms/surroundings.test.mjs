@@ -50,6 +50,33 @@ test("the weights of a carousel share the viewport and grow with the scroll posi
   assert.deepEqual(lengths(150), [["item-1", 50], ["item-2", 150], ["item-3", 150], ["item-4", 50]]);
 });
 
+test("a carousel rests at the item that its controller names", () => {
+  const shown = (name, item, more, around = []) => {
+    const [first, ...others] = convertCase({
+      platform: "Flutter",
+      facts: [[`material.CarouselController.${name}`, item], ["material.CarouselView.scrollDirection", "horizontal"], ...more],
+      around: [["widgets.ScrollMetrics.viewportDimension", 400], ...around],
+    });
+    return first.open ? "open" : others.map(({ on }) => on).filter((on) => on.startsWith("item-"));
+  };
+  const weights = [["material.CarouselView.flexWeights", [1, 2, 1]]];
+  const part = ["material.CarouselView.consumeMaxWeight", false];
+  assert.deepEqual(shown("initialItem", 2, weights), ["item-2", "item-3", "item-4"]);
+  assert.deepEqual(shown("initialItem", 2, [...weights, part]), ["item-2", "item-3", "item-4"]);
+  assert.deepEqual(shown("initialItem", 0, [...weights, part]), ["item-1", "item-2", "item-3"]);
+  assert.deepEqual(shown("leadingItem", 2, weights), ["item-3", "item-4", "item-5"]);
+  assert.equal(shown("leadingItem", 0, weights), "open");
+  assert.deepEqual(shown("initialItem", 2, [["material.CarouselView.itemExtent", 200, { unit: "dp" }]]), ["item-3", "item-4"]);
+  // How far it is scrolled now counts more.
+  assert.deepEqual(shown("initialItem", 2, weights, [["widgets.ScrollMetrics.pixels", 0]]), ["item-1", "item-2"]);
+});
+
+test("the track for fast scrolling ends where the middle of the handle stops", () => {
+  const margins = (place) => convertCase({ platform: "Android", facts: [["R.attr.thumbPosition", place]], around: [["android.view.View.size", { width: 40, height: 48 }, { on: "fastScroll/thumb" }]] }).flatMap(({ style = [] }) => style.map(([property, { value }]) => [property, value]));
+  assert.deepEqual(margins("midpoint"), [["marginTop", 24], ["marginBottom", 24]]);
+  assert.deepEqual(margins("inside"), []);
+});
+
 // What a rule names: every text in it, without the part of the control after `@`.
 const namesIn = (rule) => (typeof rule === "string" ? [rule.split("@")[0]] : rule && typeof rule === "object" ? Object.values(rule).flatMap(namesIn) : []);
 

@@ -1,30 +1,67 @@
 {
-  "description": "The calls that fill a lazy list or grid of Compose. `one`: the argument with the content of a single item. `each`: the argument whose code makes each item; its `result` has the views of every item. `layout`: the views of one item follow each other along the container, or lie over each other (`over`). `rows`: the containers that go along a line.",
+  "description": "The calls that fill a lazy list or grid of Compose. `one`: the argument with the content of a single item. `each`: the argument whose code makes each item; its `result` has the views of every item. `containers`: the direction they scroll in, whether the views of one item follow each other or lie over each other (`over`), `lanes` for a grid that puts each item into the shortest lane, and `pages`, the argument whose code makes each page of a pager. `states`: the objects that say where a container starts, by `index`, by `offset` in pixels of the screen and by `share` of a page: `now` where it stands, `begin` where it began.",
   "sources": [
     {"platform": "compose", "url": "https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyListMeasuredItem.kt", "facts": "the views of an item of a list stand one after the other"},
     {"platform": "compose", "url": "https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/grid/LazyGridMeasuredItem.kt", "facts": "an item of a grid is as large as the largest of its views, which start at the same point"},
-    {"platform": "compose", "url": "https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/staggeredgrid/LazyStaggeredGridMeasure.kt", "facts": "an item of a staggered grid is as large as the largest of its views, which start at the same point"}
+    {"platform": "compose", "url": "https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/staggeredgrid/LazyStaggeredGridMeasure.kt", "facts": "an item of a staggered grid is as large as the largest of its views, which start at the same point"},
+    {"platform": "compose", "url": "https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyListMeasure.kt", "facts": "the item of the position starts after the padding before the content, less its offset; a position after the last item is that item without an offset; a list never starts before its first item or past the end of its last one"},
+    {"platform": "compose", "url": "https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/staggeredgrid/LazyStaggeredGridState.kt", "facts": "a staggered grid that begins with an item puts it into the first lane and the next ones into the others; an item it has shown keeps its lane"},
+    {"platform": "compose", "url": "https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/pager/PagerMeasure.kt", "facts": "a page is as long as the room between the paddings, and its views follow each other from its start; the offset of the current page is a share of the page and the space after it"}
   ],
   "platforms": {
     "compose": {
+      "types": {
+        "androidx.compose.foundation.pager.PagerKt.HorizontalPager": {"pageContent": null},
+        "androidx.compose.foundation.pager.PagerKt.VerticalPager": {"pageContent": null}
+      },
       "lazyItems": {
         "platform": "Compose",
-        "rows": ["LazyRow", "LazyHorizontalGrid", "LazyHorizontalStaggeredGrid"],
+        "containers": {
+          "LazyColumn": {"axis": "column"},
+          "LazyRow": {"axis": "row"},
+          "LazyVerticalGrid": {"axis": "column", "layout": "over"},
+          "LazyHorizontalGrid": {"axis": "row", "layout": "over"},
+          "LazyVerticalStaggeredGrid": {"axis": "column", "layout": "over", "lanes": true},
+          "LazyHorizontalStaggeredGrid": {"axis": "row", "layout": "over", "lanes": true},
+          "HorizontalPager": {"axis": "row", "pages": "pageContent"},
+          "VerticalPager": {"axis": "column", "pages": "pageContent"}
+        },
+        "states": {
+          "argument": "state",
+          "classes": ["rememberLazyListState", "LazyListState", "rememberLazyGridState", "LazyGridState", "rememberLazyStaggeredGridState", "LazyStaggeredGridState", "LazyLayoutScrollScope", "rememberPagerState", "PagerState"],
+          "now": {"index": ["firstVisibleItemIndex", "currentPage"], "offset": ["firstVisibleItemScrollOffset"], "share": ["currentPageOffsetFraction"]},
+          "begin": {"index": ["initialFirstVisibleItemIndex", "initialPage"], "offset": ["initialFirstVisibleItemScrollOffset", "initialFirstVisibleItemOffset"], "share": ["initialPageOffsetFraction"]},
+          "count": "pageCount",
+          "silent": ["cacheWindow", "prefetchStrategy"]
+        },
         "calls": {
           "androidx.compose.foundation.lazy.LazyListScope.item": {"one": "content"},
           "androidx.compose.foundation.lazy.LazyListScope.items": {"each": "itemContent"},
           "androidx.compose.foundation.lazy.LazyDslKt.items": {"each": "itemContent"},
           "androidx.compose.foundation.lazy.LazyDslKt.itemsIndexed": {"each": "itemContent"},
-          "androidx.compose.foundation.lazy.grid.LazyGridScope.item": {"one": "content", "layout": "over"},
-          "androidx.compose.foundation.lazy.grid.LazyGridScope.items": {"each": "itemContent", "layout": "over"},
-          "androidx.compose.foundation.lazy.grid.LazyGridDslKt.items": {"each": "itemContent", "layout": "over"},
-          "androidx.compose.foundation.lazy.grid.LazyGridDslKt.itemsIndexed": {"each": "itemContent", "layout": "over"},
-          "androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope.item": {"one": "content", "layout": "over"},
-          "androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope.items": {"each": "itemContent", "layout": "over"},
-          "androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.items": {"each": "itemContent", "layout": "over"},
-          "androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.itemsIndexed": {"each": "itemContent", "layout": "over"}
+          "androidx.compose.foundation.lazy.grid.LazyGridScope.item": {"one": "content"},
+          "androidx.compose.foundation.lazy.grid.LazyGridScope.items": {"each": "itemContent"},
+          "androidx.compose.foundation.lazy.grid.LazyGridDslKt.items": {"each": "itemContent"},
+          "androidx.compose.foundation.lazy.grid.LazyGridDslKt.itemsIndexed": {"each": "itemContent"},
+          "androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope.item": {"one": "content"},
+          "androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope.items": {"each": "itemContent"},
+          "androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.items": {"each": "itemContent"},
+          "androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.itemsIndexed": {"each": "itemContent"}
         }
+      },
+      "calls": {
+        "scrollToItem": {"sets": {"firstVisibleItemScrollOffset": 0}, "gives": {"index": "firstVisibleItemIndex", "scrollOffset": "firstVisibleItemScrollOffset"}},
+        "requestScrollToItem": {"sets": {"firstVisibleItemScrollOffset": 0}, "gives": {"index": "firstVisibleItemIndex", "scrollOffset": "firstVisibleItemScrollOffset"}},
+        "snapToItem": {"sets": {"firstVisibleItemScrollOffset": 0}, "gives": {"index": "firstVisibleItemIndex", "offset": "firstVisibleItemScrollOffset"}},
+        "scrollToPage": {"sets": {"currentPageOffsetFraction": 0}, "gives": {"page": "currentPage", "pageOffsetFraction": "currentPageOffsetFraction"}},
+        "requestScrollToPage": {"sets": {"currentPageOffsetFraction": 0}, "gives": {"page": "currentPage", "pageOffsetFraction": "currentPageOffsetFraction"}}
       }
     }
+  },
+  "inputs": {
+    "Compose": [
+      {"verdict":"needs-context","where":"scroll offset","note":"an item that the grid has shown keeps its lane, and the lanes come from every item before it","inputs":["*LazyStaggeredGridState.scrollToItem","*LazyStaggeredGridState.requestScrollToItem","*LazyStaggeredGridState.firstVisibleItemIndex"]},
+      {"verdict":"converted","where":"`initialScrollTarget` on the item, or `initialScrollOffsetX` and `initialScrollOffsetY`","note":"offsets are in pixels of the screen and need its density","inputs":["*LazyListState*","*LazyGridState*","*LazyStaggeredGridState*","*LazyLayoutScrollScope.*","*PagerState*"]}
+    ]
   }
 }
