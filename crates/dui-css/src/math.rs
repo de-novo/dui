@@ -12,6 +12,11 @@ use dui_core::source_model::{LengthExpressionNode as Node, LengthUnit, RoundStra
 use tokens::{Token, tokenize};
 use types::expression_type;
 
+/// `infinity` in the finite numbers of the model. CSS Values 4 §10.9 clamps an infinite result
+/// to the largest value of its type; this is far beyond any length, and its product with a
+/// root font size or a viewport still fits the painter's 32-bit numbers.
+const INFINITY: f64 = 1e30;
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct MathError {
     reason: String,
@@ -296,8 +301,10 @@ impl Parser<'_> {
                 "e" => Ok(Node::Number {
                     value: std::f64::consts::E,
                 }),
-                "infinity" | "-infinity" | "nan" => Err(MathError::new(
-                    "CSS math constants infinity and NaN are not representable in finite schema numbers",
+                "infinity" => Ok(Node::Number { value: INFINITY }),
+                "-infinity" => Ok(Node::Number { value: -INFINITY }),
+                "nan" => Err(MathError::new(
+                    "the CSS math constant NaN has no finite number",
                 )),
                 _ => Err(MathError::new(format!(
                     "CSS math keyword `{ident}` is unsupported"

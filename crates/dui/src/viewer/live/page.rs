@@ -1,6 +1,6 @@
 //! Executes the page that the server has for a screen, once or as long as the screen is shown.
 
-use super::{Condition, Frame, Inner, Outcome, ScreenSource, ended, screens::Restylable};
+use super::{Condition, Inner, Outcome, ended, screens::Restylable};
 use crate::{
     browserless_expand::{
         self, ExecuteOptions, ExecutionPreparation, KeptDocument, PrepareModelRequest,
@@ -33,13 +33,8 @@ const REPAIR_CHECK: Duration = Duration::from_millis(250);
 const REPAIR_WAIT: Duration = Duration::from_secs(10);
 
 /// Follows the page of `screen` until `cancel`, over reloads and restarts of the server.
-pub(super) fn follow(
-    inner: &Inner,
-    source: &ScreenSource,
-    frame: &Frame,
-    screen: &str,
-    cancel: &Arc<AtomicBool>,
-) {
+pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
+    let origin = &inner.common.origin;
     let say = |condition: Condition| {
         inner.change(cancel, |state| {
             let revision = state.revision;
@@ -49,8 +44,8 @@ pub(super) fn follow(
     while !ended(cancel) {
         let mut opened = false;
         let mut lost = None;
-        let end = source.work(screen, frame).and_then(|work| {
-            let page = Page::open(&inner.origin, work, cancel)?;
+        let end = inner.source.work(screen, &inner.frame).and_then(|work| {
+            let page = Page::open(origin, work, cancel)?;
             browserless_expand::served_model(page.model(), &page.request(), &mut |step| {
                 let outcome = page.outcome(step);
                 let goes_on = inner.change(cancel, |state| {
@@ -70,7 +65,7 @@ pub(super) fn follow(
             })
         });
         if let Some(script) = lost {
-            wait_for_repair(&inner.origin, &script, cancel);
+            wait_for_repair(origin, &script, cancel);
             continue;
         }
         match end {
@@ -107,16 +102,10 @@ fn wait_for_repair(origin: &Url, script: &ServedInput, cancel: &AtomicBool) {
 }
 
 /// Loads the page of `screen` once.
-pub(super) fn load(
-    origin: &Url,
-    source: &ScreenSource,
-    frame: &Frame,
-    screen: &str,
-    cancel: &Arc<AtomicBool>,
-) -> Outcome {
+pub(super) fn load(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) -> Outcome {
     let mut end = None;
-    let loaded = source.work(screen, frame).and_then(|work| {
-        let page = Page::open(origin, work, cancel)?;
+    let loaded = inner.source.work(screen, &inner.frame).and_then(|work| {
+        let page = Page::open(&inner.common.origin, work, cancel)?;
         let request = page.request();
         let document = browserless_expand::load_served_model(page.model(), &request, |step| {
             end = page.outcome(step);

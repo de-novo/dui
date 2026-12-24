@@ -117,7 +117,8 @@ impl<'a> ServedDocument<'a> {
     fn changed(&self, result: BrowserlessExecutionOutput) -> ServedStep<'a> {
         // Neither is a picture, whatever else the document came to.
         let facts = ServedFacts::of(&result.output);
-        let refused_script = || lost(&facts.refused, &facts.inputs).map(refusal);
+        let refused_script =
+            || lost(&facts.refused, &facts.inputs).map(|script| refusal(&script.url));
         if let Some(reason) = facts.message.clone().or_else(refused_script) {
             return refused(self.model, reason, None, &result.output);
         }
