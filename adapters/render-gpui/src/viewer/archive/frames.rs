@@ -98,7 +98,7 @@ impl Archive {
             None => {
                 for card in 0..self.cards.len() {
                     if self.cards[card].kept.is_some() {
-                        self.cards[card].waits = true;
+                        self.cards[card].wait_with_picture();
                     } else {
                         self.draw(card, env, surface);
                     }

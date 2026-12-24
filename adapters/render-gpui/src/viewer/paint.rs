@@ -10,7 +10,8 @@ use dui_layout::transform::{Homography, map_point};
 use gpui::*;
 use std::time::Duration;
 
-/// What a frame has for pictures while screens are being laid out, one of which takes longer.
+/// What a frame of a resting map has for pictures while screens are being laid out, one of which
+/// takes longer.
 const BETWEEN_LAYOUTS: Duration = Duration::from_millis(100);
 
 /// What one pass over the map painted.
@@ -208,7 +209,7 @@ impl Viewer {
     }
 
     /// Draws one of the screens that came into view without a picture; another frame draws the
-    /// next one, so that the map stays usable meanwhile.
+    /// next one, so that the map stays usable meanwhile. None is drawn while the map moves.
     pub(super) fn draw_waiting(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let rect_at = self.card_rects();
         let mut in_view: Vec<_> = self
@@ -220,11 +221,12 @@ impl Viewer {
             .collect();
         in_view.sort_by_key(|card| Some(*card) != self.selected);
         self.archive.show(in_view);
+        let rests = self.map_rests(cx);
         // A layout takes long, so whoever waits sees each screen before the next one is laid out.
-        if self.pictures_ready.get() {
+        if rests && self.pictures_ready.get() {
             self.laying_out = self.archive.draw_next(&self.env, &(&*window).into());
         }
-        if self.laying_out {
+        if rests && self.laying_out {
             // What is asked for while a frame is made does not make another one.
             cx.on_next_frame(window, |_, _, cx| cx.notify());
         }
@@ -239,7 +241,7 @@ impl Viewer {
             rects[id] = Some(rect_at(pos));
         }
         let mut painted = Painted::default();
-        if self.laying_out {
+        if self.laying_out && self.rest.rests() {
             painted.pace = crate::Pace::with_time(BETWEEN_LAYOUTS);
         }
         let canvas = Rect {
