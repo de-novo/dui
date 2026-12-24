@@ -36791,7 +36791,7 @@
     "glyphHinting",
     {
      "kind": "keyword",
-     "value": "auto"
+     "value": "slight"
     }
    ],
    [

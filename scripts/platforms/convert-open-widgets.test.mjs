@@ -48,7 +48,8 @@ test("GTK ignores its low-level font settings while it sets the rendering up its
     glyphAdvanceRounding: "device-pixel",
   });
   const winner = (facts) => convert("GTK", facts).style.findLast(({ property }) => property === "glyphHinting").value.value;
-  assert.equal(winner([...low, ["Settings.gtk-font-rendering", "automatic"]]), "auto");
+  // Its own way is the picture of slight hinting.
+  assert.equal(winner([...low, ["Settings.gtk-font-rendering", "automatic"]]), "slight");
   assert.equal(winner([low[0], ["Settings.gtk-xft-hinting", 0]]), "none");
 });
 

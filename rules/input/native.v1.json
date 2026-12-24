@@ -18871,7 +18871,7 @@
           "property": "glyphHinting",
           "kind": "keyword",
           "values": {
-            "automatic": "auto"
+            "automatic": "slight"
           },
           "partial": true,
           "precedence": 2
