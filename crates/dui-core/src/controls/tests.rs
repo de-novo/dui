@@ -10,6 +10,7 @@ use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod app_values;
+mod calendar_parts;
 mod drawings;
 mod moves;
 mod parts;

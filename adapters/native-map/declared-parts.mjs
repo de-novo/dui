@@ -17,9 +17,12 @@ function isIn(states, state) {
   return names.every((name) => STATES.has(name)) || undefined;
 }
 
+/** Whether a kind of control has items that are chosen or disabled on their own. */
+export const hasItems = (kind) => itemized.includes(kind);
+
 /** Whether a style is about items that have such a state on their own: the chosen day of a date
  * picker, which is not itself chosen. */
-export const isOfItems = (kind, { on, state }) => Boolean(on && itemized.includes(kind) && !state?.split(/[/+]/).some((name) => BRIEF.includes(name)));
+export const isOfItems = (kind, { on, state }) => Boolean(on && hasItems(kind) && !state?.split(/[/+]/).some((name) => BRIEF.includes(name)));
 
 /** The declarations of the states that the control is in, and what stays open: a part of a control
  * keeps the style of its look, because the model has no place for another one. */

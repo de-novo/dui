@@ -3179,7 +3179,7 @@
             "style": {"square": 256, "marginTop": 40, "alignSelf": "center", "borderRadius": 9999, "background": "$surfaceContainerHighest"},
             "parts": [
               {
-                "name": "hour",
+                "name": "number",
                 "type": "bodyLarge",
                 "only": ["variant:twenty-four", "!is:hour=0"],
                 "style": {
@@ -3197,9 +3197,9 @@
                 "text": "00"
               },
               {
-                "name": "hour",
+                "name": "number",
                 "type": "bodyLarge",
-                "only": ["variant:twenty-four", "!is:hour=1"],
+                "only": ["!is:hour=1"],
                 "style": {
                   "alignItems": "center",
                   "justifyContent": "center",
@@ -3215,9 +3215,9 @@
                 "text": "1"
               },
               {
-                "name": "hour",
+                "name": "number",
                 "type": "bodyLarge",
-                "only": ["variant:twenty-four", "!is:hour=2"],
+                "only": ["!is:hour=2"],
                 "style": {
                   "alignItems": "center",
                   "justifyContent": "center",
@@ -3233,9 +3233,9 @@
                 "text": "2"
               },
               {
-                "name": "hour",
+                "name": "number",
                 "type": "bodyLarge",
-                "only": ["variant:twenty-four", "!is:hour=3"],
+                "only": ["!is:hour=3"],
                 "style": {
                   "alignItems": "center",
                   "justifyContent": "center",
@@ -3251,9 +3251,9 @@
                 "text": "3"
               },
               {
-                "name": "hour",
+                "name": "number",
                 "type": "bodyLarge",
-                "only": ["variant:twenty-four", "!is:hour=4"],
+                "only": ["!is:hour=4"],
                 "style": {
                   "alignItems": "center",
                   "justifyContent": "center",
@@ -3269,9 +3269,9 @@
                 "text": "4"
               },
               {
-                "name": "hour",
+                "name": "number",
                 "type": "bodyLarge",
-                "only": ["variant:twenty-four", "!is:hour=5"],
+                "only": ["!is:hour=5"],
                 "style": {
                   "alignItems": "center",
                   "justifyContent": "center",
@@ -3287,9 +3287,9 @@
                 "text": "5"
               },
               {
-                "name": "hour",
+                "name": "number",
                 "type": "bodyLarge",
-                "only": ["variant:twenty-four", "!is:hour=6"],
+                "only": ["!is:hour=6"],
                 "style": {
                   "alignItems": "center",
                   "justifyContent": "center",
@@ -3305,9 +3305,9 @@
                 "text": "6"
               },
               {
-                "name": "hour",
+                "name": "number",
                 "type": "bodyLarge",
-                "only": ["variant:twenty-four", "!is:hour=7"],
+                "only": ["!is:hour=7"],
                 "style": {
                   "alignItems": "center",
                   "justifyContent": "center",
@@ -3323,9 +3323,9 @@
                 "text": "7"
               },
               {
-                "name": "hour",
+                "name": "number",
                 "type": "bodyLarge",
-                "only": ["variant:twenty-four", "!is:hour=8"],
+                "only": ["!is:hour=8"],
                 "style": {
                   "alignItems": "center",
                   "justifyContent": "center",
@@ -3341,9 +3341,9 @@
                 "text": "8"
               },
               {
-                "name": "hour",
+                "name": "number",
                 "type": "bodyLarge",
-                "only": ["variant:twenty-four", "!is:hour=9"],
+                "only": ["!is:hour=9"],
                 "style": {
                   "alignItems": "center",
                   "justifyContent": "center",
@@ -3359,9 +3359,9 @@
                 "text": "9"
               },
               {
-                "name": "hour",
+                "name": "number",
                 "type": "bodyLarge",
-                "only": ["variant:twenty-four", "!is:hour=10"],
+                "only": ["!is:hour=10"],
                 "style": {
                   "alignItems": "center",
                   "justifyContent": "center",
@@ -3377,9 +3377,9 @@
                 "text": "10"
               },
               {
-                "name": "hour",
+                "name": "number",
                 "type": "bodyLarge",
-                "only": ["variant:twenty-four", "!is:hour=11"],
+                "only": ["!is:hour=11"],
                 "style": {
                   "alignItems": "center",
                   "justifyContent": "center",
@@ -3395,7 +3395,7 @@
                 "text": "11"
               },
               {
-                "name": "hour",
+                "name": "number",
                 "type": "bodyLarge",
                 "only": ["variant:twenty-four", "!is:hour=12"],
                 "style": {
@@ -3413,7 +3413,7 @@
                 "text": "12"
               },
               {
-                "name": "hour",
+                "name": "number",
                 "type": "bodyLarge",
                 "only": ["variant:twenty-four", "!is:hour=13"],
                 "style": {
@@ -3431,7 +3431,7 @@
                 "text": "13"
               },
               {
-                "name": "hour",
+                "name": "number",
                 "type": "bodyLarge",
                 "only": ["variant:twenty-four", "!is:hour=14"],
                 "style": {
@@ -3449,7 +3449,7 @@
                 "text": "14"
               },
               {
-                "name": "hour",
+                "name": "number",
                 "type": "bodyLarge",
                 "only": ["variant:twenty-four", "!is:hour=15"],
                 "style": {
@@ -3467,7 +3467,7 @@
                 "text": "15"
               },
               {
-                "name": "hour",
+                "name": "number",
                 "type": "bodyLarge",
                 "only": ["variant:twenty-four", "!is:hour=16"],
                 "style": {
@@ -3485,7 +3485,7 @@
                 "text": "16"
               },
               {
-                "name": "hour",
+                "name": "number",
                 "type": "bodyLarge",
                 "only": ["variant:twenty-four", "!is:hour=17"],
                 "style": {
@@ -3503,7 +3503,7 @@
                 "text": "17"
               },
               {
-                "name": "hour",
+                "name": "number",
                 "type": "bodyLarge",
                 "only": ["variant:twenty-four", "!is:hour=18"],
                 "style": {
@@ -3521,7 +3521,7 @@
                 "text": "18"
               },
               {
-                "name": "hour",
+                "name": "number",
                 "type": "bodyLarge",
                 "only": ["variant:twenty-four", "!is:hour=19"],
                 "style": {
@@ -3539,7 +3539,7 @@
                 "text": "19"
               },
               {
-                "name": "hour",
+                "name": "number",
                 "type": "bodyLarge",
                 "only": ["variant:twenty-four", "!is:hour=20"],
                 "style": {
@@ -3557,7 +3557,7 @@
                 "text": "20"
               },
               {
-                "name": "hour",
+                "name": "number",
                 "type": "bodyLarge",
                 "only": ["variant:twenty-four", "!is:hour=21"],
                 "style": {
@@ -3575,7 +3575,7 @@
                 "text": "21"
               },
               {
-                "name": "hour",
+                "name": "number",
                 "type": "bodyLarge",
                 "only": ["variant:twenty-four", "!is:hour=22"],
                 "style": {
@@ -3593,7 +3593,7 @@
                 "text": "22"
               },
               {
-                "name": "hour",
+                "name": "number",
                 "type": "bodyLarge",
                 "only": ["variant:twenty-four", "!is:hour=23"],
                 "style": {
@@ -3636,238 +3636,7 @@
                 ]
               },
               {
-                "name": "hour",
-                "type": "bodyLarge",
-                "style": {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "position": "absolute",
-                  "square": 48,
-                  "borderRadius": 9999,
-                  "color": "$onSurface",
-                  "left": 154.0,
-                  "top": 17.4
-                },
-                "when": [
-                  {"if": ["has:lying"], "style": {"left": 145.0, "top": 16.6}},
-                  {"if": ["is:hour=1"], "style": {"background": "$primary", "color": "$onPrimary"}}
-                ],
-                "slot": "dial-1",
-                "text": "1",
-                "only": ["!variant:twenty-four"]
-              },
-              {
-                "name": "hour",
-                "type": "bodyLarge",
-                "style": {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "position": "absolute",
-                  "square": 48,
-                  "borderRadius": 9999,
-                  "color": "$onSurface",
-                  "left": 190.6,
-                  "top": 54.0
-                },
-                "when": [
-                  {"if": ["has:lying"], "style": {"left": 179.4, "top": 51.0}},
-                  {"if": ["is:hour=2"], "style": {"background": "$primary", "color": "$onPrimary"}}
-                ],
-                "slot": "dial-2",
-                "text": "2",
-                "only": ["!variant:twenty-four"]
-              },
-              {
-                "name": "hour",
-                "type": "bodyLarge",
-                "style": {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "position": "absolute",
-                  "square": 48,
-                  "borderRadius": 9999,
-                  "color": "$onSurface",
-                  "left": 204.0,
-                  "top": 104.0
-                },
-                "when": [
-                  {"if": ["has:lying"], "style": {"left": 192.0, "top": 98.0}},
-                  {"if": ["is:hour=3"], "style": {"background": "$primary", "color": "$onPrimary"}}
-                ],
-                "slot": "dial-3",
-                "text": "3",
-                "only": ["!variant:twenty-four"]
-              },
-              {
-                "name": "hour",
-                "type": "bodyLarge",
-                "style": {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "position": "absolute",
-                  "square": 48,
-                  "borderRadius": 9999,
-                  "color": "$onSurface",
-                  "left": 190.6,
-                  "top": 154.0
-                },
-                "when": [
-                  {"if": ["has:lying"], "style": {"left": 179.4, "top": 145.0}},
-                  {"if": ["is:hour=4"], "style": {"background": "$primary", "color": "$onPrimary"}}
-                ],
-                "slot": "dial-4",
-                "text": "4",
-                "only": ["!variant:twenty-four"]
-              },
-              {
-                "name": "hour",
-                "type": "bodyLarge",
-                "style": {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "position": "absolute",
-                  "square": 48,
-                  "borderRadius": 9999,
-                  "color": "$onSurface",
-                  "left": 154.0,
-                  "top": 190.6
-                },
-                "when": [
-                  {"if": ["has:lying"], "style": {"left": 145.0, "top": 179.4}},
-                  {"if": ["is:hour=5"], "style": {"background": "$primary", "color": "$onPrimary"}}
-                ],
-                "slot": "dial-5",
-                "text": "5",
-                "only": ["!variant:twenty-four"]
-              },
-              {
-                "name": "hour",
-                "type": "bodyLarge",
-                "style": {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "position": "absolute",
-                  "square": 48,
-                  "borderRadius": 9999,
-                  "color": "$onSurface",
-                  "left": 104.0,
-                  "top": 204.0
-                },
-                "when": [
-                  {"if": ["has:lying"], "style": {"left": 98.0, "top": 192.0}},
-                  {"if": ["is:hour=6"], "style": {"background": "$primary", "color": "$onPrimary"}}
-                ],
-                "slot": "dial-6",
-                "text": "6",
-                "only": ["!variant:twenty-four"]
-              },
-              {
-                "name": "hour",
-                "type": "bodyLarge",
-                "style": {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "position": "absolute",
-                  "square": 48,
-                  "borderRadius": 9999,
-                  "color": "$onSurface",
-                  "left": 54.0,
-                  "top": 190.6
-                },
-                "when": [
-                  {"if": ["has:lying"], "style": {"left": 51.0, "top": 179.4}},
-                  {"if": ["is:hour=7"], "style": {"background": "$primary", "color": "$onPrimary"}}
-                ],
-                "slot": "dial-7",
-                "text": "7",
-                "only": ["!variant:twenty-four"]
-              },
-              {
-                "name": "hour",
-                "type": "bodyLarge",
-                "style": {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "position": "absolute",
-                  "square": 48,
-                  "borderRadius": 9999,
-                  "color": "$onSurface",
-                  "left": 17.4,
-                  "top": 154.0
-                },
-                "when": [
-                  {"if": ["has:lying"], "style": {"left": 16.6, "top": 145.0}},
-                  {"if": ["is:hour=8"], "style": {"background": "$primary", "color": "$onPrimary"}}
-                ],
-                "slot": "dial-8",
-                "text": "8",
-                "only": ["!variant:twenty-four"]
-              },
-              {
-                "name": "hour",
-                "type": "bodyLarge",
-                "style": {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "position": "absolute",
-                  "square": 48,
-                  "borderRadius": 9999,
-                  "color": "$onSurface",
-                  "left": 4.0,
-                  "top": 104.0
-                },
-                "when": [
-                  {"if": ["has:lying"], "style": {"left": 4.0, "top": 98.0}},
-                  {"if": ["is:hour=9"], "style": {"background": "$primary", "color": "$onPrimary"}}
-                ],
-                "slot": "dial-9",
-                "text": "9",
-                "only": ["!variant:twenty-four"]
-              },
-              {
-                "name": "hour",
-                "type": "bodyLarge",
-                "style": {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "position": "absolute",
-                  "square": 48,
-                  "borderRadius": 9999,
-                  "color": "$onSurface",
-                  "left": 17.4,
-                  "top": 54.0
-                },
-                "when": [
-                  {"if": ["has:lying"], "style": {"left": 16.6, "top": 51.0}},
-                  {"if": ["is:hour=10"], "style": {"background": "$primary", "color": "$onPrimary"}}
-                ],
-                "slot": "dial-10",
-                "text": "10",
-                "only": ["!variant:twenty-four"]
-              },
-              {
-                "name": "hour",
-                "type": "bodyLarge",
-                "style": {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "position": "absolute",
-                  "square": 48,
-                  "borderRadius": 9999,
-                  "color": "$onSurface",
-                  "left": 54.0,
-                  "top": 17.4
-                },
-                "when": [
-                  {"if": ["has:lying"], "style": {"left": 51.0, "top": 16.6}},
-                  {"if": ["is:hour=11"], "style": {"background": "$primary", "color": "$onPrimary"}}
-                ],
-                "slot": "dial-11",
-                "text": "11",
-                "only": ["!variant:twenty-four"]
-              },
-              {
-                "name": "hour",
+                "name": "number",
                 "type": "bodyLarge",
                 "style": {
                   "alignItems": "center",
@@ -3880,15 +3649,35 @@
                   "top": 4.0
                 },
                 "when": [
-                  {"if": ["has:lying"], "style": {"left": 98.0, "top": 4.0}},
-                  {"if": ["is:hour=12"], "style": {"background": "$primary", "color": "$onPrimary"}}
+                  {"if": ["has:lying"], "style": {"left": 98.0, "top": 4.0}}
                 ],
                 "slot": "dial-12",
                 "text": "12",
-                "only": ["!variant:twenty-four"]
+                "only": ["!variant:twenty-four", "!is:hour=12"]
               },
               {
-                "name": "chosen-hour",
+                "name": "chosen-number",
+                "type": "bodyLarge",
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 48,
+                  "borderRadius": 9999,
+                  "color": "$onPrimary",
+                  "background": "$primary",
+                  "left": 104.0,
+                  "top": 4.0
+                },
+                "when": [
+                  {"if": ["has:lying"], "style": {"left": 98.0, "top": 4.0}}
+                ],
+                "slot": "dial-12",
+                "text": "12",
+                "only": ["!variant:twenty-four", "is:hour=12"]
+              },
+              {
+                "name": "chosen-number",
                 "type": "bodyLarge",
                 "only": ["variant:twenty-four", "is:hour=0"],
                 "style": {
@@ -3907,9 +3696,9 @@
                 "text": "00"
               },
               {
-                "name": "chosen-hour",
+                "name": "chosen-number",
                 "type": "bodyLarge",
-                "only": ["variant:twenty-four", "is:hour=1"],
+                "only": ["is:hour=1"],
                 "style": {
                   "alignItems": "center",
                   "justifyContent": "center",
@@ -3926,9 +3715,9 @@
                 "text": "1"
               },
               {
-                "name": "chosen-hour",
+                "name": "chosen-number",
                 "type": "bodyLarge",
-                "only": ["variant:twenty-four", "is:hour=2"],
+                "only": ["is:hour=2"],
                 "style": {
                   "alignItems": "center",
                   "justifyContent": "center",
@@ -3945,9 +3734,9 @@
                 "text": "2"
               },
               {
-                "name": "chosen-hour",
+                "name": "chosen-number",
                 "type": "bodyLarge",
-                "only": ["variant:twenty-four", "is:hour=3"],
+                "only": ["is:hour=3"],
                 "style": {
                   "alignItems": "center",
                   "justifyContent": "center",
@@ -3964,9 +3753,9 @@
                 "text": "3"
               },
               {
-                "name": "chosen-hour",
+                "name": "chosen-number",
                 "type": "bodyLarge",
-                "only": ["variant:twenty-four", "is:hour=4"],
+                "only": ["is:hour=4"],
                 "style": {
                   "alignItems": "center",
                   "justifyContent": "center",
@@ -3983,9 +3772,9 @@
                 "text": "4"
               },
               {
-                "name": "chosen-hour",
+                "name": "chosen-number",
                 "type": "bodyLarge",
-                "only": ["variant:twenty-four", "is:hour=5"],
+                "only": ["is:hour=5"],
                 "style": {
                   "alignItems": "center",
                   "justifyContent": "center",
@@ -4002,9 +3791,9 @@
                 "text": "5"
               },
               {
-                "name": "chosen-hour",
+                "name": "chosen-number",
                 "type": "bodyLarge",
-                "only": ["variant:twenty-four", "is:hour=6"],
+                "only": ["is:hour=6"],
                 "style": {
                   "alignItems": "center",
                   "justifyContent": "center",
@@ -4021,9 +3810,9 @@
                 "text": "6"
               },
               {
-                "name": "chosen-hour",
+                "name": "chosen-number",
                 "type": "bodyLarge",
-                "only": ["variant:twenty-four", "is:hour=7"],
+                "only": ["is:hour=7"],
                 "style": {
                   "alignItems": "center",
                   "justifyContent": "center",
@@ -4040,9 +3829,9 @@
                 "text": "7"
               },
               {
-                "name": "chosen-hour",
+                "name": "chosen-number",
                 "type": "bodyLarge",
-                "only": ["variant:twenty-four", "is:hour=8"],
+                "only": ["is:hour=8"],
                 "style": {
                   "alignItems": "center",
                   "justifyContent": "center",
@@ -4059,9 +3848,9 @@
                 "text": "8"
               },
               {
-                "name": "chosen-hour",
+                "name": "chosen-number",
                 "type": "bodyLarge",
-                "only": ["variant:twenty-four", "is:hour=9"],
+                "only": ["is:hour=9"],
                 "style": {
                   "alignItems": "center",
                   "justifyContent": "center",
@@ -4078,9 +3867,9 @@
                 "text": "9"
               },
               {
-                "name": "chosen-hour",
+                "name": "chosen-number",
                 "type": "bodyLarge",
-                "only": ["variant:twenty-four", "is:hour=10"],
+                "only": ["is:hour=10"],
                 "style": {
                   "alignItems": "center",
                   "justifyContent": "center",
@@ -4097,9 +3886,9 @@
                 "text": "10"
               },
               {
-                "name": "chosen-hour",
+                "name": "chosen-number",
                 "type": "bodyLarge",
-                "only": ["variant:twenty-four", "is:hour=11"],
+                "only": ["is:hour=11"],
                 "style": {
                   "alignItems": "center",
                   "justifyContent": "center",
@@ -4116,7 +3905,7 @@
                 "text": "11"
               },
               {
-                "name": "chosen-hour",
+                "name": "chosen-number",
                 "type": "bodyLarge",
                 "only": ["variant:twenty-four", "is:hour=12"],
                 "style": {
@@ -4135,7 +3924,7 @@
                 "text": "12"
               },
               {
-                "name": "chosen-hour",
+                "name": "chosen-number",
                 "type": "bodyLarge",
                 "only": ["variant:twenty-four", "is:hour=13"],
                 "style": {
@@ -4154,7 +3943,7 @@
                 "text": "13"
               },
               {
-                "name": "chosen-hour",
+                "name": "chosen-number",
                 "type": "bodyLarge",
                 "only": ["variant:twenty-four", "is:hour=14"],
                 "style": {
@@ -4173,7 +3962,7 @@
                 "text": "14"
               },
               {
-                "name": "chosen-hour",
+                "name": "chosen-number",
                 "type": "bodyLarge",
                 "only": ["variant:twenty-four", "is:hour=15"],
                 "style": {
@@ -4192,7 +3981,7 @@
                 "text": "15"
               },
               {
-                "name": "chosen-hour",
+                "name": "chosen-number",
                 "type": "bodyLarge",
                 "only": ["variant:twenty-four", "is:hour=16"],
                 "style": {
@@ -4211,7 +4000,7 @@
                 "text": "16"
               },
               {
-                "name": "chosen-hour",
+                "name": "chosen-number",
                 "type": "bodyLarge",
                 "only": ["variant:twenty-four", "is:hour=17"],
                 "style": {
@@ -4230,7 +4019,7 @@
                 "text": "17"
               },
               {
-                "name": "chosen-hour",
+                "name": "chosen-number",
                 "type": "bodyLarge",
                 "only": ["variant:twenty-four", "is:hour=18"],
                 "style": {
@@ -4249,7 +4038,7 @@
                 "text": "18"
               },
               {
-                "name": "chosen-hour",
+                "name": "chosen-number",
                 "type": "bodyLarge",
                 "only": ["variant:twenty-four", "is:hour=19"],
                 "style": {
@@ -4268,7 +4057,7 @@
                 "text": "19"
               },
               {
-                "name": "chosen-hour",
+                "name": "chosen-number",
                 "type": "bodyLarge",
                 "only": ["variant:twenty-four", "is:hour=20"],
                 "style": {
@@ -4287,7 +4076,7 @@
                 "text": "20"
               },
               {
-                "name": "chosen-hour",
+                "name": "chosen-number",
                 "type": "bodyLarge",
                 "only": ["variant:twenty-four", "is:hour=21"],
                 "style": {
@@ -4306,7 +4095,7 @@
                 "text": "21"
               },
               {
-                "name": "chosen-hour",
+                "name": "chosen-number",
                 "type": "bodyLarge",
                 "only": ["variant:twenty-four", "is:hour=22"],
                 "style": {
@@ -4325,7 +4114,7 @@
                 "text": "22"
               },
               {
-                "name": "chosen-hour",
+                "name": "chosen-number",
                 "type": "bodyLarge",
                 "only": ["variant:twenty-four", "is:hour=23"],
                 "style": {

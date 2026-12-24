@@ -267,6 +267,63 @@ test("the dots of a page control have a color each, for the chosen one and the o
   ]);
 });
 
+test("the days of a calendar take the colors for their own state", () => {
+  const calendar = (type, ...inputs) => {
+    const given = { initialDate: { year: 2024, month: 5, day: 14 } };
+    return last(
+      built(
+        type,
+        given,
+        ...inputs.map(([name, ...rest]) => [`DatePickerThemeData.${name}`, ...rest]),
+      ),
+    );
+  };
+  assert.deepEqual(
+    calendar(
+      "CalendarDatePicker",
+      ["dayForegroundColor", BLUE],
+      ["dayForegroundColor", RED, "selected"],
+    ),
+    { day: "#0000ffff", "closed-day": "#0000ffff", "chosen-day": "#ff0000ff" },
+  );
+  // Today has colors of its own, also for its edge.
+  const today = built("CalendarDatePicker", {}, ["DatePickerThemeData.todayForegroundColor", RED]);
+  assert.ok(said(today).includes("today color #ff0000ff"));
+  assert.ok(said(today).includes("today outlineColor #ff0000ff"));
+  // Of a range only the two ends follow the theme.
+  assert.deepEqual(calendar("DateRangePickerDialog", ["dayForegroundColor", BLUE]), {
+    "chosen-day": "#0000ffff",
+    "chosen-today": "#0000ffff",
+  });
+});
+
+test("a state of a day that the table does not know is reported, and is none of the calendar", () => {
+  const today = built("CalendarDatePicker", {}, [
+    "DatePickerThemeData.todayForegroundColor",
+    RED,
+    "disabled",
+  ]);
+  assert.equal(today.control.parts, undefined);
+  assert.match(JSON.stringify(today.unresolvedStyle), /has no place in the model/);
+});
+
+test("the clock tells the chosen number and the box that it sets from the others", () => {
+  const clock = built(
+    "TimePickerDialog",
+    { initialTime: { hour: 10, minute: 8 } },
+    ["TimePickerThemeData.dialTextColor", BLUE],
+    ["TimePickerThemeData.dialTextColor", RED, "selected"],
+    ["TimePickerThemeData.hourMinuteTextColor", BLUE],
+  );
+  assert.deepEqual(last(clock), {
+    separator: "#0000ffff",
+    "dial-number": "#0000ffff",
+    "chosen-dial-number": "#ff0000ff",
+    "time-field": "#0000ffff",
+    "chosen-time-field": "#0000ffff",
+  });
+});
+
 test("the color of a progress indicator is that of its line, and not of the track", () => {
   for (const type of ["LinearProgressIndicator", "CircularProgressIndicator"]) {
     const line = built(

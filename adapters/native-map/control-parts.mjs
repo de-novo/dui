@@ -2,7 +2,7 @@
 // `parts` of the control. rules/input/control-parts.v1.json says which parts the inputs of a
 // toolkit reach, and which input is stronger; the source model has one name for each part.
 import { readFileSync } from "node:fs";
-import { isOfItems } from "./declared-parts.mjs";
+import { hasItems, isOfItems } from "./declared-parts.mjs";
 import { expandBundles } from "./native-inputs.mjs";
 
 const { platforms, states: words } = JSON.parse(
@@ -141,13 +141,22 @@ export function dressItems({ platform, kind, states = [], facts }, children, con
   }
 }
 
+/** What a table says under a name: for a state of an item, such as `day (selected)`, or for all. */
+function underName(table = {}, name, state) {
+  const forState = state && own(table, `${name} (${state})`);
+  return forState ? { found: forState, isForState: true } : { found: own(table, name) };
+}
+
 function readParts(
-  { platform, kind, states = [], facts, isIcon = () => false },
+  { platform, kind, variant, states = [], facts, isIcon = () => false },
   rules,
   isWanted,
   convert,
 ) {
   const inputs = rules.inputs ?? {};
+  const now = [...states, `variant:${variant}`];
+  // The items of such a control are parts of it, and a state of theirs is none of the control.
+  const drawsItems = !rules.items && hasItems(kind);
   const found = [];
   const open = [];
   for (const [index, fact] of facts.entries()) {
@@ -159,15 +168,15 @@ function readParts(
         ? [{ state: fact.state, style, unresolvedStyle }, ...parts]
         : parts.filter(({ on }) => told || on);
     for (const one of written) {
-      const usual = levelOf(own(platforms, platform), fact.path, one.state);
-      for (const {
-        to,
-        while: when,
-        state = one.state,
-        level = usual,
-        property,
-        without,
-      } of told ?? [{ to: own(rules.names ?? {}, one.on) }]) {
+      const { found: ruled, isForState } = told
+        ? underName(inputs, shortOf(fact.path), one.state)
+        : underName(rules.names, one.on, one.state);
+      // Such a name stands for the items in that state, so the state of the control does not count.
+      const itemState = isForState ? undefined : one.state;
+      const usual = levelOf(own(platforms, platform), fact.path, itemState) + (isForState ? 1 : 0);
+      for (const { to, while: when, state = itemState, level = usual, property, without } of told
+        ? ruled
+        : [{ to: ruled }]) {
         const waits = waitsFor(state || undefined, states);
         const parts = to?.map(targetOf);
         if (parts && !parts.some(({ part }) => isWanted(part))) {
@@ -176,10 +185,10 @@ function readParts(
             open.push({ on: one.on, unresolvedStyle: one.unresolvedStyle });
           continue;
         }
-        const isOpen = !parts || waits === undefined;
+        const isOpen = !parts || waits === undefined || (state && drawsItems);
         if (
           (waits === null && !(isOpen && isOfItems(kind, one))) ||
-          (when && !fact.state && !holds(when, states))
+          (when && (isForState || !fact.state) && !holds(when, now))
         )
           continue;
         if (isOpen) {

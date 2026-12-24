@@ -427,7 +427,7 @@ export function controlScreen(root, convert) {
     if (!read) inside.splice(0, inside.length, ...withSelected(inside, own.select, ({ type }) => bindingFor(node.platform, type)?.kind));
     node.icons = iconsIn(read?.control, "content");
     for (const child of inside.length || read ? inside : (defaultContent(node).content ?? [])) add(child);
-    const styled = read && { platform: node.platform, kind: read.control.kind, states: element.control.state, facts: told.length ? facts : general, isIcon: iconIn(element.control, children) };
+    const styled = read && { platform: node.platform, kind: read.control.kind, variant: read.control.variant, states: element.control.state, facts: told.length ? facts : general, isIcon: iconIn(element.control, children) };
     const partial = styled && controlParts(styled, convert);
     if (partial?.parts.length) element.control = { ...element.control, parts: partial.parts };
     if (partial) dressItems(styled, children, convert);

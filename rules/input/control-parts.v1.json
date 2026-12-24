@@ -17,6 +17,7 @@
     "navigation-drawer",
     "segmented-control",
     "date-picker",
+    "calendar",
     "time-picker",
     "time-input",
     "page-indicator",
@@ -388,7 +389,31 @@
           "open": ["arrow", "checkboxCell", "checkboxColumn", "dataRow", "editIcon", "emptyRow", "firstLastButtons", "headingCell", "headingRow"]
         },
         "time-picker": {
-          "open": ["cancelButton", "confirmButton", "dayPeriod", "dial", "dialHand", "entryModeIcon", "help", "hourMinute", "textField", "timeSelectorSeparator"]
+          "inputs": {
+            "TimePickerThemeData.hourMinuteColor": [{"to": ["time-field", "chosen-time-field"]}],
+            "TimePickerThemeData.hourMinuteColor (selected)": [{"to": ["chosen-time-field"]}],
+            "TimePickerThemeData.hourMinuteTextColor": [{"to": ["time-field", "chosen-time-field"]}, {"to": ["separator"], "level": -1}],
+            "TimePickerThemeData.hourMinuteTextColor (selected)": [{"to": ["chosen-time-field"]}],
+            "TimePickerThemeData.dayPeriodColor": [{"to": ["period-item", "chosen-period-item"]}],
+            "TimePickerThemeData.dayPeriodColor (selected)": [{"to": ["chosen-period-item"]}],
+            "TimePickerThemeData.dayPeriodTextColor": [{"to": ["period-item", "chosen-period-item"]}],
+            "TimePickerThemeData.dayPeriodTextColor (selected)": [{"to": ["chosen-period-item"]}],
+            "TimePickerThemeData.dialTextColor": [{"to": ["dial-number", "chosen-dial-number"]}],
+            "TimePickerThemeData.dialTextColor (selected)": [{"to": ["chosen-dial-number"]}],
+            "TimePickerThemeData.hourMinuteTextStyle": [{"to": ["time-field", "chosen-time-field"], "without": "color"}, {"to": ["separator"], "level": -1, "without": "color"}],
+            "TimePickerThemeData.dayPeriodTextStyle": [{"to": ["period-item", "chosen-period-item"], "without": "color"}],
+            "TimePickerThemeData.dialTextStyle": [{"to": ["dial-number", "chosen-dial-number"], "without": "color"}],
+            "TimePickerThemeData.hourMinuteShape": [{"to": ["time-field", "chosen-time-field"]}],
+            "TimePickerThemeData.timeSelectorSeparatorColor": [{"to": ["separator"]}],
+            "TimePickerThemeData.timeSelectorSeparatorTextStyle": [{"to": ["separator"], "without": "color"}],
+            "TimePickerThemeData.dayPeriodBorderSide": [{"to": ["period"]}, {"to": ["period-line"], "property": "outlineColor"}],
+            "TimePickerThemeData.dayPeriodShape": [{"to": ["period"]}],
+            "TimePickerThemeData.dialBackgroundColor": [{"to": ["dial"]}],
+            "TimePickerThemeData.dialHandColor": [{"to": ["hand"]}],
+            "TimePickerThemeData.helpTextStyle": [{"to": ["title"]}],
+            "TimePickerThemeData.entryModeIconColor": [{"to": ["mode-icon"]}]
+          },
+          "open": ["cancelButton", "confirmButton", "textField"]
         },
         "badge": {
           "open": ["indicator"]
@@ -445,7 +470,99 @@
           "open": ["arrow", "currentAccountPicture", "otherAccountsPicture"]
         },
         "date-picker": {
-          "open": ["cancelButton", "confirmButton", "day", "day/overlay", "dayOfWeek", "divider", "header", "header/headline", "header/help", "rangePicker", "rangePicker/header", "rangePicker/header/headline", "rangePicker/header/help", "rangeSelection", "rangeSelection/overlay", "subHeader", "textField", "timeSeparator", "today", "toggleButton", "weekday", "year", "year/overlay"]
+          "inputs": {
+            "DatePickerThemeData.dayForegroundColor": [{"to": ["chosen-day"]}, {"to": ["day", "closed-day"], "while": "!variant:range"}, {"to": ["chosen-today"], "while": "variant:range"}],
+            "DatePickerThemeData.dayForegroundColor (selected)": [{"to": ["chosen-day"]}, {"to": ["chosen-today"], "while": "variant:range"}],
+            "DatePickerThemeData.dayForegroundColor (disabled)": [{"to": ["closed-day"], "while": "!variant:range"}],
+            "DatePickerThemeData.dayBackgroundColor": [{"to": ["chosen-day"]}, {"to": ["day", "closed-day"], "while": "!variant:range"}, {"to": ["chosen-today"], "while": "variant:range"}],
+            "DatePickerThemeData.dayBackgroundColor (selected)": [{"to": ["chosen-day"]}, {"to": ["chosen-today"], "while": "variant:range"}],
+            "DatePickerThemeData.dayBackgroundColor (disabled)": [{"to": ["closed-day"], "while": "!variant:range"}],
+            "DatePickerThemeData.dayStyle": [{"to": ["day", "chosen-day", "closed-day", "today", "chosen-today"], "while": "!variant:range", "without": "color"}],
+            "DatePickerThemeData.dayShape": [{"to": ["day", "chosen-day", "closed-day", "today", "chosen-today"]}],
+            "DatePickerThemeData.todayForegroundColor": [{"to": ["today", "chosen-today", "this-year", "chosen-this-year"], "while": "!variant:range"}, {"to": ["today", "chosen-today", "this-year", "chosen-this-year"], "while": "!variant:range", "property": "outlineColor"}],
+            "DatePickerThemeData.todayForegroundColor (selected)": [{"to": ["chosen-today", "chosen-this-year"], "while": "!variant:range"}, {"to": ["chosen-today", "chosen-this-year"], "while": "!variant:range", "property": "outlineColor"}],
+            "DatePickerThemeData.todayBackgroundColor": [{"to": ["today", "chosen-today", "this-year", "chosen-this-year"], "while": "!variant:range"}],
+            "DatePickerThemeData.todayBackgroundColor (selected)": [{"to": ["chosen-today", "chosen-this-year"], "while": "!variant:range"}],
+            "DatePickerThemeData.todayBorder": [{"to": ["today", "chosen-today"], "while": "!variant:range", "level": 2}, {"to": ["today"], "while": "variant:range", "without": "outlineColor"}, {"to": ["this-year", "chosen-this-year"], "without": "outlineColor"}],
+            "DatePickerThemeData.yearForegroundColor": [{"to": ["year", "chosen-year", "closed-year"]}],
+            "DatePickerThemeData.yearForegroundColor (selected)": [{"to": ["chosen-year"]}],
+            "DatePickerThemeData.yearForegroundColor (disabled)": [{"to": ["closed-year"]}],
+            "DatePickerThemeData.yearBackgroundColor": [{"to": ["year", "chosen-year", "closed-year"]}],
+            "DatePickerThemeData.yearBackgroundColor (selected)": [{"to": ["chosen-year"]}],
+            "DatePickerThemeData.yearBackgroundColor (disabled)": [{"to": ["closed-year"]}],
+            "DatePickerThemeData.yearStyle": [{"to": ["year", "chosen-year", "closed-year", "this-year", "chosen-this-year"], "without": "color"}],
+            "DatePickerThemeData.yearShape": [{"to": ["year", "chosen-year", "closed-year", "this-year", "chosen-this-year"]}],
+            "DatePickerThemeData.weekdayStyle": [{"to": ["weekday"], "while": "!variant:range"}],
+            "DatePickerThemeData.subHeaderForegroundColor": [{"to": ["month"], "while": "!variant:range"}],
+            "DatePickerThemeData.toggleButtonTextStyle": [{"to": ["month-name"], "while": "!variant:range"}],
+            "DatePickerThemeData.headerBackgroundColor": [{"to": ["header"], "while": "!variant:range"}],
+            "DatePickerThemeData.headerForegroundColor": [{"to": ["title", "headline", "mode-icon"], "while": "!variant:range"}],
+            "DatePickerThemeData.headerHeadlineStyle": [{"to": ["headline"], "while": "!variant:range", "without": "color"}],
+            "DatePickerThemeData.headerHelpStyle": [{"to": ["title"], "while": "!variant:range", "without": "color"}],
+            "DatePickerThemeData.rangePickerHeaderBackgroundColor": [{"to": ["header"], "while": "variant:range"}],
+            "DatePickerThemeData.rangePickerHeaderForegroundColor": [{"to": ["title", "headline", "mode-icon", "close", "actions"], "while": "variant:range"}],
+            "DatePickerThemeData.rangePickerHeaderHeadlineStyle": [{"to": ["headline"], "while": "variant:range", "without": "color"}],
+            "DatePickerThemeData.rangePickerHeaderHelpStyle": [{"to": ["title"], "while": "variant:range", "without": "color"}],
+            "DatePickerThemeData.rangePickerBackgroundColor": [{"to": ["surface"], "while": "variant:range"}],
+            "DatePickerThemeData.rangePickerShape": [{"to": ["surface"], "while": "variant:range"}],
+            "DatePickerThemeData.rangePickerElevation": [{"to": ["surface"], "while": "variant:range"}],
+            "DatePickerThemeData.rangePickerShadowColor": [{"to": ["surface"], "while": "variant:range"}],
+            "DatePickerThemeData.rangePickerSurfaceTintColor": [{"to": ["surface"], "while": "variant:range"}],
+            "DatePickerThemeData.rangeSelectionBackgroundColor": [{"to": ["range-band"]}],
+            "DatePickerThemeData.dividerColor": [{"to": ["divider"], "while": "!variant:range"}]
+          },
+          "open": ["cancelButton", "confirmButton", "day/overlay", "dayOfWeek", "rangeSelection/overlay", "textField", "timeSeparator", "year/overlay"]
+        },
+        "calendar": {
+          "inputs": {
+            "DatePickerThemeData.dayForegroundColor": [{"to": ["chosen-day"]}, {"to": ["day", "closed-day"], "while": "!variant:range"}, {"to": ["chosen-today"], "while": "variant:range"}],
+            "DatePickerThemeData.dayForegroundColor (selected)": [{"to": ["chosen-day"]}, {"to": ["chosen-today"], "while": "variant:range"}],
+            "DatePickerThemeData.dayForegroundColor (disabled)": [{"to": ["closed-day"], "while": "!variant:range"}],
+            "DatePickerThemeData.dayBackgroundColor": [{"to": ["chosen-day"]}, {"to": ["day", "closed-day"], "while": "!variant:range"}, {"to": ["chosen-today"], "while": "variant:range"}],
+            "DatePickerThemeData.dayBackgroundColor (selected)": [{"to": ["chosen-day"]}, {"to": ["chosen-today"], "while": "variant:range"}],
+            "DatePickerThemeData.dayBackgroundColor (disabled)": [{"to": ["closed-day"], "while": "!variant:range"}],
+            "DatePickerThemeData.dayStyle": [{"to": ["day", "chosen-day", "closed-day", "today", "chosen-today"], "while": "!variant:range", "without": "color"}],
+            "DatePickerThemeData.dayShape": [{"to": ["day", "chosen-day", "closed-day", "today", "chosen-today"]}],
+            "DatePickerThemeData.todayForegroundColor": [{"to": ["today", "chosen-today", "this-year", "chosen-this-year"], "while": "!variant:range"}, {"to": ["today", "chosen-today", "this-year", "chosen-this-year"], "while": "!variant:range", "property": "outlineColor"}],
+            "DatePickerThemeData.todayForegroundColor (selected)": [{"to": ["chosen-today", "chosen-this-year"], "while": "!variant:range"}, {"to": ["chosen-today", "chosen-this-year"], "while": "!variant:range", "property": "outlineColor"}],
+            "DatePickerThemeData.todayBackgroundColor": [{"to": ["today", "chosen-today", "this-year", "chosen-this-year"], "while": "!variant:range"}],
+            "DatePickerThemeData.todayBackgroundColor (selected)": [{"to": ["chosen-today", "chosen-this-year"], "while": "!variant:range"}],
+            "DatePickerThemeData.todayBorder": [{"to": ["today", "chosen-today"], "while": "!variant:range", "level": 2}, {"to": ["today"], "while": "variant:range", "without": "outlineColor"}, {"to": ["this-year", "chosen-this-year"], "without": "outlineColor"}],
+            "DatePickerThemeData.yearForegroundColor": [{"to": ["year", "chosen-year", "closed-year"]}],
+            "DatePickerThemeData.yearForegroundColor (selected)": [{"to": ["chosen-year"]}],
+            "DatePickerThemeData.yearForegroundColor (disabled)": [{"to": ["closed-year"]}],
+            "DatePickerThemeData.yearBackgroundColor": [{"to": ["year", "chosen-year", "closed-year"]}],
+            "DatePickerThemeData.yearBackgroundColor (selected)": [{"to": ["chosen-year"]}],
+            "DatePickerThemeData.yearBackgroundColor (disabled)": [{"to": ["closed-year"]}],
+            "DatePickerThemeData.yearStyle": [{"to": ["year", "chosen-year", "closed-year", "this-year", "chosen-this-year"], "without": "color"}],
+            "DatePickerThemeData.yearShape": [{"to": ["year", "chosen-year", "closed-year", "this-year", "chosen-this-year"]}],
+            "DatePickerThemeData.weekdayStyle": [{"to": ["weekday"], "while": "!variant:range"}],
+            "DatePickerThemeData.subHeaderForegroundColor": [{"to": ["month"], "while": "!variant:range"}],
+            "DatePickerThemeData.toggleButtonTextStyle": [{"to": ["month-name"], "while": "!variant:range"}]
+          },
+          "open": ["day/overlay", "year/overlay"]
+        },
+        "time-input": {
+          "inputs": {
+            "TimePickerThemeData.hourMinuteColor": [{"to": ["time-field", "chosen-time-field"]}],
+            "TimePickerThemeData.hourMinuteColor (selected)": [{"to": ["chosen-time-field"]}],
+            "TimePickerThemeData.hourMinuteTextColor": [{"to": ["time-field", "chosen-time-field"]}, {"to": ["separator"], "level": -1}],
+            "TimePickerThemeData.hourMinuteTextColor (selected)": [{"to": ["chosen-time-field"]}],
+            "TimePickerThemeData.dayPeriodColor": [{"to": ["period-item", "chosen-period-item"]}],
+            "TimePickerThemeData.dayPeriodColor (selected)": [{"to": ["chosen-period-item"]}],
+            "TimePickerThemeData.dayPeriodTextColor": [{"to": ["period-item", "chosen-period-item"]}],
+            "TimePickerThemeData.dayPeriodTextColor (selected)": [{"to": ["chosen-period-item"]}],
+            "TimePickerThemeData.hourMinuteTextStyle": [{"to": ["time-field", "chosen-time-field"], "without": "color"}, {"to": ["separator"], "level": -1, "without": "color"}],
+            "TimePickerThemeData.dayPeriodTextStyle": [{"to": ["period-item", "chosen-period-item"], "without": "color"}],
+            "TimePickerThemeData.hourMinuteShape": [{"to": ["time-field", "chosen-time-field"]}],
+            "TimePickerThemeData.timeSelectorSeparatorColor": [{"to": ["separator"]}],
+            "TimePickerThemeData.timeSelectorSeparatorTextStyle": [{"to": ["separator"], "without": "color"}],
+            "TimePickerThemeData.dayPeriodBorderSide": [{"to": ["period"]}, {"to": ["period-line"], "property": "outlineColor"}],
+            "TimePickerThemeData.dayPeriodShape": [{"to": ["period"]}],
+            "TimePickerThemeData.helpTextStyle": [{"to": ["title"]}],
+            "TimePickerThemeData.entryModeIconColor": [{"to": ["mode-icon"]}]
+          },
+          "open": ["cancelButton", "confirmButton", "textField"]
         }
       }
     },
@@ -710,13 +827,29 @@
           }
         },
         "date-picker": {
-          "open": ["date", "dateField", "day", "headline", "navigation", "subhead", "title", "weekday", "year"]
+          "names": {"title": ["title"], "headline": ["headline", "mode-icon"], "weekday": ["weekday"], "day": ["day"], "day (selected)": ["chosen-day", "chosen-today"], "day (disabled)": ["closed-day"], "day (today)": ["today"], "date": ["today"], "year": ["year"], "year (selected)": ["chosen-year", "chosen-this-year"], "year (disabled)": ["closed-year"], "year (today)": ["this-year"], "day (inRange)": ["range-day"]},
+          "inputs": {
+            "DatePickerColors.dayInSelectionRangeContainerColor (inRange)": [{"to": ["range-band"]}],
+            "DatePickerColors.dayInSelectionRangeContainerColor": [{"to": ["range-band"]}],
+            "DatePickerColors.subheadContentColor": [{"to": ["month"], "while": "variant:range or variant:range-input"}],
+            "DatePickerColors.navigationContentColor": [{"to": ["month"], "while": "!variant:range and !variant:range-input"}]
+          },
+          "open": ["dateField"]
         },
         "time-picker": {
-          "open": ["clockDial", "periodSelector", "selector", "timeField", "timeSelector"]
+          "names": {"periodSelector": ["period-item"], "periodSelector (selected)": ["chosen-period-item"], "timeSelector": ["time-field"], "timeSelector (selected)": ["chosen-time-field"], "selector": ["hand"], "clockDial": ["dial-number"], "clockDial (selected)": ["chosen-dial-number"]},
+          "inputs": {
+            "TimePickerColors.periodSelectorBorderColor": [{"to": ["period"]}],
+            "TimePickerColors.clockDialColor": [{"to": ["dial"]}]
+          },
+          "open": ["timeField"]
         },
         "time-input": {
-          "open": ["periodSelector", "timeField"]
+          "names": {"periodSelector": ["period-item"], "periodSelector (selected)": ["chosen-period-item"], "timeSelector": ["time-field"], "timeSelector (selected)": ["chosen-time-field"]},
+          "inputs": {
+            "TimeInputColors.periodSelectorBorderColor": [{"to": ["period"]}]
+          },
+          "open": ["timeField"]
         },
         "dialog": {
           "open": ["scrim", "window"]
