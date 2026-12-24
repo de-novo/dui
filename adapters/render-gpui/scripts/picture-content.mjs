@@ -45,6 +45,12 @@ function fadedOf({ text, opacity }, id) {
   return { kind: "element", id, tag: "span", location, style: [declare("opacity", { kind: "number", value: opacity })], children: [textNode(text, `${id}.text`)] };
 }
 
+/// A text in a font of its own, such as a name in a list of fonts.
+function facedOf({ text, face: { family, weight, slant } }, id) {
+  const style = [declare("fontFamily", keyword(`"${family}"`)), declare("fontWeight", { kind: "number", value: weight }), ...(slant ? [declare("fontStyle", keyword(slant))] : [])];
+  return { kind: "element", id, tag: "span", location, style, children: [textNode(text, `${id}.text`)] };
+}
+
 /// A piece as a host may shorten it: a text alone.
 const written = (piece) => (typeof piece === "string" ? { text: piece } : piece);
 
@@ -76,6 +82,7 @@ function putAt({ at: [left, top], ...piece }, id, parent, onSurface) {
 function pieceOf(piece, id, parent, onSurface) {
   if (piece.at) return putAt(piece, id, parent, onSurface);
   if (piece.opacity) return fadedOf(piece, id);
+  if (piece.face) return facedOf(piece, id);
   if (piece.holds) return placeOf(piece.holds, piece.width, id, parent, onSurface);
   if (piece.text !== undefined && piece.width) return placeOf([piece.text], piece.width, id, parent, onSurface);
   if (piece.text !== undefined) return textNode(piece.text, id);

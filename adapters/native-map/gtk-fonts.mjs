@@ -22,6 +22,20 @@ export function fontOf(text) {
   return { family: words.slice(0, at).join(" ").replace(/,$/, ""), style: words.slice(at).join(" "), size };
 }
 
+// https://docs.gtk.org/Pango/enum.Weight.html
+const WEIGHTS = { thin: 100, ultralight: 200, extralight: 200, light: 300, semilight: 350, demilight: 350, book: 380, medium: 500, semibold: 600, demibold: 600, bold: 700, ultrabold: 800, extrabold: 800, heavy: 900, black: 900, ultrablack: 1000, extrablack: 1000 };
+
+/** A name of the list in the font that it names. */
+function face(name) {
+  const { family, style } = fontOf(name) ?? {};
+  if (!family) return name;
+  const words = style.split(" ").map(plain);
+  const slant = words.find((word) => word === "italic" || word === "oblique");
+  const weight = words.map((word) => WEIGHTS[word]).find(Boolean) ?? 400;
+  const declares = [["fontFamily", family], ["fontWeight", weight], ...(slant ? [["fontStyle", slant]] : [])];
+  return { type: "GtkFontFace", declares, children: [name] };
+}
+
 /** The rows from the chosen one on. A font without words for its style is the regular one. */
 function rowsFrom(fonts, { family, style }) {
   const wanted = plain(`${family} ${style || "Regular"}`);
@@ -38,7 +52,7 @@ export const gtkFontsActions = {
     const rows = Array.isArray(fonts) ? rowsFrom(fonts, font) : undefined;
     if (fonts !== undefined && !rows) return false;
     if (rows) {
-      found.children.push(...rows);
+      found.children.push(...rows.map(face));
       Object.assign(found.numbers, { chosen: 0, "every-font": 1 });
     }
     if (font.size !== undefined) {

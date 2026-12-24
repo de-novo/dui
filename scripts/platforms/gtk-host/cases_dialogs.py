@@ -222,7 +222,14 @@ GROUPS = [heading("Default App"), app("Alpha", "selected"), heading("Recommended
 
 
 # The faces that the list shows from its place on, which is one row down at the chosen one.
-FACES = ("Regular", "Medium", "SemiBold", "Bold", "ExtraBold", "Black", "Thin Italic")
+# The faces of the font in the order of the list, with the weight that each word stands for.
+FACES = {"Regular": 400, "Medium": 500, "SemiBold": 600, "Bold": 700, "ExtraBold": 800, "Black": 900, "Thin Italic": 100}
+
+
+def named(style, weight):
+    """The row of a face, whose name stands in that face."""
+    slant = {"slant": "italic"} if style.endswith("Italic") else {}
+    return {**text(f"Adwaita Sans {style}"), "face": {"family": "Adwaita Sans", "weight": weight, **slant}}
 
 
 def fonts(states):
@@ -304,5 +311,5 @@ DIALOGS = [
          content=[{"block": 16, "slot": "icon"}, text("Alpha", "text")]),
     # The families of a font map.
     Spec("font-picker", "Gtk.FontChooserWidget", fonts, width=480, height=400, numbers={"chosen": 0, "size": 11, "scrolled": 1, "every-font": 1},
-         content=[*(text(f"Adwaita Sans {face}") for face in FACES), text("Text", "text"), text("11", "size")]),
+         content=[*(named(*face) for face in FACES.items()), text("Text", "text"), text("11", "size")]),
 ]

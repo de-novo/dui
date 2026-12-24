@@ -3850,9 +3850,6 @@
           "if": ["variant:dialog"],
           "what": "The reference host draws the chooser without the window of its dialog"
         },
-        {
-          "what": "The face of each font in the list; the names stand in the font of the app"
-        },
         {"what": "The thumb beside the list, which follows the scroll position"}
       ],
       "root": {
