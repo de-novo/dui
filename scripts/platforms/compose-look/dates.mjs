@@ -65,9 +65,9 @@ function head(paint, text, place, { only, height, titles, dates }) {
   ];
 }
 
-/// The names of the numbers of a month: its days, the chosen one, the end of a range and the
-/// column its first day is in.
-const numbersOf = (prefix) => ({ days: `${prefix}days`, index: `${prefix}index`, end: `${prefix}range-end`, first: `${prefix}firstWeekday` });
+/// The names of the numbers of a month: its days, the chosen one, the end of a range, the column
+/// its first day is in, the present day and the days that the app does not allow.
+const numbersOf = (prefix) => ({ today: `${prefix}today`, closed: `${prefix}closed`, days: `${prefix}days`, index: `${prefix}index`, end: `${prefix}range-end`, first: `${prefix}firstWeekday` });
 
 /// The bar of a range in the cell of a day: whole inside the range, half at its ends, and at
 /// both ends of a week up to the edge of the calendar. The room beside a week is half of what
@@ -92,11 +92,20 @@ function bar(color, cell, { index, end, first }) {
 /// The names of the days of a week and the days of a month in seven columns, which share the
 /// width as `Arrangement.SpaceEvenly` does. `names` are those of the numbers of the month.
 function columns(paint, text, height, names = numbersOf("")) {
-  const { days: count, index, end, first } = names;
+  const { days: count, index, end, first, today, closed } = names;
   const { type, style } = text("W");
   const cell = { ...CENTRED, width: `${COLUMN}%`, height };
   const weekday = (more) => ({ name: "weekday", type, style: { ...cell, ...style, color: paint("weekday") }, ...more });
-  const paints = [[`current:${index}`], [`has:${end}`, `current:${end}`]].map((when) => ({ if: when, style: { background: paint("selectedDayContainer"), color: paint("selectedDay") } }));
+  const ends = [[`current:${index}`], [`has:${end}`, `current:${end}`]];
+  const isClosed = `current:${closed}`;
+  const inRange = [`has:${end}`, `after:${index}`, `before:${end}`];
+  const paints = [
+    { if: [`current:${today}`], style: { color: paint("today"), border: LINE, borderColor: paint("todayBorder") } },
+    { if: inRange, style: { color: paint("range") } },
+    { if: [isClosed], style: { color: paint("disabledDay") } },
+    ...ends.map((when) => ({ if: when, style: { background: paint("selectedDayContainer"), color: paint("selectedDay"), border: 0 } })),
+    ...ends.map((when) => ({ if: [...when, isClosed], style: { background: paint("disabledSelectedDayContainer"), color: paint("disabledSelectedDay") } })),
+  ];
   const day = {
     name: "day",
     style: { ...cell },
@@ -108,7 +117,7 @@ function columns(paint, text, height, names = numbersOf("")) {
         name: "number",
         type,
         style: { ...CENTRED, ...style, square: MARK, borderRadius: MARK / 2, color: paint("day") },
-        when: [{ if: [`has:${end}`, `after:${index}`, `before:${end}`], style: { color: paint("range") } }, ...paints],
+        when: paints,
         text: "{n}",
       },
     ],

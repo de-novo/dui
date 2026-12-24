@@ -2340,6 +2340,16 @@
                             "when": [
                               {
                                 "if": [
+                                  "current:today"
+                                ],
+                                "style": {
+                                  "color": "$primary",
+                                  "border": 1,
+                                  "borderColor": "$primary"
+                                }
+                              },
+                              {
+                                "if": [
                                   "has:range-end",
                                   "after:index",
                                   "before:range-end"
@@ -2350,11 +2360,20 @@
                               },
                               {
                                 "if": [
+                                  "current:closed"
+                                ],
+                                "style": {
+                                  "color": "$onSurface/0.38"
+                                }
+                              },
+                              {
+                                "if": [
                                   "current:index"
                                 ],
                                 "style": {
                                   "background": "$primary",
-                                  "color": "$onPrimary"
+                                  "color": "$onPrimary",
+                                  "border": 0
                                 }
                               },
                               {
@@ -2364,7 +2383,29 @@
                                 ],
                                 "style": {
                                   "background": "$primary",
-                                  "color": "$onPrimary"
+                                  "color": "$onPrimary",
+                                  "border": 0
+                                }
+                              },
+                              {
+                                "if": [
+                                  "current:index",
+                                  "current:closed"
+                                ],
+                                "style": {
+                                  "background": "$primary/0.38",
+                                  "color": "$onPrimary/0.38"
+                                }
+                              },
+                              {
+                                "if": [
+                                  "has:range-end",
+                                  "current:range-end",
+                                  "current:closed"
+                                ],
+                                "style": {
+                                  "background": "$primary/0.38",
+                                  "color": "$onPrimary/0.38"
                                 }
                               }
                             ],
@@ -2645,6 +2686,16 @@
                                 "when": [
                                   {
                                     "if": [
+                                      "current:today"
+                                    ],
+                                    "style": {
+                                      "color": "$primary",
+                                      "border": 1,
+                                      "borderColor": "$primary"
+                                    }
+                                  },
+                                  {
+                                    "if": [
                                       "has:range-end",
                                       "after:index",
                                       "before:range-end"
@@ -2655,11 +2706,20 @@
                                   },
                                   {
                                     "if": [
+                                      "current:closed"
+                                    ],
+                                    "style": {
+                                      "color": "$onSurface/0.38"
+                                    }
+                                  },
+                                  {
+                                    "if": [
                                       "current:index"
                                     ],
                                     "style": {
                                       "background": "$primary",
-                                      "color": "$onPrimary"
+                                      "color": "$onPrimary",
+                                      "border": 0
                                     }
                                   },
                                   {
@@ -2669,7 +2729,29 @@
                                     ],
                                     "style": {
                                       "background": "$primary",
-                                      "color": "$onPrimary"
+                                      "color": "$onPrimary",
+                                      "border": 0
+                                    }
+                                  },
+                                  {
+                                    "if": [
+                                      "current:index",
+                                      "current:closed"
+                                    ],
+                                    "style": {
+                                      "background": "$primary/0.38",
+                                      "color": "$onPrimary/0.38"
+                                    }
+                                  },
+                                  {
+                                    "if": [
+                                      "has:range-end",
+                                      "current:range-end",
+                                      "current:closed"
+                                    ],
+                                    "style": {
+                                      "background": "$primary/0.38",
+                                      "color": "$onPrimary/0.38"
                                     }
                                   }
                                 ],
@@ -2866,6 +2948,16 @@
                                     "when": [
                                       {
                                         "if": [
+                                          "current:next-today"
+                                        ],
+                                        "style": {
+                                          "color": "$primary",
+                                          "border": 1,
+                                          "borderColor": "$primary"
+                                        }
+                                      },
+                                      {
+                                        "if": [
                                           "has:next-range-end",
                                           "after:next-index",
                                           "before:next-range-end"
@@ -2876,11 +2968,20 @@
                                       },
                                       {
                                         "if": [
+                                          "current:next-closed"
+                                        ],
+                                        "style": {
+                                          "color": "$onSurface/0.38"
+                                        }
+                                      },
+                                      {
+                                        "if": [
                                           "current:next-index"
                                         ],
                                         "style": {
                                           "background": "$primary",
-                                          "color": "$onPrimary"
+                                          "color": "$onPrimary",
+                                          "border": 0
                                         }
                                       },
                                       {
@@ -2890,7 +2991,29 @@
                                         ],
                                         "style": {
                                           "background": "$primary",
-                                          "color": "$onPrimary"
+                                          "color": "$onPrimary",
+                                          "border": 0
+                                        }
+                                      },
+                                      {
+                                        "if": [
+                                          "current:next-index",
+                                          "current:next-closed"
+                                        ],
+                                        "style": {
+                                          "background": "$primary/0.38",
+                                          "color": "$onPrimary/0.38"
+                                        }
+                                      },
+                                      {
+                                        "if": [
+                                          "has:next-range-end",
+                                          "current:next-range-end",
+                                          "current:next-closed"
+                                        ],
+                                        "style": {
+                                          "background": "$primary/0.38",
+                                          "color": "$onPrimary/0.38"
                                         }
                                       }
                                     ],
@@ -4776,6 +4899,40 @@
           },
           {
             "if": [
+              "variant:search|top-search"
+            ],
+            "style": {
+              "minHeight": 0,
+              "paddingX": 0
+            }
+          },
+          {
+            "if": [
+              "variant:search"
+            ],
+            "style": {
+              "background": "$surface"
+            }
+          },
+          {
+            "if": [
+              "variant:search",
+              "is:scrolled=1"
+            ],
+            "style": {
+              "background": "$surfaceContainer"
+            }
+          },
+          {
+            "if": [
+              "variant:top-search"
+            ],
+            "style": {
+              "background": "#00000000"
+            }
+          },
+          {
+            "if": [
               "variant:medium|large|medium-flexible|large-flexible|two-rows"
             ],
             "style": {
@@ -4886,6 +5043,14 @@
                   "shrink": 0,
                   "flexBasis": 0
                 }
+              },
+              {
+                "if": [
+                  "variant:search|top-search"
+                ],
+                "style": {
+                  "marginStart": 4
+                }
               }
             ],
             "slot": "leading",
@@ -4954,6 +5119,19 @@
               "grow": 1
             },
             "slot": "content",
+            "when": [
+              {
+                "if": [
+                  "variant:search|top-search"
+                ],
+                "style": {
+                  "paddingX": 8,
+                  "paddingY": 4,
+                  "minWidth": 0,
+                  "justifyContent": "center"
+                }
+              }
+            ],
             "only": [
               "!variant:medium|large|medium-flexible|large-flexible|two-rows"
             ]
@@ -4984,6 +5162,14 @@
                   "shrink": 0,
                   "flexBasis": 0,
                   "justifyContent": "end"
+                }
+              },
+              {
+                "if": [
+                  "variant:search|top-search"
+                ],
+                "style": {
+                  "marginEnd": 4
                 }
               }
             ],
@@ -7535,6 +7721,14 @@
             ],
             "style": {
               "height": 57
+            }
+          },
+          {
+            "if": [
+              "is:scrolled=1"
+            ],
+            "style": {
+              "background": "$surfaceContainerHighest"
             }
           }
         ]
