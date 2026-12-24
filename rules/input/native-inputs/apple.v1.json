@@ -3396,8 +3396,8 @@
      ]
     },
     {
-     "reason": "context",
-     "needs": "the corners or directions belong to the call that takes the set",
+     "reason": "not-visual",
+     "needs": "no call of the SDK takes this set of corners (iOS 26.5), so it draws nothing by itself",
      "inputs": [
       "SwiftUICore.Edge.Corner.Set.bottom",
       "SwiftUICore.Edge.Corner.Set.bottomLeading",
@@ -3406,13 +3406,15 @@
       "SwiftUICore.Edge.Corner.Set.top",
       "SwiftUICore.Edge.Corner.Set.topLeading",
       "SwiftUICore.Edge.Corner.Set.topTrailing",
-      "SwiftUICore.Edge.Corner.Set.trailing",
+      "SwiftUICore.Edge.Corner.Set.trailing"
+     ]
+    },
+    {
+     "reason": "not-visual",
+     "needs": "it chooses the arrows of the pointer that resizes a column, and the pointer is no part of the window",
+     "inputs": [
       "SwiftUICore.HorizontalDirection.Set.leading",
-      "SwiftUICore.HorizontalDirection.Set.trailing",
-      "UIKit.UIDirectionalRectEdge.bottom",
-      "UIKit.UIDirectionalRectEdge.leading",
-      "UIKit.UIDirectionalRectEdge.top",
-      "UIKit.UIDirectionalRectEdge.trailing"
+      "SwiftUICore.HorizontalDirection.Set.trailing"
      ]
     },
     {
@@ -7247,19 +7249,25 @@
      ]
     },
     {
-     "reason": "context",
-     "needs": "the corners or directions belong to the call that takes the set",
+     "reason": "not-visual",
+     "needs": "it chooses the arrows of the pointer that resizes a column, and the pointer is no part of the window",
      "inputs": [
       "AppKit.NSHorizontalDirection.leading(relativeTo:)",
       "AppKit.NSHorizontalDirection.left",
       "AppKit.NSHorizontalDirection.right",
       "AppKit.NSHorizontalDirection.trailing(relativeTo:)",
+      "SwiftUICore.HorizontalDirection.leading",
+      "SwiftUICore.HorizontalDirection.trailing"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "iOS/SwiftUICore.RoundedRectangularShapeCorners.init(topLeading:topTrailing:bottomLeading:bottomTrailing:)",
+     "inputs": [
       "SwiftUICore.Edge.bottomLeading",
       "SwiftUICore.Edge.bottomTrailing",
       "SwiftUICore.Edge.topLeading",
-      "SwiftUICore.Edge.topTrailing",
-      "SwiftUICore.HorizontalDirection.leading",
-      "SwiftUICore.HorizontalDirection.trailing"
+      "SwiftUICore.Edge.topTrailing"
      ]
     },
     {

@@ -2056,6 +2056,16 @@
      ]
     },
     {
+     "type": "UIKit.UIDirectionalRectEdge",
+     "names": [
+      "top",
+      "leading",
+      "bottom",
+      "trailing",
+      "all"
+     ]
+    },
+    {
      "type": "UIKit.UIRectCorner",
      "names": [
       "topLeft",
