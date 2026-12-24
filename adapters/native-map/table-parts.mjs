@@ -130,6 +130,7 @@ function inSections(items, type, control) {
 
 const PROMINENCE = "badgeProminence";
 const TINT = "listItemTint";
+const HEADER = "headerProminence";
 
 /** The badge a row shows at its end, which SwiftUI keeps on the view of the row. A list or a
  * section can say for all its rows how strong a badge is; zero is no badge. `pale` names the number
@@ -179,14 +180,15 @@ function rowed(list, rule, kindOf) {
     const [title, untitled] = takenOut(one, ["_", "header"]);
     const [footer, rest] = takenOut(untitled, ["footer"]);
     const slots = Object.fromEntries(Object.entries({ title, footer }).filter(([, items]) => items.length));
-    return { ...withRows(rest, around), control, slots };
+    const stands = title.length && lastName(one.arguments?.[HEADER] ?? around.header) === "increased";
+    return { ...withRows(rest, around), control: stands ? { ...control, numbers: { prominent: 1 } } : control, slots };
   };
   // What a list or a section says for all its rows, unless a row says it itself.
-  const said = [...(rule.badges ? [PROMINENCE] : []), ...(rule.labels ? [TINT] : []), ...(rule.dressed ? DRESS : [])];
+  const said = [...(rule.badges ? [PROMINENCE] : []), ...(rule.labels ? [TINT] : []), ...(rule.headers ? [HEADER] : []), ...(rule.dressed ? DRESS : [])];
   const saidIn = (node, around) => {
     const [values, rest] = saidBy(node, said);
-    const { [PROMINENCE]: usual = around.usual, [TINT]: tint = around.tint, ...dress } = values;
-    return [{ ...around, usual, tint, dress: dressIn(around.dress, dress) }, rest];
+    const { [PROMINENCE]: usual = around.usual, [TINT]: tint = around.tint, [HEADER]: header = around.header, ...dress } = values;
+    return [{ ...around, usual, tint, header, dress: dressIn(around.dress, dress) }, rest];
   };
   const rowOf = (given, around) => {
     if (!isNode(given)) return dressed(plainRow(given, around), around.dress);

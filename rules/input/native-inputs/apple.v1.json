@@ -3439,9 +3439,7 @@
       "SwiftUICore.View.overlayPreferenceValue(_:alignment:_:)",
       "UIKit.UICollectionViewCell.selectedBackgroundView",
       "UIKit.UIPopoverController.backgroundViewClass",
-      "UIKit.UIPopoverPresentationController.popoverBackgroundViewClass",
-      "UIKit.UITableViewCell.multipleSelectionBackgroundView",
-      "UIKit.UITableViewCell.selectedBackgroundView"
+      "UIKit.UIPopoverPresentationController.popoverBackgroundViewClass"
      ]
     },
     {
@@ -3464,17 +3462,6 @@
      "inputs": [
       "SwiftUICore.HorizontalDirection.Set.leading",
       "SwiftUICore.HorizontalDirection.Set.trailing"
-     ]
-    },
-    {
-     "reason": "context",
-     "needs": "the depth of the row: the indent is level times width",
-     "inputs": [
-      "UIKit.UICollectionViewListCell.indentationLevel",
-      "UIKit.UICollectionViewListCell.indentationWidth",
-      "UIKit.UICollectionViewListCell.indentsAccessories",
-      "UIKit.UITableViewCell.indentationLevel",
-      "UIKit.UITableViewCell.indentationWidth"
      ]
     },
     {
@@ -3798,7 +3785,6 @@
       "UIKit.UITab.isHiddenByDefault",
       "UIKit.UITableViewCell.focusStyle",
       "UIKit.UITableViewCell.selectionStyle",
-      "UIKit.UITableViewCell.showsReorderControl",
       "UIKit.UIView.focusEffect"
      ]
     },
@@ -5149,7 +5135,6 @@
       "UIKit.UIContentUnavailableConfiguration.axesPreservingSuperviewLayoutMargins",
       "UIKit.UIListContentConfiguration.axesPreservingSuperviewLayoutMargins",
       "UIKit.UITableView.cellLayoutMarginsFollowReadableWidth",
-      "UIKit.UITableView.separatorInsetReference",
       "UIKit.UIViewController.viewRespectsSystemMinimumLayoutMargins"
      ]
     },

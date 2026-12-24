@@ -58,5 +58,8 @@ export const sheetActions = {
     const numbers = sheetNumbers(value, { chosen: given[rule.opens], bright: given[rule.bright], fractions: rule.fractions });
     if (!numbers) return false;
     Object.assign(found.numbers, numbers);
+    // SwiftUI shows (`showsSizes`) that a sheet has several sizes, unless the app says otherwise (`shownBy`).
+    const isOwn = given.showsSizes === true && ["automatic", undefined].includes(nameOf(given[rule.shownBy] ?? undefined));
+    if (isOwn && [value].flat().length > 1) found.numbers.grabber = 1;
   },
 };

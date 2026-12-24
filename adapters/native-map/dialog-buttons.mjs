@@ -60,7 +60,8 @@ function actionOf(item, rule) {
 export function dialogSlots({ actions = [], content = [], ...slots }, rule, isButton) {
   const fields = actions.filter((item) => !isText(item) && !isButton(item));
   const above = [...content, ...fields];
-  const own = actions.filter((item) => !fields.includes(item));
+  // `hides`: the role that the platform shows no button for.
+  const own = actions.filter((item) => !fields.includes(item) && !(rule.hides && !isText(item) && roleOf(item, rule) === rule.hides));
   const buttons = rule.size ? arranged(own, rule) : (own.length ? own : [rule.ok].filter(isText)).map((item) => actionOf(item, rule));
   return { ...slots, ...(buttons.length ? { actions: buttons } : {}), ...(above.length ? { content: above } : {}) };
 }
