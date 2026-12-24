@@ -68,6 +68,7 @@ mod image_view_box;
 mod images;
 mod inline_drawing;
 mod invisible_marks;
+mod known_fonts;
 mod layout;
 mod layout_placed;
 mod light_shadow;
