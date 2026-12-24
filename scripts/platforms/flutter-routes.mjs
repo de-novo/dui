@@ -20,6 +20,13 @@ const OUTPUT = path("fixtures/native-motion/flutter-routes.json");
 const FROM = { syntax: "modifier", text: "sample", location: { file: "a", line: 1, column: 1, start: 0, end: 6 } };
 const CARD = 100;
 
+/** How far Flutter's own curve may be from the model's: `Cubic` stops its bisection once the time
+ * it finds is within 0.001 of the asked one (`_cubicErrorBound`, animation/curves.dart). In the
+ * second part of `Curves.easeInOutCubicEmphasized` that is 0.001 of its 0.833 of the time, at a
+ * slope of at most (0.82 - 0.4) / (0.208333 - 0.166666) = 10.08, so 0.0084 of the way: 0.21 of
+ * the card's slide of 25. */
+const TOLERANCE = 0.001 * (1 - 0.166666) * ((0.82 - 0.4) / (0.208333 - 0.166666)) * 25;
+
 /** The routes of the host, as the adapter gives them. */
 const ROUTES = {
   plain: { type: "MaterialPageRoute" },
@@ -47,7 +54,7 @@ function rowsOf(taken, name, route) {
         .filter(([, { x }]) => x !== null)
         .map(([time, { x, opacity }]) => [time, { matrix: [1, 0, 0, 1, (x / taken.width) * CARD, 0], opacity }]);
       const label = `the ${page === "top" ? "page" : "page below"} of a ${name} Material route on a ${way}`;
-      return { name: label, platform: "Flutter", phase: phases[way], facts, animations: animationsOf(label, facts[0]), at };
+      return { name: label, platform: "Flutter", phase: phases[way], facts, tolerance: TOLERANCE, animations: animationsOf(label, facts[0]), at };
     }),
   );
 }
