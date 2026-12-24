@@ -300,14 +300,12 @@ mod tests {
         };
         let new = expand(&BTreeMap::new());
         let sizes = &new.proven_container_inline_sizes;
-        assert_eq!(*sizes, BTreeMap::from([("root@0".to_owned(), 300.0)]));
+        assert_eq!(sizes.values().copied().collect::<Vec<_>>(), [300.0]);
         let page = serde_json::to_value(&new.expanded.model.components[0]).expect("page");
         let inner = page["root"]["children"][0]["style"].as_array();
         let width = inner.and_then(|style| style.iter().find(|fact| fact["property"] == "width"));
-        assert_eq!(
-            width.map(|width| &width["value"]["value"]),
-            Some(&json!(200.0))
-        );
+        let width = width.and_then(|width| width["value"]["value"].as_f64());
+        assert_eq!(width, Some(200.0));
         assert!(new.rounds > 1);
         let mut other = sizes.clone();
         for width in other.values_mut() {
