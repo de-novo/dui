@@ -433,7 +433,7 @@ JSX 展开具名外部输入或有界条件对象时，组件实例通过 `propS
 
 `measurementReads.nonFiniteDimensions` 最多记录 32 次向自定义属性写入 `NaNpx` 或 `Infinityrem` 等疑似非有限尺寸的 `setProperty` 调用。有限的字符串检查会略过带引号、含转义或过长的输入，不判断 CSS 是否有效。每条记录包含 `property`、调用时的读取次数（`afterRead`）、最近一次非有限响应的读取序号（`precedingNonFiniteRead`，从 1 开始，无则为 `null`），以及在所选快照中能匹配内联声明时的 `snapshotXpath`。额外匹配次数记入 `truncated`。仅凭顺序无法证明哪次读取导致写入，也无法证明该值在层叠中获胜。选择较早的快照时会排除之后的写入、观察和响应。
 
-如果第 4 轮结束时仍未收敛，`layoutBridge.stopReason` 为 `round-limit`。仅在此时，`layoutBridge.limitEvidence` 记录反馈布局框是否发生变化（`boxesChanged`）、保留的输入和输出查找次数（`inputLookupCount` 和 `outputLookupCount`）以及首次不同的查找位置（`firstChangedLookup`，从 1 开始，序列相同时为 `null`）。如果一个序列是另一个的前缀，则差异从较短序列结束后的下一个位置开始。布局框查找序号可能与应用读取序号不同。所有回答均为有限值也不能证明已收敛。
+如果第 4 轮结束时仍未收敛，`layoutBridge.stopReason` 为 `round-limit`。仅在此时，`layoutBridge.limitEvidence` 记录反馈布局框是否发生变化（`boxesChanged`）、保留的输入和输出查找次数（`inputLookupCount` 和 `outputLookupCount`）以及首次不同的查找位置（`firstChangedLookup`，从 1 开始，序列相同时为 `null`）。如果一个序列是另一个的前缀，则差异从较短序列结束后的下一个位置开始。布局框查找序号可能与应用读取序号不同。`refutedAnswer` 指出页面的尺寸询问中第一个未被最后一次布局证实的回答，并给出两个值；没有时为 `null`。所有回答均为有限值也不能证明已收敛。
 
 对同一个仍连接的元素使用相同 API 和路径重复读取矩形时，可以复用完整结果，并保留上一轮的下一个查找位置。报告保留两次读取，在 `repeatOf` 中记录从 1 开始的原始读取序号。此时 DOM、样式表修订号和 URL 必须保持不变，没有滚动偏移，并且读取不属于写入前请求及其前缀。下次查找前发生变更会阻止继续沿用原序列。只有尺寸的框、隐藏框和行内框不能作为复用依据。顺序不再匹配后，不能仅凭路径恢复被拒绝的重复读取、已分离的目标或归属已改变的路径。
 
