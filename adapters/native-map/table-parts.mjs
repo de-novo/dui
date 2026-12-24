@@ -8,7 +8,7 @@ import { partOf } from "./content-actions.mjs";
 import { contentRules } from "./content-rules.mjs";
 import { editedRow, editingNames, editsIn, editsOf } from "./edited-rows.mjs";
 import { branched, outlineOf, placedRow } from "./outline-rows.mjs";
-import { DRESS, dressOf } from "./row-dress.mjs";
+import { DRESS, dressIn, dressOf, withLineColors } from "./row-dress.mjs";
 import { rowLabel, tintColor } from "./row-labels.mjs";
 import { inColumns } from "./form-rows.mjs";
 import { holds } from "./rule-conditions.mjs";
@@ -157,10 +157,10 @@ function tinted(row, usual) {
 /** A row with the view behind it and its lines, as the app says them. */
 function dressed(row, said) {
   if (!row.control || !Object.keys(said ?? {}).length) return row;
-  const { slots, numbers, unread } = dressOf(said);
+  const { slots, numbers, unread, tints } = dressOf(said);
   const all = { ...row.control.numbers, ...numbers };
   const control = { ...row.control, ...(Object.keys(all).length ? { numbers: all } : {}) };
-  return { ...row, control, slots: { ...row.slots, ...slots }, ...(Object.keys(unread).length ? { unread: [...(row.unread ?? []), ...Object.keys(unread)] } : {}) };
+  return { ...row, control, slots: { ...row.slots, ...slots }, ...(Object.keys(tints).length ? { tints } : {}), ...(Object.keys(unread).length ? { unread: [...(row.unread ?? []), ...Object.keys(unread)] } : {}) };
 }
 
 /** A list with a row around each child that is none. Only inside a list a section is a control: its
@@ -182,13 +182,13 @@ function rowed(list, rule, kindOf) {
   const saidIn = (node, around) => {
     const [values, rest] = saidBy(node, said);
     const { [PROMINENCE]: usual = around.usual, [TINT]: tint = around.tint, ...dress } = values;
-    return [{ ...around, usual, tint, dress: { ...around.dress, ...dress } }, rest];
+    return [{ ...around, usual, tint, dress: dressIn(around.dress, dress) }, rest];
   };
   const rowOf = (given, around) => {
     if (!isNode(given)) return dressed(plainRow(given, around), around.dress);
     const [own, one] = rule.dressed ? saidBy(given, DRESS) : [{}, given];
     const [, shown] = takenOut(one, edit.row);
-    return dressed(edited(shown, one, around), { ...around.dress, ...own });
+    return dressed(edited(shown, one, around), dressIn(around.dress, own));
   };
   const edited = (shown, one, around) => editedRow(plainRow(shown, around), around.edits, one.arguments, rule, chosen.includes(one.arguments?.tag));
   const plainRow = (written, { usual, tint: outerTint }) => {
@@ -216,14 +216,14 @@ function rowed(list, rule, kindOf) {
   };
   function withRows(node, around) {
     const [inside, rest] = saidIn(node, around);
-    return withChildren(rest, (items) => items.flatMap(rowsOf(inside)));
+    return withChildren(rest, (items) => withLineColors(items.flatMap(rowsOf(inside))));
   }
   const edits = editsOf(given, rule);
   if (!rule.loose) return withRows(list, { edits });
   // A tint colors the rows of a section and a row, never those of the list that says it.
   const [around, rest] = saidIn(list, { edits });
   const [[spacing], bare] = takenOut(rest, ["listSectionSpacing"]);
-  const filled = withChildren(bare, (items) => spaced(inSections(items.flatMap(rowsOf({ ...around, tint: undefined })), rule.sections[0], control), spacing));
+  const filled = withChildren(bare, (items) => spaced(inSections(withLineColors(items.flatMap(rowsOf({ ...around, tint: undefined }))), rule.sections[0], control), spacing));
   return { ...filled, gives: { variant, numbers: { sections: 1 } } };
 }
 

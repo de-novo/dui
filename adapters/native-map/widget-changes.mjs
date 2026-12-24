@@ -91,10 +91,12 @@ function replacedWithin(node, types, made) {
 const isShown = (rule, given) => (rule.shown ?? []).every((name) => !Object.hasOwn(given, name) || (given[name] !== false && given[name] !== null));
 
 /** The view with what a modifier shows over it: what it is given, or a widget made from its
- * arguments. `undefined` when it is given nothing to show. */
-function presented(view, rule, given) {
+ * arguments, which takes what its content says about it (`said`). `undefined` when it is given
+ * nothing to show. */
+function presented(view, rule, given, said) {
   const content = own(given, "content");
-  const made = rule.makes && !(isNode(content) && rule.ready) ? { type: rule.makes, arguments: taken(rule.gives, given) } : content;
+  const made = rule.makes && !(isNode(content) && rule.ready) ? { type: rule.makes, arguments: { ...rule.with, ...taken(rule.gives, given) } } : content;
+  if (said) told(made, said);
   const place = own(rule.places?.of, nameOf(given[rule.places?.by])) ?? rule.over;
   if (made === undefined) return;
   if (!isShown(rule, given)) return view;
@@ -135,14 +137,14 @@ function withLayer(view, rule, { content, _: plain, ...given }, fills) {
 
 /** What a modifier makes around the view: another widget, or a box with something over it or beside it. The view
  * itself when that is not shown, and `undefined` for arguments that are not understood. */
-function boxed(view, name, rule, given, fills) {
+function boxed(view, { name, said }, rule, given, fills) {
   if (rule.around) return surrounded(view, rule, given);
   if (rule.beside) {
     const held = barred(view, rule, given);
     return held && { type: "modified", arguments: {}, unread: held.isGuess ? [`${name} without spacing`] : [], children: [held.made] };
   }
   if (rule.layer) return withLayer(view, rule, given, fills);
-  return presented(view, rule, given);
+  return presented(view, rule, given, said);
 }
 
 /** The view in the widget that a modifier puts around it, such as the split view of an
@@ -158,19 +160,21 @@ function surrounded(view, { around, as, gives, ...rule }, given) {
 const explained = ({ gives, environment = {}, shown = [], silent = [], beside: edge, layer, named, value }) =>
   new Set([...(named ? [named, value] : []), ...Object.values(environment).map((one) => one.of ?? one), ...Object.keys(gives ?? {}), ...shown, ...silent, ...(edge ? [edge, "spacing", "alignment"] : []), ...(layer ? ["_", "alignment"] : []), "content"]);
 
+/** The rule of a modifier. The same name with other labels can be another modifier. */
+const ruleOf = (rules, name, given) => own(rules, `${name}(${Object.keys(given).map((label) => `${label}:`).join("")})`) ?? own(rules, name);
+
 /** The widget with its modifiers done. `up` are the arguments for a widget around it, such as
  * the title of a page for the bar above it. */
 function withModifiers(node, rules, environment, fills) {
   const { modifiers = [], ...rest } = node;
   let output = { ...rest, arguments: { ...node.arguments }, unread: [...(node.unread ?? [])] };
   const up = [];
-  for (const { name, arguments: written = {} } of modifiers) {
+  for (const { name, arguments: written = {}, said } of modifiers) {
     const given = styleWords(name, written);
-    // The same name with other labels can be another modifier.
-    const rule = own(rules, `${name}(${Object.keys(given).map((label) => `${label}:`).join("")})`) ?? own(rules, name);
+    const rule = ruleOf(rules, name, given);
     const known = rule && Object.keys(given).every((label) => explained(rule).has(label)) && (!rule.named || own(rule.of, nameOf(given[rule.named])));
     const isBox = known && (rule.over || rule.beside || rule.around || rule.layer);
-    const box = isBox ? boxed(output, name, rule, given, fills) : undefined;
+    const box = isBox ? boxed(output, { name, said }, rule, given, fills) : undefined;
     const handed = known && rule.environment ? handedDown(rule.environment, given, environment) : {};
     const styled = known && rule.bodyOf ? restyled(output, rule, given) : undefined;
     if (!known || (isBox && !box) || !handed || (rule.bodyOf && !styled)) output.unread.push(name);
@@ -209,12 +213,18 @@ function told(node, facts) {
 /** A tree in a column of a widget whose columns have bars of their own, `$columns` in its rules:
  * with the page around it that its title and its buttons belong to, if it has any. */
 function inColumn(view, { on, type, as }, waiting, from) {
-  const mine = waiting.slice(from).filter((one) => one.on === on);
+  const mine = takenFor(on, waiting, from);
   if (!mine.length) return view;
   const page = { type, arguments: { [as]: view } };
-  const others = waiting.slice(from).filter((one) => one.on !== on);
-  waiting.splice(from, Infinity, ...others, ...told(page, mine));
+  waiting.push(...told(page, mine));
   return page;
+}
+
+/** What waits for the widget of a kind since `from`, which waits no longer. */
+function takenFor(kind, waiting, from) {
+  const all = waiting.splice(from);
+  waiting.push(...all.filter(({ on }) => on !== kind));
+  return all.filter(({ on }) => on === kind);
 }
 
 /** A widget tree without calls and modifiers. `kindOf` names the control of a class, and
@@ -231,14 +241,25 @@ export function settled(root, { calls = {}, modifiers = {}, environment, types =
       const from = waiting.push(...up) - up.length;
       return columns ? inColumn(changed, columns, waiting, from) : changed;
     };
+    const changed = ({ arguments: given = {}, ...one }) => ({ ...one, arguments: mapArguments(given, inner) });
+    // The widget that a modifier makes takes what its content says about it, such as its size.
+    const modified = (one) => {
+      const from = waiting.length;
+      const output = changed(one);
+      const makes = ruleOf(modifiers, one.name, one.arguments ?? {})?.makes;
+      const said = makes ? takenFor(kindOf({ type: makes }), waiting, from) : [];
+      return said.length ? { ...output, said } : output;
+    };
     const inside = { ...node };
-    for (const key of ["arguments", "modifiers", "calls"]) if (node[key]) inside[key] = key === "arguments" ? mapArguments(node[key], inner) : node[key].map((one) => ({ ...one, arguments: mapArguments(one.arguments ?? {}, inner) }));
+    if (node.arguments) inside.arguments = mapArguments(node.arguments, inner);
+    if (node.modifiers) inside.modifiers = node.modifiers.map(modified);
+    if (node.calls) inside.calls = node.calls.map(changed);
     for (const key of ["children", "content"]) if (node[key]) inside[key] = mapValue(node[key], inner);
-    const { node: changed, up } = withModifiers(withCalls(inside, calls), modifiers, environment, fills);
+    const { node: done, up } = withModifiers(withCalls(inside, calls), modifiers, environment, fills);
     const kind = kindOf(node);
     const [mine, others] = [waiting.filter(({ on }) => on === kind), waiting.filter(({ on }) => on !== kind)];
-    others.push(...told(changed, mine));
-    return { node: withTooltip(tidy(changed), tooltips), up: [...others, ...up] };
+    others.push(...told(done, mine));
+    return { node: withTooltip(tidy(done), tooltips), up: [...others, ...up] };
   };
   const { node, up } = visit(root);
   return up.length ? { ...node, unread: [...(node.unread ?? []), ...up.map(({ name }) => name)] } : node;

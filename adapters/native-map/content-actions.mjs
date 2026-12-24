@@ -16,6 +16,7 @@ import { meshView } from "./mesh-gradient.mjs";
 import { particles } from "./particle-facts.mjs";
 import { sharedItems } from "./shared-items.mjs";
 import { card, sharePreview } from "./share-previews.mjs";
+import { sheetActions } from "./sheet-detents.mjs";
 import { ungrouped } from "./entry-groups.mjs";
 import { outline } from "./snapshot-rows.mjs";
 import { evenTicks, stepTicks } from "./slider-ticks.mjs";
@@ -27,6 +28,7 @@ import { formatFacts, formatRows, formatWord } from "./text-formats.mjs";
 import { decorations } from "./window-decorations.mjs";
 import { fieldLinesActions } from "./field-lines.mjs";
 import { shortcutText } from "./flutter-shortcuts.mjs";
+import { groundActions } from "./grounds.mjs";
 import { gtkShortcutsActions } from "./gtk-shortcuts.mjs";
 import { hosted, windowTabs } from "./window-tabs.mjs";
 import { runs } from "./text-runs.mjs";
@@ -325,6 +327,8 @@ export const ACTIONS = {
   decorations,
   ...hiddenTextActions,
   ...movedContentActions,
+  ...groundActions,
+  ...sheetActions,
   ...barOfTabsActions,
   ...fieldLinesActions,
   ...gtkShortcutsActions,

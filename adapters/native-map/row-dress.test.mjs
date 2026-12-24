@@ -10,11 +10,34 @@ const list = (...content) => convertWidget("macos", { type: "SwiftUI.List", argu
 test("lines are hidden at the edges that the app names, both without a name", () => {
   assert.deepEqual(dressOf({ listRowSeparator: "hidden" }).numbers, { "no-line-above": 1, "no-line-below": 1 });
   assert.deepEqual(dressOf({ listRowSeparator: "Visibility.hidden", listRowSeparatorEdges: "bottom" }).numbers, { "no-line-below": 1 });
-  assert.deepEqual(dressOf({ listRowSeparator: "visible" }), { slots: {}, numbers: {}, unread: {} });
+  assert.deepEqual(dressOf({ listRowSeparator: "visible" }), { slots: {}, numbers: {}, unread: {}, tints: {} });
 });
 
 test("a value that says nothing known stays unread", () => {
   assert.deepEqual(dressOf({ listRowSeparator: "maybe", listRowBackground: "LinearGradient" }).unread, { listRowSeparator: "maybe", listRowBackground: "LinearGradient" });
+});
+
+const phone = (...content) => {
+  const [section] = convertWidget("ios", { type: "SwiftUI.List", arguments: { content } }).content;
+  return section.content.map(({ style, control }) => [style?.rowDividerColor, control.numbers]);
+};
+
+test("a color of the lines goes to the row whose line it is", () => {
+  const tint = (color, edges) => said("listRowSeparatorTint", { _: color, ...(edges ? { edges } : {}) });
+  assert.deepEqual(phone(text("A"), text("B", tint("#ff0000")), text("C"), text("D", tint("#0000ff", "top")), text("E", tint("#00ff00", "bottom"))).map(([color]) => color), [
+    "#ff0000",
+    "#ff0000",
+    "#0000ff",
+    undefined,
+    "#00ff00",
+  ]);
+  assert.deepEqual(dressOf({ listRowSeparatorTint: "tint" }).unread, { listRowSeparatorTint: "tint" });
+});
+
+test("what a row says of its lines replaces what its section says, with the edges", () => {
+  const hidden = (edges) => said("listRowSeparator", { _: "hidden", ...(edges ? { edges } : {}) });
+  const section = { type: "SwiftUI.Section", arguments: { content: [text("A"), text("B", hidden())] }, modifiers: [hidden("top")] };
+  assert.deepEqual(phone(section).map(([, numbers]) => numbers), [{ "no-line-above": 1 }, { "no-line-above": 1, "no-line-below": 1 }]);
 });
 
 test("the guides of a row are where its line begins and ends", () => {

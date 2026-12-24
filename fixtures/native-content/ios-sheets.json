@@ -1,0 +1,40 @@
+{
+  "schemaVersion":1,"platform":"ios","inventory":"iOS",
+  "cases": [
+    {
+      "widget": {"type":"SwiftUICore.Text","arguments":{"_":"Page"},"modifiers":[{"name":"sheet","arguments":{"isPresented":true,"content":{"type":"SwiftUICore.Text","arguments":{"_":"In"},"modifiers":[{"name":"presentationDetents","arguments":{"_":["SwiftUI.PresentationDetent.medium","SwiftUI.PresentationDetent.large"]}}]}}}]},
+      "proves": {"modifiers/0/arguments/content/modifiers/0":["SwiftUI.View.presentationDetents(_:)"],"modifiers/0/arguments/content/modifiers/0/arguments/_/0":["SwiftUI.PresentationDetent.medium"]},
+      "gives": {"tag":"modified","content":[{"tag":"SwiftUICore.Text","content":["Page"]},{"tag":"overlay","style":{"position":"fixed","top":0,"right":0,"bottom":0,"left":0,"display":"flex","alignItems":"end","justifyContent":"center"},"content":[{"tag":"SwiftUI.Sheet","control":{"kind":"bottom-sheet","look":"uikit","numbers":{"fraction":0.56}},"content":[{"tag":"SwiftUICore.Text","content":["In"]}]}]}]}
+    },
+    {
+      "widget": {"type":"SwiftUICore.Text","arguments":{"_":"Page"},"modifiers":[{"name":"sheet","arguments":{"isPresented":true,"content":{"type":"SwiftUICore.Text","arguments":{"_":"In"},"modifiers":[{"name":"presentationDetents","arguments":{"_":["SwiftUI.PresentationDetent.medium","SwiftUI.PresentationDetent.large"],"selection":"SwiftUI.PresentationDetent.large"}}]}}}]},
+      "proves": {"modifiers/0/arguments/content/modifiers/0/arguments/selection":["SwiftUI.View.presentationDetents(_:selection:)","SwiftUI.PresentationDetent.large"]},
+      "gives": {"tag":"modified","content":[{"tag":"SwiftUICore.Text","content":["Page"]},{"tag":"overlay","style":{"position":"fixed","top":0,"right":0,"bottom":0,"left":0,"display":"flex","alignItems":"end","justifyContent":"center"},"content":[{"tag":"SwiftUI.Sheet","control":{"kind":"bottom-sheet","look":"uikit"},"content":[{"tag":"SwiftUICore.Text","content":["In"]}]}]}]}
+    },
+    {
+      "widget": {"type":"SwiftUICore.Text","arguments":{"_":"Page"},"modifiers":[{"name":"sheet","arguments":{"isPresented":true,"content":{"type":"SwiftUICore.Text","arguments":{"_":"In"},"modifiers":[{"name":"presentationDetents","arguments":{"_":[{"type":"SwiftUI.PresentationDetent.fraction(_:)","arguments":{"_":0.25}}]}}]}}}]},
+      "proves": {"modifiers/0/arguments/content/modifiers/0/arguments/_/0":["SwiftUI.PresentationDetent.fraction(_:)"]},
+      "gives": {"tag":"modified","content":[{"tag":"SwiftUICore.Text","content":["Page"]},{"tag":"overlay","style":{"position":"fixed","top":0,"right":0,"bottom":0,"left":0,"display":"flex","alignItems":"end","justifyContent":"center"},"content":[{"tag":"SwiftUI.Sheet","control":{"kind":"bottom-sheet","look":"uikit","numbers":{"fraction":0.25}},"content":[{"tag":"SwiftUICore.Text","content":["In"]}]}]}]}
+    },
+    {
+      "widget": {"type":"SwiftUICore.Text","arguments":{"_":"Page"},"modifiers":[{"name":"sheet","arguments":{"isPresented":true,"content":{"type":"SwiftUICore.Text","arguments":{"_":"In"},"modifiers":[{"name":"presentationDetents","arguments":{"_":[{"type":"SwiftUI.PresentationDetent.height(_:)","arguments":{"_":300}}]}}]}}}]},
+      "proves": {"modifiers/0/arguments/content/modifiers/0/arguments/_/0":["SwiftUI.PresentationDetent.height(_:)"]},
+      "gives": {"tag":"modified","content":[{"tag":"SwiftUICore.Text","content":["Page"]},{"tag":"overlay","style":{"position":"fixed","top":0,"right":0,"bottom":0,"left":0,"display":"flex","alignItems":"end","justifyContent":"center"},"content":[{"tag":"SwiftUI.Sheet","control":{"kind":"bottom-sheet","look":"uikit","numbers":{"height":300}},"content":[{"tag":"SwiftUICore.Text","content":["In"]}]}]}]}
+    },
+    {
+      "widget": {"type":"SwiftUICore.Text","arguments":{"_":"Page"},"modifiers":[{"name":"sheet","arguments":{"isPresented":true,"content":{"type":"SwiftUICore.Text","arguments":{"_":"In"},"modifiers":[{"name":"presentationDetents","arguments":{"_":["medium"]}},{"name":"presentationBackground","arguments":{"alignment":"bottomTrailing","content":{"type":"SwiftUICore.Color","arguments":{"_":"#3366ff"},"modifiers":[{"name":"frame","arguments":{"width":200,"height":100}}]}}}]}}}]},
+      "proves": {"modifiers/0/arguments/content/modifiers/1":["SwiftUI.View.presentationBackground(alignment:content:)"]},
+      "gives": {"tag":"modified","content":[{"tag":"SwiftUICore.Text","content":["Page"]},{"tag":"overlay","style":{"position":"fixed","top":0,"right":0,"bottom":0,"left":0,"display":"flex","alignItems":"end","justifyContent":"center"},"content":[{"tag":"SwiftUI.Sheet","control":{"kind":"bottom-sheet","look":"uikit","numbers":{"fraction":0.56}},"slots":{"background":[{"tag":"overlay","style":{"position":"absolute","top":0,"right":0,"bottom":0,"left":0,"display":"flex","justifyContent":"end","alignItems":"end"},"content":[{"tag":"SwiftUICore.Color","style":{"width":100,"height":100,"background":"#3366ff"}}]}]},"content":[{"tag":"SwiftUICore.Text","content":["In"]}]}]}]}
+    },
+    {
+      "widget": {"type":"UIKit.UISheetPresentationController","arguments":{"presentedViewController":{"type":"UIKit.UIViewController","arguments":{"view":{"type":"UIKit.UILabel","arguments":{"text":"In"}}}},"detents":["UIKit.UISheetPresentationController.Detent.medium()","UIKit.UISheetPresentationController.Detent.large()"]}},
+      "proves": {"arguments/detents":["UIKit.UISheetPresentationController.detents"],"arguments/detents/0":["UIKit.UISheetPresentationController.Detent.medium()"]},
+      "gives": {"tag":"UIKit.UISheetPresentationController","control":{"kind":"bottom-sheet","look":"uikit","numbers":{"full":1,"fraction":0.56}},"content":[{"tag":"UIKit.UIViewController","content":[{"tag":"UIKit.UILabel","control":{"kind":"text-label","look":"uikit"},"content":["In"]}]}]}
+    },
+    {
+      "widget": {"type":"UIKit.UISheetPresentationController","arguments":{"presentedViewController":{"type":"UIKit.UIViewController","arguments":{"view":{"type":"UIKit.UILabel","arguments":{"text":"In"}}}},"detents":["UIKit.UISheetPresentationController.Detent.medium()","UIKit.UISheetPresentationController.Detent.large()"],"selectedDetentIdentifier":"UIKit.UISheetPresentationController.Detent.Identifier.large"}},
+      "proves": {"arguments/selectedDetentIdentifier":["UIKit.UISheetPresentationController.Detent.large()"]},
+      "gives": {"tag":"UIKit.UISheetPresentationController","control":{"kind":"bottom-sheet","look":"uikit","numbers":{"full":1}},"content":[{"tag":"UIKit.UIViewController","content":[{"tag":"UIKit.UILabel","control":{"kind":"text-label","look":"uikit"},"content":["In"]}]}]}
+    }
+  ]
+}

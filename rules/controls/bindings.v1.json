@@ -2014,6 +2014,7 @@
         "SwiftUI.RenameButton": {"like": "SwiftUI.Button"},
         "SwiftUI.DefaultShareLinkLabel": {"kind": "icon-label"},
         "SwiftUI.ShareLink": {"like": "SwiftUI.Button"},
+        "SwiftUI.Sheet": {"kind": "bottom-sheet"},
         "SwiftUI.Slider": {"kind": "slider", "arguments": {"label": null}},
         "SwiftUI.Stepper": {"kind": "stepper"},
         "SwiftUI.Tab": {"kind": "tab-bar-item"},
@@ -2123,7 +2124,7 @@
             "apportionsSegmentWidthsByContent": {"numberWhen": ["by-content", true]}
           }
         },
-        "UIKit.UISheetPresentationController": {"kind": "bottom-sheet"},
+        "UIKit.UISheetPresentationController": {"kind": "bottom-sheet", "numbers": {"full": 1}},
         "UIKit.UISlider": {
           "kind": "slider",
           "arguments": {
