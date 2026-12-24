@@ -464,6 +464,30 @@ fn a_radio_button_of_flutter_is_smaller_than_that_of_the_material_look() {
     assert_eq!(sides("material3"), [20.0, 10.0]);
 }
 
+/// A person who points at a switch or a segment sees a veil, in the color that the app gives it.
+#[test]
+fn a_switch_and_a_segment_of_flutter_show_a_veil_under_a_pointer() {
+    let veil = said(
+        "state-layer",
+        &["hovered"],
+        json!([color("background", "#ff0000")]),
+    );
+    for (kind, variant) in [("switch", ""), ("segment", ""), ("segment", "toggle")] {
+        let mut control = json!({ "kind": kind, "look": "flutter", "state": ["hovered"] });
+        if !variant.is_empty() {
+            control["variant"] = json!(variant);
+        }
+        let own = drawn(control.clone(), &[]);
+        assert!(
+            paint(part(root(&own), "hover")).starts_with("#1d1b20"),
+            "{kind}"
+        );
+        control["parts"] = json!([veil]);
+        let dressed = drawn(control, &[]);
+        assert_eq!(paint(part(root(&dressed), "hover")), "#ff0000", "{kind}");
+    }
+}
+
 /// The boxes beside the label of a chip are as wide and as high as its lines, also when the app
 /// gives the label another size.
 #[test]

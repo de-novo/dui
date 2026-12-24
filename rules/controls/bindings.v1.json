@@ -1409,7 +1409,7 @@
         "material.RefreshProgressIndicator": {"kind": "refresh-indicator", "state": ["indeterminate"]},
         "material.ReorderableListView": {"kind": "list"},
         "material.Scaffold": {"kind": "page"},
-        "material.Scrollbar": {"kind": "scrollbar"},
+        "material.Scrollbar": {"kind": "scrollbar", "arguments": {"trackVisibility": {"numberWhen": ["track", true]}}},
         "material.SearchAnchor.bar": {"kind": "search-field"},
         "SearchAnchor.docked": {"kind": "search-view", "variant": "docked"},
         "SearchAnchor.full-screen": {"kind": "search-view", "variant": "full-screen"},
@@ -1499,7 +1499,7 @@
         "widgets.ListWheelScrollView": {"kind": "picker-wheel"},
         "widgets.Placeholder": {"kind": "placeholder-box"},
         "widgets.PlatformMenuBar": {"kind": "menu-bar"},
-        "widgets.RawScrollbar": {"kind": "scrollbar"},
+        "widgets.RawScrollbar": {"kind": "scrollbar", "variant": "raw", "arguments": {"trackVisibility": {"numberWhen": ["track", true]}}},
         "widgets.SystemContextMenu": {"kind": "text-selection-toolbar", "look": "cupertino"},
         "widgets.Text": {"kind": "text-label"}
       },

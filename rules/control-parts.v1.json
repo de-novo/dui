@@ -85,7 +85,10 @@
     "inner-dial-number": "A number on the inner ring of the face of a clock with 24 hours, where it has a color of its own",
     "chosen-inner-dial-number": "That number while the hand points at it",
     "hour-hand": "The hand of a clock on a wall that shows the hours",
-    "minute-hand": "The hand of such a clock that shows the minutes"
+    "minute-hand": "The hand of such a clock that shows the minutes",
+    "connector": "The line from one step to the next while the step before it is not active",
+    "chosen-connector": "That line behind an active step",
+    "end-mark": "The dot at the end of a progress bar"
   },
   "kinds": {
     "slider": {
@@ -111,7 +114,7 @@
       "thumb": ["handle", "thumb", "knob"],
       "thumb-icon": ["icon"],
       "track": ["track"],
-      "state-layer": ["halo", "press", "focus"],
+      "state-layer": ["halo", "hover", "press", "focus"],
       "label": ["label"]
     },
     "checkbox": {
@@ -268,7 +271,8 @@
       "label": ["text", "words", "label"],
       "track": ["rail", {"name": "track", "looks": ["android-views", "appkit", "uikit", "winui", "compose", "android-material", "gtk", "adwaita"]}],
       "secondary-track": ["secondary"],
-      "active-track": ["indicator", "stop", "fill", "filled", {"name": "moving", "looks": ["android-views"]}, {"name": "line", "looks": ["compose", "android-material"]}]
+      "active-track": ["indicator", {"name": "stop", "looks": ["compose", "android-material"]}, "fill", "filled", {"name": "moving", "looks": ["android-views"]}, {"name": "line", "looks": ["compose", "android-material"]}],
+      "end-mark": [{"name": "stop", "looks": ["flutter"]}]
     },
     "progress-ring": {
       "track": ["track"],
@@ -293,7 +297,8 @@
     },
     "scrollbar": {
       "thumb": ["thumb", "knob", {"name": "lying", "looks": ["android-views"]}],
-      "track": ["trough", "slot"]
+      "track": ["trough", "slot", {"name": "track", "looks": ["flutter"]}],
+      "divider": [{"name": "track-edge", "looks": ["flutter"]}]
     },
     "divider": {
       "divider": ["line"]
@@ -342,7 +347,10 @@
     "step": {
       "title": ["title"],
       "supporting-text": ["subtitle"],
-      "icon": ["icon"]
+      "icon": ["icon"],
+      "connector": [{"name": "connector", "if": ["!selected"]}, {"name": "connector-before", "if": ["!has:after-active"]}],
+      "chosen-connector": [{"name": "connector", "if": ["selected"]}, {"name": "connector-before", "if": ["has:after-active"]}],
+      "item": ["header"]
     },
     "search-field": {
       "text": ["text"],
@@ -495,6 +503,9 @@
       "dial": ["dial"],
       "hour-hand": ["hourHand"],
       "minute-hand": ["minuteHand"]
+    },
+    "step-list": {
+      "header": ["headers"]
     }
   }
 }

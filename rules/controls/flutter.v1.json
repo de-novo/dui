@@ -25,6 +25,7 @@
     "flutterDatePicker": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/DatePickerDialog-class.html, https://api.flutter.dev/flutter/material/DateRangePickerDialog-class.html: the dialog in portrait, the entry mode with a field, and the range that covers the screen",
     "flutterTimePicker": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/TimePickerDialog-class.html: the dial and the entry mode with two fields, in portrait",
     "flutterStepper": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/Stepper-class.html: circles of 24dp joined by lines, the open step with its two buttons, and a row of headers in a list that lies",
+    "flutterScrollbar": "https://api.flutter.dev/flutter/material/Scrollbar-class.html and https://api.flutter.dev/flutter/widgets/RawScrollbar-class.html on Android: a thumb of 4dp without corners, and a track with a line at its start when the app shows one",
     "flutterTable": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/DataTable-class.html: a line above each data row, and an arrow after the label of the sorted column; https://api.flutter.dev/flutter/material/PaginatedDataTable-class.html puts it on a card, under a title of 64dp and over a footer of 56dp with the range of the page and its arrows",
     "flutterSearchView": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/SearchAnchor-class.html, https://api.flutter.dev/flutter/material/SearchDelegate-class.html: the view covers the screen under a bar of 72dp, or hangs on its anchor with a bar of 56dp, two thirds of the screen tall; the page of showSearch has a white bar, dark grey in a dark theme, with grey icons",
     "flutterAppBar": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/AppBar-class.html: 56dp tall, a leading widget in 56dp and the title 16dp after it, what the app puts behind the bar covers it; the tall bars of https://api.flutter.dev/flutter/material/SliverAppBar-class.html are 112 and 152dp with 64dp for the buttons and the title below them",
@@ -186,6 +187,68 @@
     "sliderSmallTip": {"viewBox": "0 0 16 8", "d": "M0 0H16L8 8Z", "source": "flutterRangeSlider"}
   },
   "controls": {
+    "scrollbar": {
+      "source": "flutterScrollbar",
+      "open": [{"what": "Where the thumb stands follows the scroll position"}],
+      "root": {
+        "name": "box",
+        "style": {"width": "fill", "direction": "column"},
+        "parts": [
+          {"name": "content", "style": {"direction": "column"}, "slot": "content"},
+          {
+            "name": "track",
+            "only": ["has:extent", "has:track"],
+            "style": {
+              "position": "absolute",
+              "right": 0,
+              "top": 0,
+              "bottom": 0,
+              "width": 4,
+              "background": "$onSurface/0.03"
+            },
+            "when": [
+              {"if": ["scheme:dark"], "style": {"background": "$onSurface/0.05"}},
+              {"if": ["variant:raw"], "style": {"width": 6, "background": "#00000008"}}
+            ],
+            "parts": [
+              {
+                "name": "track-edge",
+                "style": {
+                  "position": "absolute",
+                  "left": -0.5,
+                  "top": 0,
+                  "bottom": 0,
+                  "width": 1,
+                  "background": "$onSurface/0.1"
+                },
+                "when": [
+                  {"if": ["scheme:dark"], "style": {"background": "$onSurface/0.25"}},
+                  {"if": ["variant:raw"], "style": {"background": "#0000001a"}}
+                ]
+              }
+            ]
+          },
+          {
+            "name": "thumb",
+            "only": ["has:extent"],
+            "style": {
+              "position": "absolute",
+              "right": 0,
+              "top": 0,
+              "width": 4,
+              "height": {"times": "extent", "percent": 100},
+              "background": "#bcbcbc"
+            },
+            "when": [
+              {"if": ["scheme:dark"], "style": {"background": "#cccccc"}},
+              {"if": ["has:track"], "style": {"background": "$onSurface/0.5"}},
+              {"if": ["has:track", "scheme:dark"], "style": {"background": "$onSurface/0.65"}},
+              {"if": ["variant:raw"], "style": {"width": 6, "background": "#bcbcbc66"}}
+            ]
+          }
+        ]
+      }
+    },
     "theme-icon": {"source": "flutterIcon", "root": {"name": "icon", "style": {"color": "$icon"}}},
     "switch": {
       "source": "flutterSwitch",
@@ -225,6 +288,45 @@
               }
             ],
             "parts": [
+              {
+                "name": "hover",
+                "only": ["hovered", "!disabled", "!pressed"],
+                "style": {
+                  "borderRadius": 9999,
+                  "position": "absolute",
+                  "top": -6,
+                  "left": -6,
+                  "square": 40,
+                  "background": "$onSurface/0.08"
+                },
+                "when": [{"if": ["checked"], "style": {"left": 14, "background": "$primary/0.08"}}]
+              },
+              {
+                "name": "press",
+                "only": ["pressed", "!disabled"],
+                "style": {
+                  "borderRadius": 9999,
+                  "position": "absolute",
+                  "top": -6,
+                  "left": -6,
+                  "square": 40,
+                  "background": "$onSurface/0.1"
+                },
+                "when": [{"if": ["checked"], "style": {"left": 14, "background": "$primary/0.1"}}]
+              },
+              {
+                "name": "focus",
+                "only": ["focused", "!disabled", "!pressed", "!hovered"],
+                "style": {
+                  "borderRadius": 9999,
+                  "position": "absolute",
+                  "top": -6,
+                  "left": -6,
+                  "square": 40,
+                  "background": "$onSurface/0.1"
+                },
+                "when": [{"if": ["checked"], "style": {"left": 14, "background": "$primary/0.1"}}]
+              },
               {
                 "name": "handle",
                 "style": {
@@ -7463,7 +7565,7 @@
     },
     "progress-bar": {
       "source": "flutterProgress",
-      "defaults": {"track-gap": 4},
+      "defaults": {"track-gap": 4, "stop-radius": 2},
       "open": [
         {"if": ["!has:value", "!indeterminate"], "what": "The progress value is not known"},
         {"if": ["indeterminate"], "what": "The moving indicator of an unknown progress is motion"}
@@ -7511,16 +7613,29 @@
             ]
           },
           {
-            "name": "stop",
+            "name": "stop-place",
             "only": ["has:value", "!indeterminate", "is:year-2024=1"],
             "style": {
               "position": "absolute",
               "top": 0,
+              "bottom": 0,
               "right": 0,
-              "square": 4,
-              "borderRadius": 2,
-              "background": "$primary"
-            }
+              "aspectRatio": 1,
+              "alignItems": "center",
+              "justifyContent": "center"
+            },
+            "parts": [
+              {
+                "name": "stop",
+                "style": {
+                  "square": {"times": "stop-radius", "by": 2},
+                  "maxWidth": "100%",
+                  "maxHeight": "100%",
+                  "borderRadius": 9999,
+                  "background": "$primary"
+                }
+              }
+            ]
           },
           {
             "name": "indicator",
@@ -7816,6 +7931,7 @@
     },
     "step-list": {
       "source": "flutterStepper",
+      "hands": ["number:connector-width", "number:icon-width", "number:icon-height"],
       "root": {
         "name": "steps",
         "style": {"direction": "column", "width": "fill"},
@@ -7833,6 +7949,14 @@
                   "background": "$surface",
                   "elevation": 2
                 }
+              },
+              {
+                "if": ["has:lying", "has:icon-height"],
+                "style": {"height": {"times": "icon-height", "by": 2}}
+              },
+              {
+                "if": ["has:lying", "has:icon-height", "has:labelled"],
+                "style": {"height": {"times": "icon-height", "by": 2.5}}
               }
             ],
             "slot": "content"
@@ -7900,6 +8024,7 @@
     },
     "step": {
       "source": "flutterStepper",
+      "defaults": {"connector-width": 1, "icon-width": 24, "icon-height": 24},
       "root": {
         "name": "step",
         "style": {"direction": "column", "width": "fill"},
@@ -7922,9 +8047,13 @@
                 "parts": [
                   {"name": "gap", "only": ["has:first-step"], "style": {"height": 16}},
                   {
-                    "name": "connector",
+                    "name": "connector-before",
                     "only": ["!has:first-step"],
-                    "style": {"width": 1, "height": 16, "background": "#bdbdbd"},
+                    "style": {
+                      "width": {"times": "connector-width"},
+                      "height": 16,
+                      "background": "#bdbdbd"
+                    },
                     "when": [{"if": ["has:after-active"], "style": {"background": "$primary"}}]
                   },
                   {
@@ -7932,7 +8061,8 @@
                     "only": ["!error"],
                     "type": "bodyMedium",
                     "style": {
-                      "square": 24,
+                      "width": {"times": "icon-width"},
+                      "height": {"times": "icon-height"},
                       "marginTop": 8,
                       "marginBottom": 8,
                       "alignItems": "center",
@@ -7965,7 +8095,7 @@
                   {
                     "name": "icon",
                     "only": ["error"],
-                    "style": {"square": 24, "marginTop": 8, "marginBottom": 8, "color": "#f44336"},
+                    "style": {"width": {"times": "icon-width"}, "height": {"times": "icon-height"}, "marginTop": 8, "marginBottom": 8, "color": "#f44336"},
                     "when": [{"if": ["scheme:dark"], "style": {"color": "#ef5350"}}],
                     "parts": [
                       {
@@ -8014,7 +8144,7 @@
                   {
                     "name": "connector",
                     "only": ["!has:last-step"],
-                    "style": {"width": 1, "height": 16, "background": "#bdbdbd"},
+                    "style": {"width": {"times": "connector-width"}, "height": 16, "background": "#bdbdbd"},
                     "when": [{"if": ["selected"], "style": {"background": "$primary"}}]
                   },
                   {"name": "gap", "only": ["has:last-step"], "style": {"height": 16}}
@@ -8070,8 +8200,14 @@
                   "position": "absolute",
                   "top": 0,
                   "bottom": 0,
-                  "left": 35.5,
-                  "width": 1,
+                  "left": {
+                    "times": "connector-width",
+                    "by": -0.5,
+                    "plus": {"times": "icon-width", "by": 0.5, "plus": 24}
+                  },
+                  "width": {
+                    "times": "connector-width"
+                  },
                   "background": "#bdbdbd"
                 },
                 "when": [{"if": ["selected"], "style": {"background": "$primary"}}]
@@ -8141,7 +8277,8 @@
                 "only": ["!error"],
                 "type": "bodyMedium",
                 "style": {
-                  "square": 24,
+                  "width": {"times": "icon-width"},
+                  "height": {"times": "icon-height"},
                   "marginTop": 8,
                   "marginBottom": 8,
                   "alignItems": "center",
@@ -8169,7 +8306,7 @@
               {
                 "name": "icon",
                 "only": ["error"],
-                "style": {"square": 24, "marginTop": 8, "marginBottom": 8, "color": "#f44336"},
+                "style": {"width": {"times": "icon-width"}, "height": {"times": "icon-height"}, "marginTop": 8, "marginBottom": 8, "color": "#f44336"},
                 "when": [{"if": ["scheme:dark"], "style": {"color": "#ef5350"}}],
                 "parts": [
                   {"name": "triangle", "style": {"position": "absolute", "inset": 0}, "glyph": "stepError"},
@@ -8260,7 +8397,7 @@
           {
             "name": "connector",
             "only": ["has:lying", "!has:last-step"],
-            "style": {"grow": 1, "height": 1, "marginX": 8, "background": "#bdbdbd"},
+            "style": {"grow": 1, "height": {"times": "connector-width"}, "marginX": 8, "background": "#bdbdbd"},
             "when": [{"if": ["selected"], "style": {"background": "$primary"}}]
           }
         ]
@@ -8543,6 +8680,42 @@
           {"if": ["disabled"], "style": {"background": "#00000000", "color": "$onSurface/0.38"}}
         ],
         "parts": [
+          {
+            "name": "hover",
+            "only": ["hovered", "!disabled", "!pressed", "!variant:toggle"],
+            "style": {"inset": 0, "borderRadius": "inherit", "background": "$onSurface/0.08"},
+            "when": [{"if": ["selected"], "style": {"background": "$onSecondaryContainer/0.08"}}]
+          },
+          {
+            "name": "press",
+            "only": ["pressed", "!disabled", "!variant:toggle"],
+            "style": {"inset": 0, "borderRadius": "inherit", "background": "$onSurface/0.1"},
+            "when": [{"if": ["selected"], "style": {"background": "$onSecondaryContainer/0.1"}}]
+          },
+          {
+            "name": "focus",
+            "only": ["focused", "!disabled", "!pressed", "!hovered", "!variant:toggle"],
+            "style": {"inset": 0, "borderRadius": "inherit", "background": "$onSurface/0.1"},
+            "when": [{"if": ["selected"], "style": {"background": "$onSecondaryContainer/0.1"}}]
+          },
+          {
+            "name": "hover",
+            "only": ["hovered", "!disabled", "!pressed", "variant:toggle"],
+            "style": {"inset": 0, "borderRadius": "inherit", "background": "$onSurface/0.04"},
+            "when": [{"if": ["selected"], "style": {"background": "$primary/0.04"}}]
+          },
+          {
+            "name": "press",
+            "only": ["pressed", "!disabled", "variant:toggle"],
+            "style": {"inset": 0, "borderRadius": "inherit", "background": "$onSurface/0.16"},
+            "when": [{"if": ["selected"], "style": {"background": "$primary/0.16"}}]
+          },
+          {
+            "name": "focus",
+            "only": ["focused", "!disabled", "!pressed", "!hovered", "variant:toggle"],
+            "style": {"inset": 0, "borderRadius": "inherit", "background": "$onSurface/0.12"},
+            "when": [{"if": ["selected"], "style": {"background": "$primary/0.12"}}]
+          },
           {
             "name": "check",
             "only": ["selected", "!slot:selected-icon", "!variant:toggle"],

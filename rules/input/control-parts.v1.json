@@ -259,6 +259,7 @@
           "open": ["tapTarget"]
         },
         "progress-bar": {
+          "names": {"stopIndicator": ["end-mark"]},
           "inputs": {
             "ProgressIndicatorThemeData.color": [{"to": ["active-track"]}],
             "LinearProgressIndicator.color": [{"to": ["active-track"]}],
@@ -266,7 +267,11 @@
             "ProgressIndicatorThemeData.linearTrackColor": [{"to": ["track"]}],
             "LinearProgressIndicator.backgroundColor": [{"to": ["track"]}]
           },
-          "open": ["stopIndicator", "track"]
+          "sizes": {
+            "LinearProgressIndicator.stopIndicatorRadius": {"number": "stop-radius"},
+            "ProgressIndicatorThemeData.stopIndicatorRadius": {"number": "stop-radius"}
+          },
+          "open": ["track"]
         },
         "progress-ring": {
           "inputs": {
@@ -413,7 +418,7 @@
           "open": ["button"]
         },
         "dialog": {
-          "names": {"icon": ["icon"], "title": ["title"], "content": ["supporting-text", "body"], "actions": ["actions"]},
+          "names": {"icon": [], "title": ["title"], "content": ["supporting-text", "body"], "actions": []},
           "open": ["barrier"]
         },
         "bottom-sheet": {
@@ -421,8 +426,12 @@
           "open": ["barrier"]
         },
         "scrollbar": {
-          "names": {"thumb": ["thumb"], "track": ["track"]},
-          "open": ["track/thumb"]
+          "names": {"thumb": ["thumb"], "track": ["track"], "track/thumb": ["track"]},
+          "inputs": {
+            "ScrollbarThemeData.trackBorderColor": [{"to": ["divider"], "property": "background"}],
+            "RawScrollbar.trackBorderColor": [{"to": ["divider"], "property": "background"}],
+            "ScrollbarPainter.trackBorderColor": [{"to": ["divider"], "property": "background"}]
+          }
         },
         "classic-tab-bar": {
           "items": {"kind": "classic-tab-bar-item", "parts": ["icon"]},
@@ -447,7 +456,9 @@
             "ToggleButtonsThemeData.disabledColor": [{"to": ["item"], "while": "disabled"}],
             "ToggleButtonsThemeData.fillColor": [{"to": ["item"], "while": "selected and !disabled"}],
             "CupertinoSegmentedControl.unselectedColor": [{"to": ["item"], "while": "!selected"}],
-            "CupertinoSlidingSegmentedControl.thumbColor": [{"to": ["item"], "while": "selected"}]
+            "CupertinoSlidingSegmentedControl.thumbColor": [{"to": ["item"], "while": "selected"}],
+            "ToggleButtons.highlightColor": [{"to": ["state-layer"], "while": "!selected", "level": 9}],
+            "ToggleButtonsThemeData.highlightColor": [{"to": ["state-layer"], "while": "!selected", "level": -1}]
           },
           "open": ["button", "selectedIcon", "tapTarget", "thumb"]
         },
@@ -480,12 +491,25 @@
           "inputs": {
             "StepStyle.color": [{"to": ["icon"], "while": "!error"}],
             "StepStyle.indexStyle": [{"to": ["icon"], "while": "!error"}],
-            "StepStyle.errorColor": [{"to": ["icon"], "while": "error", "property": "color"}]
+            "StepStyle.errorColor": [{"to": ["icon"], "while": "error", "property": "color"}],
+            "StepStyle.connectorColor": [{"to": ["connector", "chosen-connector"], "while": "has:lying"}]
           },
           "open": ["connector", "icon"]
         },
         "step-list": {
-          "open": ["connector", "header", "icon"]
+          "items": {"kind": "step", "parts": ["connector", "chosen-connector", "icon", "item"]},
+          "inputs": {
+            "Stepper.connectorColor": [{"to": ["connector", "chosen-connector"]}, {"to": ["icon"], "while": "!error"}],
+            "Stepper.connectorColor (selected)": [{"to": ["chosen-connector"]}, {"to": ["icon"], "while": "selected and !error"}],
+            "Stepper.connectorColor (disabled)": [{"to": ["connector"]}, {"to": ["icon"], "while": "!selected and !error"}],
+            "Stepper.headerPadding": [{"to": ["item"], "while": "!has:lying"}, {"to": ["header"], "while": "has:lying"}]
+          },
+          "sizes": {
+            "Stepper.connectorThickness": {"number": "connector-width"},
+            "Stepper.stepIconWidth": {"number": "icon-width"},
+            "Stepper.stepIconHeight": {"number": "icon-height"}
+          },
+          "open": ["icon"]
         },
         "search-field": {
           "names": {"hint": ["placeholder"], "placeholder": ["placeholder"], "icon": ["leading-icon", "trailing-icon"]},

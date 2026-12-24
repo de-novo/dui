@@ -716,13 +716,54 @@ for (const [platform, owners] of Object.entries(FOR))
         homeless.add(base);
         continue;
       }
-      const { names = {}, inputs = {}, open = [] } = table.platforms[name].kinds[kind] ?? {};
-      if (!names[on] && !inputs[path.split(".").slice(-2).join(".")] && !open.includes(on))
+      const {
+        names = {},
+        inputs = {},
+        sizes = {},
+        open = [],
+      } = table.platforms[name].kinds[kind] ?? {};
+      const short = path.split(".").slice(-2).join(".");
+      if (!names[on] && !inputs[short] && !sizes[short] && !open.includes(on))
         missing.add(`${kind} ${on} ${base}`);
     }
     assert.deepEqual([...missing].sort(), []);
     assert.deepEqual([...homeless].sort(), NO_CONTROL[platform]);
   });
+
+test("a stepper gives its lines and circles to its steps, by whether each is active", () => {
+  const step = (title, isActive) => ({ type: "material.Step", arguments: { title, isActive } });
+  const stepper = built(
+    "Stepper",
+    { currentStep: 0, steps: [step("A", true), step("B", false)] },
+    ["Stepper.connectorColor", BLUE],
+    ["Stepper.connectorColor", RED, "selected"],
+    ["Stepper.connectorThickness", 3],
+  );
+  assert.equal(stepper.control.numbers["connector-width"], 3);
+  const [first, second] = stepper.children;
+  assert.deepEqual(last(first), {
+    connector: "#0000ffff",
+    "chosen-connector": "#ff0000ff",
+    icon: "#ff0000ff",
+  });
+  assert.deepEqual(last(second), {
+    connector: "#0000ffff",
+    "chosen-connector": "#ff0000ff",
+    icon: "#0000ffff",
+  });
+});
+
+test("the dot at the end of a progress bar has a color and a radius of its own", () => {
+  const { control } = built(
+    "LinearProgressIndicator",
+    { value: 0.4, year2023: false },
+    ["LinearProgressIndicator.color", BLUE],
+    ["LinearProgressIndicator.stopIndicatorColor", RED],
+    ["LinearProgressIndicator.stopIndicatorRadius", 1],
+  );
+  assert.deepEqual(last({ control }), { "active-track": "#0000ffff", "end-mark": "#ff0000ff" });
+  assert.equal(control.numbers["stop-radius"], 1);
+});
 
 /** What the attributes of an Android view say of its parts, and the names that stay open. */
 const android = (kind, ...inputs) => {
