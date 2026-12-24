@@ -338,7 +338,7 @@ impl Pointer {
 }
 
 fn mask_rect(window: &Window) -> warp_raster::Rect {
-    local_rect(window.content_mask().bounds)
+    local_rect(crate::pen::window_mask(window))
 }
 
 // ---------------------------------------------------------------- primitives
@@ -354,7 +354,7 @@ pub(crate) fn fill_rect(
         None => {
             let mut quad = gpui::fill(rect, color);
             quad.corner_radii = radii;
-            window.paint_quad(quad);
+            crate::pen::quad(window, quad);
         }
         Some(warp) => fill_contours(
             window,
@@ -369,7 +369,7 @@ pub(crate) fn fill_rect(
 /// drawn solid even when the quad asks for dashes.
 pub(crate) fn paint_quad(window: &mut Window, quad: gpui::PaintQuad, fill: Option<Hsla>) {
     let Some(warp) = current() else {
-        window.paint_quad(quad);
+        crate::pen::quad(window, quad);
         return;
     };
     let rect = local_rect(quad.bounds);
@@ -411,9 +411,12 @@ pub(crate) fn paint_quad(window: &mut Window, quad: gpui::PaintQuad, fill: Optio
 /// exact for rotations and equal scales. GPUI cannot map a path through a perspective
 /// projection, so a projected path uses the projection's affine map at the center of
 /// `area`; the analysis reports those strokes.
-pub(crate) fn path(mut builder: gpui::PathBuilder, area: Bounds<Pixels>) -> Option<gpui::Path> {
+pub(crate) fn path(
+    mut builder: crate::pen::PathBuilder,
+    area: Bounds<Pixels>,
+) -> Option<crate::pen::Path> {
     let Some(warp) = current() else {
-        return builder.build().ok();
+        return builder.build();
     };
     if !warp.visible {
         return None;
@@ -434,7 +437,7 @@ pub(crate) fn path(mut builder: gpui::PathBuilder, area: Bounds<Pixels>) -> Opti
     builder.transform(gpui::Transform::new(
         a as f32, b as f32, c as f32, d as f32, e as f32, f as f32,
     ));
-    builder.build().ok()
+    builder.build()
 }
 
 #[cfg(test)]

@@ -1,0 +1,336 @@
+//! A card on a map that moves and zooms. Painting a card from its boxes takes longer than a
+//! frame has, so a card keeps what it drew and draws that again at its new place. Once the
+//! map rests, the cards are painted from their boxes again, as much of them in each frame as it
+//! has time for.
+
+use super::Card;
+use crate::pen::{Place, Recording};
+use crate::raster::Failure;
+use crate::shared::PlacedCard;
+use crate::turns::{self, Progress};
+use gpui::{App, Bounds, Pixels, Point, Window};
+use std::{collections::BTreeMap, time::Duration};
+use web_time::Instant;
+
+/// The time one frame has for painting cards from their boxes. Half of a frame at 60 in a
+/// second: the rest is for the kept pictures of the other cards and for the window.
+const TIME: Duration = Duration::from_millis(8);
+
+/// How far a kept picture may be enlarged or reduced before a moving card is painted anew.
+const STRETCH: f32 = 2.0;
+
+/// What one frame of a map has still time for. Make one for each frame.
+pub struct Pace {
+    until: Instant,
+    painted: bool,
+    inexact: usize,
+}
+
+impl Default for Pace {
+    fn default() -> Self {
+        Self {
+            until: Instant::now() + TIME,
+            painted: false,
+            inexact: 0,
+        }
+    }
+}
+
+impl Pace {
+    /// How many cards showed something else than they will when the map rests. Draw another
+    /// frame while there are any.
+    pub fn inexact(&self) -> usize {
+        self.inexact
+    }
+
+    /// Whether this frame has time to paint from boxes. The first card that asks always gets
+    /// some, so that a map gets ready however slow its cards are.
+    fn take(&mut self) -> bool {
+        let first = !std::mem::replace(&mut self.painted, true);
+        first || !self.is_over()
+    }
+
+    fn is_over(&self) -> bool {
+        Instant::now() >= self.until
+    }
+}
+
+/// What a card drew from its boxes, and what the picture depends on besides its place.
+struct Picture {
+    recording: Recording,
+    device: f32,
+    /// The part of the window that showed.
+    shown: Bounds<Pixels>,
+    /// How far its scrollports were scrolled.
+    scrolled: BTreeMap<String, f64>,
+    refused: Vec<Failure>,
+}
+
+/// A picture that is being painted from the boxes.
+struct Next {
+    card: PlacedCard,
+    progress: Progress,
+    picture: Picture,
+}
+
+/// The pictures of a card on a map.
+#[derive(Default)]
+pub(super) struct Kept {
+    /// The last one that got ready.
+    picture: Option<Picture>,
+    next: Option<Box<Next>>,
+    /// Where the card was in the frame before.
+    last: Option<Place>,
+}
+
+/// Where a card shows in a frame, and what else its picture depends on.
+struct Look {
+    place: Place,
+    device: f32,
+    shown: Bounds<Pixels>,
+    scrolled: BTreeMap<String, f64>,
+}
+
+/// How a card is drawn in a frame.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Way {
+    /// The kept calls are the picture.
+    Same,
+    /// The kept calls stand in for the picture.
+    Moved,
+    /// From its boxes.
+    Anew,
+}
+
+impl Picture {
+    fn new(look: &Look, area: Bounds<Pixels>) -> Self {
+        Self {
+            recording: Recording::new(look.place, area),
+            device: look.device,
+            shown: look.shown,
+            scrolled: look.scrolled.clone(),
+            refused: Vec::new(),
+        }
+    }
+
+    /// Whether this is the picture but for its place.
+    fn fits(&self, look: &Look) -> bool {
+        self.device == look.device && self.scrolled == look.scrolled
+    }
+
+    /// `moves`: the card was elsewhere in the frame before.
+    fn way(&self, look: &Look, moves: bool) -> Way {
+        if !self.fits(look) {
+            return Way::Anew;
+        }
+        let own = self.recording.place;
+        if look.place == own && (!self.recording.cut || look.shown == self.shown) {
+            return Way::Same;
+        }
+        let stretch = look.place.zoom / own.zoom;
+        if moves && (1.0 / STRETCH..=STRETCH).contains(&stretch) {
+            Way::Moved
+        } else {
+            Way::Anew
+        }
+    }
+}
+
+impl Kept {
+    /// The picture in the making, if it still helps: one for this place, or for one that a
+    /// moving card has just left.
+    fn take_next(&mut self, look: &Look, moves: bool) -> Option<Box<Next>> {
+        self.next.take().filter(|next| {
+            let picture = &next.picture;
+            picture.fits(look) && (moves || picture.way(look, moves) == Way::Same)
+        })
+    }
+}
+
+impl Card {
+    /// Paints the screen on a map, as [`Card::paint`] does when the map rests. While the
+    /// place changes from frame to frame, and until a new picture is ready, what the card drew
+    /// before stands in, and `pace` counts it as inexact. A card that drew nothing yet shows
+    /// only its canvas.
+    pub fn paint_on_map(
+        &self,
+        origin: Point<Pixels>,
+        zoom: f32,
+        pace: &mut Pace,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Vec<Failure> {
+        let look = Look {
+            place: Place { origin, zoom },
+            device: window.scale_factor(),
+            shown: window.content_mask().bounds,
+            scrolled: self.context.scroll_x.borrow().clone(),
+        };
+        let mut kept = self.kept.borrow_mut();
+        let moves = kept.last.replace(look.place) != Some(look.place);
+        let way = |picture: &Option<Picture>| {
+            let picture = picture.as_ref();
+            picture.map_or(Way::Anew, |picture| picture.way(&look, moves))
+        };
+        let next = kept.take_next(&look, moves);
+        if way(&kept.picture) == Way::Anew {
+            if pace.take() {
+                match self.further(next, &look, pace, window, cx) {
+                    Ok(picture) => kept.picture = Some(picture),
+                    Err(next) => kept.next = Some(next),
+                }
+            } else {
+                kept.next = next;
+            }
+        }
+        pace.inexact += usize::from(way(&kept.picture) != Way::Same);
+        let Some(picture) = &kept.picture else {
+            self.paint_canvas(origin, zoom, window);
+            return Vec::new();
+        };
+        picture.recording.paint(look.place, window);
+        picture.refused.clone()
+    }
+
+    /// Gets a picture further: a large card takes a frame to place, another to order, and
+    /// several to paint.
+    fn further(
+        &self,
+        next: Option<Box<Next>>,
+        look: &Look,
+        pace: &Pace,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Result<Picture, Box<Next>> {
+        let placed = next.is_none();
+        let mut next = next.unwrap_or_else(|| self.begin(look, window));
+        if placed && pace.is_over() || next.card.order(self.screen()) && pace.is_over() {
+            return Err(next);
+        }
+        self.go_on(next, pace.until, window, cx)
+    }
+
+    fn begin(&self, look: &Look, window: &Window) -> Box<Next> {
+        let Place { origin, zoom } = look.place;
+        Box::new(Next {
+            card: PlacedCard::new(self.screen(), (origin, zoom), window),
+            progress: Progress::default(),
+            picture: Picture::new(look, self.area(origin, zoom)),
+        })
+    }
+
+    /// Paints more of a picture, out of sight; the whole of it when it got ready.
+    fn go_on(
+        &self,
+        mut next: Box<Next>,
+        until: Instant,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Result<Picture, Box<Next>> {
+        let Next {
+            card,
+            progress,
+            picture,
+        } = &mut *next;
+        let Place { origin, zoom } = picture.recording.place;
+        let recording = &mut picture.recording;
+        let (ready, refused) = crate::raster::collect(|| {
+            recording.go_on(window, |window| {
+                turns::run(progress, until, || {
+                    turns::step(|| self.paint_canvas(origin, zoom, window));
+                    card.paint(self.screen(), window, cx);
+                })
+            })
+        });
+        for failure in refused {
+            if !picture.refused.contains(&failure) {
+                picture.refused.push(failure);
+            }
+        }
+        if ready {
+            picture.recording.finish();
+            Ok(next.picture)
+        } else {
+            Err(next)
+        }
+    }
+
+    /// The bytes that what the card drew last takes, about.
+    pub fn kept_bytes(&self) -> usize {
+        let kept = self.kept.borrow();
+        let next = kept.next.as_ref().map(|next| &next.picture);
+        kept.picture
+            .iter()
+            .chain(next)
+            .map(|picture| picture.recording.bytes())
+            .sum()
+    }
+
+    /// Lets go of what the card drew last; it is painted from its boxes when it shows again.
+    pub fn let_go(&self) {
+        self.kept.take();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use gpui::{point, px, size};
+
+    fn look(x: f32, zoom: f32) -> Look {
+        Look {
+            place: Place {
+                origin: point(px(x), px(0.0)),
+                zoom,
+            },
+            device: 2.0,
+            shown: Bounds::new(Point::default(), size(px(9.0), px(9.0))),
+            scrolled: BTreeMap::new(),
+        }
+    }
+
+    fn picture(cut: bool) -> Picture {
+        let mut picture = Picture::new(&look(0.0, 1.0), look(0.0, 1.0).shown);
+        picture.recording.cut = cut;
+        picture
+    }
+
+    #[test]
+    fn a_card_is_painted_anew_once_it_rests() {
+        let picture = picture(false);
+        assert_eq!(picture.way(&look(0.0, 1.0), true), Way::Same);
+        assert_eq!(picture.way(&look(5.0, 1.0), true), Way::Moved);
+        assert_eq!(picture.way(&look(5.0, 1.0), false), Way::Anew);
+        assert_eq!(picture.way(&look(6.0, 1.9), true), Way::Moved);
+        assert_eq!(picture.way(&look(6.0, 2.1), true), Way::Anew);
+        assert_eq!(picture.way(&look(6.0, 0.4), true), Way::Anew);
+    }
+
+    #[test]
+    fn what_the_window_cut_off_is_painted_when_it_comes_into_view() {
+        let picture = picture(true);
+        let mut more = look(0.0, 1.0);
+        assert_eq!(picture.way(&more, false), Way::Same);
+        more.shown = more.shown.dilate(px(3.0));
+        assert_eq!(picture.way(&more, false), Way::Anew);
+    }
+
+    #[test]
+    fn another_scroll_or_screen_needs_another_picture() {
+        let mut scrolled = look(0.0, 1.0);
+        scrolled.scrolled.insert("list".into(), 4.0);
+        assert_eq!(picture(false).way(&scrolled, false), Way::Anew);
+        let mut sharper = look(0.0, 1.0);
+        sharper.device = 3.0;
+        assert_eq!(picture(false).way(&sharper, false), Way::Anew);
+    }
+
+    #[test]
+    fn a_frame_without_time_still_gets_one_card_further() {
+        let mut pace = Pace {
+            until: Instant::now(),
+            ..Pace::default()
+        };
+        assert!(pace.take() && !pace.take());
+    }
+}

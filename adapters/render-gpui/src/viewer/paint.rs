@@ -17,6 +17,8 @@ pub(super) struct Painted {
     pub(super) waiting: usize,
     pub(super) unresolved: usize,
     pub(super) unrenderable: usize,
+    /// What the frame has still time for.
+    pub(super) pace: crate::Pace,
 }
 
 /// What stands in place of a screen that has no frame.
@@ -248,6 +250,9 @@ impl Viewer {
                 }
             }
         });
+        if painted.pace.inexact() > 0 {
+            window.request_animation_frame();
+        }
         let selected = self.selected.and_then(|i| rects[i]);
         (self.status)(self.status_report(&painted, selected, window));
         crate::raster::forward(cx);
@@ -356,7 +361,8 @@ impl Viewer {
         painted.unresolved += frame.report.unresolved.len();
         painted.unrenderable += frame.report.unrenderable.len();
         window.paint_quad(fill(rect, crate::hsla(frame.background)));
-        let failures = frame.paint(rect.origin, self.camera.zoom, window, cx);
+        let zoom = self.camera.zoom;
+        let failures = frame.paint_on_map(rect.origin, zoom, &mut painted.pace, window, cx);
         // Paint the static report cannot know about, such as an effect
         // group the CPU raster refused, counts for the card too.
         painted.unrenderable += failures.len();
