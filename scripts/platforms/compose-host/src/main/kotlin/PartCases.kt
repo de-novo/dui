@@ -30,19 +30,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
-private val blue = Color(0xff204080)
-private val red = Color(0xffc04020)
-private val green = Color(0xff208040)
-private val sand = Color(0xffffe8d0)
+internal val blue = Color(0xff204080)
+internal val red = Color(0xffc04020)
+internal val green = Color(0xff208040)
+internal val sand = Color(0xffffe8d0)
 
 private fun bytes(color: Color) = listOf(color.red, color.green, color.blue, color.alpha).map { (it * 255).toInt() }
 
-private fun part(name: String, type: String, arguments: Map<String, Any?>, colors: String, inputs: Map<String, Color>, width: Int? = null, make: @Composable () -> Unit) = Spec(
+internal fun part(name: String, type: String, arguments: Map<String, Any?>, colors: String, inputs: Map<String, Color>, width: Int? = null, screen: Screen = Screen(), make: @Composable () -> Unit) = Spec(
     kind = "part",
     variant = name,
     source = "$type($colors: ${inputs.keys.joinToString()})",
     states = listOf(emptyList()),
     width = width,
+    screen = screen,
     tree = mapOf(
         "type" to type,
         "arguments" to arguments,
@@ -86,6 +87,16 @@ val partSpecs = listOf(
     part("radio_off", "RadioButton", mapOf("selected" to false, "onClick" to true), "RadioButtonColors", mapOf("selectedColor" to red, "unselectedColor" to green)) {
         RadioButton(false, {}, colors = RadioButtonDefaults.colors(selectedColor = red, unselectedColor = green))
     },
+    // Without a callback a composable takes no room for a finger.
+    part("switch_shown", "Switch", mapOf("checked" to true, "onCheckedChange" to null), "SwitchColors", mapOf("checkedTrackColor" to red)) {
+        Switch(true, null, colors = SwitchDefaults.colors(checkedTrackColor = red))
+    },
+    part("checkbox_shown", "Checkbox", mapOf("checked" to true, "onCheckedChange" to null), "CheckboxColors", mapOf("checkedBoxColor" to red, "checkedBorderColor" to red)) {
+        Checkbox(true, null, colors = CheckboxDefaults.colors(checkedColor = red))
+    },
+    part("radio_shown", "RadioButton", mapOf("selected" to true, "onClick" to null), "RadioButtonColors", mapOf("selectedColor" to red)) {
+        RadioButton(true, null, colors = RadioButtonDefaults.colors(selectedColor = red))
+    },
     part("chip", "FilterChip", mapOf("selected" to false, "label" to "Chip", "onClick" to true), "SelectableChipColors", mapOf("labelColor" to red, "selectedLabelColor" to green)) {
         FilterChip(false, {}, { Label("Chip") }, colors = FilterChipDefaults.filterChipColors(labelColor = red, selectedLabelColor = green))
     },
@@ -106,6 +117,21 @@ val partSpecs = listOf(
         TextField("Text", {}, Modifier.width(FIELD.dp), label = { Label("Name") }, supportingText = { Label("Wrong") }, isError = true,
             colors = TextFieldDefaults.colors(errorLabelColor = red, errorSupportingTextColor = green, errorIndicatorColor = blue, unfocusedLabelColor = sand))
     },
+    part("field_affixes", "TextField", mapOf("value" to "Text", "label" to "Name", "prefix" to "$", "suffix" to "kg", "onValueChange" to true), "TextFieldColors",
+        mapOf("unfocusedPrefixColor" to red, "unfocusedSuffixColor" to green), FIELD) {
+        TextField("Text", {}, Modifier.width(FIELD.dp), label = { Label("Name") }, prefix = { Label("$") }, suffix = { Label("kg") },
+            colors = TextFieldDefaults.colors(unfocusedPrefixColor = red, unfocusedSuffixColor = green))
+    },
+    part("field_affixes_plain", "OutlinedTextField", mapOf("value" to "", "placeholder" to "Hint", "prefix" to "$", "suffix" to "kg", "onValueChange" to true), "TextFieldColors",
+        mapOf("unfocusedPrefixColor" to blue), FIELD) {
+        OutlinedTextField("", {}, Modifier.width(FIELD.dp), placeholder = { Label("Hint") }, prefix = { Label("$") }, suffix = { Label("kg") },
+            colors = OutlinedTextFieldDefaults.colors(unfocusedPrefixColor = blue))
+    },
+    part("field_affixes_empty", "TextField", mapOf("value" to "", "label" to "Name", "prefix" to "$", "suffix" to "kg", "onValueChange" to true), "TextFieldColors",
+        mapOf("unfocusedPrefixColor" to blue), FIELD) {
+        TextField("", {}, Modifier.width(FIELD.dp), label = { Label("Name") }, prefix = { Label("$") }, suffix = { Label("kg") },
+            colors = TextFieldDefaults.colors(unfocusedPrefixColor = blue))
+    },
     part("chip_icons", "AssistChip", mapOf("label" to "Chip", "leadingIcon" to "A", "trailingIcon" to "B", "onClick" to true), "ChipColors",
         mapOf("labelColor" to red, "leadingIconContentColor" to green, "trailingIconContentColor" to blue)) {
         AssistChip({}, { Label("Chip") }, leadingIcon = { Label("A") }, trailingIcon = { Label("B") },
@@ -122,4 +148,4 @@ val partSpecs = listOf(
     part("top_bar", "TopAppBar", mapOf("title" to "Inbox", "subtitle" to "New"), "TopAppBarColors", mapOf("titleContentColor" to red, "subtitleContentColor" to green), LINE) {
         TopAppBar({ Label("Inbox") }, { Label("New") }, Modifier.width(LINE.dp), colors = TopAppBarDefaults.topAppBarColors(titleContentColor = red, subtitleContentColor = green))
     },
-)
+) + pickerPartSpecs
