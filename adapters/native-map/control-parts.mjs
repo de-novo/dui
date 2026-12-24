@@ -2,6 +2,7 @@
 // `parts` of the control. rules/input/control-parts.v1.json says which parts the inputs of a
 // toolkit reach, and which input is stronger; the source model has one name for each part.
 import { readFileSync } from "node:fs";
+import { isOfItems } from "./declared-parts.mjs";
 import { expandBundles } from "./native-inputs.mjs";
 
 const { platforms, states: words } = JSON.parse(readFileSync(new URL("../../rules/input/control-parts.v1.json", import.meta.url), "utf8"));
@@ -92,12 +93,12 @@ export function dressItems({ platform, kind, states = [], facts }, children, con
   const around = states.filter((state) => state === "disabled");
   for (const { control } of children) {
     if (control?.kind !== rules.items.kind) continue;
-    const { parts } = readParts({ platform, states: [...around, ...(control.state ?? [])], facts }, rules, (part) => rules.items.parts.includes(part), convert);
+    const { parts } = readParts({ platform, kind, states: [...around, ...(control.state ?? [])], facts }, rules, (part) => rules.items.parts.includes(part), convert);
     if (parts.length) control.parts = [...parts, ...(control.parts ?? [])];
   }
 }
 
-function readParts({ platform, states = [], facts, isIcon = () => false }, rules, isWanted, convert) {
+function readParts({ platform, kind, states = [], facts, isIcon = () => false }, rules, isWanted, convert) {
   const inputs = rules.inputs ?? {};
   const found = [];
   const open = [];
@@ -111,9 +112,14 @@ function readParts({ platform, states = [], facts, isIcon = () => false }, rules
       for (const { to, while: when, state = one.state, level = usual, property } of told ?? [{ to: own(rules.names ?? {}, one.on) }]) {
         const waits = waitsFor(state || undefined, states);
         const parts = to?.map(targetOf);
-        if (parts && !parts.some(({ part }) => isWanted(part))) continue;
-        if (waits === null || (when && !fact.state && !holds(when, states))) continue;
-        if (!parts || waits === undefined) {
+        if (parts && !parts.some(({ part }) => isWanted(part))) {
+          // The items take the style; what of it could not be read is said once, by their control.
+          if (one.unresolvedStyle?.length) open.push({ on: one.on, unresolvedStyle: one.unresolvedStyle });
+          continue;
+        }
+        const isOpen = !parts || waits === undefined;
+        if ((waits === null && !(isOpen && isOfItems(kind, one))) || (when && !fact.state && !holds(when, states))) continue;
+        if (isOpen) {
           open.push(one);
           continue;
         }

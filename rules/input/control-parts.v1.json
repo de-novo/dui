@@ -1,11 +1,12 @@
 {
   "schemaVersion": 1,
-  "description": "What the style inputs of a toolkit say of the parts of a control: the names on the right are those of rules/control-parts.v1.json. `names` maps a part as the toolkit's own inputs call it (`on` in native-inputs), and `inputs` those inputs that need more: `to` lists the parts that take the value, with `/0.12` for one that takes it so thin and `:icon` or `:text` for a place that takes it only for such content; `while` says when it counts; `state` replaces the state of the input; `property` is the property that the value sets instead; `level` is its strength. Later wins: a class in `weaker` has the level 0 and the others have 10. `items` names the kind of the controls inside whose own state counts for certain parts, and `open` lists the names for which the model has no part yet. `composed` names inputs that belong to a control that the widget builds into itself. See docs/en/source-model.md, \"Parts of a control\".",
+  "description": "What the style inputs of a toolkit say of the parts of a control: the names on the right are those of rules/control-parts.v1.json. `names` maps a part as the toolkit's own inputs call it (`on` in native-inputs), and `inputs` those inputs that need more: `to` lists the parts that take the value, with `/0.12` for one that takes it so thin and `:icon` or `:text` for a place that takes it only for such content; `while` says when it counts; `state` replaces the state of the input; `property` is the property that the value sets instead; `level` is its strength. Later wins: a class in `weaker` has the level 0 and the others have 10. `items` names the kind of the controls inside whose own state counts for certain parts, and `open` lists the names for which the model has no part yet. `itemized` lists the controls with items of their own that are chosen, disabled or not on their own, so that a style for such a state counts although the control is not in it. `composed` names inputs that belong to a control that the widget builds into itself. See docs/en/source-model.md, \"Parts of a control\".",
   "sources": {
     "flutter": "https://github.com/flutter/flutter/tree/3.50.4/packages/flutter/lib/src/material",
     "compose": "https://cs.android.com/androidx/platform/frameworks/support/+/androidx-main:compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/",
     "android": "https://developer.android.com/reference/android/R.attr"
   },
+  "itemized": ["tab-strip", "tab-bar", "classic-tab-bar", "navigation-rail", "navigation-drawer", "segmented-control", "date-picker", "time-picker", "time-input", "page-indicator", "table"],
   "states": {
     "enabled": "!disabled",
     "unselected": "!selected",

@@ -70,6 +70,12 @@ test("an item gets the style of its own state from the control around it", () =>
   assert.deepEqual(off.children.map(said), [["item color #0000ffff"], ["item color #0000ffff"]]);
 });
 
+test("a value for the items of a control that cannot be read is reported once", () => {
+  const destinations = ["A", "B"].map((label) => ({ type: "material.NavigationDestination", arguments: { label } }));
+  const bar = built("NavigationBar", { selectedIndex: 0, destinations }, ["NavigationBar.indicatorShape", { type: "Odd" }]);
+  assert.deepEqual(bar.unresolvedStyle.map(({ reason }) => reason), ["Unresolved native style value or unit"]);
+});
+
 test("the colors of Compose count in the states that they name", () => {
   const compose = (type, given, colors, ...members) => {
     const facts = members.map(([name, value]) => ({ platform: "Compose", path: `androidx.compose.material3.${colors}.${name}`, value, from }));
