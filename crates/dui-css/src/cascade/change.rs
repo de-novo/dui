@@ -2,6 +2,7 @@
 //! documents that have an element for one of them. Every answer errs on the side of a change.
 
 use super::stylesheet::parse_file;
+use crate::property_effects::classify;
 use crate::source::{Stylesheet as _, StylesheetFile, children};
 use dui_core::source_model::{
     BuiltCssCascade, BuiltCssDeclaration, BuiltCssKeyframe, BuiltCssKeyframes,
@@ -15,6 +16,8 @@ pub struct SheetRules {
     table: BuiltCssCascade,
     /// The rules that style no element by a selector, such as `@font-face`, as they are written.
     others: Vec<String>,
+    /// What names a file: `@import`, `@font-face`, and the addresses in declarations.
+    fetched: BTreeSet<String>,
 }
 
 impl SheetRules {
@@ -24,18 +27,42 @@ impl SheetRules {
         collect_others(&file, file.tree.root_node(), &mut others);
         Ok(Self {
             table: parse_file(&file).model,
+            fetched: fetched(css, &others),
             others,
         })
     }
 
+    /// Whether a page fetches the same files for both states: the same fonts and the same
+    /// addresses. The change needs no request then.
+    pub fn fetches_the_same(&self, after: &Self) -> bool {
+        self.fetched == after.fetched
+    }
+
     /// What the change from this state to `after` can reach.
-    pub fn change<'a>(&'a self, after: &'a Self) -> CascadeChange<'a> {
+    pub fn change(&self, after: &Self) -> CascadeChange {
         if self.others == after.others {
             cascade_change(&self.table, &after.table)
         } else {
             CascadeChange::Everything
         }
     }
+}
+
+fn fetched(css: &str, others: &[String]) -> BTreeSet<String> {
+    let named = |rule: &&String| {
+        ["@import", "@font-face"]
+            .iter()
+            .any(|keyword| rule.starts_with(keyword))
+    };
+    let mut found: BTreeSet<String> = others.iter().filter(named).cloned().collect();
+    let lower = css.to_ascii_lowercase();
+    for function in ["url(", "image-set(", "src("] {
+        let uses = lower
+            .match_indices(function)
+            .map(|(place, _)| &css[place..]);
+        found.extend(uses.filter_map(|text| text.split(')').next().map(str::to_owned)));
+    }
+    found
 }
 
 fn collect_others(file: &StylesheetFile, rules: Ast<'_>, others: &mut Vec<String>) {
@@ -69,20 +96,49 @@ fn collect_others(file: &StylesheetFile, rules: Ast<'_>, others: &mut Vec<String
 }
 
 /// What the difference of two tables can reach.
-#[derive(Debug, PartialEq)]
-pub enum CascadeChange<'a> {
+#[derive(Clone, Debug, PartialEq)]
+pub enum CascadeChange {
     /// Any element of any document.
     Everything,
     /// The elements that one of these rules matches.
-    Rules(Vec<&'a BuiltCssRule>),
+    Rules(Vec<BuiltCssRule>),
+}
+
+impl CascadeChange {
+    /// Whether an element of a document with these `elements` may look different.
+    pub fn may_reach(&self, elements: &BTreeSet<ElementNames>) -> bool {
+        match self {
+            Self::Everything => true,
+            Self::Rules(rules) => rules
+                .iter()
+                .any(|rule| may_match(&rule.selector_ast, elements)),
+        }
+    }
+
+    /// Whether a box may get another size or place.
+    pub fn may_move(&self) -> bool {
+        match self {
+            Self::Everything => true,
+            Self::Rules(rules) => {
+                rules
+                    .iter()
+                    .flat_map(|rule| &rule.declarations)
+                    .any(|declaration| {
+                        let longhands = declaration.longhands.iter();
+                        longhands
+                            .chain(&declaration.omitted_longhand_resets)
+                            .map(|longhand| &longhand.css_property)
+                            .chain([&declaration.css_property])
+                            .any(|property| classify(property).affects_layout)
+                    })
+            }
+        }
+    }
 }
 
 /// Compares the tables of a stylesheet before and after a change. Where a rule stands in the
 /// file does not count; its place among the other rules does.
-fn cascade_change<'a>(
-    before: &'a BuiltCssCascade,
-    after: &'a BuiltCssCascade,
-) -> CascadeChange<'a> {
+fn cascade_change(before: &BuiltCssCascade, after: &BuiltCssCascade) -> CascadeChange {
     if !same_frame(before, after) {
         return CascadeChange::Everything;
     }
@@ -120,7 +176,7 @@ fn cascade_change<'a>(
     if changed.iter().any(|rule| sets_custom_property(rule)) {
         return CascadeChange::Everything;
     }
-    CascadeChange::Rules(changed)
+    CascadeChange::Rules(changed.into_iter().cloned().collect())
 }
 
 fn sets_custom_property(rule: &BuiltCssRule) -> bool {
@@ -268,7 +324,7 @@ impl ElementNames {
 
 /// Whether `selector` may match in a document with these `elements`. Only names count: a state,
 /// an attribute, and how the elements lie in the tree are taken as given.
-pub fn may_match(selector: &CssSelectorAst, elements: &BTreeSet<ElementNames>) -> bool {
+fn may_match(selector: &CssSelectorAst, elements: &BTreeSet<ElementNames>) -> bool {
     selector.parse_error
         || selector
             .compounds

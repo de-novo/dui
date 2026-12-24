@@ -1,4 +1,4 @@
-use crate::cascade::{CascadeChange, ElementNames, SheetRules, may_match, parse_selector};
+use crate::cascade::{CascadeChange, ElementNames, SheetRules};
 use std::collections::BTreeSet;
 
 /// The selectors that the change from `before` to `after` is about, or nothing for all.
@@ -86,7 +86,45 @@ fn a_rule_reaches_a_document_that_has_an_element_for_each_of_its_parts() {
         ("[hidden]", true),
         (":is(.nothing) .card", true),
     ] {
-        let (selector_ast, _, _) = parse_selector(selector);
-        assert_eq!(may_match(&selector_ast, &elements), expected, "{selector}");
+        let rule = SheetRules::read(&format!("{selector}{{color:red}}")).expect("css");
+        let empty = SheetRules::read("").expect("css");
+        assert_eq!(
+            empty.change(&rule).may_reach(&elements),
+            expected,
+            "{selector}"
+        );
+    }
+}
+
+#[test]
+fn only_a_property_that_can_move_a_box_moves_one() {
+    let moves = |before: &str, after: &str| {
+        let read = |css: &str| SheetRules::read(css).expect("css");
+        read(before).change(&read(after)).may_move()
+    };
+    assert!(!moves(".a{color:red}", ".a{color:blue}"));
+    assert!(!moves(".a{background-color:red}", ""));
+    assert!(moves(".a{width:1px}", ".a{width:2px}"));
+    assert!(moves(".a{font:12px serif}", ".a{color:red}"));
+    assert!(moves(":root{--x:red}", ":root{--x:blue}"));
+}
+
+#[test]
+fn a_change_fetches_the_same_files_unless_it_names_others() {
+    let sheet = "@font-face{font-family:x;src:url(x.woff2)}\n.a{background:url(a.png)}";
+    let same = |after: &str| {
+        let read = |css: &str| SheetRules::read(css).expect("css");
+        read(sheet).fetches_the_same(&read(after))
+    };
+    assert!(same(&format!(
+        "{sheet}\n@layer b;\n.b{{color:red;background:url(a.png)}}"
+    )));
+    for (from, to) in [
+        ("a.png", "b.png"),
+        ("url(a.png)", "URL(b.png)"),
+        ("url(a.png)", "image-set(\"b.png\" 1x)"),
+        ("family:x", "family:y"),
+    ] {
+        assert!(!same(&sheet.replace(from, to)), "{to}");
     }
 }

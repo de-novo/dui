@@ -23,7 +23,7 @@ mod typed_value;
 mod unresolved;
 mod walk;
 
-pub use change::{CascadeChange, ElementNames, SheetRules, may_match};
+pub use change::{CascadeChange, ElementNames, SheetRules};
 pub use container::condition::container_condition;
 pub use container::names::{container_name_idents, container_shorthand_parts};
 pub use diagnostics::{INVALID_CSS_DECLARATION_CODE, invalid_css_declaration_diagnostic};
