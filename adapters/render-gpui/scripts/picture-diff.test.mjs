@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { gapsGone, reportGaps, reportSkipped, windowEnd } from "./picture-diff.mjs";
+import { gapsGone, reportGaps, reportSkipped, reportWithoutPicture, windowEnd } from "./picture-diff.mjs";
 
 test("only the partly covered end of a window of broken size is past it", () => {
   const picture = { width: 2, height: 2, channels: 4, pixels: Uint8Array.from([0, 255, 255, 255].flatMap((alpha) => [9, 9, 9, alpha])) };
@@ -32,4 +32,9 @@ test("a known difference is counted, named with its side and reason, and missed 
   assert.deepEqual(reportGaps([{ ...row, verdict: "equal", pixels: 0 }])[0], "known difference is gone: half (light)");
   assert.equal(gapsGone([{ ...row, verdict: "equal", pixels: 0 }]), true);
   assert.deepEqual(reportGaps([{ id: "other", scene: "light", verdict: "equal", pixels: 0 }]), []);
+});
+
+test("a measured case without a picture of the host is named and not left out in silence", () => {
+  assert.deepEqual(reportWithoutPicture([]), []);
+  assert.deepEqual(reportWithoutPicture(["switch-on", "link"]), ["2 measured cases have no picture of the host and are not compared: switch-on, link"]);
 });

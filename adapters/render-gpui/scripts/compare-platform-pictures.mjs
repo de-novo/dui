@@ -45,7 +45,7 @@ import path from "node:path";
 import { adapterRoot, drawInDui, option, repoRoot, run } from "./chrome-models.mjs";
 import { contentNodes, declare, givenStyle, location, px, sizeName, textNode } from "./picture-content.mjs";
 import { extentsIn, reportWider } from "./picture-extents.mjs";
-import { exactMarks, gapsGone, marks, reportGaps, reportSkipped, windowEnd } from "./picture-diff.mjs";
+import { exactMarks, gapsGone, marks, reportGaps, reportSkipped, reportWithoutPicture, windowEnd } from "./picture-diff.mjs";
 import { androidEnvironment, androidTree, factEnvironment, factSelection, factTree } from "./style-cases.mjs";
 import { isAnotherText, movedTexts, reportMoved } from "./picture-shifts.mjs";
 import { compareWords, waysToWrite } from "./picture-words.mjs";
@@ -624,13 +624,14 @@ function compare(job, limit) {
 
 const filters = option("--filter")?.split(",").filter(Boolean);
 const jobs = [];
+const withoutPicture = [];
 fs.rmSync(out, { recursive: true, force: true });
 for (const dir of ["models", "expanded", "dui"]) fs.mkdirSync(path.join(out, dir), { recursive: true });
 for (const [id, one] of Object.entries(measured.cases)) {
   if (!drawn(one) || !host.compared(one) || (filters && !filters.some((part) => id.includes(part)))) continue;
-  for (const scene of SCENES) {
-    const picture = path.join(repoRoot, host.pictures, `${id}-${scene}@${scale}x.png`);
-    if (!fs.existsSync(picture)) continue;
+  const pictures = SCENES.map((scene) => ({ scene, picture: path.join(repoRoot, host.pictures, `${id}-${scene}@${scale}x.png`) })).filter(({ picture }) => fs.existsSync(picture));
+  if (!pictures.length) withoutPicture.push(id);
+  for (const { scene, picture } of pictures) {
     const { width, height } = readPng(picture);
     const name = `${id}-${scene}`;
     const file = path.join(out, "models", `${name}.json`);
@@ -704,7 +705,7 @@ for (const [kind, count] of Object.entries(kinds).sort(([a], [b]) => a.localeCom
 }
 const total = rows.reduce((sum, row) => ({ ...sum, [row.verdict]: (sum[row.verdict] ?? 0) + 1 }), {});
 for (const line of [...reportMoved(rows, look), ...reportWider(rows, look)]) console.log(line);
-for (const line of reportSkipped(rows)) console.log(line);
+for (const line of [...reportSkipped(rows), ...reportWithoutPicture(withoutPicture)]) console.log(line);
 for (const line of reportGaps(rows)) console.log(line);
 console.log(`${rows.length} pictures: ${JSON.stringify(total)}`);
 const json = option("--json");

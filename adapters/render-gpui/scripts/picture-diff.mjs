@@ -86,6 +86,11 @@ export function reportSkipped(rows) {
   return [...lines, `${touched.length} pictures with differing pixels past the window's end, not counted`];
 }
 
+/// Names the measured cases of which the host's folder has no picture: nothing compared them.
+export function reportWithoutPicture(ids) {
+  return ids.length ? [`${ids.length} measured cases have no picture of the host and are not compared: ${ids.join(", ")}`] : [];
+}
+
 /// Names the pictures of the cases that show a known difference, and those whose difference is
 /// gone, which the list of known differences must lose.
 export function reportGaps(rows) {
