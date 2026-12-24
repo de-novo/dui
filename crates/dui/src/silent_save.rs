@@ -182,7 +182,7 @@ fn names(root: &Path) -> Option<Vec<String>> {
 mod tests {
     use super::*;
 
-    const SECOND: Duration = Duration::from_secs(1);
+    const SECOND: Duration = LOOK;
 
     /// A repository with an application, a package beside it and an ignored folder.
     fn repository() -> tempfile::TempDir {
