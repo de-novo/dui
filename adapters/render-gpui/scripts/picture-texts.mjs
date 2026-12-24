@@ -122,7 +122,9 @@ const inPixels = (frame, margin, scale) => ({ ...frame, x: (frame.x + margin) * 
  * whole control. */
 function namedFrames(one, margin, scale) {
   const parts = one.parts ?? {};
-  const title = parts.labels ? undefined : one.cell?.titleRect ?? parts.titleFrame ?? parts.textRect ?? parts.contentFrame;
+  // AppKit has a rect for the title of every control, also of one without a title: there it is
+  // the whole control, whose pixels are compared as they are.
+  const title = parts.labels || !textsOf(one).some(Boolean) ? undefined : one.cell?.titleRect ?? parts.titleFrame ?? parts.textRect ?? parts.contentFrame;
   // SwiftUI has no labels to ask: the host marks the ink of each text it draws.
   const words = Object.entries(one.scenes.light?.measured ?? {}).filter(([name, mark]) => /^(words|header)\./.test(name) && mark);
   const inset = one.geometry?.alignmentRectInsets ?? {};
@@ -152,12 +154,32 @@ const wordsOf = ({ color: _color, ...words } = {}) => words;
 
 const textsOf = (one) => [wordsOf(one.texts), one.content, one.slots, one.given?.slots].flatMap((source) => Object.values(source ?? {})).flatMap(givenTexts);
 
-/** Every place of a text with what it is called: by the host, else by the only text the control
- * was given, else by its number. `isSaid`: the name is the text that the host shows there, and
- * not what a screen reader says or a guess from the order of the texts. */
+/** The slots whose texts SwiftUI's own arguments call otherwise than a model does. */
+const SLOTS = { value: "value-label", minimum: "minimum-label", maximum: "maximum-label" };
+
+/** How far the ink of a mark may be from that of the word the host looked for there: its width and
+ * its height in points, and the part of its area. A word that is there is at most 0.71 off, in
+ * whatever style, and the ink of anything else at least 1.32. */
+const FOUND = 1;
+
+/** The text that the app gave to the slot that a mark has the name of, when it is a single one
+ * and the host found it there. A mark also has a name where a style shows no such slot. */
+function textOfSlot(one, name) {
+  if (!(one.scenes.light.measured[name].distance <= FOUND)) return;
+  const slot = name.slice(name.indexOf(".") + 1);
+  const [text, ...more] = givenTexts(one.slots?.[SLOTS[slot] ?? slot]);
+  return more.length ? undefined : text;
+}
+
+/** Every place of a text with what it is called: by the host or the slot it marks, else by the
+ * only text the control was given, else by its number. `isSaid`: the name is the text that the
+ * host shows there, and not what a screen reader says or a guess from the order of the texts. */
 export function textPlaces(one, margin, scale = 1) {
   const given = textsOf(one).filter(Boolean);
-  const frames = namedFrames(one, margin, scale).map((place) => ({ ...place, isSaid: place.name !== undefined && !place.frame.tight }));
+  const frames = namedFrames(one, margin, scale).map(({ name, frame }) => {
+    const text = frame.tight ? textOfSlot(one, name) : name;
+    return { name: text ?? name, frame, isSaid: text !== undefined };
+  });
   const described = describedTexts(one).map(({ text, frame }) => ({ name: text, frame: inPixels(frame, margin, scale), isSaid: false }));
   const places = [...frames, ...described];
   const only = places.length === given.length ? given : [];
