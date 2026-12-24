@@ -507,6 +507,11 @@
       "proves": {"arguments/active":["CellRendererSpinner.active"]},
       "instead": {"arguments/active":true},
       "gives": {"tag":"GtkCellRendererSpinner","control":{"kind":"progress-ring","look":"adwaita","variant":"cell","numbers":{"off":1}}}
+    },
+    {
+      "widget": {"type":"GtkCellRendererPixbuf","arguments":{"pixbuf":"file.png","pixbuf-expander-open":"open.png","pixbuf-expander-closed":"closed.png","is-expander":true}},
+      "proves": {"arguments/pixbuf-expander-open":["CellRendererPixbuf.pixbuf-expander-open"]},
+      "gives": {"tag":"GtkCellRendererPixbuf","image":"open.png"}
     }
   ]
 }
