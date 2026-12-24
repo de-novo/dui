@@ -469,6 +469,12 @@ document.getElementById('root').appendChild(view);
 "#;
     let dir = tempfile::tempdir().expect("tempdir");
     write_segments_app(dir.path(), "/segments/create", "./assets/index.js", script);
+    // With a second script only the document says which one starts the application.
+    fs::write(
+        dir.path().join("project/dist/assets/later.js"),
+        "export {};",
+    )
+    .expect("script");
     let out = dir.path().join("create.json");
     let model = dir.path().join("model/source-model.json");
     let (response, stderr) = run_expand_component(&model, SEGMENTS, &out, &["--execute"]);
