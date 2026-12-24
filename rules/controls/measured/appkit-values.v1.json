@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "source": "Drawn by scripts/platforms/appkit-value-host, Xcode 26.6 Build version 17F113, macOS SDK 26.5",
+  "system": {
+    "os": "Version 26.5.2 (Build 25F84)"
+  },
+  "cases": {
+    "table-stripes": {"size":[160,72]},
+    "table-stripes-dark": {"size":[160,72]},
+    "table-stripes-beyond": {"size":[160,132]},
+    "text-tightened": {"size":[168,20]},
+    "text-not-tightened": {"size":[168,20]}
+  }
+}

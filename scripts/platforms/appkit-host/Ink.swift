@@ -22,11 +22,6 @@ struct Bitmap: Raster {
   }
 }
 
-func hex(_ bytes: [Int]) -> String {
-  let text = bytes.prefix(bytes[3] == 255 ? 3 : 4).map { String(format: "%02x", $0) }.joined()
-  return "#" + text
-}
-
 /// The smallest box around every pixel that differs from the background, in points from
 /// the control frame's top left.
 func inkBox(_ rep: NSBitmapImageRep, scale: CGFloat) -> Facts? {

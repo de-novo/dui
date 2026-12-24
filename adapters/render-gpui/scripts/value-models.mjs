@@ -15,12 +15,14 @@ const from = { syntax: "inline", text: "host", location };
 const keyword = (value) => ({ kind: "keyword", value });
 const environment = { contentSize: "large" };
 const PLATFORM = { uikit: "iOS", appkit: "macOS" };
+/// The y axis of AppKit runs up unless a view says otherwise; those of the host do.
+const DOWN = { macOS: { yAxis: "down" } };
 const LOOK = { iOS: "uikit", macOS: "appkit" };
 
 /// The style that the converter makes of the facts of one node. A fact it cannot convert is an
 /// error: such a case would compare a picture without the value it is there for.
 function styleOf({ facts, view }, platform, id) {
-  const { style = [], unresolvedStyle = [], ...rest } = convertElement(facts.map(({ unit, ...fact }) => ({ ...fact, ...(unit ? { unit } : {}), owner: view, direction: "ltr", environment, from })));
+  const { style = [], unresolvedStyle = [], ...rest } = convertElement(facts.map(({ unit, ...fact }) => ({ ...fact, ...(unit ? { unit } : {}), owner: view, direction: "ltr", environment, ...DOWN[platform], from })));
   if (unresolvedStyle.length) throw new Error(`${id}: ${unresolvedStyle.map((one) => one.reason).join("; ")}`);
   return { style, ...rest };
 }
@@ -97,13 +99,14 @@ function readTree(root, platform) {
 
 /// A case that goes through the reader of whole trees as the views of an application do.
 export function readerTree(root, platform) {
-  const node = ({ view: type, facts, children, id }) => ({
-    type,
+  const node = ({ view, facts, children, id, values }) => ({
+    type: `UIKit.${view}`,
     id,
-    facts: facts.map(([path, value, unit, more]) => ({ platform, path, value, ...(unit ? { unit } : {}), owner: type, direction: "ltr", environment, from, ...more })),
+    ...(values ? { arguments: values } : {}),
+    facts: facts.map(([path, value, unit, more]) => ({ platform, path, value, ...(unit ? { unit } : {}), owner: view, direction: "ltr", environment, from, ...more })),
     ...(children ? { children: children.map(node) } : {}),
   });
-  return controlTree({ ...node(root), id: "case.0", platform, location }, convertElement);
+  return controlTree({ ...node(root), id: "case.0", platform: platform.toLowerCase(), location }, convertElement);
 }
 
 /// The element of a case, which has to be converted whole.
@@ -115,14 +118,14 @@ function rootOf({ root, tree }, platform) {
   return element;
 }
 
-const windows = {
-  uikit: () => JSON.parse(fs.readFileSync(path.join(repoRoot, "rules/controls/measured/uikit.v1.json"), "utf8")).colors.systemBackground,
-};
+const WINDOW = { uikit: "systemBackground", appkit: "windowBackgroundColor" };
+/// The color behind a case, which the host of the controls of the same toolkit measured.
+const windowOf = (host) => JSON.parse(fs.readFileSync(path.join(repoRoot, `rules/controls/measured/${host}.v1.json`), "utf8")).colors[WINDOW[host]];
 
 /// The measured document of a value host as the comparison reads one: each case with its frame.
 export function valueCases(host, measured) {
-  const found = Object.entries(measured.cases).map(([id, { size: [width, height], gap }]) => [id, { kind: id, states: [], source: "case", scenes: {}, exact: cases[host][id].exact, gap, geometry: { frame: { width, height } }, parts: { labels: textPlaces(cases[host][id].root) } }]);
-  return { ...measured, colors: { window: windows[host]() }, cases: Object.fromEntries(found) };
+  const found = Object.entries(measured.cases).map(([id, { size: [width, height], gap }]) => [id, { kind: id, states: [], source: "case", scenes: {}, exact: cases[host][id].exact, limit: cases[host][id].limit, gap, geometry: { frame: { width, height } }, parts: { labels: textPlaces(cases[host][id].root) } }]);
+  return { ...measured, colors: { window: windowOf(host) }, cases: Object.fromEntries(found) };
 }
 
 /// The model of one case: the window's color with the case at the margin.

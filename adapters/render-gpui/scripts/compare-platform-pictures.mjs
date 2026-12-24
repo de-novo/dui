@@ -6,7 +6,7 @@
 //   cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml \
 //     --target-dir adapters/render-gpui/target
 //   node scripts/platforms/appkit-controls.mjs (or uikit-, flutter-, compose-, gtk- or android-controls.mjs)
-//   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|uikit|uikit-values|ios-panels|flutter|compose|gtk|gtk-default|android|android-material|android-material2]
+//   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|appkit-values|uikit|uikit-values|ios-panels|flutter|compose|gtk|gtk-default|android|android-material|android-material2]
 //     [--filter a,b] [--look NAME] [--color N] [--pixels N] [--near N] [--scale N] [--json FILE] [--out DIR]
 //     [--proofs [FILE]] [--seed #RRGGBB]
 // --proofs records in fixtures/platform-verdicts.json (or FILE) what the host's pictures prove
@@ -81,6 +81,16 @@ const HOSTS = {
     // Catalyst draws every layer with two pixels for a point and shrinks a picture at 1x.
     scale: 2,
     values: "uikit",
+    compared: () => true,
+  },
+  // The same for the values that only AppKit has.
+  "appkit-values": {
+    measured: "rules/controls/measured/appkit-values.v1.json",
+    pictures: "target/appkit-values/pictures",
+    margin: 8,
+    windowColor: "window",
+    scale: 2,
+    values: "appkit",
     compared: () => true,
   },
   // The panels that iOS lays out itself, cut from pictures of a simulated iPhone; see
@@ -444,14 +454,15 @@ function verdictOf(job, { pixels, texts }, { most, near }) {
 }
 
 /// A case that is there for the pixels an edge covers is compared pixel for pixel.
-const marksOf = (one) => (one.exact ? exactMarks : marks);
+// A case may ask for a smaller difference of color than the run, for something faint.
+const marksOf = (one) => (a, b) => (one.exact ? exactMarks : marks)(a, b, one.limit ?? limit);
 
 function compare(job, limit) {
   const report = JSON.parse(fs.readFileSync(`${job.dui}.json`, "utf8"));
   if (report.error) return { pixels: -1, text: 0, error: report.error };
   const dui = cropped(readPng(job.dui), job);
   const platform = readPng(job.host);
-  const mark = marksOf(job.case)(dui, platform, limit);
+  const mark = marksOf(job.case)(dui, platform);
   const rects = textRects(job.case);
   const pastWindow = windowEnd(platform, job.case.geometry.frame, scale);
   let [pixels, text, skipped] = [0, 0, 0];
@@ -596,7 +607,7 @@ async function recordProofs(rows) {
     const entry = shown.get(draw.cell) ?? {};
     shown.set(draw.cell, entry);
     if (entry.shown || !drawnWithout[at]) return;
-    const changed = marksOf(draw.picture.job.case)(drawnWithout[at], readPng(draw.picture.job.dui), limit).reduce((sum, set) => sum + set, 0) > most;
+    const changed = marksOf(draw.picture.job.case)(drawnWithout[at], readPng(draw.picture.job.dui)).reduce((sum, set) => sum + set, 0) > most;
     if (changed) entry.shown = draw.picture.name;
     else entry.unseen ??= draw.picture.name;
   });

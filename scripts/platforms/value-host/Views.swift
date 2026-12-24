@@ -41,6 +41,10 @@ let viewSetters: [String: Setter] = [
   "UIKit.UIView.setContentCompressionResistancePriority(_:for:)": on(UIView.self) {
     $0.setContentCompressionResistancePriority(try priorityOf(try $1.part("priority")), for: try axis($1))
   },
+  "UIKit.UISlider.maximumTrackTintColor": on(UISlider.self) { $0.maximumTrackTintColor = try $1.color() },
+  "UIKit.UISlider.thumbTintColor": on(UISlider.self) { $0.thumbTintColor = try $1.color() },
+  "UIKit.UISwitch.thumbTintColor": on(UISwitch.self) { $0.thumbTintColor = try $1.color() },
+  "UIKit.UIProgressView.trackTintColor": on(UIProgressView.self) { $0.trackTintColor = try $1.color() },
   "UIKit.UILabel.numberOfLines": on(UILabel.self) { $0.numberOfLines = Int(try $1.number()) },
   "UIKit.UILabel.lineBreakMode": on(UILabel.self) {
     $0.lineBreakMode = try $1.text() == "byTruncatingMiddle" ? .byTruncatingMiddle : .byTruncatingTail

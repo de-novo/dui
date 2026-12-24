@@ -32,7 +32,7 @@ private func isConstraint(_ fact: Fact) -> Bool {
 extension Node {
   /// The same view without its constraints, which need the views beside it.
   var unconstrained: Node {
-    Node(id: id, view: view, facts: facts.filter { !isConstraint($0) }, text: text, picture: picture, symbol: symbol, control: control, children: children, designed: designed)
+    Node(id: id, view: view, facts: facts.filter { !isConstraint($0) }, text: text, picture: picture, symbol: symbol, control: control, children: children, values: values, designed: designed)
   }
 }
 

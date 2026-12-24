@@ -1,5 +1,5 @@
 // Values that a view hands to the controls in it, and content that is left out of a picture.
-import { BLUE, dp, view } from "./given.mjs";
+import { BLUE, RED, dp, view } from "./given.mjs";
 
 const VIEW = "SwiftUICore.View";
 const known = (value) => ({ value });
@@ -22,7 +22,18 @@ const text = (facts, content = "Harbour\nBridge\nLantern") => ({
   facts: [["font(_:)", { api: "SwiftUICore.Font.title" }], ["foregroundStyle(_:)", { "style.color": known(BLUE) }], ...facts].map(fact),
 });
 
+/// A control of UIKit in the frame that it has for this width, with a color of the app.
+const colored = (type, [width, height], values, facts) => ({
+  size: [width + 16, height + 16],
+  tree: true,
+  root: view("UIView", [0, 0, width + 16, height + 16], [], { children: [view(type, [8, 8, width, height], facts.map(([name, color]) => [`UIKit.${type}.${name}`, color]), { values })] }),
+});
+
 export const controls = {
+  "control-slider-track": colored("UISlider", [160, 34], { value: 0.4 }, [["maximumTrackTintColor", RED]]),
+  "control-slider-thumb": colored("UISlider", [160, 34], { value: 0.4 }, [["thumbTintColor", RED]]),
+  "control-switch-thumb": colored("UISwitch", [63, 28], { isOn: true }, [["thumbTintColor", BLUE]]),
+  "control-progress-track": colored("UIProgressView", [160, 4], { progress: 0.4 }, [["trackTintColor", RED]]),
   "control-size-mini": sized("mini"),
   "control-size-small": sized("small"),
   "control-size-regular": sized("regular"),

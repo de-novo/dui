@@ -1,6 +1,6 @@
 // The slider: its track and thumb, the ticks under it, and what stands at its ends.
 import { round } from "../look-facts.mjs";
-import { opacity, seen, text, tinted } from "./shared.mjs";
+import { chosen, opacity, seen, text, tinted } from "./shared.mjs";
 
 const end = ({ x, width }) => x + width;
 
@@ -59,7 +59,7 @@ function rail(facts, height) {
     style: { position: "relative", height, grow: 1, shrink: 1, minWidth: 0 },
     parts: [
       ticks(facts),
-      { name: "track", style: { ...bar, left: 0, right: 0, background: facts.color("sliderTrack", "slider", "empty", "color") } },
+      { name: "track", style: { ...bar, left: 0, right: 0, background: chosen("controlTrackColor", facts.color("sliderTrack", "slider", "empty", "color")) } },
       {
         name: "space",
         style: { position: "absolute", left: 0, right: thumb.width, top: 0, height },
@@ -67,7 +67,7 @@ function rail(facts, height) {
           ...fills(bar, thumb.width / 2, facts.color("sliderFill", "slider", "filled", "color")),
           {
             name: "thumb",
-            style: { position: "absolute", left: { times: "value", percent: 100 }, top: thumb.y, width: thumb.width, height: thumb.height, borderRadius: thumb.height / 2, background: facts.color("sliderThumb", "slider", "thumb", "color") },
+            style: { position: "absolute", left: { times: "value", percent: 100 }, top: thumb.y, width: thumb.width, height: thumb.height, borderRadius: thumb.height / 2, background: chosen("controlThumbColor", facts.color("sliderThumb", "slider", "thumb", "color")) },
           },
         ],
       },

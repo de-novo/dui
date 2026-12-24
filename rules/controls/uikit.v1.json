@@ -10027,7 +10027,10 @@
               "borderRadius": 2,
               "shrink": 0,
               "overflow": "hidden",
-              "background": "$systemFill"
+              "background": {
+                "author": "controlTrackColor",
+                "else": "$systemFill"
+              }
             },
             "parts": [
               {
@@ -11137,7 +11140,10 @@
                   "borderRadius": 3,
                   "left": 0,
                   "right": 0,
-                  "background": "$separator"
+                  "background": {
+                    "author": "controlTrackColor",
+                    "else": "$separator"
+                  }
                 }
               },
               {
@@ -11259,7 +11265,10 @@
                       "width": 37,
                       "height": 24,
                       "borderRadius": 12,
-                      "background": "$sliderThumb"
+                      "background": {
+                        "author": "controlThumbColor",
+                        "else": "$sliderThumb"
+                      }
                     }
                   }
                 ]

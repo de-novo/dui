@@ -12,12 +12,6 @@ let only: [String] = {
   return arguments[index + 1].split(separator: ",").map(String.init)
 }()
 
-struct Case: Decodable {
-  let size: [CGFloat]
-  let scenes: [String]?
-  let root: Node
-}
-
 func draw(_ name: String, _ one: Case, into folder: URL) throws {
   let size = CGSize(width: one.size[0], height: one.size[1])
   for scene in Scene.all where (one.scenes ?? ["light"]).contains(scene.name) {

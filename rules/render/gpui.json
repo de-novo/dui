@@ -39367,25 +39367,27 @@
     },
     {
       "cell": "style.truncationPosition=end-filled",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; uikit-values host: no visible effect in constraint-baseline (light)"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/appkit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --filter text-not-tightened",
+      "detail": "x: dui's picture of text-not-tightened (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.truncationPosition=inherit",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the gtk host's toolkit draws it",
-      "fixture": "rules/controls/measured/gtk.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk --filter text-label-overflow-start",
-      "detail": "Measured by scripts/platforms/gtk-host on Ubuntu 26.10, GTK 4.24.1, libadwaita 1.10.0: same picture as the proven text-label-overflow-start (dark-inactive) with start, whose picture is equal to the host's"
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/appkit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --filter text-not-tightened",
+      "detail": "x: same picture as the proven text-not-tightened (light) with end-filled, whose picture is equal to the host's"
     },
     {
       "cell": "style.truncationPosition=token",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the gtk host's toolkit draws it",
-      "fixture": "rules/controls/measured/gtk.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk --filter text-label-overflow-start",
-      "detail": "Measured by scripts/platforms/gtk-host on Ubuntu 26.10, GTK 4.24.1, libadwaita 1.10.0: same picture as the proven text-label-overflow-start (dark-inactive) with start, whose picture is equal to the host's"
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/appkit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --filter text-not-tightened",
+      "detail": "x: same picture as the proven text-not-tightened (light) with end-filled, whose picture is equal to the host's"
     },
     {
       "cell": "style.truncationPosition=unresolved",
@@ -40241,7 +40243,7 @@
       "cell": "style.controlTrackColor=color",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; uikit-values host: no visible effect in control-progress-track (light)"
     },
     {
       "cell": "style.controlTrackColor=auto",
@@ -40271,7 +40273,7 @@
       "cell": "style.controlThumbColor=color",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; uikit-values host: no visible effect in control-slider-thumb (light)"
     },
     {
       "cell": "style.controlThumbColor=auto",
@@ -44534,21 +44536,27 @@
     },
     {
       "cell": "style.opticalInsetTop=length:px",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 4 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetTop=length:rem",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 4 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetTop=length:em",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 4 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetTop=length:ch",
@@ -44612,117 +44620,155 @@
     },
     {
       "cell": "style.opticalInsetTop=length:pt",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 4 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetTop=length:dp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of image-aligned (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.opticalInsetTop=length:vw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 4 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetTop=length:vh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 4 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetTop=length:svw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 4 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetTop=length:svh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 4 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetTop=length:lvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 4 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetTop=length:lvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 4 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetTop=length:dvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 4 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetTop=length:dvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 4 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetTop=length:vmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 4 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetTop=length:vmax",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 4 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetTop=length:cqw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 4 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetTop=length:cqh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 4 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetTop=length:cqi",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 4 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetTop=length:cqb",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 4 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetTop=length:cqmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 4 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetTop=length:cqmax",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 4 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetTop=length:sp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 4 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetTop=clamp",
@@ -44738,9 +44784,11 @@
     },
     {
       "cell": "style.opticalInsetTop=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 4 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetTop=unresolved",
@@ -44750,21 +44798,27 @@
     },
     {
       "cell": "style.opticalInsetBottom=length:px",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetBottom=length:rem",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetBottom=length:em",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetBottom=length:ch",
@@ -44828,117 +44882,155 @@
     },
     {
       "cell": "style.opticalInsetBottom=length:pt",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetBottom=length:dp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of image-aligned (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.opticalInsetBottom=length:vw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetBottom=length:vh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetBottom=length:svw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetBottom=length:svh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetBottom=length:lvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetBottom=length:lvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetBottom=length:dvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetBottom=length:dvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetBottom=length:vmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetBottom=length:vmax",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetBottom=length:cqw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetBottom=length:cqh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetBottom=length:cqi",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetBottom=length:cqb",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetBottom=length:cqmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetBottom=length:cqmax",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetBottom=length:sp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetBottom=clamp",
@@ -44948,15 +45040,19 @@
     },
     {
       "cell": "style.opticalInsetBottom=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetBottom=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetBottom=unresolved",
@@ -44966,21 +45062,27 @@
     },
     {
       "cell": "style.opticalInsetStart=length:px",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetStart=length:rem",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetStart=length:em",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetStart=length:ch",
@@ -45044,117 +45146,155 @@
     },
     {
       "cell": "style.opticalInsetStart=length:pt",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetStart=length:dp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of image-aligned (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.opticalInsetStart=length:vw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetStart=length:vh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetStart=length:svw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetStart=length:svh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetStart=length:lvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetStart=length:lvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetStart=length:dvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetStart=length:dvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetStart=length:vmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetStart=length:vmax",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetStart=length:cqw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetStart=length:cqh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetStart=length:cqi",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetStart=length:cqb",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetStart=length:cqmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetStart=length:cqmax",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetStart=length:sp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetStart=clamp",
@@ -45170,9 +45310,11 @@
     },
     {
       "cell": "style.opticalInsetStart=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetStart=unresolved",
@@ -45182,21 +45324,27 @@
     },
     {
       "cell": "style.opticalInsetEnd=length:px",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetEnd=length:rem",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetEnd=length:em",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetEnd=length:ch",
@@ -45260,117 +45408,155 @@
     },
     {
       "cell": "style.opticalInsetEnd=length:pt",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetEnd=length:dp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of image-aligned (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.opticalInsetEnd=length:vw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetEnd=length:vh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetEnd=length:svw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetEnd=length:svh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetEnd=length:lvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetEnd=length:lvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetEnd=length:dvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetEnd=length:dvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetEnd=length:vmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetEnd=length:vmax",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetEnd=length:cqw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetEnd=length:cqh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetEnd=length:cqi",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetEnd=length:cqb",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetEnd=length:cqmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetEnd=length:cqmax",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetEnd=length:sp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetEnd=clamp",
@@ -45380,15 +45566,19 @@
     },
     {
       "cell": "style.opticalInsetEnd=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetEnd=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/uikit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter image-aligned",
+      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven image-aligned (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetEnd=unresolved",
@@ -45408,7 +45598,7 @@
       "cell": "style.pixelSnapping=auto",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; uikit host: no visible effect in list-row (dark-inactive); uikit@2x host: no visible effect in list-row (dark-inactive)"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; uikit host: no visible effect in list-row (dark-inactive); uikit-values host: no visible effect in control-slider-thumb (light); uikit@2x host: no visible effect in list-row (dark-inactive)"
     },
     {
       "cell": "style.pixelSnapping=round",
@@ -55313,9 +55503,11 @@
     },
     {
       "cell": "style.truncationTighteningLimit=number",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/appkit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --filter text-tightened",
+      "detail": "x: dui's picture of text-tightened (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.truncationTighteningLimit=auto",
@@ -55325,15 +55517,19 @@
     },
     {
       "cell": "style.truncationTighteningLimit=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/appkit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --filter text-tightened",
+      "detail": "x: same picture as the proven text-tightened (light) with number, whose picture is equal to the host's"
     },
     {
       "cell": "style.truncationTighteningLimit=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/appkit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --filter text-tightened",
+      "detail": "x: same picture as the proven text-tightened (light) with number, whose picture is equal to the host's"
     },
     {
       "cell": "style.truncationTighteningLimit=unresolved",
@@ -57683,21 +57879,27 @@
     },
     {
       "cell": "style.rowStripeColor=auto",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/appkit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --filter table-stripes",
+      "detail": "x: dui's picture of table-stripes (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.rowStripeColor=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/appkit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --filter table-stripes",
+      "detail": "x: same picture as the proven table-stripes (light) with auto, whose picture is equal to the host's"
     },
     {
       "cell": "style.rowStripeColor=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/appkit-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --filter table-stripes",
+      "detail": "x: same picture as the proven table-stripes (light) with auto, whose picture is equal to the host's"
     },
     {
       "cell": "style.rowStripeColor=unresolved",
