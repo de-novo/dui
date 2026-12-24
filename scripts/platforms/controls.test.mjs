@@ -445,3 +445,17 @@ test("a word that the table of a control does not list is reported", () => {
   assert.deepEqual(banner("BannerLocation.middle").unresolved, ["location"]);
   assert.deepEqual(banner("topEnd").unresolved, []);
 });
+
+test("a look names only colors and pictures that it or the look it extends has", () => {
+  const chain = (name) => (name ? [looks[name], ...chain(looks[name].extends)] : []);
+  const known = (name, field) => new Set(chain(name).flatMap((look) => Object.keys(look[field] ?? {})));
+  for (const [name, { controls, glyphs }] of Object.entries(looks)) {
+    const text = JSON.stringify(controls);
+    const [colors, drawings] = [known(name, "colors"), known(name, "glyphs")];
+    const lacking = [...text.matchAll(/\$([A-Za-z]\w*)/g)].filter(([, color]) => !colors.has(color)).map(([, color]) => color);
+    assert.deepEqual([...new Set(lacking)], [], `${name}: colors`);
+    const undrawn = [...text.matchAll(/"glyph":"([^"{]+)"/g)].filter(([, glyph]) => !drawings.has(glyph)).map(([, glyph]) => glyph);
+    assert.deepEqual([...new Set(undrawn)], [], `${name}: pictures`);
+    for (const [glyph, { viewBox }] of Object.entries(glyphs ?? {})) assert.equal(typeof viewBox, "string", `${name}: ${glyph}`);
+  }
+});
