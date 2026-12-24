@@ -405,6 +405,7 @@ export function controlScreen(root, convert) {
     for (const slot of Object.keys(places)) unresolvedStyle.push({ ...from, reason: `The ${slot} of ${node.type} has no control to show it` });
     const what = read ? "a known part of the control" : "converted";
     for (const name of node.unread ?? []) unresolvedStyle.push({ ...from, reason: `What ${name} does to ${node.type} is not converted` });
+    for (const reason of [...own.missing, ...rest.missing]) unresolvedStyle.push({ ...from, reason });
     const uncalled = [...own.uncalled, ...rest.uncalled];
     for (const name of [...own.unresolved, ...rest.unresolved, ...Object.keys(rest.rest)])
       unresolvedStyle.push({ ...from, reason: uncalled.includes(name) ? `What the code in ${name} of ${node.type} returns is not known` : `The argument ${name} of ${node.type} is not ${what}` });

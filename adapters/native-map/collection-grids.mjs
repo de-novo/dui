@@ -1,6 +1,8 @@
 // The lines in which AppKit's own layout objects place the items of a collection view. The rules
 // were measured on macOS: a grid layout shares the room of the view among its columns and rows,
 // and a flow layout spreads as many items as fit over the width of the view.
+import { compositional } from "./compositional-layouts.mjs";
+
 const isNode = (value) => !!value && typeof value === "object" && typeof value.type === "string";
 const lastName = (value) => (typeof value === "string" ? value.split(".").at(-1) : value);
 const px = (value) => ({ value, unit: "px" });
@@ -65,6 +67,13 @@ const LAYOUTS = { NSCollectionViewGridLayout: shared, NSCollectionViewFlowLayout
 function placeItems(found, layout, view) {
   const items = found.children.filter(isNode);
   if (!items.length) return false;
+  if (lastName(layout.type) === "NSCollectionViewCompositionalLayout") {
+    const views = compositional(layout, items, view);
+    if (!views) return;
+    found.children = views;
+    found.style.push(["position", "relative"]);
+    return;
+  }
   const lay = LAYOUTS[lastName(layout.type)];
   if (!lay || items.some((item) => item.arguments?.frame)) return;
   const style = lay(layout.arguments ?? {}, items.length, view);
@@ -85,7 +94,8 @@ export const collectionActions = {
   // The object that places the items of a collection view.
   laidOut(found, layout, { given }) {
     if (!isNode(layout)) return false;
-    return placeItems(found, layout, { ...sizeOf(given.frame), hasBackground: isNode(given.backgroundView) });
+    const { numberOfItems, supplementaryViews } = given;
+    return placeItems(found, layout, { ...sizeOf(given.frame), hasBackground: isNode(given.backgroundView), numberOfItems, supplementaryViews });
   },
   // A view without such an object that says how many columns it has.
   laidIn(found, columns, { rule, given }) {
