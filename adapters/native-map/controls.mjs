@@ -318,7 +318,7 @@ function filledControl(node, read, own, rest) {
   const control = withCalendar(facts, node, filled, own, rest);
   if (!control) rest.unresolved.push(...Object.keys({ ...own.calendar, ...rest.calendar }));
   filled = withLastLetter(filled, own.lastShows ?? rest.lastShows);
-  if (filled.content) filled.content = withSelected(filled.content, own.select ?? rest.select);
+  if (filled.content) filled.content = withSelected(filled.content, own.select ?? rest.select, ({ type }) => bindingFor(node.platform, type)?.kind);
   filled = withWords(filled, control ?? facts, node.speaker, changeRules(node.platform).words);
   return { control: withThemeColors(control ?? facts, node.theme), slots: Object.entries(filled).sort(([a], [b]) => (a < b ? -1 : 1)) };
 }
@@ -419,7 +419,7 @@ export function controlScreen(root, convert) {
     const inside = withLazyItems(rules.lazyItems, node, [...withBetween(node, own.children), ...rest.children, ...held, ...(node.content ?? []), ...(node.children ?? [])], { nameOf, location, style });
     style.push(...startPadding(node, rules.lazyItems, style), ...declarations(slidDeclarations(node, style), from));
     // A group outside a control can still say which of its members is on.
-    if (!read) inside.splice(0, inside.length, ...withSelected(inside, own.select));
+    if (!read) inside.splice(0, inside.length, ...withSelected(inside, own.select, ({ type }) => bindingFor(node.platform, type)?.kind));
     node.icons = iconsIn(read?.control, "content");
     for (const child of inside.length || read ? inside : (defaultContent(node).content ?? [])) add(child);
     const styled = read && { platform: node.platform, kind: read.control.kind, states: element.control.state, facts: told.length ? facts : general, isIcon: iconIn(element.control, children) };

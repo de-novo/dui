@@ -68,15 +68,16 @@ export function withBetween({ platform, type, arguments: given = {} }, children)
 }
 
 /** The items of a control with the selected one marked: with the argument its own class has
- * for that, or as the part the rule names. */
-export function withSelected(items, select) {
+ * for that, or as the part the rule names. `kindOf` says what kind of control an item is. */
+export function withSelected(items, select, kindOf) {
   if (!select) return items;
   const { rule, is } = select;
   // The state of the chosen one.
   const { on = "selected" } = rule;
   return items.map((item, index) => {
-    if (rule.item && !item.control) return partOf(item, rule.item, is(item, index) ? [on] : []);
+    if (rule.item && !item.control && kindOf(item) !== rule.item) return partOf(item, rule.item, is(item, index) ? [on] : []);
     if (!is(item, index)) return item;
+    if (rule.item && !item.control) return { ...item, gives: { ...item.gives, states: [...(item.gives?.states ?? []), on] } };
     if (item.control) return { ...item, control: { ...item.control, state: [...(item.control.state ?? []), on] } };
     return isNode(item) ? { ...item, arguments: { ...item.arguments, ...rule.more, [rule.select]: rule.to ?? true } } : item;
   });
