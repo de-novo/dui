@@ -33,6 +33,6 @@ export function carousel(entry, facts) {
     ];
     // At rest the converter gives the items on show, each in a box of its length, and Compose cuts them straight.
     root.when.push({ if: [RESTING], style: { paddingX: 0 } });
-    root.parts[0].when.push({ if: [RESTING], style: { display: "flex", width: "auto", grow: 0, shrink: 0, borderRadius: 0, background: "transparent" } });
+    root.parts[0].when.push({ if: [RESTING], style: { display: "flex", width: "auto", grow: 0, shrink: 0, borderRadius: 0, background: "#00000000" } });
   });
 }

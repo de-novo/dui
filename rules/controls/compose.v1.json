@@ -1153,7 +1153,7 @@
                   "grow": 0,
                   "shrink": 0,
                   "borderRadius": 0,
-                  "background": "transparent"
+                  "background": "#00000000"
                 }
               }
             ]

@@ -446,6 +446,16 @@ test("a word that the table of a control does not list is reported", () => {
   assert.deepEqual(banner("topEnd").unresolved, []);
 });
 
+// The core refuses a style with a color word such as `transparent`, and the control stays undrawn.
+test("a color in the style of a look is a name of the look, a hex value or inherited", () => {
+  const strange = (node, isStyle) =>
+    Object.entries(node ?? {}).flatMap(([name, value]) =>
+      typeof value === "string" ? (isStyle && /^(background|color|.*Color)$/.test(name) && !/^([$#]|inherit$)/.test(value) ? [`${name}: ${value}`] : []) : typeof value === "object" ? strange(value, name === "style" || name === "selection") : [],
+    );
+  assert.deepEqual(strange({ style: { background: "transparent", width: "auto" } }), ["background: transparent"]);
+  for (const [name, { controls }] of Object.entries(looks)) assert.deepEqual([name, strange(controls)], [name, []]);
+});
+
 test("a look names only colors and pictures that it or the look it extends has", () => {
   const chain = (name) => (name ? [looks[name], ...chain(looks[name].extends)] : []);
   const known = (name, field) => new Set(chain(name).flatMap((look) => Object.keys(look[field] ?? {})));
