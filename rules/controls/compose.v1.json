@@ -1462,6 +1462,16 @@
                   }
                 ]
               }
+            ],
+            "when": [
+              {
+                "if": [
+                  "is:shown-only=1"
+                ],
+                "style": {
+                  "square": 24
+                }
+              }
             ]
           },
           {
@@ -1471,6 +1481,18 @@
               "whiteSpace": "nowrap"
             },
             "slot": "label"
+          }
+        ],
+        "when": [
+          {
+            "if": [
+              "is:shown-only=1"
+            ],
+            "style": {
+              "minWidth": 24,
+              "minHeight": 24,
+              "minInteractiveSize": 0
+            }
           }
         ]
       }
@@ -7007,6 +7029,16 @@
                   }
                 ]
               }
+            ],
+            "when": [
+              {
+                "if": [
+                  "is:shown-only=1"
+                ],
+                "style": {
+                  "square": 24
+                }
+              }
             ]
           },
           {
@@ -7016,6 +7048,18 @@
               "whiteSpace": "nowrap"
             },
             "slot": "label"
+          }
+        ],
+        "when": [
+          {
+            "if": [
+              "is:shown-only=1"
+            ],
+            "style": {
+              "minWidth": 24,
+              "minHeight": 24,
+              "minInteractiveSize": 0
+            }
           }
         ]
       }

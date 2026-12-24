@@ -449,14 +449,15 @@ test("a Compose control with a callback reports nothing, and one without takes n
     const { unresolvedStyle, style } = box(type, given);
     assert.deepEqual([type, unresolvedStyle, style], [type, undefined, undefined]);
   }
+  const [{ property, value }] = box("Switch", { checked: true, onCheckedChange: null }).style;
+  assert.deepEqual([property, value.value], ["minInteractiveSize", 0]);
+  // The look gives a box without that room less of its own.
   for (const [type, given] of [
     ["Checkbox", { checked: true, onCheckedChange: null }],
-    ["Switch", { checked: true, onCheckedChange: null }],
+    ["TriStateCheckbox", { state: "On", onClick: null }],
     ["RadioButton", { selected: true, onClick: null }],
-  ]) {
-    const [{ property, value }] = box(type, given).style;
-    assert.deepEqual([type, property, value.value], [type, "minInteractiveSize", 0]);
-  }
+  ])
+    assert.deepEqual([type, box(type, given).control.numbers], [type, { "shown-only": 1 }]);
 });
 
 test("a name without a part in the model is reported", () => {

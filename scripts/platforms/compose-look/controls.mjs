@@ -71,11 +71,23 @@ export const texts = (facts) => {
   return Object.fromEntries(Object.entries({ headlineMedium: headline, displaySmall: large, displayMedium: display }).map(([name, style]) => [name, { style, source: "measured" }]));
 };
 
+/// Without a callback Compose leaves no room for a finger around a box or a ring
+/// (`minimumInteractiveComponentSize` only comes with one), and it takes 2 dp on each side.
+function onlyShown(root, facts, id) {
+  const { width, height } = facts.cases[id].geometry.frame;
+  const shown = (style) => ({ if: ["is:shown-only=1"], style });
+  (root.when ??= []).push(shown({ minWidth: width, minHeight: height, minInteractiveSize: 0 }));
+  (part(root, "touch").when ??= []).push(shown({ square: width }));
+}
+
+const radio = (base, facts) => extend(base, ({ root }) => onlyShown(root, facts, "part.radio_shown-compose"));
+
 /// The box at its drawn size, and a disabled, checked box that keeps the color of the enabled
 /// mark: `CheckboxDefaults` names a disabled mark color, but the pictures show the mark in
 /// `checkedCheckmark` (in dark, #381e72 over the disabled box, not the surface).
 function checkbox(base, facts, tokens) {
   return extend(base, (entry) => {
+    onlyShown(entry.root, facts, "part.checkbox_shown-compose");
     const box = part(entry.root, "box");
     box.style.square = CHECKBOX_BOX;
     // The mark's 24-unit grid spans the box and 2 dp around it, as Compose draws the check
@@ -101,6 +113,7 @@ export const CONTROLS = {
   "icon-button": iconButton,
   chip,
   checkbox,
+  "radio-button": radio,
   "text-field": textField,
   segment,
   "segmented-control": segmentedControl,

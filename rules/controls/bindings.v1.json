@@ -578,7 +578,7 @@
           "arguments": {"navigationIcon": {"slot": "leading"}}
         },
         "CheckableDropdownMenuItem": {"kind":"menu-item","arguments":{"text":{"slot":"label"},"leadingIcon":{"slot":"icon"}}},
-        "Checkbox": {"kind": "checkbox"},
+        "Checkbox": {"kind": "checkbox", "arguments": {"onCheckedChange": {"numberWhen": ["shown-only", null]}}},
         "CircularProgressIndicator": {
           "kind": "progress-ring",
           "arguments": {"progress": {"number": "value"}},
@@ -870,7 +870,7 @@
           "variant": "morphing",
           "arguments": {"isRefreshing": {"state": "indeterminate"}}
         },
-        "RadioButton": {"kind": "radio-button", "arguments": {"selected": {"state": "checked"}}},
+        "RadioButton": {"kind": "radio-button", "arguments": {"selected": {"state": "checked"}, "onClick": {"numberWhen": ["shown-only", null]}}},
         "RangeSlider": {"kind": "range-slider", "arguments": {"value": {"range": ["start", "value"]}}},
         "RichTooltip": {"kind": "tooltip", "variant": "rich", "arguments": {"action": {"slot": "action"}}},
         "Scaffold": {
@@ -1035,7 +1035,7 @@
           "arguments": {"navigationIcon": {"slot": "leading"}, "subtitle": {"slot": "subtitle"}}
         },
         "TopSearchBar": {"kind": "navigation-bar", "variant": "top-search", "arguments": {"searchBar": {"slot": "content"}}},
-        "TriStateCheckbox": {"kind": "checkbox"},
+        "TriStateCheckbox": {"kind": "checkbox", "arguments": {"onClick": {"numberWhen": ["shown-only", null]}}},
         "VerticalDivider": {"kind": "divider", "variant": "vertical"},
         "VerticalFloatingToolbar": {
           "kind": "toolbar",
