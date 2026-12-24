@@ -57,6 +57,8 @@ fn a_screen_opens_with_what_the_form_of_the_application_stored() {
     let session = &evidence["authenticatedSession"];
     assert_eq!(session["source"], "own-form", "{session}");
     assert_eq!(session["keys"]["storage"], json!(["account"]));
+    assert_eq!(session["defaultSettledRoute"], "/login");
+    assert_eq!(session["redirectRecovery"], true);
     let expanded: Value = serde_json::from_str(&shown.1).expect("model");
     assert_eq!(
         expanded["mockValues"],

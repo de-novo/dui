@@ -10,7 +10,7 @@ use super::{
         evidence_values::record_evidence,
         probe_context::{ProbeContext, ProbeFailure, context_with_execution},
         request::PrepareModelRequest,
-        routes::settled_route_from_execution,
+        routes::{route_from_url, settled_route_from_execution},
         runtime_rounds::hash_retry_context,
         session_evidence::attach_session_evidence,
         session_material::{needed_session_keys, observed_absent_storage_reads, states_supplying},
@@ -243,7 +243,7 @@ impl<'a> Search<'a> {
         values: &[SessionValue],
         settled_url: &Value,
     ) -> FirstRun {
-        let settled = settled_route_from_execution(&json!({ "settledUrl": settled_url }));
+        let settled = settled_url.as_str().and_then(route_from_url);
         let origin = Origin {
             state: &self.name,
             settled_url,

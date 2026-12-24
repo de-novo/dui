@@ -416,7 +416,7 @@ fn execute_context_with_session_recovery(
                     module_error,
                 } = probe_failure;
                 let output = output.expect("proof failure output");
-                let evidence = if is_sent_elsewhere(&reason) {
+                let evidence = if is_sent_elsewhere(context, &output) {
                     with_needed_session(evidence, model, &output)
                 } else {
                     evidence

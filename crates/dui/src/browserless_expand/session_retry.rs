@@ -4,7 +4,7 @@ use super::{
     navigation::redirect_recovery_context_valid,
     probe::execute_probe,
     probe_context::{ProbeContext, context_with_execution},
-    routes::settled_route_from_execution,
+    routes::{route_from_url, settled_route_from_execution},
     session_evidence::{attach_session_evidence, confirmed_fixture},
     session_material::{
         SessionExecutionCandidate, declared_session_candidates, derived_session_key_names,
@@ -337,10 +337,11 @@ impl SessionRecovery<'_> {
     }
 }
 
-/// Whether the run with this failure ended at another address than the requested one.
-pub(super) fn is_sent_elsewhere(reason: &str) -> bool {
-    reason.starts_with("execution-route-mismatch: requested route ")
-        && reason.contains(" settled at ")
+/// Whether the run ended at another route than the one that was asked for. The address decides, not
+/// the reason of the failure: a page that lacks the screen can be the login page.
+pub(super) fn is_sent_elsewhere(context: &ProbeContext, output: &Value) -> bool {
+    let settled = settled_route_from_execution(output);
+    settled.is_some() && settled != route_from_url(&context.base_url)
 }
 
 /// What to say about stored values that a run looked for and that the source does not state. Only a
@@ -349,7 +350,7 @@ pub(super) fn is_sent_elsewhere(reason: &str) -> bool {
 fn needed_session_text(
     inputs: Option<&Value>,
     keys: &[String],
-    redirected: bool,
+    sent_elsewhere: bool,
 ) -> Option<String> {
     if keys.is_empty() {
         return None;
@@ -359,7 +360,7 @@ fn needed_session_text(
     Some(if !states.is_empty() {
         let states = states.join(", ");
         format!("the app read {read}, which these states supply: {states}")
-    } else if redirected {
+    } else if sent_elsewhere {
         format!("needs a session: the app read {read} and nothing states what it holds")
     } else {
         format!("the app also found nothing under {read}, which may not be why it failed")
@@ -378,13 +379,14 @@ pub(super) fn session_retry(
     if context.session_evidence.is_some() || !executed_tree_has_content(output) {
         return Err(reason.to_owned());
     }
-    let redirected = is_sent_elsewhere(reason);
+    let redirected = reason.starts_with("execution-route-mismatch: requested route ")
+        && reason.contains(" settled at ");
     if !redirected && !reason.starts_with("execution-proof-missing") {
         return Err(reason.to_owned());
     }
     let needed = needed_session_keys(model, output);
     let unresolved = |details: Vec<String>| {
-        let needs = needed_session_text(inputs, &needed, redirected);
+        let needs = needed_session_text(inputs, &needed, is_sent_elsewhere(context, output));
         let details = needs.into_iter().chain(details).collect::<Vec<_>>();
         Err(format!(
             "{reason}; authenticated-session-unresolved: {}",
