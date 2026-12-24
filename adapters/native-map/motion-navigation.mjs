@@ -6,6 +6,7 @@
 // application as `styles` and `resources`, the attribute that the navigation reads, and the
 // `window` and `screen` sizes. Measured with scripts/platforms/android-host (WindowTakes).
 import { readFileSync } from "node:fs";
+import { complexOf } from "./android-complex.mjs";
 import { gap, isRecord, own } from "./motion-table.mjs";
 
 const WINDOWS = JSON.parse(readFileSync(new URL("../../rules/input/android-windows.v1.json", import.meta.url), "utf8"));
@@ -59,8 +60,49 @@ function aroundTracks(fact, given) {
   return tracks;
 }
 
-/** The movements of the window for a navigation: `effect` converts the resource. */
-export function navigationMotion(fact, effect) {
+/** How long an animator runs, with its start delay, once or with its repeats. */
+function animatorLength({ type, arguments: given = {}, children = [] }) {
+  if (type === "set") return setStarts(given, children).reduce((most, { start, child }) => Math.max(most, start + animatorLength(child)), 0);
+  if (given.repeatCount === -1) return gap("An animator that repeats without end has no end that the next one starts at");
+  return (given.startOffset ?? 0) + (given.duration ?? 300) * ((given.repeatCount ?? 0) + 1);
+}
+
+/** When each child of an animator set starts: all at once, or one after the other (`ordering`). */
+function setStarts(given, children) {
+  let start = 0;
+  return children.map((child) => {
+    const at = given.ordering === "sequentially" ? start : 0;
+    start += given.ordering === "sequentially" ? animatorLength(child) : 0;
+    return { start: at, child };
+  });
+}
+
+/** A value of an animator resource: a number, or a dimension with its unit. */
+function animatorValue(value, what) {
+  if (typeof value === "number") return { value };
+  const dimension = typeof value === "string" && value.match(/^(-?[\d.]+)(dp|dip|sp|px)$/);
+  if (dimension) return { value: complexOf(Number(dimension[1])), unit: dimension[2] === "dip" ? "dp" : dimension[2] };
+  return value === undefined ? gap("An animator without the value it starts from starts from the view's own, which the navigation does not give", what) : gap("The value of the animator is not known", value);
+}
+
+/** The animate facts of an animator resource, each starting when its set lets it. */
+function animatorFacts(fact, resource, offset = 0) {
+  const { type, arguments: given = {}, children = [] } = resource;
+  if (type === "set") return setStarts(given, children).flatMap(({ start, child }) => animatorFacts(fact, child, offset + start));
+  if (type !== "objectAnimator") return gap("The animator is not known", type);
+  if (given.pathData !== undefined || given.propertyXName !== undefined) gap("An animator along a path of a navigation is not read");
+  const [from, to] = [animatorValue(given.valueFrom, "valueFrom"), animatorValue(given.valueTo, "valueTo")];
+  const times = Object.fromEntries(["duration", "interpolator", "repeatCount", "repeatMode"].filter((name) => given[name] !== undefined).map((name) => [name, given[name]]));
+  const spec = { type: "objectAnimator", arguments: { ...times, startOffset: offset + (given.startOffset ?? 0) } };
+  return [{ ...fact, motion: "animate", input: given.propertyName ?? gap("The animator names no property"), values: { from: from.value, to: to.value }, unit: from.unit ?? to.unit ?? "px", spec }];
+}
+
+/** Whether a resource holds animators rather than a view animation. */
+const isAnimator = ({ type, children = [] }) => type === "objectAnimator" || (type === "set" && children.some(isAnimator));
+
+/** The movements of the window for a navigation: `effect` converts a view animation resource,
+ * `animate` the animators of an animator resource (those of fragments). */
+export function navigationMotion(fact, { effect, animate }) {
   const attribute = fact.attribute ?? gap("The navigation names the attribute of the window animation style it reads");
   const phase = own(PHASES, attribute) ?? (attribute.endsWith("EnterAnimation") ? "enter" : attribute.endsWith("ExitAnimation") ? "exit" : gap("The attribute is not one of a window that comes or goes", attribute));
   const style = fact.windowAnimationStyle ?? gap("The theme of the window names its window animation style");
@@ -70,9 +112,10 @@ export function navigationMotion(fact, effect) {
   // A style without the attribute, or with @null, shows the window at once.
   if (name === undefined || name === "@null") return [];
   const resource = fact.resources?.[name] ?? own(WINDOWS.resources, name) ?? gap("The animation resource is a fact of the application", name);
+  const trigger = { kind: "presence", phase };
+  if (isAnimator(resource)) return animatorFacts(fact, resource).flatMap((inner) => animate(inner)).map((animation) => ({ ...animation, trigger }));
   const given = resource.arguments ?? {};
   const moving = withinWindow(fact, { ...resource, arguments: Object.fromEntries(Object.entries(given).filter(([key]) => !SET_ONLY.includes(key))) });
-  const trigger = { kind: "presence", phase };
   const movements = effect({ ...fact, motion: "effect", ...moving, trigger, size: isRecord(fact.size) ? fact.size : undefined });
   const around = aroundTracks(fact, given);
   return around.length ? [...movements, { trigger, timing: { durationMs: lengthOf(resource) }, tracks: around }] : movements;

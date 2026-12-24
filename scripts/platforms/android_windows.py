@@ -1,7 +1,7 @@
 """Writes rules/input/android-windows.v1.json from the resources of the Android platform that
 layoutlib ships (scripts/platforms/android-host/setup.sh): the window animation styles that the
-framework's themes name, and the animation resources those styles name, as the `effect` facts
-of the motion converter. Run with the folder of the resources:
+framework's themes name, and the animation and animator resources those styles name, as elements
+with their attributes for the motion converter. Run with the folder of the resources:
 
     python3 -I scripts/platforms/android_windows.py target/android-host/platform/res
 """
@@ -45,7 +45,7 @@ def value(raw, numbers):
     for prefix in ("@android:integer/", "@integer/"):
         if raw.startswith(prefix):
             return int(numbers[raw[len(prefix):]])
-    if raw.startswith("@interpolator/") or raw.startswith("@anim/"):
+    if raw.startswith("@interpolator/") or raw.startswith("@anim/") or raw.startswith("@animator/"):
         return "@android:" + raw[1:]
     if raw in ("true", "false"):
         return raw == "true"
@@ -78,11 +78,12 @@ def main(res):
     resources = {}
     for items in named.values():
         for resource in items.values():
-            if isinstance(resource, str) and resource.startswith("@android:anim/"):
-                resources[resource] = effect(elements(res / "anim" / (resource.split("/")[1] + ".xml")), numbers)
+            for folder in ("anim", "animator"):
+                if isinstance(resource, str) and resource.startswith(f"@android:{folder}/"):
+                    resources[resource] = effect(elements(res / folder / (resource.split("/")[1] + ".xml")), numbers)
     rules = {
         "schemaVersion": 1,
-        "description": "The window animation styles of Android's themes and the animation resources they name, as `effect` facts of the motion converter. Written by scripts/platforms/android_windows.py from the platform resources that layoutlib ships.",
+        "description": "The window animation styles of Android's themes and the animation and animator resources they name, as elements with their attributes: `effect` facts for view animations, and `objectAnimator` sets that the motion converter reads as animators. Written by scripts/platforms/android_windows.py from the platform resources that layoutlib ships.",
         "sources": {"styles": "https://android.googlesource.com/platform/frameworks/base/+/main/core/res/res/values/styles.xml", "anim": "https://android.googlesource.com/platform/frameworks/base/+/main/core/res/res/anim/"},
         "styles": named,
         "resources": resources,

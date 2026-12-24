@@ -348,7 +348,7 @@ const scrollTo = (fact) => scrollToMotion(fact, fact.spec && held(fact.platform,
 
 const started = (fact, options) => startedMotion(fact, (inner, frames) => tracksOf(inner, frames, options));
 
-const navigation = (fact, options) => navigationMotion(fact, (inner) => effect(inner, options));
+const navigation = (fact, options) => navigationMotion(fact, { effect: (inner) => effect(inner, options), animate: (inner) => animate(inner, options) });
 
 const KINDS = { change, animate, started, navigation, phases: throughPhases, group, transition, widget, shared, effect, bodies, scroll, scrollTo, symbol, pictures: pictureMotion };
 

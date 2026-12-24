@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "description": "The window animation styles of Android's themes and the animation resources they name, as `effect` facts of the motion converter. Written by scripts/platforms/android_windows.py from the platform resources that layoutlib ships.",
+  "description": "The window animation styles of Android's themes and the animation and animator resources they name, as elements with their attributes: `effect` facts for view animations, and `objectAnimator` sets that the motion converter reads as animators. Written by scripts/platforms/android_windows.py from the platform resources that layoutlib ships.",
   "sources": {
     "styles": "https://android.googlesource.com/platform/frameworks/base/+/main/core/res/res/values/styles.xml",
     "anim": "https://android.googlesource.com/platform/frameworks/base/+/main/core/res/res/anim/"
@@ -32,12 +32,12 @@
       "wallpaperIntraOpenExitAnimation": "@android:anim/wallpaper_intra_open_exit",
       "wallpaperIntraCloseEnterAnimation": "@android:anim/wallpaper_intra_close_enter",
       "wallpaperIntraCloseExitAnimation": "@android:anim/wallpaper_intra_close_exit",
-      "fragmentOpenEnterAnimation": "@animator/fragment_open_enter",
-      "fragmentOpenExitAnimation": "@animator/fragment_open_exit",
-      "fragmentCloseEnterAnimation": "@animator/fragment_close_enter",
-      "fragmentCloseExitAnimation": "@animator/fragment_close_exit",
-      "fragmentFadeEnterAnimation": "@animator/fragment_fade_enter",
-      "fragmentFadeExitAnimation": "@animator/fragment_fade_exit"
+      "fragmentOpenEnterAnimation": "@android:animator/fragment_open_enter",
+      "fragmentOpenExitAnimation": "@android:animator/fragment_open_exit",
+      "fragmentCloseEnterAnimation": "@android:animator/fragment_close_enter",
+      "fragmentCloseExitAnimation": "@android:animator/fragment_close_exit",
+      "fragmentFadeEnterAnimation": "@android:animator/fragment_fade_enter",
+      "fragmentFadeExitAnimation": "@android:animator/fragment_fade_exit"
     },
     "Animation.Dialog": {
       "windowEnterAnimation": "@android:anim/dialog_enter",
@@ -78,6 +78,12 @@
     "@android:anim/wallpaper_intra_open_exit": {"type": "set", "arguments": {"detachWallpaper": true, "shareInterpolator": false, "zAdjustment": "normal"}, "children": [{"type": "alpha", "arguments": {"fromAlpha": 1, "toAlpha": 0, "interpolator": "@android:interpolator/decelerate_cubic", "fillEnabled": true, "fillBefore": true, "fillAfter": true, "duration": 280}}]},
     "@android:anim/wallpaper_intra_close_enter": {"type": "set", "arguments": {"detachWallpaper": true, "shareInterpolator": false, "zAdjustment": "normal"}, "children": [{"type": "alpha", "arguments": {"fromAlpha": 0, "toAlpha": 1, "interpolator": "@android:interpolator/accelerate_cubic", "fillEnabled": true, "fillBefore": true, "fillAfter": true, "duration": 280}}]},
     "@android:anim/wallpaper_intra_close_exit": {"type": "set", "arguments": {"detachWallpaper": true, "shareInterpolator": false, "zAdjustment": "top"}, "children": [{"type": "alpha", "arguments": {"fromAlpha": 1, "toAlpha": 0, "interpolator": "@android:interpolator/accelerate_cubic", "fillEnabled": true, "fillBefore": true, "fillAfter": true, "duration": 280}}]},
+    "@android:animator/fragment_open_enter": {"type": "set", "arguments": {}, "children": [{"type": "objectAnimator", "arguments": {"interpolator": "@android:interpolator/decelerate_cubic", "valueFrom": 0, "valueTo": 1, "valueType": "floatType", "propertyName": "alpha", "duration": 300}}]},
+    "@android:animator/fragment_open_exit": {"type": "set", "arguments": {}, "children": [{"type": "objectAnimator", "arguments": {"interpolator": "@android:interpolator/decelerate_cubic", "valueFrom": 1, "valueTo": 0, "valueType": "floatType", "propertyName": "alpha", "duration": 300}}]},
+    "@android:animator/fragment_close_enter": {"type": "set", "arguments": {}, "children": [{"type": "objectAnimator", "arguments": {"interpolator": "@android:interpolator/decelerate_cubic", "valueFrom": 0, "valueTo": 1, "valueType": "floatType", "propertyName": "alpha", "duration": 300}}]},
+    "@android:animator/fragment_close_exit": {"type": "set", "arguments": {}, "children": [{"type": "objectAnimator", "arguments": {"interpolator": "@android:interpolator/decelerate_cubic", "valueFrom": 1, "valueTo": 0, "valueType": "floatType", "propertyName": "alpha", "duration": 300}}]},
+    "@android:animator/fragment_fade_enter": {"type": "set", "arguments": {}, "children": [{"type": "objectAnimator", "arguments": {"interpolator": "@android:interpolator/decelerate_cubic", "valueFrom": 0, "valueTo": 1, "valueType": "floatType", "propertyName": "alpha", "duration": 220}}]},
+    "@android:animator/fragment_fade_exit": {"type": "set", "arguments": {}, "children": [{"type": "objectAnimator", "arguments": {"interpolator": "@android:interpolator/decelerate_cubic", "valueFrom": 1, "valueTo": 0, "valueType": "floatType", "propertyName": "alpha", "duration": 150}}]},
     "@android:anim/dialog_enter": {"type": "set", "arguments": {"shareInterpolator": false}, "children": [{"type": "scale", "arguments": {"fromXScale": 0.9, "toXScale": 1, "fromYScale": 0.9, "toYScale": 1, "pivotX": "50%", "pivotY": "50%", "interpolator": "@android:interpolator/decelerate_quint", "duration": 220}}, {"type": "alpha", "arguments": {"fromAlpha": 0, "toAlpha": 1, "interpolator": "@android:interpolator/decelerate_cubic", "duration": 150}}]},
     "@android:anim/dialog_exit": {"type": "set", "arguments": {"shareInterpolator": false}, "children": [{"type": "scale", "arguments": {"fromXScale": 1, "toXScale": 0.9, "fromYScale": 1, "toYScale": 0.9, "pivotX": "50%", "pivotY": "50%", "interpolator": "@android:interpolator/decelerate_quint", "duration": 220}}, {"type": "alpha", "arguments": {"fromAlpha": 1, "toAlpha": 0, "interpolator": "@android:interpolator/decelerate_cubic", "duration": 150}}]},
     "@android:anim/translucent_enter": {"type": "set", "arguments": {"interpolator": "@android:interpolator/decelerate_quad"}, "children": [{"type": "translate", "arguments": {"fromXDelta": "75%", "toXDelta": 0, "duration": 200}}, {"type": "alpha", "arguments": {"fromAlpha": 0, "toAlpha": 1, "duration": 200}}]},
