@@ -87,9 +87,7 @@ impl LiveView for Viewer {
             live, archive, env, ..
         } = self;
         live.take(answer, now_ms, |screen, picture| {
-            let index = archive.replace_picture(screen, picture)?;
-            archive.layout(env, window, Some(index));
-            Ok(())
+            archive.draw_anew(screen, picture, env, &(&*window).into())
         });
         cx.notify();
     }

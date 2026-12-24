@@ -16,6 +16,10 @@ use serde_json::{Value, json};
 #[cfg(target_family = "wasm")]
 use std::borrow::Cow;
 
+#[cfg(target_family = "wasm")]
+#[global_allocator]
+static MEMORY: dui_render_gpui::memory::Counted = dui_render_gpui::memory::Counted;
+
 #[cfg(not(target_family = "wasm"))]
 fn main() {
     eprintln!("dui-render-gpui-web is a wasm-only binary; build it for wasm32-unknown-unknown");

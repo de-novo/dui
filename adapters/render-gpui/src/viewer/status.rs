@@ -80,6 +80,8 @@ impl Viewer {
             "height": f32::from(window.viewport_size().height),
             "cards": self.archive.cards.len(),
             "painted": painted.screens,
+            "waiting": painted.waiting,
+            "memory": crate::memory::held(),
             "visible": self.visible.len(),
             "edges": self.archive.edges.len(),
             "unresolved": painted.unresolved,

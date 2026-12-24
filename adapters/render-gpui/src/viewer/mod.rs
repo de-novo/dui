@@ -19,7 +19,7 @@ pub use fixture::demo;
 pub use launch::{LaunchOptions, is_safe_key};
 
 use crate::RenderEnv;
-pub use archive::{Archive, ChoiceKind, ListControl, SourceInputs, StateRequest};
+pub use archive::{Archive, ChoiceKind, ListControl, SourceInputs, StateRequest, Surface};
 use camera::{Camera, Pos, Rect};
 pub use evidence::{CommentList, DiffReport};
 use gpui::{prelude::*, *};

@@ -35,6 +35,7 @@ mod image_part;
 mod inline_svg;
 mod installed_fonts;
 mod layer_picture;
+pub mod memory;
 mod minify;
 mod nearest;
 mod page_fonts;

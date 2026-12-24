@@ -2,7 +2,7 @@
 
 use super::{
     Rect, Viewer,
-    archive::{Card, Frame},
+    archive::{Card, Frame, NO_ROOM, WAITING},
     ui::Palette,
 };
 use dui_layout::BoxNode;
@@ -13,13 +13,19 @@ use gpui::*;
 #[derive(Default)]
 pub(super) struct Painted {
     pub(super) screens: usize,
+    /// Screens in view that have no picture yet, or for which there is no memory.
+    pub(super) waiting: usize,
     pub(super) unresolved: usize,
     pub(super) unrenderable: usize,
 }
 
 /// What stands in place of a screen that has no frame.
 fn missing_label(error: &str) -> &'static str {
-    if error.contains("unverified · not-rendered") {
+    if error == WAITING {
+        WAITING
+    } else if error == NO_ROOM {
+        NO_ROOM
+    } else if error.contains("unverified · not-rendered") {
         "unverified · not-rendered"
     } else {
         "Unrenderable"
@@ -187,6 +193,33 @@ fn placeholder_label(text: &str, rect: Rect, ink: u32, window: &mut Window, cx: 
 }
 
 impl Viewer {
+    fn in_view(&self, rect: Rect, window: &Window) -> bool {
+        let canvas = Rect {
+            origin: point(px(0.), px(0.)),
+            size: window.viewport_size(),
+        };
+        self.camera.frame(rect).intersects(&canvas)
+    }
+
+    /// Draws one of the screens that came into view without a picture; another frame draws the
+    /// next one, so that the map stays usable meanwhile.
+    pub(super) fn draw_waiting(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let rect_at = self.card_rects();
+        let mut in_view: Vec<_> = self
+            .visible
+            .iter()
+            .enumerate()
+            .filter(|(position, _)| self.in_view(rect_at(*position), window))
+            .map(|(_, &card)| card)
+            .collect();
+        in_view.sort_by_key(|card| Some(*card) != self.selected);
+        self.archive.show(in_view);
+        if self.archive.draw_next(&self.env, &(&*window).into()) {
+            // What is asked for while a frame is made does not make another one.
+            cx.on_next_frame(window, |_, _, cx| cx.notify());
+        }
+    }
+
     pub(super) fn paint(&self, window: &mut Window, cx: &mut App) {
         crate::raster::release(window);
         let colors = Palette::new(self.dark());
@@ -209,7 +242,7 @@ impl Viewer {
             }
             for (i, rect) in rects.iter().enumerate() {
                 if let Some(rect) = *rect
-                    && self.camera.frame(rect).intersects(&canvas)
+                    && self.in_view(rect, window)
                 {
                     self.paint_screen(i, rect, &mut painted, window, cx);
                 }
@@ -259,7 +292,11 @@ impl Viewer {
                 });
             }
             Err(err) => {
-                painted.unrenderable += 1;
+                if card.waits {
+                    painted.waiting += 1;
+                } else {
+                    painted.unrenderable += 1;
+                }
                 window.paint_quad(fill(rect, rgb(colors.muted)));
                 window.with_content_mask(Some(ContentMask { bounds: rect }), |window| {
                     placeholder_label(missing_label(err), rect, colors.text, window, cx);

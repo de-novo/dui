@@ -1,6 +1,7 @@
 //! One screen of the archive: its model, the state a reviewer selected and its layout.
 
 use super::{
+    Surface,
     controls::{Choice, ChoiceKind, DeclaredOverlay, DeclaredState, ListControl},
     executed_models::{Variant, ViewportCard},
     expressions::ProjectionContext,
@@ -19,7 +20,6 @@ use crate::{
     },
 };
 use dui_core::source_model::ItemSchema;
-use gpui::Window;
 use serde_json::{Value, json};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -46,6 +46,8 @@ pub struct Card {
     pub choices: Vec<Choice>,
     pub lists: Vec<ListControl>,
     pub frame: Result<Rc<Frame>, String>,
+    /// Whether the picture is missing or old until it is this screen's turn.
+    pub(super) waits: bool,
     pub(super) variants: BTreeMap<String, Variant>,
     pub(super) component: Rc<Value>,
     /// Where `metadata` and `component` come from again once they are given up.
@@ -94,6 +96,7 @@ impl Card {
             choices: Vec::new(),
             lists: Vec::new(),
             frame: Err(reason),
+            waits: false,
             variants: BTreeMap::new(),
             component: Rc::new(Value::Null),
             kept: None,
@@ -353,6 +356,12 @@ impl Card {
         !self.component.is_null()
     }
 
+    /// Has no picture until it is this screen's turn, and says why.
+    pub(super) fn wait(&mut self, reason: &str) {
+        self.frame = Err(reason.to_owned());
+        self.waits = true;
+    }
+
     /// Gives up the model of a drawn card that can read it again; its id stays.
     pub(super) fn put_model_away(&mut self) {
         if self.kept.is_some() {
@@ -412,13 +421,13 @@ impl Card {
         Ok(model)
     }
 
-    pub(super) fn layout(&self, env: &RenderEnv, window: &Window) -> Result<Rc<Frame>, String> {
+    pub(super) fn layout(&self, env: &RenderEnv, surface: &Surface) -> Result<Rc<Frame>, String> {
         let model = self.projected(env)?;
         let files = &self
             .executed_state()
             .map_or(&self.images, |s| &s.images)
             .assets;
-        crate::Card::lay_out(&model, env, Some(files), window.text_system().clone()).map(Rc::new)
+        crate::Card::lay_out(&model, env, Some(files), surface.text.clone()).map(Rc::new)
     }
 }
 
