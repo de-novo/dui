@@ -1,0 +1,233 @@
+//! Elements one inline drawing uses from another drawing of the page.
+//!
+//! An id names the first element with it in the whole document (DOM §4.2.4), so a `use` may
+//! draw a symbol, and a fill a gradient, that stands in another drawing. Each drawing is
+//! rasterized on its own; it therefore carries copies of the elements it names elsewhere.
+
+use serde_json::Value;
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
+
+/// Copies of the elements that drawings use from others, by the model id of the drawing.
+#[derive(Clone, Debug, Default)]
+pub struct PageReferences(Arc<BTreeMap<String, Vec<Value>>>);
+
+impl PageReferences {
+    pub(crate) fn of(root: Option<&Value>) -> Self {
+        let page = root.map(Page::of).unwrap_or_default();
+        let mut found = BTreeMap::new();
+        for (index, drawing) in page.drawings.iter().enumerate() {
+            let used = page.used_elsewhere(index).copies;
+            if let Some(id) = drawing["id"].as_str()
+                && !used.is_empty()
+            {
+                found.insert(id.to_owned(), used.into_iter().cloned().collect());
+            }
+        }
+        Self(Arc::new(found))
+    }
+
+    /// The elements of other drawings that `drawing` needs.
+    pub(crate) fn used_by(&self, drawing: &Value) -> &[Value] {
+        drawing["id"]
+            .as_str()
+            .and_then(|id| self.0.get(id))
+            .map(Vec::as_slice)
+            .unwrap_or_default()
+    }
+}
+
+/// The first element with an id.
+#[derive(Clone, Copy)]
+struct Target<'a> {
+    element: &'a Value,
+    /// The drawing it stands in, or `None` outside all drawings.
+    drawing: Option<usize>,
+    /// Whether it or an element around it is `display: none`.
+    hidden: bool,
+}
+
+#[derive(Default)]
+struct Page<'a> {
+    first: BTreeMap<String, Target<'a>>,
+    drawings: Vec<&'a Value>,
+}
+
+/// What a drawing names outside itself.
+#[derive(Default)]
+struct Elsewhere<'a> {
+    copies: Vec<&'a Value>,
+    /// Ids whose element is not brought in.
+    missing: Vec<String>,
+}
+
+impl<'a> Page<'a> {
+    fn of(root: &'a Value) -> Self {
+        let mut page = Self::default();
+        page.index(root, None, false);
+        page
+    }
+
+    fn index(&mut self, node: &'a Value, drawing: Option<usize>, hidden: bool) {
+        let drawing = match drawing {
+            None if node["kind"] == "element" && node["tag"] == "svg" => {
+                self.drawings.push(node);
+                Some(self.drawings.len() - 1)
+            }
+            other => other,
+        };
+        let hidden = hidden || not_displayed(node);
+        if let Some(id) = dom_id(node) {
+            self.first.entry(id).or_insert(Target {
+                element: node,
+                drawing,
+                hidden,
+            });
+        }
+        for child in crate::drawn_children(node) {
+            self.index(child, drawing, hidden);
+        }
+    }
+
+    /// Follows the references of one drawing, also those inside the elements it brings in.
+    fn used_elsewhere(&self, index: usize) -> Elsewhere<'a> {
+        let mut found = Elsewhere::default();
+        let Some(drawing) = self.drawings.get(index) else {
+            return found;
+        };
+        let mut open = BTreeSet::new();
+        references_in(drawing, &mut open);
+        let mut own = BTreeSet::new();
+        ids_in(drawing, &mut own);
+        let mut seen = BTreeSet::new();
+        while let Some(id) = open.pop_first() {
+            let Some(target) = self.first.get(&id).copied() else {
+                continue;
+            };
+            if target.drawing == Some(index) || !seen.insert(id.clone()) {
+                continue;
+            }
+            // The rasterizer would mix up two elements of one id.
+            if target.drawing.is_none() || own.contains(&id) {
+                found.missing.push(id);
+            } else if !target.hidden || drawn_while_hidden(target.element) {
+                found.copies.push(target.element);
+                references_in(target.element, &mut open);
+            }
+        }
+        found
+    }
+}
+
+/// Reports the references of a drawing that stay without their element.
+pub(crate) fn report(root: &Value, report: &mut crate::RenderReport) {
+    let page = Page::of(root);
+    for index in 0..page.drawings.len() {
+        for id in page.used_elsewhere(index).missing {
+            report.push(crate::unsupported(
+                "svg",
+                &format!(
+                    "the reference #{id} resolves to an element outside this drawing, which is not drawn"
+                ),
+            ));
+        }
+    }
+}
+
+fn dom_id(node: &Value) -> Option<String> {
+    crate::literal_prop(node, "id")?
+        .as_str()
+        .filter(|id| !id.is_empty())
+        .map(str::to_owned)
+}
+
+fn ids_in(node: &Value, out: &mut BTreeSet<String>) {
+    out.extend(dom_id(node));
+    for child in crate::drawn_children(node) {
+        ids_in(child, out);
+    }
+}
+
+fn not_displayed(node: &Value) -> bool {
+    node["style"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .rfind(|declaration| {
+            declaration["property"] == "display" && declaration.get("when").is_none()
+        })
+        .is_some_and(|declaration| declaration["value"]["value"] == "none")
+}
+
+/// Chrome draws a `use` of an element in a drawing that is not displayed, while a paint
+/// server, clip path, mask, filter or marker there counts as missing.
+fn drawn_while_hidden(element: &Value) -> bool {
+    !matches!(
+        element["tag"].as_str(),
+        Some(
+            "linearGradient"
+                | "radialGradient"
+                | "pattern"
+                | "clipPath"
+                | "mask"
+                | "filter"
+                | "marker"
+        )
+    )
+}
+
+/// The ids that `node` and its descendants refer to with `href` or `url(#…)`.
+fn references_in(node: &Value, out: &mut BTreeSet<String>) {
+    // A bare fragment is a reference only in `href` and the typed marker properties;
+    // elsewhere `#` starts a color.
+    let mut text = |value: &str, bare: bool| {
+        let value = value.trim();
+        if bare && let Some(id) = value.strip_prefix('#') {
+            out.insert(id.to_owned());
+        }
+        let mut rest = value;
+        while let Some(start) = rest.find("url(") {
+            rest = &rest[start + 4..];
+            let inner = rest.split(')').next().unwrap_or_default();
+            let inner = inner.trim().trim_matches(['"', '\'']);
+            if let Some(id) = inner.strip_prefix('#') {
+                out.insert(id.to_owned());
+            }
+        }
+    };
+    if let Some(props) = node["props"].as_object() {
+        for (name, _) in props {
+            match crate::literal_prop(node, name) {
+                Some(Value::String(value)) if name != "id" => text(
+                    &value,
+                    matches!(name.as_str(), "href" | "xlink:href" | "xlinkHref"),
+                ),
+                Some(Value::Object(style)) => {
+                    for value in style.values().filter_map(Value::as_str) {
+                        text(value, false);
+                    }
+                }
+                Some(_) | None => {}
+            }
+        }
+    }
+    for declaration in node["style"].as_array().into_iter().flatten() {
+        let marker = declaration["property"]
+            .as_str()
+            .is_some_and(|property| property.starts_with("pathMarker"));
+        if marker && let Some(value) = declaration["value"]["value"].as_str() {
+            text(value, true);
+        }
+        if let Some(value) = declaration["from"]["text"].as_str() {
+            let value = value.split_once(':').map_or(value, |(_, value)| value);
+            text(value, false);
+        }
+    }
+    for child in crate::drawn_children(node) {
+        references_in(child, out);
+    }
+}
+
+#[cfg(test)]
+#[path = "page_references/tests.rs"]
+mod tests;

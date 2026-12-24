@@ -2,6 +2,7 @@ mod executed;
 mod format;
 mod natural_size;
 mod paths;
+mod remote;
 mod style_images;
 mod wrap_shape_alpha;
 
@@ -15,6 +16,7 @@ use paths::{
     asset_name_parts, page_folder, parent_directory, project_image_path, project_root_near_model,
     served_image_path, served_root_of, served_root_path,
 };
+use remote::RemoteImages;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
@@ -48,6 +50,7 @@ struct Materializer {
     written_names: BTreeSet<String>,
     /// The SVG images of this run, for their natural sizes.
     svg_bytes: BTreeMap<String, Vec<u8>>,
+    remote: RemoteImages,
 }
 
 /// Put the natural size of an image on its element. The orientation goes with it, because
@@ -191,7 +194,20 @@ impl Materializer {
         path: &Path,
         extension: &'static str,
     ) -> Option<(String, Option<NaturalSize>)> {
-        let bytes = fs::read(path).ok()?;
+        self.materialize_bytes(fs::read(path).ok()?, extension)
+    }
+
+    /// The image the executor loaded from another origin, from the bytes it read then.
+    fn materialize_remote(&mut self, url: &str) -> Option<(String, Option<NaturalSize>)> {
+        let (bytes, extension) = self.remote.read(url)?;
+        self.materialize_bytes(bytes, extension)
+    }
+
+    fn materialize_bytes(
+        &mut self,
+        bytes: Vec<u8>,
+        extension: &'static str,
+    ) -> Option<(String, Option<NaturalSize>)> {
         let digest = format!("{:x}", Sha256::digest(&bytes));
         let dimensions = self.validate_image(&digest, extension, &bytes)?;
         let asset = format!("asset-{digest}.{extension}");
@@ -322,6 +338,13 @@ fn find_image(
     {
         return Some(found);
     }
+    if let Some(found) = props
+        .get(crate::browserless_expand::EXECUTED_IMAGE_URL_PROP)
+        .and_then(literal_string)
+        .and_then(|url| materializer.materialize_remote(url))
+    {
+        return Some(found);
+    }
     if props.contains_key(crate::browserless_expand::EXECUTED_ASSET_PREFIX_PROP) {
         return None;
     }
@@ -445,6 +468,7 @@ pub fn annotate_intrinsic_dimensions(model: &mut SourceModel, model_path: &Path)
         written: BTreeSet::new(),
         written_names: BTreeSet::new(),
         svg_bytes: BTreeMap::new(),
+        remote: RemoteImages::of(model.executed_document.as_ref()),
     };
     let mut outcome = MaterializeOutcome::default();
     for component in &mut model.components {
@@ -513,6 +537,7 @@ fn materialize_expanded_model_with_destinations(
         written: BTreeSet::new(),
         written_names: BTreeSet::new(),
         svg_bytes: BTreeMap::new(),
+        remote: RemoteImages::of_metadata(&document.metadata),
     };
     document.visit_assets(|node| materialize_node(node, &mut materializer, &mut outcome));
     outcome.copied = materializer.written_names.len();

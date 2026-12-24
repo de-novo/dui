@@ -1,6 +1,7 @@
 //! The images of one executed output, shared by its states.
 
 use super::paths::{parent_directory, served_image_path, served_root_path};
+use super::remote::RemoteImages;
 use super::style_images::materialize_css_images;
 use super::{MAX_IMAGE_BYTES, MaterializeOutcome, Materializer};
 use dui_core::source_model as sm;
@@ -30,6 +31,7 @@ impl ExecutedImages {
             written: BTreeSet::new(),
             written_names: BTreeSet::new(),
             svg_bytes: BTreeMap::new(),
+            remote: RemoteImages::default(),
         })
     }
 
@@ -45,6 +47,7 @@ impl ExecutedImages {
         else {
             return;
         };
+        self.0.remote = RemoteImages::of(model.executed_document.as_ref());
         for component in &mut model.components {
             self.visit(&mut component.root, &root, dependencies);
             self.css_images(&mut component.root, &root);
@@ -72,10 +75,17 @@ impl ExecutedImages {
                 Some(sm::Expr::Literal { value }) => value.as_str(),
                 _ => None,
             };
-            if prop("data-dui-image-status") == Some("loaded")
-                && let Some(path) = prop(crate::browserless_expand::EXECUTED_IMAGE_PATH_PROP)
-                && let Some(asset) = self.copy_loaded(root, path, dependencies)
-            {
+            let served = prop(crate::browserless_expand::EXECUTED_IMAGE_PATH_PROP);
+            let remote = prop(crate::browserless_expand::EXECUTED_IMAGE_URL_PROP);
+            let loaded = prop("data-dui-image-status") == Some("loaded");
+            let asset = if loaded {
+                served
+                    .and_then(|path| self.copy_loaded(root, path, dependencies))
+                    .or_else(|| Some(self.0.materialize_remote(remote?)?.0))
+            } else {
+                None
+            };
+            if let Some(asset) = asset {
                 element.props.insert(
                     "assetSrc".into(),
                     sm::Expr::Literal {

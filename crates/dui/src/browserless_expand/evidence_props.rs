@@ -10,6 +10,9 @@ pub(super) fn literal(value: Value) -> Value {
 pub(crate) const EXECUTED_ASSET_PREFIX_PROP: &str = "data-dui-asset-prefix";
 /// The same-origin path the executor loaded an image from (see `ExecutedDocument`).
 pub(crate) const EXECUTED_IMAGE_PATH_PROP: &str = "data-dui-image-path";
+/// The address of another origin the executor loaded an image from, the one it chose of a
+/// `srcset`. Its bytes are those `ExecutedDocument::remote_resources` records for it.
+pub(crate) const EXECUTED_IMAGE_URL_PROP: &str = "data-dui-image-url";
 
 pub(super) fn execution_image_evidence(
     execution: &Value,
