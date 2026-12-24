@@ -9,6 +9,7 @@
 > 2026-12-24：英文版新增了 SwiftUI 文字宽度、省略号前填满的末行以及遮盖文字宽度的规则。本译文尚未同步。
 > 2026-12-24：英文版新增了导航打开或关闭的 Android 窗口动画（`navigation` 事实、`android-windows.v1.json`）、资源的 complex 值，以及 path interpolator 的点表。本译文尚未同步。
 > 2026-12-24：英文版新增了 Compose 以动画驱动的滚动（`animateScrollTo`、`animateScrollBy`、可见项的 `animateScrollToItem`、分页的 `animateScrollToPage`）以及 `TransformableState` 的缩放、平移和旋转（`animateZoomBy`、`animatePanBy`、`animateRotateBy`、`animateBy`）。本译文尚未同步。
+> 2026-12-24：英文版新增了 Compose 以动画驱动的滚动（`animateScrollTo`、`animateScrollBy`、可见项的 `animateScrollToItem`、分页的 `animateScrollToPage`）以及 `TransformableState` 的缩放、平移和旋转（`animateZoomBy`、`animatePanBy`、`animateRotateBy`、`animateBy`）以及共享元素的键和配置（`rememberSharedContentState`、`SharedContentConfig`、`enabled`）以及吸附式抛掷（`rememberSnapFlingBehavior`、`snapFlingBehavior`、`frameMs`、`snapPoints`）以及分页器抛掷（`PagerDefaults.flingBehavior`、`dragDelta`）以及锚点之间方框的抛掷（`AnchoredDraggableDefaults.flingBehavior`、`animateToWithDecay`、`anchors`）、工具提示的显示动画以及 `targetContentZIndex`/`initialContentZIndex`。本译文尚未同步。
 > 2026-12-24：英文版新增了 Android 导航期间窗口下方屏幕的背景（`navigationBackdrop` 事实、`showBackdrop`、`backdropColor`）以及框架移动的窗口的移动（`windowMove` 事实、`windowNoMoveAnimation`）。本译文尚未同步。
 > 2026-12-24：英文版新增了父视图改变的 Android 视图的场景过渡（`reparent`、`reparentWithOverlay`，测量值 `scene-reparent*`）以及输入法提取区域的动画（`imeExtractEnterAnimation`、`imeExtractExitAnimation`）。本译文尚未同步。
 > 2026-12-24：英文版新增了按样式中的过渡出现和消失的 Android 弹出窗口（`popupTransition` 事实、`popupEnterTransition`、`popupExitTransition`）及其测量值（`popup-*`）。本译文尚未同步。

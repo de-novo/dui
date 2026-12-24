@@ -59,6 +59,19 @@ function fitting(platform, rule, values, { changes }, rtl) {
 /** Whether the element is drawn above the screen while it moves. */
 const isAbove = ({ overlay }, values) => overlay === true || values[overlay] === true;
 
+/** Whether the element is shared now. The key of `rememberSharedContentState` pairs it with
+ * `matched`; its config is on unless a config of the application turns it off, which the fact
+ * gives as `enabled`. */
+export function isShared(platform, { type, arguments: given = {}, enabled }) {
+  const rule = ruleOf(platform, "shared", type);
+  if (enabled !== undefined) return enabled === true;
+  const config = rule?.enabledBy && given[rule.enabledBy.state]?.arguments?.[rule.enabledBy.config];
+  if (config === undefined || config === null) return true;
+  const name = typeof config === "string" ? config : config.type;
+  if (rule.enabledBy.fixed.some((fixed) => name === fixed || String(name).endsWith("." + fixed))) return true;
+  return gap("sharedEnabled", name);
+}
+
 /** An element that comes from the box of `matched`, the node with its key on the screen
  * before. `cutBy` is the nearest shared element around it that has a cut of its own. Its anchor matters only when one side of the box alone is shared. */
 export function sharedElement({ platform, type, arguments: given, matched, cutBy, spec, backwards }, rtl, filled, options) {

@@ -9,6 +9,7 @@ import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.animateZoomBy
 import androidx.compose.foundation.gestures.rememberScrollableState
 import androidx.compose.foundation.gestures.rememberTransformableState
+import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,6 +17,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
+import androidx.compose.foundation.pager.PagerSnapDistance
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -51,6 +54,15 @@ fun scrollCalls() = mapOf(
         reader.read = { state.firstVisibleItemIndex * 50f + state.firstVisibleItemScrollOffset }
         LaunchedEffect(Unit) { state.animateScrollToItem(4) }
     },
+    "LazyListSnapLayoutInfoProviderKt.rememberSnapFlingBehavior" to snapped(0, 2000f),
+    "LazyListSnapLayoutInfoProviderKt.rememberSnapFlingBehavior.slow" to snapped(0, 300f),
+    "LazyListSnapLayoutInfoProviderKt.rememberSnapFlingBehavior.back" to snapped(40, -3000f),
+    "PagerDefaults.flingBehavior" to flung(0, 0f, 2000f),
+    "PagerDefaults.flingBehavior.back" to flung(3, 0f, -2000f),
+    "PagerDefaults.flingBehavior.slow" to flung(0, 0.3f, 300f),
+    "PagerDefaults.flingBehavior.between" to flung(0, 0.3f, 2000f),
+    "PagerDefaults.flingBehavior.betweenBack" to flung(3, -0.4f, -1500f),
+    "PagerDefaults.flingBehavior.far" to flung(0, 0f, 8000f, 3),
     "PagerState.animateScrollToPage" to pager(1),
     "PagerState.animateScrollToPage.far" to pager(5),
     "TransformableStateKt.animatePanBy" to transformed({ _, pan, _ -> pan }) { animatePanBy(Offset(300f, 0f)) },
@@ -60,6 +72,26 @@ fun scrollCalls() = mapOf(
     "TransformableStateKt.animateBy.pan" to transformed({ _, pan, _ -> pan }) { animateBy(2f, Offset(300f, 0f), 45f) },
     "TransformableStateKt.animateBy.turn" to transformed({ _, _, turn -> turn }) { animateBy(2f, Offset(300f, 0f), 45f) },
 )
+
+/** A lazy list of items 50 tall, from item `first`, that a fling of `velocity` px/s snaps to the
+ * middle of an item. */
+private fun snapped(first: Int, velocity: Float) = sampledCall(100) { reader ->
+    val state = rememberLazyListState(first)
+    val fling = rememberSnapFlingBehavior(state)
+    LazyColumn(Modifier.fillMaxSize(), state = state) { items(100) { Box(Modifier.height(50.dp)) } }
+    reader.read = { state.firstVisibleItemIndex * 50f + state.firstVisibleItemScrollOffset }
+    LaunchedEffect(Unit) { state.scroll { with(fling) { performFling(velocity) } } }
+}
+
+/** A pager of ten pages as wide as the scene, from `page` and `fraction` of the next, that a fling
+ * of `velocity` px/s snaps to a page, passing at most `pages`. */
+private fun flung(page: Int, fraction: Float, velocity: Float, pages: Int = 1) = sampledCall(100) { reader ->
+    val state = rememberPagerState(page, fraction) { 10 }
+    val fling = PagerDefaults.flingBehavior(state, PagerSnapDistance.atMost(pages))
+    HorizontalPager(state, Modifier.fillMaxSize(), flingBehavior = fling) { Box(Modifier.fillMaxSize()) }
+    reader.read = { (state.currentPage + state.currentPageOffsetFraction) * 400f }
+    LaunchedEffect(Unit) { state.scroll { with(fling) { performFling(velocity) } } }
+}
 
 /** A pager of ten pages as wide as the scene, which the call scrolls to `page`. */
 private fun pager(page: Int) = sampledCall { reader ->
