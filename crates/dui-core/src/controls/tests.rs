@@ -163,13 +163,18 @@ fn words(part: &Part, prefix: &str, found: &mut BTreeSet<String>, slots: &mut BT
     }
 }
 
-/// The numbers that `part` hands on to the controls it is made of.
+/// The numbers that `part` hands on to the controls it is made of, and the one that turns it.
 fn handed_on(part: &Part, found: &mut BTreeSet<String>) {
     let amounts = part.control.iter().flat_map(|used| used.numbers.values());
     found.extend(amounts.filter_map(|amount| match amount {
         Amount::Linear(linear) => linear.times.clone(),
         Amount::Fixed(_) => None,
     }));
+    let turned = part
+        .style
+        .values()
+        .filter_map(|value| value.pointer("/rotate/times")?.as_str());
+    found.extend(turned.map(str::to_owned));
     for inner in &part.parts {
         handed_on(inner, found);
     }

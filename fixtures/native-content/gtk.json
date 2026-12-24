@@ -84,7 +84,7 @@
     {
       "widget": {"type":"GtkCellRendererSpinner","arguments":{"active":true}},
       "proves": {},
-      "gives": {"tag":"GtkCellRendererSpinner","control":{"kind":"progress-ring","look":"adwaita","variant":"cell"}}
+      "gives": {"tag":"GtkCellRendererSpinner","control":{"kind":"progress-ring","look":"adwaita","variant":"cell","numbers":{"turn":0}}}
     },
     {
       "widget": {"type":"GtkTreeView","arguments":{"columns":[{"type":"GtkTreeViewColumn","arguments":{"title":"Name"}},{"type":"GtkTreeViewColumn","arguments":{"title":"Size"}}]}},
@@ -506,7 +506,7 @@
       "widget": {"type":"GtkCellRendererSpinner","arguments":{"active":false}},
       "proves": {"arguments/active":["CellRendererSpinner.active"]},
       "instead": {"arguments/active":true},
-      "gives": {"tag":"GtkCellRendererSpinner","control":{"kind":"progress-ring","look":"adwaita","variant":"cell","numbers":{"off":1}}}
+      "gives": {"tag":"GtkCellRendererSpinner","control":{"kind":"progress-ring","look":"adwaita","variant":"cell","numbers":{"off":1,"turn":0}}}
     },
     {
       "widget": {"type":"GtkCellRendererPixbuf","arguments":{"pixbuf":"file.png","pixbuf-expander-open":"open.png","pixbuf-expander-closed":"closed.png","is-expander":true}},
