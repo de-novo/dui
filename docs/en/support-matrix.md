@@ -20,27 +20,27 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 
 ## Summary
 
-- Model properties: 543
+- Model properties: 544
 - Measured Chrome CSS properties: 733
 - Measured Chrome CSS properties with no model mapping: 134
-- Model properties with zero supported renderer cells anywhere: 73
+- Model properties with zero supported renderer cells anywhere: 72
 - Native input converter registry entries: 15
 
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
 | `android` | 211/1623 |
-| `gpui` | 6761/8841 |
+| `gpui` | 6767/8847 |
 | `gtk` | 448/1606 |
 | `ios` | 24/1589 |
 | `macos-appkit` | 570/1589 |
 | `macos-swiftui` | 570/1589 |
-| `web` | 5791/8841 |
+| `web` | 5791/8847 |
 
 GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
 
-- Consumed by dui-layout: 302
-- Paint only: 202
-- Unsupported gpui style cells and no geometry consumption: 39
+- Consumed by dui-layout: 303
+- Paint only: 203
+- Unsupported gpui style cells and no geometry consumption: 38
 - Recorded by neither source: 0
 
 ## Table 1: model style properties
@@ -542,7 +542,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `imageMinificationBias` | — | — | no | no | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | 3/4 |
 | `edgeAntialiasing` | — | — | no | no | 0/0 | 7/9 | 0/0 | 0/0 | 0/0 | 0/0 | 0/9 | 7/9 |
 | `glyphHinting` | — | — | no | yes | 0/0 | 0/8 | 0/0 | 0/0 | 0/0 | 0/0 | 0/8 | 0/8 |
-| `glyphPlacement` | — | — | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 0/6 |
+| `glyphPlacement` | — | — | no | yes | 0/0 | 3/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/7 | 3/7 |
 | `lensFocusOffsetX` | — | — | no | no | 0/0 | 0/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 0/36 |
 | `lensFocusOffsetY` | — | — | no | no | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 25/36 |
 | `layoutQuarterTurns` | — | — | yes | no | 0/0 | 2/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 2/4 |
@@ -551,6 +551,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `baselineChild` | — | — | yes | no | 0/0 | 3/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout 3/6 |
 | `shadowOutline` | — | — | no | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | 0/4 |
 | `cornerRadiusBasis` | — | — | no | no | 0/0 | 3/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 3/5 |
+| `flexShareRounding` | — | — | yes | no | 0/0 | 3/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 3/5 |
 | `widthStep` | — | — | yes | no | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 25/36 |
 | `heightStep` | — | — | yes | no | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 25/36 |
 | `textWidthMeasure` | — | — | yes | no | 0/0 | 4/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout 4/6 |

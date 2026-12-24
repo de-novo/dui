@@ -112,6 +112,15 @@ function wheels(facts, id, names, more = {}) {
   });
 }
 
+/// The wheels of a date stand in the order of its language, each a step after the one before.
+function dateWheels(facts, id) {
+  const names = ["month", "day", "year"];
+  const [first, second, third] = names.map((_, at) => facts.view(id, "NumberPicker", at).x);
+  if (third - second !== second - first) throw new Error("the wheels stand unevenly");
+  const placed = (name) => ({ times: `${name}-place`, by: second - first, plus: first });
+  return wheels(facts, id, names).map((wheel, at) => ({ ...wheel, style: { ...wheel.style, left: placed(names[at]) } }));
+}
+
 const inWheels = (facts, id) => ({ width: facts.size(id).width, height: facts.size(id).height });
 
 export function datePicker(facts) {
@@ -119,12 +128,13 @@ export function datePicker(facts) {
   const header = nodeOf(facts.case("date-picker"), "LinearLayout", 1).frame;
   const [year, date] = [facts.label("date-picker").frame, facts.label("date-picker", 1).frame];
   const spinner = "date-picker.spinner";
-  return look({
+  const places = { "month-place": 0, "day-place": 1, "year-place": 2 };
+  return { defaults: places, ...look({
     name: "picker",
     style: { direction: "column", width, color: "$textPrimary" },
     when: [rule(["variant:spinner"], inWheels(facts, spinner))],
     parts: [
-      ...wheels(facts, spinner, ["month", "day", "year"]),
+      ...dateWheels(facts, spinner),
       {
         name: "header",
         only: ["!variant:spinner"],
@@ -133,7 +143,7 @@ export function datePicker(facts) {
       },
       { name: "month-view", only: ["!variant:spinner"], use: { kind: "calendar", shared: ["days", "firstWeekday", "index", "first-enabled", "last-enabled"], slots: { month: "month", weekdays: "weekdays" } } },
     ],
-  });
+  }) };
 }
 
 /// The rings of the dial, from its middle: the hours, and those after noon in a 24-hour one.

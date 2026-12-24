@@ -10380,6 +10380,7 @@
               "height": 64,
               "gap": 0,
               "alignItems": "center",
+              "flexShareRounding": "device-pixel",
               "background": "$surfaceContainer"
             }
           },

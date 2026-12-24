@@ -22,7 +22,9 @@ function highlights(root, facts, id) {
 function labelled(root, facts, id, only) {
   const label = facts.label(`${id}-label`).frame;
   const touch = part(root, "touch");
-  part(root, "label").type = "bodyMedium";
+  const words = part(root, "label");
+  words.type = "bodyMedium";
+  words.style = { ...words.style, color: "$onSurface" };
   root.style = { ...root.style, justifyContent: "start" };
   const start = label.x / 2 - touch.style.square / 2;
   const style = {

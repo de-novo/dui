@@ -19002,7 +19002,8 @@
           "property": "glyphPlacement",
           "kind": "keyword",
           "values": {
-            "true": "pixel"
+            "true": "pixel",
+            "false": "free"
           },
           "partial": true
         },
@@ -19022,9 +19023,6 @@
           },
           "partial": true
         }
-      ],
-      "noEffect": [
-        false
       ]
     },
     {
