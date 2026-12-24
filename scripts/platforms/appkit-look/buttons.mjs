@@ -495,6 +495,7 @@ export function toggleButton(facts) {
         ...entries,
         ...bordered(facts),
         ...toggleHeights(facts),
+        { if: ["pressed"], style: { background: facts.color("buttonPressed", "toggle-button-checked-gray-pressed", "fill") } },
         {
           if: ["checked"],
           style: { background: facts.color("toggleOn", id("regular", "checked"), "fill"), color: likeSystem(facts, "toggleOnInk", "$onAccent") },

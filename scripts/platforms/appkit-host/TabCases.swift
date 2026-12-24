@@ -77,7 +77,7 @@ private func trackProbes(_ one: TabCase, _ width: CGFloat, _ height: CGFloat) ->
   case .topTabsBezelBorder:
     // A row that crosses neither the rim of the box nor a round corner.
     let middle: CGFloat = switch one.size { case .mini: 5; case .small: 10; case .large: 17; default: 11 }
-    return ["track": .extent(width / 2 - end, 14), "trackStart": .extent(width / 2 - end, middle)]
+    return ["track": .extent(width / 2 - end, 14), "trackStart": .extent(width / 2 - end, middle), "chosen": .extent(width / 2 - 15, middle)]
   case .bottomTabsBezelBorder: return ["track": .extent(width / 2 - end, height - 14)]
   case .leftTabsBezelBorder: return ["track": .extent(6, height / 2 - end), "trackOver": .extent(18, height / 2 - end)]
   case .rightTabsBezelBorder: return ["track": .extent(width - 6, height / 2 - end), "trackOver": .extent(width - 18, height / 2 - end)]

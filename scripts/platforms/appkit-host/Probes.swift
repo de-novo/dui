@@ -203,6 +203,7 @@ func bar(_ view: NSView) -> [String: Probe] {
     "filled": .color(4, size.height / 2),
     "rest": .color(size.width - 4, size.height / 2),
     "track": .extent(size.width - 4, size.height / 2),
+    "edge": .edge(.top, along: size.width - 12),
     "corner": .corner(fill: (size.height / 2, size.height / 2), column: 12),
   ]
 }
