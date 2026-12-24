@@ -110,8 +110,6 @@ impl Viewer {
             "screenThreads": screen_comments.iter().copied().map(thread).collect::<Vec<_>>(),
             "writableComments": self.writable_comments(),
         });
-        status["waiting"] = painted.waiting.into();
-        status["memory"] = crate::memory::held().into();
         if let Some(obj) = status.as_object_mut() {
             obj.insert("railCompact".into(), json!(self.compact(window)));
             obj.insert("railWidth".into(), json!(self.rail_width(window)));
@@ -123,6 +121,8 @@ impl Viewer {
             let active = self.selected.and_then(|i| self.active_value_set(i));
             obj.insert("activeValueSet".into(), json!(active));
             obj.insert("live".into(), self.live_report());
+            obj.insert("waiting".into(), json!(painted.waiting));
+            obj.insert("memory".into(), json!(crate::memory::held()));
         }
         status
     }
