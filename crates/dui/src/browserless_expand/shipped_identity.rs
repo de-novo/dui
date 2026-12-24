@@ -28,7 +28,7 @@ impl<'a> DocumentElements<'a> {
             added: BTreeMap::new(),
         };
         let mut origins = BTreeSet::new();
-        let mut remaining = vec![(&execution["tree"], None)];
+        let mut remaining = vec![(&execution["tree"], None::<&'a str>)];
         while let Some((node, owner)) = remaining.pop() {
             if node["kind"] == "text" {
                 continue;
