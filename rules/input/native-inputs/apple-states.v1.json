@@ -1,0 +1,42 @@
+{
+ "schemaVersion": 1,
+ "description": "Style objects of Apple platforms that hold for one state of a control. The state is the one in which the control draws them.",
+ "platforms": [
+  {
+   "platform": "iOS",
+   "source": "https://developer.apple.com/documentation/uikit",
+   "aliases": [],
+   "bundles": [
+    {
+     "of": "UIKit.UIBarButtonItemStateAppearance",
+     "state": "highlighted",
+     "inputs": [
+      "UIKit.UIBarButtonItemAppearance.highlighted"
+     ]
+    },
+    {
+     "of": "UIKit.UIBarButtonItemStateAppearance",
+     "state": "focused",
+     "inputs": [
+      "UIKit.UIBarButtonItemAppearance.focused"
+     ]
+    },
+    {
+     "of": "UIKit.UITabBarItemStateAppearance",
+     "state": "selected",
+     "inputs": [
+      "UIKit.UITabBarItemAppearance.selected"
+     ]
+    },
+    {
+     "of": "UIKit.UITabBarItemStateAppearance",
+     "state": "focused",
+     "inputs": [
+      "UIKit.UITabBarItemAppearance.focused"
+     ]
+    }
+   ],
+   "unconverted": []
+  }
+ ]
+}

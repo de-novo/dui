@@ -50,7 +50,7 @@ use serde_json::Value;
 use std::rc::Rc;
 
 /// The drawing of a model node, when it has one.
-fn read(node: &Value) -> Option<sm::Drawing> {
+pub(super) fn read(node: &Value) -> Option<sm::Drawing> {
     serde_json::from_value(node.get("drawing")?.clone()).ok()
 }
 
@@ -89,7 +89,7 @@ fn undrawn(drawing: &sm::Drawing, nested: bool, out: &mut Vec<(String, String)>)
     let mut inner = Vec::new();
     for command in &drawing.commands {
         command.each_image(&mut |image| {
-            if let sm::DrawImageSource::Drawing { drawing } = image {
+            if let sm::DrawImageSource::Drawing { drawing, .. } = image {
                 inner.push(drawing);
             }
         });

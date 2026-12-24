@@ -31401,6 +31401,11 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.initialScrollTarget=nearest"
     },
     {
+      "cell": "style.initialScrollTarget=into-view",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
       "cell": "style.initialScrollTarget=inherit",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS scroll-initial-target of the same meaning",
@@ -31484,6 +31489,392 @@
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.initial.json#style.initialScrollPosition=unresolved",
       "check": "npm --prefix adapters/render-web run check -- --cell style.initialScrollPosition=unresolved"
+    },
+    {
+      "cell": "style.initialScrollOffsetX=length:px",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetX=length:rem",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetX=length:em",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetX=length:ch",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetX=length:ex",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetX=length:cap",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetX=length:ic",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetX=length:lh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetX=length:rlh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetX=length:rex",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetX=length:rch",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetX=length:rcap",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetX=length:ric",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetX=length:percent",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetX=length:pt",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetX=length:dp",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetX=length:vw",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetX=length:vh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetX=length:svw",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetX=length:svh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetX=length:lvw",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetX=length:lvh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetX=length:dvw",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetX=length:dvh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetX=length:vmin",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetX=length:vmax",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetX=length:cqw",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetX=length:cqh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetX=length:cqi",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetX=length:cqb",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetX=length:cqmin",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetX=length:cqmax",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetX=length:sp",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetX=clamp",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetX=auto",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetX=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetX=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetX=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.initial.json#style.initialScrollOffsetX=unresolved",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.initialScrollOffsetX=unresolved"
+    },
+    {
+      "cell": "style.initialScrollOffsetY=length:px",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetY=length:rem",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetY=length:em",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetY=length:ch",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetY=length:ex",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetY=length:cap",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetY=length:ic",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetY=length:lh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetY=length:rlh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetY=length:rex",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetY=length:rch",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetY=length:rcap",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetY=length:ric",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetY=length:percent",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetY=length:pt",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetY=length:dp",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetY=length:vw",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetY=length:vh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetY=length:svw",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetY=length:svh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetY=length:lvw",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetY=length:lvh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetY=length:dvw",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetY=length:dvh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetY=length:vmin",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetY=length:vmax",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetY=length:cqw",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetY=length:cqh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetY=length:cqi",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetY=length:cqb",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetY=length:cqmin",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetY=length:cqmax",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetY=length:sp",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetY=clamp",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetY=auto",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetY=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetY=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollOffsetY=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.initial.json#style.initialScrollOffsetY=unresolved",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.initialScrollOffsetY=unresolved"
     },
     {
       "cell": "style.scrollSnapType=none",
@@ -44917,6 +45308,16 @@
     },
     {
       "cell": "style.pixelSnapping=half-down",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.pixelSnapping=text-point",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.pixelSnapping=text-pixel",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
     },

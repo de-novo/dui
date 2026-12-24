@@ -427,7 +427,8 @@ pub(crate) fn collect_report_node(
         }
         // Paint transforms of ancestors reach this element's paint too.
         let outer = shared::enter_transform(&computed.values, env, report);
-        for child in drawn_children(node) {
+        let replaced = shared::replaced_element::replaces(node);
+        for child in drawn_children(node).filter(|_| !replaced) {
             collect_report_node(in_svg, child, &computed.values, tokens, env, report);
         }
         shared::leave_transform(outer);

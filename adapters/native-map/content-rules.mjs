@@ -1,9 +1,7 @@
 // The rules of rules/input/content.v1.json: what each argument of a native widget means.
-import { readFileSync } from "node:fs";
+import { platforms } from "./content-tables.mjs";
+import { constructed } from "./named-constructors.mjs";
 
-const { platforms } = JSON.parse(
-  readFileSync(new URL("../../rules/input/content.v1.json", import.meta.url), "utf8"),
-);
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 
 /** The rules of a platform by name, a class or a kind of control, with those of the platform it
@@ -26,6 +24,7 @@ function tableOf(platform) {
     modifiers: { ...base.modifiers, ...table.modifiers },
     entries: { ...base.entries, ...table.entries },
     composes: { ...base.composes, ...table.composes },
+    environment: layered(base.environment ?? {}, table.environment ?? {}),
     themes: table.themes ?? base.themes,
   };
 }
@@ -47,11 +46,13 @@ export const themeRules = (platform) => table(platform)?.themes;
 /** The control that a class builds into itself (composed-widgets.mjs). */
 export const composedRule = (platform, type) => own(table(platform)?.composes, type);
 
-/** The names a class can have in a table: its own, and those with and without a known package. */
+/** The names a class can have in a table: its own, and those with and without a known package.
+ * What a named constructor makes has the names of its class after them. */
 function namesOf(platform, type) {
+  const made = constructed(platform, type);
   const { prefixes = [] } = table(platform) ?? {};
   const bare = prefixes.filter((prefix) => type?.startsWith(prefix)).map((prefix) => type.slice(prefix.length));
-  return [type, ...bare, ...[type, ...bare].flatMap((short) => prefixes.map((prefix) => prefix + short))];
+  return [type, ...bare, ...[type, ...bare].flatMap((short) => prefixes.map((prefix) => prefix + short)), ...(made ? namesOf(platform, made.type) : [])];
 }
 
 /** What a class is called in `rules`, or its own name. */

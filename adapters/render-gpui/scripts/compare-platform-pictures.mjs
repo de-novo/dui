@@ -8,7 +8,7 @@
 //   node scripts/platforms/appkit-controls.mjs (or uikit-, flutter-, compose-, gtk- or android-controls.mjs)
 //   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|uikit|ios-panels|flutter|compose|gtk|gtk-default|android|android-material|android-material2|android-layouts|flutter-styles]
 //     [--filter a,b] [--look NAME] [--color N] [--pixels N] [--near N] [--scale N] [--json FILE] [--out DIR]
-//     [--proofs [FILE]]
+//     [--proofs [FILE]] [--seed #RRGGBB]
 // --proofs records in fixtures/platform-verdicts.json (or FILE) what the host's pictures prove
 // of the render cells whose value Chrome cannot draw (platform-proofs.mjs): each equal picture
 // that declares such a value is drawn again without it, and proves the cell when that changes
@@ -44,6 +44,7 @@ import { movedTexts, reportMoved } from "./picture-shifts.mjs";
 import { colorAt, compareTexts, spread, textFrames, textPlaces } from "./picture-texts.mjs";
 import { readPng } from "./png.mjs";
 import { cellUses, hostFindings, isProof, proofsPath, rewrittenModel, sameValueTries, triedPictures, valueWords, withoutCell, writeHostProofs } from "./platform-proofs.mjs";
+import { seedColors, withThemeColors } from "../../../adapters/native-map/theme-colors.mjs";
 import { controlOf, lookTables } from "../../../scripts/platforms/look-tables.mjs";
 import { fonts as composeFonts } from "../../../scripts/platforms/compose-controls.mjs";
 
@@ -231,7 +232,18 @@ const SLOTS = {
 const ITEMS = { segments: "segment" };
 
 const look = option("--host", "appkit");
-const host = HOSTS[look];
+// `--seed #2e7d32` compares the cases that the host drew in an app with the colors that Material
+// makes from that color (`--seed` of the host's own script).
+const seed = option("--seed");
+const host = { ...HOSTS[look], ...(seed ? { measured: `target/${look}-host-seeded/measured.v1.json`, pictures: `target/${look}-host-seeded/pictures` } : {}) };
+/// A Cupertino app has the color itself as its primary color.
+const seeds = seed && { colors: seedColors(look, seed), beside: { look: "cupertino", colors: { tint: { light: seed, dark: seed } } } };
+/// Gives every control of a tree the colors of the app's theme.
+function dressed(node) {
+  if (node.control && seeds) node.control = withThemeColors(node.control, seeds);
+  (node.children ?? []).forEach(dressed);
+  return node;
+}
 const otherLook = option("--look");
 /// The look a case is drawn in, and the measured color of the window it stands on.
 const lookOf = (one) => otherLook ?? host.look?.(one) ?? look;
@@ -309,6 +321,8 @@ function controlNode(one, scene) {
   else if (one.given) element.style = givenStyle(one.given);
   // The color the application chose in the control, and the one it put behind it.
   for (const property of ["accentColor", "background"]) if (one.given?.[property]) element.style = [...(element.style ?? []), declare(property, { kind: "color", value: one.given[property] })];
+  // The font of the system in a size of the app's own.
+  if (one.given?.fontSize) element.style = [...(element.style ?? []), declare("fontFamily", { kind: "keyword", value: "system-ui" }), declare("fontSize", px(one.given.fontSize))];
   // What the app's own arguments of the control say as style.
   const own = Object.entries(one.style ?? {}).map(([property, value]) => declare(property, { kind: "keyword", value }));
   // The color a chooser holds is the app's own accent color of it.
@@ -363,7 +377,7 @@ function model(id, one, scene, width, height) {
     ...(textSelection ? { textSelection } : {}),
     extractor: { name: "compare-platform-pictures", version: "1" },
     files: [{ path: "host", language: "swift", sha256: "0".repeat(64) }],
-    components: [{ id: `host#${id}`, name: id, location, root }],
+    components: [{ id: `host#${id}`, name: id, location, root: dressed(root) }],
     documentStyle: { rootFontSize: { value: 13, unit: "px" }, colorScheme: dark ? "dark" : "light" },
   };
 }

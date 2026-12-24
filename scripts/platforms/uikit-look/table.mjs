@@ -4,7 +4,7 @@
 // Mac does, without the space UIKit adds between letters.
 import { round } from "../look-facts.mjs";
 import { chevron, sideChevron } from "../shapes.mjs";
-import { tinted, unmeasured, WEIGHTS } from "./shared.mjs";
+import { tinted, WEIGHTS } from "./shared.mjs";
 
 const [FIRST, SECOND] = ["cell.1", "cell.2"];
 /// Where a text starts: its ink without the space the font leaves before it.
@@ -12,6 +12,7 @@ const start = ({ x, bearing }) => round(x - bearing);
 
 export const table = () => ({
   source: "table",
+  hands: ["before-chosen"],
   open: [
     { what: "A table in a compact width, which shows its first column alone" },
   ],
@@ -27,6 +28,17 @@ export function tableRow(facts) {
   const across = line.width;
   // Two columns of the same width with a space between them.
   const gap = round(2 * (start(two) - line.x) - across);
+  // The titles stand closer to each other, each with some room at both ends of its own column.
+  const inset = round(start(title) - start(one));
+  const atEnd = at("header.2", "table.end");
+  const insetEnd = round(line.x + across - atEnd.x - atEnd.width);
+  const titleGap = Math.round(2 * (start(two) - inset - line.x) - across);
+  // A column that the application gives a width is wider by the space it lacks in the header.
+  const kept = [
+    { if: ["current:kept"], style: { grow: 0, flexBasis: "auto" } },
+    { if: ["current:at-end"], style: { justifyContent: "end" } },
+    { if: ["current:at-middle"], style: { justifyContent: "center" } },
+  ];
   const selected = at("selected", "table.selected");
   const child = round(start(at("next.1", "table.expanded")) - start(one));
   const color = (token, name, id = "table") => facts.color(token, id, name, "color");
@@ -38,7 +50,7 @@ export function tableRow(facts) {
   const arrow = (name, id, direction) => {
     const { glyph, style } = mark(`table-${name}`, id, "sort", (found) => chevron(found, direction, "drawn"));
     const words = title.x + title.width;
-    return { name, only: ["variant:header", `current:${name}`], glyph, style: { ...style, marginStart: round(at("sort", id).x - words), color: tinted(facts, "tableHeading", "table", "header.1", "color") } };
+    return { name, only: ["variant:header", `current:${name}`], glyph, style: { ...style, marginStart: round(at("sort", id).x - words - insetEnd), color: tinted(facts, "tableHeading", "table", "header.1", "color") } };
   };
   const [closed, opened] = [at("disclosure", "table.children"), at("disclosure", "table.expanded")];
   const disclosure = (name, id, only, found, shape) => {
@@ -50,13 +62,12 @@ export function tableRow(facts) {
     defaults: { depth: 0 },
     open: [
       { what: "The arrows are our own drawing from plain geometry at the measured box and stroke" },
-      unmeasured("The widths an app gives its columns"),
     ],
     root: {
       name: "row",
       source: "measured",
       style: { alignItems: "center", width: "fill", height: row, paddingX: line.x, gap, fontSize: one.fontSize, letterSpacing: 0 },
-      when: [{ if: ["variant:header"], style: { height: header, fontSize: title.fontSize, letterSpacing: 0, fontWeight: WEIGHTS[title.weight], color: tinted(facts, "tableHeading", "table", "header.1", "color") } }],
+      when: [{ if: ["variant:header"], style: { height: header, gap: titleGap, fontSize: title.fontSize, letterSpacing: 0, fontWeight: WEIGHTS[title.weight], color: tinted(facts, "tableHeading", "table", "header.1", "color") } }],
       parts: [
         {
           name: "selection",
@@ -65,7 +76,7 @@ export function tableRow(facts) {
         },
         {
           name: "line",
-          only: ["!variant:header", "!selected", "!next:selected"],
+          only: ["!variant:header", "!selected", "!has:before-chosen"],
           style: { position: "absolute", left: { times: "depth", dp: child, plus: line.x }, right: line.x, bottom: 0, height: line.height, background: facts.color("tableLine", "table", "line.color") },
         },
         {
@@ -76,6 +87,7 @@ export function tableRow(facts) {
             { if: ["!variant:header"], style: { color: color("tableText", SECOND) } },
             { if: ["!variant:header", "selected"], style: { color: color("tableChosenText", "words.1.1", "table.selected") } },
             { if: ["!variant:header", "first"], style: { color: color("tableTitle", FIRST) } },
+            ...kept,
           ],
           parts: [
             {
@@ -83,7 +95,8 @@ export function tableRow(facts) {
               slot: "item",
               when: [
                 { if: ["!variant:header", "first"], style: { marginStart: { times: "depth", dp: child } } },
-                { if: ["variant:header", "first"], style: { marginStart: round(start(title) - start(one)) } },
+                { if: ["variant:header"], style: { marginStart: inset, marginEnd: insetEnd } },
+                { if: ["variant:header", "current:kept"], style: { marginEnd: round(gap - titleGap - inset) } },
               ],
             },
             arrow("ascending", "table.ascending", "up"),

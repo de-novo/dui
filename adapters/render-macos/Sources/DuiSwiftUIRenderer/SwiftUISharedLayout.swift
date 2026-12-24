@@ -7,15 +7,31 @@ public struct SwiftUISharedLayoutView: NSViewRepresentable {
     public let model: SourceModel
     public let tree: SharedLayoutTree
     public let environment: RenderEnvironment
+    public let unresolvedLabels: Bool
+    public let diagnosticsStore: DuiDiagnosticStore?
 
-    public init(model: SourceModel, tree: SharedLayoutTree, environment: RenderEnvironment) {
+    public init(
+        model: SourceModel,
+        tree: SharedLayoutTree,
+        environment: RenderEnvironment,
+        unresolvedLabels: Bool = true,
+        diagnosticsStore: DuiDiagnosticStore? = nil
+    ) {
         self.model = model
         self.tree = tree
         self.environment = environment
+        self.unresolvedLabels = unresolvedLabels
+        self.diagnosticsStore = diagnosticsStore
     }
 
     public func makeNSView(context: Context) -> SharedLayoutView {
-        SharedLayoutView(model: model, tree: tree, environment: environment)
+        SharedLayoutView(
+            model: model,
+            tree: tree,
+            environment: environment,
+            unresolvedLabels: unresolvedLabels,
+            diagnosticsStore: diagnosticsStore
+        )
     }
 
     public func updateNSView(_ nsView: SharedLayoutView, context: Context) {}

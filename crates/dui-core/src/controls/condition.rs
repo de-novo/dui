@@ -123,6 +123,14 @@ impl Scene<'_> {
                     matches!(self.author(property(name)?), Some(V::Keyword { value }) if value == wanted)
                 }
             },
+            // `styled:fontSize`: the app gives the control this style itself.
+            "styled" => {
+                let mut given = false;
+                for name in test.split('|') {
+                    given |= self.author(property(name)?).is_some();
+                }
+                given
+            }
             // The value lies above a fraction of the range, or above another number of it.
             "above" => {
                 let limit = test.parse().or_else(|_| self.number(test));

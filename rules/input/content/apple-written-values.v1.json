@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "description": "Values that code of the platform or the application writes as a text. The argument with the format, the formatter, the style or the span of time is an object that holds the text it wrote in `output`; without that the value stays open. A text with values in it (`LocalizedStringKey`) lists its pieces as the calls that add them.",
+  "platforms": {
+    "ios": {
+      "types": {
+        "SwiftUICore.Text": {"format":{"output":"children"},"formatter":{"output":"children"},"style":{"output":"children"},"timerInterval":{"output":"children"},"pauseTime":null,"countsDown":null,"showsHours":null},
+        "SwiftUI.TextField": {"value":{"through":["format","formatter"]},"format":{"output":"text"},"formatter":{"output":"text"}},
+        "SwiftUI.LabeledContent": {"format":{"output":"content"}},
+        "SwiftUI.TimelineView": {"_":{"through":"content"}},
+        "SwiftUICore.LocalizedStringKey": {"stringInterpolation":{"children":true}},
+        "SwiftUICore.LocalizedStringKey.StringInterpolation": {"pieces":{"pieces":true}},
+        "SwiftUICore.SystemFormatStyle.DateOffset": {"to":null,"allowedFields":null,"maxFieldCount":null,"sign":null,"output":{"children":true}},
+        "SwiftUICore.SystemFormatStyle.DateReference": {"to":null,"allowedFields":null,"maxFieldCount":null,"thresholdField":null,"output":{"children":true}},
+        "SwiftUICore.SystemFormatStyle.Stopwatch": {"startingAt":null,"showsHours":null,"maxFieldCount":null,"maxPrecision":null,"output":{"children":true}},
+        "SwiftUICore.SystemFormatStyle.Timer": {"countingDownIn":null,"countingUpIn":null,"showsHours":null,"maxFieldCount":null,"maxPrecision":null,"output":{"children":true}},
+        "SwiftUICore.FormatStyle.stopwatch": {"startingAt":null,"showsHours":null,"maxFieldCount":null,"maxPrecision":null,"output":{"children":true}},
+        "SwiftUICore.FormatStyle.timer": {"countingDownIn":null,"countingUpIn":null,"showsHours":null,"maxFieldCount":null,"maxPrecision":null,"output":{"children":true}},
+        "SwiftUICore.Foundation.FormatStyle.stopwatch": {"startingAt":null,"showsHours":null,"maxFieldCount":null,"maxPrecision":null,"output":{"children":true}},
+        "SwiftUICore.Foundation.FormatStyle.timer": {"countingDownIn":null,"countingUpIn":null,"showsHours":null,"maxFieldCount":null,"maxPrecision":null,"output":{"children":true}}
+      },
+      "calls": {
+        "appendLiteral(_:)": {"list":"pieces","value":"_"},
+        "appendInterpolation(_:)": {"list":"pieces","value":"_"},
+        "appendInterpolation(_:format:)": {"list":"pieces","value":"format","silent":["_"]},
+        "appendInterpolation(_:formatter:)": {"list":"pieces","value":"formatter","silent":["_"]},
+        "appendInterpolation(_:specifier:)": {"list":"pieces","value":"specifier","silent":["_"]},
+        "appendInterpolation(_:style:)": {"list":"pieces","value":"style","silent":["_"]},
+        "appendInterpolation(timerInterval:pauseTime:countsDown:showsHours:)": {"list":"pieces","value":"timerInterval","silent":["pauseTime","countsDown","showsHours"]}
+      }
+    }
+  },
+  "inputs": {
+    "iOS": [
+      {"verdict":"not-visual","note":"the closure of the view reads the time; what shows is what the closure made for it","inputs":["SwiftUI.TimelineView.Context.date"]}
+    ],
+    "macOS": [
+      {"verdict":"not-visual","note":"the closure of the view reads the time; what shows is what the closure made for it","inputs":["SwiftUI.TimelineView.date"]}
+    ]
+  }
+}

@@ -26,3 +26,15 @@ export function panes(found, items, { rule }) {
   if (read.some(([pane]) => !pane)) return false;
   for (const [{ view, slot }, given] of read) (found.slots[slot] ??= []).push(withBars(view, given, rule));
 }
+
+/** The one column that a split view shows where it is narrow. Which one is on top depends on where
+ * the person went, so without the application's word (`column`) the view stays open. A view that
+ * the application made for this width stands `instead` of all of them, and a pane `beside` the
+ * columns becomes a sheet there. */
+export function column(found, width, { rule, given }) {
+  if (lastName(width) !== "compact") return;
+  const name = lastName(given[rule.column]);
+  const view = own(given, rule.instead) ?? (rule.among.includes(name) ? own(given, name) : undefined);
+  if (view === undefined || given[rule.beside] !== undefined) return false;
+  found.slots.content = [view].flat();
+}

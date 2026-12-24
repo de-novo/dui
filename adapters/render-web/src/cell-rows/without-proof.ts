@@ -155,6 +155,8 @@ export const WITHOUT_PROOF: Group[] = [
       "opticalInsetEnd",
       "pixelSnapping",
       "initialScrollPosition",
+      "initialScrollOffsetX",
+      "initialScrollOffsetY",
       "contentHuggingX",
       "contentHuggingY",
       "contentResistanceX",
@@ -277,6 +279,11 @@ const WITHOUT_PROOF_CELLS: { reason: string; cells: string[] }[] = [
     reason:
       "Chrome's -webkit-text-security takes only none, disc, circle and square, so a mask of a character the model names has no CSS to draw it",
     cells: ["style.textMask=text"],
+  },
+  {
+    reason:
+      "CSS scroll-initial-target takes only none and nearest, so browsers drop the target that scrolls no further than it takes to show the box",
+    cells: ["style.initialScrollTarget=into-view"],
   },
 ];
 

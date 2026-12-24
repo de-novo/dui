@@ -1,0 +1,80 @@
+{
+  "schemaVersion":1,"platform":"ios","inventory":"iOS",
+  "cases": [
+    {
+      "widget": {"type":"SwiftUI.VStack","arguments":{"content":[{"type":"SwiftUICore.Text","arguments":{"_":"Mail"}},{"type":"SwiftUI.Button","arguments":{"_":"Go"}}]},"modifiers":[{"name":"environment","arguments":{"_":"\\.isEnabled","value":false}}]},
+      "proves": {"modifiers/0":["SwiftUICore.EnvironmentValues.isEnabled"]},
+      "gives": {"tag":"SwiftUI.VStack","content":[{"tag":"SwiftUICore.Text","content":["Mail"]},{"tag":"SwiftUI.Button","control":{"kind":"button","look":"uikit","variant":"borderless","state":["disabled"]},"slots":{"label":["Go"]}}]}
+    },
+    {
+      "widget": {"type":"SwiftUI.VStack","arguments":{"content":[{"type":"SwiftUICore.Text","arguments":{"_":"Mail"}},{"type":"SwiftUI.Button","arguments":{"_":"Go"}}]},"modifiers":[{"name":"disabled","arguments":{"_":true}}]},
+      "proves": {"modifiers/0":["SwiftUICore.View.disabled(_:)"]},
+      "gives": {"tag":"SwiftUI.VStack","content":[{"tag":"SwiftUICore.Text","content":["Mail"]},{"tag":"SwiftUI.Button","control":{"kind":"button","look":"uikit","variant":"borderless","state":["disabled"]},"slots":{"label":["Go"]}}]}
+    },
+    {
+      "widget": {"type":"SwiftUI.DatePicker","arguments":{"_":"Start","selection":"2026-03-01T23:30:00Z"},"modifiers":[{"name":"environment","arguments":{"_":"\\.timeZone","value":"Asia/Seoul"}}]},
+      "proves": {"modifiers/0":["SwiftUICore.EnvironmentValues.timeZone"]},
+      "gives": {"tag":"SwiftUI.DatePicker","control":{"kind":"date-picker","look":"uikit","variant":"compact"},"slots":{"date":["Mar 2, 2026"],"label":["Start"],"time":["8:30 AM"]}}
+    },
+    {
+      "widget": {"type":"SwiftUI.DatePicker","arguments":{"_":"Start","selection":"2026-03-01","datePickerStyle":"graphical","displayedComponents":["date"]},"modifiers":[{"name":"environment","arguments":{"_":"\\.calendar","value":{"type":"Foundation.Calendar","arguments":{"firstWeekday":2}}}}]},
+      "proves": {"modifiers/0":["SwiftUICore.EnvironmentValues.calendar"]},
+      "gives": {"tag":"SwiftUI.DatePicker","control":{"kind":"date-picker","look":"uikit","variant":"inline","numbers":{"days":31,"firstWeekday":6,"rows":6,"index":0,"week-start":1}},"slots":{"label":["Start"],"month":["March 2026"],"weekdays":["MON","TUE","WED","THU","FRI","SAT","SUN"]}}
+    },
+    {
+      "widget": {"type":"SwiftUI.NavigationSplitView","arguments":{"preferredCompactColumn":"detail","sidebar":{"type":"SwiftUICore.Text","arguments":{"_":"Folders"}},"detail":{"type":"SwiftUICore.Text","arguments":{"_":"Mail"}}},"modifiers":[{"name":"environment","arguments":{"_":"\\.horizontalSizeClass","value":".compact"}}]},
+      "proves": {"modifiers/0":["SwiftUICore.EnvironmentValues.horizontalSizeClass"]},
+      "gives": {"tag":"SwiftUI.NavigationSplitView","control":{"kind":"split-view","look":"uikit"},"content":[{"tag":"SwiftUICore.Text","content":["Mail"]}]}
+    },
+    {
+      "widget": {"type":"UIKit.UIView","arguments":{"subviews":[{"type":"UIKit.UISwitch","arguments":{"isOn":true}}],"traitCollection":{"type":"UIKit.UITraitCollection","arguments":{"activeAppearance":".inactive"}}}},
+      "proves": {"arguments/traitCollection/arguments/activeAppearance":["UIKit.UITraitCollection.activeAppearance"]},
+      "gives": {"tag":"UIKit.UIView","content":[{"tag":"UIKit.UISwitch","control":{"kind":"switch","look":"uikit","state":["checked","inactive"]}}]}
+    },
+    {
+      "widget": {"type":"UIKit.UISplitViewController","arguments":{"primary":{"type":"UIKit.UILabel","arguments":{"text":"Mail"}},"secondary":{"type":"UIKit.UIViewController","arguments":{"title":"Mail","view":{"type":"UIKit.UILabel","arguments":{"text":"Mail"}}}},"compact":{"type":"UIKit.UILabel","arguments":{"text":"Small"}},"traitCollection":{"type":"UIKit.UITraitCollection","arguments":{"horizontalSizeClass":".compact"}}}},
+      "proves": {"arguments/traitCollection/arguments/horizontalSizeClass":["UIKit.UITraitCollection.horizontalSizeClass"]},
+      "gives": {"tag":"UIKit.UISplitViewController","control":{"kind":"split-view","look":"uikit"},"content":[{"tag":"UIKit.UILabel","control":{"kind":"text-label","look":"uikit"},"content":["Small"]}]}
+    },
+    {
+      "widget": {"type":"UIKit.UINavigationController","arguments":{"viewControllers":[{"type":"UIKit.UIViewController","arguments":{"title":"Mail","view":{"type":"UIKit.UILabel","arguments":{"text":"Mail"}}}}],"hidesBarsWhenVerticallyCompact":true,"traitCollection":{"type":"UIKit.UITraitCollection","arguments":{"verticalSizeClass":".compact"}}}},
+      "proves": {"arguments/traitCollection/arguments/verticalSizeClass":["UIKit.UITraitCollection.verticalSizeClass"],"arguments/hidesBarsWhenVerticallyCompact":["UIKit.UINavigationController.hidesBarsWhenVerticallyCompact"]},
+      "gives": {"tag":"UIKit.UINavigationController","control":{"kind":"page","look":"uikit"},"content":[{"tag":"UIKit.UIViewController","content":[{"tag":"UIKit.UILabel","control":{"kind":"text-label","look":"uikit"},"content":["Mail"]}]}]}
+    },
+    {
+      "widget": {"type":"UIKit.UIView","arguments":{"subviews":[{"type":"UIKit.UISwitch","arguments":{"isOn":true}}],"traitOverrides":{"type":"UIKit.UIMutableTraits","arguments":{"activeAppearance":".inactive"}}}},
+      "proves": {"arguments/traitOverrides/arguments/activeAppearance":["UIKit.UIMutableTraits.activeAppearance"]},
+      "gives": {"tag":"UIKit.UIView","content":[{"tag":"UIKit.UISwitch","control":{"kind":"switch","look":"uikit","state":["checked","inactive"]}}]}
+    },
+    {
+      "widget": {"type":"UIKit.UISplitViewController","arguments":{"primary":{"type":"UIKit.UILabel","arguments":{"text":"Mail"}},"secondary":{"type":"UIKit.UIViewController","arguments":{"title":"Mail","view":{"type":"UIKit.UILabel","arguments":{"text":"Mail"}}}},"compact":{"type":"UIKit.UILabel","arguments":{"text":"Small"}},"traitOverrides":{"type":"UIKit.UIMutableTraits","arguments":{"horizontalSizeClass":".compact"}}}},
+      "proves": {"arguments/traitOverrides/arguments/horizontalSizeClass":["UIKit.UIMutableTraits.horizontalSizeClass"]},
+      "gives": {"tag":"UIKit.UISplitViewController","control":{"kind":"split-view","look":"uikit"},"content":[{"tag":"UIKit.UILabel","control":{"kind":"text-label","look":"uikit"},"content":["Small"]}]}
+    },
+    {
+      "widget": {"type":"UIKit.UINavigationController","arguments":{"viewControllers":[{"type":"UIKit.UIViewController","arguments":{"title":"Mail","view":{"type":"UIKit.UILabel","arguments":{"text":"Mail"}}}}],"hidesBarsWhenVerticallyCompact":true,"traitOverrides":{"type":"UIKit.UIMutableTraits","arguments":{"verticalSizeClass":".compact"}}}},
+      "proves": {"arguments/traitOverrides/arguments/verticalSizeClass":["UIKit.UIMutableTraits.verticalSizeClass"]},
+      "gives": {"tag":"UIKit.UINavigationController","control":{"kind":"page","look":"uikit"},"content":[{"tag":"UIKit.UIViewController","content":[{"tag":"UIKit.UILabel","control":{"kind":"text-label","look":"uikit"},"content":["Mail"]}]}]}
+    },
+    {
+      "widget": {"type":"UIKit.UINavigationBar","arguments":{"items":[{"type":"UIKit.UINavigationItem","arguments":{"title":"Mail","rightBarButtonItem":{"type":"UIKit.UIBarButtonItem","arguments":{"image":{"type":"UIKit.UIImage","arguments":{"systemName":"star"}},"landscapeImagePhone":{"type":"UIKit.UIImage","arguments":{"systemName":"star.fill"}}}}}}],"traitCollection":{"type":"UIKit.UITraitCollection","arguments":{"verticalSizeClass":".compact"}}}},
+      "proves": {"arguments/items/0/arguments/rightBarButtonItem/arguments/landscapeImagePhone":["UIKit.UIBarItem.landscapeImagePhone"]},
+      "gives": {"tag":"UIKit.UINavigationBar","control":{"kind":"navigation-bar","look":"uikit"},"content":[{"tag":"UIKit.UINavigationItem","control":{"look":"uikit","kind":"navigation-bar"},"slots":{"title":["Mail"],"trailing":[{"tag":"UIKit.UIBarButtonItem","control":{"kind":"toolbar-button","look":"uikit"},"slots":{"icon":[{"tag":"UIKit.UIImage","symbol":"star.fill"}]}}]}}]}
+    },
+    {
+      "widget": {"type":"UIKit.UITableViewCell","arguments":{"text":"Sound","accessoryView":{"type":"UIKit.UISwitch","arguments":{"isOn":true}},"configurationState":{"type":"UIKit.UICellConfigurationState","arguments":{"traitCollection":{"type":"UIKit.UITraitCollection","arguments":{"activeAppearance":".inactive"}}}}}},
+      "proves": {"arguments/configurationState":["UIKit.UICellConfigurationState.init(traitCollection:)","UIKit.UIConfigurationState.init(traitCollection:)"]},
+      "gives": {"tag":"UIKit.UITableViewCell","control":{"kind":"list-row","look":"uikit","state":["inactive"]},"slots":{"title":["Sound"],"trailing":[{"tag":"UIKit.UISwitch","control":{"kind":"switch","look":"uikit","state":["checked","inactive"]}}]}}
+    },
+    {
+      "widget": {"type":"UIKit.UIView","arguments":{"subviews":[{"type":"UIKit.UISwitch","arguments":{"isOn":true}}],"configurationState":{"type":"UIKit.UIViewConfigurationState","arguments":{"traitCollection":{"type":"UIKit.UITraitCollection","arguments":{"activeAppearance":".inactive"}}}}}},
+      "proves": {"arguments/configurationState":["UIKit.UIViewConfigurationState.init(traitCollection:)"]},
+      "gives": {"tag":"UIKit.UIView","content":[{"tag":"UIKit.UISwitch","control":{"kind":"switch","look":"uikit","state":["checked","inactive"]}}]}
+    },
+    {
+      "widget": {"type":"UIKit.UIViewController","arguments":{"view":{"type":"UIKit.UISwitch","arguments":{"isOn":true}},"contentUnavailableConfigurationState":{"type":"UIKit.UIContentUnavailableConfigurationState","arguments":{"traitCollection":{"type":"UIKit.UITraitCollection","arguments":{"activeAppearance":".inactive"}}}}}},
+      "proves": {"arguments/contentUnavailableConfigurationState":["UIKit.UIContentUnavailableConfigurationState.init(traitCollection:)"]},
+      "gives": {"tag":"UIKit.UIViewController","content":[{"tag":"UIKit.UISwitch","control":{"kind":"switch","look":"uikit","state":["checked","inactive"]}}]}
+    }
+  ]
+}

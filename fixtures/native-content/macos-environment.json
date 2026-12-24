@@ -1,0 +1,35 @@
+{
+  "schemaVersion":1,"platform":"macos","inventory":"macOS",
+  "cases": [
+    {
+      "widget": {"type":"SwiftUI.VStack","arguments":{"content":[{"type":"SwiftUICore.Text","arguments":{"_":"Mail"}},{"type":"SwiftUI.Button","arguments":{"_":"Go"}}]},"modifiers":[{"name":"environment","arguments":{"_":"\\.isEnabled","value":false}}]},
+      "proves": {"modifiers/0":["SwiftUICore.EnvironmentValues.isEnabled"]},
+      "gives": {"tag":"SwiftUI.VStack","content":[{"tag":"SwiftUICore.Text","content":["Mail"]},{"tag":"SwiftUI.Button","control":{"kind":"button","look":"appkit","state":["disabled"]},"slots":{"label":["Go"]}}]}
+    },
+    {
+      "widget": {"type":"SwiftUI.VStack","arguments":{"content":[{"type":"SwiftUICore.Text","arguments":{"_":"Mail"}},{"type":"SwiftUI.Button","arguments":{"_":"Go"}}]},"modifiers":[{"name":"disabled","arguments":{"_":true}}]},
+      "proves": {"modifiers/0":["SwiftUICore.View.disabled(_:)"]},
+      "gives": {"tag":"SwiftUI.VStack","content":[{"tag":"SwiftUICore.Text","content":["Mail"]},{"tag":"SwiftUI.Button","control":{"kind":"button","look":"appkit","state":["disabled"]},"slots":{"label":["Go"]}}]}
+    },
+    {
+      "widget": {"type":"SwiftUI.DatePicker","arguments":{"_":"Start","selection":"2026-03-01T23:30:00Z"},"modifiers":[{"name":"environment","arguments":{"_":"\\.timeZone","value":"Asia/Seoul"}}]},
+      "proves": {"modifiers/0":["SwiftUICore.EnvironmentValues.timeZone"]},
+      "gives": {"tag":"SwiftUI.DatePicker","control":{"kind":"date-picker","look":"appkit","numbers":{"equal-digits":1}},"slots":{"label":["Start"],"text":[{"tag":"date-field","control":{"look":"appkit","kind":"date-field","variant":"month"},"content":["3"]},{"tag":"date-field","control":{"look":"appkit","kind":"date-field","variant":"mark"},"content":["/"]},{"tag":"date-field","control":{"look":"appkit","kind":"date-field","variant":"day"},"content":["2"]},{"tag":"date-field","control":{"look":"appkit","kind":"date-field","variant":"mark"},"content":["/"]},{"tag":"date-field","control":{"look":"appkit","kind":"date-field","variant":"year"},"content":["2026"]},{"tag":"date-field","control":{"look":"appkit","kind":"date-field","variant":"mark"},"content":[", "]},{"tag":"date-field","control":{"look":"appkit","kind":"date-field","variant":"hour"},"content":["8"]},{"tag":"date-field","control":{"look":"appkit","kind":"date-field","variant":"time-mark"},"content":[":"]},{"tag":"date-field","control":{"look":"appkit","kind":"date-field","variant":"minute"},"content":["30"]},{"tag":"date-field","control":{"look":"appkit","kind":"date-field","variant":"mark"},"content":[" "]},{"tag":"date-field","control":{"look":"appkit","kind":"date-field","variant":"period"},"content":["AM"]}]}}
+    },
+    {
+      "widget": {"type":"SwiftUI.DatePicker","arguments":{"_":"Start","selection":"2026-03-01","datePickerStyle":"graphical","displayedComponents":["date"]},"modifiers":[{"name":"environment","arguments":{"_":"\\.calendar","value":{"type":"Foundation.Calendar","arguments":{"firstWeekday":2}}}}]},
+      "proves": {"modifiers/0":["SwiftUICore.EnvironmentValues.calendar"]},
+      "gives": {"tag":"SwiftUI.DatePicker","control":{"kind":"calendar","look":"appkit","numbers":{"equal-digits":1,"days":31,"firstWeekday":6,"index":0,"week-start":1}},"slots":{"after":["1","2","3","4","5"],"before":["23","24","25","26","27","28"],"label":["Start"],"month":["Mar 2026"],"weekdays":["Mo","Tu","We","Th","Fr","Sa","Su"]}}
+    },
+    {
+      "widget": {"type":"SwiftUI.Button","arguments":{"_":"Go","buttonStyle":"borderedProminent"},"modifiers":[{"name":"environment","arguments":{"_":"\\.appearsActive","value":false}}]},
+      "proves": {"modifiers/0":["SwiftUICore.EnvironmentValues.appearsActive"]},
+      "gives": {"tag":"SwiftUI.Button","control":{"kind":"button","look":"appkit","variant":"bordered-prominent","state":["inactive"]},"slots":{"label":["Go"]}}
+    },
+    {
+      "widget": {"type":"SwiftUI.Button","arguments":{"_":"Go","buttonStyle":"borderedProminent"},"modifiers":[{"name":"environment","arguments":{"_":"\\.controlActiveState","value":".inactive"}}]},
+      "proves": {"modifiers/0":["SwiftUICore.EnvironmentValues.controlActiveState"]},
+      "gives": {"tag":"SwiftUI.Button","control":{"kind":"button","look":"appkit","variant":"bordered-prominent","state":["inactive"]},"slots":{"label":["Go"]}}
+    }
+  ]
+}

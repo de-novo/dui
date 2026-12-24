@@ -186,7 +186,7 @@ Widget _overlay(Widget child) => SizedBox(width: 400, height: 240, child: child)
 /// A widget that only desktop apps show, in the density their theme has.
 Widget _onDesktop(WidgetBuilder builder) => Builder(
       builder: (context) => Theme(
-        data: ThemeData(brightness: Theme.of(context).brightness, platform: TargetPlatform.linux),
+        data: ThemeData(colorScheme: Theme.of(context).colorScheme, platform: TargetPlatform.linux),
         child: Builder(builder: builder),
       ),
     );

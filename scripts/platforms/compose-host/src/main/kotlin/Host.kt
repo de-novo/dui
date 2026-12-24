@@ -17,8 +17,6 @@ import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -105,7 +103,7 @@ data class Way(val dark: Boolean, val scale: Float, val padded: Boolean = true)
 @Composable
 fun Scene(spec: Spec, states: Set<String>, way: Way, recorder: Recorder) {
     val dark = way.dark
-    val colors = if (dark) darkColorScheme() else lightColorScheme()
+    val colors = appColors(dark)
     val source = remember { MutableInteractionSource() }
     LaunchedEffect(Unit) {
         withFrameNanos {}
@@ -223,9 +221,9 @@ fun main(args: Array<String>) {
             "minimumInteractiveComponentSize" to number(minimumInteractive),
         ),
         "colors" to mapOf(
-            "surface" to mapOf("light" to hex(lightColorScheme().surface), "dark" to hex(darkColorScheme().surface)),
+            "surface" to mapOf("light" to hex(appColors(false).surface), "dark" to hex(appColors(true).surface)),
             // The content color of the surface under every case.
-            "onSurface" to mapOf("light" to hex(lightColorScheme().onSurface), "dark" to hex(darkColorScheme().onSurface)),
+            "onSurface" to mapOf("light" to hex(appColors(false).onSurface), "dark" to hex(appColors(true).onSurface)),
         ),
         "cases" to cases,
     )

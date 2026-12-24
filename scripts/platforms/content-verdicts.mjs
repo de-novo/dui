@@ -8,14 +8,15 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { contentRule, contentRules } from "../../adapters/native-map/content-rules.mjs";
+import { inputs } from "../../adapters/native-map/content-tables.mjs";
 import { bindingFor } from "../../adapters/native-map/controls.mjs";
 import { iconSymbol } from "../../adapters/native-map/icon-names.mjs";
 import { provenInputs } from "./input-proofs.mjs";
+import { verdictOf as motionVerdict } from "./motion-verdicts.mjs";
 import { SILENT } from "./swift-labels.mjs";
 import { controlOf, lookTables } from "./look-tables.mjs";
 
 const read = (path) => JSON.parse(readFileSync(new URL("../../" + path, import.meta.url), "utf8"));
-const { inputs } = read("rules/input/content.v1.json");
 const { platforms } = read("rules/controls/bindings.v1.json");
 const tables = lookTables();
 const isDrawn = ({ look, kind }) => Boolean(controlOf(tables, look, kind));
@@ -127,9 +128,12 @@ function partsOf(platform, path) {
   return isType ? { type: path } : { type: path.slice(0, cut), argument: last };
 }
 
-/** The verdict that rules/input/content.v1.json gives an input by its name. */
+/** The verdict that rules/input/content.v1.json gives an input by its name. Those `from` the
+ * motion tables have the verdict that these give. */
 function listedVerdict(platform, path) {
   const rule = listed[platform]?.find(({ test }) => test.some((glob) => glob.test(path)));
+  const moving = rule?.from === "motion" ? motionVerdict(platform, path) : undefined;
+  if (moving) return moving;
   return rule && { verdict: rule.verdict, where: rule.where ?? "", note: rule.note ?? "" };
 }
 

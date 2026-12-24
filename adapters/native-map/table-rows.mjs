@@ -3,11 +3,15 @@
 // SwiftUI has, a table names its data once and its columns apart from it.
 import { isDeepStrictEqual } from "node:util";
 import { contentRules } from "./content-rules.mjs";
+import { ungrouped } from "./entry-groups.mjs";
+import { pathOf, valueAt } from "./key-paths.mjs";
+import { styleOf } from "./swiped-pages.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const isText = (value) => typeof value === "string";
 const isNode = (value) => !!value && typeof value === "object" && isText(value.type);
 const isContent = (value) => isText(value) || isNode(value);
+const lastName = (value) => (isText(value) ? value.split(".").at(-1) : value);
 const put = (found, slot, items) => (found.slots[slot] ??= []).push(...items);
 
 const inside = (item, names) => names.map((name) => own(item?.arguments, name)).find((part) => part !== undefined);
@@ -67,7 +71,8 @@ export function columns(found, value, { platform, rule: { columns: rule }, given
   const marked = own(given, rule.marked);
   const headers = shown.map(({ column }) => (marked !== undefined && isDeepStrictEqual(column, marked) ? { ...column, arguments: { ...column.arguments, isSelected: true } } : column));
   const size = own(given, rule.size);
-  const rows = [own(given, rule.rows) ?? []].flat();
+  const chosen = (rule.chosen ?? []).flatMap((name) => own(given, name) ?? []);
+  const rows = [own(given, rule.rows) ?? []].flat().map((row, index) => (chosen.includes(index) ? { ...row, arguments: { isSelected: true, ...row.arguments } } : row));
   if (!rows.every(isNode)) return false;
   if (own(given, rule.header) !== null) put(found, "header", headers);
   for (const row of rows) {
@@ -84,24 +89,20 @@ export function columns(found, value, { platform, rule: { columns: rule }, given
 // value at that path; what a closure makes for a row the producer gives in `content`, one for
 // each row on screen.
 
-// `\Entry.name.first` and `name.first` are one path.
-const pathOf = (value) => (isText(value) ? value.replace(/^\\\w*\./, "") : undefined);
-const at = (entry, path) => path?.split(".").reduce((inner, name) => own(inner, name), entry);
-
 // The rows on screen: the entry of each, how deep it stands, and whether it holds others.
 function entriesOf(given, rule) {
   const written = own(given, rule.rows);
   if (written === undefined) {
     const children = pathOf(own(given, rule.children));
-    return [own(given, rule.data) ?? []].flat().map((entry) => ({ entry, depth: 0, holds: children !== undefined && at(entry, children) != null }));
+    return [own(given, rule.data) ?? []].flat().map((entry) => ({ entry, depth: 0, holds: children !== undefined && valueAt(entry, children) != null }));
   }
   const visit = (row, depth) => {
     const { [rule.data]: entry, content, isExpanded } = row.arguments ?? {};
-    const inner = [content ?? []].flat();
+    const inner = ungrouped(content, rule.groups);
     const open = isExpanded === true;
     return [{ entry, depth, holds: content !== undefined, open }, ...(open ? inner.flatMap((one) => visit(one, depth + 1)) : [])];
   };
-  return [written].flat().flatMap((row) => visit(row, 0));
+  return ungrouped(written, rule.groups).flatMap((row) => visit(row, 0));
 }
 
 function rowControl({ entry, depth, holds, open }, chosen) {
@@ -118,15 +119,71 @@ function firstOrder(columns, order) {
   return place < 0 ? {} : { numbers: { [/(^|\.)reverse$/.test(first.order) ? "descending" : "ascending"]: place } };
 }
 
+// What an application says of a column that every row of the table knows too: `kept` names one with
+// a width of its own, `at-end` and `at-middle` one with its texts at that side.
+const SIDES = { trailing: ["at-end", "end"], numeric: ["at-end", "end"], center: ["at-middle", "center"] };
+const sideOf = (column) => own(SIDES, lastName(column.arguments?.alignment));
+
+function columnNumbers(columns) {
+  const places = (name, holds) => columns.flatMap((column, at) => (holds(column) ? [at] : [])).map((at, count) => [count ? `${name}-${count + 1}` : name, at]);
+  const has = (name) => (column) => sideOf(column)?.[0] === name;
+  return Object.fromEntries([...places("kept", (column) => Number.isFinite(column.arguments?.width)), ...places("at-end", has("at-end")), ...places("at-middle", has("at-middle"))]);
+}
+
+/** A cell or a title in the width that its column was given. */
+function inColumn(item, column) {
+  const width = column.arguments?.width;
+  if (!Number.isFinite(width)) return item;
+  const side = sideOf(column);
+  const declares = [["width", width], ...(side ? [["display", "flex"], ["justifyContent", side[1]]] : [])];
+  return isNode(item) || item.control ? { ...item, declares: [...(item.declares ?? []), ...declares] } : { type: "cell", declares, children: [item] };
+}
+
+/** The style of the table as a number for its edge, and whether every second row has a band. */
+function tableStyle(found, given, { by, edges, bands }) {
+  const { name, given: said } = styleOf(own(given, by));
+  if (edges.includes(name)) {
+    found.numbers.bordered = 1;
+    found.variant = "full-width";
+  }
+  if (own(said, bands) !== false) found.numbers.striped = 1;
+}
+
+const withNumbers = (control, numbers) => (Object.keys(numbers).length ? { ...control, numbers } : control);
+
+/** The header as a control of its own for each column, for a platform that draws it so. */
+function headed(found, columns, titles, { ascending, descending }, numbers, platform) {
+  const sorted = ascending ?? descending;
+  const headers = titles.map((title, at) => {
+    const control = { kind: "table-column", ...(at === sorted ? { state: ["selected"], numbers: { ascending: ascending === undefined ? 0 : 1 } } : {}) };
+    return inColumn({ control, slots: { label: [title] }, content: [], platform }, columns[at]);
+  });
+  put(found, "header", headers);
+  Object.assign(found.numbers, { fills: 1 }, numbers);
+}
+
 /** The header and the rows of a table, from its columns and what the rule names for its data. */
-export function table(found, columns, { platform, rule: { table: rule }, given }) {
-  if (!Array.isArray(columns) || !columns.every(isNode)) return false;
+export function table(found, value, { platform, rule: { table: rule }, given }) {
+  const all = ungrouped(value, rule.groups);
+  if (!all.every(isNode)) return false;
+  const columns = all.filter((column) => lastName(column.arguments?.defaultVisibility) !== "hidden");
   const titles = columns.map((column) => column.arguments?._);
   const rows = entriesOf(given, rule);
-  const cellOf = ({ entry }, index) => ({ arguments: { content, value } = {} }) => (content === undefined ? at(entry, pathOf(value)) : [content].flat()[index]);
+  const cellOf = ({ entry }, index) => ({ arguments: { content, value } = {} }) => (content === undefined ? valueAt(entry, pathOf(value)) : [content].flat()[index]);
   const cells = rows.map((row, index) => columns.map(cellOf(row, index)));
   if (![...titles, ...cells.flat()].every(isContent) || columns.some(({ unread }) => unread)) return false;
   const chosen = [own(given, rule.selection) ?? []].flat();
-  const header = { kind: "table-row", variant: "header", ...firstOrder(columns, own(given, rule.order)) };
-  put(found, "content", [{ control: header, content: titles, platform }, ...rows.map((row, index) => ({ control: rowControl(row, chosen), content: cells[index], platform }))]);
+  const order = firstOrder(columns, own(given, rule.order));
+  const numbers = columnNumbers(columns);
+  const placed = (item, place) => inColumn(item, columns[place]);
+  if (rule.style) {
+    tableStyle(found, given, rule.style);
+    headed(found, columns, titles, order.numbers ?? {}, numbers, platform);
+    if (rows.some(({ holds }) => holds)) found.numbers.outline = 1;
+  } else put(found, "content", [{ control: withNumbers({ kind: "table-row", variant: "header" }, { ...order.numbers, ...numbers }), content: titles.map(placed), platform }]);
+  const lines = rows.map((row, index) => {
+    const control = rowControl(row, chosen);
+    return { control: withNumbers(control, { ...control.numbers, ...numbers }), content: cells[index].map(placed), platform };
+  });
+  put(found, "content", lines);
 }

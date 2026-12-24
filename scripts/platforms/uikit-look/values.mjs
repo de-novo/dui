@@ -4,6 +4,9 @@
 import { round } from "../look-facts.mjs";
 import { opacity, seen, text, unmeasured, WEIGHTS } from "./shared.mjs";
 
+/// How far the switch at the end of a row of a list reaches over the content of the row.
+const SWITCH_OVER_ROW = 2;
+
 /// A switch: a capsule track with a capsule knob at the start, or at the end when it is on.
 /// A disabled switch is the same switch at the opacity its pictures show.
 export function toggle(facts) {
@@ -14,18 +17,22 @@ export function toggle(facts) {
   const dimmed = seen(facts, "switch-disabled", "track").color;
   return {
     source: "switch",
-    open: [unmeasured("The space between a label and the switch", "slot:label|content"), { what: "The knob's shadow" }],
+    open: [{ what: "The knob's shadow" }],
     root: {
       name: "root",
       source: "measured",
       style: { alignItems: "center", color: "$label" },
+      when: [{ if: ["slot:label|content"], style: { width: "fill" } }],
       parts: [
         text("label", "label", { grow: 1 }),
         text("content", "content", { grow: 1 }),
         {
           name: "box",
           style: { width, height },
-          when: [{ if: ["disabled"], style: { opacity: opacity(track, dimmed, facts.system.window.light) } }],
+          when: [
+            { if: ["disabled"], style: { opacity: opacity(track, dimmed, facts.system.window.light) } },
+            { if: ["has:inRow"], style: { marginEnd: -SWITCH_OVER_ROW } },
+          ],
           parts: [
             {
               name: "track",

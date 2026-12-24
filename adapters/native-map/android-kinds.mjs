@@ -7,7 +7,7 @@ import { composeMesh } from "./mesh-fill.mjs";
 import { hasOnly, hex, isColor } from "./native-shapes.mjs";
 import { NOTHING, OPEN_ANDROID_KINDS } from "./open-android-kinds.mjs";
 import { byteMatrix } from "./open-property-kinds.mjs";
-import { polygonCorners, polygonPoints } from "./polygon-shape.mjs";
+import { needsSize, polygonCorners, polygonPoints } from "./polygon-shape.mjs";
 
 export { NOTHING };
 
@@ -111,15 +111,16 @@ function corners(shape, direction) {
 
 // Why a clip has no form in the model, for the shapes that need the laid-out size: a clip
 // shape's own radii count from each side.
-export function modelGap(value) {
+export function modelGap(value, size) {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return;
+  if (needsSize(value, size)) return "A polygon in the smaller side of its box needs the laid-out size of the box";
   if (
     !Object.hasOwn(SHAPES, value.shape ?? "") ||
     value.corners === null ||
     typeof value.corners !== "object"
   ) {
     for (const inner of Object.values(value)) {
-      const gap = modelGap(inner);
+      const gap = modelGap(inner, size);
       if (gap) return gap;
     }
     return;
@@ -137,10 +138,11 @@ const outlined = (value) => (typeof value?.shape === "object" ? value.shape.valu
 const flat = (value) =>
   value === null || (typeof value?.shape === "object" && value.elevation?.value === 0);
 
-function composeCorner(value, unit, { corner, direction }) {
+function composeCorner(value, unit, { corner, direction, size }) {
   if (unit !== undefined) return;
   if (flat(value)) return NOTHING;
   value = outlined(value);
+  if (polygonPoints(value, size, direction)) return NOTHING;
   const shape = corners(value, direction);
   if (!shape) return;
   if (!shape.corners) return length(0, "dp");
@@ -148,27 +150,40 @@ function composeCorner(value, unit, { corner, direction }) {
 }
 
 // The model writes a cut corner as a superellipse exponent of 0 (CSS `bevel`).
-function composeCornerStyle(value, unit, { direction }) {
+function composeCornerStyle(value, unit, { direction, size }) {
   if (unit !== undefined) return;
   if (flat(value)) return NOTHING;
   value = outlined(value);
+  if (polygonPoints(value, size, direction)) return NOTHING;
   const shape = corners(value, direction);
   if (!shape) return;
   return shape.cut ? { kind: "number", value: 0 } : NOTHING;
 }
 
 // A share counts from the smaller side of the shape, not from the side the radius lies on.
-function composeCornerBasis(value, unit, { direction }) {
+function composeCornerBasis(value, unit, { direction, size }) {
   if (unit !== undefined) return;
   if (flat(value)) return NOTHING;
-  const shape = corners(outlined(value), direction);
+  value = outlined(value);
+  if (polygonPoints(value, size, direction)) return NOTHING;
+  const shape = corners(value, direction);
   if (!shape) return;
   return shape.share ? keyword("short-side") : NOTHING;
 }
 
-function composeClip(value, unit, { direction }) {
+// An outline that no corner radius describes. The background, the border and the shadow follow it.
+function composeOutline(value, unit, { direction, size }) {
   if (unit !== undefined) return;
-  const polygon = polygonPoints(value);
+  if (flat(value)) return NOTHING;
+  value = outlined(value);
+  const polygon = polygonPoints(value, size, direction);
+  if (polygon) return { kind: "clipShape", clips: [{ shape: polygon }] };
+  return corners(value, direction) ? NOTHING : undefined;
+}
+
+function composeClip(value, unit, { direction, size }) {
+  if (unit !== undefined) return;
+  const polygon = polygonPoints(value, size, direction);
   if (polygon) return { kind: "clipShape", clips: [{ shape: polygon }] };
   const shape = corners(value, direction);
   if (!shape || shape.cut || shape.share) return;
@@ -905,6 +920,7 @@ const KINDS = {
   composeCorner,
   composeCornerStyle,
   composeClip,
+  composeOutline,
   composeBrush,
   composeBrushColor,
   composeBoxShadow,

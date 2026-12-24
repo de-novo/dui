@@ -31,6 +31,7 @@
     "find": "https://developer.apple.com/documentation/uikit/uifindinteraction",
     "segmented": "https://developer.apple.com/documentation/uikit/uisegmentedcontrol",
     "stepper": "https://developer.apple.com/documentation/uikit/uistepper",
+    "outline": "https://developer.apple.com/documentation/swiftui/disclosuregroup",
     "labeled": "https://developer.apple.com/documentation/swiftui/labeledcontent",
     "iconLabel": "https://developer.apple.com/documentation/swiftui/label",
     "picker": "https://developer.apple.com/documentation/swiftui/picker",
@@ -1001,6 +1002,16 @@
       "dark": "#222222",
       "source": "measured"
     },
+    "listBadge": {
+      "light": "#ff383c",
+      "dark": "#ff4245",
+      "source": "measured"
+    },
+    "listBadgeText": {
+      "light": "#939393",
+      "dark": "#898989",
+      "source": "measured"
+    },
     "listIcon": {
       "light": "#0088ff",
       "dark": "#0091ff",
@@ -1017,14 +1028,35 @@
       "dark": "#f4f4f4",
       "source": "measured"
     },
+    "outlineTitle": {
+      "light": "#0088ff",
+      "dark": "#0091ff",
+      "source": "measured",
+      "author": "accentColor"
+    },
+    "pageCapsule": {
+      "light": "#f1f1f16f",
+      "dark": "#3030306a",
+      "source": "measured"
+    },
     "pageDot": {
       "light": "#ffffff73",
       "dark": "#ffffff73",
       "source": "measured"
     },
+    "pageDotAhead": {
+      "light": "#01010140",
+      "dark": "#ffffff3f",
+      "source": "measured"
+    },
     "pageDotCurrent": {
       "light": "#ffffff",
       "dark": "#ffffff",
+      "source": "measured"
+    },
+    "pageDotPassed": {
+      "light": "#00000032",
+      "dark": "#fdfdfd5e",
       "source": "measured"
     },
     "pickedAdd": {
@@ -1756,6 +1788,30 @@
       "source": "drawn",
       "stroke": 2.65
     },
+    "picker-up": {
+      "viewBox": "0 0 8.5 4.5",
+      "d": "M0.72 3.78L4.34 0.72L7.78 3.78",
+      "source": "drawn",
+      "stroke": 1.45
+    },
+    "picker-down": {
+      "viewBox": "0 0 8.5 5",
+      "d": "M0.67 0.67L4.34 4.33L7.83 0.67",
+      "source": "drawn",
+      "stroke": 1.34
+    },
+    "groupClosed": {
+      "viewBox": "0 0 7 12",
+      "d": "M0.93 0.93L6.07 6.05L0.93 11.07",
+      "source": "drawn",
+      "stroke": 1.86
+    },
+    "groupOpened": {
+      "viewBox": "0 0 11 6.5",
+      "d": "M1.01 1.01L5.7 5.49L9.99 1.01",
+      "source": "drawn",
+      "stroke": 2.02
+    },
     "find-magnifier": {
       "viewBox": "0 0 16 16.5",
       "d": "M6.62 0.83A5.92 5.92 0 1 1 6.62 12.67A5.92 5.92 0 1 1 6.62 0.83ZM10.72 11.02L15.3 15.8",
@@ -1814,6 +1870,18 @@
       "source": "drawn",
       "stroke": 1.59
     },
+    "outlineClosed": {
+      "viewBox": "0 0 7 12",
+      "d": "M0.93 0.93L6.07 6.05L0.93 11.07",
+      "source": "drawn",
+      "stroke": 1.86
+    },
+    "outlineOpened": {
+      "viewBox": "0 0 11.5 6.5",
+      "d": "M1.02 1.02L5.7 5.48L10.48 1.02",
+      "source": "drawn",
+      "stroke": 2.03
+    },
     "bar-menu-arrow": {
       "viewBox": "0 0 8.5 5",
       "d": "M0.86 0.86L4.16 4.14L7.64 0.86",
@@ -1831,6 +1899,11 @@
       "d": "M6.76 0.84A5.88 5.88 0 1 1 6.76 12.6A5.88 5.88 0 1 1 6.76 0.84ZM10.91 10.88L15.62 15.62",
       "source": "drawn",
       "stroke": 1.77
+    },
+    "sidebar-columns": {
+      "viewBox": "0 0 25.5 20",
+      "d": "M5 0h15.5a5 5 0 0 1 5 5v10a5 5 0 0 1 -5 5h-15.5a5 5 0 0 1 -5 -5v-10a5 5 0 0 1 5 -5ZM5.15 1.75a3.4 3.4 0 0 0 -3.4 3.4v9.7a3.4 3.4 0 0 0 3.4 3.4h15.2a3.4 3.4 0 0 0 3.4 -3.4v-9.7a3.4 3.4 0 0 0 -3.4 -3.4ZM8.31 1.75h1.75v16.5h-1.75ZM3.8 4.8h2.5a0.6 0.6 0 0 1 0.6 0.6v0a0.6 0.6 0 0 1 -0.6 0.6h-2.5a0.6 0.6 0 0 1 -0.6 -0.6v0a0.6 0.6 0 0 1 0.6 -0.6ZM3.8 7.65h2.5a0.6 0.6 0 0 1 0.6 0.6v0a0.6 0.6 0 0 1 -0.6 0.6h-2.5a0.6 0.6 0 0 1 -0.6 -0.6v0a0.6 0.6 0 0 1 0.6 -0.6ZM3.8 10.55h2.5a0.6 0.6 0 0 1 0.6 0.6v0a0.6 0.6 0 0 1 -0.6 0.6h-2.5a0.6 0.6 0 0 1 -0.6 -0.6v0a0.6 0.6 0 0 1 0.6 -0.6Z",
+      "source": "drawn"
     },
     "stepper-minus": {
       "viewBox": "0 0 14 2",
@@ -5614,7 +5687,7 @@
       "source": "picker",
       "open": [
         {
-          "what": "The outline of chevron.up.chevron.down; an equivalent simple shape is drawn in its measured ink box"
+          "what": "The arrows are our own drawing from plain geometry at the measured box and stroke"
         },
         {
           "what": "The height at other text sizes, which the UIKit host has not measured"
@@ -5626,9 +5699,8 @@
         "style": {
           "alignItems": "center",
           "height": 34.5,
-          "paddingStart": 12,
-          "paddingEnd": 11.5,
-          "gap": 1,
+          "paddingX": 12,
+          "gap": 4,
           "color": "$tint"
         },
         "when": [
@@ -5642,6 +5714,16 @@
           },
           {
             "if": [
+              "has:inRow"
+            ],
+            "style": {
+              "width": "fill",
+              "paddingX": 0,
+              "color": "$secondaryLabel"
+            }
+          },
+          {
+            "if": [
               "disabled"
             ],
             "style": {
@@ -5650,6 +5732,29 @@
           }
         ],
         "parts": [
+          {
+            "name": "label",
+            "style": {
+              "whiteSpace": "nowrap",
+              "grow": 1,
+              "color": "$label"
+            },
+            "slot": "label",
+            "only": [
+              "has:inRow"
+            ]
+          },
+          {
+            "name": "no-label",
+            "style": {
+              "whiteSpace": "nowrap",
+              "display": "none"
+            },
+            "slot": "label",
+            "only": [
+              "!has:inRow"
+            ]
+          },
           {
             "name": "text",
             "style": {
@@ -5665,37 +5770,34 @@
             "slot": "content"
           },
           {
-            "name": "label",
-            "style": {
-              "whiteSpace": "nowrap"
-            },
-            "slot": "label"
-          },
-          {
             "name": "arrows",
             "style": {
-              "direction": "column",
-              "alignItems": "center",
-              "justifyContent": "center",
-              "height": 18,
-              "width": 15.5
+              "position": "relative",
+              "width": 12,
+              "height": 15
             },
             "parts": [
               {
-                "name": "up",
+                "name": "picker-up",
+                "glyph": "picker-up",
                 "style": {
-                  "width": 11.5,
-                  "height": 8
-                },
-                "glyph": "chevronUp"
+                  "position": "absolute",
+                  "left": 1.5,
+                  "top": 1.25,
+                  "width": 8.5,
+                  "height": 4.5
+                }
               },
               {
-                "name": "down",
+                "name": "picker-down",
+                "glyph": "picker-down",
                 "style": {
-                  "width": 11.5,
-                  "height": 8
-                },
-                "glyph": "chevronDown"
+                  "position": "absolute",
+                  "left": 1.5,
+                  "top": 8.75,
+                  "width": 8.5,
+                  "height": 5
+                }
               }
             ]
           }
@@ -5804,6 +5906,95 @@
               "gap": 1
             },
             "slot": "actions"
+          }
+        ]
+      }
+    },
+    "expander": {
+      "source": "outline",
+      "open": [
+        {
+          "what": "The arrow is our own drawing from plain geometry at the measured box and stroke"
+        }
+      ],
+      "root": {
+        "name": "group",
+        "source": "measured",
+        "style": {
+          "letterSpacing": 0.3071,
+          "lineHeight": {
+            "kind": "number",
+            "value": 1.205882
+          },
+          "direction": "column",
+          "width": "fill",
+          "fontSize": 17,
+          "fontWeight": 400,
+          "color": "$label"
+        },
+        "parts": [
+          {
+            "name": "header",
+            "style": {
+              "alignItems": "center",
+              "height": 28.5,
+              "color": "$outlineTitle"
+            },
+            "parts": [
+              {
+                "name": "title",
+                "style": {
+                  "grow": 1,
+                  "shrink": 1,
+                  "minWidth": 0,
+                  "lineHeight": 20.5
+                },
+                "slot": "title"
+              },
+              {
+                "name": "closed",
+                "only": [
+                  "!expanded"
+                ],
+                "glyph": "groupClosed",
+                "style": {
+                  "width": 7,
+                  "height": 12,
+                  "shrink": 0,
+                  "marginEnd": 1,
+                  "marginTop": 0.5,
+                  "color": "$label"
+                }
+              },
+              {
+                "name": "opened",
+                "only": [
+                  "expanded"
+                ],
+                "glyph": "groupOpened",
+                "style": {
+                  "width": 11,
+                  "height": 6.5,
+                  "shrink": 0,
+                  "marginEnd": 0,
+                  "marginTop": 2,
+                  "color": "$label"
+                }
+              }
+            ]
+          },
+          {
+            "name": "body",
+            "only": [
+              "expanded"
+            ],
+            "style": {
+              "direction": "column",
+              "alignItems": "center",
+              "marginTop": 0,
+              "lineHeight": 20.5
+            },
+            "slot": "content"
           }
         ]
       }
@@ -7255,9 +7446,42 @@
           "gap": 8,
           "color": "$label"
         },
+        "when": [
+          {
+            "if": [
+              "has:inRow",
+              "slot:icon"
+            ],
+            "style": {
+              "gap": 16
+            }
+          }
+        ],
         "parts": [
           {
             "name": "icon",
+            "when": [
+              {
+                "if": [
+                  "has:inRow"
+                ],
+                "style": {
+                  "width": 24,
+                  "shrink": 0,
+                  "justifyContent": "center",
+                  "color": "$tint"
+                }
+              },
+              {
+                "if": [
+                  "has:inRow",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$tintInactive"
+                }
+              }
+            ],
             "slot": "icon"
           },
           {
@@ -7279,24 +7503,21 @@
     },
     "labeled-value": {
       "source": "labeled",
-      "open": [
-        {
-          "what": "How the parts spread in a row wider than they are, which the UIKit host has not measured"
-        }
-      ],
       "root": {
         "name": "row",
         "source": "measured",
         "style": {
           "alignItems": "center",
           "gap": 8,
+          "width": "fill",
           "color": "$label"
         },
         "parts": [
           {
             "name": "label",
             "style": {
-              "whiteSpace": "nowrap"
+              "whiteSpace": "nowrap",
+              "grow": 1
             },
             "slot": "label"
           },
@@ -7443,6 +7664,9 @@
     },
     "list-row": {
       "source": "listCell",
+      "hands": [
+        "number:inRow=1"
+      ],
       "open": [
         {
           "if": [
@@ -7461,6 +7685,12 @@
             "disabled"
           ],
           "what": "A disabled row, which the UIKit host has not measured"
+        },
+        {
+          "if": [
+            "has:children"
+          ],
+          "what": "The arrow is our own drawing from plain geometry at the measured box and stroke"
         },
         {
           "if": [
@@ -7704,6 +7934,19 @@
             ]
           },
           {
+            "name": "indentation",
+            "only": [
+              "has:depth"
+            ],
+            "style": {
+              "width": {
+                "times": "depth",
+                "dp": 20
+              },
+              "shrink": 0
+            }
+          },
+          {
             "name": "leading",
             "style": {
               "marginEnd": 16,
@@ -7780,7 +8023,17 @@
                   "fontWeight": 400,
                   "color": "$secondaryLabel"
                 },
-                "slot": "value"
+                "slot": "value",
+                "when": [
+                  {
+                    "if": [
+                      "has:chevron"
+                    ],
+                    "style": {
+                      "marginEnd": 12
+                    }
+                  }
+                ]
               },
               {
                 "name": "trailing",
@@ -7797,6 +8050,79 @@
                   "height": 12,
                   "marginEnd": 2.5,
                   "color": "$tertiaryLabel"
+                }
+              },
+              {
+                "name": "badge",
+                "only": [
+                  "slot:badge"
+                ],
+                "style": {
+                  "letterSpacing": 0.3071,
+                  "lineHeight": {
+                    "kind": "number",
+                    "value": 1.205882
+                  },
+                  "fontSize": 17,
+                  "color": "$listBadgeText",
+                  "whiteSpace": "nowrap",
+                  "shrink": 0
+                },
+                "when": [
+                  {
+                    "if": [
+                      "has:chevron"
+                    ],
+                    "style": {
+                      "marginStart": 10
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:prominentBadge"
+                    ],
+                    "style": {
+                      "height": 24,
+                      "borderRadius": 12,
+                      "alignItems": "center",
+                      "paddingX": 6,
+                      "background": "$listBadge",
+                      "color": "#ffffff"
+                    }
+                  }
+                ],
+                "slot": "badge"
+              },
+              {
+                "name": "closed",
+                "only": [
+                  "has:children",
+                  "!expanded"
+                ],
+                "glyph": "outlineClosed",
+                "style": {
+                  "width": 7,
+                  "height": 12,
+                  "shrink": 0,
+                  "marginEnd": 1,
+                  "marginTop": 0.5,
+                  "color": "$label"
+                }
+              },
+              {
+                "name": "opened",
+                "only": [
+                  "has:children",
+                  "expanded"
+                ],
+                "glyph": "outlineOpened",
+                "style": {
+                  "width": 11.5,
+                  "height": 6.5,
+                  "shrink": 0,
+                  "marginEnd": -0.5,
+                  "marginTop": 2,
+                  "color": "$label"
                 }
               },
               {
@@ -7836,6 +8162,14 @@
                     ],
                     "style": {
                       "right": 8
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:labelled"
+                    ],
+                    "style": {
+                      "left": 40
                     }
                   }
                 ]
@@ -7993,12 +8327,30 @@
                     ],
                     "style": {
                       "position": "absolute",
-                      "left": 16,
+                      "left": {
+                        "times": "item:depth",
+                        "dp": 20,
+                        "plus": 16
+                      },
                       "right": 16,
                       "bottom": 0,
                       "height": 1,
                       "background": "$groupedTableLine"
-                    }
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "item:has:labelled"
+                        ],
+                        "style": {
+                          "left": {
+                            "times": "item:depth",
+                            "dp": 20,
+                            "plus": 56
+                          }
+                        }
+                      }
+                    ]
                   },
                   {
                     "name": "line",
@@ -8010,12 +8362,30 @@
                     ],
                     "style": {
                       "position": "absolute",
-                      "left": 16,
+                      "left": {
+                        "times": "item:depth",
+                        "dp": 20,
+                        "plus": 16
+                      },
                       "right": 16,
                       "bottom": 0,
                       "height": 1,
                       "background": "$separator"
-                    }
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "item:has:labelled"
+                        ],
+                        "style": {
+                          "left": {
+                            "times": "item:depth",
+                            "dp": 20,
+                            "plus": 56
+                          }
+                        }
+                      }
+                    ]
                   },
                   {
                     "name": "line",
@@ -8026,12 +8396,30 @@
                     ],
                     "style": {
                       "position": "absolute",
-                      "left": 16,
+                      "left": {
+                        "times": "item:depth",
+                        "dp": 20,
+                        "plus": 16
+                      },
                       "right": 16,
                       "bottom": 0,
                       "height": 1,
                       "background": "$separator"
-                    }
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "item:has:labelled"
+                        ],
+                        "style": {
+                          "left": {
+                            "times": "item:depth",
+                            "dp": 20,
+                            "plus": 56
+                          }
+                        }
+                      }
+                    ]
                   },
                   {
                     "name": "line",
@@ -8043,12 +8431,30 @@
                     ],
                     "style": {
                       "position": "absolute",
-                      "left": 16,
+                      "left": {
+                        "times": "item:depth",
+                        "dp": 20,
+                        "plus": 16
+                      },
                       "right": 16,
                       "bottom": 0,
                       "height": 1,
                       "background": "$separator"
-                    }
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "item:has:labelled"
+                        ],
+                        "style": {
+                          "left": {
+                            "times": "item:depth",
+                            "dp": 20,
+                            "plus": 56
+                          }
+                        }
+                      }
+                    ]
                   },
                   {
                     "name": "edge",
@@ -8138,7 +8544,8 @@
                   "bottom": 0,
                   "height": 1,
                   "background": "$separator"
-                }
+                },
+                "when": []
               }
             ]
           }
@@ -8252,6 +8659,13 @@
         },
         {
           "if": [
+            "variant:inline-large",
+            "slot:leading|subtitle"
+          ],
+          "what": "Where a large title in the row of the buttons stands beside buttons at its start, and the place of its subtitle, which the UIKit host has not measured"
+        },
+        {
+          "if": [
             "slot:subtitle",
             "!variant:large"
           ],
@@ -8308,6 +8722,7 @@
                 "name": "titles",
                 "only": [
                   "!variant:large",
+                  "!variant:inline-large",
                   "slot:title|subtitle",
                   "!has:titleFirst"
                 ],
@@ -8451,6 +8866,7 @@
                 "name": "titles-first",
                 "only": [
                   "!variant:large",
+                  "!variant:inline-large",
                   "slot:title|subtitle",
                   "has:titleFirst"
                 ],
@@ -8550,6 +8966,46 @@
                       "fontSize": 12,
                       "color": "$secondaryLabel",
                       "marginTop": 0
+                    },
+                    "slot": "subtitle"
+                  }
+                ]
+              },
+              {
+                "name": "titles-large",
+                "only": [
+                  "variant:inline-large",
+                  "slot:title|subtitle"
+                ],
+                "style": {
+                  "direction": "column",
+                  "marginTop": 1.5
+                },
+                "parts": [
+                  {
+                    "name": "title",
+                    "style": {
+                      "letterSpacing": 0,
+                      "lineHeight": 41,
+                      "whiteSpace": "nowrap",
+                      "fontSize": 34,
+                      "fontWeight": 700,
+                      "color": "$label"
+                    },
+                    "slot": "title"
+                  },
+                  {
+                    "name": "subtitle",
+                    "style": {
+                      "letterSpacing": 0.2471,
+                      "lineHeight": {
+                        "kind": "number",
+                        "value": 1.272727
+                      },
+                      "whiteSpace": "nowrap",
+                      "fontSize": 11,
+                      "fontWeight": 500,
+                      "color": "$secondaryLabel"
                     },
                     "slot": "subtitle"
                   }
@@ -8890,6 +9346,20 @@
             "slot": "tab-bar"
           },
           {
+            "name": "page-indicator",
+            "only": [
+              "slot:page-indicator"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "right": 0,
+              "bottom": 12,
+              "justifyContent": "center"
+            },
+            "slot": "page-indicator"
+          },
+          {
             "name": "sidebar",
             "only": [
               "slot:sidebar"
@@ -8914,7 +9384,8 @@
       "open": [
         {
           "if": [
-            "!has:count"
+            "!has:count",
+            "!slot:content"
           ],
           "what": "The number of pages is not known"
         }
@@ -8923,14 +9394,44 @@
         "name": "dots",
         "source": "measured",
         "style": {
+          "position": "relative",
           "alignItems": "center",
           "justifyContent": "center",
           "height": 26,
           "paddingX": 10
         },
+        "when": [
+          {
+            "if": [
+              "slot:content"
+            ],
+            "style": {
+              "height": "auto",
+              "paddingY": 8
+            }
+          }
+        ],
         "parts": [
           {
+            "name": "capsule",
+            "only": [
+              "variant:prominent"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "top": 0,
+              "right": 0,
+              "bottom": 0,
+              "background": "$pageCapsule",
+              "borderRadius": 13
+            }
+          },
+          {
             "name": "dot",
+            "only": [
+              "!slot:content"
+            ],
             "repeat": "count",
             "style": {
               "width": 8,
@@ -8940,6 +9441,24 @@
               "background": "$pageDot"
             },
             "when": [
+              {
+                "if": [
+                  "variant:prominent",
+                  "before:index"
+                ],
+                "style": {
+                  "background": "$pageDotPassed"
+                }
+              },
+              {
+                "if": [
+                  "variant:prominent",
+                  "after:index"
+                ],
+                "style": {
+                  "background": "$pageDotAhead"
+                }
+              },
               {
                 "if": [
                   "current",
@@ -8978,6 +9497,46 @@
                 }
               }
             ]
+          },
+          {
+            "name": "picture",
+            "only": [
+              "slot:content"
+            ],
+            "repeat": "slot:content",
+            "style": {
+              "marginX": 4,
+              "color": "$pageDot"
+            },
+            "when": [
+              {
+                "if": [
+                  "variant:prominent",
+                  "before:index"
+                ],
+                "style": {
+                  "color": "$pageDotPassed"
+                }
+              },
+              {
+                "if": [
+                  "variant:prominent",
+                  "after:index"
+                ],
+                "style": {
+                  "color": "$pageDotAhead"
+                }
+              },
+              {
+                "if": [
+                  "current"
+                ],
+                "style": {
+                  "color": "$pageDotCurrent"
+                }
+              }
+            ],
+            "slot": "item"
           }
         ]
       }
@@ -10474,6 +11033,14 @@
             "style": {
               "opacity": 0.5
             }
+          },
+          {
+            "if": [
+              "has:inRow"
+            ],
+            "style": {
+              "height": 20
+            }
           }
         ],
         "parts": [
@@ -10733,9 +11300,21 @@
       "source": "split",
       "open": [
         {
-          "what": "The sidebar's glass, which floats 10.5 inside its column"
+          "if": [
+            "slot:title"
+          ],
+          "what": "The title and the buttons of a page in a column of the older NavigationView"
         },
         {
+          "if": [
+            "slot:pane"
+          ],
+          "what": "The sidebar's glass, which floats 10.5 inside its column, and its button that hides it"
+        },
+        {
+          "if": [
+            "slot:pane"
+          ],
           "what": "The sidebar's width in windows narrower than 1024, which the UIKit host has not measured"
         },
         {
@@ -10748,6 +11327,7 @@
       "root": {
         "name": "view",
         "style": {
+          "position": "relative",
           "width": "fill",
           "height": "fill",
           "background": "$systemBackground"
@@ -10786,6 +11366,51 @@
               "width": 364
             },
             "slot": "trailing-pane"
+          },
+          {
+            "name": "sidebar-button",
+            "source": "catalyst",
+            "only": [
+              "has:hiddenSidebar"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": 10,
+              "top": 10,
+              "width": 44,
+              "color": "$barButton",
+              "height": 44,
+              "borderRadius": 22,
+              "background": "$barFill",
+              "surfaceLighting": "\"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1\"",
+              "surfaceRelief": "\"convex 0 1.1\"",
+              "surfaceReflection": "\"diffuse $barLight\""
+            },
+            "parts": [
+              {
+                "name": "sidebar-columns",
+                "glyph": "sidebar-columns",
+                "style": {
+                  "position": "absolute",
+                  "left": 9,
+                  "top": 13,
+                  "width": 25.5,
+                  "height": 20
+                }
+              }
+            ],
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$barButtonInactive",
+                  "background": "$barFillInactive",
+                  "surfaceLighting": "none"
+                }
+              }
+            ]
           }
         ]
       }
@@ -10896,12 +11521,6 @@
       "source": "switch",
       "open": [
         {
-          "if": [
-            "slot:label|content"
-          ],
-          "what": "The space between a label and the switch, which the UIKit host has not measured"
-        },
-        {
           "what": "The knob's shadow"
         }
       ],
@@ -10912,6 +11531,16 @@
           "alignItems": "center",
           "color": "$label"
         },
+        "when": [
+          {
+            "if": [
+              "slot:label|content"
+            ],
+            "style": {
+              "width": "fill"
+            }
+          }
+        ],
         "parts": [
           {
             "name": "label",
@@ -10942,6 +11571,14 @@
                 ],
                 "style": {
                   "opacity": 0.5
+                }
+              },
+              {
+                "if": [
+                  "has:inRow"
+                ],
+                "style": {
+                  "marginEnd": -2
                 }
               }
             ],
@@ -11640,6 +12277,9 @@
     },
     "table": {
       "source": "table",
+      "hands": [
+        "before-chosen"
+      ],
       "open": [
         {
           "what": "A table in a compact width, which shows its first column alone"
@@ -11672,9 +12312,6 @@
       "open": [
         {
           "what": "The arrows are our own drawing from plain geometry at the measured box and stroke"
-        },
-        {
-          "what": "The widths an app gives its columns, which the UIKit host has not measured"
         }
       ],
       "root": {
@@ -11705,6 +12342,7 @@
                 "value": 1.266667
               },
               "height": 41,
+              "gap": 2,
               "fontSize": 15,
               "fontWeight": 600,
               "color": "$tableHeading"
@@ -11732,7 +12370,7 @@
             "only": [
               "!variant:header",
               "!selected",
-              "!next:selected"
+              "!has:before-chosen"
             ],
             "style": {
               "position": "absolute",
@@ -11785,6 +12423,31 @@
                 "style": {
                   "color": "$label"
                 }
+              },
+              {
+                "if": [
+                  "current:kept"
+                ],
+                "style": {
+                  "grow": 0,
+                  "flexBasis": "auto"
+                }
+              },
+              {
+                "if": [
+                  "current:at-end"
+                ],
+                "style": {
+                  "justifyContent": "end"
+                }
+              },
+              {
+                "if": [
+                  "current:at-middle"
+                ],
+                "style": {
+                  "justifyContent": "center"
+                }
               }
             ],
             "parts": [
@@ -11806,11 +12469,20 @@
                   },
                   {
                     "if": [
-                      "variant:header",
-                      "first"
+                      "variant:header"
                     ],
                     "style": {
-                      "marginStart": 3
+                      "marginStart": 3,
+                      "marginEnd": 3.5
+                    }
+                  },
+                  {
+                    "if": [
+                      "variant:header",
+                      "current:kept"
+                    ],
+                    "style": {
+                      "marginEnd": 3
                     }
                   }
                 ]
@@ -11825,7 +12497,7 @@
                 "style": {
                   "width": 10.5,
                   "height": 6,
-                  "marginStart": 10.5,
+                  "marginStart": 7,
                   "color": "$tableHeading"
                 }
               },
@@ -11839,7 +12511,7 @@
                 "style": {
                   "width": 10.5,
                   "height": 6,
-                  "marginStart": 10.5,
+                  "marginStart": 7,
                   "color": "$tableHeading"
                 }
               }
