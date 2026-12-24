@@ -12,7 +12,9 @@ use crate::motion::probe::Marks;
 use crate::options::{ExpandError, ExpandOptions, ExpandedModel, error};
 use crate::page_styles::select_page_styles;
 use crate::refinements::strip_model_refinements;
-use crate::{cascade, controls, document_ancestry, embedded, html_content, published, viewport};
+use crate::{
+    cascade, controls, document_ancestry, embedded, html_content, html_motion, published, viewport,
+};
 use dui_core::source_model as sm;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -273,10 +275,15 @@ pub(crate) fn expand_model_inner(
     simplify_proven_equality_conditions(&mut root);
     drop_empty_unresolved_values(&mut root);
     cascade::detach_generated_boxes(&mut root);
+    // The style sheet does not see the box that a marquee moves.
+    let mut moving = Vec::new();
+    html_motion::add(&mut root, &mut moving);
     // Match against the full library above, then publish only the selected tree.
     let mut output = model.with_component_root(target, root);
     output.document_ancestry.clear();
     place(&mut output.animations, &expander.report.sources);
+    output.animations.append(&mut moving);
+    output.animations.sort_by(|a, b| a.id.cmp(&b.id));
     published::keep_component_screens(
         &mut output,
         &options.component,

@@ -7,7 +7,7 @@ use crate::source_model::{
     validate,
 };
 use serde_json::{Map, Value, json};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 mod app_values;
 mod drawings;
@@ -163,13 +163,18 @@ fn words(part: &Part, prefix: &str, found: &mut BTreeSet<String>, slots: &mut BT
     }
 }
 
-/// The numbers that `part` hands on to the controls it is made of.
+/// The numbers that `part` hands on to the controls it is made of, and the one that turns it.
 fn handed_on(part: &Part, found: &mut BTreeSet<String>) {
     let amounts = part.control.iter().flat_map(|used| used.numbers.values());
     found.extend(amounts.filter_map(|amount| match amount {
         Amount::Linear(linear) => linear.times.clone(),
         Amount::Fixed(_) => None,
     }));
+    let turned = part
+        .style
+        .values()
+        .filter_map(|value| value.pointer("/rotate/times")?.as_str());
+    found.extend(turned.map(str::to_owned));
     for inner in &part.parts {
         handed_on(inner, found);
     }
@@ -179,6 +184,8 @@ fn handed_on(part: &Part, found: &mut BTreeSet<String>) {
 fn every_control_draws_in_every_state_variant_and_scheme() {
     let looks = Looks::built_in().expect("the tables are valid");
     let mut count = 0;
+    // One case for each reason, so that a run names everything that is missing.
+    let mut missing = BTreeMap::new();
     for look in LOOKS {
         for kind in looks.kinds(look) {
             let chain = Chain::new(looks.chain(look));
@@ -245,15 +252,15 @@ fn every_control_draws_in_every_state_variant_and_scheme() {
                     validate(&model)
                         .unwrap_or_else(|errors| panic!("{look} {kind} {case}: {errors:?}"));
                     let first = root(&model).children.first();
-                    assert!(
-                        !matches!(first, Some(Node::Placeholder(_))),
-                        "{look} {kind} {case}: {first:?}"
-                    );
+                    if let Some(Node::Placeholder(undrawn)) = first {
+                        missing.insert(format!("{look} {kind}: {}", undrawn.reason), case.clone());
+                    }
                     count += 1;
                 }
             }
         }
     }
+    assert!(missing.is_empty(), "{missing:#?}");
     assert!(count > 1000, "{count} pictures");
 }
 

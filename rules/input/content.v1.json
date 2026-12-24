@@ -480,7 +480,7 @@
         "GtkSpinner": {"spinning":{"only":[true]}},
         "GtkProgressBar": {"pulse-step":null,"inverted":{"marks":{"true":"number inverted=1","false":null}}},
         "GtkPaned": {"$style":{"display":"flex","direction":"row"},"$given":{"orientation":"horizontal"},"$between":{"kind":"pane-divider","look":"adwaita","by":{"orientation":{"horizontal":"variant vertical","GTK_ORIENTATION_HORIZONTAL":"variant vertical"},"wide-handle":{"true":"number wide"}}},"orientation":{"styles":{"horizontal":{"direction":"row"},"GTK_ORIENTATION_HORIZONTAL":{"direction":"row"},"vertical":{"direction":"column"},"GTK_ORIENTATION_VERTICAL":{"direction":"column"}}},"wide-handle":null,"start-child":{"children":true},"end-child":{"children":true}},
-        "GtkCellRendererSpinner": {"active":{"marks":{"true":null,"false":"number off=1"}},"pulse":{"turns":12}},
+        "GtkCellRendererSpinner": {"$given":{"pulse":0},"active":{"marks":{"true":null,"false":"number off=1"}},"pulse":{"turns":12}},
         "GtkCellRendererProgress": {"pulse":{"bounces":12},"inverted":{"marks":{"true":"number inverted=1","false":null}}},
         "GtkCellRendererAccel": {"accel-key":{"shortcut":"accel-mods"},"accel-mods":null,"accel-mode":{"only":["gtk","GTK_CELL_RENDERER_ACCEL_MODE_GTK","other","GTK_CELL_RENDERER_ACCEL_MODE_OTHER"]}},
         "GSimplePermission": {"allowed":null},

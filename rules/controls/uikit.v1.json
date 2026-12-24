@@ -9025,7 +9025,7 @@
                     "style": {
                       "direction": "row",
                       "alignItems": "baseline",
-                      "justifyContent": "space-between"
+                      "justifyContent": "spaceBetween"
                     }
                   },
                   {
@@ -9036,7 +9036,7 @@
                     "style": {
                       "direction": "row",
                       "alignItems": "baseline",
-                      "justifyContent": "space-between"
+                      "justifyContent": "spaceBetween"
                     }
                   }
                 ],
