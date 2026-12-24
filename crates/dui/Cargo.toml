@@ -22,6 +22,7 @@ dui-expand.workspace = true
 dui-layout.workspace = true
 dui-layout-reads.workspace = true
 dui-render-browserless.workspace = true
+dui-loopback.workspace = true
 dui-ports.workspace = true
 dui-storage.workspace = true
 dui-app.workspace = true
