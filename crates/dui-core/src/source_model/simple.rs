@@ -977,7 +977,7 @@ simple_styles! {
     GlyphAdvanceRounding, "glyphAdvanceRounding", true, true, SimpleInitial::Keyword("none"),
         SimpleValue::Keywords(&["none", "device-pixel", "whole"]);
     FontMetricsRounding, "fontMetricsRounding", true, true, SimpleInitial::Keyword("auto"),
-        SimpleValue::Keywords(&["auto", "none", "whole"]);
+        SimpleValue::Keywords(&["auto", "none", "whole", "line"]);
     TextWidthRounding, "textWidthRounding", true, true, SimpleInitial::Keyword("none"),
         SimpleValue::Keywords(&["none", "device-pixel", "whole"]);
     ShrinkOrder, "shrinkOrder", false, true, SimpleInitial::Keyword("together"),
