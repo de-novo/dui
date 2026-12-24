@@ -27,15 +27,26 @@ struct Control: Decodable {
   let variant: String?
 }
 
-/// `[input, value, unit]`.
+/// `[input, value, unit, { id, of }]`, the last two only as far as they are given.
 struct Fact: Decodable {
   let input: String
   let value: Any
+  /// The name of a constraint, or of the one that the fact sets a member of.
+  let id: String?
+  let of: String?
+
+  init(input: String, value: Any, id: String?, of: String?) {
+    (self.input, self.value, self.id, self.of) = (input, value, id, of)
+  }
 
   init(from decoder: Decoder) throws {
     var list = try decoder.unkeyedContainer()
     input = try list.decode(String.self)
     value = try list.decode(Value.self).any
+    _ = try? list.decodeNil()
+    let more = list.isAtEnd ? nil : (try? list.decode(Value.self))?.any as? [String: Any]
+    id = more?["id"] as? String
+    of = more?["of"] as? String
   }
 }
 

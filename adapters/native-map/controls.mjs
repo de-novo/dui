@@ -2,6 +2,7 @@
 // table rules/controls/bindings.v1.json says which class is which control and what its
 // arguments mean; the look tables next to it say what the control looks like.
 import { readFileSync } from "node:fs";
+import { withModelNames, withOwnConstraints } from "./auto-layout-tree.mjs";
 import { barSlots } from "./bar-items.mjs";
 import { calendarOf } from "./calendar-values.mjs";
 import { settled } from "./widget-changes.mjs";
@@ -285,9 +286,12 @@ export function controlTree(root, convert) {
     }
     node.look = read?.control.look ?? parent.look;
     const children = [];
+    // The names that the source gives the views beside each other.
+    const names = new Map();
     const add = (child) => {
       const built = build(child, `${id}.${children.length}`, node);
       children.push(built);
+      if (child.id !== undefined) names.set(child.id, built.id);
       return built.id;
     };
     if (read) {
@@ -312,6 +316,7 @@ export function controlTree(root, convert) {
     for (const child of inside.length || read ? inside : (defaultContent(node).content ?? [])) add(child);
     if (style.length) element.style = style;
     if (unresolvedStyle.length) element.unresolvedStyle = unresolvedStyle;
+    withModelNames(children, names);
     if (children.length) element.children = children;
     return element;
   };
@@ -323,5 +328,5 @@ export function controlTree(root, convert) {
     nameOf: (type, rules) => nameIn(root.platform, type, rules),
     colors: colorReaders(root.platform),
   });
-  return build(ready, root.id ?? "root", root);
+  return build(withOwnConstraints(ready), root.id ?? "root", root);
 }

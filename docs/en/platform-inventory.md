@@ -176,7 +176,16 @@ A constraint between two views becomes one rule of [`edgeConstraint`](source-mod
 
 An `item` is `self`, `superview` or `#id` of another child of the same view, which only the reader of the whole tree knows. `priority` and `isActive` are what the source sets on the constraint afterwards. `guide` with `insets` names a layout guide of the item, such as `safeAreaLayoutGuide`: a guide without known insets leaves the constraint unresolved. A constraint that names the element second is turned around.
 
-An anchor or a constraint may also be a named value, such as `{"api": "UIKit.UIView.topAnchor", "args": {"self": {"value": "superview"}}}`, inside the list of `addConstraints(_:)`, `constraints` or `NSGridCell.customPlacementConstraints`. `constraints(withVisualFormat:options:metrics:views:)` is read as the constraints that the format stands for. Such lists stand on the view around the ones they move: `withOwnConstraints` of [`auto-layout-tree.mjs`](../../adapters/native-map/auto-layout-tree.mjs) hands each child of a tree its own part. The lists of a `UITrackingLayoutGuide` hold for a docked or hidden keyboard, which is near the bottom edge alone.
+An anchor or a constraint may also be a named value, such as `{"api": "UIKit.UIView.topAnchor", "args": {"self": {"value": "superview"}}}`, inside the list of `addConstraints(_:)`, `constraints` or `NSGridCell.customPlacementConstraints`. `constraints(withVisualFormat:options:metrics:views:)` is read as the constraints that the format stands for. Such lists stand on the view around the ones they move, as may a single call. The lists of a `UITrackingLayoutGuide` hold for a docked or hidden keyboard, which is near the bottom edge alone.
+
+`controlTree`, the reader of iOS and macOS trees, brings these facts to the view they move with [`auto-layout-tree.mjs`](../../adapters/native-map/auto-layout-tree.mjs), wherever the source writes them. It reads two more fields of a fact:
+
+- `id` on the fact that makes a constraint, or beside `api` and `args` in a list, is the name of the constraint in the source.
+- `of` on `NSLayoutConstraint.constant`, `priority` or `isActive` is the `id` of the constraint that the source sets later. The last setting of a view holds. Settings of two views with different values have no known order, so the constraint stays unresolved. A constraint that is set to inactive is no rule, and a setting without its constraint is reported.
+
+A name that is no view beside the element leaves the constraint unresolved too. [`tree.json`](../../fixtures/native-constraints/tree.json) records a tree with such facts and its model. One test reads the tree, another lays the model out, and the case `constraint-later` compares the drawn frames with the picture of UIKit.
+
+Nothing reads these trees from Swift source yet. A source reader for UIKit and AppKit must supply the views with their `id` and children, every constraint call with its items, the `id` and `of` of later settings, `direction`, the insets of guides and margins, whether the superview is flipped on macOS, and for a mask the `container` that the superview had. Whether a branch of the code runs, and so whether a constraint is active, is part of this.
 
 `autoresizingMask` and the constraints of a `CALayer` become rules of `edgeConstraint` as well. They start from the frame of the element, and a mask needs `container`: the `width` and `height` that the superview had when the frame was set.
 
@@ -184,7 +193,7 @@ Measured with UIKit under Mac Catalyst and AppKit on macOS 26.5.2:
 
 - The parts of an axis that a mask lets change share the growth of the superview in proportion to their lengths. A view at the start edge between two flexible margins jumps to the end edge at the first change, which no rule says, so it stays unresolved.
 - In a visual format, `-` is 8 points between two views. Before the edge of the superview it is its layout margin in UIKit and 20 points in AppKit. `spacingBaselineToBaseline` changes nothing under Mac Catalyst, against its documentation, so a format with it stays unresolved.
-- Mac Catalyst puts the origin of a frame on a whole point also at two pixels for a point, and rounds only the size to device pixels. This is a trait of the measuring host, not a rule of dui.
+- Mac Catalyst puts the origin of a frame on a whole point also at two pixels for a point, and rounds only the size to device pixels. This is a trait of the measuring host, not a rule of dui; `constraint-half-point` shows it as a known difference.
 - The system spacing is 8 points, and 20 from the edge of a superview in AppKit. Between baselines it follows the fonts, so it stays unresolved.
 - `UISwitch`, `UIStepper`, `UIActivityIndicatorView`, `UIDatePicker`, `UIColorWell`, `NSSwitch` and `NSStepper` hug their size at 750 on both axes. Sliders, segmented controls, progress bars, page controls and bars do so vertically, as do the text fields, pop-up buttons, date pickers and tables of AppKit. Every other view hugs at 250. The converter writes these as `contentHuggingX` and `contentHuggingY` unless a fact sets them.
 
@@ -521,6 +530,15 @@ How the light along the edge of a pane mixes with content under it was measured 
 - `redacted(reason:)` sets one glyph of the system font (U+100BB7) for every letter, space and line break, 0.4375em wide, and 0.4883em with the letter spacing of the size in the system font. A line may end after any of them. With `.privacy` only content under `privacySensitive()` is replaced.
 - A corner that follows its container (`UICornerRadius.containerConcentric`) takes the radius of the container's corner less the larger distance to its two edges.
 - `controlSize(_:)` on a stack is the size of the buttons in it, unless one states its own.
+
+The comparison of these cases gives 91 equal pictures, 4 near and none different of 95. Two of the near ones show a known difference and nothing else. Such a case has a `gap` with its side and its reason. It counts as what it is, the comparison names it, and the run fails once the picture is equal, so that this list stays true:
+
+| Case | Side | Pixels | Known difference |
+| --- | --- | ---: | --- |
+| `constraint-half-point` | host | 80 | Mac Catalyst puts the origin of a frame on a whole point, also where a half point is a whole device pixel. dui draws it at the half point. An iPhone is not measured. |
+| `constraint-glyph-start` | dui | 38 | dui places a glyph up to a quarter of a device pixel to the left of where UIKit draws it. |
+
+The other cases stay clear of these two, because a case is there to show one rule. The two near pictures left over are `redacted-lines` (783) and `text-struck-words` (164).
 
 A popover on an iPad that may not cover its source (`UIPopoverPresentationController.canOverlapSourceViewRect`) is at most as tall as the room above or below the source and at most as wide as the room to the left or right of the middle of the source, each less the 13 points of the arrow. With the permission it keeps its size and moves back into the window. Both were measured on the iPad simulator ([`uikit.json`](../../fixtures/native-popovers/uikit.json)), and the layout engine is compared with the 88 places.
 

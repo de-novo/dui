@@ -30,7 +30,7 @@ if (!only.length) {
     schemaVersion: 1,
     source: `Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, ${toolchain()}`,
     system,
-    cases: Object.fromEntries(Object.entries(cases.uikit).map(([name, { size }]) => [name, { size }])),
+    cases: Object.fromEntries(Object.entries(cases.uikit).map(([name, { size, gap }]) => [name, { size, ...(gap ? { gap } : {}) }])),
   };
   writeFileSync(path("rules/controls/measured/uikit-values.v1.json"), format(document));
 }

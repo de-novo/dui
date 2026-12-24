@@ -31,8 +31,10 @@ const lines = (count) => ["UIKit.UILabel.numberOfLines", count];
 const keeps = (call, priority) => [`UIKit.UIView.set${call}Priority(_:for:)`, { priority: known(priority), axis: known("horizontal") }];
 const above = (id, below, top) => [equal("leading", "superview", "leading", 8), equal("top", ...(below ? [below, "bottom", top] : ["superview", "top", 8]))];
 
-// Mac Catalyst puts the origin of a frame on a whole point at any scale, and rounds only its
-// size to device pixels. A text of one line is a half point more than a whole number wide here, so the distances after one
+// `gap` marks the case that shows a known difference of the comparison: `host` when it comes
+// from Mac Catalyst and `dui` when dui draws it wrong. Its picture counts as what it is. The
+// other cases stay clear of these differences, so that they show only their own rule: a text
+// of one line is a half point more than a whole number wide here, so the distances after one
 // end on a half point.
 /// Two labels in a row that has more room, or less, than they want.
 const row = (width, first, second) =>
@@ -59,6 +61,15 @@ const resized = (designed, size) => ({
     designed,
   },
 });
+
+/// Constraints as a view controller writes them: on the view around the ones they move, with
+/// what it changes later. The reader of whole trees brings them together.
+const anchorOf = (item, name) => known({ item, attribute: `${name}Anchor` });
+const call = (kind, args) => [`UIKit.NSLayout${kind}`, args];
+const pinned = (item, own, to, at, c, id) => [...call("Anchor.constraint(equalTo:constant:)", { self: anchorOf(item, own), anchor: anchorOf(to, at), c: dp(c) }), null, { id }];
+const tall = (item, c, id) => [...call("Dimension.constraint(equalToConstant:)", { self: anchorOf(item, "height"), c: dp(c) }), null, { id }];
+const later = (member, value, of) => [`UIKit.NSLayoutConstraint.${member}`, value, null, { of }];
+const listed = (...facts) => ["UIKit.UIView.addConstraints(_:)", { constraints: known(facts.map(([api, args, , { id }]) => ({ api, args, ...(id ? { id } : {}) }))) }];
 
 const LONG = "The harbour lights go out one after another";
 
@@ -87,6 +98,30 @@ export const constraints = {
     root: view("UIView", [0, 0, 160, 80], [paint(GREY), ...formats(["one", "two", "three"], ["H:|-gap-[one(>=30,==40@700)]-[two(one)]-4-[three]-gap-|", "alignAllTop", "alignAllBottom"], ["V:|-8-[one(gap)]-(>=20)-|"], ["V:[one(30@900)]"])], {
       children: [box("one", BLUE, []), box("two", GREEN, []), box("three", RED, [])],
     }),
+  },
+  "constraint-half-point": {
+    ...place([80, 40], [box("half", BLUE, [equal("leading", "superview", "leading", 10.5), equal("trailing", "superview", "leading", 60.5), equal("top", "superview", "top", 8), equal("bottom", "superview", "top", 28)])]),
+    exact: true,
+    gap: { of: "host", what: "Mac Catalyst puts the origin of a frame on a whole point, also where a half point is a whole device pixel. An iPhone is not measured." },
+  },
+  "constraint-glyph-start": {
+    ...place([120, 40], [label("name", "Lantern", 20, [paint(BLUE), lines(1), equal("leading", "superview", "leading", 8), equal("top", "superview", "top", 8)])]),
+    gap: { of: "dui", what: "dui places a glyph up to a quarter of a device pixel to the left of where UIKit draws it." },
+  },
+  "constraint-later": {
+    size: [160, 90],
+    tree: true,
+    root: view("UIView", [0, 0, 160, 90], [
+      paint(GREY),
+      ...formats(["title", "bar"], ["H:|-gap-[title]-20-|"], ["H:[title]-(-60)-[bar(40)]"]),
+      listed(pinned("#title", "top", "self", "top", 8), pinned("#bar", "top", "#title", "bottom", 6, "space")),
+      tall("#bar", 10, "thin"),
+      tall("#bar", 24, "thick"),
+      tall("#title", 44, "height"),
+      later("constant", 20, "height"),
+      later("constant", 14, "space"),
+      later("isActive", false, "thin"),
+    ], { children: [box("title", BLUE, []), box("bar", RED, [])] }),
   },
   "constraint-mask-grown": resized([100, 60], [170, 90]),
   "constraint-mask-shrunk": resized([100, 60], [86, 54]),

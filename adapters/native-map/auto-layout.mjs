@@ -13,7 +13,7 @@
 //
 // The value of a fact holds the arguments of a call that makes one constraint, or a list of
 // constraints. An item is `self`, `superview` or `#id` of another
-// child of the same view, which only the reader of a whole tree knows (`auto-layout-tree.mjs`).
+// child of the same view, and `auto-layout-tree.mjs` brings the constraints of a tree there.
 // An item with a layout guide is `{ item, guide, insets }`, and `margins` are the layout margins
 // that `leadingMargin` and its like read. `priority` and `isActive` of a call hold what the
 // source sets on the constraint afterwards.
@@ -164,7 +164,8 @@ function rulesOf({ fact, rule }) {
     const text = isKnown(made) && ruleOf(made);
     return text ? [text] : undefined;
   }
-  const own = READERS[rule.part](value, fact)?.map((one) => constraintOf(one, fact));
+  const active = READERS[rule.part](value, fact)?.filter((one) => plain(one.isActive) !== false);
+  const own = active?.map((one) => constraintOf(one, fact));
   // A constraint whose items are not known may be one of the element's own.
   if (!own?.every(({ first, second }) => first && second !== undefined)) return;
   const kept = own.filter(isOwn);

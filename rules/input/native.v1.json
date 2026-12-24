@@ -32523,6 +32523,18 @@
       ]
     },
     {
+      "input": "macOS/AppKit.NSView.addConstraint(_:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": "list"
+    },
+    {
+      "input": "macOS/AppKit.NSView.addConstraints(_:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": "list"
+    },
+    {
       "input": "macOS/AppKit.NSView.alignmentRectInsets",
       "writes": [
         {

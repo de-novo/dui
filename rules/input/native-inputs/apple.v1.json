@@ -114,6 +114,30 @@
    ]
   },
   {
+   "from": "iOS/UIKit.NSLayoutAnchor",
+   "types": [
+    "macOS/AppKit.NSLayoutAnchor"
+   ]
+  },
+  {
+   "from": "iOS/UIKit.NSLayoutDimension",
+   "types": [
+    "macOS/AppKit.NSLayoutDimension"
+   ]
+  },
+  {
+   "from": "iOS/UIKit.NSLayoutXAxisAnchor",
+   "types": [
+    "macOS/AppKit.NSLayoutXAxisAnchor"
+   ]
+  },
+  {
+   "from": "iOS/UIKit.NSLayoutYAxisAnchor",
+   "types": [
+    "macOS/AppKit.NSLayoutYAxisAnchor"
+   ]
+  },
+  {
    "from": "iOS/UIKit.NSTextLayoutFragment",
    "types": [
     "macOS/AppKit.NSTextLayoutFragment"

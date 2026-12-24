@@ -156,3 +156,23 @@ fn the_last_baseline_is_the_one_of_the_last_line() {
     assert!(box_by_id(&tree, "name").text_lines.len() > 1);
     assert_eq!(last("name"), last("note"));
 }
+
+/// The same file is checked against the reader of iOS trees in
+/// `scripts/platforms/auto-layout-tree.test.mjs`, so this goes from the constraints that a
+/// source writes, and sets later, to the frames.
+#[test]
+fn constraints_of_a_source_tree_place_its_views() {
+    #[derive(serde::Deserialize)]
+    struct Recorded {
+        model: sm::Node,
+    }
+    let recorded = include_str!("../../../../../fixtures/native-constraints/tree.json");
+    let recorded: Recorded = serde_json::from_str(recorded).expect("recorded tree");
+    let sm::Node::Element(page) = recorded.model else {
+        panic!("the model of a tree is an element")
+    };
+    let tree = layout_test_tree(page);
+    assert_eq!(frame(&tree, "page"), (0.0, 0.0, 320.0, 200.0));
+    assert_eq!(frame(&tree, "page.0"), (16.0, 12.0, 288.0, 20.0));
+    assert_eq!(frame(&tree, "page.1"), (16.0, 46.0, 40.0, 24.0));
+}

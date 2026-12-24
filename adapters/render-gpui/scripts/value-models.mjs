@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { repoRoot } from "./chrome-models.mjs";
 import { declare, location, px, textNode } from "./picture-content.mjs";
+import { controlTree } from "../../native-map/controls.mjs";
 import { withOwnConstraints } from "../../native-map/auto-layout-tree.mjs";
 import { convertElement } from "../../../scripts/platforms/convert.mjs";
 import { cases } from "../../../scripts/platforms/value-cases/index.mjs";
@@ -81,11 +82,31 @@ function readTree(root, platform) {
     const [width, height] = (designed ?? []).map((value) => ({ value, unit: "dp" }));
     return {
       ...rest,
-      facts: facts.map(([path, value, unit]) => ({ platform, path, value, unit, container })),
+      facts: facts.map(([path, value, unit, more]) => ({ platform, path, value, unit, container, ...more })),
       children: children?.map((child) => named(child, designed && { width, height })),
     };
   };
   return withOwnConstraints(named(root));
+}
+
+/// A case that goes through the reader of whole trees as the views of an application do.
+export function readerTree(root, platform) {
+  const node = ({ view: type, facts, children, id }) => ({
+    type,
+    id,
+    facts: facts.map(([path, value, unit, more]) => ({ platform, path, value, ...(unit ? { unit } : {}), owner: type, direction: "ltr", environment, from, ...more })),
+    ...(children ? { children: children.map(node) } : {}),
+  });
+  return controlTree({ ...node(root), id: "case.0", platform, location }, convertElement);
+}
+
+/// The element of a case, which has to be converted whole.
+function rootOf({ root, tree }, platform) {
+  if (!tree) return nodeOf(readTree(root, platform), platform, "case.0");
+  const element = readerTree(root, platform);
+  const open = [element, ...(element.children ?? [])].flatMap(({ unresolvedStyle = [] }) => unresolvedStyle);
+  if (open.length) throw new Error(open.map(({ reason }) => reason).join("; "));
+  return element;
 }
 
 const windows = {
@@ -94,17 +115,16 @@ const windows = {
 
 /// The measured document of a value host as the comparison reads one: each case with its frame.
 export function valueCases(host, measured) {
-  const found = Object.entries(measured.cases).map(([id, { size: [width, height] }]) => [id, { kind: id, states: [], source: "case", scenes: {}, exact: cases[host][id].exact, geometry: { frame: { width, height } }, parts: { labels: textPlaces(cases[host][id].root) } }]);
+  const found = Object.entries(measured.cases).map(([id, { size: [width, height], gap }]) => [id, { kind: id, states: [], source: "case", scenes: {}, exact: cases[host][id].exact, gap, geometry: { frame: { width, height } }, parts: { labels: textPlaces(cases[host][id].root) } }]);
   return { ...measured, colors: { window: windows[host]() }, cases: Object.fromEntries(found) };
 }
 
 /// The model of one case: the window's color with the case at the margin.
 export function valueModel(host, margin, background) {
   return (id, one, scene, width, height) => {
-    const { root } = cases[host][id];
     const dark = scene.startsWith("dark");
     const { width: across, height: down } = one.geometry.frame;
-    const place = { kind: "element", id: "case", tag: "div", location, style: [declare("position", keyword("absolute")), declare("left", px(margin)), declare("top", px(margin)), declare("width", px(across)), declare("height", px(down))], children: [nodeOf(readTree(root, PLATFORM[host]), PLATFORM[host], "case.0")] };
+    const place = { kind: "element", id: "case", tag: "div", location, style: [declare("position", keyword("absolute")), declare("left", px(margin)), declare("top", px(margin)), declare("width", px(across)), declare("height", px(down))], children: [rootOf(cases[host][id], PLATFORM[host])] };
     const window = { kind: "element", id: "root", tag: "div", location, style: [declare("position", keyword("relative")), declare("width", px(width)), declare("height", px(height)), declare("background", { kind: "color", value: background(one, dark) })], children: [place] };
     return {
       schemaVersion: 1,

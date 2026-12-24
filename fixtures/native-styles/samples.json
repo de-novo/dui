@@ -58553,6 +58553,58 @@
   "unresolved": 0
  },
  {
+  "input": "macOS/AppKit.NSView.addConstraint(_:)",
+  "value": [
+   {
+    "firstItem": "self",
+    "firstAttribute": "top",
+    "relation": "equal",
+    "secondItem": "superview",
+    "secondAttribute": "top",
+    "constant": {
+     "value": 6,
+     "unit": "dp"
+    }
+   }
+  ],
+  "style": [
+   [
+    "edgeConstraint",
+    {
+     "kind": "keyword",
+     "value": "\"top = parent.top + 6\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/AppKit.NSView.addConstraints(_:)",
+  "value": [
+   {
+    "firstItem": "self",
+    "firstAttribute": "top",
+    "relation": "equal",
+    "secondItem": "superview",
+    "secondAttribute": "top",
+    "constant": {
+     "value": 6,
+     "unit": "dp"
+    }
+   }
+  ],
+  "style": [
+   [
+    "edgeConstraint",
+    {
+     "kind": "keyword",
+     "value": "\"top = parent.top + 6\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "macOS/AppKit.NSView.alignmentRectInsets",
   "value": {
    "top": {
