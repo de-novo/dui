@@ -164,6 +164,7 @@ impl<V: LiveView, S: LiveSource<Picture = V::Picture>> Shown<V, S> {
             let Ok((read, times)) = self.load(new, screen).await else {
                 return;
             };
+            // One that cannot be read stays so; asking for it again would not help.
             if !self.is_shown(cx) {
                 return;
             }
@@ -185,14 +186,19 @@ impl<V: LiveView, S: LiveSource<Picture = V::Picture>> Shown<V, S> {
         serde_json::from_str(&text).map_err(|error| error.to_string())
     }
 
-    /// The numbered picture, and how long its steps took.
-    async fn load(&self, number: u64, screen: &Value) -> Result<(V::Picture, Value), String> {
+    /// The numbered picture, or why it cannot be read, and how long its steps took. An error when
+    /// the server did not give its model.
+    async fn load(
+        &self,
+        number: u64,
+        screen: &Value,
+    ) -> Result<(Result<V::Picture, String>, Value), String> {
         let mut times = screen["picture"]["times"].clone();
         let started = S::now_ms();
         let path = format!("/api/live/model?number={number}");
         let text = self.source.text(&path).await?;
         let fetched = S::now_ms();
-        let picture = self.source.picture(&self.query, &text).await?;
+        let picture = self.source.picture(&self.query, &text).await;
         times["heardAtMs"] = json!(started);
         times["fetchMs"] = json!(fetched - started);
         times["readMs"] = json!(S::now_ms() - fetched);

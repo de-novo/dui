@@ -263,6 +263,9 @@ mod tests {
         }
 
         async fn picture(&self, _: &LiveQuery, model: &str) -> Result<RunModel, String> {
+            if model.contains("picture 9") {
+                return Err("too many styles".to_owned());
+            }
             Ok(RunModel {
                 expanded: model_card::read_model(model),
                 ..RunModel::missing()
@@ -378,6 +381,19 @@ mod tests {
             seen.iter().any(|words| words == "missing bracket"),
             "{seen:?}"
         );
+    }
+
+    #[test]
+    fn a_picture_that_cannot_be_read_is_asked_for_once_and_says_why() {
+        let current = |revision: u64, number: u64| json!({"revision": revision, "screens": [screen("screen-home", "current", number)]});
+        let followed = follow([current(1, 1), current(2, 9), current(3, 9)]);
+        assert_eq!(*followed.script.loaded.borrow(), ["1", "9"]);
+        let report = followed
+            .cx
+            .read_entity(&followed.view, |view, _| view.live_report());
+        assert_eq!(report[0]["number"], 1, "{report}");
+        assert_eq!(report[0]["condition"], "failed");
+        assert_eq!(report[0]["reason"], "too many styles");
     }
 
     #[test]
