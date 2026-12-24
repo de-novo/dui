@@ -64,7 +64,9 @@ func record(_ spec: Spec, size: UIButton.Configuration.Size?, states: [String], 
       facts["texts"] = spec.slots["content"] == nil ? texts(view) : [:]
       facts["numbers"] = numbers(view).merging(spec.numbers) { _, given in given }
       if !spec.slots.isEmpty { facts["slots"] = spec.slots }
-      let given: Facts = ["inset": spec.inset.map(number), "accentColor": spec.accent, "background": spec.background, "fontSize": spec.fontSize, "lineHeight": spec.lineHeight].compactMapValues { $0 }
+      // Named with its type: without it a value that is not there would be kept as `null`.
+      let said: [String: Any?] = ["inset": spec.inset.map(number), "accentColor": spec.accent, "background": spec.background, "fontSize": spec.fontSize, "lineHeight": spec.lineHeight]
+      let given: Facts = said.compactMapValues { $0 }
       if !given.isEmpty { facts["given"] = given }
     }
     var drawn: Facts = [:]
