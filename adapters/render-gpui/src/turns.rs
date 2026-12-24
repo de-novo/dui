@@ -130,6 +130,7 @@ pub(crate) fn stopped() -> bool {
 }
 
 /// Paints a step when its turn has come.
+#[track_caller]
 pub(crate) fn step(paint: impl FnOnce()) {
     group(|| {
         paint();
@@ -139,7 +140,18 @@ pub(crate) fn step(paint: impl FnOnce()) {
 
 /// Paints a group as one step. `paint` tells whether it could; if not, the steps in the group
 /// come next. Returns whether there is nothing left to do for the group in this run.
+#[track_caller]
 pub(crate) fn group(paint: impl FnOnce() -> bool) -> bool {
+    let tmp_at = std::panic::Location::caller();
+    let paint = || {
+        let tmp_from = Instant::now();
+        let result = paint();
+        let ms = tmp_from.elapsed().as_secs_f64() * 1e3;
+        if ms > 12.0 {
+            println!("TMP {ms:.1} {}:{} late {} stopped {}", tmp_at.file(), tmp_at.line(), late(), stopped());
+        }
+        result
+    };
     match turn() {
         Turn::Free => paint(),
         Turn::Now => {

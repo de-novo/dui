@@ -202,12 +202,24 @@ impl Card {
         window: &mut Window,
         cx: &mut App,
     ) -> Result<Picture, Box<Next>> {
+        let tmp = Instant::now();
         let placed = next.is_none();
         let mut next = next.unwrap_or_else(|| self.begin(look, window));
-        if placed && pace.is_over() || next.card.order(self.screen()) && pace.is_over() {
+        let a = tmp.elapsed().as_secs_f64() * 1e3;
+        let stop = placed && pace.is_over() || next.card.order(self.screen()) && pace.is_over();
+        let b = tmp.elapsed().as_secs_f64() * 1e3;
+        if b > 12.0 {
+            println!("TMP place {a:.1} order {:.1}", b - a);
+        }
+        if stop {
             return Err(next);
         }
-        self.go_on(next, pace.until, window, cx)
+        let result = self.go_on(next, pace.until, window, cx);
+        let c = tmp.elapsed().as_secs_f64() * 1e3;
+        if c > 20.0 {
+            println!("TMP all {c:.1} before {b:.1} ready {}", result.is_ok());
+        }
+        result
     }
 
     fn begin(&self, look: &Look, window: &Window) -> Box<Next> {

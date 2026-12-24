@@ -137,6 +137,9 @@ mod native {
             let start = Instant::now();
             window.draw(cx).clear(cx);
             times.push(start.elapsed().as_secs_f64() * 1e3);
+            if times[times.len() - 1] > 25.0 {
+                println!("TMP frame {name} {} {:.1}", times.len(), times[times.len() - 1]);
+            }
             most = most.max(shown.get().cards);
             if frames == 0 && shown.get().inexact == 0 {
                 break;
