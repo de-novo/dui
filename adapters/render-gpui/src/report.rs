@@ -93,8 +93,8 @@ pub(crate) fn simple_style_shows_nothing(
     values: &BTreeMap<String, RValue>,
     property: &str,
 ) -> bool {
-    use dui_core::source_model::{SIMPLE_STYLES, SimpleInitial};
-    let Some(style) = SIMPLE_STYLES.iter().find(|style| style.name == property) else {
+    use dui_core::source_model::SimpleInitial;
+    let Some(style) = crate::computed_style::simple_style(property) else {
         return false;
     };
     let initial = |style: &dui_core::source_model::SimpleStyle| {
