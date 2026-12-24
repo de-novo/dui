@@ -152,6 +152,12 @@ mod native {
                 camera.zoom *= factor;
             }
         };
+        if env::var_os("COUNT").is_some() {
+            for _ in 0..40 {
+                drive("getting ready", 1, |_| (), watched, window, cx);
+            }
+            return;
+        }
         drive("all, first", 1, |_| (), watched, window, cx);
         drive("all, still", 20, |_| (), watched, window, cx);
         drive("all, moving", 40, pan(3.3, 1.7), watched, window, cx);
@@ -199,6 +205,7 @@ mod native {
                 let done = window.update(cx, |_, window, cx| {
                     println!("scale {}", window.scale_factor());
                     measure(&camera, &shown, window, cx);
+                    for card in weighed.borrow().iter().take(20) { println!("{}", card.kept_counts()); }
                     let kept: usize = weighed.borrow().iter().map(|card| card.kept_bytes()).sum();
                     println!(
                         "kept {:.1} MB in {} cards",

@@ -141,6 +141,11 @@ impl Card {
         kept.as_ref().map_or(0, |kept| kept.recording.bytes())
     }
 
+    /// TEMPORARY
+    pub fn kept_counts(&self) -> String {
+        self.kept.borrow().as_ref().map_or_else(String::new, |kept| kept.recording.counts())
+    }
+
     /// Lets go of what the card drew last; it is painted from its boxes when it shows again.
     pub fn let_go(&self) {
         self.kept.take();

@@ -157,6 +157,26 @@ impl Recording {
         own + self.calls.capacity() * size_of::<Call>()
     }
 
+    /// TEMPORARY
+    pub(crate) fn counts(&self) -> String {
+        let mut kinds = std::collections::BTreeMap::<&str, (usize, usize)>::new();
+        for call in &self.calls {
+            let (name, more) = match call {
+                Call::Quad(_) => ("quad", 0),
+                Call::Path(path) => ("path", path.0.bytes()),
+                Call::Image(_) => ("image", 0),
+                Call::Shadow(_) => ("shadow", 0),
+                Call::Line(line, ..) => ("line", line.runs.iter().map(|run| run.glyphs.len()).sum()),
+                Call::Mask(_) => ("mask", 0),
+                Call::MaskEnd => ("end", 0),
+            };
+            let kind = kinds.entry(name).or_default();
+            kind.0 += 1;
+            kind.1 += if matches!(call, Call::Line(..)) { more } else { call.bytes() };
+        }
+        format!("{} calls, {} KB {kinds:?}", self.calls.len(), self.bytes() / 1024)
+    }
+
     #[cfg(test)]
     fn len(&self) -> usize {
         self.calls.len()
