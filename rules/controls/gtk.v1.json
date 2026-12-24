@@ -14048,8 +14048,16 @@
           "color": "#ffffff"
         },
         "parts": [
-          {"name": "text", "slot": "text"},
-          {"name": "content", "slot": "content"}
+          {
+            "name": "text",
+            "style": {"shrink": 1, "minWidth": 0},
+            "slot": "text"
+          },
+          {
+            "name": "content",
+            "style": {"shrink": 1, "minWidth": 0},
+            "slot": "content"
+          }
         ]
       }
     },

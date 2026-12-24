@@ -50,7 +50,7 @@ export function tooltip(facts, fill) {
         fillLayers: { kind: "fillLayers", layers: [{ paint: { kind: "solid", color: facts.paint("tooltip", "fill", fill) }, clip: "paddingBox" }] },
         color: facts.ink("tooltip", "label", "#ffffff"),
       },
-      parts: ["text", "content"].map((name) => ({ name, slot: name })),
+      parts: ["text", "content"].map((name) => ({ name, style: { shrink: 1, minWidth: 0 }, slot: name })),
     },
     ["How long a line may be: the longest that was measured is taken"],
   );
