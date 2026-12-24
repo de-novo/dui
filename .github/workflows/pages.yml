@@ -13,6 +13,7 @@ on:
   workflow_run:
     workflows: ["Build the demo"]
     types: [completed]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -26,9 +27,7 @@ concurrency:
 
 jobs:
   build:
-    if: >-
-      github.event_name != 'workflow_run' ||
-      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'pull_request')
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -47,13 +46,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TRIGGERED_BY: ${{ github.event.workflow_run.id }}
         run: |
-          run="${TRIGGERED_BY:-$(gh run list --workflow demo.yml --status success --limit 100 \
-            --json databaseId,event --jq 'map(select(.event != "pull_request"))[0].databaseId // empty')}"
+          run="${TRIGGERED_BY:-$(gh run list --workflow demo.yml --branch main --status success --limit 1 \
+            --json databaseId --jq '.[0].databaseId // empty')}"
           if [ -z "$run" ]; then
-            echo "::error::No verified demo yet. Run the \"Build the demo\" workflow first."
+            echo "::error::No verified demo. Run the \"Build the demo\" workflow first."
             exit 1
           fi
-          gh run download "$run" --name demo --dir site/demo
+          if ! gh run download "$run" --name demo --dir site/demo; then
+            echo "::error::The demo could not be downloaded. It expires after 90 days; run the \"Build the demo\" workflow again."
+            exit 1
+          fi
       - name: Stage and verify the pages
         run: |
           export DUI_CHROMIUM="$(command -v google-chrome)"

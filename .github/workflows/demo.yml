@@ -1,71 +1,24 @@
 name: Build the demo
-# Builds and verifies the demo that pages.yml adds to dui.sh. It builds every showcase application,
-# so it runs only when the demo can change. Pull requests leave those applications out.
+# Builds and verifies the demo that pages.yml adds to dui.sh. It builds every showcase application
+# and takes about 45 minutes, so it runs only by hand: gh workflow run demo.yml
 
 on:
-  push:
-    branches: [main]
-    tags: ["v*"]
-    paths:
-      - "examples/**"
-      - "fixtures/source-preview/**"
-      - "fixtures/source-preview-native/recordings/**"
-      - "fixtures/home-assistant-ios/**"
-      - "adapters/render-gpui/**"
-      - "crates/dui-layout/**"
-      - "crates/dui-core/**"
-      - "crates/dui/src/expanded_archive.rs"
-      - "crates/dui/src/expanded_archive/**"
-      - "schemas/source-model.v1.schema.json"
-      - "scripts/build-pages-demo.mts"
-      - "scripts/lib/pages*"
-      - "scripts/*showcase*"
-      - "fixtures/showcase/**"
-      - "scripts/verify-pages-demo.mts"
-      - "scripts/verify-viewer-themes.mts"
-      - ".github/workflows/demo.yml"
-  pull_request:
-    paths:
-      - "examples/**"
-      - "fixtures/source-preview/**"
-      - "fixtures/source-preview-native/recordings/**"
-      - "fixtures/home-assistant-ios/**"
-      - "adapters/render-gpui/**"
-      - "crates/dui-layout/**"
-      - "crates/dui-core/**"
-      - "crates/dui/src/expanded_archive.rs"
-      - "crates/dui/src/expanded_archive/**"
-      - "schemas/source-model.v1.schema.json"
-      - "scripts/build-pages-demo.mts"
-      - "scripts/lib/pages*"
-      - "scripts/*showcase*"
-      - "fixtures/showcase/**"
-      - "scripts/verify-pages-demo.mts"
-      - "scripts/verify-viewer-themes.mts"
-      - ".github/workflows/demo.yml"
-  schedule:
-    # The demo is kept for 90 days. Renew it before it expires.
-    - cron: "0 3 1 * *"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.event_name == 'pull_request' && format('demo-pr-{0}', github.ref) || 'demo' }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: demo
 
 jobs:
   build:
     runs-on: ubuntu-24.04
     env:
       DUI_SKIP_CANVAS: "1"
-      SHOWCASE_PROJECTS: ${{ github.event_name == 'pull_request' && 'dui-site' || '' }}
     steps:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          ref: ${{ github.ref_type == 'tag' && 'main' || github.sha }}
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 26
@@ -102,7 +55,6 @@ jobs:
           node scripts/stage-pages.mts target/pages
           DUI_SITE_DIR=target/pages npm run verify:pages-demo
       - name: Keep the demo for pages.yml
-        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: demo
