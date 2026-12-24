@@ -58,5 +58,5 @@ test("the usual English word stands where the word of the app would", () => {
     if (typeof usual === "string" && !label.endsWith("Order")) assert.ok(without.toUpperCase().includes(JSON.stringify(usual).slice(1, -1).toUpperCase()), label);
     places.add(`${library}.${label}`);
   }
-  assert.equal(places.size, 118);
+  assert.equal(places.size, 120);
 });

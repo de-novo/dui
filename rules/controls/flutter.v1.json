@@ -4666,7 +4666,15 @@
                     "only": ["slot:page-size"],
                     "style": {"alignItems": "center", "justifyContent": "end", "minWidth": 64, "shrink": 0},
                     "parts": [
-                      {"name": "number", "slot": "page-size"},
+                      {
+                        "name": "number",
+                        "style": {"alignItems": "center"},
+                        "parts": [
+                          {"name": "widest", "only": ["slot:page-size-widest"], "style": {"visibility": "hidden"}, "slot": "page-size-widest"},
+                          {"name": "own", "only": ["slot:page-size-widest"], "style": {"position": "absolute", "left": 0}, "slot": "page-size"},
+                          {"name": "own", "only": ["!slot:page-size-widest"], "slot": "page-size"}
+                        ]
+                      },
                       {
                         "name": "arrow",
                         "style": {"square": 24, "color": "#616161"},

@@ -45,3 +45,15 @@ test("the footer speaks the language of the app", () => {
   assert.deepEqual(footer({ ...source, isRowCountApproximate: true }, given, { locale: "ko" }), ["페이지당 행 수:", "약 5행 중 3~4행"]);
   assert.deepEqual(footer(source, given), [undefined, "3–4 of 5"]);
 });
+
+test("the number of rows has the room of the widest one that the footer offers", () => {
+  const widest = (rowCount, given) => {
+    const found = { numbers: {}, slots: {} };
+    pagedRowsActions.pagedRows(found, { rowCount, rows: [] }, { platform: "flutter", rule, given: { rowsPerPage: 10, onRowsPerPageChanged: "f", ...given }, speaker: speakerAt() });
+    return found.slots["page-size-widest"]?.[0];
+  };
+  assert.equal(widest(120, {}), "100");
+  // The table does not offer more rows than it has.
+  assert.equal(widest(60, {}), undefined);
+  assert.equal(widest(120, { availableRowsPerPage: [10, 25] }), undefined);
+});

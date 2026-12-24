@@ -1340,6 +1340,26 @@
       "widget": {"type":"material.SearchDelegate","arguments":{"query":"Fl","automaticallyImplyLeading":false}},
       "proves": {"arguments/automaticallyImplyLeading":["material.SearchDelegate.automaticallyImplyLeading"]},
       "gives": {"tag":"material.SearchDelegate","control":{"kind":"search-view","look":"flutter","variant":"page","numbers":{"alone":1}},"slots":{"text":["Fl"]},"language":{"language":"en","source":"default"}}
+    },
+    {
+      "widget": {"type":"material.PaginatedDataTable","arguments":{"columns":[{"type":"material.DataColumn","arguments":{"label":"Name"}}],"source":{"type":"material.DataTableSource","arguments":{"rowCount":120,"rows":[]}},"rowsPerPage":10,"onRowsPerPageChanged":true,"availableRowsPerPage":[10,25]}},
+      "proves": {"arguments/availableRowsPerPage":["material.PaginatedDataTable.availableRowsPerPage"]},
+      "gives": {"tag":"material.PaginatedDataTable","control":{"kind":"table","look":"flutter","variant":"paged","numbers":{"lines-below":1,"at-start":1}},"slots":{"page-range":["1–10 of 120"],"page-size":["10"]},"content":[{"tag":"table-row","control":{"look":"flutter","kind":"table-row","variant":"header"},"content":["Name"]},{"tag":"table-row","control":{"look":"flutter","kind":"table-row"}},{"tag":"table-row","control":{"look":"flutter","kind":"table-row"}},{"tag":"table-row","control":{"look":"flutter","kind":"table-row"}},{"tag":"table-row","control":{"look":"flutter","kind":"table-row"}},{"tag":"table-row","control":{"look":"flutter","kind":"table-row"}},{"tag":"table-row","control":{"look":"flutter","kind":"table-row"}},{"tag":"table-row","control":{"look":"flutter","kind":"table-row"}},{"tag":"table-row","control":{"look":"flutter","kind":"table-row"}},{"tag":"table-row","control":{"look":"flutter","kind":"table-row"}},{"tag":"table-row","control":{"look":"flutter","kind":"table-row"}}],"language":{"language":"en","source":"default"}}
+    },
+    {
+      "widget": {"type":"material.SearchAnchor","arguments":{"searchController":{"type":"material.SearchController","arguments":{"isOpen":true,"text":"pl"}},"isFullScreen":false,"suggestionsBuilder":{"result":[{"type":"material.ListTile","arguments":{"title":"Plan"}}]}}},
+      "proves": {"arguments/suggestionsBuilder":["material.SearchAnchor.suggestionsBuilder"]},
+      "gives": {"tag":"material.SearchAnchor","style":{"position":"relative"},"content":[{"tag":"overlay","style":{"position":"absolute","top":0,"left":0,"right":0,"minWidth":360,"minHeight":240,"height":{"kind":"lengthExpression","expression":{"kind":"dimension","value":66.6667,"unit":"vh"}}},"content":[{"tag":"SearchAnchor.docked","control":{"kind":"search-view","look":"flutter","variant":"docked"},"slots":{"text":["pl"]},"content":[{"tag":"material.ListTile","control":{"kind":"list-row","look":"flutter"},"slots":{"title":["Plan"]}}]}]}]}
+    },
+    {
+      "widget": {"type":"material.SearchAnchor","arguments":{"searchController":{"type":"material.SearchController","arguments":{"isOpen":true,"text":"pl"}},"isFullScreen":false,"suggestionsBuilder":{"result":[{"type":"material.ListTile","arguments":{"title":"Plan"}}]},"viewBuilder":{"result":{"type":"widgets.Column","arguments":{"children":[{"type":"material.ListTile","arguments":{"title":"Plan"}},{"type":"material.ListTile","arguments":{"title":"Plan"}}]}}}}},
+      "proves": {"arguments/viewBuilder":["material.SearchAnchor.viewBuilder"]},
+      "gives": {"tag":"material.SearchAnchor","style":{"position":"relative"},"content":[{"tag":"overlay","style":{"position":"absolute","top":0,"left":0,"right":0,"minWidth":360,"minHeight":240,"height":{"kind":"lengthExpression","expression":{"kind":"dimension","value":66.6667,"unit":"vh"}}},"content":[{"tag":"SearchAnchor.docked","control":{"kind":"search-view","look":"flutter","variant":"docked"},"slots":{"text":["pl"]},"content":[{"tag":"widgets.Column","content":[{"tag":"material.ListTile","control":{"kind":"list-row","look":"flutter"},"slots":{"title":["Plan"]}},{"tag":"material.ListTile","control":{"kind":"list-row","look":"flutter"},"slots":{"title":["Plan"]}}]}]}]}]}
+    },
+    {
+      "widget": {"type":"material.SpellCheckSuggestionsToolbar.editableText","arguments":{"suggestions":["plan","plane","planet","plant"]}},
+      "proves": {"":["material.SpellCheckSuggestionsToolbar.editableText"]},
+      "gives": {"tag":"material.SpellCheckSuggestionsToolbar.editableText","control":{"kind":"text-selection-toolbar","look":"flutter","variant":"suggestions","numbers":{"delete":3}},"content":["plan","plane","planet","DELETE"],"language":{"language":"en","source":"default"}}
     }
   ]
 }

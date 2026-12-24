@@ -205,6 +205,16 @@
       "widget": {"type":"widgets.Localizations","arguments":{"locale":"en","delegates":[{"type":"material.MaterialLocalizations","arguments":{"clearButtonTooltip":"<clearButtonTooltip>"}}],"child":{"type":"material.SearchAnchor","arguments":{"isOpen":true,"text":"pla","visibleTooltip":"clearButton"}}}},
       "proves": {"arguments/delegates/0/arguments/clearButtonTooltip":["material.MaterialLocalizations.clearButtonTooltip"]},
       "gives": {"tag":"widgets.Localizations","content":[{"tag":"material.SearchAnchor","content":[{"tag":"overlay","style":{"position":"fixed","top":0,"right":0,"bottom":0,"left":0,"display":"flex","alignItems":"stretch","justifyContent":"stretch"},"content":[{"tag":"SearchAnchor.full-screen","control":{"kind":"search-view","look":"flutter","variant":"full-screen"},"slots":{"clear-tooltip":[{"tag":"tooltip target","style":{"position":"relative"},"content":[{"tag":"middle"},{"tag":"overlay","style":{"position":"absolute","top":50,"marginTop":24,"left":50,"width":0,"display":"flex","justifyContent":"center","topLayer":"painted"},"content":[{"tag":"content","style":{"shrink":0},"content":[{"tag":"material.Tooltip","control":{"kind":"tooltip","look":"flutter"},"slots":{"text":["<clearButtonTooltip>"]}}]}]}]}],"text":["pla"]}}]}]}]}
+    },
+    {
+      "widget": {"type":"widgets.Localizations","arguments":{"locale":"en","delegates":[{"type":"cupertino.CupertinoLocalizations","arguments":{"cancelButtonLabel":"Abbrechen"}}],"child":{"type":"cupertino.CupertinoPageRoute","arguments":{"canPop":true,"fullscreenDialog":true,"builder":{"result":{"type":"cupertino.CupertinoNavigationBar","arguments":{"middle":"Title"}}}}}}},
+      "proves": {"arguments/delegates/0/arguments/cancelButtonLabel":["cupertino.CupertinoLocalizations.cancelButtonLabel"]},
+      "gives": {"tag":"widgets.Localizations","content":[{"tag":"cupertino.CupertinoPageRoute","content":[{"tag":"cupertino.CupertinoNavigationBar","control":{"kind":"navigation-bar","look":"cupertino"},"slots":{"leading":[{"tag":"cupertino.CupertinoButton","control":{"kind":"button","look":"cupertino","variant":"navigation"},"content":["Abbrechen"]}],"title":["Title"]}}]}]}
+    },
+    {
+      "widget": {"type":"widgets.Localizations","arguments":{"locale":"en","delegates":[{"type":"cupertino.CupertinoLocalizations","arguments":{"noSpellCheckReplacementsLabel":"Kein Ersatz gefunden"}}],"child":{"type":"cupertino.CupertinoSpellCheckSuggestionsToolbar.editableText","arguments":{"suggestions":[]}}}},
+      "proves": {"arguments/delegates/0/arguments/noSpellCheckReplacementsLabel":["cupertino.CupertinoLocalizations.noSpellCheckReplacementsLabel"]},
+      "gives": {"tag":"widgets.Localizations","content":[{"tag":"cupertino.CupertinoSpellCheckSuggestionsToolbar.editableText","control":{"kind":"text-selection-toolbar","look":"cupertino"},"content":["Kein Ersatz gefunden"]}]}
     }
   ]
 }
