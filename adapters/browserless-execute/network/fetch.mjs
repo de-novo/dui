@@ -88,8 +88,14 @@ function answerFetch(absolute, fact, input, init) {
     network.answered.push({ url: absolute, type: 'fetch', source: 'declared', provenance: declared.provenance });
     return declared.response;
   }
-  const known = declared.failed || declared.unknown;
-  const update = known ? null : updateAnswer(absolute, fact, init?.headers ?? input?.headers);
+  if (declared.failed) {
+    network.failed.push({ url: absolute, type: 'fetch', source: declared.failed });
+    throw networkError();
+  }
+  const waiting = (reason) =>
+    waitForAnswer(pendingRemoteRequest('fetch', absolute, fact, reason), requestSignal(input, init));
+  if (declared.waits) return waiting('the state holds the written answer back');
+  const update = declared.unknown ? null : updateAnswer(absolute, fact, init?.headers ?? input?.headers);
   if (update) {
     return update.then((response) => {
       network.answered.push({ url: absolute, type: 'fetch', source: 'local-server', status: response.status });
@@ -102,12 +108,6 @@ function answerFetch(absolute, fact, input, init) {
     network.answered.push({ url: absolute, type: 'fetch', source: 'local-file', file: local });
     return response;
   }
-  if (declared.failed) {
-    network.failed.push({ url: absolute, type: 'fetch', source: 'declared' });
-    throw networkError();
-  }
-  const waiting = (reason) =>
-    waitForAnswer(pendingRemoteRequest('fetch', absolute, fact, reason), requestSignal(input, init));
   const unanswered = (reason) => {
     if (!requestsFail) return waiting(reason);
     recordStateFailure('fetch', absolute, fact, reason);

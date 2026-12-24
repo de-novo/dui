@@ -4,7 +4,10 @@ import type { RequestFacts } from "./request-facts.mjs";
 export type DeclaredResource = {
   written?: WrittenAnswer;
   provenance?: string;
-  failed?: boolean;
+  /** Whether the state lets this address fail, or every request. */
+  failed?: "declared" | "state";
+  /** The state holds the written answer back. */
+  waits?: boolean;
   unknown?: boolean;
 };
 /** What the selected state says about a request. */

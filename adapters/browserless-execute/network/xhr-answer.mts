@@ -28,11 +28,12 @@ function success(body: Uint8Array, contentType: string | null | undefined, url: 
   return { kind: "answer", parts: { status: 200, statusText: "", headers, body }, url } as const;
 }
 
+function waits(url: string, facts: RequestFacts, reason: string): RequestAnswer {
+  return { kind: "waiting", entry: pendingRemoteRequest(type, url, facts, reason) };
+}
+
 function recordedAnswer(url: string, facts: RequestFacts): RequestAnswer {
-  const waiting = (reason: string): RequestAnswer => ({
-    kind: "waiting",
-    entry: pendingRemoteRequest(type, url, facts, reason),
-  });
+  const waiting = (reason: string) => waits(url, facts, reason);
   const unanswered = (reason: string): RequestAnswer => {
     if (!requestsFail) return waiting(reason);
     recordStateFailure(type, url, facts, reason);
@@ -76,14 +77,15 @@ export function answerRequest(url: string, facts: RequestFacts): RequestAnswer {
     network.answered.push({ url, type, source: "declared", provenance: declared.provenance });
     return { kind: "answer", parts: answerParts(declared.written, facts.method), url };
   }
+  if (declared.failed) {
+    network.failed.push({ url, type, source: declared.failed });
+    return networkError;
+  }
+  if (declared.waits) return waits(url, facts, "the state holds the written answer back");
   const file = localRequestFile(url, facts);
   if (file) {
     network.answered.push({ url, type, source: "local-file", file });
     return success(readArtifact(file), servedContentType(file), url);
-  }
-  if (declared.failed) {
-    network.failed.push({ url, type, source: "declared" });
-    return networkError;
   }
   return recordedAnswer(url, facts);
 }

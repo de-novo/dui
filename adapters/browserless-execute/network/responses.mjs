@@ -74,9 +74,9 @@ export function declaredResponse(written, urlText, fact = null) {
  */
 export function declaredResource(urlText, fact = null) {
   const exact = resourceEntry(urlText, fact);
-  if (fact && exact !== undefined && requestsWait) return { unknown: true };
-  if (fact && exact !== undefined && requestsFail) return { failed: true };
-  if (exact === 'failed') return { failed: true };
+  if (fact && exact !== undefined && requestsWait) return { waits: true };
+  if (fact && exact !== undefined && requestsFail) return { failed: 'state' };
+  if (exact === 'failed') return { failed: 'declared' };
   if (exact === 'unknown') return { unknown: true };
   if (!isWrittenAnswer(exact)) return {};
   return { written: exact, provenance: typeof exact.provenance === 'string' ? exact.provenance : 'mock' };

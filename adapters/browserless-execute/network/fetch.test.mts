@@ -161,3 +161,23 @@ test("a state can let every request of the screen wait, or fail", () => {
   assert.match(failed.html, /shipped answered;/);
   assert.equal(failed.network.pending.length, 0);
 });
+
+test("a state that holds a written answer back wins over a built file of the same address", () => {
+  const script = `
+    const request = new XMLHttpRequest();
+    request.open("GET", "/items.json");
+    request.onload = () => document.body.append("answered");
+    request.send();
+    fetch("/items.json").then(() => document.body.append("answered"));`;
+  const run = (requests: string) =>
+    runWorker(`<!doctype html><html><body><script>${script}</script></body></html>`, {
+      state: { environment: { resources: { "/items.json": { body: [] } }, requests } },
+      files: { "items.json": "[]" },
+    });
+  for (const requests of ["waiting", "failed"]) {
+    const { html, network } = run(requests);
+    assert.doesNotMatch(html, /answered<\/body>/);
+    const ended = requests === "waiting" ? network.pending : network.failed;
+    assert.equal(ended.length, 2);
+  }
+});

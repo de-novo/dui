@@ -23,6 +23,10 @@ use std::{
     time::Duration,
 };
 
+/// What a page asks for while it runs, and what the selected state says about it.
+/// Every runtime reads the rules from here, so two runtimes cannot disagree.
+pub use dui_core::page_requests;
+
 pub type Reply = Result<Value, (u8, Value)>;
 
 pub fn failure(code: u8, reason: &str) -> (u8, Value) {
