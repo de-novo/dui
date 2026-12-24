@@ -3,7 +3,7 @@
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
 <!-- gpui-column:status:start -->
-> Status: dui 0.4 G3 experimental implementation for the cell-proof column (5827 of 8741 cells are proven: dui paints 5806 of their models as Chrome does and 21 as a platform host's toolkit does; 0 differ from Chrome's pictures; 2363 cannot be proven by a picture of Chrome or a host, which says nothing about whether dui draws them; 551 are unresolved values drawn as placeholders) and the shipped GPUI WebAssembly viewer (`dui.sh/demo/`, `dui open`).
+> Status: dui 0.4 G3 experimental implementation for the cell-proof column (5836 of 8820 cells are proven: dui paints 5815 of their models as Chrome does and 21 as a platform host's toolkit does; 0 differ from Chrome's pictures; 2431 cannot be proven by a picture of Chrome or a host, which says nothing about whether dui draws them; 553 are unresolved values drawn as placeholders) and the shipped GPUI WebAssembly viewer (`dui.sh/demo/`, `dui open`).
 <!-- gpui-column:status:end -->
 >
 > Shipped viewer role (decided 2026-12-18; shipped 2026-12-20): this adapter builds the single-threaded GPUI WebAssembly viewer used by `dui.sh/demo/` and `dui open` (and `dui desktop` in `apps/desktop` draws saved runs through the same [card](#one-card-for-every-viewer)). Release binaries (`DUI_EMBED_GPUI_WASM=1`) embed the GPUI WebAssembly viewer, and the legacy `apps/canvas` viewer has been removed from the repository. Headless GPUI PNG output (spike step 6) remains tracked as a separate follow-up ([#1493](https://github.com/de-novo/dui/issues/1493), [#1494](https://github.com/de-novo/dui/issues/1494), [#1611](https://github.com/de-novo/dui/issues/1611)).
@@ -136,18 +136,18 @@ On pull requests and `main` pushes, [`.github/workflows/gpui-viewer.yml`](../../
 ## Current cell result
 
 <!-- gpui-column:results:start -->
-The inventory is the one of the web column: **8741 cells**, which [`adapters/render-web/src/cells.ts`](../../adapters/render-web/src/cells.ts) derives from the model validator into [`rules/render/web.json`](../../rules/render/web.json). [`rules/render/gpui.json`](../../rules/render/gpui.json) gives each cell the result of the committed picture verdicts in [`adapters/render-gpui/fixtures/picture-verdicts.json`](../../adapters/render-gpui/fixtures/picture-verdicts.json) (Google Chrome for Testing 161.0.8219.4, `--line-height 24`) and of the platform hosts' proofs in [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json).
+The inventory is the one of the web column: **8820 cells**, which [`adapters/render-web/src/cells.ts`](../../adapters/render-web/src/cells.ts) derives from the model validator into [`rules/render/web.json`](../../rules/render/web.json). [`rules/render/gpui.json`](../../rules/render/gpui.json) gives each cell the result of the committed picture verdicts in [`adapters/render-gpui/fixtures/picture-verdicts.json`](../../adapters/render-gpui/fixtures/picture-verdicts.json) (Google Chrome for Testing 161.0.8219.4, `--line-height 24`) and of the platform hosts' proofs in [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json).
 
 | Result | Cells |
 |---|---:|
-| Proven: dui paints the model as Chrome does | 5806 |
+| Proven: dui paints the model as Chrome does | 5815 |
 | Proven: Chrome cannot draw the value, and dui paints it as a platform host does | 21 |
 | Different from Chrome's picture (`assertion-failed`) | 0 |
-| Not proven: Chrome cannot draw the value (`no-official-renderer-proof`) | 2312 |
+| Not proven: Chrome cannot draw the value (`no-official-renderer-proof`) | 2380 |
 | Not proven: the web renderer does not draw the value yet (`no-official-renderer-proof`) | 0 |
 | Not proven: the web renderer's own picture of the value is not proven (`no-official-renderer-proof`) | 51 |
-| Unresolved value, drawn as a placeholder (`placeholder-only`) | 551 |
-| **Total** | **8741** |
+| Unresolved value, drawn as a placeholder (`placeholder-only`) | 553 |
+| **Total** | **8820** |
 
 A cell is proven when the web column proves the web renderer's picture of its model against Chrome's own drawing and dui paints the same model as Chrome paints it through the web renderer. "Not proven" means that no picture proves the cell; it does not mean that dui draws nothing. A value that Chrome cannot draw is proven instead by a picture of a platform host (`compare-platform-pictures.mjs --proofs`): dui's picture must equal the host's, the model must declare the value, and drawing it without the value must change the picture. The same value in another unit, as `clamp`, as a token or inherited is proven when the proven picture drawn with it is byte for byte the same. The detail of every other such cell says what the hosts found, or that no host picture uses it.
 

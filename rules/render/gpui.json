@@ -30923,7 +30923,7 @@
       "cell": "style.initialScrollTarget=into-view",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this model (not drawn by Chrome: initialScrollTarget: this browser has no such scroll-initial-target value)"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
     },
     {
       "cell": "style.initialScrollTarget=inherit",

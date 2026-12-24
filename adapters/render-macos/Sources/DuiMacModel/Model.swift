@@ -322,6 +322,12 @@ public indirect enum StyleValue: Decodable {
                 reason: try keyed.decode(String.self, forKey: .reason),
                 refinement: try keyed.decodeIfPresent(StyleValue.self, forKey: .refinement)
             )
+        case "borderSpacing":
+            self = .unresolved(
+                text: "borderSpacing",
+                reason: "this renderer does not support spacing between table cells",
+                refinement: nil
+            )
         case "fontFeatures":
             let count = (try keyed.decodeIfPresent([JSONValue].self, forKey: .settings) ?? []).count
             self = .unresolved(
