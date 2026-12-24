@@ -256,7 +256,7 @@ mod tests {
         let mut model: sm::SourceModel = serde_json::from_value(json!({
             "schemaVersion":1,
             "extractor":{"name":"test","version":"0"},
-            "files":[],
+            "files":[{"path":"a.html","language":"html","sha256":"0"},{"path":"browserless-runtime-stylesheet/0000-style.css","language":"css","sha256":"0"}],
             "components":[{"id":"page","name":"page","location":location,"root":root}]
         }))
         .expect("model");
