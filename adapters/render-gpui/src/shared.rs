@@ -126,7 +126,7 @@ mod warped_fill;
 mod whole_pixels;
 
 pub(crate) use background::background_area;
-pub(crate) use card::PlacedCard;
+pub(crate) use card::{PlacedCard, Screen};
 pub(crate) use clips::with_clip;
 pub use context::SharedPaintContext;
 pub(crate) use font_families::{generic_family, svg_font_family};

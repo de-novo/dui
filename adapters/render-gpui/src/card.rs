@@ -9,7 +9,7 @@ use crate::{
     render_env_for_model,
     report::analyze_settled,
     report_layout, resolve_document_color_scheme,
-    shared::{PlacedCard, layout_page},
+    shared::{PlacedCard, Screen, layout_page},
 };
 use gpui::{App, Bounds, IntoElement, Pixels, Point, Styled, Window, WindowTextSystem};
 use serde_json::Value;
@@ -169,13 +169,16 @@ impl Card {
     }
 
     fn paint_boxes(&self, origin: Point<Pixels>, zoom: f32, window: &mut Window, cx: &mut App) {
-        let place = (origin, zoom);
-        PlacedCard::new(&self.layout, &self.context, place, window).paint(
-            (&self.layout, &self.context),
-            (&self.env, self.background),
-            window,
-            cx,
-        );
+        PlacedCard::new(self.screen(), (origin, zoom), window).paint(self.screen(), window, cx);
+    }
+
+    fn screen(&self) -> Screen<'_> {
+        Screen {
+            layout: &self.layout,
+            context: &self.context,
+            env: &self.env,
+            background: self.background,
+        }
     }
 
     /// An element that fills its bounds with the screen, scaled to their width. The window

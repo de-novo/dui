@@ -27,6 +27,8 @@ image = { version = "0.25.1", default-features = false, features = ["bmp", "gif"
 data-url = "0.3.2"
 # The clock of a frame, also in the browser; already used by gpui.
 web-time = "1.1.0"
+# A box tree kept together with its paint order; already used by gpui.
+self_cell = "1.3.0"
 flate2 = "1.1.11"
 smallvec = "1.6"
 dui-core = { path = "../../crates/dui-core" }

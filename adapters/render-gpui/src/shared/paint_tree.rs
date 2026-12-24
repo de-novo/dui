@@ -142,22 +142,27 @@ impl SharedPainter<'_> {
 }
 
 impl<'a> SharedPainter<'a> {
-    pub(super) fn paint_tree(&self, root: &'a BoxNode, window: &mut Window, cx: &mut App) {
-        let lights = crate::pen::span::span("t.lights");
+    /// The steps that paint a tree, after a look at what they need to know of all of it.
+    pub(super) fn order_tree(&self, root: &'a BoxNode) -> Vec<Step<'a>> {
         self.find_light_anchors(root);
-        drop(lights);
-        let glass = crate::pen::span::span("t.glass");
         self.find_glass(root);
-        drop(glass);
-        let ordered = crate::pen::span::span("t.order");
         let steps = crate::paint_order::order(self, root);
-        drop(ordered);
         collect_raised(&steps, &mut self.raised.borrow_mut());
-        let _steps = crate::pen::span::span("t.steps");
-        self.paint_steps(&steps, window, cx);
+        steps
+    }
+
+    /// Paints the steps of [`Self::order_tree`].
+    pub(super) fn paint_tree(
+        &self,
+        root: &'a BoxNode,
+        steps: &[Step<'a>],
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        self.paint_steps(steps, window, cx);
         turns::step(|| {
             // Blend modes and backdrop filters whose backdrop is the page.
-            self.paint_page(root, &steps, window, cx);
+            self.paint_page(root, steps, window, cx);
             self.paint_selection_handles(root, window);
         });
     }
@@ -502,9 +507,9 @@ pub fn render_shared_tree(
         move |bounds, _, window, cx| {
             crate::raster::release(window);
             window.paint_quad(fill(bounds, hsla(background)));
-            SharedPainter::new(&styles, &env, &coverage, 1.0)
-                .with_canvas(&root.id, background)
-                .paint_tree(&root, window, cx);
+            let painter =
+                SharedPainter::new(&styles, &env, &coverage, 1.0).with_canvas(&root.id, background);
+            painter.paint_tree(&root, &painter.order_tree(&root), window, cx);
             crate::raster::forward(cx);
         },
     );

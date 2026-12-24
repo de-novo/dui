@@ -1675,6 +1675,7 @@ dependencies = [
  "objc2-core-foundation",
  "objc2-foundation 0.3.2",
  "resvg",
+ "self_cell",
  "serde",
  "serde_json",
  "sha2 0.10.9",

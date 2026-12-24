@@ -192,7 +192,7 @@ impl Card {
     fn begin(&self, look: &Look, window: &Window) -> Next {
         let Place { origin, zoom } = look.place;
         Next {
-            card: PlacedCard::new(&self.layout, &self.context, (origin, zoom), window),
+            card: PlacedCard::new(self.screen(), (origin, zoom), window),
             progress: Progress::default(),
             picture: Picture::new(look, self.area(origin, zoom)),
         }
@@ -217,12 +217,7 @@ impl Card {
             recording.go_on(window, |window| {
                 turns::run(progress, until, || {
                     turns::step(|| self.paint_canvas(origin, zoom, window));
-                    card.paint(
-                        (&self.layout, &self.context),
-                        (&self.env, self.background),
-                        window,
-                        cx,
-                    );
+                    card.paint(self.screen(), window, cx);
                 })
             })
         });

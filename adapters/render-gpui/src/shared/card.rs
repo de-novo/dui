@@ -8,7 +8,7 @@ use super::{
     projection::project,
     style_values::{Rect, frame, keyword},
 };
-use crate::RenderEnv;
+use crate::{RenderEnv, paint_order::Step};
 use dui_layout::BoxNode;
 use gpui::{App, Pixels, Point, Window};
 use std::collections::BTreeMap;
@@ -196,22 +196,49 @@ impl SharedPaintContext {
     }
 }
 
+type Steps<'a> = Vec<Step<'a>>;
+
+self_cell::self_cell!(
+    /// The boxes of a screen at one place and scale, with the steps that paint them.
+    struct Ordered {
+        owner: BoxNode,
+        #[covariant]
+        dependent: Steps,
+    }
+);
+
+/// What the painter of a screen reads besides its boxes.
+#[derive(Clone, Copy)]
+pub(crate) struct Screen<'a> {
+    pub layout: &'a SharedLayout,
+    pub context: &'a SharedPaintContext,
+    pub env: &'a RenderEnv,
+    pub background: u32,
+}
+
+impl<'a> Screen<'a> {
+    fn painter(&self, root: &'a BoxNode, scale: f32, known: Known) -> SharedPainter<'a> {
+        SharedPainter::new(self.context, self.env, &self.layout.coverage, scale)
+            .with_known(known)
+            .with_canvas(&root.id, self.background)
+    }
+}
+
 /// The boxes of a screen at one place and scale, ready to paint.
 pub(crate) struct PlacedCard {
-    /// On the heap, where the boxes stay while this moves.
-    root: Box<BoxNode>,
+    boxes: Ordered,
     scale: f32,
     known: Known,
 }
 
 impl PlacedCard {
     pub(crate) fn new(
-        layout: &SharedLayout,
-        context: &SharedPaintContext,
+        screen: Screen,
         (origin, scale): (Point<Pixels>, f32),
         window: &Window,
     ) -> Self {
-        let mut root = Box::new(context.scrolled_root(&layout.tree.root));
+        let context = screen.context;
+        let mut root = context.scrolled_root(&screen.layout.tree.root);
         project(&mut root, origin, scale.into());
         let device = f64::from(window.scale_factor());
         let zoomed = (scale - 1.0).abs() > f32::EPSILON;
@@ -219,26 +246,29 @@ impl PlacedCard {
             pixel_snapping::settle_edges(&mut root, &context.styles, device);
         }
         pixel_snapping::apply(&mut root, &context.styles, device, zoomed);
+        let mut known = Known::default();
+        let boxes = Ordered::new(root, |root| {
+            let painter = screen.painter(root, scale, Known::default());
+            let steps = painter.order_tree(root);
+            known = painter.into_known();
+            steps
+        });
         Self {
-            root,
+            boxes,
             scale,
-            known: Known::default(),
+            known,
         }
     }
 
     /// Paints the screen, or the steps whose turn it is.
-    pub(crate) fn paint(
-        &mut self,
-        (layout, context): (&SharedLayout, &SharedPaintContext),
-        (env, background): (&RenderEnv, u32),
-        window: &mut Window,
-        cx: &mut App,
-    ) {
-        let painter = SharedPainter::new(context, env, &layout.coverage, self.scale)
-            .with_known(std::mem::take(&mut self.known))
-            .with_canvas(&self.root.id, background);
+    pub(crate) fn paint(&mut self, screen: Screen, window: &mut Window, cx: &mut App) {
+        let known = std::mem::take(&mut self.known);
         let t0 = std::time::Instant::now();
-        painter.paint_tree(&self.root, window, cx);
+        self.known = self.boxes.with_dependent(|root, steps| {
+            let painter = screen.painter(root, self.scale, known);
+            painter.paint_tree(root, steps, window, cx);
+            painter.into_known()
+        });
         if std::env::var_os("COUNT").is_some() {
             eprintln!(
                 "TIME run {:.1} | {}",
@@ -246,7 +276,6 @@ impl PlacedCard {
                 crate::pen::span::report()
             );
         }
-        self.known = painter.into_known();
     }
 }
 

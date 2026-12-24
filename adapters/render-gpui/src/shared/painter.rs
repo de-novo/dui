@@ -32,6 +32,9 @@ type Effects = BTreeMap<String, ((*const BoxNode, bool), Effect)>;
 pub(super) struct Known {
     scaled: BTreeMap<String, Rc<Values>>,
     effects: Effects,
+    raised: BTreeSet<String>,
+    lamps: surface_light::Anchors,
+    groups: group::Memo,
 }
 
 pub(super) struct SharedPainter<'a> {
@@ -88,15 +91,23 @@ impl<'a> SharedPainter<'a> {
 
     /// Starts with what the painter before found out about the same tree at the same scale.
     pub(super) fn with_known(self, known: Known) -> Self {
-        self.scaled.replace(known.scaled);
-        self.effects.replace(known.effects);
-        self
+        Self {
+            scaled: known.scaled.into(),
+            effects: known.effects.into(),
+            raised: known.raised.into(),
+            lamps: known.lamps,
+            groups: known.groups,
+            ..self
+        }
     }
 
     pub(super) fn into_known(self) -> Known {
         Known {
             scaled: self.scaled.into_inner(),
             effects: self.effects.into_inner(),
+            raised: self.raised.into_inner(),
+            lamps: self.lamps,
+            groups: self.groups,
         }
     }
 
