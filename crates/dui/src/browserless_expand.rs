@@ -50,6 +50,7 @@ mod node_conversion;
 mod observed_redirect;
 mod page_layout;
 mod pending_requests;
+mod placed_files;
 mod prepare;
 mod probe;
 mod probe_context;
