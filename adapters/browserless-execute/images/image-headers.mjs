@@ -147,15 +147,16 @@ function shownDimensions(stored, orientation) {
 // The first bytes of the raster formats that browsers draw (MIME Sniffing §6.1, and the box
 // `ftyp` that starts AVIF).
 const RASTER_SIGNATURES = [
-  /^\x89PNG\r\n\x1a\n/, /^GIF8[79]a/, /^\xff\xd8\xff/, /^RIFF[\s\S]{4}WEBPVP/, /^BM/, /^\0\0[\x01\x02]\0/,
-  /^[\s\S]{4}ftyp/,
+  [[0, '\x89PNG\r\n\x1a\n']], [[0, 'GIF87a']], [[0, 'GIF89a']], [[0, '\xff\xd8\xff']],
+  [[0, 'RIFF'], [8, 'WEBPVP']], [[0, 'BM']], [[0, '\0\0\x01\0']], [[0, '\0\0\x02\0']], [[4, 'ftyp']],
 ];
 /** Whether no browser can decode `bytes`: neither their type nor their start is an image's. */
 export function isNoImage(bytes, type) {
   if (!bytes.length) return true;
   if (!type || type.toLowerCase().startsWith('image/')) return false;
   const start = bytes.toString('latin1', 0, 16);
-  return !RASTER_SIGNATURES.some((signature) => signature.test(start));
+  const matches = ([at, text]) => start.startsWith(text, at);
+  return !RASTER_SIGNATURES.some((parts) => parts.every(matches));
 }
 export function imageDimensions(bytes, type) {
   if (!bytes?.length) return null;

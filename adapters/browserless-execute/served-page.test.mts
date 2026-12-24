@@ -56,7 +56,10 @@ test("an answer that is no image fires the error of the image", async (context) 
   const page = open(context, server.origin, false);
   await page.ended;
   const { html } = page.result();
-  assert.deepEqual([...html.matchAll(/alt="(\w+)"/g)].map((match) => match[1]), ["broken", "shown"]);
+  assert.deepEqual(
+    [...html.matchAll(/alt="(\w+)"/g)].map((match) => match[1]),
+    ["broken", "shown"],
+  );
 });
 
 test("a result names what the page loaded, with a digest, and what the server refused", async (context) => {
