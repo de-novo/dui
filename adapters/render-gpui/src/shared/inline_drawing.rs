@@ -114,10 +114,12 @@ impl SharedPaintContext {
         {
             return Some(tiles.clone());
         }
+        if std::env::var_os("COUNT").is_some() { eprintln!("DRAW {id} {}x{} unit {} content {content:?} opacity {opacity} known {:?}", grid.columns, grid.rows, grid.unit, drawings.get(id).map(|k| k.0)); }
+        let _all = crate::pen::span::span("svg.all");
         let root_box = Some((f64::from(content.0), f64::from(content.1)));
-        let vector = serialized_inline_svg_in_box(node, color, env, (root_box, text))
-            .ok()
-            .and_then(|svg| Vector::read(svg.as_bytes()));
+        let written = { let _s = crate::pen::span::span("svg.write"); serialized_inline_svg_in_box(node, color, env, (root_box, text)).ok() };
+        if std::env::var_os("COUNT").is_some() { eprintln!("DRAW length {:?}", written.as_ref().map(|s| s.len())); }
+        let vector = { let _s = crate::pen::span::span("svg.read"); written.and_then(|svg| Vector::read(svg.as_bytes())) };
         let tiles: Vec<_> = vector
             .iter()
             .flat_map(|vector| {

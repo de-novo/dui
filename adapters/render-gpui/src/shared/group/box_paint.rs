@@ -239,6 +239,7 @@ impl Drawer<'_, '_> {
             }
             return Some(());
         }
+        let _span = crate::pen::span::span("cpu.bitmap");
         let adjust = super::super::image_content::adjust(&values);
         let image = context.adjusted_image(entry, env, 1.0, adjust)?;
         let pixels = image.size(0);
@@ -295,6 +296,7 @@ impl Drawer<'_, '_> {
             f32::from(self.shift.x) + (node.x + fragment.x) as f32,
             f32::from(self.shift.y) + (node.y + fragment.baseline) as f32,
         );
+        let _span = crate::pen::span::span("cpu.glyphs");
         let (mask, left, top, ascent) =
             glyphs.coverage(fragment, &text, (out.scale, (start - start.floor()) as f32))?;
         let column = start.floor() as i32 + left - out.left;
@@ -369,6 +371,7 @@ fn image_into(
     let source = image.size(0);
     let width = u32::try_from(source.width.0).ok()?;
     let height = u32::try_from(source.height.0).ok()?;
+    let _span = crate::pen::span::span("cpu.image_into");
     let bytes = image.as_bytes(0)?;
     let clip = area.intersect(draw);
     let (draw_width, draw_height) = (f32::from(draw.size.width), f32::from(draw.size.height));
