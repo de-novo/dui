@@ -140,6 +140,35 @@ fn caption(text: &str, rect: Rect, ink: u32, window: &mut Window, cx: &mut App) 
     let _ = line.paint(origin, px(16.), TextAlign::Left, None, window, cx);
 }
 
+/// Lines over the top of a screen whose picture is not what the source says.
+fn notice(lines: &[String], rect: Rect, colors: &Palette, window: &mut Window, cx: &mut App) {
+    const LINE: f32 = 18.;
+    const EDGE: f32 = 8.;
+    let width = f32::from(rect.size.width) - 2. * EDGE;
+    if lines.is_empty() || width < 80. {
+        return;
+    }
+    let height = px(LINE * lines.len() as f32 + EDGE);
+    let band = Rect {
+        origin: rect.origin,
+        size: size(rect.size.width, height),
+    };
+    window.paint_quad(fill(band, rgb(colors.surface)));
+    let mark = Rect {
+        origin: rect.origin,
+        size: size(px(3.), height),
+    };
+    window.paint_quad(fill(mark, rgb(colors.removed)));
+    for (row, text) in lines.iter().enumerate() {
+        let text = shortened(text, width, |text| {
+            f32::from(label_line(text, 12., colors.text, window).width)
+        });
+        let line = label_line(&text, 12., colors.text, window);
+        let origin = rect.origin + point(px(EDGE), px(EDGE * 0.5 + LINE * row as f32));
+        let _ = line.paint(origin, px(LINE), TextAlign::Left, None, window, cx);
+    }
+}
+
 fn placeholder_label(text: &str, rect: Rect, ink: u32, window: &mut Window, cx: &mut App) {
     if rect.size.width < px(48.) || rect.size.height < px(28.) {
         return;
@@ -238,6 +267,9 @@ impl Viewer {
             }
         }
         self.paint_badges(card, rect, &colors, window);
+        window.with_content_mask(Some(ContentMask { bounds: rect }), |window| {
+            notice(&self.live_notice(card), rect, &colors, window, cx);
+        });
         if let Some(label) = self.screen_label(card, rect) {
             window.with_content_mask(Some(ContentMask { bounds: shell }), |window| {
                 caption(&label, rect, colors.text, window, cx)

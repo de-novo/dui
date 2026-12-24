@@ -340,7 +340,7 @@ pub(in crate::engine) fn append_replaced(
         inline_content_descent: 0.0,
         inline_content_line_height: 0.0,
         subtree: None,
-        style: text.clone(),
+        style: text.clone().into(),
         align,
         leading: inline_align::Leading::default(),
         rise: 0.0,

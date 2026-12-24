@@ -727,7 +727,7 @@ mod tests {
         for t in &mut tokens {
             t.pretty = true;
         }
-        tokens[4].segments[0].node_id = Some("word".to_owned());
+        tokens[4].segments[0].node_id = Some("word".into());
         tokens[4].segments[0].layout_ascent = 20.0;
         tokens[4].line_height = 22.0;
         let lines = layout_inline_tokens(&tokens, Some(70.0), false, 12.0, &[]);

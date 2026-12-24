@@ -377,7 +377,7 @@ impl InlineElement<'_> {
             around: None,
             annotation,
             text_lift: 0.0,
-            style: text,
+            style: text.into(),
             bidi: bidi::Controls::of_style(style),
         }
     }

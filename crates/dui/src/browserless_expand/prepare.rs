@@ -42,7 +42,7 @@ mod route_document;
 mod stop;
 mod worker_settings;
 
-pub use follow::follow_model;
+pub use follow::{ServedStep, served_model};
 
 pub fn prepare_model<'a>(
     model: &'a SourceModel,
@@ -64,6 +64,7 @@ fn prepare<'a>(
         failure,
         expanded: None,
         runtime_fonts: Default::default(),
+        served: Default::default(),
     };
     if !request.options.enabled {
         return Ok(unexecuted(None, None));
@@ -182,6 +183,7 @@ fn prepare_executed<'a>(
         failure: None,
         expanded: expanded.map(|expanded| PreparedExpansion::Expanded(Box::new(expanded))),
         runtime_fonts: runtime_fonts::blobs(&run.output),
+        served: Default::default(),
     })
 }
 
@@ -209,6 +211,7 @@ fn cached_preparation<'a>(
             report: entry.expand_report,
         }),
         runtime_fonts: runtime_fonts::blobs(&entry.execution_output),
+        served: Default::default(),
     })
 }
 

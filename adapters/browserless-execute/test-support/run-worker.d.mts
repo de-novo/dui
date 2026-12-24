@@ -4,7 +4,12 @@ export type WorkerReport = {
   errors: unknown[];
   network: Record<"answered" | "pending" | "failed", NetworkEntry[]>;
 };
-export type WorkerOptions = { state?: object; files?: Record<string, string | Uint8Array> };
+export type WorkerOptions = {
+  state?: object;
+  files?: Record<string, string | Uint8Array>;
+  /** The measured boxes of the document. */
+  boxes?: object;
+};
 /** The report of one execution of `html`. */
 export declare function runWorker(html: string, options?: WorkerOptions): WorkerReport;
 /** What `script` returns inside the document, passed through JSON. */

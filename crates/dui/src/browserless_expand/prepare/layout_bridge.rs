@@ -230,7 +230,7 @@ impl<'a> LayoutBridge<'a> {
             .cloned()
             .unwrap_or(Value::Null);
         let mut reads = measurement_read_evidence(&run.output);
-        let expansion = match self.expand_round(&run.model, &reads) {
+        let mut expansion = match self.expand_round(&run.model, &reads) {
             Ok(expansion) => expansion,
             Err(error) => {
                 let reason = format!("expansion-unavailable: {error}");
@@ -238,6 +238,7 @@ impl<'a> LayoutBridge<'a> {
                 return Ok(RoundEnd::Finished(None));
             }
         };
+        let known = expansion.fixed_point.layout.take();
         let expanded = &expansion.fixed_point.expanded;
         let measured = measurement_feedback(
             &mut self.fonts,
@@ -251,6 +252,7 @@ impl<'a> LayoutBridge<'a> {
                 empty_cascade_complete: false,
             },
             Some(&expanded.report.built_css_cascade),
+            known,
         );
         let mut feedback = match measured {
             Ok((feedback, canvas_sizes)) => {
@@ -357,6 +359,10 @@ impl<'a> LayoutBridge<'a> {
             &mut fixed_point.expanded.model,
             self.model_path,
         );
+        // Sizes of images that became known change the layout.
+        if published.as_ref() != Some(&fixed_point.expanded.model.components) {
+            fixed_point.layout = None;
+        }
         Ok(RoundExpansion {
             fixed_point,
             published,

@@ -2,15 +2,15 @@
 //! these jobs before painting: requests are queued here, at most two sandboxed Node/jsdom
 //! executions run at once, and a hot-reload generation change kills and forgets stale work.
 
+use super::executed_card::{ExecutedCard, archive_inputs, executed_card, expansion_request};
+use crate::browserless_expand;
 use crate::browserless_expand::build_evidence::{self, Hashes};
-use crate::{browserless_expand, expand_image_assets, source_inputs};
 use dui_core::source_model::SourceModel;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
     collections::{BTreeMap, VecDeque},
-    fs,
-    path::{Path, PathBuf},
+    path::PathBuf,
     sync::{
         Arc, Mutex, OnceLock,
         atomic::{AtomicBool, AtomicU64, Ordering},
@@ -103,6 +103,14 @@ pub(crate) struct ExecutionWork {
     pub height: Option<f64>,
 }
 
+impl ExecutionWork {
+    /// Binds the work to the inputs that the archive has now.
+    pub(super) fn fix_inputs(&mut self) -> Result<(), &'static str> {
+        self.inputs_hash = archive_inputs(self)?.1;
+        Ok(())
+    }
+}
+
 impl ExecutionService {
     pub(crate) fn new() -> Self {
         Self::with_runner(Arc::new(execute_work))
@@ -135,10 +143,9 @@ impl ExecutionService {
     }
 
     pub(crate) fn request(&self, mut work: ExecutionWork) -> Value {
-        work.inputs_hash = match archive_inputs(&work) {
-            Ok((_, hash)) => hash,
-            Err(reason) => return error_response(&work, reason),
-        };
+        if let Err(reason) = work.fix_inputs() {
+            return error_response(&work, reason);
+        }
         let key = job_key(&work);
         // File reads must not hold the scheduler lock. Check the sequence again
         // before using the result in case a rebuild cancelled it meanwhile.
@@ -354,96 +361,11 @@ fn error_response(work: &ExecutionWork, reason: &str) -> Value {
     })
 }
 
-type ArchiveInputs = (Option<Value>, Option<[u8; 32]>);
-
-fn archive_inputs(work: &ExecutionWork) -> Result<ArchiveInputs, &'static str> {
-    let path = work.archive_root.join(source_inputs::ARCHIVE_FILE);
-    let bytes = match fs::read(&path) {
-        Ok(bytes) => bytes,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok((None, None)),
-        Err(_) => return Err("execution-input-missing: unreadable sourceInputs"),
-    };
-    let mut inputs = serde_json::from_slice::<Value>(&bytes)
-        .map_err(|_| "execution-input-missing: invalid sourceInputs")?;
-    source_inputs::hydrate_archive_assets(&path, &mut inputs)
-        .map_err(|_| "execution-input-missing: invalid archive assets")?;
-    let mut digest = Sha256::new();
-    serde_json::to_writer(&mut digest, &inputs)
-        .map_err(|_| "execution-input-missing: invalid archive data")?;
-    Ok((Some(inputs), Some(digest.finalize().into())))
-}
-
-/// The declared inputs of the archive and the options that draw the selected state.
-fn expansion_request(
-    work: &ExecutionWork,
-) -> Result<(Option<Value>, dui_expand::ExpandOptions), &'static str> {
-    use dui_core::source_model::LanguageSource;
-    let (inputs, hash) = archive_inputs(work)?;
-    if hash != work.inputs_hash {
-        return Err("execution-input-missing: archive changed while queued");
-    }
-    let inputs = source_inputs::with_request_state(inputs, work.state.as_deref());
-    let mut values = source_inputs::selected_values(inputs.as_ref(), work.state.as_deref())
-        .map_err(|_| "execution-input-missing: invalid or missing selected state")?;
-    let environment = &mut values.environment;
-    if environment.language_source != LanguageSource::State {
-        environment.language = work.host_language.clone();
-        environment.language_source = if environment.language.is_some() {
-            LanguageSource::Os
-        } else {
-            LanguageSource::Unknown
-        };
-    }
-    if environment.font_minimums.is_none() {
-        environment.font_minimums = dui_expand::chromium_font_size_minimums(
-            std::env::consts::OS,
-            environment.language.as_deref(),
-        );
-    }
-    let options = dui_expand::ExpandOptions {
-        component: work.component.clone(),
-        values,
-        viewport: Some(dui_expand::Viewport {
-            width: work.width,
-            height: work.height,
-            initial_font_size: 16.0,
-            color_scheme: None,
-            media: dui_expand::MediaEnvironment::default(),
-        }),
-        root_font_size: None,
-        settled_execution: false,
-        proven_container_inline_sizes: Default::default(),
-    };
-    Ok((inputs, options))
-}
-
 fn stop_when_cancelled(cancel: &AtomicBool) -> Result<(), String> {
     if cancel.load(Ordering::SeqCst) {
         return Err("execution-cancelled: stale hot-reload generation".to_owned());
     }
     Ok(())
-}
-
-/// The prepared model drawn with the selected values, as JSON.
-fn expanded_model(
-    prepared: Option<browserless_expand::PreparedExpansion>,
-    model: &SourceModel,
-    model_path: &Path,
-    options: &dui_expand::ExpandOptions,
-) -> Option<Value> {
-    let expanded = match prepared {
-        Some(browserless_expand::PreparedExpansion::Cached { model, .. }) => return Some(model),
-        Some(browserless_expand::PreparedExpansion::Expanded(expanded)) => *expanded,
-        None => {
-            let mut fonts = crate::archive_text::FontSession::executing(model_path);
-            browserless_expand::expand_container_query_fixed_point(&mut fonts, model, options)
-                .ok()?
-                .expanded
-        }
-    };
-    // The report is as large as the model; it goes before the JSON is made.
-    drop(expanded.report);
-    serde_json::to_value(expanded.model).ok()
 }
 
 fn execute_work(work: &ExecutionWork, cancel: &Arc<AtomicBool>, files: &mut Hashes) -> Value {
@@ -486,47 +408,26 @@ fn run_work(
         },
     );
     stop_when_cancelled(cancel)?;
-    let preparation = preparation.map_err(|(_, error)| {
+    let mut preparation = preparation.map_err(|(_, error)| {
         error["reason"]
             .as_str()
             .or_else(|| error["message"].as_str())
             .unwrap_or("execution preparation failed")
             .to_owned()
     })?;
-    *files = preparation.dependencies;
+    *files = std::mem::take(&mut preparation.dependencies);
     let origin = match (&preparation.failure, &preparation.expanded) {
         (Some(_), _) => None,
         (None, Some(browserless_expand::PreparedExpansion::Cached { .. })) => Some("cache"),
         (None, _) => Some("run"),
     };
-    let expanded = expanded_model(
-        preparation.expanded,
-        &preparation.model,
-        &model_path,
-        &expand_options,
-    );
-    drop(preparation.model);
-    let mut model =
-        expanded.ok_or("expansion-unavailable: the static expansion could not be produced")?;
-    let failed = preparation.failure.as_deref();
-    if let Some(reason) = failed {
-        browserless_expand::label_fallback(&mut model, reason);
-    } else {
-        browserless_expand::label_success(&mut model, preparation.evidence.as_ref());
-    }
-    let images = expand_image_assets::materialize_expanded_model_into(
-        &mut model,
-        &model_path,
-        &work.asset_root,
-    );
-    if failed.is_none() && model.pointer("/executedDocument/remoteResources").is_some() {
-        crate::expand_font_assets::materialize_font_assets_with_runtime(
-            &model,
-            &model_path,
-            Some(&work.asset_root.join("expanded.json")),
-            &preparation.runtime_fonts,
-        );
-    }
+    let ExecutedCard {
+        model,
+        images,
+        failure,
+        evidence,
+    } = executed_card(preparation, &model_path, &work.asset_root, &expand_options)?;
+    let failed = failure.as_deref();
     let verification = failed
         .is_none()
         .then(|| browserless_expand::executed_verification(&model))
@@ -545,7 +446,7 @@ fn run_work(
             "modelRevision":work.revision,
             "language":environment.language,
             "languageSource":environment.language_source,
-            "evidence":preparation.evidence,
+            "evidence":evidence,
             "materializedImages":{
                 "linked":images.linked,
                 "copied":images.copied,
@@ -560,7 +461,8 @@ fn run_work(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::atomic::AtomicUsize;
+    use crate::source_inputs;
+    use std::{fs, sync::atomic::AtomicUsize};
 
     fn test_model() -> SourceModel {
         serde_json::from_value(json!({

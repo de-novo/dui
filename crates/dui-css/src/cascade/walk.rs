@@ -1,10 +1,11 @@
 //! Walks a stylesheet's syntax tree: at-rules, nested rules and style rules.
 
-use super::block::emit_block_declarations;
+use super::block::{emit_block_declarations, emit_declarations};
 use super::container::condition::container_condition;
 use super::keyframes;
 use super::media::media_condition;
 use super::namespace::namespace_statement;
+use super::nesting::nested_selector;
 use super::registration::property_registration;
 use super::table::{Context, WalkState};
 use crate::source::{Stylesheet, children};
@@ -110,17 +111,12 @@ pub(super) fn walk<S: Stylesheet + ?Sized>(
     match node.kind() {
         "stylesheet" => walk_children(file, &children(node), context, state, true),
         "block" => {
-            if let Some(parent_selector) = &context.parent_selector {
-                emit_block_declarations(
-                    file,
-                    parent_selector,
-                    node,
-                    node.start_byte(),
-                    context,
-                    state,
-                );
+            // Declarations in a condition inside a style rule belong to that rule.
+            if let Some(selector) = &context.parent_selector {
+                style_block(file, selector, node, node.start_byte(), context, state);
+            } else {
+                walk_children(file, &children(node), context, state, false);
             }
-            walk_children(file, &children(node), context, state, false);
         }
         "media_statement" => media_rule(file, node, context, state),
         "supports_statement" => supports_rule(file, node, context, state),
@@ -330,32 +326,60 @@ fn rule_set_with_start<S: Stylesheet + ?Sized>(
     if selector_group.is_empty() {
         return;
     }
-    emit_block_declarations(file, selector_group, block, selector_start, context, state);
-    // Nested style rules and nested at-rules are valid modern CSS (CSS Nesting 1) but outside
-    // the v1 evaluator contract. Keep walking so their existence is represented with an explicit
-    // limit instead of absence.
-    let block_kids = children(block);
-    let mut nested_context = context.clone();
-    nested_context.limits.insert("css-nesting".into());
-    nested_context.parent_selector = Some(selector_group.to_owned());
+    let selector = match &context.parent_selector {
+        Some(parent) => nested_selector(parent, selector_group),
+        None => Some(selector_group.to_owned()),
+    };
+    if let Some(selector) = selector {
+        let nested = Context {
+            parent_selector: Some(selector.clone()),
+            ..context.clone()
+        };
+        style_block(file, &selector, block, selector_start, &nested, state);
+    }
+}
+
+/// The declarations and nested rules of a style rule, or of a condition inside one, in the
+/// order they are written: declarations after a nested rule come after it in the cascade.
+fn style_block<S: Stylesheet + ?Sized>(
+    file: &S,
+    selector: &str,
+    block: Ast<'_>,
+    header_start: usize,
+    context: &Context,
+    state: &mut WalkState<'_>,
+) {
+    let kids = children(block);
+    let mut first = 0usize;
     let mut i = 0usize;
-    while i < block_kids.len() {
-        if let Some(dotted) = parse_dotted_layer_at(file.src(), &block_kids, i) {
-            i = walk_dotted_layer(file, dotted, &nested_context, state);
+    while i < kids.len() {
+        let dotted = parse_dotted_layer_at(file.src(), &kids, i);
+        if dotted.is_none() && !is_nested_rule(kids[i]) {
+            i += 1;
             continue;
         }
-        let child = block_kids[i];
-        if matches!(
-            child.kind(),
-            "rule_set"
-                | "media_statement"
-                | "supports_statement"
-                | "scope_statement"
-                | "container_statement"
-                | "at_rule"
-        ) {
-            walk(file, child, &nested_context, state);
-        }
-        i += 1;
+        let before = (block, &kids[first..i]);
+        emit_declarations(file, selector, before, header_start, context, state);
+        i = if let Some(dotted) = dotted {
+            walk_dotted_layer(file, dotted, context, state)
+        } else {
+            walk(file, kids[i], context, state);
+            i + 1
+        };
+        first = i;
     }
+    let rest = (block, &kids[first..]);
+    emit_declarations(file, selector, rest, header_start, context, state);
+}
+
+fn is_nested_rule(node: Ast<'_>) -> bool {
+    matches!(
+        node.kind(),
+        "rule_set"
+            | "media_statement"
+            | "supports_statement"
+            | "scope_statement"
+            | "container_statement"
+            | "at_rule"
+    )
 }

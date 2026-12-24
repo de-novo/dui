@@ -395,6 +395,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "dui-live-check"
+version = "0.2.1"
+dependencies = [
+ "serde",
+ "serde_json",
+ "ureq",
+]
+
+[[package]]
 name = "dui-ports"
 version = "0.2.1"
 dependencies = [

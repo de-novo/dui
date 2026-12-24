@@ -5,7 +5,8 @@
 
 use crate::{
     RenderEnv, RenderReport, SharedLayout, SharedPaintContext, analyze_model, canvas_background,
-    layout_shared, render_env_for_model, report_layout, resolve_document_color_scheme,
+    page_fonts::PageFonts, render_env_for_model, report_layout, resolve_document_color_scheme,
+    shared::layout_page,
 };
 use gpui::{App, IntoElement, Pixels, Point, Styled, Window, WindowTextSystem};
 use serde_json::Value;
@@ -59,10 +60,13 @@ impl Card {
         text: Rc<WindowTextSystem>,
     ) -> Result<Self, String> {
         let env = render_env_for_model(model, env);
-        let layout = layout_shared(model, &env, None, text.clone())?;
+        let fonts = PageFonts::load(model, &env);
+        let page = fonts.page_model(model);
+        let layout = layout_page(&page, fonts.clone(), &env, None, text.clone())?;
         let mut context = layout
-            .paint_context(model, &env)
+            .page_context(&page, &env)
             .ok_or("the laid-out component has no root to paint")?;
+        drop(page);
         if let Some(files) = files {
             context.archive_only = true;
             for (name, bytes) in files {

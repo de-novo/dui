@@ -4,6 +4,7 @@ use super::{
     api::answer,
     assets::{Preference, ViewerAssets},
     http::{accepts_gzip, read_body, read_request_head},
+    live::LiveServer,
     state::{SharedState, new_state},
 };
 use crate::{Reply, failure};
@@ -17,6 +18,7 @@ use std::{
     thread,
     time::Duration,
 };
+use url::Url;
 
 pub(super) fn handle_connection(mut stream: TcpStream, state: SharedState, assets: ViewerAssets) {
     let _ = stream.set_read_timeout(Some(Duration::from_secs(15)));
@@ -39,17 +41,22 @@ pub(super) fn handle_connection(mut stream: TcpStream, state: SharedState, asset
     response.write(&mut stream, accepts_gzip(&request.headers));
 }
 
-pub fn serve(
-    run_dirs: Vec<PathBuf>,
-    preference: Preference,
-    port: u16,
-    open_browser: bool,
-    execution_enabled: bool,
-) -> Reply {
-    let assets = ViewerAssets::discover(preference).map_err(|reason| failure(2, &reason))?;
+/// What `dui open` and `dui serve` were asked for.
+pub struct ViewerOptions {
+    pub viewer: Preference,
+    pub run_dirs: Vec<PathBuf>,
+    pub port: u16,
+    pub open_browser: bool,
+    pub execution_enabled: bool,
+    /// The origin of the developer's running local server.
+    pub server: Option<Url>,
+}
+
+pub fn serve(options: ViewerOptions) -> Reply {
+    let assets = ViewerAssets::discover(options.viewer).map_err(|reason| failure(2, &reason))?;
     let execution_assets = tempfile::tempdir()
         .map_err(|e| failure(3, &format!("failed to create execution asset cache: {e}")))?;
-    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, port))
+    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, options.port))
         .map_err(|e| failure(3, &format!("failed to bind viewer port: {e}")))?;
     let actual_port = listener
         .local_addr()
@@ -60,7 +67,7 @@ pub fn serve(
     println!("{url}");
     let _ = std::io::stdout().flush();
 
-    if open_browser {
+    if options.open_browser {
         let opener = if cfg!(target_os = "macos") {
             "open"
         } else {
@@ -69,11 +76,13 @@ pub fn serve(
         let _ = Command::new(opener).arg(&url).spawn();
     }
 
-    let state = Arc::new(Mutex::new(new_state(
-        run_dirs,
-        execution_enabled,
+    let mut state = new_state(
+        options.run_dirs,
+        options.execution_enabled,
         execution_assets,
-    )));
+    );
+    state.live = options.server.map(LiveServer::new);
+    let state = Arc::new(Mutex::new(state));
     for incoming in listener.incoming() {
         let Ok(stream) = incoming else {
             continue;

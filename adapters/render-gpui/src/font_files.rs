@@ -150,7 +150,16 @@ fn family_name(face: &[u8], changes: &FaceChanges) -> String {
         .iter()
         .map(|byte| format!("{byte:02x}"))
         .collect();
-    format!("dui-page-font-{hex}")
+    format!("{PREPARED}{hex}")
+}
+
+/// What the name of every prepared file begins with.
+const PREPARED: &str = "dui-page-font-";
+
+/// Whether `family` is the name of a prepared file. Its outlines have the weight and the slope of
+/// the text already, those of the font or made up, so nothing is to be made up again.
+pub(crate) fn is_prepared(family: &str) -> bool {
+    family.starts_with(PREPARED)
 }
 
 #[cfg(test)]

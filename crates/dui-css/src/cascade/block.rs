@@ -41,6 +41,7 @@ pub(super) fn invalid_literal_overflow(property: &str, raw: &str) -> bool {
 pub(super) fn collect_declarations<S: Stylesheet + ?Sized>(
     file: &S,
     block: Ast<'_>,
+    parts: &[Ast<'_>],
     state: &mut WalkState<'_>,
 ) -> (Vec<CollectedDeclaration>, bool) {
     let mut declarations = Vec::new();
@@ -53,7 +54,7 @@ pub(super) fn collect_declarations<S: Stylesheet + ?Sized>(
             had_parse_error = true;
         }
     }
-    for child in children(block) {
+    for &child in parts {
         if child.kind() != "declaration" {
             continue;
         }
@@ -154,7 +155,27 @@ pub(super) fn emit_block_declarations<S: Stylesheet + ?Sized>(
     context: &Context,
     state: &mut WalkState<'_>,
 ) {
-    let (declarations, block_error) = collect_declarations(file, block, state);
+    let parts = children(block);
+    emit_declarations(
+        file,
+        selector_group,
+        (block, &parts),
+        header_start,
+        context,
+        state,
+    );
+}
+
+/// A rule of the declarations among `parts`, which are neighbors in `block`.
+pub(super) fn emit_declarations<S: Stylesheet + ?Sized>(
+    file: &S,
+    selector_group: &str,
+    (block, parts): (Ast<'_>, &[Ast<'_>]),
+    header_start: usize,
+    context: &Context,
+    state: &mut WalkState<'_>,
+) {
+    let (declarations, block_error) = collect_declarations(file, block, parts, state);
     if declarations.is_empty() {
         return;
     }

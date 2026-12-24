@@ -1,6 +1,10 @@
 #![cfg_attr(target_family = "wasm", no_main)]
 
 #[cfg(target_family = "wasm")]
+#[path = "../web/live.rs"]
+mod live;
+
+#[cfg(target_family = "wasm")]
 use dui_render_gpui::viewer::{
     Archive, CommentList, DiffReport, LaunchOptions, ProjectBundle, ProjectManifest, SourceInputs,
     Viewer, builtin_showcase, demo, validate_relative_path,
@@ -37,7 +41,9 @@ fn viewport_size() -> (f32, f32) {
 }
 
 #[cfg(target_family = "wasm")]
-fn write_state(state: Value) {
+fn write_state(mut state: Value) {
+    // When this picture was drawn, for whoever measures how long a change takes.
+    state["atMs"] = json!(live::now_ms());
     if let Some(window) = web_sys::window()
         && let Some(document) = window.document()
         && let Some(root) = document.document_element()
@@ -491,6 +497,7 @@ pub async fn start() {
                             let mut viewer =
                                 Viewer::new_workspace(bundles, active, write_state, window, cx);
                             if let Some(base_url) = manifest_url {
+                                live::follow(base_url.clone(), window, cx);
                                 viewer.set_project_loader(
                                     move |index, generation, viewport, state, entry, window, cx| {
                                         let base = base_url.clone();

@@ -6,8 +6,11 @@
 
 use super::{scale_font, scales, spacing};
 use crate::{
-    engine::inline::items::{InlineSegment, InlineToken},
-    measure::{TextMeasurer, TextStyle},
+    engine::{
+        inline::items::{InlineSegment, InlineToken},
+        shared_style::SharedStyle,
+    },
+    measure::TextMeasurer,
 };
 use std::collections::BTreeMap;
 
@@ -20,7 +23,7 @@ type Curve = Vec<f64>;
 /// The texts of one style.
 #[derive(Clone, Debug)]
 struct Styled {
-    style: TextStyle,
+    style: SharedStyle,
     texts: BTreeMap<String, Curve>,
     /// All texts of the style together, for the parts that a line breaks a word into.
     together: Curve,
@@ -36,7 +39,7 @@ pub(super) struct Advances {
 
 /// The advance of a text without the spacing of its letters and words, which keeps its size.
 fn advance(part: &InlineSegment, by: f64, measurer: &mut dyn TextMeasurer) -> f64 {
-    let mut style = part.style.clone();
+    let mut style = (*part.style).clone();
     scale_font(&mut style.font, by);
     measurer.measure(&part.text, &style, None).width - spacing(part)
 }
@@ -102,7 +105,7 @@ impl Advances {
         all
     }
 
-    fn of(&self, style: &TextStyle) -> Option<usize> {
+    fn of(&self, style: &SharedStyle) -> Option<usize> {
         self.styles.iter().position(|known| known.style == *style)
     }
 

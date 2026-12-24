@@ -13,7 +13,7 @@ import {
 } from '../network/served-resources.mjs';
 import { noteStyleInputChange } from '../time/clock.mjs';
 import { scheduleVirtual } from '../time/virtual-tasks.mjs';
-import { imageDimensions } from './image-headers.mjs';
+import { imageDimensions, isNoImage } from './image-headers.mjs';
 import { selectImageSource } from './image-sources.mjs';
 
 const imageStates = new WeakMap();
@@ -164,7 +164,9 @@ function requestImage(element, src, token) {
     try {
       const bytes = readArtifact(local);
       noteImageNetwork('answered', src, { source: 'local-file', file: local });
-      outcome = { loaded: true, dimensions: imageDimensions(bytes, servedContentType(local)),
+      const type = servedContentType(local);
+      outcome = isNoImage(bytes, type) ? { failed: true, reason: 'not-an-image' } : { loaded: true,
+        dimensions: imageDimensions(bytes, type),
         servedPath: assetPrefix ? '/' + path.relative(rootReal, local).split(path.sep).join('/') : undefined };
     } catch {
       outcome = { failed: true, reason: 'local-file-unreadable' };
