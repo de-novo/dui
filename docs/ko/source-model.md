@@ -432,7 +432,7 @@ TSX 추출기는 `workspace:` 프로토콜로 선언한 의존성의 설치된 �
 
 `measurementReads.nonFiniteDimensions`는 사용자 정의 속성에 `NaNpx` 또는 `Infinityrem` 같은 치수를 쓴 `setProperty` 호출을 최대 32개 기록합니다. 문자열 검사에서 인용부호나 이스케이프가 있거나 너무 긴 입력은 제외하며 CSS 유효성을 판정하지 않습니다. 각 항목에는 `property`, 호출 시점까지의 읽기 횟수(`afterRead`), 직전의 유한하지 않은 응답 번호(`precedingNonFiniteRead`, 1부터 시작하며 없으면 `null`), 선택 시점에 인라인 선언과 연결할 수 있는 경우 `snapshotXpath`가 있습니다. 추가로 일치한 횟수는 `truncated`에 기록합니다. 순서만으로는 어떤 읽기가 쓰기를 유발했는지 또는 해당 값이 캐스케이드에서 이겼는지 증명할 수 없습니다. 이전 시점을 선택하면 이후의 쓰기, 관찰, 응답은 제외합니다.
 
-4회차가 끝나도 수렴하지 않으면 `layoutBridge.stopReason`은 `round-limit`입니다. 이때만 `layoutBridge.limitEvidence`에 피드백 상자가 달라졌는지(`boxesChanged`), 보존된 입력과 출력의 조회 건수(`inputLookupCount`, `outputLookupCount`), 처음 달라진 조회 위치(`firstChangedLookup`, 1부터 시작하며 같으면 `null`)를 기록합니다. 한쪽이 다른 쪽의 앞부분과 같으면 짧은 쪽이 끝난 다음 위치를 표시합니다. 상자 조회 순번은 앱이 값을 읽은 순번과 다를 수 있습니다. 모든 응답이 유한한 값이어도 수렴이 보장되지는 않습니다.
+4회차가 끝나도 수렴하지 않으면 `layoutBridge.stopReason`은 `round-limit`입니다. 이때만 `layoutBridge.limitEvidence`에 피드백 상자가 달라졌는지(`boxesChanged`), 보존된 입력과 출력의 조회 건수(`inputLookupCount`, `outputLookupCount`), 처음 달라진 조회 위치(`firstChangedLookup`, 1부터 시작하며 같으면 `null`)를 기록합니다. 한쪽이 다른 쪽의 앞부분과 같으면 짧은 쪽이 끝난 다음 위치를 표시합니다. 상자 조회 순번은 앱이 값을 읽은 순번과 다를 수 있습니다. `refutedAnswer`는 페이지가 물은 크기 중 마지막 레이아웃과 답이 어긋난 첫 번째 질문을 두 값과 함께 적으며, 없으면 `null`입니다. 모든 응답이 유한한 값이어도 수렴이 보장되지는 않습니다.
 
 연결된 동일 요소의 사각형을 같은 API와 경로로 다시 읽으면 이전 회차의 다음 조회 순서를 유지하면서 완전한 응답을 재사용할 수 있습니다. 보고서에는 두 읽기를 모두 남기고 `repeatOf`에 1부터 시작하는 원래 읽기 번호를 기록합니다. DOM, 스타일시트 변경 이력과 URL이 그대로이고 스크롤 이동이 없어야 하며 쓰기 전 요청과 그 이전 읽기는 제외합니다. 다음 조회 전에 변경이 발생하면 이전 순서를 이어 가지 않습니다. 크기만 확인된 상자, 숨겨진 상자와 인라인 상자는 재사용 대상에서 제외합니다. 순서가 어긋나면 거부된 반복 읽기, 분리된 요소, 소유 요소가 바뀐 경로의 응답을 경로만으로 복원하지 않습니다.
 
