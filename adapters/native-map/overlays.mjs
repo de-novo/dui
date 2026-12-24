@@ -27,6 +27,16 @@ export const OVERLAY_PLACES = Object.keys(PLACES);
 /** The box at `place` that holds `items`. */
 export const overlay = (place, items) => ({ type: "overlay", declares: PLACES[place], children: items });
 
+// Under the start of its anchor when it has room in the window there, else under its end, else over it.
+const MENU = [["position", "fixed"], ["placementArea", "block-end span-inline-end"], ["placementFallbacks", "flip-inline, flip-block, flip-block flip-inline"]];
+
+/** A box with a widget and the menu that it opens, which has `margins` to the edges of the window. */
+export function withMenu(opener, menu, { margins, name }) {
+  const place = [...MENU, ["placementAnchor", name], ...Object.entries(margins).map(([side, value]) => [`placementMargin${side}`, { kind: "length", value, unit: "px" }])];
+  const held = { type: "opener", declares: [["anchorName", name]], children: opener };
+  return { type: "menu place", declares: [["anchorScope", name]], children: [held, { type: "overlay", declares: place, children: [menu] }] };
+}
+
 // The edges a bar can stand at: the direction of the box, and whether the bar comes first.
 const EDGES = { top: ["column", true], bottom: ["column", false], leading: ["row", true], trailing: ["row", false] };
 const ALIGNED = { top: "start", leading: "start", center: "center", bottom: "end", trailing: "end", fill: "stretch" };

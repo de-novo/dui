@@ -1111,13 +1111,11 @@
       {"verdict":"same-as","where":"PlatformMenuItem","inputs":["widgets.PlatformMenuItemGroup.members","widgets.PlatformMenuItem.members","widgets.PlatformProvidedMenuItem.enabled"]}
     ],
     "Compose": [
-      {"verdict":"needs-context","where":"the overflow of a row","note":"whether the row fits decides if the indicator shows","inputs":["*FlowColumnOverflow.Companion.*","*FlowRowOverflow.Companion.*"]},
       {"verdict":"needs-context","where":"the position of the bar","note":"how far the bar is scrolled away is part of the state (milestone 6)","inputs":["*AppBarKt.*AppBarState","*FloatingToolbarState"]},
       {"verdict":"needs-context","where":"the position of the sheet","note":"how far the sheet is up is part of the state (milestone 6)","inputs":["*SheetState.*","*SheetState","*BottomSheetScaffoldState.bottomSheetState"]},
       {"verdict":"needs-context","where":"the position of the drawer","note":"how far the drawer is out while it moves (milestone 6)","inputs":["*DrawerState.currentOffset"]},
       {"verdict":"needs-context","where":"the position of the row","note":"how far the row is dragged is part of the state (milestone 6)","inputs":["*SwipeToDismissBoxState*","*AnchoredDraggableState.progress"]},
       {"verdict":"needs-context","where":"the position of the indicator","note":"how far the content is pulled is part of the state (milestone 6)","inputs":["*PullToRefreshState"]},
-      {"verdict":"needs-context","where":"the menu of the bar","note":"open or closed is part of the state","inputs":["*AppBarMenuState.isShowing","*ButtonGroupMenuState.isShowing"]},
       {"verdict":"needs-context","where":"the search page","note":"open or closed is part of the state","inputs":["*SearchBarKt.remember*"]},
       {"verdict":"needs-context","where":"the wide or the narrow rail","note":"open or closed is part of the state","inputs":["*WideNavigationRailState.*","*WideNavigationRailStateKt.*"]},
       {"verdict":"needs-context","where":"the menu button that opens","note":"how far the change has come (milestone 6)","inputs":["*ToggleFloatingActionButtonScope.checkedProgress","*TextFieldLabelScope.labelMinimizedProgress"]},

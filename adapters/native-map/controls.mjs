@@ -24,6 +24,7 @@ import { standIn } from "./called-widgets.mjs";
 import { withLazyItems } from "./lazy-items.mjs";
 import { withModelRows } from "./gtk-model-lists.mjs";
 import { slidDeclarations, withMovedBar } from "./moved-bars.mjs";
+import { withOverflow } from "./overflow-items.mjs";
 import { withoutLimit } from "./scroll-room.mjs";
 import { startPadding, withStart } from "./start-items.mjs";
 import { speakerAt, withLanguage, withWords } from "./local-words.mjs";
@@ -314,7 +315,7 @@ export function controlScreen(root, convert) {
     const placed = { ...atPlace(spoken, parent.environment, rules.environment), speaker: undefined };
     placed.speaker = speakerAt(placed.environment, screen, rules.words);
     const complete = withParts(placed.speaker.complete(placed), (one) => styledKind(parent.platform, one));
-    const colored = withContentColors(rules.contentColors, withInlineContent(rules.inlineContent, withStart(rules.lazyItems, withMovedBar(rules.movedBars, withModelRows(rules.modelLists, complete))), nameOf), { around: parent.texts, nameOf });
+    const colored = withContentColors(rules.contentColors, withInlineContent(rules.inlineContent, withStart(rules.lazyItems, withMovedBar(rules.movedBars, withOverflow(rules.overflow, withModelRows(rules.modelLists, complete)))), nameOf), { around: parent.texts, nameOf });
     const { node, look: iconLook } = withIcons(rules.icons, colored.node, parent.icons, nameOf);
     // What the class itself says about an argument comes first, then the control, then what
     // the argument means on any widget of the platform.
