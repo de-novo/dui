@@ -252,16 +252,19 @@ mod tests {
             json!({"kind":"element","id":id,"tag":"div","location":location,
                 "props":{"className":{"kind":"literal","value":class}},"children":children})
         };
+        // Nothing around the page can turn its lines, or the query would stay undecided.
+        let around = |tag: &str| json!({"tag":tag,"closed":true,"classes":[],"attributes":{},"location":location});
         let inner = element("inner@0", "inner", json!([]));
         let root = element("root@0", "outer", json!([inner]));
         let mut model: sm::SourceModel = serde_json::from_value(json!({
             "schemaVersion":1,
             "extractor":{"name":"test","version":"0"},
             "files":[file("a.html", "html"), file("browserless-runtime-stylesheet/0000-style.css", "css")],
-            "components":[{"id":"page","name":"page","location":location,"root":root}]
+            "components":[{"id":"page","name":"page","location":location,"root":root}],
+            "documentStyle":{"mountAncestors":[around("html"), around("body")]}
         }))
         .expect("model");
-        let css = "*{box-sizing:border-box;writing-mode:horizontal-tb;direction:ltr}
+        let css = "*{box-sizing:border-box}
             .outer{container-type:inline-size;width:300px}
             .inner{color:#010203}
             @container (min-width:250px){.inner{color:#ff0000}}";
