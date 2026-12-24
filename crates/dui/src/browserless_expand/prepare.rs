@@ -30,6 +30,7 @@ mod built_document;
 mod client_entry;
 mod first_run;
 mod follow;
+mod kept;
 mod layout_bridge;
 mod live_replies;
 mod measurement_schedule;
@@ -41,6 +42,7 @@ mod stop;
 mod worker_settings;
 
 pub use follow::{ServedStep, served_model};
+pub use kept::{KeptDocument, load_served_model};
 
 pub fn prepare_model<'a>(
     model: &'a SourceModel,

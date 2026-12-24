@@ -1,11 +1,11 @@
-//! Owns the document of a running local server. It is executed once; when it stays open, each
+//! Owns the open document of a running local server. It is executed once; after that, each
 //! change that the server sends is applied by the page itself, and every settled document becomes
 //! the next prepared expansion.
 
 use super::{
     super::{
         probe::{converted_output, execution_job},
-        probe_context::ProbeContext,
+        probe_context::{ProbeContext, ProbeFailure},
         request::{ExecutionPreparation, PrepareModelRequest},
         runtime_fonts,
     },
@@ -18,7 +18,12 @@ use crate::served_inputs::{ServedFacts, ServedInputs};
 use dui_core::source_model::SourceModel;
 use dui_ports::{BrowserlessExecutionOutput, FollowEnd, FollowStep, Renderer as _};
 use serde_json::{Value, json};
-use std::{borrow::Cow, time::Instant};
+use std::{
+    borrow::Cow,
+    collections::BTreeMap,
+    sync::{Arc, Mutex, PoisonError},
+    time::Instant,
+};
 
 /// What a served document came to.
 pub enum ServedStep<'a> {
@@ -30,35 +35,35 @@ pub enum ServedStep<'a> {
 
 type Take<'t> = &'t mut dyn FnMut(ServedStep<'_>) -> bool;
 
-/// Executes the served document and gives what it comes to; when it `stays_open`, also every
-/// later state, until `take` answers false.
+/// Executes the served document and gives what it comes to, also every later state, until `take`
+/// answers false.
 pub fn served_model(
     model: &SourceModel,
     request: &PrepareModelRequest<'_>,
-    stays_open: bool,
     take: Take<'_>,
 ) -> Result<FollowEnd, String> {
     let plan = plan_execution(model, request).map_err(reason_of)?;
     let started = Instant::now();
     // This run also answers the page's own requests: remote styles, fonts and mocked data.
-    let (active, output, executed, recovered) = match execute_first(model, request, &plan) {
+    let (mut active, output, executed, recovered) = match execute_first(model, request, &plan) {
         Ok(first) => first,
         Err(failure) => {
-            let output = failure.output.unwrap_or_default();
-            take(refused(model, failure.reason, failure.evidence, &output));
+            take(failed(model, failure));
             return Ok(FollowEnd::Closed);
         }
     };
+    active.known_stylesheets = Some(Arc::default());
     let document = ServedDocument {
         model,
         request,
         plan: &plan,
         active: &active,
         recovered: &recovered,
+        containers: &KnownContainers::default(),
     };
     let first = document_text(&output);
     let times = json!({ "loadMs": milliseconds(started) });
-    if !take(document.settled(output, executed, times)) || !stays_open {
+    if !take(document.settled(output, executed, times)) {
         return Ok(FollowEnd::Stopped);
     }
     let mut opened = Some(first);
@@ -79,12 +84,16 @@ pub fn served_model(
         .map_err(|error| error.to_string())
 }
 
-struct ServedDocument<'a> {
-    model: &'a SourceModel,
-    request: &'a PrepareModelRequest<'a>,
-    plan: &'a ExecutionPlan,
-    active: &'a ProbeContext,
-    recovered: &'a RecoveredReads,
+/// The sizes of the query containers in the last picture of a document.
+pub(super) type KnownContainers = Mutex<BTreeMap<String, f64>>;
+
+pub(super) struct ServedDocument<'a> {
+    pub(super) model: &'a SourceModel,
+    pub(super) request: &'a PrepareModelRequest<'a>,
+    pub(super) plan: &'a ExecutionPlan,
+    pub(super) active: &'a ProbeContext,
+    pub(super) recovered: &'a RecoveredReads,
+    pub(super) containers: &'a KnownContainers,
 }
 
 impl<'a> ServedDocument<'a> {
@@ -104,16 +113,18 @@ impl<'a> ServedDocument<'a> {
                 executed,
                 json!({ "worker": worker, "convertMs": milliseconds(received) }),
             ),
-            Err(failure) => {
-                let output = failure.output.unwrap_or_default();
-                refused(self.model, failure.reason, failure.evidence, &output)
-            }
+            Err(failure) => failed(self.model, failure),
         }
     }
 
     /// Draws a settled document. What the server's own client shows over the page is a reason,
     /// not a picture.
-    fn settled(&self, output: Value, executed: SourceModel, mut times: Value) -> ServedStep<'a> {
+    pub(super) fn settled(
+        &self,
+        output: Value,
+        executed: SourceModel,
+        mut times: Value,
+    ) -> ServedStep<'a> {
         let served = ServedFacts::of(&output);
         if let Some(message) = &served.message {
             return refused(self.model, message.clone(), None, &output);
@@ -122,7 +133,11 @@ impl<'a> ServedDocument<'a> {
         let options = self.request.expand_options;
         let mut run = ExecutedRun::new(output, executed, document_files(self.active));
         let expanded = options.map(|options| {
-            LayoutBridge::new(
+            let mut known = self
+                .containers
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
+            let mut bridge = LayoutBridge::new(
                 self.model,
                 self.request,
                 self.plan,
@@ -131,7 +146,10 @@ impl<'a> ServedDocument<'a> {
                 self.recovered,
             )
             .without_replay()
-            .settle(&mut run, self.recovered)
+            .starting_from(std::mem::take(&mut known));
+            let expanded = bridge.settle(&mut run, self.recovered);
+            *known = bridge.into_containers();
+            expanded
         });
         times["expandMs"] = json!(milliseconds(started));
         times["layoutAgrees"] = run.output["layoutBridge"]["converged"].clone();
@@ -152,13 +170,19 @@ impl<'a> ServedDocument<'a> {
     }
 }
 
-fn milliseconds(since: Instant) -> f64 {
+pub(super) fn milliseconds(since: Instant) -> f64 {
     since.elapsed().as_secs_f64() * 1000.0
 }
 
 /// What decides whether two executions of a document came to the same picture.
 fn document_text(output: &Value) -> (Value, ServedInputs) {
     (output["html"].clone(), ServedFacts::of(output).inputs)
+}
+
+/// The step of an execution that gave no document.
+pub(super) fn failed<'a>(model: &'a SourceModel, failure: ProbeFailure) -> ServedStep<'a> {
+    let output = failure.output.unwrap_or_default();
+    refused(model, failure.reason, failure.evidence, &output)
 }
 
 fn refused<'a>(
@@ -179,7 +203,7 @@ fn refused<'a>(
     ServedStep::Settled(Box::new(preparation), Value::Null)
 }
 
-fn reason_of(stop: Stop) -> String {
+pub(super) fn reason_of(stop: Stop) -> String {
     match stop {
         Stop::Fallback { reason, .. } => reason,
         Stop::Failure((_, error)) => error["reason"].as_str().unwrap_or("failed").to_owned(),

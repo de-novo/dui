@@ -262,6 +262,7 @@ dependencies = [
  "signal-hook",
  "tempfile",
  "tree-sitter",
+ "tree-sitter-javascript",
  "tree-sitter-typescript",
  "url",
 ]

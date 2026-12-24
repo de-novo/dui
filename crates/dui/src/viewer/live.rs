@@ -9,7 +9,7 @@ mod screens;
 pub(super) use screens::ScreenSource;
 
 use crate::served_inputs::ServedInputs;
-use screens::Screens;
+use screens::{Restylable, Screens};
 use serde_json::{Value, json};
 use std::{
     sync::{
@@ -56,6 +56,8 @@ struct LiveState {
     note: Option<String>,
     /// What the server answered when all screens were looked at last.
     answers: ServedInputs,
+    /// The stylesheets of the shown page.
+    sheets: Vec<Arc<str>>,
 }
 
 /// What is followed now; everything that works for it ends with it.
@@ -101,6 +103,8 @@ struct Outcome {
     /// The model, and how long its steps took.
     picture: Result<(Arc<[u8]>, Value), String>,
     inputs: ServedInputs,
+    /// The page, when it was loaded once and closed.
+    kept: Option<Arc<dyn Restylable>>,
 }
 
 impl LiveServer {
@@ -133,6 +137,7 @@ impl LiveServer {
             state.revision += 1;
             state.screens = Screens::new(source.names(), state.revision);
             state.answers = ServedInputs::default();
+            state.sheets.clear();
             state.last_word = None;
             state.note = None;
             state.shown = Some(Shown {

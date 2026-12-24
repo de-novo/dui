@@ -187,24 +187,44 @@ pub(super) fn converted_output(
         }
         record_evidence(&mut output, "routeProvenance", provenance);
     }
-    let converted = model_with_executed_root(
+    match model_of_output(context, model, component, &output, &proof_url) {
+        Ok(converted) => Ok((output, converted)),
+        Err(reason) => Err(ProbeFailure::with_output(reason, output, None)),
+    }
+}
+
+/// The model of an output that was proven to be the page of `component` at `proof_url`.
+fn model_of_output(
+    context: &ProbeContext,
+    model: &SourceModel,
+    component: &str,
+    output: &Value,
+    proof_url: &str,
+) -> Result<SourceModel, String> {
+    let mut converted = model_with_executed_root(
         model,
         component,
-        &output,
+        output,
         Some(&context.project_root),
-        &proof_url,
+        proof_url,
         context.static_document,
-    );
-    let mut converted = match converted {
-        Ok(converted) => converted,
-        Err(error) => {
-            let reason = format!("execution-output-invalid: {error}");
-            return Err(ProbeFailure::with_output(reason, output, None));
-        }
-    };
-    bind_executed_styles(&mut converted, &output, context);
+    )
+    .map_err(|error| format!("execution-output-invalid: {error}"))?;
+    bind_executed_styles(&mut converted, output, context);
     report_unavailable_resources(&mut converted, &context.remote_unavailable);
-    Ok((output, converted))
+    Ok(converted)
+}
+
+/// The model of an output that `converted_output` proved before, with other stylesheets since.
+pub(super) fn restyled_model(
+    context: &ProbeContext,
+    model: &SourceModel,
+    component: &str,
+    output: &Value,
+) -> Result<SourceModel, String> {
+    let proof_url = archive_navigation_target(model, component, context, output)
+        .map_or_else(|| context.proof_url(), |(_, url)| url);
+    model_of_output(context, model, component, output, &proof_url)
 }
 
 pub(super) fn execution_job(

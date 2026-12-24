@@ -34,6 +34,7 @@ tempfile.workspace = true
 sha2.workspace = true
 signal-hook.workspace = true
 tree-sitter.workspace = true
+tree-sitter-javascript.workspace = true
 tree-sitter-typescript.workspace = true
 url.workspace = true
 regex.workspace = true

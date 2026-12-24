@@ -80,7 +80,7 @@ mod visual_rects;
 pub(crate) use asset_prefix::valid_asset_prefix;
 pub(crate) use container_fixed_point::expand_container_query_fixed_point;
 pub(crate) use evidence_props::{EXECUTED_ASSET_PREFIX_PROP, EXECUTED_IMAGE_PATH_PROP};
-pub use prepare::{ServedStep, prepare_model, served_model};
+pub use prepare::{KeptDocument, ServedStep, load_served_model, prepare_model, served_model};
 pub use request::{
     ExecuteOptions, ExecuteTimeSelection, ExecutionPreparation, PrepareModelRequest,
     PreparedExpansion,
