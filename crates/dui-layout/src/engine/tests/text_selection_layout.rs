@@ -171,7 +171,11 @@ fn line_spacing_moves_the_line_boxes_down_except_at_the_paragraph_ends() {
     // the last ends with its line box, and the lines between touch.
     let (shown, tight) = heights("tallest-glyph");
     assert_eq!(tight.len(), 3);
-    for (word, part) in [("line-from-top", 0.0), ("line", 0.5), ("line-to-bottom", 1.0)] {
+    for (word, part) in [
+        ("line-from-top", 0.0),
+        ("line", 0.5),
+        ("line-to-bottom", 1.0),
+    ] {
         let (_, found) = heights(word);
         let by = |line: usize| (tight[line].0 - shown[line].y) * part;
         assert!(tight[0].0 > shown[0].y);

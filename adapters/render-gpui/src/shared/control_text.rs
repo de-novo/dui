@@ -455,6 +455,7 @@ impl SharedPainter<'_> {
                     let first = text.chars().next().map(String::from);
                     caret::CaretLine {
                         start: line.x + if rtl { taken } else { 0.0 },
+                        from: f64::from(f32::from(content.origin.x)),
                         limit: f64::from(f32::from(content.right())),
                         top: line.y + setting.leading,
                         height: setting.ascent + setting.descent,

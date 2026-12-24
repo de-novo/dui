@@ -497,11 +497,7 @@ impl Lines {
                 .filter(|other| other.line == fragment.line)
                 .map(|other| other.x + other.width)
                 .fold(f64::NEG_INFINITY, f64::max);
-        let own = if run.broken {
-            run.glyphs.1
-        } else {
-            run.right
-        };
+        let own = if run.broken { run.glyphs.1 } else { run.right };
         let right = match run.node.width.as_str() {
             "auto" => run.right,
             "glyphs" => own,

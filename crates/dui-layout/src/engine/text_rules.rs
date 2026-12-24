@@ -128,7 +128,7 @@ impl TextRules {
         let leading_share = match style.values.get(&sm::StyleProperty::LeadingDistribution) {
             Some(sm::StyleValue::Number { value }) if (0.0..=1.0).contains(value) => {
                 Share::Part(*value)
-            },
+            }
             Some(sm::StyleValue::Keyword { value }) if value == "proportional" => {
                 Share::Proportional
             }
@@ -1322,12 +1322,7 @@ impl Share {
 }
 
 /// Distribute the leading of one inline font contribution over its ascent and descent.
-pub(super) fn leading(
-    ascent: f64,
-    descent: f64,
-    line_height: f64,
-    share: Share,
-) -> (f64, f64) {
+pub(super) fn leading(ascent: f64, descent: f64, line_height: f64, share: Share) -> (f64, f64) {
     let leading = line_height - ascent - descent;
     let above = match share {
         // CSS half-leading; the floor matches the fixed-point line layout verified elsewhere.

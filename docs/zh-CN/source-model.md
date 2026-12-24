@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-24：英文版细化了 `pixelSnapping`（`text-point` 的基线）和 `caretAspectRatio` 的说明。本译文尚未同步。
 > 2026-12-24：英文版更新了 `leadingDistribution`、`textScale`（数字）、`lineHeightMode`（`between`）和 `selectionHighlightHeight` 的说明。本译文尚未同步。
 > 2026-12-24：英文版的 `pixelSnapping` 新增 `text-point` 和 `text-pixel` 两个值。本译文尚未同步。
 > 2026-12-24：英文版的盒子变化（`geometry`）新增 `clipsFading`：在不透明度低于 1 期间按变化中的盒子裁剪内容。本译文尚未同步。

@@ -378,6 +378,8 @@ impl Builder<'_> {
             // The registry keeps this value a whole number of at least zero.
             min_lines: number(&style.values, sm::StyleProperty::MinLines).unwrap_or(0.0) as u32,
             contained_size: containment.leaf_size(),
+            first_baseline: None,
+            control_baseline: None,
         };
         if context.longest_line && solver.size.width.is_auto() {
             // Flutter `RenderParagraph` is as wide as its painter, in a block too.

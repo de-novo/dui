@@ -19,6 +19,8 @@ use serde_json::Value;
 pub(super) struct CaretLine {
     /// Where the text starts: its left end, or its right end when it runs to the left.
     pub start: f64,
+    /// The field starts here: a cursor around its place is cut off before it.
+    pub from: f64,
     /// The place of the cursor in a field ends here.
     pub limit: f64,
     pub top: f64,
@@ -83,12 +85,10 @@ fn caret(line: CaretLine, shape: Option<&str>, own: OwnSize, pixel: f64) -> Care
         Some("underscore") => pixel,
         _ => line.height,
     });
-    // A cursor thinner than a pixel would not be seen.
-    let shaped = own.ratio.map(|ratio| (height * ratio).max(pixel));
-    let width =
-        own.width
-            .or(shaped.filter(|_| !wide))
-            .unwrap_or(if wide { line.character } else { pixel });
+    if let (Some(ratio), None, false) = (own.ratio, own.width, wide) {
+        return in_proportion(line, height, own.height.is_some(), ratio, pixel);
+    }
+    let width = own.width.unwrap_or(if wide { line.character } else { pixel });
     Caret {
         x: line.start.min(line.limit - width),
         y: match shape {
@@ -97,6 +97,26 @@ fn caret(line: CaretLine, shape: Option<&str>, own: OwnSize, pixel: f64) -> Care
             _ => line.top,
         },
         width,
+        height,
+    }
+}
+
+/// A cursor whose width is a part of its height: both are whole points, the width at least
+/// one, and half of it, rounded down, stands before the place of the cursor (measured in GTK).
+fn in_proportion(line: CaretLine, height: f64, own_height: bool, ratio: f64, pixel: f64) -> Caret {
+    let points = (height / pixel - 1e-6).ceil();
+    let width = (points * ratio).round().max(1.0);
+    let left = line.start - (width / 2.0).floor() * pixel;
+    let x = left.max(line.from).min(line.limit - pixel);
+    let height = points * pixel;
+    Caret {
+        x,
+        y: if own_height {
+            line.middle - height / 2.0
+        } else {
+            line.top
+        },
+        width: left + width * pixel - x,
         height,
     }
 }
@@ -153,6 +173,7 @@ mod tests {
         // `<input autofocus>` in 13.33px Arial at 8,8, and with `caret-shape` before a `w`.
         let line = CaretLine {
             start: 12.0,
+            from: 12.0,
             limit: 157.0,
             top: 11.0,
             height: 15.0,
@@ -182,8 +203,15 @@ mod tests {
         let own = caret(line, None, size(Some(2.0), Some(11.0), None), 1.0);
         assert_eq!((own.y, own.width, own.height), (13.5, 2.0, 11.0));
         // GTK `gtk-cursor-aspect-ratio`.
-        let width = |ratio| caret(line, None, size(None, None, Some(ratio)), 1.0).width;
-        assert_eq!((width(0.2), width(0.04)), (3.0, 1.0));
+        let inside = CaretLine { from: 4.0, ..line };
+        let across = |line, ratio| {
+            let caret = caret(line, None, size(None, None, Some(ratio)), 1.0);
+            (caret.x, caret.width)
+        };
+        assert_eq!(across(inside, 0.04), (12.0, 1.0));
+        assert_eq!(across(inside, 0.2), (11.0, 3.0));
+        // At the start of the field the part before the text is cut off.
+        assert_eq!(across(line, 0.2), (12.0, 2.0));
     }
 
     #[test]

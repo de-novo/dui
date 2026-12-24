@@ -1,4 +1,5 @@
 # dui 소스 모델
+> 2026-12-24: 영어판의 `pixelSnapping`(`text-point`의 기준선)과 `caretAspectRatio` 설명이 자세해졌다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판의 `leadingDistribution`, `textScale`(숫자), `lineHeightMode`(`between`), `selectionHighlightHeight` 설명이 바뀌었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판의 `pixelSnapping`에 `text-point`와 `text-pixel` 값이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판의 상자 변화(`geometry`)에, 투명해지는 동안 바뀌는 상자에서 내용을 자르는 `clipsFading`이 추가되었다. 이 번역은 아직 동기화되지 않았다.

@@ -122,6 +122,8 @@ impl LeafContext {
             max_lines: None,
             min_lines: 0,
             contained_size: Some(size.map(Some)),
+            first_baseline: None,
+            control_baseline: None,
         }
     }
 

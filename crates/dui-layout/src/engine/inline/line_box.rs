@@ -2,7 +2,11 @@
 
 use super::items::{InlineLineEntry, InlineToken};
 use crate::{
-    engine::{inline_align, text_fit, text_rules::{self, Share}, text_style::container_fallback_line_height},
+    engine::{
+        inline_align, text_fit,
+        text_rules::{self, Share},
+        text_style::container_fallback_line_height,
+    },
     measure::{TextMeasurer, TextStyle},
 };
 
