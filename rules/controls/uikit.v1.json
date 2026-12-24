@@ -27,6 +27,7 @@
     "progress": "https://developer.apple.com/documentation/uikit/uiprogressview",
     "ring": "https://developer.apple.com/documentation/uikit/uiactivityindicatorview",
     "field": "https://developer.apple.com/documentation/uikit/uitextfield",
+    "textView": "https://developer.apple.com/documentation/uikit/uitextview",
     "selection": "docs/en/platform-inventory.md, the selected text of a field, measured on an iPhone 17 Pro with iOS 26.5",
     "search": "https://developer.apple.com/documentation/uikit/uisearchtextfield",
     "find": "https://developer.apple.com/documentation/uikit/uifindinteraction",
@@ -12543,6 +12544,101 @@
               "top": 19.5,
               "color": "$label"
             }
+          }
+        ]
+      }
+    },
+    "text-area": {
+      "source": "textView",
+      "open": [
+        {
+          "if": [
+            "focused"
+          ],
+          "what": "The text cursor, which blinks, and the handles at the ends of a selection"
+        }
+      ],
+      "root": {
+        "name": "area",
+        "source": "measured",
+        "style": {
+          "letterSpacing": 0,
+          "lineHeight": "normal",
+          "alignItems": "start",
+          "width": "fill",
+          "paddingX": 5,
+          "paddingTop": 8,
+          "paddingBottom": 8,
+          "background": "$systemBackground",
+          "color": "$label",
+          "fontFamily": "Helvetica",
+          "fontSize": 12,
+          "leadingDistribution": {
+            "kind": "number",
+            "value": 0
+          }
+        },
+        "when": [
+          {
+            "if": [
+              "!variant:borderless",
+              "styled:fontSize|fontFamily"
+            ],
+            "style": {
+              "letterSpacing": "0.0181em"
+            }
+          },
+          {
+            "if": [
+              "variant:borderless",
+              "!styled:fontFamily"
+            ],
+            "style": {
+              "fontFamily": "system-ui"
+            }
+          },
+          {
+            "if": [
+              "variant:borderless",
+              "!styled:fontSize"
+            ],
+            "style": {
+              "letterSpacing": 0,
+              "lineHeight": 22.01,
+              "fontSize": 17
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "text",
+            "style": {
+              "whiteSpace": "pre-wrap",
+              "grow": 1,
+              "shrink": 1,
+              "minWidth": 0
+            },
+            "slot": "text",
+            "when": [
+              {
+                "if": [
+                  "focused"
+                ],
+                "selection": {
+                  "background": "$selectedText"
+                }
+              }
+            ]
+          },
+          {
+            "name": "content",
+            "style": {
+              "whiteSpace": "pre-wrap",
+              "grow": 1,
+              "shrink": 1,
+              "minWidth": 0
+            },
+            "slot": "content"
           }
         ]
       }

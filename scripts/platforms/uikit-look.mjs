@@ -39,6 +39,7 @@ export const SOURCES = {
   progress: `${DOCS}uikit/uiprogressview`,
   ring: `${DOCS}uikit/uiactivityindicatorview`,
   field: `${DOCS}uikit/uitextfield`,
+  textView: `${DOCS}uikit/uitextview`,
   selection: "docs/en/platform-inventory.md, the selected text of a field, measured on an iPhone 17 Pro with iOS 26.5",
   search: `${DOCS}uikit/uisearchtextfield`,
   find: `${DOCS}uikit/uifindinteraction`,

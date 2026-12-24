@@ -949,7 +949,7 @@
     {
       "widget": {"type":"UIKit.UITextView","arguments":{"text":"Tea"}},
       "proves": {"":["UIKit.UITextView"]},
-      "gives": {"tag":"UIKit.UITextView","control":{"kind":"text-area","look":"uikit","variant":"borderless"},"slots":{"text":["Tea"]}}
+      "gives": {"tag":"UIKit.UITextView","control":{"kind":"text-area","look":"uikit"},"slots":{"text":["Tea"]}}
     },
     {
       "widget": {"type":"UIKit.UIToolbar","arguments":{"items":[{"type":"UIKit.UIBarButtonItem","arguments":{"title":"Edit"}}]}},
