@@ -73,7 +73,9 @@
 
 > 2026-12-22: 영어판의 알려진 구현 공백에 모든 선 스타일의 테두리·외곽선, inset 그림자, 모서리 모양 지원과 그 한계가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 
-> 상태: 셀 증명 열 기준 dui 0.4 G3 실험 구현(4842개 셀 중 472개에 공식 렌더러 증명이 있고 4370개는 아직 unsupported)이며, 출시된 GPUI WebAssembly 뷰어(`dui.sh/demo/`, `dui open`)를 제공한다.
+<!-- gpui-column:status:start -->
+> 상태: 셀 증명 열 기준 dui 0.4 G3 실험 구현(8741개 셀 중 5827개가 증명됨: dui가 그중 5806개의 모델을 Chrome과 같게, 21개를 플랫폼 호스트의 툴킷과 같게 그림. 0개는 Chrome 그림과 다름. 2363개는 Chrome이나 호스트의 그림으로 증명할 수 없으며, 이는 dui가 그것을 그리는지와 무관함. 551개는 placeholder로 그리는 미해결 값)이며, 출시된 GPUI WebAssembly 뷰어(`dui.sh/demo/`, `dui open`)를 제공한다.
+<!-- gpui-column:status:end -->
 >
 > 출시된 뷰어 역할(2026-12-18 결정; 2026-12-20 출시): 이 어댑터는 `dui.sh/demo/`와 `dui open`이 사용하는 단일 스레드 GPUI WebAssembly 뷰어를 빌드한다(또한 `apps/desktop`의 `dui desktop`과 `dui-layout` 다중 루트 모델 그리기를 공유한다). 릴리스 바이너리(`DUI_EMBED_GPUI_WASM=1`)는 GPUI WebAssembly 뷰어를 내장하며, 기존 `apps/canvas` 뷰어는 저장소에서 삭제되었다. 헤드리스 GPUI PNG 출력(스파이크 6단계)은 별도 후속 과제로 계속 추적한다([#1493](https://github.com/de-novo/dui/issues/1493), [#1494](https://github.com/de-novo/dui/issues/1494), [#1611](https://github.com/de-novo/dui/issues/1611)).
 >
@@ -204,13 +206,26 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`.
 
 ## 현재 셀 결과
 
-[`rules/render/gpui.json`](../../rules/render/gpui.json)의 현재 전체 인벤토리는 **4842개 셀**입니다. 셀 식별자는 Android 인벤토리 규칙과 같으며 grouped track keyword 대신 `tracks:fr`, `tracks:auto`, `tracks:min-content`, `tracks:max-content`를 사용합니다. [`rules/render/gpui.json`](../../rules/render/gpui.json)은 현재 **supported 472개**, **unsupported 4370개**를 기록합니다.
+<!-- gpui-column:results:start -->
+인벤토리는 웹 column과 같습니다. **8741개 셀**이며, [`adapters/render-web/src/cells.ts`](../../adapters/render-web/src/cells.ts)가 모델 validator에서 [`rules/render/web.json`](../../rules/render/web.json)으로 도출합니다. [`rules/render/gpui.json`](../../rules/render/gpui.json)은 각 셀에 [`adapters/render-gpui/fixtures/picture-verdicts.json`](../../adapters/render-gpui/fixtures/picture-verdicts.json)의 커밋된 그림 판정(Google Chrome for Testing 161.0.8219.4, `--line-height 24`)과 [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json)의 플랫폼 호스트 증명 결과를 줍니다.
 
-| unsupported 이유 | 개수 |
+| 결과 | 셀 |
 |---|---:|
-| `no-official-renderer-proof` | 59 |
-| `not-implemented` | 4311 |
-| **unsupported 합계** | **4370** |
+| 증명됨: dui가 모델을 Chrome과 같게 그립니다 | 5806 |
+| 증명됨: Chrome은 이 값을 그릴 수 없고, dui가 플랫폼 호스트와 같게 그립니다 | 21 |
+| Chrome 그림과 다름 (`assertion-failed`) | 0 |
+| 증명 없음: Chrome이 이 값을 그릴 수 없음 (`no-official-renderer-proof`) | 2312 |
+| 증명 없음: 웹 렌더러가 아직 이 값을 그리지 않음 (`no-official-renderer-proof`) | 0 |
+| 증명 없음: 이 값에 대한 웹 렌더러 자체의 그림이 증명되지 않음 (`no-official-renderer-proof`) | 51 |
+| 미해결 값, placeholder로 그림 (`placeholder-only`) | 551 |
+| **합계** | **8741** |
+
+웹 column이 그 모델에 대한 웹 렌더러의 그림을 Chrome 자체 그림과 대조해 증명하고, dui가 같은 모델을 Chrome이 웹 렌더러를 거쳐 그리는 것과 같게 그릴 때 셀이 증명됩니다. "증명 없음"은 어떤 그림도 그 셀을 증명하지 못한다는 뜻이지, dui가 아무것도 그리지 않는다는 뜻이 아닙니다. Chrome이 그릴 수 없는 값은 대신 플랫폼 호스트의 그림으로 증명합니다(`compare-platform-pictures.mjs --proofs`). dui의 그림이 호스트의 그림과 같고, 모델이 그 값을 선언하며, 그 값 없이 그리면 그림이 달라져야 합니다. 같은 값을 다른 단위, `clamp`, 토큰, 상속으로 쓴 셀은 증명된 그림을 그렇게 그려 바이트까지 같을 때 증명됩니다. 그 밖의 셀은 detail에 호스트에서 찾은 것이나 그 값을 쓰는 호스트 그림이 없다는 것을 적습니다.
+
+두 그림은 다른 그림의 이웃 픽셀 범위를 색 채널에서 24보다 더 벗어나는 픽셀이 8개 이하일 때 같습니다. 따라서 안티에일리어싱은 세지 않습니다. unsupported 행마다 `detail`이 그 이유와 dui가 모델에 대해 보고한 내용을 쉬운 말로 적습니다. `check-column.mjs`는 그리지 않고 모든 행을 판정과 대조합니다.
+
+Chrome 그림과 다른 셀은 없습니다.
+<!-- gpui-column:results:end -->
 
 벡터 검사는 값마다 인라인 SVG 하나를 그리고, 그 스타일이 없을 때와 결과가 달라지는 지점의 색을 확인합니다. 예를 들어 채움 규칙마다 안쪽 윤곽의 색을 봅니다. `textShadow` 검사는 같은 캡처에서 글자 내부와 주변의 빈 공간을 이동한 그림자와 대조합니다. 흐림이 0일 때 양수·음수 이동 거리, 색, 겹치는 순서와 상속을 확인합니다. `wordSpacing` 검사는 두 줄을 비교해 공백 뒤의 글자만 24px 이동하는지 확인합니다.
 
@@ -230,44 +245,48 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`.
 | [`adapters/render-gpui/evidence/map-viewer.md`](../../adapters/render-gpui/evidence/map-viewer.md) | WebAssembly + 네이티브 대화형 지도 뷰어 검증, 쇼케이스 근거 및 측정값(1440×920 및 390×844에서 WebGPU 및 WebGL2). |
 | [`adapters/render-gpui/src/bin/validate-fixture.rs`](../../adapters/render-gpui/src/bin/validate-fixture.rs) | `dui-core` parsing과 validation을 사용하는 canonical fixture validator입니다. |
 | [`adapters/render-gpui/fixtures/basic.json`](../../adapters/render-gpui/fixtures/basic.json) | capture harness가 사용하는 schema v1 smoke fixture입니다. |
-| [`adapters/render-gpui/fixtures/cells/`](../../adapters/render-gpui/fixtures/cells/) | 생성된 per-cell source-model fixture와 capture assertion입니다. |
-| [`adapters/render-gpui/scripts/cells.mjs`](../../adapters/render-gpui/scripts/cells.mjs) | merged schema를 바탕으로 canonical `dui-core` style validator를 probe해 canonical cell inventory를 생성합니다. |
-| [`adapters/render-gpui/scripts/generate-cell-fixtures.mjs`](../../adapters/render-gpui/scripts/generate-cell-fixtures.mjs) | per-cell fixture와 assertion을 다시 생성합니다. |
-| [`adapters/render-gpui/scripts/generate-column.mjs`](../../adapters/render-gpui/scripts/generate-column.mjs) | inventory와 proof report에서 `rules/render/gpui.json`을 다시 생성합니다. |
-| [`adapters/render-gpui/scripts/check-column.mjs`](../../adapters/render-gpui/scripts/check-column.mjs) | column을 `rules/render/schema.json`에 대해 검증하고 누락, 중복, extra cell을 검사합니다. |
+| [`adapters/render-gpui/scripts/cells.mjs`](../../adapters/render-gpui/scripts/cells.mjs) | GPUI column의 render cell 인벤토리: `rules/render/web.json`에 있는 웹 column의 id입니다. |
+| [`adapters/render-gpui/scripts/generate-column.mjs`](../../adapters/render-gpui/scripts/generate-column.mjs) | 웹 column, 그림 판정, 플랫폼 호스트 증명에서 `rules/render/gpui.json`을 다시 생성합니다. |
+| [`adapters/render-gpui/scripts/check-column.mjs`](../../adapters/render-gpui/scripts/check-column.mjs) | column을 `rules/render/schema.json`에 대해 검증하고 누락, 중복, extra cell을 검사하며, 그리지 않고 모든 행을 판정에서 다시 계산합니다. |
+| [`adapters/render-gpui/scripts/column-cells.mjs`](../../adapters/render-gpui/scripts/column-cells.mjs) | 각 셀의 행과 그 이유를 쉬운 말로 만듭니다. |
+| [`adapters/render-gpui/scripts/compare-chrome-pictures.mjs`](../../adapters/render-gpui/scripts/compare-chrome-pictures.mjs) | 셀 모델을 `tools/draw-models`와 웹 렌더러를 거친 Chrome으로 그려 그림을 비교합니다. `--verdicts`가 판정을 기록합니다. |
+| [`adapters/render-gpui/fixtures/picture-verdicts.json`](../../adapters/render-gpui/fixtures/picture-verdicts.json) | 커밋된 셀 그림별 판정과 비교에 쓴 Chrome 및 옵션입니다. |
+| [`adapters/render-gpui/scripts/platform-proofs.mjs`](../../adapters/render-gpui/scripts/platform-proofs.mjs) | Chrome이 그릴 수 없는 값을 플랫폼 호스트의 그림이 증명하는지 정합니다(`compare-platform-pictures.mjs --proofs`). |
+| [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json) | 커밋된 플랫폼 호스트 증명과 각 호스트의 버전 및 옵션입니다. |
+| [`adapters/render-gpui/scripts/update-docs.mjs`](../../adapters/render-gpui/scripts/update-docs.mjs) | 이 문서의 생성 부분을 `gpui-column` 표시 사이에 씁니다. `--check`는 오래된 부분이 있으면 실패합니다. |
 | [`adapters/render-gpui/scripts/check-fixtures.mjs`](../../adapters/render-gpui/scripts/check-fixtures.mjs) | 소스 모델은 `dui-core`로, 아카이브 메타데이터는 GPUI 뷰어의 파서로 검사합니다. |
 | [`adapters/render-gpui/scripts/capture.mjs`](../../adapters/render-gpui/scripts/capture.mjs) | macOS exact-window capture driver. 빌드된 fixture binary와 Screen Recording 권한이 필요합니다. |
 | [`adapters/render-gpui/scripts/window-id.swift`](../../adapters/render-gpui/scripts/window-id.swift) | 프로세스가 소유한 화면상 GPUI 창을 식별하는 CoreGraphics window-list probe입니다. |
-| [`adapters/render-gpui/scripts/check-cell.mjs`](../../adapters/render-gpui/scripts/check-cell.mjs) | 하나의 cell proof를 두 필수 viewport 크기에서 다시 실행합니다. |
-| [`adapters/render-gpui/scripts/run-cell-proof.mjs`](../../adapters/render-gpui/scripts/run-cell-proof.mjs) | 생성된 모든 cell proof를 실행하고 `target/cell-proof/report.json`을 씁니다. |
 | [`adapters/render-gpui/scripts/oracle-assertions.mjs`](../../adapters/render-gpui/scripts/oracle-assertions.mjs) | pixel 검사 전에 compact probe recipe를 shared-layout evidence에 대해 구체화합니다. |
 | [`adapters/render-gpui/scripts/assert-capture.mjs`](../../adapters/render-gpui/scripts/assert-capture.mjs) | 캡처된 PNG의 pixel assertion runner: exact dimension과 기본 channel tolerance ≤ 2의 RGB sample/region을 검사합니다. |
 | [`rules/render/gpui.json`](../../rules/render/gpui.json) | GPUI platform column: renderer 환경과 모든 cell 결과를 JSON 데이터로 담습니다. |
 
 ## 명령
 
+<!-- gpui-column:commands:start -->
 ```sh
-# Regenerate the per-cell fixtures and assertions.
-node adapters/render-gpui/scripts/generate-cell-fixtures.mjs
+# Build the tool that draws models without a window.
+cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml \
+  --target-dir adapters/render-gpui/target
+
+# Compare every cell model with Chrome and record the verdicts.
+node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --verdicts
+
+# Compare some models again; the verdicts of the others are kept.
+node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --verdicts --filter style.wrapShape
+
+# Record what a platform host's pictures prove of the values Chrome cannot draw
+# (a whole run in the host's own look; see compare-platform-pictures.mjs for each host).
+node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk --proofs
+
+# Regenerate and validate the GPUI column and these documents.
+node adapters/render-gpui/scripts/generate-column.mjs
+node adapters/render-gpui/scripts/check-column.mjs
+node adapters/render-gpui/scripts/update-docs.mjs --check
 
 # Build the standalone fixture crate and validate the models and viewer metadata.
 cargo build --locked --manifest-path adapters/render-gpui/Cargo.toml
 node adapters/render-gpui/scripts/check-fixtures.mjs
-
-# Run every generated proof. Adjust concurrency down on a busy machine.
-GPUI_PROOF_CONCURRENCY=4 node adapters/render-gpui/scripts/run-cell-proof.mjs
-
-# Re-run one cell proof exactly.
-node adapters/render-gpui/scripts/check-cell.mjs --cell style.width=length:px
-
-# Regenerate and validate the GPUI column.
-node adapters/render-gpui/scripts/generate-column.mjs
-node adapters/render-gpui/scripts/check-column.mjs
-
-# For a filtered run, keep existing results for cells outside the filter.
-node adapters/render-gpui/scripts/run-cell-proof.mjs --filter style.textShadow=
-node adapters/render-gpui/scripts/generate-column.mjs --merge
-node adapters/render-gpui/scripts/check-column.mjs
 
 # Capture the smoke fixture manually.
 node adapters/render-gpui/scripts/capture.mjs \
@@ -275,8 +294,9 @@ node adapters/render-gpui/scripts/capture.mjs \
   --width 390 --height 844 \
   --out adapters/render-gpui/target/basic-390x844.png
 ```
+<!-- gpui-column:commands:end -->
 
-증명 출력은 `adapters/render-gpui/target/` 아래의 빌드 산출물이며 커밋하지 않습니다. 커밋된 fixture, assertion, check 명령, column 항목이 반복 가능한 증명 입력입니다.
+비교 그림은 `adapters/render-gpui/target/` 아래의 빌드 산출물이며 커밋하지 않습니다. 커밋된 판정, check 명령, column 항목이 반복 가능한 증명 입력입니다.
 
 ## shared layout 모드
 

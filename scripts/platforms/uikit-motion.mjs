@@ -62,6 +62,11 @@ const FIXTURES = {
   widgets: { file: "fixtures/native-motion/uikit-widgets.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
   symbols: { file: "fixtures/native-motion/uikit-symbols.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
   running: { held: true, file: "fixtures/native-motion/uikit-running.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
+  interrupted: { held: true, file: "fixtures/native-motion/uikit-interrupted.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
+  carets: { alone: true, file: "fixtures/native-motion/uikit-carets.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
+  places: { file: "fixtures/native-motion/swiftui-scroll-places.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
+  phases: { held: true, file: "fixtures/native-motion/swiftui-phases.json", cases: (row) => row, row: (row, { begins, at }) => ({ ...row, begins, at }) },
+  followed: { held: true, file: "fixtures/native-motion/swiftui-followed.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
   // UIKit zooms by the time of the machine.
   zooms: { alone: true, file: "fixtures/native-motion/uikit-zooms.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
 };

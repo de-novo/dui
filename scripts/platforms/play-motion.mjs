@@ -53,7 +53,7 @@ function eased(easing, share) {
 
 /** The two keyframes around a moment and how far it is from one to the other. */
 function around({ keyframes }, { durationMs, easing }, time) {
-  const share = easing?.kind === "spring" ? sprung(easing, time / 1000) : eased(easing, Math.min(time / durationMs, 1));
+  const share = easing?.kind === "spring" ? sprung(easing, time / 1000) : eased(easing, durationMs === 0 ? 1 : Math.min(time / durationMs, 1));
   const next = Math.max(1, keyframes.findIndex(({ offset }) => offset > share));
   const index = share >= 1 ? keyframes.length - 1 : next;
   const [from, to] = [keyframes[index - 1], keyframes[index]];
@@ -138,8 +138,9 @@ function placed(tracks, timing, time, corner, box) {
 export function progressAt({ timing }, time) {
   const way = { keyframes: [{ offset: 0 }, { offset: 1 }] };
   const passed = Math.max((timing.paused ? 0 : time) - (timing.delayMs ?? 0), 0);
-  if (timing.durationMs === 0) return timing.direction === "reverse" ? 0 : 1;
-  return around(way, timing, timing.direction === "reverse" ? Math.max(timing.durationMs - passed, 0) : passed)[2];
+  const isBackwards = timing.direction === "reverse";
+  if (timing.durationMs === 0) return isBackwards ? 0 : 1;
+  return around(way, timing, isBackwards ? Math.max(timing.durationMs - passed, 0) : passed)[2];
 }
 
 /** The keyframes around a time and how far it is from one to the other. */

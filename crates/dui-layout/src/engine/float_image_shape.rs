@@ -105,7 +105,7 @@ pub(super) fn raster_area(
 }
 
 /// Why a picture has no alpha in the model, in the words of its format. The producer writes
-/// the alpha of PNG and JPEG pictures only.
+/// the alpha of PNG, JPEG, WebP and GIF pictures that are upright and not too large.
 fn missing_alpha(reference: &sm::FillImageReference) -> String {
     let sm::FillImageReference::Asset { asset, .. } = reference else {
         return "wrapShape: the picture is not archived, so its alpha is not in the model"
@@ -119,9 +119,9 @@ fn missing_alpha(reference: &sm::FillImageReference) -> String {
         "svg" => "wrapShape: an SVG picture is not drawn into pixels when the model is made, \
              so it has no alpha to read an area from"
             .to_owned(),
-        "webp" | "gif" => format!(
-            "wrapShape: the alpha of a {} picture is not read when the model is made: \
-             only PNG and JPEG pictures are decoded",
+        "png" | "jpg" | "jpeg" | "webp" | "gif" => format!(
+            "wrapShape: the {} picture has no alpha in the model: a rotated or mirrored \
+             picture, or one too large or not decodable, is not read",
             format.to_ascii_uppercase()
         ),
         _ => "wrapShape: the alpha of the picture is not in the model".to_owned(),
@@ -398,8 +398,8 @@ mod tests {
             alpha: None,
         };
         assert!(missing_alpha(&asset("asset-a.svg")).contains("SVG picture is not drawn"));
-        assert!(missing_alpha(&asset("asset-a.webp")).contains("of a WEBP picture"));
-        assert!(missing_alpha(&asset("asset-a.GIF")).contains("of a GIF picture"));
+        assert!(missing_alpha(&asset("asset-a.webp")).contains("the WEBP picture has no alpha"));
+        assert!(missing_alpha(&asset("asset-a.GIF")).contains("the GIF picture has no alpha"));
         let remote = sm::FillImageReference::External {
             url: "https://example.invalid/a.png".into(),
         };

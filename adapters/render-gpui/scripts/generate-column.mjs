@@ -50,7 +50,7 @@ const column = {
     name: "GPUI (zed-industries/zed crates.io gpui)",
     version: "gpui 0.3.0; zed source revision 531fd5df2f7fb9c6f8406f885c5254dfa5755ba9",
     environment:
-      `macOS 26.5.2 (25F84), Apple M1 Pro, rustc 1.100.1; pictures drawn without a window by tools/draw-models and compared with ${verdicts.chrome} drawing the same models through the web renderer, ${verdicts.options.join(" ")}; values Chrome cannot draw are compared with the pictures of the platform hosts in fixtures/platform-verdicts.json`,
+      `macOS 26.5.2 (25F84), Xcode 26.6 (17F113), Apple M1 Pro Metal 4, rustc 1.100.1, cargo 1.100.1; font scale fixture input, default 1.0; pictures drawn without a window by tools/draw-models and compared with ${verdicts.chrome} drawing the same models through the web renderer, ${verdicts.options.join(" ")}; values Chrome cannot draw are compared with the pictures of the platform hosts in fixtures/platform-verdicts.json`,
   },
   sourceModelCommit: sourceModelCommit(),
   cells,

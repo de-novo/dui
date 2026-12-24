@@ -48,6 +48,9 @@ impl Drawing {
         if self.width <= 0.0 || self.height <= 0.0 {
             return Some((String::new(), "a drawing needs a positive width and height"));
         }
+        if let Some(message) = self.invalid_replacement() {
+            return Some(("/replacesElement".to_owned(), message));
+        }
         let mut layers = 0usize;
         for (index, command) in self.commands.iter().enumerate() {
             let unbalanced = match command {
@@ -86,6 +89,17 @@ impl Drawing {
                 "every beginLayer needs its endLayer",
             )
         })
+    }
+}
+
+impl Drawing {
+    fn invalid_replacement(&self) -> Option<&'static str> {
+        let place = self.replaces_element?;
+        if place.width <= 0.0 || place.height <= 0.0 {
+            return Some("a drawing replaces an element with a positive width and height");
+        }
+        self.paints_content()
+            .then_some("a drawing that replaces its element does not paint its content")
     }
 }
 
@@ -190,8 +204,17 @@ fn picture(
         return Some("the part of a picture has a positive width and height");
     }
     match image {
-        DrawImageSource::Drawing { drawing } => drawing.first_invalid().map(|(_, message)| message),
-        DrawImageSource::Asset { .. } | DrawImageSource::Element { .. } => None,
+        DrawImageSource::Drawing {
+            pixels_per_unit: Some(pixels),
+            ..
+        } if *pixels <= 0.0 => Some("a picture has a positive number of pixels per unit"),
+        DrawImageSource::Drawing { drawing, .. } => {
+            drawing.first_invalid().map(|(_, message)| message)
+        }
+        DrawImageSource::Asset { asset, execution } => execution
+            .as_ref()
+            .and_then(|execution| execution.first_invalid(asset)),
+        DrawImageSource::Element { .. } => None,
     }
 }
 

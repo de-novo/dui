@@ -13,7 +13,9 @@ const REASON: &str = "content on top of a painted box fades part by part, becaus
 pub(crate) fn issue(node: &Value, values: &BTreeMap<String, RValue>) -> Option<RenderIssue> {
     let translucent = matches!(values.get("opacity"),
         Some(RValue::Number(opacity)) if *opacity > 0.0 && *opacity < 1.0);
-    (translucent && overlaps(node)).then(|| note("opacity", "opacity", REASON, false))
+    // A drawing in place of the element is one picture.
+    let one = crate::shared::replaced_element::replaces(node);
+    (translucent && !one && overlaps(node)).then(|| note("opacity", "opacity", REASON, false))
 }
 
 /// Whether some box of the subtree has paint of its own below its content.
@@ -58,5 +60,8 @@ mod tests {
         assert!(!faded(0.5, &beside));
         assert!(!faded(0.5, &element(false, json!([text]))));
         assert!(!faded(1.0, &nested) && !faded(0.0, &nested));
+        let mut replaced = nested;
+        replaced["drawing"] = json!({"replacesElement": {}});
+        assert!(!faded(0.5, &replaced));
     }
 }
