@@ -63,7 +63,7 @@ export function scrollIndicator(facts) {
 /// before, and the title under it.
 export function loadingRing(facts) {
   const [plain, titled] = ["", ".titled"].map((name) => `refresh-indicator${name}-indeterminate`);
-  const { middle, square, bar, cornerRadius, count, turn, first, step, color } = facts.case(plain).parts.ring;
+  const { square, bar, cornerRadius, count, turn, first, step, color } = facts.case(plain).parts.ring;
   const [label] = facts.case(titled).parts.labels;
   const reach = square / 2 - bar.y;
   const top = (id) => round(facts.case(id).parts.ring.middle.y - reach);

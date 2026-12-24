@@ -1274,6 +1274,11 @@
       "dark": "#f4f4f4",
       "source": "measured"
     },
+    "menuChosen": {
+      "light": "#e8e8e8",
+      "dark": "#343434",
+      "source": "measured"
+    },
     "menuDestructive": {
       "light": "#fd3539",
       "dark": "#ff4a4d",
@@ -1292,6 +1297,11 @@
     "menuLine": {
       "light": "#e6e6e6",
       "dark": "#222222",
+      "source": "measured"
+    },
+    "menuName": {
+      "light": "#0a0a0a",
+      "dark": "#f6f6f6",
       "source": "measured"
     },
     "menuOff": {
@@ -23016,10 +23026,6 @@
     },
     "menu": {
       "source": "menu",
-      "hands": [
-        "number:state-column",
-        "number:icon-column"
-      ],
       "open": [
         {
           "what": "What shines through the glass; it is drawn as over a plain page"
@@ -23083,6 +23089,22 @@
         "when": [
           {
             "if": [
+              "has:state-column"
+            ],
+            "style": {
+              "paddingStart": 43
+            }
+          },
+          {
+            "if": [
+              "has:icon-column"
+            ],
+            "style": {
+              "paddingStart": 64
+            }
+          },
+          {
+            "if": [
               "has:state-column",
               "has:icon-column"
             ],
@@ -23102,8 +23124,6 @@
               },
               "minHeight": 0,
               "fontSize": 13,
-              "fontWeight": 600,
-              "paddingStart": 28,
               "color": "$menuHeader"
             }
           },
@@ -23113,8 +23133,7 @@
             ],
             "style": {
               "paddingTop": 8.49,
-              "paddingBottom": 13.84,
-              "fontWeight": 400
+              "paddingBottom": 13.84
             }
           },
           {
@@ -23124,6 +23143,7 @@
             "style": {
               "paddingTop": 0.5,
               "paddingBottom": 9.83,
+              "fontWeight": 600,
               "paddingStart": 27.33
             }
           },
@@ -23151,9 +23171,10 @@
             "style": {
               "position": "absolute",
               "left": 22.33,
-              "top": 16,
+              "top": "50%",
               "width": 10.67,
-              "height": 10.33
+              "height": 10.33,
+              "marginTop": -5.16
             },
             "only": [
               "checked"
@@ -23165,9 +23186,10 @@
             "style": {
               "position": "absolute",
               "left": 22.67,
-              "top": 20.33,
+              "top": "50%",
               "width": 10,
-              "height": 1.67
+              "height": 1.67,
+              "marginTop": -0.83
             },
             "only": [
               "mixed"
@@ -23180,13 +23202,23 @@
             ],
             "style": {
               "position": "absolute",
-              "left": 55,
-              "top": 21,
+              "left": 40,
+              "top": "50%",
               "width": 0,
               "height": 0,
               "alignItems": "center",
               "justifyContent": "center"
             },
+            "when": [
+              {
+                "if": [
+                  "has:state-column"
+                ],
+                "style": {
+                  "left": 55
+                }
+              }
+            ],
             "slot": "icon"
           },
           {
@@ -23205,7 +23237,9 @@
                 ],
                 "slot": "label",
                 "style": {
-                  "lineHeight": 22
+                  "lineHeight": 20,
+                  "paddingTop": 1,
+                  "paddingBottom": 1
                 },
                 "when": [
                   {
@@ -23213,7 +23247,9 @@
                       "variant:section-header|title"
                     ],
                     "style": {
-                      "lineHeight": 18
+                      "lineHeight": 18,
+                      "paddingTop": 0,
+                      "paddingBottom": 0
                     }
                   }
                 ]
@@ -23234,18 +23270,97 @@
             ]
           },
           {
-            "name": "menu-arrow",
+            "name": "arrow",
             "glyph": "menu-arrow",
-            "style": {
-              "position": "absolute",
-              "top": 15.67,
-              "width": 6.33,
-              "height": 10.67,
-              "right": 27
-            },
             "only": [
               "has:submenu"
-            ]
+            ],
+            "style": {
+              "position": "absolute",
+              "top": "50%",
+              "width": 6.33,
+              "height": 10.67,
+              "marginTop": -5.33,
+              "right": 27
+            }
+          },
+          {
+            "name": "line",
+            "only": [
+              "variant:title",
+              "has:line"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": 24,
+              "right": 24,
+              "top": 29.33,
+              "height": 1,
+              "background": "$menuLine"
+            }
+          }
+        ]
+      }
+    },
+    "menu-palette": {
+      "source": "menu",
+      "hands": [
+        "number:small",
+        "number:medium"
+      ],
+      "open": [
+        {
+          "if": [
+            "!has:small|medium"
+          ],
+          "what": "A palette with more pictures than its row has room for, which a finger moves along"
+        }
+      ],
+      "root": {
+        "name": "row",
+        "source": "measured",
+        "style": {
+          "width": 214,
+          "height": 54,
+          "marginStart": 18,
+          "marginEnd": 18,
+          "alignItems": "start"
+        },
+        "when": [
+          {
+            "if": [
+              "has:small"
+            ],
+            "style": {
+              "width": 234,
+              "height": 31.67,
+              "marginStart": 8,
+              "marginEnd": 8
+            }
+          },
+          {
+            "if": [
+              "has:medium"
+            ],
+            "style": {
+              "width": 234,
+              "height": 57,
+              "marginStart": 8,
+              "marginEnd": 8
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "place",
+            "style": {
+              "grow": 1,
+              "flexBasis": 0,
+              "minWidth": 0,
+              "justifyContent": "center"
+            },
+            "repeat": "slot:content",
+            "slot": "item"
           }
         ]
       }
@@ -23270,6 +23385,116 @@
               "height": 1,
               "background": "$menuLine"
             }
+          }
+        ]
+      }
+    },
+    "menu-swatch": {
+      "source": "menu",
+      "open": [
+        {
+          "if": [
+            "pressed"
+          ],
+          "what": "A picture while it is touched: nothing touches the simulated screen"
+        }
+      ],
+      "root": {
+        "name": "swatch",
+        "source": "measured",
+        "style": {
+          "position": "relative",
+          "direction": "column",
+          "alignItems": "center",
+          "width": "100%"
+        },
+        "when": [
+          {
+            "if": [
+              "variant:destructive"
+            ],
+            "style": {
+              "color": "$menuDestructive"
+            }
+          },
+          {
+            "if": [
+              "disabled"
+            ],
+            "style": {
+              "color": "$menuOff"
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "chosen",
+            "only": [
+              "checked",
+              "!has:small|medium"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": "50%",
+              "top": -2,
+              "marginStart": -19,
+              "square": 38,
+              "borderRadius": 8.3,
+              "background": "$menuChosen"
+            }
+          },
+          {
+            "name": "icon",
+            "only": [
+              "slot:icon"
+            ],
+            "style": {
+              "position": "relative",
+              "top": 17,
+              "width": 0,
+              "height": 0,
+              "alignItems": "center",
+              "justifyContent": "center"
+            },
+            "when": [
+              {
+                "if": [
+                  "has:small"
+                ],
+                "style": {
+                  "top": 16
+                }
+              },
+              {
+                "if": [
+                  "has:medium"
+                ],
+                "style": {
+                  "top": 18
+                }
+              }
+            ],
+            "slot": "icon"
+          },
+          {
+            "name": "label",
+            "only": [
+              "has:medium"
+            ],
+            "style": {
+              "letterSpacing": 0,
+              "lineHeight": 16,
+              "position": "absolute",
+              "left": 0,
+              "right": 0,
+              "top": 34,
+              "justifyContent": "center",
+              "fontSize": 12,
+              "fontWeight": 500,
+              "whiteSpace": "nowrap",
+              "color": "$menuName"
+            },
+            "slot": "label"
           }
         ]
       }

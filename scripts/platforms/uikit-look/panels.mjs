@@ -7,7 +7,9 @@ import { dictionarySheet } from "./dictionary-sheet.mjs";
 import { filePanel } from "./file-panel.mjs";
 import { fontSheet } from "./font-sheet.mjs";
 import { launchScreen } from "./launch-screen.mjs";
-import { editMenu, menu, menuItem, menuSeparator } from "./menus.mjs";
+import { editMenu } from "./edit-menu.mjs";
+import { menuPalette, menuSwatch } from "./menu-palettes.mjs";
+import { menu, menuItem, menuSeparator } from "./menus.mjs";
 import { pasteButton } from "./paste.mjs";
 import { popover } from "./popover.mjs";
 import { shareSheet } from "./share-sheet.mjs";
@@ -24,7 +26,9 @@ export const PANELS = {
   "dictionary-panel": dictionarySheet,
   menu,
   "menu-item": menuItem,
+  "menu-palette": menuPalette,
   "menu-separator": menuSeparator,
+  "menu-swatch": menuSwatch,
   "paste-button": pasteButton,
   "text-selection-toolbar": editMenu,
   popover,
