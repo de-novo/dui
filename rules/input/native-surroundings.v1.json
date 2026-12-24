@@ -538,7 +538,11 @@
         {"by": "scenePadding", "length": 20, "gives": "SwiftUICore.View.padding(_:_:)", "inputs": ["SwiftUI.SwiftUICore.View.scenePadding(_:edges:)"]},
         {"by": "unclipped", "gives": "AppKit.NSView.clipsToBounds", "inputs": ["SwiftUI.SwiftUICore.View.scrollClipDisabled(_:)"]},
         {"by": "viewShadow", "usual": [0, 0, 0, 85], "gives": "SwiftUICore.View.shadow(color:white:opacity:)", "inputs": ["AppKit.NSView.shadow"]},
-        {"by": "borderType", "scheme": "SwiftUICore.EnvironmentValues.colorScheme", "width": 1, "types": {"noBorder": null, "lineBorder": {"light": [192, 192, 192, 255], "dark": [86, 86, 86, 255]}, "bezelBorder": {"light": [229, 229, 229, 255], "dark": [53, 53, 53, 255]}}, "gives": {"box": {"AppKit.NSBox.boxType": "custom"}, "width": "AppKit.NSBox.borderWidth", "color": "AppKit.NSBox.borderColor"}, "inputs": ["AppKit.NSScrollView.borderType"]}
+        {"by": "borderType", "scheme": "SwiftUICore.EnvironmentValues.colorScheme", "width": 1, "types": {"noBorder": null, "lineBorder": {"light": [192, 192, 192, 255], "dark": [86, 86, 86, 255]}, "bezelBorder": {"light": [229, 229, 229, 255], "dark": [53, 53, 53, 255]}}, "gives": {"box": {"AppKit.NSBox.boxType": "custom"}, "width": "AppKit.NSBox.borderWidth", "color": "AppKit.NSBox.borderColor"}, "inputs": ["AppKit.NSScrollView.borderType"]},
+        {"by": "pointedRect", "on": "anchor", "what": "positioningRect", "bounds": "AppKit.NSView.bounds", "flipped": "AppKit.NSView.isFlipped", "inputs": ["AppKit.NSPopover.positioningRect"]},
+        {"by": "shrunkText", "what": "minimumScaleFactor", "scale": "AppKit.NSStringDrawingContext.actualScaleFactor", "size": "AppKit.NSFont.pointSize", "inputs": ["AppKit.NSStringDrawingContext.minimumScaleFactor"]},
+        {"by": "scaledCell", "shrinks": {"scaleNone": null, "scaleProportionallyDown": "both", "scaleProportionallyUpOrDown": "both", "scaleAxesIndependently": "across"}, "cell": "AppKit.NSTextAttachmentCell.cellSize()", "room": "AppKit.NSTextContainer.size", "padding": "AppKit.NSTextContainer.lineFragmentPadding", "usualPadding": 5, "inputs": ["AppKit.NSLayoutManager.defaultAttachmentScaling"]},
+        {"by": "cornerOffset", "corners": "SwiftUICore.GeometryProxy.containerCornerInsets", "direction": "SwiftUICore.EnvironmentValues.layoutDirection", "fits": "SwiftUICore.View.padding(_:)", "moves": "SwiftUICore.View.offset(x:y:)", "inputs": ["SwiftUICore.View.containerCornerOffset(_:sizeToFit:)"]}
       ]
     }
   }

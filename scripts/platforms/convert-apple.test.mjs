@@ -783,6 +783,24 @@ test("one path with two overloads takes a plain length, a structure or its membe
   ]);
 });
 
+test("insets grow by the larger one of the two corners on each side", () => {
+  const dp = (value) => ({ value, unit: "dp" });
+  const corner = (width, height) => ({ value: { width, height } });
+  const insets = (top, leading, bottom, trailing) => ({ api: "SwiftUICore.EdgeInsets.init(top:leading:bottom:trailing:)", args: { top: dp(top), leading: dp(leading), bottom: dp(bottom), trailing: dp(trailing) } });
+  const grown = (self, by, edges) => {
+    const value = { api: "SwiftUICore.EdgeInsets.inset(by:edges:)", args: { self: { value: self }, by: { value: by }, ...(edges ? { edges: { value: edges } } : {}) } };
+    const { paddingTop, paddingStart, paddingBottom, paddingEnd } = drawn([["macOS/SwiftUICore.View.padding(_:)", value]]);
+    return [paddingTop, paddingStart, paddingBottom, paddingEnd].map(parseFloat);
+  };
+  // Measured on macOS 26.5 and under Mac Catalyst.
+  const buttons = { topLeading: corner(70, 30), topTrailing: corner(20, 44) };
+  assert.deepEqual(grown(insets(10, 10, 10, 10), buttons), [54, 80, 10, 30]);
+  assert.deepEqual(grown(insets(4, 50, 0, 6), buttons, "horizontal"), [4, 120, 0, 26]);
+  const below = { bottomLeading: corner(9, 33), bottomTrailing: corner(25, 18) };
+  assert.deepEqual(grown(insets(0, 0, 0, 0), below, ["top", "trailing"]), [0, 0, 0, 25]);
+  assert.deepEqual(grown(insets(0, 0, 0, 0), below), [0, 9, 33, 25]);
+});
+
 test("a popover keeps to the room beside its source unless it may overlap it", () => {
   // dui-layout's `popover_room_layout` compares these sizes with an iPad's popovers.
   const overlap = U + "UIPopoverPresentationController.canOverlapSourceViewRect";

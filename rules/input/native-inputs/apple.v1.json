@@ -3589,7 +3589,6 @@
      "needs": "the outline of the shape for its box: the points of its path",
      "inputs": [
       "SwiftUI.ButtonBorderShape.roundedRectangle",
-      "SwiftUICore.EdgeInsets.inset(by:edges:)",
       "SwiftUICore.View.containerCornerOffset(_:sizeToFit:)",
       "UIKit.UIFocusHaloEffect.init(path:)",
       "UIKit.UIFocusHaloEffect.init(rect:)",
@@ -7290,13 +7289,6 @@
     },
     {
      "reason": "context",
-     "needs": "the font, which the scale factor multiplies when text is drawn by hand",
-     "inputs": [
-      "AppKit.NSStringDrawingContext.minimumScaleFactor"
-     ]
-    },
-    {
-     "reason": "context",
      "needs": "the number and size of the items in a line",
      "inputs": [
       "AppKit.NSBrowser.maxVisibleColumns",
@@ -7321,9 +7313,7 @@
      "needs": "the outline of the shape for its box: the points of its path",
      "inputs": [
       "SwiftUI.PointerStyle.link",
-      "SwiftUI.PointerStyle.shape(_:eoFill:size:)",
-      "SwiftUICore.EdgeInsets.inset(by:edges:)",
-      "SwiftUICore.View.containerCornerOffset(_:sizeToFit:)"
+      "SwiftUI.PointerStyle.shape(_:eoFill:size:)"
      ]
     },
     {
@@ -7889,7 +7879,6 @@
      "needs": "the reference states no value or drawing for it",
      "inputs": [
       "AppKit.NSATSTypesetter.bidiProcessingEnabled",
-      "AppKit.NSLayoutManager.defaultAttachmentScaling",
       "AppKit.NSTypesetter.bidiProcessingEnabled"
      ]
     },
@@ -8290,13 +8279,6 @@
      ]
     },
     {
-     "reason": "context",
-     "needs": "the anchor rectangle, view or item, which the caller resolves into the element the box is anchored to",
-     "inputs": [
-      "AppKit.NSPopover.positioningRect"
-     ]
-    },
-    {
      "reason": "not-visual",
      "needs": "it compiles a shader ahead of its first use",
      "inputs": [
@@ -8416,6 +8398,9 @@
      "reason": "surroundings",
      "needs": "the size of the room or the container around the view, its own laid-out size, or what the app's code returned",
      "inputs": [
+      "AppKit.NSLayoutManager.defaultAttachmentScaling",
+      "AppKit.NSPopover.positioningRect",
+      "AppKit.NSStringDrawingContext.minimumScaleFactor",
       "SwiftUI.SwiftUICore.View.containerRelativeFrame(_:alignment:)",
       "SwiftUI.SwiftUICore.View.containerRelativeFrame(_:alignment:_:)",
       "SwiftUI.SwiftUICore.View.containerRelativeFrame(_:count:span:spacing:alignment:)",
@@ -8432,6 +8417,7 @@
       "SwiftUICore.View.background(in:fillStyle:)",
       "SwiftUICore.View.backgroundStyle(_:)",
       "SwiftUICore.View.buttonSizing(_:)",
+      "SwiftUICore.View.containerCornerOffset(_:sizeToFit:)",
       "SwiftUICore.View.overlay(_:ignoresSafeAreaEdges:)",
       "SwiftUICore.View.overlay(_:in:fillStyle:)",
       "SwiftUICore.View.position(_:)",

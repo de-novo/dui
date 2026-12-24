@@ -69,6 +69,12 @@
       "proves": {"modifiers/0/arguments/content/modifiers/0/arguments/_":["SwiftUI.PresentationSizing.fitted(horizontal:vertical:)"]},
       "instead": {"modifiers/0/arguments/content/modifiers/0/arguments/_":"page"},
       "gives": {"tag":"modified","content":[{"tag":"SwiftUICore.Text","content":["Page"]},{"tag":"overlay","style":{"position":"fixed","top":0,"right":0,"bottom":0,"left":0,"display":"flex","alignItems":"center","justifyContent":"center"},"content":[{"tag":"SwiftUI.Sheet","control":{"kind":"bottom-sheet","look":"appkit","numbers":{"page":1,"high":1}},"content":[{"tag":"SwiftUI.List","control":{"kind":"list","look":"appkit"},"content":[{"tag":"list-row","control":{"look":"appkit","kind":"list-row"},"content":[{"tag":"SwiftUICore.Text","content":["One"]}]}]}]}]}]}
+    },
+    {
+      "widget": {"type":"SwiftUICore.Text","arguments":{"_":"Page"},"modifiers":[{"name":"sheet","arguments":{"isPresented":true,"content":{"type":"SwiftUI.TextEditor","arguments":{"text":"Notes"},"modifiers":[{"name":"presentationSizing","arguments":{"_":{"type":"SwiftUI.PresentationSizing.fitted(horizontal:vertical:)","arguments":{"self":"form","horizontal":true,"vertical":true}}}}]}}}]},
+      "proves": {"modifiers/0/arguments/content/modifiers/0/arguments/_":["SwiftUI.PresentationSizing.fitted(horizontal:vertical:)"]},
+      "instead": {"modifiers/0/arguments/content/modifiers/0/arguments/_":"form"},
+      "gives": {"tag":"modified","content":[{"tag":"SwiftUICore.Text","content":["Page"]},{"tag":"overlay","style":{"position":"fixed","top":0,"right":0,"bottom":0,"left":0,"display":"flex","alignItems":"center","justifyContent":"center"},"content":[{"tag":"SwiftUI.Sheet","control":{"kind":"bottom-sheet","look":"appkit","numbers":{"form":1}},"content":[{"tag":"SwiftUI.TextEditor","control":{"kind":"text-area","look":"appkit","variant":"borderless"},"slots":{"text":["Notes"]}}]}]}]}
     }
   ]
 }

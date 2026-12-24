@@ -17,6 +17,7 @@ import { hasOnly, isColor } from "./native-shapes.mjs";
 import { problem, problemOf, typed, typeOf } from "./value-types.mjs";
 import { FONT_RECIPES } from "./apple-fonts.mjs";
 import { SYMBOL_RECIPES } from "./symbol-configurations.mjs";
+import { CORNER_RECIPES } from "./corner-insets.mjs";
 import { textTab } from "./tab-stops.mjs";
 import { concat, identity, invert, rotation, scaling, translation } from "./native-matrix.mjs";
 import { gradientOfColor } from "./own-gradient.mjs";
@@ -178,6 +179,7 @@ const RECIPES = {
   // The arguments themselves, under the names of the type's members.
   record: (args, { type }) => typed(type, args),
   textTab,
+  ...CORNER_RECIPES,
   ...FONT_RECIPES,
   ...SYMBOL_RECIPES,
   // A record whose members all take one argument.

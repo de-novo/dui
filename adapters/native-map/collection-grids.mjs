@@ -44,7 +44,9 @@ function shared(layout, items) {
 /** Items of one size in as many columns as the width of the view holds. The first and the last
  * one stand at the edges, and a column that is alone in the middle. */
 function flowing(layout, items, view) {
-  const size = sizeOf(layout.itemSize);
+  // An item answers with the estimated size unless its class has another, which its frame says.
+  const estimate = sizeOf(layout.estimatedItemSize);
+  const size = estimate?.width && estimate.height ? estimate : sizeOf(layout.itemSize);
   const { left = 0, right = 0 } = layout.sectionInset ?? {};
   // Down a view that scrolls across, its height decides.
   if (!size?.width || !view?.width || (lastName(layout.scrollDirection) ?? "vertical") !== "vertical") return;
