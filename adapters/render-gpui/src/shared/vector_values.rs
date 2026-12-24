@@ -77,6 +77,18 @@ pub(crate) fn style(
     units: ElementUnits<'_>,
     root: bool,
 ) -> Value {
+    styles(node, computed, tokens, env, (units, root), &|_| true)
+}
+
+/// The same for the properties that are `wanted`.
+fn styles(
+    node: &Value,
+    computed: &ComputedStyle,
+    tokens: &BTreeMap<String, Value>,
+    env: &RenderEnv,
+    (units, root): (ElementUnits<'_>, bool),
+    wanted: &dyn Fn(&str) -> bool,
+) -> Value {
     let color = computed.values.get("color");
     let mut winners: Vec<(&str, Value)> = Vec::new();
     for declaration in node
@@ -92,6 +104,9 @@ pub(crate) fn style(
         ) else {
             continue;
         };
+        if !wanted(property) {
+            continue;
+        }
         // The rasterizer inherits by itself below the root. Writing the copy would also
         // keep an element a `use` instantiates from taking the styles of the `use`.
         if !root && declaration["provenance"] == "inherited" {
@@ -144,7 +159,8 @@ fn own_attribute(node: &Value, property: &str) -> bool {
     })
 }
 
-/// A copy of a drawing with the computed values of all its elements.
+/// A copy of a drawing with the computed values of all its elements, without the styles that
+/// the text of the drawing does not depend on.
 pub(super) fn drawing<'u>(
     node: &Value,
     parent: &Values,
@@ -173,7 +189,9 @@ pub(super) fn drawing<'u>(
         };
         out.insert(name.clone(), value);
     }
-    let style = style(node, &computed, tokens, env, own, root);
+    let tag = node.get("tag").and_then(Value::as_str).unwrap_or_default();
+    let wanted = |property: &str| crate::inline_svg::read_styles::reads_style(tag, property);
+    let style = styles(node, &computed, tokens, env, (own, root), &wanted);
     if style.as_array().is_some_and(|style| !style.is_empty()) {
         out.insert("style".into(), style);
     }

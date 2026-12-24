@@ -544,14 +544,22 @@ fn serialize_children(
     Ok(())
 }
 
-/// The drawing serialized outside any laid-out box, as the tests read it.
+/// The drawing serialized outside any laid-out box, as the tests read it. The painter's copy of
+/// a drawing, which has only the styles that are read, must give the same text.
 #[cfg(test)]
 pub(crate) fn serialized_inline_svg(
     node: &Value,
     color: Option<u32>,
     env: &RenderEnv,
 ) -> Result<String, String> {
-    serialized_inline_svg_in_box(node, color, env, (None, Vec::new()))
+    let text = |node| serialized_inline_svg_in_box(node, color, env, (None, Vec::new()));
+    let whole = text(node);
+    assert_eq!(
+        text(&inline_svg::read_styles::read_styles_only(node)),
+        whole,
+        "{node:#}"
+    );
+    whole
 }
 
 /// The drawing serialized for a laid-out content box of `root_box` CSS pixels, inheriting
