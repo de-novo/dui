@@ -1,10 +1,10 @@
 //! Owns repeating an execution until its routing, session and remote resources are answered.
 
 use super::{
-    document_proof::{UNRESOLVED_DOCUMENT_RESOURCES, execution_completed_without_fatal_error},
+    document_proof::execution_completed_without_fatal_error,
     pending_requests::{
         annotate_unproven_pending_requests, context_with_response_mocks,
-        derived_response_mocks_for, pending_document_images_only, response_mocks_absent_from_state,
+        derived_response_mocks_for, response_mocks_absent_from_state,
     },
     probe::execute_probe,
     probe_context::{ProbeContext, ProbeFailure},
@@ -200,36 +200,6 @@ fn attach_runtime_round_evidence(output: &mut Value, rounds: &[Value]) {
     );
 }
 
-// Conversion can reject pending document resources before the normal
-// intake round. Only retry with an eligible recorded image response.
-// The next execution must independently pass every document check.
-fn pending_image_intake(
-    active: &ProbeContext,
-    failure: &ProbeFailure,
-    round: usize,
-) -> Option<(Value, crate::remote_resources::RemoteDocumentResources)> {
-    if !active.static_document
-        || round + 1 >= RUNTIME_RESOURCE_MAX_ROUNDS
-        || active.state.get("_duiAssetPrefix").is_some()
-        || failure.reason != UNRESOLVED_DOCUMENT_RESOURCES
-    {
-        return None;
-    }
-    let output = failure.output.as_ref()?;
-    if !pending_document_images_only(output) {
-        return None;
-    }
-    let intake = crate::remote_resources::read_runtime_resources(
-        output,
-        &active.base_url,
-        &active.state,
-        &active.remote_records,
-        &active.initial_remote_records,
-    );
-    (!intake.records.is_empty() && intake.unavailable.is_empty())
-        .then(|| (runtime_round_evidence(output, round, false), intake))
-}
-
 pub(super) fn execute_context_with_runtime_resources(
     context: &ProbeContext,
     model: &SourceModel,
@@ -269,18 +239,7 @@ pub(super) fn execute_context_with_runtime_resources(
             }
             Err(failure)
         });
-        let (returned, mut output, mut converted) = match attempt {
-            Err(failure) => {
-                let Some((evidence, intake)) = pending_image_intake(&active, &failure, round)
-                else {
-                    return Err(failure);
-                };
-                rounds.push(evidence);
-                active = context_with_runtime_resource_intake(&active, intake);
-                continue;
-            }
-            Ok(run) => run,
-        };
+        let (returned, mut output, mut converted) = attempt?;
         active = returned;
         let automatic_hash = detect_hash_routing
             && active.base_url != context.base_url

@@ -293,12 +293,8 @@ fn static_document_retries_script_failures_only_with_live_finite_rectangles() {
             );
             assert_eq!(raw["layoutBridge"]["recoveredRectangleSites"], 1);
             assert!(raw["layoutBridge"].get("rectangleRetry").is_none());
-            assert_eq!(raw["documentScripts"]["runtimeContainerCount"], 1);
-            assert_eq!(raw["documentScripts"]["runtimeAccessibilityCount"], 1);
-            assert_eq!(
-                response["execution"]["verification"]["reason"],
-                "runtime-only-document-elements"
-            );
+            assert_eq!(raw["documentScripts"]["connectedGeneratedCount"], 2);
+            assert_eq!(raw["secondRun"]["same"], true, "{}", raw["secondRun"]);
             assert_eq!(raw["documentScripts"]["failures"], serde_json::json!([]));
             let root = expanded_root(&out, "index.html#document");
             assert_eq!(

@@ -6,25 +6,6 @@ use dui_core::source_model::SourceModel;
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, path::Path};
 
-pub(super) fn pending_document_images_only(output: &Value) -> bool {
-    output
-        .pointer("/network/failed")
-        .and_then(Value::as_array)
-        .is_some_and(Vec::is_empty)
-        && output
-            .pointer("/network/pending")
-            .and_then(Value::as_array)
-            .is_some_and(|requests| {
-                !requests.is_empty()
-                    && requests.iter().all(|r| {
-                        r["type"] == "img"
-                            && r["method"] == "GET"
-                            && r["hasBody"] == false
-                            && r["explicitCredentials"] == false
-                    })
-            })
-}
-
 /// Method and deterministic resource key of one pending ledger entry: path plus query for a
 /// same-origin request and the absolute URL for a cross-origin request.
 fn pending_entry_method_key(

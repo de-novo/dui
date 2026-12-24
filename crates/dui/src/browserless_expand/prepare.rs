@@ -48,6 +48,7 @@ mod report;
 mod reuse;
 mod round_expansion;
 mod route_document;
+mod second_run;
 mod server_forward;
 mod session_search;
 mod session_values;

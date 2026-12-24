@@ -1592,7 +1592,7 @@ test("audit excludes every row of an unverified (layout-read-unknown) screen fro
     for (const [code, count] of [
       ["timer-drain-incomplete", "unverifiedTimerDrainIncomplete"],
       ["shadow-root-unresolved", "unverifiedShadowRoot"],
-      ["runtime-only-document-elements", "unverifiedRuntimeOnlyElements"],
+      ["executed-runs-differ", "unverifiedRunsDiffer"],
       ["dialog-presentation-unverified", "unverifiedDialogPresentation"],
     ]) {
       const excluded = audit([{ code, message: "not a fact" }]);

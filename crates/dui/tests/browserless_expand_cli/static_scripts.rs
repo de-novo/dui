@@ -268,27 +268,6 @@ tab.textContent = 'Executed static document';"#,
 }
 
 #[test]
-fn static_document_scripts_that_add_elements_fail_closed() {
-    let directory = tempfile::tempdir().expect("tempdir");
-    write_static_fixture(
-        directory.path(),
-        "const added = document.createElement('section'); added.textContent = 'runtime addition'; document.body.appendChild(added);",
-        r#"<script src="./site.js"></script>"#,
-    );
-    let out = directory.path().join("static-addition.json");
-    let (response, stderr) = run_static_expand(directory.path(), &out, &["--execute"]);
-    assert_eq!(response["status"], "ok", "{stderr} {response}");
-    assert_eq!(response["execution"]["status"], "execution-failed");
-    assert!(
-        response["execution"]["reason"]
-            .as_str()
-            .is_some_and(|reason| reason.contains("only mutate the shipped markup")),
-        "{}",
-        response["execution"]["reason"]
-    );
-}
-
-#[test]
 fn static_document_executes_inline_scripts_with_javascript_mime_types() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_static_fixture(

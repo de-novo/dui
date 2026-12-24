@@ -13,12 +13,13 @@
 //! - proof of the executed tree: `tree_validation`, `document_proof`, `component_proof`,
 //!   `shipped_identity`, `shadow_evidence`
 //! - the resulting model: `executed_model`, `node_conversion`, `canvas_drawing`, `shadow_conversion`,
-//!   `static_evidence`, `evidence_props`, `runtime_stylesheets`, `font_faces`, `remote_fonts`,
+//!   `static_evidence`, `added_elements`, `evidence_props`, `runtime_stylesheets`, `font_faces`, `remote_fonts`,
 //!   `runtime_fonts`, `sheet_media`
 //! - geometry answers: `live_snapshots`, `measurement_feedback`, `measurement_reads`,
 //!   `container_fixed_point`, `visual_rects`, `canvas_sizes`, `grid_preview`, `model_queries`
 //! - reuse: `expansion_cache`, `execution_dependencies`, `exact_json`, `hashing`, `evidence_values`
 
+mod added_elements;
 mod artifacts;
 mod asset_prefix;
 mod backend_requests;

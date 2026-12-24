@@ -131,6 +131,10 @@ impl StartingAnswers {
         &self.kept.measurements
     }
 
+    pub(super) fn reply_paths(&self) -> &BTreeSet<String> {
+        &self.kept.reply_paths
+    }
+
     /// Runs the document of `context` with the answers.
     pub(in super::super) fn execute(
         &self,

@@ -10,7 +10,7 @@ export const UNVERIFIED_EXECUTIONS = [
   "script-animation-unverified",
   "random-values-unseeded",
   "shadow-root-unresolved",
-  "runtime-only-document-elements",
+  "executed-runs-differ",
   "dialog-presentation-unverified",
 ] as const;
 

@@ -93,9 +93,9 @@ export const UNVERIFIED_ROWS = {
     rowReason: "shadow root unresolved",
     countKey: "unverifiedShadowRoot",
   },
-  "runtime-only-document-elements": {
-    rowReason: "runtime-only document elements",
-    countKey: "unverifiedRuntimeOnlyElements",
+  "executed-runs-differ": {
+    rowReason: "two runs differ",
+    countKey: "unverifiedRunsDiffer",
   },
   "dialog-presentation-unverified": {
     rowReason: "dialog presentation unverified",
