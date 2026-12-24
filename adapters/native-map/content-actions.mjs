@@ -58,6 +58,7 @@ import { movedContentActions } from "./moved-content.mjs";
 import { pagingActions } from "./paging-view.mjs";
 import { sceneWindowActions } from "./scene-windows.mjs";
 import { scrollViewActions } from "./scroll-views.mjs";
+import { wheelBandActions } from "./wheel-bands.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const isText = (value) => typeof value === "string";
@@ -395,6 +396,7 @@ export const ACTIONS = {
   ...gtkCellActions,
   ...gtkFontsActions,
   ...treeActions,
+  ...wheelBandActions,
   ...annotatedTextActions,
   // One name or a list of names, each of which is a state, the variant or a number of the
   // control, 1 for a part that is there. Content of its own class, such as another track,
@@ -405,7 +407,7 @@ export const ACTIONS = {
     for (const given of [value].flat()) {
       const mark = own(marks, lastName(isNode(given) ? given.type : given));
       if (mark === undefined) return false;
-      addMark(found, mark);
+      for (const one of [mark].flat()) addMark(found, one);
     }
   },
   // A size that is larger than another one, such as a screen that is wider than high.

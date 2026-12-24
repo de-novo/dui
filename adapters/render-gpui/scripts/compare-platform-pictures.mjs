@@ -26,7 +26,8 @@
 // different. Such a square whose color is more than 9 steps of 255 off to one side is a faint fill,
 // and its picture at most near. A picture whose look does not describe the variant is limited,
 // because it is right by chance. A case
-// whose host picture has a capture limit is reported as limited, with the reason. A case with
+// whose host picture has a capture limit is reported as limited, with the reason. One whose
+// texts are in San Francisco needs a Mac (picture-machines.mjs). A case with
 // a `gap` shows a known difference: it counts as what it is, is listed with its reason, and
 // fails the run once it is equal, because the list is then out of date.
 // A text must be there on both sides (picture-texts.mjs): a picture without one of its texts,
@@ -49,6 +50,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { adapterRoot, drawInDui, option, repoRoot, run } from "./chrome-models.mjs";
 import { contentNodes, declare, givenStyle, location, px, sizeName, textNode } from "./picture-content.mjs";
+import { needsMac, reportTotal } from "./picture-machines.mjs";
 import { extentsIn, reportWider } from "./picture-extents.mjs";
 import { exactMarks, gapsGone, marks, reportGaps, reportSkipped, windowEnd } from "./picture-diff.mjs";
 import { androidEnvironment, androidTree, factEnvironment, factSelection, factTree } from "./style-cases.mjs";
@@ -172,6 +174,7 @@ const HOSTS = {
     windowColor: (one) => (one.look === "cupertino" ? "systemBackground" : "surface"),
     // Flutter's material widgets draw in the flutter look, which extends material3.
     look: (one) => (one.look === "material3" ? "flutter" : one.look),
+    inSanFrancisco: (one) => one.look === "cupertino",
     compared: () => true,
     // A material widget sizes itself in the loose constraints of a column, and its frame
     // holds the minimum interactive size around it: the frame is the room it stands in, not
@@ -571,6 +574,7 @@ const rootOf = (job) => JSON.parse(fs.readFileSync(job.expanded, "utf8")).compon
 /// before the pixels around it do.
 function verdictOf(job, { pixels, texts, words, ...found }, { most, near }) {
   const { width, height } = job.case.geometry.frame;
+  if (needsMac(host, job.case)) return "needsMac";
   if (job.case.captureLimit) return "limited";
   if (pixels < 0) return "error";
   if (texts.missing.length) return "textMissing";
@@ -710,7 +714,7 @@ const rows = jobs.map((job) => {
 });
 const kinds = {};
 for (const row of rows) {
-  const entry = (kinds[row.kind] ??= { equal: 0, near: 0, different: 0, textMissing: 0, textWrong: 0, textColor: 0, limited: 0, error: 0, unchecked: 0, heights: 0, text: 0, faint: 0, faintMissing: 0 });
+  const entry = (kinds[row.kind] ??= { equal: 0, near: 0, different: 0, textMissing: 0, textWrong: 0, textColor: 0, limited: 0, needsMac: 0, error: 0, unchecked: 0, heights: 0, text: 0, faint: 0, faintMissing: 0 });
   entry[row.verdict] += 1;
   entry.text += row.text > 0 ? 1 : 0;
   entry.unchecked += row.texts?.unchecked ?? 0;
@@ -719,18 +723,17 @@ for (const row of rows) {
   entry.faintMissing += row.faint?.missing.length ?? 0;
 }
 for (const [kind, count] of Object.entries(kinds).sort(([a], [b]) => a.localeCompare(b))) {
-  const more = [count.textMissing && `${count.textMissing} with a missing text`, count.textWrong && `${count.textWrong} with another text`, count.textColor && `${count.textColor} with a text in another color`, count.limited && `${count.limited} limited`, count.error && `${count.error} errors`].filter(Boolean);
+  const more = [count.textMissing && `${count.textMissing} with a missing text`, count.textWrong && `${count.textWrong} with another text`, count.textColor && `${count.textColor} with a text in another color`, count.limited && `${count.limited} limited`, count.needsMac && `${count.needsMac} need a Mac`, count.error && `${count.error} errors`].filter(Boolean);
   const faint = count.faint ? `; faint edges ${count.faint - count.faintMissing}/${count.faint}` : "";
   const unchecked = count.unchecked ? `; ${count.unchecked} texts without a recorded place` : "";
   const heights = count.heights ? `; ${count.heights} texts whose height is not checked` : "";
   console.log(`${kind}: ${count.equal} equal, ${count.near} near, ${count.different} different${more.map((one) => `, ${one}`).join("")}; text differs in ${count.text}${faint}${unchecked}${heights}`);
 }
-const total = rows.reduce((sum, row) => ({ ...sum, [row.verdict]: (sum[row.verdict] ?? 0) + 1 }), {});
 for (const line of [...reportMoved(rows, look), ...reportWider(rows, look), ...reportStrict(rows, look)]) console.log(line);
 for (const line of reportSkipped(rows)) console.log(line);
 for (const line of reportGaps(rows)) console.log(line);
 for (const line of reportLeftOut(leftOut, look)) console.log(line);
-console.log(`${rows.length} pictures: ${JSON.stringify(total)}`);
+for (const line of reportTotal(rows)) console.log(line);
 const json = option("--json");
 if (json) fs.writeFileSync(json, JSON.stringify(rows, null, 1));
 if (gapsGone(rows)) process.exitCode = 1;

@@ -95,11 +95,10 @@ function closedRuns(rows, isOpen) {
   return runs;
 }
 
-// The longest name of a month or date, for which a column keeps its width.
-function longest(text) {
-  const names = Array.from({ length: 12 }, (_, month) => text(Date.UTC(2018, month, 25)));
-  return names.reduce((most, name) => (name.length > most.length ? name : most));
-}
+/** All names of the months, or one date in each, on lines of their own: a column is as wide as
+ * the widest of them (`CupertinoDatePicker.getColumnWidth`), and which one that is, only the
+ * font knows. */
+const oneInEachMonth = (text) => [...new Set(Array.from({ length: 12 }, (_, month) => text(Date.UTC(2018, month, 25))))].join("\n");
 
 /** The first and the last year of a wheel with years of its own, which the limits replace. */
 const yearsWithin = (years, { first, last }) => years && { firstYear: first?.getUTCFullYear() ?? years[0], lastYear: last?.getUTCFullYear() ?? years[1] };
@@ -140,7 +139,7 @@ export function wheelsOf(columns, { selected, first, last, ...values }, locale) 
     const rows = steps.map((step) => ({ step, ...COLUMNS[of](chosen, step) })).filter((row) => row.text !== undefined);
     if (!rows.length) continue;
     found.slots[name] = rows.map((row) => row.text);
-    if (text && !fixed) found.slots[`${name}-widest`] = [longest(chosen.text)];
+    if (text && !fixed) found.slots[`${name}-widest`] = [oneInEachMonth(chosen.text)];
     found.numbers[`${name}-row`] = rows.findIndex(({ step }) => step === 0);
     closedRuns(rows, isOpen).forEach(([from, to], at) => {
       const run = `${name}-closed${at ? `-${at + 1}` : ""}`;

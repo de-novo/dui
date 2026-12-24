@@ -8,5 +8,9 @@ export const gtkCellActions = {
     if (given.editing === true && !Number.isFinite(number)) return false;
     const text = given.editing === true ? number.toFixed(given[rule.digits] ?? 0) : String(value);
     (found.slots.text ??= []).push(text);
+    if (given.editing !== true) return;
+    // The editor takes the focus when it opens.
+    found.numbers.cell = 1;
+    found.states.push("focused");
   },
 };

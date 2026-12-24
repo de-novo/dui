@@ -193,7 +193,7 @@ export function table({ mac, phone, panels: measuredPanels, pad, tints }) {
     look: "uikit",
     system: "iOS 26",
     extends: "cupertino",
-    base: { fontFamily: "system-ui", fontSize: 17, fontWeight: 400, pixelSnapping: "none", ...type(17), textWidthRounding: "device-pixel", ...(phone ? IPHONE_TEXT : {}) },
+    base: { fontFamily: "system-ui", fontOpticalSize: "auto", fontTracking: "auto", fontSize: 17, fontWeight: 400, pixelSnapping: "none", ...type(17), textWidthRounding: "device-pixel", ...(phone ? IPHONE_TEXT : {}) },
     sources: SOURCES,
     colors: Object.fromEntries(Object.entries(colors).sort(([a], [b]) => a.localeCompare(b))),
     glyphs: facts.glyphs,
