@@ -19,6 +19,7 @@ import { speakerAt, withLanguage, withWords } from "./local-words.mjs";
 import { namedArguments } from "./named-arguments.mjs";
 import { withParts } from "./table-parts.mjs";
 import { selectIn } from "./text-selection.mjs";
+import { besideTarget } from "./tooltips.mjs";
 
 const { platforms } = JSON.parse(
   readFileSync(new URL("../../rules/controls/bindings.v1.json", import.meta.url), "utf8"),
@@ -271,7 +272,8 @@ export const controlTree = (root, convert) => controlScreen(root, convert).node;
  * (`textSelection`), when there is any. */
 export function controlScreen(root, convert) {
   const screen = {};
-  const build = (item, id, parent) => {
+  const build = (one, id, parent) => {
+    const item = isText(one) ? one : besideTarget(one, changeRules(parent.platform).tooltips);
     const location = item.location ?? parent.location;
     if (isText(item)) return { kind: "text", id, parts: [{ kind: "literal", value: item }], location };
     const theme = tintAt(parent.platform, item, parent.theme);

@@ -100,6 +100,26 @@
       "widget": {"type":"widgets.Localizations","arguments":{"locale":"en","delegates":[{"type":"material.MaterialLocalizations","arguments":{"keyboardKeyMetaWindows":"<Win>"}}],"child":{"type":"material.MenuItemButton","arguments":{"child":"Open","shortcut":{"type":"widgets.SingleActivator","arguments":{"trigger":"LogicalKeyboardKey.keyS","meta":true}}},"environment":{"targetPlatform":"windows"}}}},
       "proves": {"arguments/delegates/0/arguments/keyboardKeyMetaWindows":["material.MaterialLocalizations.keyboardKeyMetaWindows"]},
       "gives": {"tag":"widgets.Localizations","content":[{"tag":"material.MenuItemButton","control":{"kind":"menu-item","look":"flutter"},"slots":{"shortcut":["<Win>+S"]},"content":["Open"]}]}
+    },
+    {
+      "widget": {"type":"widgets.Localizations","arguments":{"locale":"en","delegates":[{"type":"material.MaterialLocalizations","arguments":{"backButtonTooltip":"<backButtonTooltip>"}}],"child":{"type":"material.BackButton","arguments":{"isTooltipVisible":true}}}},
+      "proves": {"arguments/delegates/0/arguments/backButtonTooltip":["material.MaterialLocalizations.backButtonTooltip"]},
+      "gives": {"tag":"widgets.Localizations","content":[{"tag":"tooltip target","style":{"position":"relative"},"content":[{"tag":"material.BackButton","control":{"kind":"back-button","look":"flutter"}},{"tag":"overlay","style":{"position":"absolute","top":50,"marginTop":24,"left":50,"width":0,"display":"flex","justifyContent":"center"},"content":[{"tag":"content","style":{"shrink":0},"content":[{"tag":"material.Tooltip","control":{"kind":"tooltip","look":"flutter"},"slots":{"text":["<backButtonTooltip>"]}}]}]}]}]}
+    },
+    {
+      "widget": {"type":"widgets.Localizations","arguments":{"locale":"en","delegates":[{"type":"material.MaterialLocalizations","arguments":{"closeButtonTooltip":"<closeButtonTooltip>"}}],"child":{"type":"material.CloseButton","arguments":{"isTooltipVisible":true}}}},
+      "proves": {"arguments/delegates/0/arguments/closeButtonTooltip":["material.MaterialLocalizations.closeButtonTooltip"]},
+      "gives": {"tag":"widgets.Localizations","content":[{"tag":"tooltip target","style":{"position":"relative"},"content":[{"tag":"material.CloseButton","control":{"kind":"icon-button","look":"flutter","variant":"close"}},{"tag":"overlay","style":{"position":"absolute","top":50,"marginTop":24,"left":50,"width":0,"display":"flex","justifyContent":"center"},"content":[{"tag":"content","style":{"shrink":0},"content":[{"tag":"material.Tooltip","control":{"kind":"tooltip","look":"flutter"},"slots":{"text":["<closeButtonTooltip>"]}}]}]}]}]}
+    },
+    {
+      "widget": {"type":"widgets.Localizations","arguments":{"locale":"en","delegates":[{"type":"material.MaterialLocalizations","arguments":{"openAppDrawerTooltip":"<openAppDrawerTooltip>"}}],"child":{"type":"material.DrawerButton","arguments":{"isTooltipVisible":true}}}},
+      "proves": {"arguments/delegates/0/arguments/openAppDrawerTooltip":["material.MaterialLocalizations.openAppDrawerTooltip"]},
+      "gives": {"tag":"widgets.Localizations","content":[{"tag":"tooltip target","style":{"position":"relative"},"content":[{"tag":"material.DrawerButton","control":{"kind":"icon-button","look":"flutter","variant":"menu"}},{"tag":"overlay","style":{"position":"absolute","top":50,"marginTop":24,"left":50,"width":0,"display":"flex","justifyContent":"center"},"content":[{"tag":"content","style":{"shrink":0},"content":[{"tag":"material.Tooltip","control":{"kind":"tooltip","look":"flutter"},"slots":{"text":["<openAppDrawerTooltip>"]}}]}]}]}]}
+    },
+    {
+      "widget": {"type":"widgets.Localizations","arguments":{"locale":"en","delegates":[{"type":"material.MaterialLocalizations","arguments":{"showMenuTooltip":"<showMenuTooltip>"}}],"child":{"type":"material.PopupMenuButton","arguments":{"isTooltipVisible":true,"child":"+"}}}},
+      "proves": {"arguments/delegates/0/arguments/showMenuTooltip":["material.MaterialLocalizations.showMenuTooltip"]},
+      "gives": {"tag":"widgets.Localizations","content":[{"tag":"tooltip target","style":{"position":"relative"},"content":[{"tag":"material.PopupMenuButton","control":{"kind":"menu-button","look":"flutter"},"content":["+"]},{"tag":"overlay","style":{"position":"absolute","top":50,"marginTop":24,"left":50,"width":0,"display":"flex","justifyContent":"center"},"content":[{"tag":"content","style":{"shrink":0},"content":[{"tag":"material.Tooltip","control":{"kind":"tooltip","look":"flutter"},"slots":{"text":["<showMenuTooltip>"]}}]}]}]}]}
     }
   ]
 }

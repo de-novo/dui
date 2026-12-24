@@ -11,6 +11,7 @@
   },
   "sources": {
     "measured": "rules/controls/measured/flutter.v1.json (scripts/platforms/flutter-host, flutter test)",
+    "flutterTooltip": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/Tooltip-class.html: a gray box with 0.9 of alpha, white in a dark theme, at least 32dp tall with 16dp at the sides, and 24dp with 8dp and smaller letters on a desktop",
     "flutterSwitch": "https://api.flutter.dev/flutter/material/Switch-class.html: the widget is the 52dp track plus a 20dp reaction radius on each side less the track's half height, 60dp wide, where Compose's Switch is the 52dp track",
     "flutterSlider": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/Slider-class.html: the 2023 Material 3 slider that Flutter draws by default, its track inset by the 24dp overlay radius, the active part 2dp taller than the 4dp track, the widget as tall as the overlay and as wide as its parent lets it be. With https://api.flutter.dev/flutter/material/Slider/year2023.html false it draws the 2024 slider with a 16dp track, a 4dp handle and a gap of 6dp on each side of it. The shapes are those of https://api.flutter.dev/flutter/material/SliderThemeData-class.html",
     "flutterProgress": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/CircularProgressIndicator-class.html: the 2023 Material 3 ring Flutter draws by default is 36dp, its 4dp stroke centered on the box edge (strokeAlign center); Compose's is 40dp. With year2023 false the ring is 40dp in 4dp of padding, its stroke lies inside, and it and the bar of https://api.flutter.dev/flutter/material/LinearProgressIndicator-class.html leave a gap of 4dp before the track",
@@ -45,6 +46,8 @@
     "flutterGridPaper": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/widgets/GridPaper-class.html: lines of 1, 0.5 and 0.25dp in the middle of each step"
   },
   "colors": {
+    "tooltipFill": {"light": "#616161e6", "dark": "#ffffffe6", "source": "flutterTooltip"},
+    "tooltipText": {"light": "#ffffff", "dark": "#000000", "source": "flutterTooltip"},
     "hintColor": {
       "light": "#00000099",
       "dark": "#ffffff99",
@@ -7009,6 +7012,25 @@
             }
           }
         ]
+      }
+    },
+    "tooltip": {
+      "source": "flutterTooltip",
+      "root": {
+        "name": "container",
+        "type": "bodyMedium",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "minHeight": 32,
+          "paddingX": 16,
+          "paddingY": 4,
+          "borderRadius": 4,
+          "background": "$tooltipFill",
+          "color": "$tooltipText"
+        },
+        "when": [{"if": ["is:small=1"], "style": {"minHeight": 24, "paddingX": 8, "fontSize": 12, "lineHeight": 17.16}}],
+        "parts": [{"name": "text", "slot": "text"}, {"name": "content", "slot": "content"}]
       }
     },
     "snack-bar": {
