@@ -31,16 +31,21 @@ pub struct Pace {
 
 impl Default for Pace {
     fn default() -> Self {
+        Self::with_time(TIME)
+    }
+}
+
+impl Pace {
+    /// A frame that may take longer: one of a map that nobody can move smoothly yet.
+    pub fn with_time(time: Duration) -> Self {
         Self {
-            until: Instant::now() + TIME,
+            until: Instant::now() + time,
             painted: false,
             inexact: 0,
             unprepared: 0,
         }
     }
-}
 
-impl Pace {
     /// How many cards showed something else than they will when the map rests.
     pub fn inexact(&self) -> usize {
         self.inexact

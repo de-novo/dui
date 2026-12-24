@@ -14,16 +14,6 @@ pub(crate) struct Place {
     pub(crate) zoom: f32,
 }
 
-impl Place {
-    pub(crate) const HOME: Self = Self {
-        origin: Point {
-            x: Pixels::ZERO,
-            y: Pixels::ZERO,
-        },
-        zoom: 1.0,
-    };
-}
-
 /// The way from the place a card was drawn at to another one.
 pub(super) struct Shift {
     from: Point<Pixels>,

@@ -21,8 +21,8 @@ use dui_render_gpui::{
 };
 use gpui::prelude::*;
 use gpui::{
-    ContentMask, HeadlessAppContext, PlatformTextSystem, Window, WindowHandle, canvas, div, point,
-    px, size,
+    Bounds, ContentMask, HeadlessAppContext, PlatformTextSystem, Window, WindowHandle, canvas, div,
+    point, px, size,
 };
 use serde_json::{Value, json};
 use std::{
@@ -92,7 +92,10 @@ impl Render for Sheet {
                         };
                         let mut pace = Pace::default();
                         let refused = card.paint_on_map(origin, camera.zoom, &mut pace, window, cx);
-                        card.prepare_to_move(&mut pace, window, cx);
+                        let side = |length: f32| px(length * camera.zoom);
+                        let size = size(side(card.env.width), side(card.env.height));
+                        let frame = Bounds { origin, size };
+                        card.prepare_to_move(frame, &mut pace, window, cx);
                         unready.set(pace.needs_frame());
                         refused
                     });

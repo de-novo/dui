@@ -81,7 +81,7 @@ mod native {
                                 if exact {
                                     card.paint(bounds.origin, camera.zoom, window, cx);
                                 } else {
-                                    in_view.push(card);
+                                    in_view.push((card, bounds));
                                     card.paint_on_map(
                                         bounds.origin,
                                         camera.zoom,
@@ -92,8 +92,8 @@ mod native {
                                 }
                             });
                         }
-                        for card in in_view {
-                            card.prepare_to_move(&mut pace, window, cx);
+                        for (card, bounds) in in_view {
+                            card.prepare_to_move(bounds, &mut pace, window, cx);
                         }
                     });
                     shown.set(Shown {

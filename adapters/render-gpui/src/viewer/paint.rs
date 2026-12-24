@@ -8,6 +8,10 @@ use super::{
 use dui_layout::BoxNode;
 use dui_layout::transform::{Homography, map_point};
 use gpui::*;
+use std::time::Duration;
+
+/// What a frame has for pictures while screens are being laid out, one of which takes longer.
+const BETWEEN_LAYOUTS: Duration = Duration::from_millis(100);
 
 /// What one pass over the map painted.
 #[derive(Default)]
@@ -216,7 +220,11 @@ impl Viewer {
             .collect();
         in_view.sort_by_key(|card| Some(*card) != self.selected);
         self.archive.show(in_view);
-        if self.archive.draw_next(&self.env, &(&*window).into()) {
+        // A layout takes long, so whoever waits sees each screen before the next one is laid out.
+        if self.pictures_ready.get() {
+            self.laying_out = self.archive.draw_next(&self.env, &(&*window).into());
+        }
+        if self.laying_out {
             // What is asked for while a frame is made does not make another one.
             cx.on_next_frame(window, |_, _, cx| cx.notify());
         }
@@ -231,6 +239,9 @@ impl Viewer {
             rects[id] = Some(rect_at(pos));
         }
         let mut painted = Painted::default();
+        if self.laying_out {
+            painted.pace = crate::Pace::with_time(BETWEEN_LAYOUTS);
+        }
         let canvas = Rect {
             origin: point(px(0.), px(0.)),
             size: window.viewport_size(),
@@ -254,6 +265,7 @@ impl Viewer {
                 self.prepare_to_move(&rects, &mut painted.pace, window, cx);
             }
         });
+        self.pictures_ready.set(painted.pace.inexact() == 0);
         if painted.pace.needs_frame() {
             window.request_animation_frame();
         }
@@ -273,7 +285,7 @@ impl Viewer {
             if let (Some(rect), Ok(frame)) = (*rect, &card.frame)
                 && self.in_view(rect, window)
             {
-                frame.prepare_to_move(pace, window, cx);
+                frame.prepare_to_move(rect, pace, window, cx);
             }
         }
     }
