@@ -192,8 +192,8 @@
       "source": "measured"
     },
     "barLine": {
-      "light": "#b2b2b2",
-      "dark": "#262626",
+      "light": "#0000004d",
+      "dark": "#ffffff26",
       "source": "measured"
     },
     "barMenu": {
@@ -2506,6 +2506,18 @@
           }
         ],
         "parts": [
+          {
+            "name": "background",
+            "style": {
+              "position": "absolute",
+              "top": 0,
+              "bottom": 0,
+              "left": 9,
+              "right": 13,
+              "alignItems": "center"
+            },
+            "slot": "background"
+          },
           {
             "name": "bar-back",
             "glyph": "bar-back",
@@ -13474,7 +13486,11 @@
             ]
           }
         ]
-      }
+      },
+      "hands": [
+        "number:inline-items",
+        "number:compact-items"
+      ]
     },
     "tab-bar-item": {
       "source": "tabs",
@@ -13586,6 +13602,56 @@
                   },
                   "fontSize": 10,
                   "fontWeight": 600
+                }
+              },
+              {
+                "if": [
+                  "has:inline-items"
+                ],
+                "style": {
+                  "letterSpacing": 0,
+                  "lineHeight": 15.667,
+                  "fontSize": 13,
+                  "fontWeight": 400,
+                  "top": 30.33
+                }
+              },
+              {
+                "if": [
+                  "has:inline-items",
+                  "selected"
+                ],
+                "style": {
+                  "letterSpacing": 0,
+                  "lineHeight": 15.667,
+                  "fontSize": 13,
+                  "fontWeight": 600,
+                  "top": 30.33
+                }
+              },
+              {
+                "if": [
+                  "has:compact-items"
+                ],
+                "style": {
+                  "letterSpacing": 0,
+                  "lineHeight": 14.333,
+                  "fontSize": 12,
+                  "fontWeight": 400,
+                  "top": 31.67
+                }
+              },
+              {
+                "if": [
+                  "has:compact-items",
+                  "selected"
+                ],
+                "style": {
+                  "letterSpacing": 0,
+                  "lineHeight": 14.333,
+                  "fontSize": 12,
+                  "fontWeight": 600,
+                  "top": 31.67
                 }
               }
             ],
@@ -14612,6 +14678,12 @@
             "slot:content"
           ],
           "what": "A view of the application on the glass, which gives it its own size"
+        },
+        {
+          "if": [
+            "slot:background"
+          ],
+          "what": "The image behind words that are wider than it, and behind a picture"
         }
       ],
       "root": {
@@ -14782,9 +14854,21 @@
             "style": {
               "paddingX": 11
             }
+          },
+          {
+            "if": [
+              "slot:background"
+            ],
+            "style": {
+              "paddingX": 13
+            }
           }
         ],
         "parts": [
+          {
+            "name": "background",
+            "slot": "background"
+          },
           {
             "name": "icon",
             "slot": "icon"
@@ -14795,6 +14879,19 @@
               "whiteSpace": "nowrap",
               "lineHeight": 20.5
             },
+            "when": [
+              {
+                "if": [
+                  "slot:background"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "inset": 0,
+                  "alignItems": "center",
+                  "justifyContent": "center"
+                }
+              }
+            ],
             "slot": "label"
           },
           {

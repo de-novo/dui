@@ -64,6 +64,12 @@ const disabledWords = (facts) => facts.color("barWordDisabled", `${NAV}.disabled
 /// toolbar; an inactive window dims it here only.
 const prominentWords = (facts) => facts.color("barProminentWord", `${NAV}.prominent`, "icon.1");
 
+/// The image of an application behind a button, on the glass (ios-panels-host/Bars.swift): how far its
+/// ends stand from those of the capsule.
+const BACK_GROUND = { start: 9, end: 13 };
+const BUTTON_GROUND = 13;
+const behind = (place) => ({ name: "background", style: { position: "absolute", top: 0, bottom: 0, ...place }, slot: "background" });
+
 /// The button that goes back: an arrow on glass and, when it names the page, the name.
 export function backButton(facts) {
   const { height } = room(facts);
@@ -81,10 +87,12 @@ export function backButton(facts) {
       style: { position: "relative", height, minWidth: height, borderRadius: height / 2, alignItems: "start", shrink: 0, paddingStart: left, ...glass(facts), ...font(text), color: facts.color("barButton", NAV, "words.1", "color", pair(facts, NAV, "fill.1")) },
       when: [
         { if: ["slot:label"], style: { paddingStart: before, paddingEnd: after } },
-        // iOS puts the picture of the application in the middle (ios-panels-host/Bars.swift).
+        // iOS puts the picture of the application in the middle, and one beside a name nearer to it
+        // than its own arrow (ios-panels-host/Bars.swift).
         { if: ["slot:icon", "!slot:label"], style: { paddingStart: 0, justifyContent: "center" } },
       ],
       parts: [
+        behind({ left: BACK_GROUND.start, right: BACK_GROUND.end, alignItems: "center" }),
         { ...mark, only: ["!slot:icon"], style: { width: style.width, height: style.height, marginTop: style.top } },
         { name: "icon", style: { alignSelf: "center" }, slot: "icon" },
         { name: "label", style: { whiteSpace: "nowrap", lineHeight: text.frame.height, marginTop: text.frame.y, marginStart: round(text.frame.x - beside.x - arrow.width), color: wordColor(facts) }, slot: "label" },
@@ -262,6 +270,7 @@ export function toolbarButton(facts) {
       GLASS,
       { if: ["slot:badge"], what: "UIKit moves a badge by up to a point with the width of its text" },
       { if: ["slot:content"], what: "A view of the application on the glass, which gives it its own size" },
+      { if: ["slot:background"], what: "The image behind words that are wider than it, and behind a picture" },
     ],
     root: {
       name: "capsule",
@@ -277,10 +286,13 @@ export function toolbarButton(facts) {
         { if: ["variant:shared|bare"], style: { background: "#00000000" } },
         { if: ["variant:bare"], style: { color: facts.color("barBare", `${NAV}.bare`, "icon.0") } },
         { if: ["variant:shared", "slot:label"], style: { paddingX: round(words(facts, "center", "Center").frame.x - group.x) } },
+        { if: ["slot:background"], style: { paddingX: BUTTON_GROUND } },
       ],
       parts: [
+        // The image keeps its size, and the words stand in its middle.
+        { name: "background", slot: "background" },
         { name: "icon", slot: "icon" },
-        { name: "label", style: { whiteSpace: "nowrap", lineHeight: text.frame.height }, slot: "label" },
+        { name: "label", style: { whiteSpace: "nowrap", lineHeight: text.frame.height }, when: [{ if: ["slot:background"], style: { position: "absolute", inset: 0, alignItems: "center", justifyContent: "center" } }], slot: "label" },
         { name: "content", slot: "content" },
         // Apart from the capsule, so that it does not shine on the badge.
         {

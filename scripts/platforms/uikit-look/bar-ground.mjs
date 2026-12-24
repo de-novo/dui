@@ -2,15 +2,24 @@
 // ground with a line, a line in a color, or a picture. The pictures of an iPhone show it, and the bar
 // itself is the one of the UIKit host.
 
+import { byte } from "./shared.mjs";
+
 const PIXEL = 0.33;
 const COVER = { position: "absolute", left: 0, top: 0, right: 0, bottom: 0 };
 const UNDER = { position: "absolute", left: 0, right: 0, top: "100%" };
 const GROUNDS = ["slot:background|line|shadow or has:opaque"];
 
+/// The own line lets the page through: black over the white page, white over the black one.
+function lineOver(facts) {
+  const [light, dark] = ["light", "dark"].map((scheme) => parseInt(facts.probe("navigation-bar-opaque", "line", scheme).slice(1, 3), 16));
+  facts.add("barLine", { light: `#000000${byte(255 - light)}`, dark: `#ffffff${byte(dark)}`, source: "measured" });
+  return "$barLine";
+}
+
 const LAYERS = (facts) => [
   { name: "ground", only: ["has:opaque"], style: { ...COVER, background: "$systemBackground" } },
   { name: "background", style: COVER, slot: "background" },
-  { name: "own-line", only: ["has:line"], style: { ...UNDER, height: PIXEL, background: facts.color("barLine", "navigation-bar-opaque", "line") } },
+  { name: "own-line", only: ["has:line"], style: { ...UNDER, height: PIXEL, background: lineOver(facts) } },
   { name: "line", style: { ...UNDER, height: PIXEL }, slot: "line" },
   { name: "shadow", style: UNDER, slot: "shadow" },
 ];

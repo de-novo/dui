@@ -21,7 +21,7 @@ private let blue = UIColor(red: 0.2, green: 0.4, blue: 1, alpha: 1)
   return page
 }
 
-/// A bar under the status bar, with a button at each end.
+/// A bar under the status bar, with a button at its start.
 @MainActor private func navigation(_ change: (UINavigationBarAppearance) -> Void = { _ in }, bar: (UINavigationController) -> Void = { _ in }) -> UIViewController {
   let page = paper()
   page.navigationItem.leftBarButtonItem = UIBarButtonItem(title: "Edit", style: .plain, target: nil, action: nil)
@@ -34,13 +34,13 @@ private let blue = UIColor(red: 0.2, green: 0.4, blue: 1, alpha: 1)
   return controller
 }
 
-/// A bar with a value of its own from before the appearances. It has none of those.
+/// A bar without an appearance, which is what the values from before the appearances need: a bar that
+/// was ever given one leaves them out.
 @MainActor private func older(_ set: (UINavigationBar) -> Void) -> UIViewController {
-  let controller = navigation()
-  guard let bar = (controller as? UINavigationController)?.navigationBar else { return controller }
-  bar.standardAppearance = UINavigationBarAppearance()
-  bar.scrollEdgeAppearance = nil
-  set(bar)
+  let page = paper()
+  page.navigationItem.leftBarButtonItem = UIBarButtonItem(title: "Edit", style: .plain, target: nil, action: nil)
+  let controller = UINavigationController(rootViewController: page)
+  set(controller.navigationBar)
   return controller
 }
 
@@ -62,24 +62,32 @@ private let blue = UIColor(red: 0.2, green: 0.4, blue: 1, alpha: 1)
   }
 }
 
-@MainActor private func tools(_ change: (UIToolbarAppearance) -> Void = { _ in }) -> UIViewController {
+@MainActor private func tools(older set: ((UIToolbar) -> Void)? = nil, _ change: (UIToolbarAppearance) -> Void = { _ in }) -> UIViewController {
   let page = paper()
   page.toolbarItems = [UIBarButtonItem(title: "One", style: .plain, target: nil, action: nil), .flexibleSpace(), UIBarButtonItem(title: "Two", style: .plain, target: nil, action: nil)]
   let controller = UINavigationController(rootViewController: page)
   let appearance = UIToolbarAppearance()
   change(appearance)
   controller.isToolbarHidden = false
+  if let set {
+    set(controller.toolbar)
+    return controller
+  }
   controller.toolbar.standardAppearance = appearance
   controller.toolbar.scrollEdgeAppearance = appearance
   return controller
 }
 
-@MainActor private func tabs(_ change: (UITabBarAppearance) -> Void = { _ in }) -> UIViewController {
+@MainActor private func tabs(older set: ((UITabBar) -> Void)? = nil, _ change: (UITabBarAppearance) -> Void = { _ in }) -> UIViewController {
   let controller = UITabBarController()
   controller.viewControllers = ["One", "Two", "Three"].map { title in
     let page = paper()
     page.tabBarItem = UITabBarItem(title: title, image: halves(20, 20).withRenderingMode(.alwaysTemplate), tag: 0)
     return page
+  }
+  if let set {
+    set(controller.tabBar)
+    return controller
   }
   let appearance = UITabBarAppearance()
   change(appearance)
@@ -127,6 +135,11 @@ private let blue = UIColor(red: 0.2, green: 0.4, blue: 1, alpha: 1)
   PanelCase(id: "navigation-bar-older-shadow", source: "UINavigationBar.shadowImage", isFull: true) {
     older { $0.setBackgroundImage(halves(40, 30), for: .default); $0.shadowImage = halves(40, 6) }
   },
+  PanelCase(id: "navigation-bar-older-back", source: "UINavigationBar.backIndicatorImage", isFull: true) {
+    let controller = older { $0.backIndicatorImage = halves(12, 20).withRenderingMode(.alwaysOriginal); $0.backIndicatorTransitionMaskImage = halves(12, 20) }
+    (controller as? UINavigationController)?.pushViewController(paper(), animated: false)
+    return controller
+  },
   PanelCase(id: "navigation-bar-older-tint", source: "UINavigationBar.barTintColor", isFull: true) { older { $0.barTintColor = blue } },
   PanelCase(id: "navigation-bar-back-named", source: "UINavigationItem.backBarButtonItem", isFull: true) { pushed() },
   PanelCase(id: "navigation-bar-back-named-image", source: "UINavigationBarAppearance.backIndicatorImage", isFull: true) {
@@ -148,27 +161,12 @@ private let blue = UIColor(red: 0.2, green: 0.4, blue: 1, alpha: 1)
   PanelCase(id: "navigation-bar-button-insets", source: "UIBarItem.imageInsets", isFull: true) {
     edited(item: { $0.title = nil; $0.image = halves(20, 20).withRenderingMode(.alwaysOriginal); $0.imageInsets = UIEdgeInsets(top: 6, left: 0, bottom: -6, right: 0) })
   },
-  PanelCase(id: "toolbar-dark", source: "UIToolbar.barStyle", isFull: true) {
-    let controller = tools()
-    (controller as? UINavigationController)?.toolbar.barStyle = .black
-    return controller
-  },
+  PanelCase(id: "toolbar-dark", source: "UIToolbar.barStyle", isFull: true) { tools(older: { $0.barStyle = .black }) },
   PanelCase(id: "toolbar-older-image", source: "UIToolbar.setBackgroundImage(_:forToolbarPosition:barMetrics:)", isFull: true) {
-    let controller = tools()
-    let bar = (controller as? UINavigationController)?.toolbar
-    bar?.scrollEdgeAppearance = nil
-    bar?.setBackgroundImage(halves(40, 30), forToolbarPosition: .any, barMetrics: .default)
-    bar?.setShadowImage(halves(40, 6), forToolbarPosition: .any)
-    return controller
+    tools(older: { $0.setBackgroundImage(halves(40, 30), forToolbarPosition: .any, barMetrics: .default); $0.setShadowImage(halves(40, 6), forToolbarPosition: .any) })
   },
   PanelCase(id: "tab-bar-older-image", source: "UITabBar.backgroundImage", isFull: true) {
-    let controller = tabs()
-    let bar = (controller as? UITabBarController)?.tabBar
-    bar?.scrollEdgeAppearance = nil
-    bar?.backgroundImage = halves(40, 30)
-    bar?.shadowImage = halves(40, 6)
-    bar?.selectionIndicatorImage = halves(60, 40)
-    return controller
+    tabs(older: { $0.backgroundImage = halves(40, 30); $0.shadowImage = halves(40, 6); $0.selectionIndicatorImage = halves(60, 40) })
   },
   PanelCase(id: "tab-bar-compact", source: "UITabBarItemAppearance.init(style:)", isFull: true) { tabs { $0.stackedLayoutAppearance = UITabBarItemAppearance(style: .compactInline) } },
 ]

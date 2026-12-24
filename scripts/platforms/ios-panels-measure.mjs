@@ -96,9 +96,9 @@ function record([id, one]) {
 
 rmSync(`${TARGET}pictures`, { recursive: true, force: true });
 mkdirSync(`${TARGET}pictures`, { recursive: true });
-// A panel whose picture is not here stays as it was recorded.
+// A panel that misses the picture of either appearance stays as it was recorded.
 const recorded = JSON.parse(readFileSync(OUTPUT, "utf8")).cases;
-const isTaken = (id) => isPresent(id, "light") || isPresent(id, "dark");
+const isTaken = (id) => isPresent(id, "light") && isPresent(id, "dark");
 const known = Object.entries(PANELS).filter(([id]) => isTaken(id) || recorded[id]);
 const cases = Object.fromEntries(known.map((entry) => (isTaken(entry[0]) ? record(entry) : [entry[0], recorded[entry[0]]])));
 const source = "Read by scripts/platforms/ios-panels-measure.mjs from pictures that scripts/platforms/ios-panels.mjs took of the screen of a simulated iPhone 17, 402 points wide, with iOS 26.5 in English";
