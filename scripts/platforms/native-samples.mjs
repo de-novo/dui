@@ -77,6 +77,7 @@ function scalar(write) {
     case "degrees":
       return { value: 45 };
     case "family":
+    case "composeFamily":
       return { value: "Inter" };
     case "quotedText":
       return { value: "en" };

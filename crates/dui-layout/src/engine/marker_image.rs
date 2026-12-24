@@ -31,7 +31,7 @@ pub(super) fn prepare(
     style: TextStyle,
     (outside, right_to_left): (bool, bool),
     env: LayoutEnvironment,
-    leading_share: Option<f64>,
+    leading_share: super::text_rules::Share,
     measurer: &mut dyn TextMeasurer,
 ) -> Result<PreparedListMarker, String> {
     let sm::StyleValue::Image {

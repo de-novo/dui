@@ -89,7 +89,7 @@ function placeCaret(root, facts, tokens) {
   const { height } = facts.cases["text-field-compose-label"].parts.labels[0].frame;
   const color = tokens.of(answer(facts, "text-field-compose-focused", (one) => one.colors.cursor));
   const text = part(texts, "text");
-  const after = { ...caret(color, height), only: ["focused"] };
+  const after = { ...caret(color, height), only: ["focused", "!is:selecting=1"] };
   after.style = { ...after.style, display: "inline-block", verticalAlign: "top" };
   const typed = { name: "typed", only: ["slot:text"], style: { display: "block" }, parts: [{ ...clone(text), style: { ...text.style, display: "inline" } }, after] };
   const before = { ...caret(color, height), only: ["focused", "!slot:text"] };

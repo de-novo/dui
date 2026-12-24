@@ -7,6 +7,8 @@ pub(crate) struct ArchiveExecution {
     images: crate::expand_image_assets::ExecutedImages,
     path: std::path::PathBuf,
     digest: String,
+    /// CPU time one screen may use; `None` keeps the default budget.
+    timeout_ms: Option<u64>,
     executed: usize,
     unverified: usize,
     fallback: usize,
@@ -38,11 +40,17 @@ pub(super) fn archive_failure_code(reason: &str) -> &'static str {
 }
 
 impl ArchiveExecution {
-    pub(crate) fn new(path: std::path::PathBuf, output: &std::path::Path, digest: String) -> Self {
+    pub(crate) fn new(
+        path: std::path::PathBuf,
+        output: &std::path::Path,
+        digest: String,
+        timeout_ms: Option<u64>,
+    ) -> Self {
         Self {
             images: crate::expand_image_assets::ExecutedImages::new(output),
             path,
             digest,
+            timeout_ms,
             executed: 0,
             unverified: 0,
             fallback: 0,
@@ -114,6 +122,7 @@ impl ArchiveExecution {
             route: screen.route.clone(),
             language: options.values.environment.language.clone(),
             media: viewport.media,
+            timeout_ms: self.timeout_ms,
             ..Default::default()
         };
         let prepared = runtime::prepare_model(

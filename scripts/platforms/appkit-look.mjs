@@ -12,6 +12,7 @@ import { LABEL, rounded } from "./appkit-look/rounding.mjs";
 import { labelHeights, lineOf, typeset } from "./label-lines.mjs";
 import { Facts } from "./appkit-look/facts.mjs";
 import { withInactive } from "./appkit-look/shared.mjs";
+import { SYSTEM_COLORS } from "./appkit-look/system-colors.mjs";
 
 const path = (relative) => fileURLToPath(new URL(`../../${relative}`, import.meta.url));
 const MEASURED = path("rules/controls/measured/appkit.v1.json");
@@ -72,25 +73,6 @@ export const SOURCES = {
   bar: `${DOCS}nswindow/toolbarstyle-swift.property`,
   toolbar: `${DOCS}nstoolbaritem`,
   group: `${DOCS}nstoolbaritemgroup`,
-};
-
-/// The system colors the table names, by token, with the NSColor each one is.
-const SYSTEM_COLORS = {
-  label: "labelColor",
-  controlText: "controlTextColor",
-  disabledControlText: "disabledControlTextColor",
-  headerText: "headerTextColor",
-  onAccent: "alternateSelectedControlTextColor",
-  window: "windowBackgroundColor",
-  textBackground: "textBackgroundColor",
-  selectedContent: "selectedContentBackgroundColor",
-  unemphasizedSelectedContent: "unemphasizedSelectedContentBackgroundColor",
-  separator: "separatorColor",
-  secondaryLabel: "secondaryLabelColor",
-  tertiaryLabel: "tertiaryLabelColor",
-  quaternaryLabel: "quaternaryLabelColor",
-  text: "textColor",
-  placeholderText: "placeholderTextColor",
 };
 
 export function table(measured) {

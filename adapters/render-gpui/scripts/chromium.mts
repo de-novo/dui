@@ -1,5 +1,5 @@
 // GPUI needs WebGPU or WebGL2. The HTML test launcher disables both.
-import { spawn } from "node:child_process";
+import { spawn, type ChildProcess } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -17,6 +17,13 @@ function findChrome() {
     if (fs.existsSync(candidate)) return candidate;
   }
   throw new Error("Chrome/Chromium binary not found; set DUI_CHROMIUM");
+}
+
+/** Remove a throwaway profile once Chrome is gone: until then its helpers write files back. */
+export function removeProfileAfter(chrome: ChildProcess, userDataDir: string) {
+  const remove = () => fs.rmSync(userDataDir, { recursive: true, force: true, maxRetries: 3 });
+  chrome.once("close", remove);
+  process.once("exit", remove);
 }
 
 export async function launchChrome(width: number, height: number) {
@@ -43,6 +50,7 @@ export async function launchChrome(width: number, height: number) {
     ],
     { stdio: ["ignore", "ignore", "pipe"] },
   );
+  removeProfileAfter(chrome, userDataDir);
   const endpoint = await new Promise<URL>((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error("timed out starting DevTools")), 30000);
     createInterface({ input: chrome.stderr }).on("line", (line) => {
@@ -98,5 +106,5 @@ export async function launchChrome(width: number, height: number) {
     mobile: false,
   });
   if (!chrome.pid) throw Error("Missing Chrome process");
-  return { chrome, pid: chrome.pid, ws, call, errors, userDataDir };
+  return { chrome, pid: chrome.pid, ws, call, errors };
 }

@@ -2,6 +2,8 @@
 # Runs the host in the release that setup.sh unpacked, at both scales and in parallel shares.
 #   run.sh ROOT OUT [host.py options]      DUI_GTK_THEME=gtk draws without libadwaita
 #   DUI_GTK_RUN=answers run.sh ROOT OUT    only answers the questions of answers.py
+#   DUI_GTK_RUN=styles run.sh ROOT OUT     only draws the style values of styles.py
+#   DUI_GTK_RUN=options run.sh ROOT OUT    only draws the options of cases_options.py
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 root=$1 out=$2
@@ -24,7 +26,22 @@ if [ "$run" = answers ]; then
   kill "$server"
   exit "$status"
 fi
+if [ "$run" = styles ]; then
+  status=0
+  for scale in 1 2; do
+    Xvfb ":14$scale" -screen 0 2560x2048x24 -nolisten tcp >/dev/null 2>&1 &
+    server=$!
+    sleep 1
+    DISPLAY=":14$scale" GDK_SCALE=$scale python3 /host/styles.py /out --theme "$theme" --scale "$scale" || status=$?
+    kill "$server"
+  done
+  mkdir -p /out/fonts
+  find /usr/share/fonts -name 'Adwaita*' -exec cp {} /out/fonts/ \;
+  dpkg-query -W libgtk-4-1 libpango-1.0-0 libcairo2 fonts-adwaita-sans > /out/packages.txt
+  exit "$status"
+fi
 pids= status=0
+[ "$run" != options ] || set -- --list options "$@"
 for scale in 1 2; do
   for share in $(seq 0 $((shares - 1))); do
     display=$((90 + scale * 10 + share))
@@ -38,11 +55,13 @@ for scale in 1 2; do
 done
 for pid in $pids; do wait "$pid" || status=$?; done
 # The animations run alone, so that every frame comes in time.
+if [ "$run" = pictures ]; then
 Xvfb :130 -screen 0 1280x1024x24 -nolisten tcp >/dev/null 2>&1 &
 server=$!
 sleep 1
 DISPLAY=:130 python3 /host/motion.py /out "$theme" || status=$?
 kill "$server"
+fi
 mkdir -p /out/fonts
 cp /usr/share/fonts/truetype/adwaita*/*.ttf /out/fonts/ 2>/dev/null || find /usr/share/fonts -name 'Adwaita*' -exec cp {} /out/fonts/ \;
 dpkg-query -W libgtk-4-1 libadwaita-1-0 libpango-1.0-0 libcairo2 adwaita-icon-theme fonts-adwaita-sans > /out/packages.txt

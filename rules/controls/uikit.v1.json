@@ -27,6 +27,8 @@
     "progress": "https://developer.apple.com/documentation/uikit/uiprogressview",
     "ring": "https://developer.apple.com/documentation/uikit/uiactivityindicatorview",
     "field": "https://developer.apple.com/documentation/uikit/uitextfield",
+    "textView": "https://developer.apple.com/documentation/uikit/uitextview",
+    "selection": "docs/en/platform-inventory.md, the selected text of a field, measured on an iPhone 17 Pro with iOS 26.5",
     "search": "https://developer.apple.com/documentation/uikit/uisearchtextfield",
     "find": "https://developer.apple.com/documentation/uikit/uifindinteraction",
     "segmented": "https://developer.apple.com/documentation/uikit/uisegmentedcontrol",
@@ -219,8 +221,8 @@
       "source": "measured"
     },
     "barProminentFill": {
-      "light": "#0087fe",
-      "dark": "#0090ff",
+      "light": "$tint",
+      "dark": "$tint",
       "source": "measured"
     },
     "barProminentFillInactive": {
@@ -253,11 +255,15 @@
       "dark": "#464646",
       "source": "catalyst"
     },
+    "borderedAccentFill": {
+      "light": "#e9e9eb",
+      "dark": "#3b3b3d",
+      "source": "measured"
+    },
     "borderedAccentTitle": {
-      "light": "#0088ff",
-      "dark": "#0091ff",
-      "source": "measured",
-      "author": "accentColor"
+      "light": "$tint",
+      "dark": "$tint",
+      "source": "measured"
     },
     "borderedPressedFill": {
       "light": "#efeff0",
@@ -270,50 +276,49 @@
       "source": "measured"
     },
     "borderedProminentFill": {
-      "light": "#0088ff",
-      "dark": "#0091ff",
+      "light": "$tint",
+      "dark": "$tint",
       "source": "measured"
     },
     "borderedProminentFillInactive": {
-      "light": "#808080",
-      "dark": "#9a9a9a",
+      "light": "$tintInactive",
+      "dark": "$tintInactive",
       "source": "catalyst"
     },
     "borderedProminentPressedFill": {
-      "light": "#40a6ff",
-      "dark": "#33a7ff",
+      "light": "$tint/0.75 over #ffffff",
+      "dark": "$tint/0.8 over #ffffff",
       "source": "measured"
     },
     "borderedProminentPressedFillInactive": {
-      "light": "#a0a0a0",
-      "dark": "#aeaeae",
+      "light": "$tintInactive/0.75 over #ffffff",
+      "dark": "$tintInactive/0.8 over #ffffff",
       "source": "catalyst"
     },
     "borderedProminentPressedTitle": {
-      "light": "#b9dfff",
-      "dark": "#b5dfff",
+      "light": "$tint/0.28 over #ffffff",
+      "dark": "$tint/0.29 over #ffffff",
       "source": "measured"
     },
     "borderedProminentPressedTitleInactive": {
-      "light": "#dcdcdc",
-      "dark": "#e1e1e1",
+      "light": "$tintInactive/0.28 over #ffffff",
+      "dark": "$tintInactive/0.295 over #ffffff",
       "source": "catalyst"
     },
     "borderedProminentTitle": {
-      "light": "#d8edff",
-      "dark": "#d8eeff",
+      "light": "$tint/0.155 over #ffffff",
+      "dark": "$tint/0.155 over #ffffff",
       "source": "measured"
     },
     "borderedProminentTitleInactive": {
-      "light": "#ececec",
-      "dark": "#f0f0f0",
+      "light": "$tintInactive/0.15 over #ffffff",
+      "dark": "$tintInactive/0.15 over #ffffff",
       "source": "catalyst"
     },
     "borderlessTitle": {
-      "light": "#0088ff",
-      "dark": "#0091ff",
-      "source": "measured",
-      "author": "accentColor"
+      "light": "$tint",
+      "dark": "$tint",
+      "source": "measured"
     },
     "browserChosen": {
       "light": "#ececec",
@@ -368,8 +373,8 @@
       "author": "color"
     },
     "calendarDisc": {
-      "light": "#e0f1ff",
-      "dark": "#1a2c39",
+      "light": "$tint/0.12 over #ffffff",
+      "dark": "$tint/0.12 over #1e1e1e",
       "source": "measured"
     },
     "calendarWeek": {
@@ -386,7 +391,8 @@
     "destructiveFill": {
       "light": "#ff383c",
       "dark": "#ff4245",
-      "source": "measured"
+      "source": "measured",
+      "author": "accentColor"
     },
     "destructiveTitle": {
       "light": "#ff383c",
@@ -439,10 +445,9 @@
       "source": "measured"
     },
     "fieldIcon": {
-      "light": "#0088ff",
-      "dark": "#0091ff",
-      "source": "measured",
-      "author": "accentColor"
+      "light": "$tint",
+      "dark": "$tint",
+      "source": "measured"
     },
     "filesChosen": {
       "light": "#ececec",
@@ -490,43 +495,43 @@
       "source": "measured"
     },
     "filledFill": {
-      "light": "#0088ff",
-      "dark": "#0091ff",
+      "light": "$tint",
+      "dark": "$tint",
       "source": "measured"
     },
     "filledFillInactive": {
-      "light": "#808080",
-      "dark": "#9a9a9a",
+      "light": "$tintInactive",
+      "dark": "$tintInactive",
       "source": "catalyst"
     },
     "filledPressedFill": {
-      "light": "#40a6ff",
-      "dark": "#33a7ff",
+      "light": "$tint/0.75 over #ffffff",
+      "dark": "$tint/0.8 over #ffffff",
       "source": "measured"
     },
     "filledPressedFillInactive": {
-      "light": "#a0a0a0",
-      "dark": "#aeaeae",
+      "light": "$tintInactive/0.75 over #ffffff",
+      "dark": "$tintInactive/0.8 over #ffffff",
       "source": "catalyst"
     },
     "filledPressedTitle": {
-      "light": "#b9dfff",
-      "dark": "#b5dfff",
+      "light": "$tint/0.28 over #ffffff",
+      "dark": "$tint/0.29 over #ffffff",
       "source": "measured"
     },
     "filledPressedTitleInactive": {
-      "light": "#dcdcdc",
-      "dark": "#e1e1e1",
+      "light": "$tintInactive/0.28 over #ffffff",
+      "dark": "$tintInactive/0.295 over #ffffff",
       "source": "catalyst"
     },
     "filledTitle": {
-      "light": "#d8edff",
-      "dark": "#d8eeff",
+      "light": "$tint/0.155 over #ffffff",
+      "dark": "$tint/0.155 over #ffffff",
       "source": "measured"
     },
     "filledTitleInactive": {
-      "light": "#ececec",
-      "dark": "#f0f0f0",
+      "light": "$tintInactive/0.15 over #ffffff",
+      "dark": "$tintInactive/0.15 over #ffffff",
       "source": "catalyst"
     },
     "findClear": {
@@ -560,14 +565,13 @@
       "source": "measured"
     },
     "findStep": {
-      "light": "#0088ff",
-      "dark": "#0091ff",
-      "source": "measured",
-      "author": "accentColor"
+      "light": "$tint",
+      "dark": "$tint",
+      "source": "measured"
     },
     "findStepInactive": {
-      "light": "#808080",
-      "dark": "#9a9a9a",
+      "light": "$tintInactive",
+      "dark": "$tintInactive",
       "source": "catalyst"
     },
     "fontClose": {
@@ -826,16 +830,20 @@
       "source": "measured"
     },
     "gaugeFill": {
-      "light": "#0088ff",
-      "dark": "#0091ff",
+      "light": "$tint",
+      "dark": "$tint",
+      "source": "measured"
+    },
+    "gaugeMark": {
+      "light": "$label",
+      "dark": "$label",
       "source": "measured",
       "author": "accentColor"
     },
     "gaugeThinFill": {
-      "light": "#0087fc",
-      "dark": "#008ffc",
-      "source": "measured",
-      "author": "accentColor"
+      "light": "$tint/0.99 over #001f00",
+      "dark": "$tint/0.99 over #1e1e1e",
+      "source": "measured"
     },
     "glassDisabledFill": {
       "light": "#fdfdfd",
@@ -1013,10 +1021,9 @@
       "source": "measured"
     },
     "listIcon": {
-      "light": "#0088ff",
-      "dark": "#0091ff",
-      "source": "measured",
-      "author": "accentColor"
+      "light": "$tint",
+      "dark": "$tint",
+      "source": "measured"
     },
     "listSelected": {
       "light": "#dcdcdc",
@@ -1029,10 +1036,9 @@
       "source": "measured"
     },
     "outlineTitle": {
-      "light": "#0088ff",
-      "dark": "#0091ff",
-      "source": "measured",
-      "author": "accentColor"
+      "light": "$tint",
+      "dark": "$tint",
+      "source": "measured"
     },
     "pageCapsule": {
       "light": "#f1f1f16f",
@@ -1044,19 +1050,14 @@
       "dark": "#ffffff73",
       "source": "measured"
     },
-    "pageDotAhead": {
-      "light": "#01010140",
-      "dark": "#ffffff3f",
-      "source": "measured"
-    },
     "pageDotCurrent": {
       "light": "#ffffff",
       "dark": "#ffffff",
       "source": "measured"
     },
-    "pageDotPassed": {
-      "light": "#00000032",
-      "dark": "#fdfdfd5e",
+    "pageDotOnCapsule": {
+      "light": "#01010140",
+      "dark": "#ffffff3f",
       "source": "measured"
     },
     "pickedAdd": {
@@ -1116,35 +1117,34 @@
       "source": "elementColors"
     },
     "plainPressedTitle": {
-      "light": "#40a6ff",
-      "dark": "#33a7ff",
+      "light": "$tint/0.75 over #ffffff",
+      "dark": "$tint/0.8 over #ffffff",
       "source": "measured"
     },
     "plainPressedTitleInactive": {
-      "light": "#a0a0a0",
-      "dark": "#aeaeae",
+      "light": "$tintInactive/0.75 over #ffffff",
+      "dark": "$tintInactive/0.8 over #ffffff",
       "source": "catalyst"
     },
     "plainTitle": {
-      "light": "#0088ff",
-      "dark": "#0091ff",
+      "light": "$tint",
+      "dark": "$tint",
       "source": "measured"
     },
     "plainTitleInactive": {
-      "light": "#808080",
-      "dark": "#9a9a9a",
+      "light": "$tintInactive",
+      "dark": "$tintInactive",
       "source": "catalyst"
     },
     "progressFill": {
-      "light": "#0086fc",
-      "dark": "#008ffc",
+      "light": "$tint/0.99 over #000000",
+      "dark": "$tint/0.99 over #1e1e1e",
       "source": "measured"
     },
     "prominentFill": {
-      "light": "#0088ff",
-      "dark": "#0091ff",
-      "source": "measured",
-      "author": "accentColor"
+      "light": "$tint",
+      "dark": "$tint",
+      "source": "measured"
     },
     "prominentGlassDisabledFill": {
       "light": "#cdcdcc",
@@ -1172,8 +1172,8 @@
       "source": "catalyst"
     },
     "prominentGlassFill": {
-      "light": "#0087fe",
-      "dark": "#0090ff",
+      "light": "$tint",
+      "dark": "$tint",
       "source": "measured"
     },
     "prominentGlassFillInactive": {
@@ -1187,8 +1187,8 @@
       "source": "measured"
     },
     "prominentGlassPressedFill": {
-      "light": "#0087fe",
-      "dark": "#0090ff",
+      "light": "$tint",
+      "dark": "$tint",
       "source": "measured"
     },
     "prominentGlassPressedFillInactive": {
@@ -1322,6 +1322,17 @@
       "dark": "#6a6a6f",
       "source": "measured"
     },
+    "selectedText": {
+      "light": "$selectionTint/0.2",
+      "dark": "$selectionTint/0.35",
+      "source": "selection"
+    },
+    "selectionTint": {
+      "light": "#0054a6",
+      "dark": "#0054a6",
+      "source": "selection",
+      "author": "accentColor"
+    },
     "separator": {
       "light": "#00000019",
       "dark": "#ffffff19",
@@ -1383,24 +1394,24 @@
       "source": "measured"
     },
     "sliderFill": {
-      "light": "#0088ff",
-      "dark": "#0091ff",
+      "light": "$tint",
+      "dark": "$tint",
       "source": "measured"
     },
     "sliderFillInactive": {
       "light": "#737373",
       "dark": "#a4a4a4",
-      "source": "catalyst"
-    },
-    "sliderIcon": {
-      "light": "#0088ff",
-      "dark": "#0091ff",
-      "source": "measured",
+      "source": "catalyst",
       "author": "accentColor"
     },
+    "sliderIcon": {
+      "light": "$tint",
+      "dark": "$tint",
+      "source": "measured"
+    },
     "sliderIconInactive": {
-      "light": "#808080",
-      "dark": "#9a9a9a",
+      "light": "$tintInactive",
+      "dark": "$tintInactive",
       "source": "catalyst"
     },
     "sliderThumb": {
@@ -1530,16 +1541,14 @@
       "source": "measured"
     },
     "tableHeading": {
-      "light": "#0088ff",
-      "dark": "#0091ff",
-      "source": "measured",
-      "author": "accentColor"
+      "light": "$tint",
+      "dark": "$tint",
+      "source": "measured"
     },
     "tableIndex": {
-      "light": "#0088ff",
-      "dark": "#0091ff",
-      "source": "measured",
-      "author": "accentColor"
+      "light": "$tint",
+      "dark": "$tint",
+      "source": "measured"
     },
     "tableInsert": {
       "light": "#34c759",
@@ -1587,25 +1596,23 @@
       "source": "catalyst"
     },
     "tabSidebarChosen": {
-      "light": "#0088ff",
-      "dark": "#0091ff",
-      "source": "measured",
-      "author": "accentColor"
+      "light": "$tint",
+      "dark": "$tint",
+      "source": "measured"
     },
     "tabSidebarChosenIcon": {
-      "light": "#0088ff",
-      "dark": "#0091ff",
-      "source": "measured",
-      "author": "accentColor"
+      "light": "$tint",
+      "dark": "$tint",
+      "source": "measured"
     },
     "tabSidebarChosenIconInactive": {
-      "light": "#2d9af9",
-      "dark": "#0c80d8",
+      "light": "$tint/0.8 over #e2e2e1",
+      "dark": "$tint/0.8 over #3a3c3c",
       "source": "catalyst"
     },
     "tabSidebarChosenInactive": {
-      "light": "#88bfee",
-      "dark": "#235d89",
+      "light": "$tint/0.4 over #e3e3e3",
+      "dark": "$tint/0.4 over #3a3a3a",
       "source": "catalyst"
     },
     "tabSidebarFill": {
@@ -1684,28 +1691,28 @@
       "source": "measured"
     },
     "tintedFill": {
-      "light": "#d1eaff",
-      "dark": "#173b56",
+      "light": "$tint/0.18 over #ffffff",
+      "dark": "$tint/0.255 over #1e1e1e",
       "source": "measured"
     },
     "tintedFillInactive": {
-      "light": "#e8e8e8",
-      "dark": "#3d3d3d",
+      "light": "$tintInactive/0.18 over #ffffff",
+      "dark": "$tintInactive/0.25 over #1e1e1e",
       "source": "catalyst"
     },
     "tintedPressedFill": {
-      "light": "#e1f1ff",
-      "dark": "#193245",
+      "light": "$tint/0.12 over #ffffff",
+      "dark": "$tint/0.175 over #1e1e1e",
       "source": "measured"
     },
     "tintedPressedFillInactive": {
-      "light": "#f0f0f0",
-      "dark": "#343434",
+      "light": "$tintInactive/0.12 over #ffffff",
+      "dark": "$tintInactive/0.18 over #1e1e1e",
       "source": "catalyst"
     },
     "tintedPressedTitle": {
-      "light": "#38a2ff",
-      "dark": "#199cff",
+      "light": "$tint/0.78 over #ffffff",
+      "dark": "$tint/0.9 over #ffffff",
       "source": "measured"
     },
     "tintedPressedTitleInactive": {
@@ -1714,14 +1721,15 @@
       "source": "catalyst"
     },
     "tintedTitle": {
-      "light": "#0088ff",
-      "dark": "#0091ff",
+      "light": "$tint",
+      "dark": "$tint",
       "source": "measured"
     },
     "tintedTitleInactive": {
       "light": "#747474",
       "dark": "#a7a7a7",
-      "source": "catalyst"
+      "source": "catalyst",
+      "author": "accentColor"
     },
     "tintInactive": {
       "light": "#808080",
@@ -1729,16 +1737,14 @@
       "source": "catalyst"
     },
     "toggleFill": {
-      "light": "#d1eaff",
-      "dark": "#193347",
-      "source": "measured",
-      "author": "accentColor"
+      "light": "$tint/0.18 over #ffffff",
+      "dark": "$tint/0.18 over #1e1e1e",
+      "source": "measured"
     },
     "toggleTitle": {
-      "light": "#0088ff",
-      "dark": "#0091ff",
-      "source": "measured",
-      "author": "accentColor"
+      "light": "$tint",
+      "dark": "$tint",
+      "source": "measured"
     },
     "toolbarButton": {
       "light": "#191919",
@@ -3184,7 +3190,7 @@
               "variant:bordered-accent"
             ],
             "style": {
-              "background": "$secondarySystemFill",
+              "background": "$borderedAccentFill",
               "color": "$borderedAccentTitle"
             }
           },
@@ -6251,7 +6257,20 @@
           "if": [
             "variant:accessory-circular|accessory-circular-capacity"
           ],
-          "what": "A longer text in a ring, which SwiftUI draws in smaller letters until it fits"
+          "what": "The width of a text in a ring that is made smaller, because its letters stand wider in small sizes of the system font"
+        },
+        {
+          "if": [
+            "variant:accessory-circular",
+            "!slot:minimum-label|maximum-label"
+          ],
+          "what": "A long name under an open ring, which SwiftUI puts in the middle after it is cut"
+        },
+        {
+          "if": [
+            "variant:accessory-circular-capacity"
+          ],
+          "what": "The faint shadow at the end of the filled part of a ring, and where its two ends lie over the ring"
         },
         {
           "if": [
@@ -6332,7 +6351,7 @@
                       },
                       "borderTopLeftRadius": 4,
                       "borderBottomLeftRadius": 4,
-                      "background": "$label",
+                      "background": "$gaugeMark",
                       "maskLayers": {
                         "kind": "fillLayers",
                         "layers": [
@@ -6397,7 +6416,7 @@
                       },
                       "borderTopRightRadius": 4,
                       "borderBottomRightRadius": 4,
-                      "background": "$label",
+                      "background": "$gaugeMark",
                       "maskLayers": {
                         "kind": "fillLayers",
                         "layers": [
@@ -6460,7 +6479,7 @@
                       "top": 0,
                       "square": 8,
                       "borderRadius": 4,
-                      "background": "$label"
+                      "background": "$gaugeMark"
                     }
                   }
                 ]
@@ -6715,7 +6734,7 @@
                           "by": -240
                         }
                       },
-                      "color": "$label"
+                      "color": "$gaugeMark"
                     },
                     "arc": {
                       "size": 58,
@@ -6754,7 +6773,7 @@
                       "top": 0,
                       "square": 5.5,
                       "borderRadius": 2.75,
-                      "background": "$label"
+                      "background": "$gaugeMark"
                     }
                   }
                 ]
@@ -6781,6 +6800,9 @@
                       "letterSpacing": 0,
                       "lineHeight": 30,
                       "whiteSpace": "nowrap",
+                      "width": 40,
+                      "textAlign": "center",
+                      "textFit": "shrink",
                       "fontSize": 24.3,
                       "marginBottom": 1,
                       "fontWeight": 500
@@ -6935,7 +6957,7 @@
                           "by": -272.16
                         }
                       },
-                      "color": "$label"
+                      "color": "$gaugeMark"
                     },
                     "arc": {
                       "size": 58,
@@ -6974,7 +6996,7 @@
                       "top": 0,
                       "square": 5.5,
                       "borderRadius": 2.75,
-                      "background": "$label"
+                      "background": "$gaugeMark"
                     }
                   }
                 ]
@@ -7001,6 +7023,9 @@
                       "letterSpacing": 0,
                       "lineHeight": 30,
                       "whiteSpace": "nowrap",
+                      "width": 40,
+                      "textAlign": "center",
+                      "textFit": "shrink",
                       "fontSize": 24.3,
                       "marginBottom": 1,
                       "fontWeight": 500
@@ -7059,9 +7084,12 @@
                   "fontWeight": 500,
                   "position": "absolute",
                   "top": 40.5,
-                  "left": 0,
-                  "right": 0,
-                  "justifyContent": "center"
+                  "left": 11.5,
+                  "width": 35,
+                  "display": "block",
+                  "textAlign": "center",
+                  "overflow": "hidden",
+                  "inlineTruncation": "ellipsis"
                 },
                 "slot": "label"
               }
@@ -7086,7 +7114,7 @@
                   "left": 0,
                   "top": 0,
                   "square": "100%",
-                  "color": "$label/0.35"
+                  "color": "$gaugeMark/0.35"
                 },
                 "arc": {
                   "size": 58,
@@ -7103,7 +7131,7 @@
                   "left": 0,
                   "top": 0,
                   "square": "100%",
-                  "color": "$label"
+                  "color": "$gaugeMark"
                 },
                 "arc": {
                   "size": 58,
@@ -7137,7 +7165,7 @@
                       "top": 0,
                       "square": 5.5,
                       "borderRadius": 2.75,
-                      "background": "$label"
+                      "background": "$gaugeMark"
                     }
                   }
                 ]
@@ -7168,7 +7196,7 @@
                       "top": 0,
                       "square": 5.5,
                       "borderRadius": 2.75,
-                      "background": "$label"
+                      "background": "$gaugeMark"
                     }
                   }
                 ]
@@ -7195,6 +7223,9 @@
                       "letterSpacing": 0,
                       "lineHeight": 31,
                       "whiteSpace": "nowrap",
+                      "width": 40,
+                      "textAlign": "center",
+                      "textFit": "shrink",
                       "fontSize": 25.2,
                       "fontWeight": 500
                     },
@@ -7226,8 +7257,13 @@
                       "letterSpacing": 0.2783,
                       "lineHeight": 18,
                       "whiteSpace": "nowrap",
+                      "width": 40,
+                      "textAlign": "center",
+                      "textFit": "grow-shrink",
                       "fontSize": 15,
-                      "fontWeight": 500
+                      "fontWeight": 500,
+                      "textFitMaximumSize": 25.2,
+                      "textFitStep": 0.01
                     },
                     "slot": "label"
                   }
@@ -9443,20 +9479,10 @@
             "when": [
               {
                 "if": [
-                  "variant:prominent",
-                  "before:index"
+                  "variant:prominent"
                 ],
                 "style": {
-                  "background": "$pageDotPassed"
-                }
-              },
-              {
-                "if": [
-                  "variant:prominent",
-                  "after:index"
-                ],
-                "style": {
-                  "background": "$pageDotAhead"
+                  "background": "$pageDotOnCapsule"
                 }
               },
               {
@@ -9511,20 +9537,10 @@
             "when": [
               {
                 "if": [
-                  "variant:prominent",
-                  "before:index"
+                  "variant:prominent"
                 ],
                 "style": {
-                  "color": "$pageDotPassed"
-                }
-              },
-              {
-                "if": [
-                  "variant:prominent",
-                  "after:index"
-                ],
-                "style": {
-                  "color": "$pageDotAhead"
+                  "color": "$pageDotOnCapsule"
                 }
               },
               {
@@ -10664,7 +10680,17 @@
             "style": {
               "whiteSpace": "nowrap"
             },
-            "slot": "text"
+            "slot": "text",
+            "when": [
+              {
+                "if": [
+                  "focused"
+                ],
+                "selection": {
+                  "background": "$selectedText"
+                }
+              }
+            ]
           },
           {
             "name": "placeholder",
@@ -12561,6 +12587,101 @@
         ]
       }
     },
+    "text-area": {
+      "source": "textView",
+      "open": [
+        {
+          "if": [
+            "focused"
+          ],
+          "what": "The text cursor, which blinks, and the handles at the ends of a selection"
+        }
+      ],
+      "root": {
+        "name": "area",
+        "source": "measured",
+        "style": {
+          "letterSpacing": 0,
+          "lineHeight": "normal",
+          "alignItems": "start",
+          "width": "fill",
+          "paddingX": 5,
+          "paddingTop": 8,
+          "paddingBottom": 8,
+          "background": "$systemBackground",
+          "color": "$label",
+          "fontFamily": "Helvetica",
+          "fontSize": 12,
+          "leadingDistribution": {
+            "kind": "number",
+            "value": 0
+          }
+        },
+        "when": [
+          {
+            "if": [
+              "!variant:borderless",
+              "styled:fontSize|fontFamily"
+            ],
+            "style": {
+              "letterSpacing": "0.0181em"
+            }
+          },
+          {
+            "if": [
+              "variant:borderless",
+              "!styled:fontFamily"
+            ],
+            "style": {
+              "fontFamily": "system-ui"
+            }
+          },
+          {
+            "if": [
+              "variant:borderless",
+              "!styled:fontSize"
+            ],
+            "style": {
+              "letterSpacing": 0,
+              "lineHeight": 22.01,
+              "fontSize": 17
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "text",
+            "style": {
+              "whiteSpace": "pre-wrap",
+              "grow": 1,
+              "shrink": 1,
+              "minWidth": 0
+            },
+            "slot": "text",
+            "when": [
+              {
+                "if": [
+                  "focused"
+                ],
+                "selection": {
+                  "background": "$selectedText"
+                }
+              }
+            ]
+          },
+          {
+            "name": "content",
+            "style": {
+              "whiteSpace": "pre-wrap",
+              "grow": 1,
+              "shrink": 1,
+              "minWidth": 0
+            },
+            "slot": "content"
+          }
+        ]
+      }
+    },
     "text-field": {
       "source": "field",
       "open": [
@@ -12568,7 +12689,7 @@
           "if": [
             "focused"
           ],
-          "what": "The focus ring and the text cursor"
+          "what": "The focus ring, the text cursor and the handles at the ends of a selection"
         },
         {
           "if": [
@@ -12660,7 +12781,17 @@
                 "style": {
                   "whiteSpace": "nowrap"
                 },
-                "slot": "text"
+                "slot": "text",
+                "when": [
+                  {
+                    "if": [
+                      "focused"
+                    ],
+                    "selection": {
+                      "background": "$selectedText"
+                    }
+                  }
+                ]
               },
               {
                 "name": "placeholder",

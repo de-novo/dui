@@ -20,6 +20,7 @@ import androidx.compose.material3.ToggleFloatingActionButton
 import androidx.compose.material3.ToggleFloatingActionButtonDefaults
 import androidx.compose.material3.ToggleFloatingActionButtonDefaults.animateIcon
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -117,8 +118,9 @@ private val toggle = Spec(
     build = { states, _ -> Toggle("selected" in states) },
 )
 
-private val menu = Spec(
+private fun menu(variant: String?, alignment: Alignment.Horizontal) = Spec(
     kind = "floating-action-button-menu",
+    variant = variant,
     source = "FloatingActionButtonMenu",
     states = listOf(emptyList(), listOf("expanded")),
     content = { listOf(
@@ -128,7 +130,7 @@ private val menu = Spec(
     ) },
     build = { states, _ ->
         val expanded = "expanded" in states
-        FloatingActionButtonMenu(expanded, button = { Toggle(expanded, Modifier.part("button")) }) {
+        FloatingActionButtonMenu(expanded, button = { Toggle(expanded, Modifier.part("button")) }, horizontalAlignment = alignment) {
             for (text in listOf("Reply", "Forward")) {
                 FloatingActionButtonMenuItem(::noop, text = { Label(text) }, icon = { Block(ICON, "block$text") }, modifier = Modifier.part("item$text"))
             }
@@ -136,4 +138,5 @@ private val menu = Spec(
     },
 )
 
-val floatingButtonSpecs: List<Spec> = sizes + toggle + menu
+val floatingButtonSpecs: List<Spec> = sizes + toggle +
+    listOf(menu(null, Alignment.End), menu("start", Alignment.Start), menu("center", Alignment.CenterHorizontally))

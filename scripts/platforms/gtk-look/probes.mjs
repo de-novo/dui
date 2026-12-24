@@ -172,6 +172,8 @@ const barOf = (shot, one, { x, y }) => {
 /// Below the header the tree draws its cells itself, without nodes: the marks of its arrow, of
 /// the two numbers in the second column, and of the arrow of the sorted column.
 const tree = (shot, one) => {
+  // A tree without a header has no cell of a known place.
+  if (!nodesOf(one, "button").length) return { view: shot.paint({ x: one.geometry.frame.width - 10, y: one.geometry.frame.height - 5 }) };
   const cell = { x: nodeOf(one, "button").x, y: one.geometry.frame.height - 5 };
   const [second, head] = [nodeOf(one, "button"), nodesOf(one, "sort-indicator").at(0)];
   const row = (at) => ({ x: second.x + 1, y: second.height + 1 + at * 22, width: 60, height: 20 });
@@ -197,6 +199,24 @@ const chooser = (shot, one) => {
   const lines = shot.runs("y", plane.x + 0.5, plane.y, plane.y + plane.height).filter(([, , color]) => color !== "#000000");
   return { swatchRadius: shot.radius(nodeOf(one, "colorswatch")), entry: shot.paint({ x: entry.x + 5, y: entry.y + 3.5 }), entryRadius: shot.radius(entry), line: lines[0]?.at(-1) };
 };
+/// The frame of a window that the screen draws without a compositor, a key of the first row and
+/// the buttons of the pages.
+const shortcutsWindow = (shot, one) => {
+  const { width, height } = one.geometry.frame;
+  const key = nodeOf(one, "label", 1);
+  const pages = one.parts.nodes.filter(({ classes }) => classes?.includes("circular") && classes.includes("toggle")).map(({ frame }) => frame);
+  const beside = { x: key.x + 6, y: key.y + key.height / 2 };
+  return {
+    frame: shot.runs("x", height / 2, 0, 8),
+    key: shot.paint(beside),
+    keyLines: shot.runs("y", key.x + 8, key.y, key.y + key.height + 1),
+    keyRadius: shot.radius(key),
+    header: shot.paint({ x: width / 4, y: 30 }),
+    ...(pages.length ? { pageOn: shot.paint({ x: pages[0].x + 16, y: pages[0].y + 4 }), pageOff: shot.paint({ x: pages[1].x + 16, y: pages[1].y + 4 }) } : {}),
+  };
+};
+
+const divided = (shot, one) => ({ lines: shot.runs(one.variant === "vertical" ? "x" : "y", 40, 0, one.numbers?.wide ? 5 : 1) });
 
 export const PROBES = {
   "alert-dialog": dialog,
@@ -211,6 +231,7 @@ export const PROBES = {
   gauge: bar("block"),
   "group-box": (shot, one) => ({ edge: shot.paint({ x: 200, y: 0.5 }), radius: shot.radius(whole(one)) }),
   "icon-button": box,
+  "keyboard-shortcuts-window": shortcutsWindow,
   link: box,
   list: (shot) => lined({ view: [200, 10] })(shot),
   "list-row": (shot) => lined({ fill: [200, 11] })(shot),
@@ -221,6 +242,7 @@ export const PROBES = {
   "navigation-sidebar": sidebar,
   "number-field": number,
   page,
+  "pane-divider": divided,
   "password-field": field,
   popover: popup,
   "progress-bar": bar("progress"),

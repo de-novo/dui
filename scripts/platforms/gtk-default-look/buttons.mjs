@@ -1,4 +1,5 @@
 // The buttons of GTK's own theme.
+import { comboBox } from "../gtk-look/buttons.mjs";
 import { DISABLED, icon, look, mark, text } from "../gtk-look/shared.mjs";
 import { EDGE, NONE, box, flat, innerRing, ring } from "./boxes.mjs";
 
@@ -101,13 +102,22 @@ export function menuButton(facts) {
 }
 
 export function dropDown(facts) {
+  const { width, height } = facts.node("drop-down-list-combo-entry", "entry");
+  const corner = facts.radius("text-field");
+  // The entry covers the left of the box; the line between them belongs to the button.
+  const entry = {
+    name: "entry",
+    only: ["has:entry"],
+    style: { position: "absolute", left: -EDGE, top: -EDGE, width: width + EDGE, height, border: EDGE, borderColor: "$line", borderTopLeftRadius: corner, borderBottomLeftRadius: corner, background: "$view" },
+    when: [{ if: ["disabled"], style: { background: "$dim" } }],
+  };
   const [label, arrow] = [facts.label("drop-down-list").frame, facts.node("drop-down-list", "arrow")];
   return look({
     name: "button",
     type: "body",
     style: { ...boxOf(facts, "drop-down-list"), justifyContent: "spaceBetween", gap: arrow.x - label.x - label.width },
-    when: states(facts),
-    parts: [text("text"), text("content"), text("placeholder"), mark("arrow", "down"), ring("$ring", facts.radius("button"))],
+    when: [...states(facts), ...comboBox(facts, EDGE)],
+    parts: [entry, ...["text", "content", "placeholder"].map((name) => ({ ...text(name), when: [{ if: ["has:entry"], style: { position: "relative", color: "$viewText" } }, { if: ["has:entry", "disabled"], style: { color: "$dimText" } }] })), mark("arrow", "down"), ring("$ring", facts.radius("button"))],
   });
 }
 

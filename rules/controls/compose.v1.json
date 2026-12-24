@@ -3554,6 +3554,24 @@
           "paddingBottom": 16,
           "pixelSnapping": "round"
         },
+        "when": [
+          {
+            "if": [
+              "variant:start"
+            ],
+            "style": {
+              "alignItems": "start"
+            }
+          },
+          {
+            "if": [
+              "variant:center"
+            ],
+            "style": {
+              "alignItems": "center"
+            }
+          }
+        ],
         "parts": [
           {
             "name": "items",
@@ -3565,6 +3583,24 @@
               "alignItems": "end",
               "gap": 4
             },
+            "when": [
+              {
+                "if": [
+                  "variant:start"
+                ],
+                "style": {
+                  "alignItems": "start"
+                }
+              },
+              {
+                "if": [
+                  "variant:center"
+                ],
+                "style": {
+                  "alignItems": "center"
+                }
+              }
+            ],
             "slot": "content"
           },
           {
@@ -5519,7 +5555,8 @@
           "if": [
             "variant:wavy",
             "above:0.1",
-            "!above:0.9499"
+            "!above:0.9499",
+            "!has:flat"
           ],
           "what": "The round end of the wave, which follows the width of the bar"
         }
@@ -5639,13 +5676,48 @@
             ]
           },
           {
+            "name": "indicator",
+            "only": [
+              "has:value",
+              "!indeterminate",
+              "variant:wavy",
+              "above:0.1",
+              "!above:0.9499",
+              "has:flat"
+            ],
+            "style": {
+              "position": "absolute",
+              "top": 0,
+              "height": 4,
+              "borderRadius": 2,
+              "left": 0,
+              "width": {
+                "times": "value",
+                "percent": 100,
+                "plus": 2
+              },
+              "background": "$primary"
+            },
+            "when": [
+              {
+                "if": [
+                  "variant:wavy"
+                ],
+                "style": {
+                  "top": 3
+                }
+              }
+            ]
+          },
+          {
             "name": "wave",
             "only": [
               "has:value",
               "!indeterminate",
               "variant:wavy",
               "above:0.1",
-              "!above:0.9499"
+              "!above:0.9499",
+              "!has:flat"
             ],
             "style": {
               "position": "absolute",
@@ -5895,7 +5967,32 @@
               "!indeterminate",
               "variant:wavy",
               "above:0.1",
-              "!above:0.9499"
+              "!above:0.9499",
+              "has:flat"
+            ],
+            "style": {
+              "inset": 0,
+              "color": "$primary"
+            },
+            "arc": {
+              "size": 48,
+              "stroke": 4,
+              "from": 0,
+              "to": {
+                "times": "value"
+              },
+              "round": true
+            }
+          },
+          {
+            "name": "indicator",
+            "only": [
+              "has:value",
+              "!indeterminate",
+              "variant:wavy",
+              "above:0.1",
+              "!above:0.9499",
+              "!has:flat"
             ],
             "style": {
               "inset": 0,
@@ -10224,6 +10321,89 @@
               "alignItems": "center",
               "background": "$surfaceContainer"
             }
+          },
+          {
+            "if": [
+              "variant:short",
+              "has:centered"
+            ],
+            "style": {
+              "paddingX": {
+                "percent": 30
+              }
+            }
+          },
+          {
+            "if": [
+              "variant:short",
+              "has:centered",
+              "more:content=1"
+            ],
+            "style": {
+              "paddingX": {
+                "percent": 25
+              }
+            }
+          },
+          {
+            "if": [
+              "variant:short",
+              "has:centered",
+              "more:content=2"
+            ],
+            "style": {
+              "paddingX": {
+                "percent": 20
+              }
+            }
+          },
+          {
+            "if": [
+              "variant:short",
+              "has:centered",
+              "more:content=3"
+            ],
+            "style": {
+              "paddingX": {
+                "percent": 15
+              }
+            }
+          },
+          {
+            "if": [
+              "variant:short",
+              "has:centered",
+              "more:content=4"
+            ],
+            "style": {
+              "paddingX": {
+                "percent": 10
+              }
+            }
+          },
+          {
+            "if": [
+              "variant:short",
+              "has:centered",
+              "more:content=5"
+            ],
+            "style": {
+              "paddingX": {
+                "percent": 5
+              }
+            }
+          },
+          {
+            "if": [
+              "variant:short",
+              "has:centered",
+              "more:content=6"
+            ],
+            "style": {
+              "paddingX": {
+                "percent": 0
+              }
+            }
           }
         ]
       }
@@ -12051,6 +12231,9 @@
                           }
                         ],
                         "slot": "text",
+                        "selection": {
+                          "background": "$primary/0.4"
+                        },
                         "style": {
                           "display": "inline"
                         }
@@ -12078,7 +12261,8 @@
                           }
                         ],
                         "only": [
-                          "focused"
+                          "focused",
+                          "!is:selecting=1"
                         ]
                       }
                     ]
@@ -12719,11 +12903,174 @@
             "style": {
               "width": 256
             }
+          },
+          {
+            "if": [
+              "is:horizontal=1"
+            ],
+            "style": {
+              "direction": "row",
+              "width": 508,
+              "height": 256,
+              "gap": 36
+            }
           }
         ],
         "parts": [
           {
+            "name": "display",
+            "style": {
+              "direction": "column"
+            },
+            "parts": [
+              {
+                "name": "time",
+                "parts": [
+                  {
+                    "name": "hour",
+                    "type": "displayLarge",
+                    "style": {
+                      "alignItems": "center",
+                      "justifyContent": "center",
+                      "width": 96,
+                      "height": 80,
+                      "letterSpacing": -0.2,
+                      "borderRadius": 8,
+                      "background": "$surfaceContainerHighest",
+                      "color": "$onSurface"
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "!is:minute-dial=1"
+                        ],
+                        "style": {
+                          "background": "$primaryContainer",
+                          "color": "$onPrimaryContainer"
+                        }
+                      }
+                    ],
+                    "slot": "hour"
+                  },
+                  {
+                    "name": "separator",
+                    "type": "displayLarge",
+                    "style": {
+                      "alignItems": "center",
+                      "justifyContent": "center",
+                      "width": 24,
+                      "height": 73,
+                      "letterSpacing": -0.2,
+                      "color": "$onSurface"
+                    },
+                    "text": ":"
+                  },
+                  {
+                    "name": "minute",
+                    "type": "displayLarge",
+                    "style": {
+                      "alignItems": "center",
+                      "justifyContent": "center",
+                      "width": 96,
+                      "height": 80,
+                      "letterSpacing": -0.2,
+                      "borderRadius": 8,
+                      "background": "$surfaceContainerHighest",
+                      "color": "$onSurface"
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "is:minute-dial=1"
+                        ],
+                        "style": {
+                          "background": "$primaryContainer",
+                          "color": "$onPrimaryContainer"
+                        }
+                      }
+                    ],
+                    "slot": "minute"
+                  }
+                ]
+              },
+              {
+                "name": "period",
+                "only": [
+                  "!variant:twenty-four"
+                ],
+                "style": {
+                  "gap": 4,
+                  "marginTop": 16
+                },
+                "parts": [
+                  {
+                    "name": "am",
+                    "type": "titleMedium",
+                    "style": {
+                      "alignItems": "center",
+                      "justifyContent": "center",
+                      "width": 106,
+                      "height": 38,
+                      "letterSpacing": 0.2,
+                      "borderRadius": 9999,
+                      "background": "$surfaceContainerLowest",
+                      "color": "$onSurfaceVariant"
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "!variant:pm"
+                        ],
+                        "style": {
+                          "fontWeight": 700,
+                          "borderRadius": 12,
+                          "background": "$primaryContainer",
+                          "color": "$onPrimaryContainer"
+                        }
+                      }
+                    ],
+                    "text": "AM"
+                  },
+                  {
+                    "name": "pm",
+                    "type": "titleMedium",
+                    "style": {
+                      "alignItems": "center",
+                      "justifyContent": "center",
+                      "width": 106,
+                      "height": 38,
+                      "letterSpacing": 0.2,
+                      "borderRadius": 9999,
+                      "background": "$surfaceContainerLowest",
+                      "color": "$onSurfaceVariant"
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "variant:pm"
+                        ],
+                        "style": {
+                          "fontWeight": 700,
+                          "borderRadius": 12,
+                          "background": "$primaryContainer",
+                          "color": "$onPrimaryContainer"
+                        }
+                      }
+                    ],
+                    "text": "PM"
+                  }
+                ]
+              }
+            ],
+            "only": [
+              "is:horizontal=1"
+            ]
+          },
+          {
             "name": "time",
+            "only": [
+              "!is:horizontal=1"
+            ],
             "parts": [
               {
                 "name": "hour",
@@ -12869,6 +13216,16 @@
               "borderRadius": 9999,
               "background": "$surfaceContainerHighest"
             },
+            "when": [
+              {
+                "if": [
+                  "is:horizontal=1"
+                ],
+                "style": {
+                  "marginTop": 0
+                }
+              }
+            ],
             "parts": [
               {
                 "name": "label",

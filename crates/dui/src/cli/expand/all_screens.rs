@@ -24,8 +24,15 @@ struct AllScreensArguments<'a> {
     model: &'a Path,
     out: &'a Path,
     viewport: Viewport,
+    flags: Flags,
+}
+
+#[derive(Default)]
+struct Flags {
     /// Web screens execute unless the options say otherwise.
     execute: Option<bool>,
+    /// CPU time one screen may use; `None` keeps the default budget.
+    timeout_ms: Option<u64>,
     scrollbar: Option<ScrollbarEnvironment>,
 }
 
@@ -43,7 +50,7 @@ impl<'a> AllScreensArguments<'a> {
                 "expected --width PX --height PX --out FILE distinct from input",
             ));
         }
-        let (execute, scrollbar) = parse_flags(flags)?;
+        let flags = parse_flags(flags)?;
         Ok(Self {
             model: Path::new(model),
             out: Path::new(out),
@@ -54,29 +61,33 @@ impl<'a> AllScreensArguments<'a> {
                 color_scheme: None,
                 media: Default::default(),
             },
-            execute,
-            scrollbar,
+            flags,
         })
     }
 }
 
-fn parse_flags(
-    mut flags: &[OsString],
-) -> Result<(Option<bool>, Option<ScrollbarEnvironment>), Failure> {
-    let mut execute = None;
-    let mut scrollbar = None;
-    while !flags.is_empty() {
-        flags = match flags {
+fn parse_flags(mut rest: &[OsString]) -> Result<Flags, Failure> {
+    let mut flags = Flags::default();
+    while !rest.is_empty() {
+        rest = match rest {
             [flag, tail @ ..]
-                if (flag == "--execute" || flag == "--no-execute") && execute.is_none() =>
+                if (flag == "--execute" || flag == "--no-execute") && flags.execute.is_none() =>
             {
-                execute = Some(flag == "--execute");
+                flags.execute = Some(flag == "--execute");
+                tail
+            }
+            [flag, value, tail @ ..]
+                if flag == "--execute-timeout-ms" && flags.timeout_ms.is_none() =>
+            {
+                let value = value.to_str().and_then(|v| v.parse().ok());
+                flags.timeout_ms =
+                    Some(value.ok_or_else(|| failure(2, "invalid --execute-timeout-ms"))?);
                 tail
             }
             [flag, mode, tail @ ..]
-                if flag == "--scrollbar" && mode == "overlay" && scrollbar.is_none() =>
+                if flag == "--scrollbar" && mode == "overlay" && flags.scrollbar.is_none() =>
             {
-                scrollbar = Some(ScrollbarEnvironment {
+                flags.scrollbar = Some(ScrollbarEnvironment {
                     kind: ScrollbarType::Overlay,
                     auto_thickness: None,
                     thin_thickness: None,
@@ -86,12 +97,12 @@ fn parse_flags(
             _ => {
                 return Err(failure(
                     2,
-                    "expected optional --scrollbar overlay and one of --execute or --no-execute",
+                    "expected optional --scrollbar overlay, --execute-timeout-ms N and one of --execute or --no-execute",
                 ));
             }
         };
     }
-    Ok((execute, scrollbar))
+    Ok(flags)
 }
 
 fn dimension(raw: &OsStr) -> Result<f64, Failure> {
@@ -108,12 +119,17 @@ pub(super) fn expand_all_screens(tail: &[OsString]) -> Reply {
     let text = fs::read_to_string(path).map_err(|e| failure(2, &e.to_string()))?;
     let mut model = SourceModel::from_json(&text)
         .map_err(|errors| failure(2, &format!("invalid source model: {errors:?}")))?;
-    let mut execution = if arguments.execute.unwrap_or_else(|| has_web_source(&model)) {
+    let mut execution = if arguments
+        .flags
+        .execute
+        .unwrap_or_else(|| has_web_source(&model))
+    {
         let absolute = std::path::absolute(path).map_err(|e| failure(2, &e.to_string()))?;
         Some(ArchiveExecution::new(
             absolute,
             arguments.out,
             format!("{:x}", sha2::Sha256::digest(text.as_bytes())),
+            arguments.flags.timeout_ms,
         ))
     } else {
         None
@@ -133,7 +149,7 @@ pub(super) fn expand_all_screens(tail: &[OsString]) -> Reply {
         &model,
         inputs.as_ref(),
         Some((arguments.viewport, fonts)),
-        arguments.scrollbar,
+        arguments.flags.scrollbar,
         execution.as_mut(),
     )
     .map_err(|e| failure(3, &e))?

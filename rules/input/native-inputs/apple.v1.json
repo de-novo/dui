@@ -968,6 +968,12 @@
      ]
     },
     {
+     "as": "UIKit.UIListContentConfiguration.ImageProperties.maximumSize",
+     "inputs": [
+      "UIKit.UIContentUnavailableConfiguration.ImageProperties.maximumSize"
+     ]
+    },
+    {
      "as": "UIKit.UIBackgroundConfiguration.strokeColor",
      "inputs": [
       "UIKit.UIListContentConfiguration.ImageProperties.strokeColor"
@@ -3212,7 +3218,8 @@
       "UIKit.NSTextList.init(markerFormat:options:)",
       "UIKit.NSTextList.init(markerFormat:options:startingItemNumber:)",
       "UIKit.NSTextList.listOptions",
-      "UIKit.NSTextList.marker(forItemNumber:)"
+      "UIKit.NSTextList.marker(forItemNumber:)",
+      "UIKit.NSTextList.startingItemNumber"
      ]
     },
     {
@@ -4153,9 +4160,6 @@
       "SwiftUI.View.navigationSplitViewStyle(_:)",
       "SwiftUI.View.navigationViewStyle(_:)",
       "SwiftUI.View.progressViewStyle(_:)",
-      "SwiftUI.View.scenePadding(_:)",
-      "SwiftUI.View.scenePadding(_:edges:)",
-      "SwiftUI.View.scrollClipDisabled(_:)",
       "SwiftUI.View.tabViewStyle(_:)",
       "SwiftUI.View.tableStyle(_:)",
       "SwiftUI.View.textEditorStyle(_:)",
@@ -4186,7 +4190,6 @@
       "UIKit.UIApplication.setStatusBarStyle(_:animated:)",
       "UIKit.UIApplication.statusBarStyle",
       "UIKit.UIBackgroundConfiguration.clear()",
-      "UIKit.UIBackgroundConfiguration.edgesAddingLayoutMarginsToBackgroundInsets",
       "UIKit.UIBackgroundConfiguration.listAccompaniedSidebarCell()",
       "UIKit.UIBackgroundConfiguration.listCell()",
       "UIKit.UIBackgroundConfiguration.listFooter()",
@@ -4197,7 +4200,6 @@
       "UIKit.UIBackgroundConfiguration.listPlainHeaderFooter()",
       "UIKit.UIBackgroundConfiguration.listSidebarCell()",
       "UIKit.UIBackgroundConfiguration.listSidebarHeader()",
-      "UIKit.UIBackgroundConfiguration.strokeOutset",
       "UIKit.UIBackgroundExtensionView.automaticallyPlacesContentView",
       "UIKit.UIBarAppearance.configureWithDefaultBackground()",
       "UIKit.UIBarAppearance.configureWithOpaqueBackground()",
@@ -4225,7 +4227,6 @@
       "UIKit.UIButton.Configuration.filled()",
       "UIKit.UIButton.Configuration.glass()",
       "UIKit.UIButton.Configuration.gray()",
-      "UIKit.UIButton.Configuration.imageReservation",
       "UIKit.UIButton.Configuration.macIdiomStyle",
       "UIKit.UIButton.Configuration.plain()",
       "UIKit.UIButton.Configuration.prominentClearGlass()",
@@ -4251,7 +4252,6 @@
       "UIKit.UICollectionViewCompositionalLayout.list(using:)",
       "UIKit.UICollectionViewController.collectionViewLayout",
       "UIKit.UICollectionViewLayout.flipsHorizontallyInOppositeLayoutDirection",
-      "UIKit.UIContentUnavailableConfiguration.ImageProperties.maximumSize",
       "UIKit.UIContentUnavailableConfiguration.buttonProperties",
       "UIKit.UIContentUnavailableConfiguration.secondaryButtonProperties",
       "UIKit.UIContentView.configuration",
@@ -4264,7 +4264,6 @@
       "UIKit.UILabel.baselineAdjustment",
       "UIKit.UILabel.preferredVibrancy",
       "UIKit.UILetterformAwareAdjusting.sizingRule",
-      "UIKit.UIListContentConfiguration.ImageProperties.reservedLayoutSize",
       "UIKit.UIListContentConfiguration.accompaniedSidebarCell()",
       "UIKit.UIListContentConfiguration.accompaniedSidebarSubtitleCell()",
       "UIKit.UIListContentConfiguration.cell()",
@@ -5609,7 +5608,6 @@
       "AppKit.NSBrowser.backgroundColor",
       "AppKit.NSButtonCell.backgroundColor",
       "AppKit.NSImage.backgroundColor",
-      "AppKit.NSMatrix.backgroundColor",
       "AppKit.NSPathCell.backgroundColor",
       "AppKit.NSPathControl.backgroundColor",
       "AppKit.NSScrubber.backgroundColor",
@@ -5678,6 +5676,7 @@
       "AppKit.NSClipView.backgroundColor",
       "AppKit.NSDatePicker.backgroundColor",
       "AppKit.NSDatePickerCell.backgroundColor",
+      "AppKit.NSMatrix.backgroundColor",
       "AppKit.NSScrollView.backgroundColor",
       "AppKit.NSText.backgroundColor",
       "AppKit.NSTextFieldCell.backgroundColor",
@@ -5690,6 +5689,7 @@
       "AppKit.NSClipView.drawsBackground",
       "AppKit.NSDatePicker.drawsBackground",
       "AppKit.NSDatePickerCell.drawsBackground",
+      "AppKit.NSMatrix.drawsBackground",
       "AppKit.NSScrollView.drawsBackground",
       "AppKit.NSText.drawsBackground",
       "AppKit.NSTextFieldCell.drawsBackground",
@@ -7720,7 +7720,6 @@
       "AppKit.NSLevelIndicator.placeholderVisibility",
       "AppKit.NSLevelIndicatorCell.levelIndicatorStyle",
       "AppKit.NSMatrix.autosizesCells",
-      "AppKit.NSMatrix.drawsBackground",
       "AppKit.NSMatrix.drawsCellBackground",
       "AppKit.NSMenu.palette(colors:titles:template:onSelectionChange:)",
       "AppKit.NSMenu.presentationStyle",
@@ -7741,7 +7740,6 @@
       "AppKit.NSRulerView.reservedThicknessForAccessoryView",
       "AppKit.NSRulerView.reservedThicknessForMarkers",
       "AppKit.NSRulerView.ruleThickness",
-      "AppKit.NSScrollView.borderType",
       "AppKit.NSScrollView.findBarPosition",
       "AppKit.NSScrollView.scrollerKnobStyle",
       "AppKit.NSScrollView.scrollerStyle",
@@ -7792,7 +7790,6 @@
       "AppKit.NSTextField.bezelStyle",
       "AppKit.NSTextField.bezeled",
       "AppKit.NSTextField.bordered",
-      "AppKit.NSTextField.resolvesNaturalAlignmentWithBaseWritingDirection",
       "AppKit.NSTextFieldCell.bezelStyle",
       "AppKit.NSTitlebarAccessoryViewController.fullScreenMinHeight",
       "AppKit.NSTitlebarAccessoryViewController.layoutAttribute",
@@ -7810,7 +7807,6 @@
       "AppKit.NSView.allowsVibrancy",
       "AppKit.NSView.layerContentsPlacement",
       "AppKit.NSView.prefersCompactControlSizeMetrics",
-      "AppKit.NSView.shadow",
       "AppKit.NSView.wantsDefaultClipping",
       "AppKit.NSVisualEffectView.blendingMode",
       "AppKit.NSVisualEffectView.material",
@@ -7936,9 +7932,6 @@
       "SwiftUI.SwiftUICore.View.navigationViewStyle(_:)",
       "SwiftUI.SwiftUICore.View.pickerStyle(_:)",
       "SwiftUI.SwiftUICore.View.progressViewStyle(_:)",
-      "SwiftUI.SwiftUICore.View.scenePadding(_:)",
-      "SwiftUI.SwiftUICore.View.scenePadding(_:edges:)",
-      "SwiftUI.SwiftUICore.View.scrollClipDisabled(_:)",
       "SwiftUI.SwiftUICore.View.tabViewStyle(_:)",
       "SwiftUI.SwiftUICore.View.tableStyle(_:)",
       "SwiftUI.SwiftUICore.View.textEditorStyle(_:)",
@@ -8021,8 +8014,6 @@
       "SwiftUI._ScrollViewConfig.showsHorizontalIndicator",
       "SwiftUI._ScrollViewConfig.showsVerticalIndicator",
       "SwiftUICore.EnvironmentValues.headerProminence",
-      "SwiftUICore.ShadowStyle.drop(color:white:opacity:)",
-      "SwiftUICore.ShadowStyle.inner(color:white:opacity:)",
       "SwiftUICore.TextVariantPreference.fixed",
       "SwiftUICore.View.headerProminence(_:)",
       "SwiftUICore._ScrollLayout.size"

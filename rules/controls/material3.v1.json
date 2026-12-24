@@ -1684,11 +1684,11 @@
         "style": {"square": 24, "color": "inherit"},
         "parts": [
           {"name": "content", "style": {"square": 24}, "slot": "content"},
-          {"name": "back", "only": ["variant:back"], "style": {"square": 24}, "glyph": "back"},
-          {"name": "close", "only": ["variant:close"], "style": {"square": 24}, "glyph": "close"},
+          {"name": "back", "only": ["variant:back", "!slot:content"], "style": {"square": 24}, "glyph": "back"},
+          {"name": "close", "only": ["variant:close", "!slot:content"], "style": {"square": 24}, "glyph": "close"},
           {
             "name": "menu",
-            "only": ["variant:menu|drawer"],
+            "only": ["variant:menu|drawer", "!slot:content"],
             "style": {"square": 24},
             "glyph": "menu"
           }
@@ -2424,8 +2424,9 @@
                   {
                     "name": "text",
                     "type": "bodyLarge",
-                    "when": [{"if": ["disabled"], "style": {"color": "$onSurface/0.38"}}],
-                    "slot": "text"
+                    "when": [{"if": ["!styled:textMask"], "style": {"textMask": "disc"}}, {"if": ["disabled"], "style": {"color": "$onSurface/0.38"}}],
+                    "slot": "text",
+                    "selection": {"background": "$primary/0.4"}
                   },
                   {
                     "name": "placeholder",
@@ -3443,7 +3444,8 @@
                     "name": "text",
                     "type": "bodyLarge",
                     "when": [{"if": ["disabled"], "style": {"color": "$onSurface/0.38"}}],
-                    "slot": "text"
+                    "slot": "text",
+                    "selection": {"background": "$primary/0.4"}
                   },
                   {
                     "name": "placeholder",
@@ -3586,7 +3588,8 @@
                     "name": "text",
                     "type": "bodyLarge",
                     "when": [{"if": ["disabled"], "style": {"color": "$onSurface/0.38"}}],
-                    "slot": "text"
+                    "slot": "text",
+                    "selection": {"background": "$primary/0.4"}
                   },
                   {
                     "name": "placeholder",

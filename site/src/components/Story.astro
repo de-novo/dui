@@ -1,0 +1,179 @@
+---
+import { site } from "../site.ts";
+---
+
+<section class="stage" data-stage>
+  <div class="pin">
+    <canvas class="smoke" data-smoke aria-hidden="true"></canvas>
+    <header class="bar" data-header>
+      <a class="logo" href="/" translate="no">{site.name}</a>
+      <nav aria-label="Primary">
+        <a href={site.docs}>Docs</a>
+        <a href={site.repository}>GitHub</a>
+      </nav>
+    </header>
+    <div class="copy claim" data-claim>
+      <h1>AI wrote it. <span class="question">did u see it?</span></h1>
+      <a class="action" href={site.demo}>Open the demo</a>
+    </div>
+    <div class="copy answer" data-answer>
+      <p>{site.answer}</p>
+      <div class="install">
+        <code translate="no" data-command>{site.install}</code>
+        <button class="action" type="button" aria-live="polite" data-copy>Copy</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { enableCopy } from "../landing/copyCommand.ts";
+  import { startStory } from "../landing/story.ts";
+
+  const find = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
+
+  enableCopy(find<HTMLButtonElement>("[data-copy]"), find("[data-command]"));
+  void startStory({
+    stage: find("[data-stage]"),
+    canvas: find<HTMLCanvasElement>("[data-smoke]"),
+    header: find("[data-header]"),
+    claim: find("[data-claim]"),
+    answer: find("[data-answer]"),
+  });
+</script>
+
+<style>
+  .pin {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 100svh;
+  }
+  .smoke {
+    display: none;
+  }
+  .bar,
+  .bar nav {
+    display: flex;
+    align-items: baseline;
+    gap: 30px;
+  }
+  .bar {
+    justify-content: space-between;
+    padding: 34px var(--edge-right) 24px var(--edge-left);
+    font-size: 15px;
+    font-weight: 500;
+  }
+  .logo {
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.05em;
+  }
+  .copy {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 20px 32px;
+    padding: 0 var(--edge-right) 44px var(--edge-left);
+  }
+  .claim {
+    flex: 1;
+  }
+  h1 {
+    font-size: clamp(28px, 2.7vw, 44px);
+    font-weight: 500;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+  }
+  .question {
+    display: block;
+    font-size: clamp(72px, 17vw, 260px);
+    font-weight: 560;
+    line-height: 0.95;
+    letter-spacing: -0.05em;
+    /* Script needs a moment to start the smoke; do not give the words away before that. */
+    animation: appear 0.4s 1.1s both;
+  }
+  .answer p {
+    max-width: 22em;
+    font-size: clamp(21px, 2vw, 30px);
+    line-height: 1.3;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+  .install {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 24px;
+  }
+  code {
+    font: 500 15px/1.4 var(--mono);
+    white-space: nowrap;
+  }
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+  }
+
+  :global(.has-smoke) {
+    .stage {
+      height: 380vh;
+    }
+    .pin {
+      position: sticky;
+      top: 0;
+      height: 100lvh;
+      overflow: hidden;
+      /* Sideways strokes wipe the smoke; vertical ones scroll. */
+      touch-action: pan-y;
+    }
+    .smoke {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .bar {
+      position: relative;
+    }
+    .copy {
+      position: absolute;
+      inset: auto 0 calc(100lvh - 100svh);
+      opacity: 0;
+    }
+    /* The canvas draws the question. The text stays for assistive technology and search. */
+    .question {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      animation: none;
+    }
+  }
+
+  @media (max-width: 760px) {
+    .bar {
+      padding-block: 24px 16px;
+    }
+    .bar nav {
+      gap: 20px;
+    }
+    .copy {
+      flex-direction: column;
+      align-items: start;
+      justify-content: end;
+      padding-bottom: 28px;
+    }
+    .install {
+      column-gap: 14px;
+    }
+    code {
+      font-size: 12px;
+    }
+  }
+</style>

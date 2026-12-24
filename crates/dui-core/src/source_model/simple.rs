@@ -936,7 +936,8 @@ simple_styles! {
     RowStripeColor, "rowStripeColor", false, false, SimpleInitial::Keyword("none"),
         SimpleValue::Color(&["none", "auto"]);
     TextScale, "textScale", true, true, SimpleInitial::Keyword("auto"),
-        SimpleValue::Keywords(&["auto", "secondary"]);
+        SimpleValue::Number { min: 0.0, max: f64::MAX, integer: false,
+        keywords: &["auto", "secondary"] };
     CornerFillColor, "cornerFillColor", false, false, SimpleInitial::Keyword("none"),
         SimpleValue::Color(&["none", "currentcolor"]);
     TrackGap, "trackGap", false, false, SimpleInitial::Keyword("none"),
@@ -956,7 +957,7 @@ simple_styles! {
     TextExclusion, "textExclusion", false, true, SimpleInitial::Keyword("none"),
         SimpleValue::Shape { kind: ShapeKind::Path, keywords: &["none"] };
     LineHeightMode, "lineHeightMode", true, true, SimpleInitial::Keyword("auto"),
-        SimpleValue::Keywords(&["auto", "fixed", "minimum", "per-line", "tight"]);
+        SimpleValue::Keywords(&["auto", "fixed", "minimum", "per-line", "tight", "between"]);
     ContentHuggingX, "contentHuggingX", false, true, SimpleInitial::Keyword("auto"),
         SimpleValue::Number { min: 0.0, max: 1000.0, integer: false, keywords: &["auto"] };
     ContentHuggingY, "contentHuggingY", false, true, SimpleInitial::Keyword("auto"),

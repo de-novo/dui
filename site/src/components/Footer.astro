@@ -1,0 +1,58 @@
+---
+import InstallRef from "./InstallRef.astro";
+import { site } from "../site.ts";
+
+const links = [
+  { href: "/showcase.html", label: "Showcase" },
+  { href: "/examples.html", label: "Examples" },
+  { href: "/architecture.html", label: "Architecture" },
+  { href: "/cli.html", label: "CLI & MCP" },
+];
+const languages = [
+  { href: "/ko.html", lang: "ko", label: "한국어" },
+  { href: "/zh-CN.html", lang: "zh-CN", label: "简体中文" },
+];
+---
+
+<footer>
+  <nav aria-label="More pages">
+    {links.map(({ href, label }) => <a href={href}>{label}</a>)}
+    {
+      languages.map(({ href, lang, label }) => (
+        <a href={href} lang={lang} hreflang={lang}>
+          {label}
+        </a>
+      ))
+    }
+  </nav>
+  <p>
+    <a href={site.license}>Apache-2.0</a>
+    <span>Installs <InstallRef /></span>
+  </p>
+</footer>
+
+<style>
+  footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 24px 48px;
+    padding: 32px var(--edge-right) calc(44px + env(safe-area-inset-bottom)) var(--edge-left);
+    border-top: 1px solid var(--line);
+    font-size: 15px;
+  }
+  nav,
+  p {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 24px;
+  }
+  p {
+    color: var(--quiet);
+  }
+  a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+</style>

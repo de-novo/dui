@@ -16,31 +16,36 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 - GPUI viewer: `rules/render/gpui.json` (platform `gpui`) plus `dui-layout` geometry consumption (`affectsGeometry`, already queried by `crates/dui-layout/examples/support_facts.rs`). A Table 1 GPUI viewer cell is `layout <supported>/<total>` when the property affects geometry and that matrix has style cells for it, `layout` when it affects geometry and the matrix has no style cells, `<supported>/<total>` when it does not affect geometry and the matrix has style cells, and `—` when neither source records the property. The fraction counts `style.<property>=` cells. No cell in this column is handwritten. The machine-readable inputs are `affectsGeometry` and `renderers.gpui`.
 - Canvas viewer: removed with `apps/canvas` ([#1611](https://github.com/de-novo/dui/issues/1611)). The v1 schema keeps `viewerCssProperty`, and every value is null.
 - Slice boundary: runtime-input answers, silent fallback rows, source-preview primitive coverage, and real-app aggregate counts are outside this generated page.
-- Native input converter registry entries: `rules/input/calendar-formats.v1.json`, `rules/input/content.v1.json`, `rules/input/drawing.v1.json`, `rules/input/material-shapes.v1.json`, `rules/input/motion-inputs.v1.json`, `rules/input/motion.v1.json`, `rules/input/native-surroundings.v1.json`, `rules/input/native.v1.json`, `rules/input/shaders.v1.json`, `rules/input/theme-colors.v1.json`. See the [platform inventory](platform-inventory.md) for input bindings and their independent renderer evidence.
+- Native input converter registry entries: `rules/input/android-windows.v1.json`, `rules/input/app-tint.v1.json`, `rules/input/calendar-formats.v1.json`, `rules/input/content.v1.json`, `rules/input/core-image.v1.json`, `rules/input/drawing.v1.json`, `rules/input/material-shapes.v1.json`, `rules/input/motion-inputs.v1.json`, `rules/input/motion.v1.json`, `rules/input/native-surroundings.v1.json`, `rules/input/native.v1.json`, `rules/input/shaders.v1.json`, `rules/input/theme-colors.v1.json`. See the [platform inventory](platform-inventory.md) for input bindings and their independent renderer evidence.
 
 ## Summary
 
 - Model properties: 542
 - Measured Chrome CSS properties: 733
 - Measured Chrome CSS properties with no model mapping: 134
-- Model properties with zero supported renderer cells anywhere: 124
+- Model properties with zero supported renderer cells anywhere: 97
+- Native input converter registry entries: 13
+- Model properties with zero supported renderer cells anywhere: 130
 - Native input converter registry entries: 10
 
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
 | `android` | 211/1623 |
-| `gpui` | 6161/8831 |
+| `gpui` | 6583/8833 |
+| `gpui` | 6060/8831 |
 | `gtk` | 448/1606 |
 | `ios` | 24/1589 |
 | `macos-appkit` | 570/1589 |
 | `macos-swiftui` | 570/1589 |
-| `web` | 5790/8831 |
+| `web` | 5790/8833 |
 
 GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
 
 - Consumed by dui-layout: 301
-- Paint only: 167
-- Unsupported gpui style cells and no geometry consumption: 74
+- Paint only: 189
+- Unsupported gpui style cells and no geometry consumption: 52
+- Paint only: 166
+- Unsupported gpui style cells and no geometry consumption: 75
 - Recorded by neither source: 0
 
 ## Table 1: model style properties
@@ -381,6 +386,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `elevationSpotColor` | — | — | no | no | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 3/4 |
 | `elevationLight` | — | — | no | yes | 0/0 | 3/6 | 0/0 | 0/0 | 0/0 | 0/0 | 3/6 | 3/6 |
 | `contentTintColor` | — | — | no | no | 0/0 | 3/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 3/6 |
+| `contentTintMode` | — | — | no | no | 0/0 | 8/9 | 0/0 | 0/0 | 0/0 | 0/0 | 0/9 | 8/9 |
 | `contentTintMode` | — | — | no | no | 0/0 | 0/9 | 0/0 | 0/0 | 0/0 | 0/0 | 0/9 | 0/9 |
 | `surfaceMaterial` | — | — | no | no | 0/0 | 0/13 | 0/0 | 0/0 | 0/0 | 0/0 | 0/13 | 0/13 |
 | `surfaceMaterialTint` | — | — | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 0/5 |
@@ -398,7 +404,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `lineStrutLeadingDistribution` | — | — | yes | no | 0/0 | 4/6 | 0/0 | 0/0 | 0/0 | 0/0 | 4/6 | layout 4/6 |
 | `lineStrutMode` | — | — | yes | no | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
 | `fontExtentPadding` | — | — | yes | yes | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 4/5 |
-| `truncationPosition` | — | — | yes | no | 0/0 | 5/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/7 | layout 5/7 |
+| `truncationPosition` | — | — | yes | no | 0/0 | 4/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/7 | layout 4/7 |
 | `textWidthBasis` | — | — | yes | yes | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
 | `paragraphSpacing` | — | — | yes | yes | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 35/36 | layout 35/36 |
 | `glyphScaleX` | — | — | yes | yes | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 3/4 |
@@ -406,12 +412,12 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `truncationTightening` | — | — | yes | yes | 0/0 | 3/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 3/5 |
 | `subtreeFit` | — | — | yes | no | 0/0 | 10/11 | 0/0 | 0/0 | 0/0 | 0/0 | 10/11 | layout 10/11 |
 | `opacityCompositing` | — | — | no | no | 0/0 | 5/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | 5/6 |
-| `scrollEdgeEffect` | — | — | no | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 0/6 |
-| `scrollEdgeEffectLength` | — | — | no | no | 0/0 | 0/37 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | 0/37 |
+| `scrollEdgeEffect` | — | — | no | no | 0/0 | 3/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 3/6 |
+| `scrollEdgeEffectLength` | — | — | no | no | 0/0 | 25/37 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | 25/37 |
 | `symbolRenderingMode` | — | — | no | yes | 0/0 | 5/8 | 0/0 | 0/0 | 0/0 | 0/0 | 0/8 | 5/8 |
 | `symbolVariableValue` | — | — | no | no | 0/0 | 3/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 3/5 |
-| `controlTrackColor` | — | — | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 0/5 |
-| `controlThumbColor` | — | — | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 0/5 |
+| `controlTrackColor` | — | — | no | no | 0/0 | 1/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 1/5 |
+| `controlThumbColor` | — | — | no | no | 0/0 | 1/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 1/5 |
 | `controlSize` | — | — | yes | yes | 0/0 | 0/9 | 0/0 | 0/0 | 0/0 | 0/0 | 0/9 | layout 0/9 |
 | `firstBaselineOffset` | — | — | yes | no | 0/0 | 36/37 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 36/37 |
 | `lastBaselineOffset` | — | — | yes | no | 0/0 | 36/37 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 36/37 |
@@ -440,28 +446,28 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `surfaceLighting` | — | — | no | no | 0/0 | 0/9 | 0/0 | 0/0 | 0/0 | 0/0 | 0/9 | 0/9 |
 | `shaderEffect` | — | — | no | no | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/7 | 0/7 |
 | `anchorPlacement` | — | — | yes | no | 0/0 | 0/11 | 0/0 | 0/0 | 0/0 | 0/0 | 0/11 | layout 0/11 |
-| `edgeConstraint` | — | — | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/5 |
+| `edgeConstraint` | — | — | yes | no | 0/0 | 2/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 2/5 |
 | `safeAreaInsets` | — | — | yes | no | 0/0 | 0/12 | 0/0 | 0/0 | 0/0 | 0/0 | 0/12 | layout 0/12 |
 | `slotPlacement` | — | — | yes | no | 0/0 | 0/11 | 0/0 | 0/0 | 0/0 | 0/0 | 0/11 | layout 0/11 |
 | `depthAlignment` | — | — | yes | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout 0/6 |
 | `fittingAlternative` | — | — | yes | no | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/7 | layout 0/7 |
 | `maxItemsPerLine` | — | — | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/5 |
 | `scrollMarkers` | `all`, `scroll-target-group` | conservative, interaction | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 0/5 |
-| `scrollbarPlacement` | — | — | yes | no | 0/0 | 0/10 | 0/0 | 0/0 | 0/0 | 0/0 | 0/10 | layout 0/10 |
-| `scrollbarInsetTop` | — | — | no | no | 0/0 | 0/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 0/36 |
-| `scrollbarInsetBottom` | — | — | no | no | 0/0 | 0/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 0/36 |
-| `scrollbarInsetStart` | — | — | no | no | 0/0 | 0/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 0/36 |
-| `scrollbarInsetEnd` | — | — | no | no | 0/0 | 0/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 0/36 |
-| `opticalInsetTop` | — | — | yes | no | 0/0 | 23/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 23/36 |
-| `opticalInsetBottom` | — | — | yes | no | 0/0 | 24/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 24/36 |
-| `opticalInsetStart` | — | — | yes | no | 0/0 | 23/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 23/36 |
-| `opticalInsetEnd` | — | — | yes | no | 0/0 | 24/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 24/36 |
+| `scrollbarPlacement` | — | — | yes | no | 0/0 | 3/10 | 0/0 | 0/0 | 0/0 | 0/0 | 0/10 | layout 3/10 |
+| `scrollbarInsetTop` | — | — | no | no | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 25/36 |
+| `scrollbarInsetBottom` | — | — | no | no | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 25/36 |
+| `scrollbarInsetStart` | — | — | no | no | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 25/36 |
+| `scrollbarInsetEnd` | — | — | no | no | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 25/36 |
+| `opticalInsetTop` | — | — | yes | no | 0/0 | 24/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 24/36 |
+| `opticalInsetBottom` | — | — | yes | no | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 25/36 |
+| `opticalInsetStart` | — | — | yes | no | 0/0 | 24/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 24/36 |
+| `opticalInsetEnd` | — | — | yes | no | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 25/36 |
 | `pixelSnapping` | — | — | yes | yes | 0/0 | 3/9 | 0/0 | 0/0 | 0/0 | 0/0 | 0/9 | layout 3/9 |
 | `popoverArrowEdge` | — | — | no | no | 0/0 | 0/11 | 0/0 | 0/0 | 0/0 | 0/0 | 0/11 | 0/11 |
-| `wheelCurvature` | — | — | no | no | 0/0 | 2/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 2/5 |
+| `wheelCurvature` | — | — | no | no | 0/0 | 3/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 3/5 |
 | `wheelOffAxis` | — | — | no | no | 0/0 | 2/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | 2/4 |
 | `wheelCompactness` | — | — | no | no | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | 3/4 |
-| `wheelPerspective` | — | — | no | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | 0/4 |
+| `wheelPerspective` | — | — | no | no | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | 3/4 |
 | `masonryTolerance` | `all`, `fit-tolerance` | conservative | yes | no | 0/0 | 0/39 | 0/0 | 0/0 | 0/0 | 0/0 | 0/39 | layout 0/39 |
 | `repeatedCopies` | — | — | no | no | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | 3/4 |
 | `lensMagnification` | — | — | no | no | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 3/4 |
@@ -481,13 +487,13 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `fixedGlyphAdvance` | — | — | yes | yes | 0/0 | 24/37 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | layout 24/37 |
 | `tallScriptGlyphVariant` | — | — | yes | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout 0/6 |
 | `textDecorationSkipSpaces` | — | — | no | yes | 0/0 | 3/8 | 0/0 | 0/0 | 0/0 | 0/0 | 0/8 | 3/8 |
-| `caretColor` | `all`, `caret-color` | conservative, interaction | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 0/6 |
+| `caretColor` | `all`, `caret-color` | conservative, interaction | no | yes | 0/0 | 3/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 3/6 |
 | `caretShape` | `all`, `caret-shape` | conservative, interaction | no | yes | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/7 | 0/7 |
-| `caretWidth` | — | — | no | yes | 0/0 | 0/37 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | 0/37 |
-| `caretHeight` | — | — | no | yes | 0/0 | 0/37 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | 0/37 |
+| `caretWidth` | — | — | no | yes | 0/0 | 25/37 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | 25/37 |
+| `caretHeight` | — | — | no | yes | 0/0 | 25/37 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | 25/37 |
 | `caretCornerRadius` | — | — | no | yes | 0/0 | 0/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 0/36 |
-| `selectionHighlightHeight` | — | — | no | yes | 0/0 | 0/10 | 0/0 | 0/0 | 0/0 | 0/0 | 0/10 | 0/10 |
-| `selectionHighlightWidth` | — | — | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 0/6 |
+| `selectionHighlightHeight` | — | — | no | yes | 0/0 | 7/10 | 0/0 | 0/0 | 0/0 | 0/0 | 0/10 | 7/10 |
+| `selectionHighlightWidth` | — | — | no | yes | 0/0 | 4/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 4/6 |
 | `tickMarks` | — | — | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 0/5 |
 | `tickMarkSide` | — | — | no | no | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/7 | 0/7 |
 | `minInteractiveSize` | — | — | yes | no | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 35/36 | layout 35/36 |
@@ -544,41 +550,46 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `glyphHinting` | — | — | no | yes | 0/0 | 0/8 | 0/0 | 0/0 | 0/0 | 0/0 | 0/8 | 0/8 |
 | `glyphPlacement` | — | — | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 0/6 |
 | `lensFocusOffsetX` | — | — | no | no | 0/0 | 0/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 0/36 |
-| `lensFocusOffsetY` | — | — | no | no | 0/0 | 0/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 0/36 |
-| `layoutQuarterTurns` | — | — | yes | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 0/4 |
-| `truncationTighteningLimit` | — | — | yes | yes | 0/0 | 3/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 3/5 |
+| `lensFocusOffsetY` | — | — | no | no | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 25/36 |
+| `layoutQuarterTurns` | — | — | yes | no | 0/0 | 2/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 2/4 |
+| `truncationTighteningLimit` | — | — | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/5 |
 | `baselineGroupPosition` | — | — | yes | no | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/7 | layout 0/7 |
-| `baselineChild` | — | — | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/5 |
+| `baselineChild` | — | — | yes | no | 0/0 | 3/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 3/5 |
 | `shadowOutline` | — | — | no | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | 0/4 |
 | `cornerRadiusBasis` | — | — | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 0/5 |
-| `widthStep` | — | — | yes | no | 0/0 | 0/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 0/36 |
-| `heightStep` | — | — | yes | no | 0/0 | 0/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 0/36 |
-| `textWidthMeasure` | — | — | yes | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout 0/6 |
+| `widthStep` | — | — | yes | no | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 25/36 |
+| `heightStep` | — | — | yes | no | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 25/36 |
+| `textWidthMeasure` | — | — | yes | no | 0/0 | 4/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout 4/6 |
 | `textBackgroundSpreadTop` | — | — | no | no | 0/0 | 0/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 0/36 |
 | `textBackgroundSpreadBottom` | — | — | no | no | 0/0 | 0/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 0/36 |
 | `textBackgroundSpreadStart` | — | — | no | no | 0/0 | 0/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 0/36 |
 | `textBackgroundSpreadEnd` | — | — | no | no | 0/0 | 0/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 0/36 |
 | `textBackgroundJoin` | — | — | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 0/5 |
 | `textBackgroundHeight` | — | — | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 0/5 |
-| `textFitStep` | — | — | yes | no | 0/0 | 0/37 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | layout 0/37 |
-| `textFitSizes` | — | — | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/5 |
-| `caretLayer` | — | — | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 0/6 |
-| `caretOffsetX` | — | — | no | yes | 0/0 | 0/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 0/36 |
-| `caretOffsetY` | — | — | no | yes | 0/0 | 0/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 0/36 |
+| `textFitStep` | — | — | yes | no | 0/0 | 3/37 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | layout 3/37 |
+| `textFitSizes` | — | — | yes | no | 0/0 | 3/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 3/5 |
+| `caretLayer` | — | — | no | yes | 0/0 | 3/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 3/6 |
+| `caretOffsetX` | — | — | no | yes | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 25/36 |
+| `caretOffsetY` | — | — | no | yes | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 25/36 |
 | `caretAspectRatio` | — | — | no | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 0/5 |
 | `fontFallback` | — | — | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/5 |
 | `fallbackFontSpacing` | — | — | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/5 |
-| `rowStripeColor` | — | — | no | no | 0/0 | 3/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 3/6 |
-| `textScale` | — | — | yes | yes | 0/0 | 3/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 3/5 |
+| `rowStripeColor` | — | — | no | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 0/6 |
+| `textScale` | — | — | yes | yes | 0/0 | 3/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout 3/6 |
 | `cornerFillColor` | — | — | no | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 0/6 |
-| `trackGap` | — | — | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 0/5 |
-| `borderDashLength` | — | — | no | no | 0/0 | 0/37 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | 0/37 |
-| `borderDashGap` | — | — | no | no | 0/0 | 0/37 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | 0/37 |
+| `trackGap` | — | — | no | no | 0/0 | 1/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 1/5 |
+| `borderDashLength` | — | — | no | no | 0/0 | 25/37 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | 25/37 |
+| `borderDashGap` | — | — | no | no | 0/0 | 25/37 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | 25/37 |
 | `paragraphSpacingBefore` | — | — | yes | yes | 0/0 | 24/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 24/36 |
-| `scrollEdgeLine` | — | — | no | no | 0/0 | 0/9 | 0/0 | 0/0 | 0/0 | 0/0 | 0/9 | 0/9 |
-| `scrollbarThickness` | — | — | yes | no | 0/0 | 0/37 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | layout 0/37 |
+| `scrollEdgeLine` | — | — | no | no | 0/0 | 5/9 | 0/0 | 0/0 | 0/0 | 0/0 | 0/9 | 5/9 |
+| `scrollbarThickness` | — | — | yes | no | 0/0 | 25/37 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | layout 25/37 |
 | `blurRamp` | — | — | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 0/5 |
 | `textExclusion` | — | — | yes | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 0/4 |
+| `lineHeightMode` | — | — | yes | yes | 0/0 | 0/9 | 0/0 | 0/0 | 0/0 | 0/0 | 0/9 | layout 0/9 |
+| `contentHuggingX` | — | — | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/5 |
+| `contentHuggingY` | — | — | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/5 |
+| `contentResistanceX` | — | — | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/5 |
+| `contentResistanceY` | — | — | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/5 |
 | `lineHeightMode` | — | — | yes | yes | 0/0 | 0/8 | 0/0 | 0/0 | 0/0 | 0/0 | 0/8 | layout 0/8 |
 | `contentHuggingX` | — | — | yes | no | 0/0 | 2/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 2/5 |
 | `contentHuggingY` | — | — | yes | no | 0/0 | 3/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 3/5 |

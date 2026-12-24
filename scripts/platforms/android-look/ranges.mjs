@@ -1,5 +1,5 @@
 // Views that show a number as a length.
-import { halo, look, rule } from "./shared.mjs";
+import { halo, look, rule, tinted } from "./shared.mjs";
 
 const share = { times: "value", percent: 100 };
 
@@ -18,6 +18,8 @@ export function slider(facts) {
   const reach = 16;
   // Around the open knob of a disabled view the line leaves a gap.
   const gap = off / 2 + 2;
+  // `splitTrack="false"` draws the line behind it.
+  const whole = "given:trackGap=none";
   return {
     defaults: { value: 0, maximum: 100 },
     ...look({
@@ -28,15 +30,16 @@ export function slider(facts) {
           name: "area",
           style: { grow: 1 },
           parts: [
+            { name: "whole", only: ["disabled", whole], style: { ...track, left: 0, right: 0, background: "$controlTrack" } },
             { name: "track", only: ["!disabled"], style: { ...track, left: 0, right: 0, background: facts.paint("slider", "track", "$controlTrack") } },
-            { name: "before", only: ["disabled"], style: { ...track, left: 0, width: { times: "value", percent: 100, plus: -gap }, background: "$controlTrack" } },
-            { name: "after", only: ["disabled"], style: { ...track, right: 0, left: { times: "value", percent: 100, plus: gap }, background: "$controlTrack" } },
+            { name: "before", only: ["disabled", `!${whole}`], style: { ...track, left: 0, width: { times: "value", percent: 100, plus: -gap }, background: "$controlTrack" } },
+            { name: "after", only: ["disabled", `!${whole}`], style: { ...track, right: 0, left: { times: "value", percent: 100, plus: gap }, background: "$controlTrack" } },
             { name: "fill", only: ["!disabled"], style: { ...track, left: 0, width: share, background: facts.paint("slider", "fill", "$accent") } },
             halo(2 * reach, { top: middle - reach, left: share, marginStart: -reach }),
             {
               name: "thumb",
-              style: { position: "absolute", left: share, ...knob(rest), background: facts.paint("slider", "thumb", "$accent") },
-              when: [rule(["disabled"], { ...knob(off), background: "#00000000", border: 2, borderColor: "$control" }), rule(["pressed"], knob(pressed))],
+              style: { position: "absolute", left: share, ...knob(rest), background: tinted("Thumb", facts.paint("slider", "thumb", "$accent")) },
+              when: [rule(["disabled"], { ...knob(off), background: "#00000000", border: 2, borderColor: tinted("Thumb", "$control") }), rule(["pressed"], knob(pressed))],
             },
           ],
         },

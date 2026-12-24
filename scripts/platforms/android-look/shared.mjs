@@ -22,3 +22,6 @@ export const halo = (size, at, more = []) => ({
   style: { position: "absolute", ...at, square: size, borderRadius: size / 2 },
   when: [...highlights(), ...more],
 });
+
+/// The color that the application gives a part (`thumbTint`, `trackTint`), else that of the look.
+export const tinted = (part, color, opacity) => ({ author: `control${part}Color`, else: color, ...(opacity ? { opacity } : {}) });

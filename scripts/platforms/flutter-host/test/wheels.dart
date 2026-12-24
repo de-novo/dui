@@ -28,8 +28,9 @@ Spec _wheels(String kind, String? name, String source, Widget Function() build, 
       build: (_) => SizedBox(width: 320, height: 216, child: build()),
     );
 
-Widget _date(CupertinoDatePickerMode mode, {DateTime? at, DateTime? from, DateTime? to, int firstYear = 1, int? lastYear, int step = 1, bool long = false}) =>
+Widget _date(CupertinoDatePickerMode mode, {DateTime? at, DateTime? from, DateTime? to, int firstYear = 1, int? lastYear, int step = 1, bool long = false, DatePickerDateOrder? order}) =>
     CupertinoDatePicker(
+      dateOrder: order,
       mode: mode,
       initialDateTime: at ?? _day,
       use24hFormat: long,
@@ -45,6 +46,17 @@ final List<Spec> wheelSpecs = [
   _wheels('date-picker', 'date', 'CupertinoDatePicker(mode: date)', () => _date(CupertinoDatePickerMode.date),
       {'month': _months, 'month-widest': const ['September'], 'day': _run(6, 14), 'year': _run(2021, 2029)},
       const {'month-row': 4, 'day-row': 4, 'year-row': 4}),
+  for (final (order, places) in const [
+    (DatePickerDateOrder.dmy, {'day-at': 0, 'month-at': 1}),
+    (DatePickerDateOrder.ymd, {'year-at': 0, 'month-at': 1, 'day-at': 2}),
+    (DatePickerDateOrder.ydm, {'year-at': 0, 'month-at': 2}),
+  ])
+    _wheels('date-picker', order.name, 'CupertinoDatePicker(mode: date, dateOrder: ${order.name})', () => _date(CupertinoDatePickerMode.date, order: order),
+        {'month': _months, 'month-widest': const ['September'], 'day': _run(6, 14), 'year': _run(2021, 2029)},
+        {'month-row': 4, 'day-row': 4, 'year-row': 4, ...places}),
+  _wheels('date-picker', 'year-month', 'CupertinoDatePicker(mode: monthYear, dateOrder: ymd)', () => _date(CupertinoDatePickerMode.monthYear, order: DatePickerDateOrder.ymd),
+      {'month': _months, 'month-widest': const ['September'], 'year': _run(2020, 2030)},
+      const {'month-row': 4, 'year-row': 5, 'year-at': 0, 'month-at': 1, 'day-at': 2}),
   _wheels('date-picker', 'limits', 'CupertinoDatePicker(mode: date, minimumDate, maximumDate)',
       () => _date(CupertinoDatePickerMode.date, from: DateTime(2025, 1, 8), to: DateTime(2025, 3, 5)),
       {'month': _months, 'month-widest': const ['September'], 'day': _run(6, 14), 'year': _run(2021, 2029)},

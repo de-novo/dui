@@ -14,6 +14,7 @@ mod hsv;
 mod moves;
 mod numbers;
 mod repetition;
+mod selected_text;
 mod shapes;
 mod size_class;
 mod style_marks;

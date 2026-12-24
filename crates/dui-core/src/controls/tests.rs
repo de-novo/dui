@@ -3,12 +3,13 @@ use crate::source_model::{
     ControlState, Element, LengthUnit, StyleDeclaration, StyleProperty as P, StyleValue as V,
     validate,
 };
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use std::collections::BTreeSet;
 
 mod app_values;
 mod drawings;
 mod moves;
+mod selected_text;
 mod theme_colors;
 
 const LOOKS: [&str; 13] = [
@@ -173,6 +174,8 @@ fn every_control_draws_in_every_state_variant_and_scheme() {
             words(&table.root, "", &mut conditions, &mut slots);
             words(&table.root, "variant:", &mut variants, &mut slots);
             words(&table.root, "size:", &mut sizes, &mut slots);
+            let mut held = BTreeSet::new();
+            words(&table.root, "has:", &mut held, &mut slots);
             let slots: Vec<&str> = slots.iter().map(String::as_str).collect();
             let mut cases = vec![json!({})];
             // A state that no condition names draws what the plain control draws.
@@ -185,14 +188,34 @@ fn every_control_draws_in_every_state_variant_and_scheme() {
             cases.push(json!({ "state": ["disabled", "checked", "selected"] }));
             cases.extend(variants.iter().map(|name| json!({ "variant": name })));
             cases.extend(sizes.iter().map(|name| json!({ "size": name })));
+            // Every number that a part asks for, with each variant. The days of the next month
+            // also need its first weekday.
+            let given: Map<String, Value> = held
+                .iter()
+                .map(String::as_str)
+                .chain(["next-firstWeekday"])
+                .map(|name| (name.to_owned(), json!(1)))
+                .collect();
+            let named = variants.iter().map(|name| json!(name));
+            cases.extend(
+                std::iter::once(Value::Null)
+                    .chain(named)
+                    .map(|variant| json!({ "variant": variant, "numbers": given })),
+            );
             for case in cases {
                 for (scheme, slots) in [(ColorScheme::Light, &slots[..]), (ColorScheme::Dark, &[])]
                 {
                     let mut control = case.clone();
                     control["kind"] = json!(kind);
                     control["look"] = json!(look);
-                    control["numbers"] =
+                    let mut numbers =
                         json!({ "value": 1, "count": 3, "index": 1, "maximum": 2, "days": 31 });
+                    for (name, value) in case["numbers"].as_object().into_iter().flatten() {
+                        if numbers[name].is_null() {
+                            numbers[name] = value.clone();
+                        }
+                    }
+                    control["numbers"] = numbers;
                     let mut model = model(control, slots, json!([]));
                     expand(&mut model, scheme)
                         .unwrap_or_else(|error| panic!("{look} {kind} {case}: {error}"));
@@ -311,6 +334,22 @@ fn numbers_place_the_parts() {
         text.contains(r#"{"kind":"length","value":50,"unit":"percent"}"#),
         "{text}"
     );
+}
+
+#[test]
+fn a_part_with_a_place_stands_there_among_its_siblings() {
+    let columns = |numbers: Value| {
+        let picker = json!({ "kind": "date-picker", "look": "cupertino", "numbers": numbers });
+        let element = drawn(picker, &["month", "day", "year"]);
+        let ids = root(&element).children.iter().map(Node::id);
+        ids.map(|id| id.rsplit(['-', '/']).next().unwrap_or_default().to_owned())
+            .collect::<Vec<_>>()
+    };
+    // The marks of the chosen row lie over the columns.
+    let usual = columns(json!({}));
+    assert_eq!(usual, ["month", "day", "year", "overlay"]);
+    let year_first = json!({ "year-at": 0, "month-at": 1, "day-at": 2 });
+    assert_eq!(columns(year_first), ["year", "month", "day", "overlay"]);
 }
 
 /// The ids of the parts whose own name is `name`, in the order they are drawn.

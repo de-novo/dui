@@ -25,12 +25,12 @@ function pictures(facts) {
   return { gap: round((second.x - first.x - first.width) / 2), above: first.y };
 }
 
-/// The colors on the capsule: UIKit draws the pages behind the shown one lighter than those ahead.
+/// The colors on the capsule. The dots of a new control fade in, so the host waits for their end.
 function onCapsule(facts) {
   const grounds = [PROMINENT, "page-indicator.prominent.on-white"];
   const capsule = (id) => ["light", "dark"].map((scheme) => facts.case(id).scenes[scheme].measured.behind);
   const color = (token, name, under) => film(facts, token, grounds.map((id) => ({ id, name, under: under?.(id) })));
-  return { capsule: color("pageCapsule", "behind"), passed: color("pageDotPassed", "dot.0", capsule), ahead: color("pageDotAhead", "dot.2", capsule) };
+  return { capsule: color("pageCapsule", "behind"), other: color("pageDotOnCapsule", "dot.2", capsule) };
 }
 
 const CURRENT = { background: "$pageDotCurrent" };
@@ -38,15 +38,14 @@ const CURRENT = { background: "$pageDotCurrent" };
 export function pageIndicator(facts) {
   const { height, size, pitch, wide, around } = measures(facts);
   const { gap, above } = pictures(facts);
-  const { capsule, passed, ahead } = onCapsule(facts);
+  const { capsule, other } = onCapsule(facts);
   const dot = {
     name: "dot",
     only: ["!slot:content"],
     repeat: "count",
     style: { width: size, height: size, marginX: round((pitch - size) / 2), borderRadius: size / 2, background: "$pageDot" },
     when: [
-      { if: ["variant:prominent", "before:index"], style: { background: passed } },
-      { if: ["variant:prominent", "after:index"], style: { background: ahead } },
+      { if: ["variant:prominent"], style: { background: other } },
       { if: ["current", "!has:progress"], style: CURRENT },
       { if: ["current", "has:progress"], style: { width: wide } },
     ],
@@ -60,8 +59,7 @@ export function pageIndicator(facts) {
     repeat: "slot:content",
     style: { marginX: gap, color: "$pageDot" },
     when: [
-      { if: ["variant:prominent", "before:index"], style: { color: passed } },
-      { if: ["variant:prominent", "after:index"], style: { color: ahead } },
+      { if: ["variant:prominent"], style: { color: other } },
       { if: ["current"], style: { color: "$pageDotCurrent" } },
     ],
     slot: "item",

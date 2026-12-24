@@ -56169,6 +56169,11 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.rowStripeColor=unresolved"
     },
     {
+      "cell": "style.textScale=number",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
       "cell": "style.textScale=auto",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
@@ -57110,6 +57115,11 @@
     },
     {
       "cell": "style.lineHeightMode=fixed",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.lineHeightMode=between",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
     },

@@ -3017,6 +3017,13 @@
      "value": 2,
      "unit": "dp"
     }
+   ],
+   [
+    "lineHeightMode",
+    {
+     "kind": "keyword",
+     "value": "between"
+    }
    ]
   ],
   "unresolved": 0
@@ -3046,6 +3053,13 @@
     {
      "kind": "number",
      "value": 1.5
+    }
+   ],
+   [
+    "lineHeightMode",
+    {
+     "kind": "keyword",
+     "value": "between"
     }
    ]
   ],
@@ -5083,6 +5097,22 @@
     {
      "kind": "keyword",
      "value": "none"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/android.widget.TextView.setMinimumFontMetrics",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "minLineBoxHeight",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
     }
    ]
   ],
@@ -14475,7 +14505,7 @@
   "input": "Compose/androidx.compose.material3.TextKt.Text",
   "value": {
    "fontFamily": {
-    "value": "SansSerif"
+    "value": "Inter"
    }
   },
   "style": [
@@ -14483,7 +14513,7 @@
     "fontFamily",
     {
      "kind": "keyword",
-     "value": "sans-serif"
+     "value": "Inter"
     }
    ]
   ],
@@ -14702,7 +14732,7 @@
   "input": "Compose/androidx.compose.material3.TextKt.Text",
   "value": {
    "style.fontFamily": {
-    "value": "SansSerif"
+    "value": "Inter"
    }
   },
   "style": [
@@ -14710,7 +14740,7 @@
     "fontFamily",
     {
      "kind": "keyword",
-     "value": "sans-serif"
+     "value": "Inter"
     }
    ]
   ],
@@ -19721,13 +19751,13 @@
  },
  {
   "input": "Compose/androidx.compose.ui.text.TextStyle.fontFamily",
-  "value": "SansSerif",
+  "value": "Inter",
   "style": [
    [
     "fontFamily",
     {
      "kind": "keyword",
-     "value": "sans-serif"
+     "value": "Inter"
     }
    ]
   ],
@@ -28268,6 +28298,20 @@
   "unresolved": 0
  },
  {
+  "input": "Flutter/widgets.EditableText.forceLine",
+  "value": true,
+  "style": [
+   [
+    "width",
+    {
+     "kind": "keyword",
+     "value": "fill"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Flutter/widgets.EditableText.paintCursorAboveText",
   "value": true,
   "style": [
@@ -29326,6 +29370,27 @@
      "kind": "length",
      "value": 2,
      "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.Overlay.alwaysSizeToContent",
+  "value": true,
+  "style": [
+   [
+    "width",
+    {
+     "kind": "keyword",
+     "value": "fit"
+    }
+   ],
+   [
+    "height",
+    {
+     "kind": "keyword",
+     "value": "fit"
     }
    ]
   ],
@@ -32126,7 +32191,7 @@
   "value": 1,
   "style": [
    [
-    "textSizeAdjust",
+    "textScale",
     {
      "kind": "number",
      "value": 1
@@ -52361,6 +52426,22 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/UIKit.UIBackgroundConfiguration.strokeOutset",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "outlineOffset",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/UIKit.UIBackgroundConfiguration.strokeWidth",
   "value": 2,
   "unit": "dp",
@@ -52669,6 +52750,90 @@
     {
      "kind": "keyword",
      "value": "row"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIButton.Configuration.imageReservation",
+  "on": "icon",
+  "with": [
+   [
+    "iOS/UIKit.UIButton.Configuration.imagePlacement",
+    "leading"
+   ]
+  ],
+  "value": 0,
+  "style": [
+   [
+    "minWidth",
+    {
+     "kind": "keyword",
+     "value": "auto"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIButton.Configuration.imageReservation",
+  "on": "icon",
+  "with": [
+   [
+    "iOS/UIKit.UIButton.Configuration.imagePlacement",
+    "trailing"
+   ]
+  ],
+  "value": 0,
+  "style": [
+   [
+    "minWidth",
+    {
+     "kind": "keyword",
+     "value": "auto"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIButton.Configuration.imageReservation",
+  "on": "icon",
+  "with": [
+   [
+    "iOS/UIKit.UIButton.Configuration.imagePlacement",
+    "top"
+   ]
+  ],
+  "value": 0,
+  "style": [
+   [
+    "minHeight",
+    {
+     "kind": "keyword",
+     "value": "auto"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIButton.Configuration.imageReservation",
+  "on": "icon",
+  "with": [
+   [
+    "iOS/UIKit.UIButton.Configuration.imagePlacement",
+    "bottom"
+   ]
+  ],
+  "value": 0,
+  "style": [
+   [
+    "minHeight",
+    {
+     "kind": "keyword",
+     "value": "auto"
     }
    ]
   ],
@@ -54077,17 +54242,15 @@
   "input": "iOS/UIKit.UIListContentConfiguration.ImageProperties.maximumSize",
   "value": {
    "width": {
-    "value": 2,
-    "unit": "dp"
+    "value": 0
    }
   },
   "style": [
    [
     "maxWidth",
     {
-     "kind": "length",
-     "value": 2,
-     "unit": "dp"
+     "kind": "keyword",
+     "value": "none"
     }
    ]
   ],
@@ -54097,17 +54260,51 @@
   "input": "iOS/UIKit.UIListContentConfiguration.ImageProperties.maximumSize",
   "value": {
    "height": {
-    "value": 2,
-    "unit": "dp"
+    "value": 0
    }
   },
   "style": [
    [
     "maxHeight",
     {
-     "kind": "length",
-     "value": 2,
-     "unit": "dp"
+     "kind": "keyword",
+     "value": "none"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIListContentConfiguration.ImageProperties.reservedLayoutSize",
+  "value": {
+   "width": {
+    "value": 0
+   }
+  },
+  "style": [
+   [
+    "minWidth",
+    {
+     "kind": "keyword",
+     "value": "auto"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIListContentConfiguration.ImageProperties.reservedLayoutSize",
+  "value": {
+   "height": {
+    "value": 0
+   }
+  },
+  "style": [
+   [
+    "minHeight",
+    {
+     "kind": "keyword",
+     "value": "auto"
     }
    ]
   ],

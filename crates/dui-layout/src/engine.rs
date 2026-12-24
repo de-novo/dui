@@ -53,6 +53,7 @@ mod intrinsic_limits;
 mod lane_grid;
 mod later_copies;
 mod layout_pass;
+mod leaf_baselines;
 mod leaf_context;
 mod line_clamp;
 mod line_height_multiple;

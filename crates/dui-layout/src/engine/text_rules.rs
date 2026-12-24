@@ -36,7 +36,7 @@ pub(super) struct TextRules {
     pub wave_dash: bool,
     /// The share of extra line height placed above the glyphs. `None` splits it by the
     /// font's ascent and descent.
-    pub leading_share: Option<f64>,
+    pub leading_share: Share,
     /// The line height is a number, which follows the font size.
     pub relative_line_height: bool,
     /// CSS Text 3 §5.2 `word-break: keep-all`: no break between letters.
@@ -70,7 +70,7 @@ impl Default for TextRules {
             strictness: Strictness::Auto,
             chinese_or_japanese: false,
             wave_dash: false,
-            leading_share: Some(0.5),
+            leading_share: Share::Half,
             relative_line_height: false,
             keep_all: false,
             phrases: false,
@@ -136,9 +136,13 @@ impl TextRules {
             Strictness::Strict | Strictness::Anywhere => false,
         };
         let leading_share = match style.values.get(&sm::StyleProperty::LeadingDistribution) {
-            Some(sm::StyleValue::Number { value }) if (0.0..=1.0).contains(value) => Some(*value),
-            Some(sm::StyleValue::Keyword { value }) if value == "proportional" => None,
-            Some(_) | None => Some(0.5),
+            Some(sm::StyleValue::Number { value }) if (0.0..=1.0).contains(value) => {
+                Share::Part(*value)
+            }
+            Some(sm::StyleValue::Keyword { value }) if value == "proportional" => {
+                Share::Proportional
+            }
+            Some(_) | None => Share::Half,
         };
         Self {
             strictness,
@@ -1339,21 +1343,40 @@ pub(super) fn cluster_base(chars: impl Iterator<Item = char>) -> Option<char> {
     last
 }
 
+/// The part of the extra line height that goes above the glyphs.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(super) enum Share {
+    /// CSS: half of it, in whole pixels.
+    #[default]
+    Half,
+    /// `leadingDistribution` as a number, which keeps its fraction: a native text system
+    /// rounds the baseline and not the leading (Flutter `TextLeadingDistribution.even`).
+    Part(f64),
+    /// By the ascent and the descent.
+    Proportional,
+}
+
+impl Share {
+    /// The ascent and the descent of a font that the leading goes around: whole pixels, as
+    /// browsers round them, unless a native share says otherwise.
+    pub(super) fn around(self, (ascent, descent): (f64, f64)) -> (f64, f64) {
+        match self {
+            Self::Part(_) => (ascent, descent),
+            Self::Half | Self::Proportional => (ascent.round(), descent.round()),
+        }
+    }
+}
+
 /// Distribute the leading of one inline font contribution over its ascent and descent.
-pub(super) fn leading(
-    ascent: f64,
-    descent: f64,
-    line_height: f64,
-    share: Option<f64>,
-) -> (f64, f64) {
+pub(super) fn leading(ascent: f64, descent: f64, line_height: f64, share: Share) -> (f64, f64) {
     let leading = line_height - ascent - descent;
     let above = match share {
         // CSS half-leading; the floor matches the fixed-point line layout verified elsewhere.
-        Some(0.5) => {
+        Share::Half => {
             return crate::inline_leading_metrics(ascent, descent, line_height);
         }
-        Some(share) => leading * share,
-        None => {
+        Share::Part(share) => leading * share,
+        Share::Proportional => {
             let content = ascent + descent;
             if content > 0.0 {
                 leading * ascent / content
@@ -1547,7 +1570,7 @@ mod tests {
     fn default_rules_split_the_leading_evenly() {
         // Regression: generated characters, such as replaced boxes, use the default rules.
         assert_eq!(TextRules::default(), of(&style(&[])));
-        assert_eq!(TextRules::default().leading_share, Some(0.5));
+        assert_eq!(TextRules::default().leading_share, Share::Half);
     }
 
     #[test]
@@ -1580,20 +1603,23 @@ mod tests {
 
     #[test]
     fn leading_goes_where_the_share_says() {
-        assert_eq!(leading(10.0, 4.0, 20.0, Some(0.5)), (13.0, 7.0));
-        assert_eq!(leading(10.0, 4.0, 20.0, Some(0.0)), (10.0, 10.0));
-        assert_eq!(leading(10.0, 4.0, 20.0, Some(1.0)), (16.0, 4.0));
-        let (above, below) = leading(12.0, 4.0, 24.0, None);
+        assert_eq!(leading(10.0, 4.0, 20.0, Share::Half), (13.0, 7.0));
+        assert_eq!(leading(10.0, 4.0, 20.0, Share::Part(0.0)), (10.0, 10.0));
+        assert_eq!(leading(10.0, 4.0, 20.0, Share::Part(1.0)), (16.0, 4.0));
+        // An odd extra keeps its half, which CSS rounds down.
+        assert_eq!(leading(10.0, 4.0, 19.0, Share::Half), (12.0, 7.0));
+        assert_eq!(leading(10.0, 4.0, 19.0, Share::Part(0.5)), (12.5, 6.5));
+        let (above, below) = leading(12.0, 4.0, 24.0, Share::Proportional);
         assert_eq!((above, below), (18.0, 6.0));
         let proportional = of(&style(&[(
             sm::StyleProperty::LeadingDistribution,
             word("proportional"),
         )]));
-        assert_eq!(proportional.leading_share, None);
+        assert_eq!(proportional.leading_share, Share::Proportional);
         let top = of(&style(&[(
             sm::StyleProperty::LeadingDistribution,
             sm::StyleValue::Number { value: 0.0 },
         )]));
-        assert_eq!(top.leading_share, Some(0.0));
+        assert_eq!(top.leading_share, Share::Part(0.0));
     }
 }

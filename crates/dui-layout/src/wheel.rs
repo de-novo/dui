@@ -54,6 +54,8 @@ pub(crate) struct Wheel {
     pub(crate) magnification: f64,
     /// Whether the rows run across, as they do when only the inline axis scrolls.
     pub(crate) across: bool,
+    /// Whether the wheel scrolls, so it has only the rows of its viewport.
+    pub(crate) bounded: bool,
 }
 
 impl Wheel {
@@ -90,6 +92,7 @@ impl Wheel {
             perspective: number(P::WheelPerspective).unwrap_or(PERSPECTIVE),
             magnification,
             across: scrolls(P::OverflowX) && !scrolls(P::OverflowY),
+            bounded: scrolls(P::OverflowX) || scrolls(P::OverflowY),
         })
     }
 }
@@ -169,14 +172,18 @@ pub(crate) fn apply(node: &mut BoxNode, wheels: &BTreeMap<String, Wheel>) {
 
 fn place_rows(node: &mut BoxNode, wheel: Wheel) {
     let (center, extent) = viewport(node, wheel);
+    let scrolled = node.scroll_shift.unwrap_or_default();
     let mut lens = (wheel.magnification != 1.0).then_some(false);
     let mut problems = Vec::new();
     for row in &mut node.children {
-        let (row_x, row_y) = (row.x + row.width / 2.0, row.y + row.height / 2.0);
+        // The wheel stands still while its rows scroll past its center.
+        let shift = row.scroll_shift.unwrap_or_default();
+        let (left, top) = (row.x + shift.x - scrolled.x, row.y + shift.y - scrolled.y);
+        let (row_x, row_y) = (left + row.width / 2.0, top + row.height / 2.0);
         let (s, start, length) = if wheel.across {
-            (row_x - center.0, row.x - center.0, row.width)
+            (row_x - center.0, left - center.0, row.width)
         } else {
-            (row_y - center.1, row.y - center.1, row.height)
+            (row_y - center.1, top - center.1, row.height)
         };
         let mut page = IDENTITY;
         if let Some(found) = lens.as_mut()
@@ -197,7 +204,10 @@ fn place_rows(node: &mut BoxNode, wheel: Wheel) {
         }
         if let Some(ratio) = wheel.ratio {
             let angle = turn(s, extent, ratio, wheel.compactness);
-            if angle.abs() > FRAC_PI_2 {
+            // A wheel that scrolls has only the rows that a flat list of its size would show.
+            let shown = extent * wheel.compactness / 2.0;
+            let outside = wheel.bounded && (start >= shown || start + length <= -shown);
+            if outside || angle.abs() > FRAC_PI_2 {
                 row.placement_hidden = true;
                 continue;
             }
@@ -205,7 +215,7 @@ fn place_rows(node: &mut BoxNode, wheel: Wheel) {
             page = multiply(&projection(wheel, center, s, angle, radius), &page);
         }
         if page != IDENTITY {
-            let local = around(&page, -row.x, -row.y, 0.0);
+            let local = around(&page, -left, -top, 0.0);
             row.placed_transform = Some(match row.placed_transform {
                 Some(placed) => multiply(&local, &placed),
                 None => local,

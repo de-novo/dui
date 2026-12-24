@@ -3,7 +3,16 @@
 # machine with apt. The machine itself keeps its own packages.
 #   setup.sh ROOT          DUI_GTK_SUITE names another release; ROOT must allow device files
 set -eu
-root=$1 suite=${DUI_GTK_SUITE:-stonking} mirror=http://archive.ubuntu.com/ubuntu
+root=$1 suite=${DUI_GTK_SUITE:-stonking}
+# The archive and copies of it: the fastest one now is used. debootstrap and apt check its signature.
+mirrors="http://archive.ubuntu.com/ubuntu http://mirrors.edge.kernel.org/ubuntu http://azure.archive.ubuntu.com/ubuntu http://mirrors.mit.edu/ubuntu"
+probe="dists/$suite/main/binary-$(dpkg --print-architecture)/Packages.xz"
+mirror=$(for one in $mirrors; do
+  speed=$(curl -sfL -o /dev/null --max-time 6 -w '%{speed_download}' "$one/$probe") || test "${speed%%.*}" -gt 0 || continue
+  echo "${speed%%.*} $one"
+done | sort -rn | head -n 1 | cut -d ' ' -f 2)
+mirror=${mirror:-http://archive.ubuntu.com/ubuntu}
+echo "mirror $mirror"
 packages="gir1.2-gtk-4.0 gir1.2-adw-1 python3-gi adwaita-icon-theme fonts-adwaita-sans gsettings-desktop-schemas xvfb"
 # debootstrap is a script; it runs from its unpacked package, so nothing is installed.
 tools=$(mktemp -d)

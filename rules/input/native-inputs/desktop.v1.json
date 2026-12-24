@@ -923,54 +923,11 @@
         },
         {
           "reason": "context",
-          "needs": "the CSS rules that match this name or class; their declarations arrive as CSS facts",
-          "inputs": [
-            "Widget.css-classes",
-            "Widget.css-name"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the average glyph or line size of the resolved font",
-          "inputs": [
-            "CellRendererText.max-width-chars",
-            "CellRendererText.width-chars",
-            "Editable.max-width-chars",
-            "Editable.width-chars",
-            "Inscription.min-chars",
-            "Inscription.min-lines",
-            "Inscription.nat-chars",
-            "Inscription.nat-lines",
-            "Label.max-width-chars",
-            "Label.single-line-mode",
-            "Label.width-chars"
-          ]
-        },
-        {
-          "reason": "context",
           "needs": "the buttons that this layout string and the desktop select",
           "inputs": [
             "HeaderBar.decoration-layout",
             "Settings.gtk-decoration-layout",
             "WindowControls.decoration-layout"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the cell renderers this area holds, which are nodes of their own",
-          "inputs": [
-            "CellView.cell-area",
-            "CellView.cell-area-context",
-            "EntryCompletion.cell-area",
-            "IconView.cell-area",
-            "TreeViewColumn.cell-area"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the content of the button: an image or a custom child has no arrow unless this is set",
-          "inputs": [
-            "MenuButton.always-show-arrow"
           ]
         },
         {
@@ -988,8 +945,7 @@
             "LevelBar.inverted",
             "LevelBar.mode",
             "ProgressBar.inverted",
-            "Range.inverted",
-            "Scale.has-origin"
+            "Range.inverted"
           ]
         },
         {
@@ -1010,172 +966,23 @@
           "reason": "context",
           "needs": "the layout manager object; its own properties arrive as facts",
           "inputs": [
-            "LayoutChild.layout-manager",
-            "Widget.layout-manager"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the line height of the resolved font, which the factor scales",
-          "inputs": [
-            "TextTag.line-height"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the natural size of every child and the width of the box, which decide how many fit a line",
-          "inputs": [
-            "FlowBox.homogeneous",
-            "FlowBox.max-children-per-line",
-            "FlowBox.min-children-per-line",
-            "GridView.max-columns",
-            "GridView.min-columns",
-            "IconView.columns"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the natural size of the child",
-          "inputs": [
-            "AspectFrame.obey-child"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the natural size of the content",
-          "inputs": [
-            "Button.can-shrink",
-            "CellView.fit-model",
-            "MenuButton.can-shrink"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the natural sizes of the children that are not shown",
-          "inputs": [
-            "Stack.hhomogeneous",
-            "Stack.vhomogeneous"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the natural sizes of the widgets of the group",
-          "inputs": [
-            "SizeGroup.mode"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the natural widths of the three children: it only changes which one shrinks first",
-          "inputs": [
-            "CenterBox.shrink-center-last",
-            "CenterLayout.shrink-center-last"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the overlay that holds the child: it clips to the size of that parent",
-          "inputs": [
-            "OverlayLayoutChild.clip-overlay"
+            "LayoutChild.layout-manager"
           ]
         },
         {
           "reason": "context",
           "needs": "the parts this mode of the dialog builds, which are nodes of their own",
           "inputs": [
-            "AppChooserButton.show-default-item",
-            "AppChooserButton.show-dialog-item",
-            "AppChooserWidget.show-all",
-            "AppChooserWidget.show-default",
-            "AppChooserWidget.show-fallback",
-            "AppChooserWidget.show-other",
-            "AppChooserWidget.show-recommended",
             "CellRendererCombo.has-entry",
-            "ColorButton.show-editor",
             "ComboBox.has-entry",
-            "FontChooser.level",
-            "FontDialogButton.level",
-            "Notebook.scrollable",
             "ShortcutsSection.max-height"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the size of the main child and of the overlays that measure",
-          "inputs": [
-            "OverlayLayoutChild.measure"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the size the label asks for: it does not change the wrapping it draws",
-          "inputs": [
-            "Label.natural-wrap-mode"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the size the window had before: it only decides which child takes the change",
-          "inputs": [
-            "Paned.resize-end-child",
-            "Paned.resize-start-child"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the sizing mode and the content of the visible rows",
-          "inputs": [
-            "TreeViewColumn.sizing"
           ]
         },
         {
           "reason": "context",
           "needs": "the style sheet of this theme or contrast",
           "inputs": [
-            "CssProvider.prefers-color-scheme",
-            "CssProvider.prefers-contrast",
-            "Settings.gtk-interface-contrast",
-            "Settings.gtk-show-status-shapes",
-            "Settings.gtk-theme-name"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the text scale of the display",
-          "inputs": [
-            "Settings.gtk-xft-dpi"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the theme style class it adds or removes, whose rules arrive as CSS facts",
-          "inputs": [
-            "Button.has-frame",
-            "CellRendererPixbuf.icon-size",
-            "CellRendererSpinner.size",
-            "CellView.draw-sensitive",
-            "ColumnView.show-column-separators",
-            "ColumnView.show-row-separators",
-            "ComboBox.has-frame",
-            "Entry.has-frame",
-            "Image.icon-size",
-            "ListBox.show-separators",
-            "ListView.show-separators",
-            "MenuButton.has-frame",
-            "Notebook.show-border",
-            "Paned.wide-handle",
-            "ScaleButton.has-frame",
-            "ScrolledWindow.has-frame",
-            "TextView.monospace"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the tree depth of the row",
-          "inputs": [
-            "TreeExpander.indent-for-depth",
-            "TreeExpander.indent-for-icon",
-            "TreeView.level-indentation"
+            "Settings.gtk-show-status-shapes"
           ]
         },
         {
@@ -1184,59 +991,8 @@
           "inputs": [
             "Settings.gtk-alternative-button-order",
             "Settings.gtk-alternative-sort-arrows",
-            "Settings.gtk-dialogs-use-header",
             "Settings.gtk-shell-shows-app-menu",
-            "Settings.gtk-shell-shows-desktop",
-            "Settings.gtk-shell-shows-menubar"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the window frame that the theme or the desktop draws",
-          "inputs": [
-            "Window.decorated"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the wrap width, without which the text stays on one line",
-          "inputs": [
-            "CellRendererText.wrap-mode",
-            "CellRendererText.wrap-width"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "whether a mouse is present, which turns overlay scrollbars into classic ones",
-          "inputs": [
-            "ScrolledWindow.overlay-scrolling",
-            "Settings.gtk-overlay-scrolling"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "whether the desktop shell shows the menubar",
-          "inputs": [
-            "ApplicationWindow.show-menubar"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "whether the parent gives the window its natural size: the limit caps only the size it asks for",
-          "inputs": [
-            "ScrolledWindow.max-content-height",
-            "ScrolledWindow.max-content-width",
-            "ScrolledWindow.propagate-natural-height",
-            "ScrolledWindow.propagate-natural-width"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "which page the state shows",
-          "inputs": [
-            "PopoverMenu.visible-submenu",
-            "Stack.visible-child",
-            "Stack.visible-child-name"
+            "Settings.gtk-shell-shows-desktop"
           ]
         },
         {
@@ -1514,16 +1270,7 @@
           "needs": "the icon image that the source or the icon theme selects",
           "inputs": [
             "Gtk.-gtk-icon-palette",
-            "Gtk.-gtk-icon-source",
-            "Gtk.-gtk-icon-style",
             "Gtk.-gtk-icon-weight"
-          ]
-        },
-        {
-          "reason": "resource",
-          "needs": "the images of this icon theme",
-          "inputs": [
-            "Settings.gtk-icon-theme-name"
           ]
         },
         {
@@ -1655,9 +1402,50 @@
           ]
         },
         {
-          "reason": "context",
-          "needs": "constraints between views or guides, which the caller resolves into edgeConstraint",
+          "reason": "runtime-state",
+          "needs": "the second caret, drawn only for a split cursor in mixed-direction text",
           "inputs": [
+            "Gtk.-gtk-secondary-caret-color"
+          ]
+        },
+        {
+          "reason": "runtime-state",
+          "needs": "where the cursor stands, at the border of text of the other direction",
+          "inputs": [
+            "Settings.gtk-split-cursor"
+          ]
+        },
+        {
+          "reason": "surroundings",
+          "needs": "the facts around the element that its rule names",
+          "inputs": [
+            "AppChooserButton.show-default-item",
+            "AppChooserButton.show-dialog-item",
+            "AppChooserWidget.show-all",
+            "AppChooserWidget.show-default",
+            "AppChooserWidget.show-fallback",
+            "AppChooserWidget.show-other",
+            "AppChooserWidget.show-recommended",
+            "ApplicationWindow.show-menubar",
+            "AspectFrame.obey-child",
+            "Button.can-shrink",
+            "Button.has-frame",
+            "CellRendererPixbuf.icon-size",
+            "CellRendererSpinner.size",
+            "CellRendererText.max-width-chars",
+            "CellRendererText.width-chars",
+            "CellRendererText.wrap-mode",
+            "CellRendererText.wrap-width",
+            "CellView.cell-area",
+            "CellView.cell-area-context",
+            "CellView.draw-sensitive",
+            "CellView.fit-model",
+            "CenterBox.shrink-center-last",
+            "CenterLayout.shrink-center-last",
+            "ColorButton.show-editor",
+            "ColumnView.show-column-separators",
+            "ColumnView.show-row-separators",
+            "ComboBox.has-frame",
             "Constraint.constant",
             "Constraint.multiplier",
             "Constraint.relation",
@@ -1672,28 +1460,78 @@
             "ConstraintGuide.min-width",
             "ConstraintGuide.nat-height",
             "ConstraintGuide.nat-width",
-            "ConstraintGuide.strength"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the anchor rectangle, view or item, which the caller resolves into the element the box is anchored to",
-          "inputs": [
-            "Popover.pointing-to"
-          ]
-        },
-        {
-          "reason": "runtime-state",
-          "needs": "the second caret, drawn only for a split cursor in mixed-direction text",
-          "inputs": [
-            "Gtk.-gtk-secondary-caret-color"
-          ]
-        },
-        {
-          "reason": "runtime-state",
-          "needs": "where the cursor stands, at the border of text of the other direction",
-          "inputs": [
-            "Settings.gtk-split-cursor"
+            "ConstraintGuide.strength",
+            "CssProvider.prefers-color-scheme",
+            "CssProvider.prefers-contrast",
+            "Editable.max-width-chars",
+            "Editable.width-chars",
+            "Entry.has-frame",
+            "EntryCompletion.cell-area",
+            "FlowBox.homogeneous",
+            "FlowBox.max-children-per-line",
+            "FlowBox.min-children-per-line",
+            "FontChooser.level",
+            "FontDialogButton.level",
+            "GridView.max-columns",
+            "GridView.min-columns",
+            "Gtk.-gtk-icon-source",
+            "Gtk.-gtk-icon-style",
+            "IconView.cell-area",
+            "IconView.columns",
+            "Image.icon-size",
+            "Inscription.min-chars",
+            "Inscription.min-lines",
+            "Inscription.nat-chars",
+            "Inscription.nat-lines",
+            "Label.max-width-chars",
+            "Label.natural-wrap-mode",
+            "Label.single-line-mode",
+            "Label.width-chars",
+            "ListBox.show-separators",
+            "ListView.show-separators",
+            "MenuButton.always-show-arrow",
+            "MenuButton.can-shrink",
+            "MenuButton.has-frame",
+            "Notebook.scrollable",
+            "Notebook.show-border",
+            "OverlayLayoutChild.clip-overlay",
+            "OverlayLayoutChild.measure",
+            "Paned.resize-end-child",
+            "Paned.resize-start-child",
+            "Paned.wide-handle",
+            "Popover.pointing-to",
+            "PopoverMenu.visible-submenu",
+            "Scale.has-origin",
+            "ScaleButton.has-frame",
+            "ScrolledWindow.has-frame",
+            "ScrolledWindow.max-content-height",
+            "ScrolledWindow.max-content-width",
+            "ScrolledWindow.overlay-scrolling",
+            "ScrolledWindow.propagate-natural-height",
+            "ScrolledWindow.propagate-natural-width",
+            "Settings.gtk-dialogs-use-header",
+            "Settings.gtk-icon-theme-name",
+            "Settings.gtk-interface-contrast",
+            "Settings.gtk-overlay-scrolling",
+            "Settings.gtk-shell-shows-menubar",
+            "Settings.gtk-theme-name",
+            "Settings.gtk-xft-dpi",
+            "SizeGroup.mode",
+            "Stack.hhomogeneous",
+            "Stack.vhomogeneous",
+            "Stack.visible-child",
+            "Stack.visible-child-name",
+            "TextTag.line-height",
+            "TextView.monospace",
+            "TreeExpander.indent-for-depth",
+            "TreeExpander.indent-for-icon",
+            "TreeView.level-indentation",
+            "TreeViewColumn.cell-area",
+            "TreeViewColumn.sizing",
+            "Widget.css-classes",
+            "Widget.css-name",
+            "Widget.layout-manager",
+            "Window.decorated"
           ]
         }
       ]
@@ -1735,13 +1573,12 @@
           "reason": "context",
           "needs": "the laid-out size of the item: the texture region or size is stretched over it",
           "inputs": [
-            "Item.layer.sourceRect",
             "Item.layer.textureSize"
           ]
         },
         {
-          "reason": "context",
-          "needs": "an anchor names another item, which the caller resolves into edgeConstraint",
+          "reason": "surroundings",
+          "needs": "the facts around the element that its rule names",
           "inputs": [
             "Item.anchors",
             "Item.anchors.baseline",
@@ -1754,7 +1591,8 @@
             "Item.anchors.right",
             "Item.anchors.top",
             "Item.anchors.verticalCenter",
-            "Item.anchors.verticalCenterOffset"
+            "Item.anchors.verticalCenterOffset",
+            "Item.layer.sourceRect"
           ]
         }
       ]

@@ -9,6 +9,7 @@
           "activeAppearance": {"states":{"active":null,"unspecified":null,"inactive":"inactive"}},
           "horizontalSizeClass": {"argument":["SwiftUI.TabView","SwiftUI.NavigationSplitView","UIKit.UISplitViewController"]},
           "verticalSizeClass": {"argument":["UIKit.UIBarButtonItem","UIKit.UINavigationController","UIKit.UITabBarController","SwiftUI.NavigationStack","SwiftUI.NavigationView","SwiftUI.TabView"]},
+          "editMode": {"argument":["SwiftUI.List","SwiftUI.EditButton","SwiftUI.NavigationStack","SwiftUI.NavigationView"]},
           "calendar": {"argument":["SwiftUI.DatePicker","SwiftUI.MultiDatePicker"]},
           "timeZone": {"argument":["SwiftUI.DatePicker","SwiftUI.MultiDatePicker"]},
           "locale": {"argument":["SwiftUI.DatePicker","SwiftUI.MultiDatePicker"]}
@@ -22,11 +23,13 @@
       "types": {
         "SwiftUI.DatePicker": {"mode":{"calendar":"mode"},"calendar":{"spread":true},"timeZone":{"calendar":"zone"},"firstWeekday":{"calendar":"weekStart"}},
         "SwiftUI.MultiDatePicker": {"calendar":{"spread":true},"timeZone":{"calendar":"zone"},"locale":{"calendar":"locale"},"firstWeekday":{"calendar":"weekStart"}},
+        "SwiftUI.List": {"editMode":null},
+        "SwiftUI.EditButton": {"$given":{"editMode":"inactive"},"editMode":{"stands":{"inactive":{"label":"Edit"},"active":{"label":"Done"},"transient":{"label":"Done"}}}},
         "UIKit.UIBarButtonItem": {"landscapeImagePhone":{"slot":"icon","over":true,"when":{"verticalSizeClass":"compact"}},"verticalSizeClass":null},
         "UIKit.UINavigationController": {"hidesBarsWhenVerticallyCompact":null,"verticalSizeClass":{"only":["regular"],"hidden":{"hidesBarsWhenVerticallyCompact":true}}},
         "UIKit.UITabBarController": {"verticalSizeClass":{"only":["regular"]}},
-        "SwiftUI.NavigationStack": {"verticalSizeClass":{"only":["regular"]}},
-        "SwiftUI.NavigationView": {"verticalSizeClass":{"only":["regular"]}},
+        "SwiftUI.NavigationStack": {"editMode":null,"verticalSizeClass":{"only":["regular"]}},
+        "SwiftUI.NavigationView": {"editMode":null,"verticalSizeClass":{"only":["regular"]}},
         "SwiftUI.TabView": {"verticalSizeClass":{"only":["regular"]}}
       }
     },
@@ -45,7 +48,8 @@
   },
   "inputs": {
     "iOS": [
-      {"verdict":"not-visual","note":"the SDK only lets it be read: it reports where the view is, and what the application then shows is in the tree","inputs":["SwiftUI.EnvironmentValues.isFocused","SwiftUI.EnvironmentValues.isPresented","SwiftUI.EnvironmentValues.isSearching","SwiftUI.EnvironmentValues.isTabBarShowingSections","SwiftUICore.EnvironmentValues.colorSchemeContrast","SwiftUI.EditMode.isEditing","SwiftUI.PresentationMode.isPresented","UIKit.UIViewController.interfaceOrientation"]},
+      {"verdict":"converted","where":"the controls beside the rows of a list, and the edit button","inputs":["SwiftUI.EnvironmentValues.editMode"]},
+      {"verdict":"not-visual","note":"the SDK only lets it be read: it reports where the view is, and what the application then shows is in the tree","inputs":["SwiftUI.FindContext.isPresented","SwiftUI.EnvironmentValues.isFocused","SwiftUI.EnvironmentValues.isPresented","SwiftUI.EnvironmentValues.isSearching","SwiftUI.EnvironmentValues.isTabBarShowingSections","SwiftUICore.EnvironmentValues.colorSchemeContrast","SwiftUI.EditMode.isEditing","SwiftUI.PresentationMode.isPresented","UIKit.UIViewController.interfaceOrientation"]},
       {"verdict":"needs-context","where":"the bars at compact height","note":"what the bars of SwiftUI do at compact height is not measured; the class reaches them and stays open","inputs":["SwiftUICore.EnvironmentValues.verticalSizeClass"]},
       {"verdict":"needs-context","where":"the colours of the text","note":"Mac Catalyst keeps every colour with it; an iPhone is not measured","inputs":["SwiftUICore.EnvironmentValues.backgroundProminence"]},
       {"verdict":"needs-context","where":"the picture that the shader made","note":"the shader has to run; its pictures come from the shader host of the painter","inputs":["SwiftUICore.Shader.Argument.image(_:)"]},
@@ -53,7 +57,7 @@
       {"verdict":"needs-context","where":"the colours of the controls","note":"only a window on a Mac or an iPad is inactive; the look has the inactive colours of UIKit controls (activeAppearance), and which controls of SwiftUI follow this value is measured on macOS only","inputs":["SwiftUICore.EnvironmentValues.appearsActive"]}
     ],
     "macOS": [
-      {"verdict":"not-visual","note":"the SDK only lets it be read: it reports where the view is, and what the application then shows is in the tree","inputs":["SwiftUI.SwiftUICore.EnvironmentValues.isFocused","SwiftUI.SwiftUICore.EnvironmentValues.isPresented","SwiftUI.SwiftUICore.EnvironmentValues.isSearching","SwiftUI.SwiftUICore.EnvironmentValues.isTabBarShowingSections","SwiftUICore.EnvironmentValues.colorSchemeContrast","SwiftUI.PresentationMode.isPresented"]},
+      {"verdict":"not-visual","note":"the SDK only lets it be read: it reports where the view is, and what the application then shows is in the tree","inputs":["SwiftUI.FindContext.isPresented","SwiftUI.SwiftUICore.EnvironmentValues.isFocused","SwiftUI.SwiftUICore.EnvironmentValues.isPresented","SwiftUI.SwiftUICore.EnvironmentValues.isSearching","SwiftUI.SwiftUICore.EnvironmentValues.isTabBarShowingSections","SwiftUICore.EnvironmentValues.colorSchemeContrast","SwiftUI.PresentationMode.isPresented"]},
       {"verdict":"needs-context","where":"the picture that the shader made","note":"the shader has to run; its pictures come from the shader host of the painter","inputs":["SwiftUICore.Shader.image(_:)"]},
       {"verdict":"not-visual","note":"the SDK marks the edit mode as unavailable on macOS","inputs":["SwiftUI.EditMode.isEditing","SwiftUI.SwiftUICore.EnvironmentValues.editMode"]},
       {"verdict":"not-visual","note":"measured on macOS 26.5: 25 controls and texts look the same with it","inputs":["SwiftUICore.EnvironmentValues.isLuminanceReduced"]},

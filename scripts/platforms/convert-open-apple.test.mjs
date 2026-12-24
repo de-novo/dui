@@ -172,6 +172,17 @@ test("list markers keep their format, and the marker of the list around them", (
   assert.equal(lists(list("{klingon}")), undefined);
 });
 
+test("a list counts from its start number, and a list inside another from the start of that one", () => {
+  for (const type of [U, "macOS/AppKit."]) {
+    const lists = (...values) => drawn(fact(type + "NSParagraphStyle.textLists", values)).listMarkerFormat;
+    const list = (markerFormat, startingItemNumber) => ({ markerFormat, listOptions: [], startingItemNumber });
+    assert.equal(lists(list("{decimal}.", 5)), '"{decimal}." 5');
+    assert.equal(lists(list("{decimal}.", 0)), '"{decimal}."');
+    assert.equal(lists(list("{decimal}.", 2), list("{decimal})", 5)), '"{decimal})" 2');
+    assert.equal(lists(list("{decimal}."), list("{decimal})", 5), list("({decimal})", 9)), '"({decimal})" 5');
+  }
+});
+
 test("the two switches of a layout manager join into one set of marks", () => {
   const shows = (name, value) => fact(U + "NSLayoutManager.shows" + name, value);
   const marks = (...facts) => drawn(...facts).invisibleCharacterMarks;

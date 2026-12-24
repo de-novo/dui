@@ -8,6 +8,9 @@
 //   DUI_FLUTTER=…/bin/flutter node scripts/platforms/flutter-controls.mjs --write  record
 // DUI_FLUTTER_KINDS=slider,avatar draws the cases of these kinds alone and keeps the others as they
 // are, for work on one look. A complete run follows before the record is committed.
+//
+// --styles draws the cases of test/styles.dart instead, each of which sets a style value through
+// Flutter's own API, and records them in rules/controls/measured/flutter-styles.v1.json.
 import { execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -17,6 +20,7 @@ import { compact, record } from "./appkit-controls.mjs";
 const root = new URL("../../", import.meta.url);
 const path = (relative) => fileURLToPath(new URL(relative, root));
 const OUTPUT = path("rules/controls/measured/flutter.v1.json");
+const STYLE_OUTPUT = path("rules/controls/measured/flutter-styles.v1.json");
 const HOST = path("scripts/platforms/flutter-host/");
 /// `--seed #2e7d32` draws the cases in an app whose color scheme Flutter makes from that color.
 /// The pictures and the facts stay in a folder of their own, for compare-platform-pictures.mjs
@@ -24,6 +28,9 @@ const HOST = path("scripts/platforms/flutter-host/");
 const SEED = process.argv.includes("--seed") ? process.argv[process.argv.indexOf("--seed") + 1] : undefined;
 const TARGET = path(SEED ? "target/flutter-host-seeded/" : "target/flutter-host/");
 const KINDS = process.env.DUI_FLUTTER_KINDS?.split(",");
+const STYLES = process.argv.includes("--styles");
+/// The picture that a style case shows, one color in each quarter.
+const PICTURE = path("scripts/platforms/android-host/app/res/drawable-nodpi/quarters.png");
 
 export function flutter() {
   const command = process.env.DUI_FLUTTER;
@@ -43,9 +50,11 @@ export function packaged(command) {
 function measure(command) {
   const pkg = join(TARGET, "package");
   rmSync(join(pkg, "test"), { recursive: true, force: true });
-  if (!KINDS) rmSync(join(TARGET, "pictures"), { recursive: true, force: true });
+  const out = STYLES ? join(TARGET, "styles") : TARGET;
+  if (!KINDS) rmSync(join(out, "pictures"), { recursive: true, force: true });
   mkdirSync(pkg, { recursive: true });
   cpSync(HOST, pkg, { recursive: true });
+  cpSync(PICTURE, join(pkg, "quarters.png"));
   const fonts = join(dirname(command), "cache/artifacts/material_fonts");
   // Where `pub get` put the package, relative to the file that says so.
   const packages = join(pkg, ".dart_tool/package_config.json");
@@ -54,9 +63,9 @@ function measure(command) {
   execFileSync(command, ["test", "--no-pub", "test/host_test.dart"], {
     cwd: pkg,
     stdio: ["ignore", "inherit", "inherit"],
-    env: { ...process.env, ...(SEED ? { DUI_FLUTTER_SEED: SEED } : {}), DUI_FLUTTER_OUT: TARGET, DUI_FLUTTER_FONTS: fonts, DUI_CUPERTINO_ICONS: icons },
+    env: { ...process.env, DUI_FLUTTER_OUT: out, ...(SEED ? { DUI_FLUTTER_SEED: SEED } : {}), ...(STYLES ? { DUI_FLUTTER_STYLES: "1" } : {}), DUI_FLUTTER_FONTS: fonts, DUI_CUPERTINO_ICONS: icons },
   });
-  const facts = JSON.parse(readFileSync(join(TARGET, "facts.json"), "utf8"));
+  const facts = JSON.parse(readFileSync(join(out, "facts.json"), "utf8"));
   return { ...facts, cases: Object.entries(facts.cases).map(([id, value]) => ({ id, ...value })) };
 }
 
@@ -86,6 +95,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     colors: { ...facts.cupertinoColors, ...facts.materialColors, ...facts.colors },
     cases: SEED ? compact(facts) : merged(compact(facts)),
   };
-  if (SEED) writeFileSync(join(TARGET, "measured.v1.json"), JSON.stringify(document));
+  if (SEED) writeFileSync(join(STYLES ? join(TARGET, "styles") : TARGET, "measured.v1.json"), JSON.stringify(document));
+  else if (STYLES) record("flutter styles", STYLE_OUTPUT, { ...document, colors: facts.colors });
   else record("flutter", OUTPUT, document);
 }

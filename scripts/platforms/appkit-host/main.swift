@@ -2,7 +2,7 @@
 // light and dark, in an active and an inactive window, and writes the pictures and what
 // AppKit answers about each one.
 //
-//   appkit-host OUTPUT [--scales 1,2] [--only a,b] [--part 0/4]
+//   appkit-host OUTPUT [--scales 1,2] [--only a,b] [--skip a,b] [--part 0/4]
 //
 // OUTPUT/facts.json holds the numbers, OUTPUT/pictures the PNG files. With `--part` the host
 // draws every fourth entry of the list into facts-0.json, so four of them share the work. It uses public API
@@ -26,6 +26,11 @@ let scales: [CGFloat] = {
 }()
 /// With `--only a,b` the host draws the cases whose name has one of these, to try a change.
 let only = arguments.firstIndex(of: "--only").map { arguments[$0 + 1].split(separator: ",") }
+/// With `--skip a,b` it leaves out the cases of these kinds.
+let skip = arguments.firstIndex(of: "--skip").map { arguments[$0 + 1].split(separator: ",").map(String.init) } ?? []
+// A host in a bundle draws in the accent color of an app (appkit-tints.mjs). AppKit orders windows
+// in at other moments there, so each one is transparent from its making.
+if Bundle.main.bundleIdentifier != nil { keepWindowsUnseen() }
 let part: (index: Int, count: Int) = {
   guard let index = arguments.firstIndex(of: "--part") else { return (0, 1) }
   let numbers = arguments[index + 1].split(separator: "/").compactMap { Int($0) }
@@ -99,6 +104,7 @@ func answers(_ spec: Spec, _ stage: Staged) -> Facts {
   if spec.unshown > 0 { facts["unshown"] = spec.unshown }
   var given: Facts = spec.stage != nil || !spec.given.isEmpty ? ["slots": spec.given] : [:]
   given["accentColor"] = spec.accent
+  if !spec.said.isEmpty { given["said"] = spec.said }
   given["fontSize"] = spec.fontSize.map(number)
   if !given.isEmpty { facts["given"] = given }
   return facts
@@ -111,13 +117,17 @@ func draw(_ stage: Staged, _ spec: Spec, name: String, scene: Scene) throws -> F
   // Moving the layers of the first picture moves no view, so every probe is made before.
   let probes = spec.probes(view)
   drawn["shadows"] = shadows(view)
+  // Reading the answers can lay a view out again, which empties its layer until the next display.
+  stage.window.displayIfNeeded()
+  var inks: [Facts?] = []
   for scale in scales {
     let rep = try stage.taken?.pictures[scale] ?? layerPicture(stage, scene: scene, scale: scale)
     let file = "\(name)-\(scene.name)@\(Int(scale))x.png"
     try write(rep, to: pictures.appendingPathComponent(file))
     drawn["picture@\(Int(scale))x"] = file
+    inks.append(inkBox(rep, scale: scale))
     if scale == scales.max() {
-      drawn["ink"] = inkBox(rep, scale: scale)
+      drawn["ink"] = inks.last!
       var measured = measure(probes, in: rep, scale: scale)
       if let field = view as? NSSecureTextField {
         measured["fontBullet"] = fontBullet(measured, count: field.stringValue.count, scale: scale)
@@ -129,6 +139,7 @@ func draw(_ stage: Staged, _ spec: Spec, name: String, scene: Scene) throws -> F
       if let box = view as? NSBox { drawn["text"] = titlePlacement(box, in: rep, scale: scale) }
     }
   }
+  if Set(inks.map { $0 == nil }).count > 1 { throw HostError("\(name)-\(scene.name): one of its pictures is empty") }
   return drawn
 }
 
@@ -162,7 +173,7 @@ func record(_ spec: Spec, size: NSControl.ControlSize?, states: [String]) throws
 
 var cases: [Facts] = []
 for (at, spec) in specs.enumerated()
-where at % part.count == part.index && (only.map({ $0.contains { spec.name.contains($0) } }) ?? true) {
+where at % part.count == part.index && !skip.contains(spec.kind) && (only.map({ $0.contains { spec.name.contains($0) } }) ?? true) {
   for size in spec.sizes.isEmpty ? [nil] : spec.sizes.map(Optional.some) {
     for states in spec.states {
       if var facts = try record(spec, size: size, states: states) {

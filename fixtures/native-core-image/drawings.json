@@ -1,0 +1,835 @@
+{
+  "cases": {
+    "typed": {
+      "source": "core-graphics",
+      "width": 44,
+      "height": 32,
+      "commands": [
+        {
+          "op": "image",
+          "image": {
+            "kind": "asset",
+            "asset": "asset-2d1567972207be3167aa378609b894fbd3bc343e5672e202f1cfef650af234fe.png",
+            "execution": {
+              "host": "Core Image CIContext",
+              "tools": [
+                {
+                  "name": "macOS",
+                  "version": "26.5.2 (25F84)"
+                },
+                {
+                  "name": "core-image-host",
+                  "version": "9e8d3a87cb8e6ccb"
+                }
+              ],
+              "appPlatform": "macOS",
+              "programs": [
+                {
+                  "effect": "filter",
+                  "function": "CISepiaTone",
+                  "inputs": {
+                    "inputImage": {
+                      "kind": "image",
+                      "sha256": "0d765a4c13ab8a066ec89c1a23bc082f01169fae25ac7f55938fe97806cec8b0"
+                    },
+                    "inputIntensity": {
+                      "kind": "float",
+                      "values": [
+                        0.8
+                      ]
+                    }
+                  }
+                }
+              ],
+              "width": 44,
+              "height": 32,
+              "scale": 1,
+              "sha256": "2d1567972207be3167aa378609b894fbd3bc343e5672e202f1cfef650af234fe"
+            }
+          },
+          "x": 0,
+          "y": 0,
+          "width": 44,
+          "height": 32,
+          "interpolation": "stepped",
+          "opacity": 1,
+          "blend": "source-over"
+        }
+      ]
+    },
+    "named": {
+      "source": "core-graphics",
+      "width": 50,
+      "height": 38,
+      "commands": [
+        {
+          "op": "image",
+          "image": {
+            "kind": "asset",
+            "asset": "asset-aa01f326c0278431f2f7049e9c4717d4f95f2873f01acfceaa8ff6b5a240fec5.png",
+            "execution": {
+              "host": "Core Image CIContext",
+              "tools": [
+                {
+                  "name": "macOS",
+                  "version": "26.5.2 (25F84)"
+                },
+                {
+                  "name": "core-image-host",
+                  "version": "9e8d3a87cb8e6ccb"
+                }
+              ],
+              "appPlatform": "macOS",
+              "programs": [
+                {
+                  "effect": "filter",
+                  "function": "CIPixellate",
+                  "inputs": {
+                    "inputImage": {
+                      "kind": "image",
+                      "sha256": "0d765a4c13ab8a066ec89c1a23bc082f01169fae25ac7f55938fe97806cec8b0"
+                    },
+                    "inputScale": {
+                      "kind": "float",
+                      "values": [
+                        6
+                      ]
+                    },
+                    "inputCenter": {
+                      "kind": "floatArray",
+                      "values": [
+                        10,
+                        4
+                      ]
+                    }
+                  }
+                }
+              ],
+              "width": 50,
+              "height": 38,
+              "scale": 1,
+              "sha256": "aa01f326c0278431f2f7049e9c4717d4f95f2873f01acfceaa8ff6b5a240fec5"
+            }
+          },
+          "x": 0,
+          "y": 0,
+          "width": 50,
+          "height": 38,
+          "interpolation": "stepped",
+          "opacity": 1,
+          "blend": "source-over"
+        }
+      ]
+    },
+    "parameters": {
+      "source": "core-graphics",
+      "width": 44,
+      "height": 32,
+      "commands": [
+        {
+          "op": "image",
+          "image": {
+            "kind": "asset",
+            "asset": "asset-82d0589fe2150ae35c3356e693ba7fc1f036b02e318e1dffb98713f8bafc194b.png",
+            "execution": {
+              "host": "Core Image CIContext",
+              "tools": [
+                {
+                  "name": "macOS",
+                  "version": "26.5.2 (25F84)"
+                },
+                {
+                  "name": "core-image-host",
+                  "version": "9e8d3a87cb8e6ccb"
+                }
+              ],
+              "appPlatform": "macOS",
+              "programs": [
+                {
+                  "effect": "filter",
+                  "function": "CIVignette",
+                  "inputs": {
+                    "inputImage": {
+                      "kind": "image",
+                      "sha256": "0d765a4c13ab8a066ec89c1a23bc082f01169fae25ac7f55938fe97806cec8b0"
+                    },
+                    "inputIntensity": {
+                      "kind": "float",
+                      "values": [
+                        1.5
+                      ]
+                    }
+                  }
+                }
+              ],
+              "width": 44,
+              "height": 32,
+              "scale": 1,
+              "sha256": "82d0589fe2150ae35c3356e693ba7fc1f036b02e318e1dffb98713f8bafc194b"
+            }
+          },
+          "x": 0,
+          "y": 0,
+          "width": 44,
+          "height": 32,
+          "interpolation": "stepped",
+          "opacity": 1,
+          "blend": "source-over"
+        }
+      ]
+    },
+    "code": {
+      "source": "core-graphics",
+      "width": 92,
+      "height": 92,
+      "commands": [
+        {
+          "op": "image",
+          "image": {
+            "kind": "asset",
+            "asset": "asset-34ac6bcdc306bacb06ea044f7cd88c018e24566ecc71a86f07cbe41f80c1ce98.png",
+            "execution": {
+              "host": "Core Image CIContext",
+              "tools": [
+                {
+                  "name": "macOS",
+                  "version": "26.5.2 (25F84)"
+                },
+                {
+                  "name": "core-image-host",
+                  "version": "9e8d3a87cb8e6ccb"
+                }
+              ],
+              "appPlatform": "macOS",
+              "programs": [
+                {
+                  "effect": "filter",
+                  "function": "CIQRCodeGenerator",
+                  "inputs": {
+                    "inputMessage": {
+                      "kind": "data",
+                      "sha256": "b431412ccdaf8f49756004f9ff5a96166a4b1f6283380436991b732fd89bb04e"
+                    },
+                    "inputCorrectionLevel": {
+                      "kind": "text",
+                      "text": "Q"
+                    }
+                  }
+                },
+                {
+                  "effect": "filter",
+                  "function": "CIAffineTransform",
+                  "inputs": {
+                    "inputImage": {
+                      "kind": "result",
+                      "program": 0
+                    },
+                    "inputTransform": {
+                      "kind": "floatArray",
+                      "values": [
+                        4,
+                        0,
+                        0,
+                        4,
+                        0,
+                        0
+                      ]
+                    }
+                  }
+                }
+              ],
+              "width": 92,
+              "height": 92,
+              "scale": 1,
+              "sha256": "34ac6bcdc306bacb06ea044f7cd88c018e24566ecc71a86f07cbe41f80c1ce98"
+            }
+          },
+          "x": 0,
+          "y": 0,
+          "width": 92,
+          "height": 92,
+          "interpolation": "stepped",
+          "opacity": 1,
+          "blend": "source-over"
+        }
+      ]
+    },
+    "steps": {
+      "source": "core-graphics",
+      "width": 44,
+      "height": 32,
+      "commands": [
+        {
+          "op": "image",
+          "image": {
+            "kind": "asset",
+            "asset": "asset-77ba704a61ccf5ece021a854e554db25edaf1976fd1401e40874cc3b148561bb.png",
+            "execution": {
+              "host": "Core Image CIContext",
+              "tools": [
+                {
+                  "name": "macOS",
+                  "version": "26.5.2 (25F84)"
+                },
+                {
+                  "name": "core-image-host",
+                  "version": "9e8d3a87cb8e6ccb"
+                }
+              ],
+              "appPlatform": "macOS",
+              "programs": [
+                {
+                  "effect": "filter",
+                  "function": "CIConstantColorGenerator",
+                  "inputs": {
+                    "inputColor": {
+                      "kind": "floatArray",
+                      "values": [
+                        1,
+                        0.5,
+                        0,
+                        0.4
+                      ]
+                    }
+                  }
+                },
+                {
+                  "effect": "filter",
+                  "function": "CICrop",
+                  "inputs": {
+                    "inputImage": {
+                      "kind": "result",
+                      "program": 0
+                    },
+                    "inputRectangle": {
+                      "kind": "floatArray",
+                      "values": [
+                        8,
+                        6,
+                        20,
+                        12
+                      ]
+                    }
+                  }
+                },
+                {
+                  "effect": "filter",
+                  "function": "CIAffineClamp",
+                  "inputs": {
+                    "inputImage": {
+                      "kind": "image",
+                      "sha256": "0d765a4c13ab8a066ec89c1a23bc082f01169fae25ac7f55938fe97806cec8b0"
+                    },
+                    "inputTransform": {
+                      "kind": "floatArray",
+                      "values": [
+                        1,
+                        0,
+                        0,
+                        1,
+                        0,
+                        0
+                      ]
+                    }
+                  }
+                },
+                {
+                  "effect": "filter",
+                  "function": "CIGaussianBlur",
+                  "inputs": {
+                    "inputImage": {
+                      "kind": "result",
+                      "program": 2
+                    },
+                    "inputRadius": {
+                      "kind": "float",
+                      "values": [
+                        2
+                      ]
+                    }
+                  }
+                },
+                {
+                  "effect": "filter",
+                  "function": "CICrop",
+                  "inputs": {
+                    "inputImage": {
+                      "kind": "result",
+                      "program": 3
+                    },
+                    "inputRectangle": {
+                      "kind": "extent",
+                      "of": {
+                        "kind": "image",
+                        "sha256": "0d765a4c13ab8a066ec89c1a23bc082f01169fae25ac7f55938fe97806cec8b0"
+                      }
+                    }
+                  }
+                },
+                {
+                  "effect": "filter",
+                  "function": "CISourceOverCompositing",
+                  "inputs": {
+                    "inputImage": {
+                      "kind": "result",
+                      "program": 1
+                    },
+                    "inputBackgroundImage": {
+                      "kind": "result",
+                      "program": 4
+                    }
+                  }
+                }
+              ],
+              "width": 44,
+              "height": 32,
+              "scale": 1,
+              "sha256": "77ba704a61ccf5ece021a854e554db25edaf1976fd1401e40874cc3b148561bb"
+            }
+          },
+          "x": 0,
+          "y": 0,
+          "width": 44,
+          "height": 32,
+          "interpolation": "stepped",
+          "opacity": 1,
+          "blend": "source-over"
+        }
+      ]
+    },
+    "applied": {
+      "source": "core-graphics",
+      "width": 44,
+      "height": 32,
+      "commands": [
+        {
+          "op": "image",
+          "image": {
+            "kind": "asset",
+            "asset": "asset-2ba6c9777bcdda501fa8171661ed899891449026069c57c9e45f3a7d7c15718d.png",
+            "execution": {
+              "host": "Core Image CIContext",
+              "tools": [
+                {
+                  "name": "macOS",
+                  "version": "26.5.2 (25F84)"
+                },
+                {
+                  "name": "core-image-host",
+                  "version": "9e8d3a87cb8e6ccb"
+                }
+              ],
+              "appPlatform": "macOS",
+              "programs": [
+                {
+                  "effect": "filter",
+                  "function": "CIColorControls",
+                  "inputs": {
+                    "inputImage": {
+                      "kind": "image",
+                      "sha256": "0d765a4c13ab8a066ec89c1a23bc082f01169fae25ac7f55938fe97806cec8b0"
+                    },
+                    "inputSaturation": {
+                      "kind": "float",
+                      "values": [
+                        0.2
+                      ]
+                    },
+                    "inputBrightness": {
+                      "kind": "float",
+                      "values": [
+                        0.1
+                      ]
+                    }
+                  }
+                },
+                {
+                  "effect": "filter",
+                  "function": "CIColorInvert",
+                  "inputs": {
+                    "inputImage": {
+                      "kind": "result",
+                      "program": 0
+                    }
+                  }
+                }
+              ],
+              "width": 44,
+              "height": 32,
+              "scale": 1,
+              "sha256": "2ba6c9777bcdda501fa8171661ed899891449026069c57c9e45f3a7d7c15718d"
+            }
+          },
+          "x": 0,
+          "y": 0,
+          "width": 44,
+          "height": 32,
+          "interpolation": "stepped",
+          "opacity": 1,
+          "blend": "source-over"
+        }
+      ]
+    },
+    "moved": {
+      "source": "core-graphics",
+      "width": 51,
+      "height": 40,
+      "commands": [
+        {
+          "op": "image",
+          "image": {
+            "kind": "asset",
+            "asset": "asset-180c1165fe386766712006d3c9e0d3a9d16586412f863c997e9c198911a33324.png",
+            "execution": {
+              "host": "Core Image CIContext",
+              "tools": [
+                {
+                  "name": "macOS",
+                  "version": "26.5.2 (25F84)"
+                },
+                {
+                  "name": "core-image-host",
+                  "version": "9e8d3a87cb8e6ccb"
+                }
+              ],
+              "appPlatform": "macOS",
+              "programs": [
+                {
+                  "effect": "filter",
+                  "function": "CIClamp",
+                  "inputs": {
+                    "inputImage": {
+                      "kind": "image",
+                      "sha256": "0d765a4c13ab8a066ec89c1a23bc082f01169fae25ac7f55938fe97806cec8b0"
+                    },
+                    "inputExtent": {
+                      "kind": "floatArray",
+                      "values": [
+                        4,
+                        4,
+                        30,
+                        20
+                      ]
+                    }
+                  }
+                },
+                {
+                  "effect": "filter",
+                  "function": "CISampleNearest",
+                  "inputs": {
+                    "inputImage": {
+                      "kind": "result",
+                      "program": 0
+                    }
+                  }
+                },
+                {
+                  "effect": "filter",
+                  "function": "CIAffineTransform",
+                  "inputs": {
+                    "inputImage": {
+                      "kind": "result",
+                      "program": 1
+                    },
+                    "inputTransform": {
+                      "kind": "floatArray",
+                      "values": [
+                        1.433004733688409,
+                        0.4432803099920093,
+                        -0.36940025832667445,
+                        1.1941706114070074,
+                        3,
+                        -4
+                      ]
+                    }
+                  }
+                },
+                {
+                  "effect": "filter",
+                  "function": "CICrop",
+                  "inputs": {
+                    "inputImage": {
+                      "kind": "result",
+                      "program": 2
+                    },
+                    "inputRectangle": {
+                      "kind": "floatArray",
+                      "values": [
+                        0.5,
+                        0,
+                        50.2,
+                        40
+                      ]
+                    }
+                  }
+                }
+              ],
+              "width": 51,
+              "height": 40,
+              "scale": 1,
+              "sha256": "180c1165fe386766712006d3c9e0d3a9d16586412f863c997e9c198911a33324"
+            }
+          },
+          "x": 0,
+          "y": 0,
+          "width": 51,
+          "height": 40,
+          "interpolation": "stepped",
+          "opacity": 1,
+          "blend": "source-over"
+        }
+      ]
+    },
+    "masked": {
+      "source": "core-graphics",
+      "width": 44,
+      "height": 32,
+      "commands": [
+        {
+          "op": "image",
+          "image": {
+            "kind": "asset",
+            "asset": "asset-074fd99250b712c43df3fcaefbcf61be200708792ccb1da2c8408b5a7d5430b9.png",
+            "execution": {
+              "host": "Core Image CIContext",
+              "tools": [
+                {
+                  "name": "macOS",
+                  "version": "26.5.2 (25F84)"
+                },
+                {
+                  "name": "core-image-host",
+                  "version": "9e8d3a87cb8e6ccb"
+                }
+              ],
+              "appPlatform": "macOS",
+              "programs": [
+                {
+                  "effect": "filter",
+                  "function": "CIStripesGenerator",
+                  "inputs": {
+                    "inputColor0": {
+                      "kind": "floatArray",
+                      "values": [
+                        1,
+                        1,
+                        1,
+                        1
+                      ]
+                    },
+                    "inputColor1": {
+                      "kind": "floatArray",
+                      "values": [
+                        0,
+                        0,
+                        0,
+                        1
+                      ]
+                    },
+                    "inputWidth": {
+                      "kind": "float",
+                      "values": [
+                        5
+                      ]
+                    }
+                  }
+                },
+                {
+                  "effect": "filter",
+                  "function": "CIBlendWithMask",
+                  "inputs": {
+                    "inputImage": {
+                      "kind": "image",
+                      "sha256": "0d765a4c13ab8a066ec89c1a23bc082f01169fae25ac7f55938fe97806cec8b0"
+                    },
+                    "inputMaskImage": {
+                      "kind": "result",
+                      "program": 0
+                    }
+                  }
+                }
+              ],
+              "width": 44,
+              "height": 32,
+              "scale": 1,
+              "sha256": "074fd99250b712c43df3fcaefbcf61be200708792ccb1da2c8408b5a7d5430b9"
+            }
+          },
+          "x": 0,
+          "y": 0,
+          "width": 44,
+          "height": 32,
+          "interpolation": "stepped",
+          "opacity": 1,
+          "blend": "source-over"
+        }
+      ]
+    },
+    "bars": {
+      "source": "core-graphics",
+      "width": 132,
+      "height": 52,
+      "commands": [
+        {
+          "op": "image",
+          "image": {
+            "kind": "asset",
+            "asset": "asset-0f82616552b3506aae94fe404cf9fab1cfadf81a694a3bc2fe0b02a106a06668.png",
+            "execution": {
+              "host": "Core Image CIContext",
+              "tools": [
+                {
+                  "name": "macOS",
+                  "version": "26.5.2 (25F84)"
+                },
+                {
+                  "name": "core-image-host",
+                  "version": "9e8d3a87cb8e6ccb"
+                }
+              ],
+              "appPlatform": "macOS",
+              "programs": [
+                {
+                  "effect": "filter",
+                  "function": "CICode128BarcodeGenerator",
+                  "inputs": {
+                    "inputMessage": {
+                      "kind": "data",
+                      "sha256": "b37fa6c5aa5ee7ec11db45b70b92927cc7594e5c79f6eba3a9b359f0948d04a3"
+                    }
+                  }
+                }
+              ],
+              "width": 132,
+              "height": 52,
+              "scale": 1,
+              "sha256": "0f82616552b3506aae94fe404cf9fab1cfadf81a694a3bc2fe0b02a106a06668"
+            }
+          },
+          "x": 0,
+          "y": 0,
+          "width": 132,
+          "height": 52,
+          "interpolation": "stepped",
+          "opacity": 1,
+          "blend": "source-over"
+        }
+      ]
+    },
+    "plain": {
+      "source": "core-graphics",
+      "width": 44,
+      "height": 32,
+      "commands": [
+        {
+          "op": "image",
+          "image": {
+            "kind": "asset",
+            "asset": "asset-a483ceda10002b23a9681f675ae4c1d103d5c79a38af97459935bafffa532621.png",
+            "execution": {
+              "host": "Core Image CIContext",
+              "tools": [
+                {
+                  "name": "macOS",
+                  "version": "26.5.2 (25F84)"
+                },
+                {
+                  "name": "core-image-host",
+                  "version": "9e8d3a87cb8e6ccb"
+                }
+              ],
+              "appPlatform": "macOS",
+              "programs": [
+                {
+                  "effect": "filter",
+                  "function": "CICrop",
+                  "inputs": {
+                    "inputImage": {
+                      "kind": "image",
+                      "sha256": "0d765a4c13ab8a066ec89c1a23bc082f01169fae25ac7f55938fe97806cec8b0"
+                    },
+                    "inputRectangle": {
+                      "kind": "extent",
+                      "of": {
+                        "kind": "image",
+                        "sha256": "0d765a4c13ab8a066ec89c1a23bc082f01169fae25ac7f55938fe97806cec8b0"
+                      }
+                    }
+                  }
+                }
+              ],
+              "width": 44,
+              "height": 32,
+              "scale": 1,
+              "sha256": "a483ceda10002b23a9681f675ae4c1d103d5c79a38af97459935bafffa532621"
+            }
+          },
+          "x": 0,
+          "y": 0,
+          "width": 44,
+          "height": 32,
+          "interpolation": "stepped",
+          "opacity": 1,
+          "blend": "source-over"
+        }
+      ]
+    },
+    "state": {
+      "source": "core-graphics",
+      "width": 62,
+      "height": 50,
+      "commands": [
+        {
+          "op": "image",
+          "image": {
+            "kind": "asset",
+            "asset": "asset-a054470b11c7c821ebc88dfe7c7dd19804e9a62eebe6e3b75882e290e38f4d64.png",
+            "execution": {
+              "host": "Core Image CIContext",
+              "tools": [
+                {
+                  "name": "macOS",
+                  "version": "26.5.2 (25F84)"
+                },
+                {
+                  "name": "core-image-host",
+                  "version": "9e8d3a87cb8e6ccb"
+                }
+              ],
+              "appPlatform": "macOS",
+              "programs": [
+                {
+                  "effect": "filter",
+                  "function": "CIGaussianBlur",
+                  "inputs": {
+                    "inputImage": {
+                      "kind": "image",
+                      "sha256": "0d765a4c13ab8a066ec89c1a23bc082f01169fae25ac7f55938fe97806cec8b0"
+                    },
+                    "inputRadius": {
+                      "kind": "float",
+                      "values": [
+                        3
+                      ]
+                    }
+                  }
+                }
+              ],
+              "width": 62,
+              "height": 50,
+              "scale": 1,
+              "sha256": "a054470b11c7c821ebc88dfe7c7dd19804e9a62eebe6e3b75882e290e38f4d64"
+            }
+          },
+          "x": 0,
+          "y": 0,
+          "width": 62,
+          "height": 50,
+          "interpolation": "stepped",
+          "opacity": 1,
+          "blend": "source-over"
+        }
+      ]
+    }
+  }
+}

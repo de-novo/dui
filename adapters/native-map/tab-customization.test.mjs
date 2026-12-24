@@ -17,6 +17,13 @@ test("a hidden tab has no row, also in a section", () => {
   assert.deepEqual(rows(view(hidden("Notes"))), ["Mail", "More", "Trash"]);
 });
 
+test("a tab that the application leaves out has a row once a person shows it", () => {
+  const more = { content: [tab("Mail"), { ...tab("Notes"), modifiers: [{ name: "defaultVisibility", arguments: { _: ".hidden", for: ".sidebar" } }] }] };
+  const shown = n("SwiftUI.TabViewCustomization", { sidebarVisibility: { Notes: ".visible" } });
+  assert.deepEqual(rows(view(undefined, more)), ["Mail"]);
+  assert.deepEqual(rows(view(shown, more)), ["Mail", "Notes"]);
+});
+
 test("the bar of tabs keeps every tab", () => {
   const pages = { content: [tab("Mail"), tab("Notes")], tabViewStyle: undefined };
   assert.deepEqual(rows(view(hidden("Notes"), pages)), ["Mail", "Notes"]);

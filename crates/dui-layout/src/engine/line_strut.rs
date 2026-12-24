@@ -21,7 +21,8 @@ use crate::{
         inline::line_box::InlineStrut,
         inline_align::Leading,
         style_values::{keyword, number},
-        text_rules,
+        text_rules::{self, Share},
+        text_scale,
         text_style::specified_font_size_of,
     },
     measure::{TextMeasurer, TextStyle},
@@ -56,7 +57,7 @@ fn strut_text(style: &ComputedStyle, text: &TextStyle, env: LayoutEnvironment) -
     if let Some(size) = set(style, P::LineStrutFontSize)
         .and_then(|value| value_length_px(value, env, specified, specified))
     {
-        strut.font.size = size;
+        strut.font.size = size * text_scale::factor(style);
     }
     if let Some(weight) = number(&style.values, P::LineStrutFontWeight) {
         strut.font.weight = weight;
@@ -76,7 +77,7 @@ pub(in crate::engine) fn custom_strut(
     style: &ComputedStyle,
     text: &TextStyle,
     env: LayoutEnvironment,
-    share: Option<f64>,
+    share: Share,
     measurer: &mut dyn TextMeasurer,
 ) -> Option<Result<InlineStrut, &'static str>> {
     use sm::StyleProperty as P;
@@ -95,12 +96,12 @@ pub(in crate::engine) fn custom_strut(
     let strut = strut_text(style, text, env);
     let size = strut.font.size;
     let share = match set(style, P::LineStrutLeadingDistribution) {
-        Some(sm::StyleValue::Number { value }) => Some(*value),
-        Some(_) => None,
+        Some(sm::StyleValue::Number { value }) => Share::Part(*value),
+        Some(_) => Share::Proportional,
         None => share,
     };
     let leading = number(&style.values, P::LineStrutLeading).map(|times| times * size);
-    let (ascent, descent) = font_box(&strut, measurer);
+    let (ascent, descent) = font_box(&strut, share, measurer);
     let gap = |measurer: &mut dyn TextMeasurer| {
         leading.map(Ok).unwrap_or_else(|| {
             measurer
@@ -113,7 +114,7 @@ pub(in crate::engine) fn custom_strut(
     let line = match set(style, P::LineStrutLineHeight) {
         Some(sm::StyleValue::Number { value }) => gap(measurer).map(|gap| {
             // Shared out evenly, the leading and the extra room are one half-leading.
-            if share == Some(0.5) {
+            if matches!(share, Share::Half | Share::Part(0.5)) {
                 return text_rules::leading(ascent, descent, value * size + gap, share);
             }
             let (above, below) = text_rules::leading(ascent, descent, value * size, share);
@@ -139,15 +140,16 @@ pub(in crate::engine) fn custom_strut(
             leading: Some(leading),
             trim: text_rules::BoxTrim::default(),
             spacing: (0.0, 0.0),
+            under_first: 0.0,
             above: 0.0,
             exact: false,
         }
     }))
 }
 
-/// The ascent and descent of the strut's first available font in whole pixels, measured as
+/// The ascent and descent of the strut's first available font, measured as
 /// [`Leading::of`] measures them when the measurer has no font tables.
-fn font_box(strut: &TextStyle, measurer: &mut dyn TextMeasurer) -> (f64, f64) {
+fn font_box(strut: &TextStyle, share: Share, measurer: &mut dyn TextMeasurer) -> (f64, f64) {
     let (ascent, descent) = measurer
         .first_available_font_metrics(strut)
         .or_else(|| measurer.shaped_font_metrics(" ", strut))
@@ -155,5 +157,5 @@ fn font_box(strut: &TextStyle, measurer: &mut dyn TextMeasurer) -> (f64, f64) {
             let probe = measurer.measure(" ", strut, None);
             (probe.ascent, (probe.height - probe.ascent).max(0.0))
         });
-    (ascent.round(), descent.round())
+    share.around((ascent, descent))
 }

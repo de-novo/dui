@@ -130,6 +130,36 @@
           "property": "boxShadow",
           "kind": "androidDrawable",
           "aspect": "stroke"
+        },
+        {
+          "property": "borderStyle",
+          "kind": "androidDrawable",
+          "aspect": "dashes",
+          "part": "style"
+        },
+        {
+          "property": "borderWidth",
+          "kind": "androidDrawable",
+          "aspect": "dashes",
+          "part": "width"
+        },
+        {
+          "property": "borderColor",
+          "kind": "androidDrawable",
+          "aspect": "dashes",
+          "part": "color"
+        },
+        {
+          "property": "borderDashLength",
+          "kind": "androidDrawable",
+          "aspect": "dashes",
+          "part": "length"
+        },
+        {
+          "property": "borderDashGap",
+          "kind": "androidDrawable",
+          "aspect": "dashes",
+          "part": "gap"
         }
       ]
     },
@@ -1485,8 +1515,17 @@
     },
     {
       "input": "Android/R.attr.lineHeight",
-      "property": "lineHeight",
-      "kind": "dimension",
+      "writes": [
+        {
+          "property": "lineHeight",
+          "kind": "dimension"
+        },
+        {
+          "property": "lineHeightMode",
+          "kind": "constant",
+          "constant": "between"
+        }
+      ],
       "overrides": [
         "lineSpacing"
       ]
@@ -1498,8 +1537,17 @@
     },
     {
       "input": "Android/R.attr.lineSpacingMultiplier",
-      "property": "lineHeightMultiple",
-      "kind": "lineHeightFactor"
+      "writes": [
+        {
+          "property": "lineHeightMultiple",
+          "kind": "lineHeightFactor"
+        },
+        {
+          "property": "lineHeightMode",
+          "kind": "constant",
+          "constant": "between"
+        }
+      ]
     },
     {
       "input": "Android/R.attr.lines",
@@ -2782,6 +2830,11 @@
         false
       ],
       "on": "titleBar"
+    },
+    {
+      "input": "Android/android.widget.TextView.setMinimumFontMetrics",
+      "property": "minLineBoxHeight",
+      "kind": "positiveDp"
     },
     {
       "input": "Compose/androidx.compose.animation.SharedTransitionScopeKt.SharedTransitionLayout",
@@ -6541,14 +6594,8 @@
         },
         {
           "property": "fontFamily",
-          "kind": "keyword",
+          "kind": "composeFamily",
           "unset": true,
-          "values": {
-            "SansSerif": "sans-serif",
-            "Serif": "serif",
-            "Monospace": "monospace",
-            "Cursive": "cursive"
-          },
           "field": "fontFamily"
         },
         {
@@ -6664,14 +6711,8 @@
         },
         {
           "property": "fontFamily",
-          "kind": "keyword",
+          "kind": "composeFamily",
           "unset": true,
-          "values": {
-            "SansSerif": "sans-serif",
-            "Serif": "serif",
-            "Monospace": "monospace",
-            "Cursive": "cursive"
-          },
           "field": "style.fontFamily",
           "precedence": -1
         },
@@ -9685,13 +9726,7 @@
     {
       "input": "Compose/androidx.compose.ui.text.TextStyle.fontFamily",
       "property": "fontFamily",
-      "kind": "keyword",
-      "values": {
-        "SansSerif": "sans-serif",
-        "Serif": "serif",
-        "Monospace": "monospace",
-        "Cursive": "cursive"
-      }
+      "kind": "composeFamily"
     },
     {
       "input": "Compose/androidx.compose.ui.text.TextStyle.fontFeatureSettings",
@@ -12210,7 +12245,7 @@
       "kind": "keyword",
       "values": {
         "tight": "glyphs",
-        "max": "tallest-glyph",
+        "max": "auto",
         "includeLineSpacingMiddle": "line",
         "includeLineSpacingTop": "line-from-top",
         "includeLineSpacingBottom": "line-to-bottom",
@@ -14070,6 +14105,15 @@
       ]
     },
     {
+      "input": "Flutter/widgets.EditableText.forceLine",
+      "property": "width",
+      "kind": "keyword",
+      "values": {
+        "true": "fill",
+        "false": "fit"
+      }
+    },
+    {
       "input": "Flutter/widgets.EditableText.paintCursorAboveText",
       "property": "caretLayer",
       "kind": "keyword",
@@ -14830,6 +14874,27 @@
           "skip": [
             null
           ]
+        }
+      ]
+    },
+    {
+      "input": "Flutter/widgets.Overlay.alwaysSizeToContent",
+      "writes": [
+        {
+          "property": "width",
+          "kind": "keyword",
+          "values": {
+            "true": "fit",
+            "false": "fill"
+          }
+        },
+        {
+          "property": "height",
+          "kind": "keyword",
+          "values": {
+            "true": "fit",
+            "false": "fill"
+          }
         }
       ]
     },
@@ -15926,7 +15991,7 @@
     },
     {
       "input": "Flutter/widgets.Text.textScaler",
-      "property": "textSizeAdjust",
+      "property": "textScale",
       "kind": "nonnegative"
     },
     {
@@ -28795,6 +28860,11 @@
       "kind": "rgba"
     },
     {
+      "input": "iOS/UIKit.UIBackgroundConfiguration.strokeOutset",
+      "property": "outlineOffset",
+      "kind": "signedDp"
+    },
+    {
       "input": "iOS/UIKit.UIBackgroundConfiguration.strokeWidth",
       "writes": [
         {
@@ -28964,6 +29034,37 @@
         "top": "column",
         "bottom": "column-reverse"
       }
+    },
+    {
+      "input": "iOS/UIKit.UIButton.Configuration.imageReservation",
+      "on": "icon",
+      "writes": [
+        {
+          "property": "minWidth",
+          "kind": "dp",
+          "values": {
+            "0": "auto"
+          },
+          "by": {
+            "input": "iOS/UIKit.UIButton.Configuration.imagePlacement",
+            "missing": "leading",
+            "cases": {
+              "leading": {
+                "property": "minWidth"
+              },
+              "trailing": {
+                "property": "minWidth"
+              },
+              "top": {
+                "property": "minHeight"
+              },
+              "bottom": {
+                "property": "minHeight"
+              }
+            }
+          }
+        }
+      ]
     },
     {
       "input": "iOS/UIKit.UIButton.Configuration.titleAlignment",
@@ -29856,12 +29957,39 @@
         {
           "property": "maxWidth",
           "kind": "positiveDp",
+          "values": {
+            "0": "none"
+          },
           "field": "width"
         },
         {
           "property": "maxHeight",
           "kind": "positiveDp",
+          "values": {
+            "0": "none"
+          },
           "field": "height"
+        }
+      ]
+    },
+    {
+      "input": "iOS/UIKit.UIListContentConfiguration.ImageProperties.reservedLayoutSize",
+      "writes": [
+        {
+          "property": "minWidth",
+          "kind": "dp",
+          "field": "width",
+          "values": {
+            "0": "auto"
+          }
+        },
+        {
+          "property": "minHeight",
+          "kind": "dp",
+          "field": "height",
+          "values": {
+            "0": "auto"
+          }
         }
       ]
     },

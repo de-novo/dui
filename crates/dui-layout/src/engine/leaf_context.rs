@@ -1,6 +1,7 @@
 //! What the solver needs to measure a box without children.
 
 use super::{
+    atomic_baseline::Replaced,
     float_shape,
     inline::{items::InlineToken, line_box::InlineStrut},
 };
@@ -220,4 +221,9 @@ pub(super) struct LeafContext {
     pub(super) min_lines: u32,
     /// Size containment: the contents count as this content-box size on each contained axis.
     pub(super) contained_size: Option<Size<Option<f64>>>,
+    /// The baseline of the first line from the top of the box, once
+    /// [`leaf_baselines`](super::leaf_baselines) has read it.
+    pub(super) first_baseline: Option<f32>,
+    /// Where the text of a form control stands in it.
+    pub(super) control_baseline: Option<Replaced>,
 }

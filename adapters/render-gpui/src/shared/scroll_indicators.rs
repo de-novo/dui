@@ -84,7 +84,7 @@ fn bar(
     origin: (f64, f64),
     indicator: &ScrollIndicator,
     vertical: bool,
-    custom: Option<(u32, u32)>,
+    (custom, round): (Option<(u32, u32)>, bool),
     out: &mut Vec<Fill>,
 ) {
     let track = indicator.track;
@@ -99,7 +99,7 @@ fn bar(
     }
     if let Some(thumb) = indicator.thumb {
         let color = custom.map_or(THUMB, |(thumb, _)| thumb);
-        out.push(fill(origin, thumb, color, true));
+        out.push(fill(origin, thumb, color, round));
     }
 }
 
@@ -133,6 +133,11 @@ pub(super) fn fills(node: &BoxNode, values: &Values) -> Vec<Fill> {
     };
     let origin = (node.x, node.y);
     let custom = colors(values);
+    // The thumb of a bar with a thickness of its own is an Android one, with square ends.
+    let round = !matches!(
+        values.get("scrollbarThickness"),
+        Some(crate::RValue::Length(_))
+    );
     if let Some(rect) = indicators.corner {
         match custom {
             Some((_, track)) => out.push(fill(origin, rect, track, false)),
@@ -146,10 +151,10 @@ pub(super) fn fills(node: &BoxNode, values: &Values) -> Vec<Fill> {
         }
     }
     if let Some(vertical) = &indicators.vertical {
-        bar(origin, vertical, true, custom, &mut out);
+        bar(origin, vertical, true, (custom, round), &mut out);
     }
     if let Some(horizontal) = &indicators.horizontal {
-        bar(origin, horizontal, false, custom, &mut out);
+        bar(origin, horizontal, false, (custom, round), &mut out);
     }
     out
 }
