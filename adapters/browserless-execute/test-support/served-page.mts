@@ -11,7 +11,13 @@ import { createInterface } from "node:readline";
 import type { TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 
-export type Fact = { follow?: string; result?: string; events?: number; reason?: string };
+export type Fact = {
+  follow?: string;
+  result?: string;
+  events?: number;
+  reason?: string;
+  url?: string;
+};
 export type Server = {
   origin: string;
   asked: string[];

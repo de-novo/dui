@@ -62,7 +62,8 @@ import { installImages } from './images/image-loading.mjs';
 import { installSvgMeasurementBridge } from './svg/svg-geometry.mjs';
 import { installCanvasContexts, installCanvasElements } from './canvas/canvas-elements.mjs';
 import { executionResult, writeResult } from './report/result.mjs';
-import { followServer, installReload } from './run/follow.mts';
+import { followServer } from './run/follow.mts';
+import { installNavigation } from './run/navigation.mts';
 import { driveRouteProbe, settleDocument, settlingProgress } from './run/settle.mjs';
 import { followMode, servedMode } from './host/options.mjs';
 
@@ -132,7 +133,7 @@ installMissingAccessorProbes();
 installMissingBrowserApiProbes();
 installPlatformNames();
 installFrames();
-if (servedMode) installReload();
+if (servedMode) installNavigation();
 
 await runDocument(mappedDialog);
 const progress = settlingProgress();
