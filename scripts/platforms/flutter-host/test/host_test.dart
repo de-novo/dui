@@ -20,6 +20,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'cases.dart';
 import 'described.dart';
 import 'facts.dart';
+import 'styles.dart';
 
 const scales = [1.0, 2.0];
 
@@ -82,9 +83,17 @@ Future<ui.Image> pictureOf(RenderRepaintBoundary boundary, RenderBox box, double
   return (boundary.layer! as OffsetLayer).toImage(frame.inflate(margin), pixelRatio: scale);
 }
 
+/// Waits for the pictures of the case, which are decoded outside the clock of the test.
+Future<void> decoded(WidgetTester tester) => tester.runAsync(() async {
+      for (final image in tester.elementList(find.byType(Image))) {
+        await precacheImage((image.widget as Image).image, image);
+      }
+    });
+
 void main() {
   final out = Platform.environment['DUI_FLUTTER_OUT']!;
   final fonts = Platform.environment['DUI_FLUTTER_FONTS']!;
+  final styles = Platform.environment['DUI_FLUTTER_STYLES'] != null;
 
   setUpAll(() async {
     await loadFont('Roboto', ['Roboto-Regular.ttf', 'Roboto-Medium.ttf', 'Roboto-Bold.ttf'], fonts);
@@ -106,8 +115,11 @@ void main() {
     debugDisableShadows = false;
     addTearDown(() => debugDisableShadows = true);
     final cases = <String, Object>{};
+    // The cursor of a style case stands still instead of blinking.
+    EditableText.debugDeterministicCursor = styles;
+    addTearDown(() => EditableText.debugDeterministicCursor = false);
     final kinds = Platform.environment['DUI_FLUTTER_KINDS']?.split(',');
-    for (final spec in specs.where((spec) => kinds?.contains(spec.kind) ?? true)) {
+    for (final spec in (styles ? styleSpecs : specs).where((spec) => kinds?.contains(spec.kind) ?? true)) {
       for (final states in spec.states) {
         final id = caseId(spec, states);
         tester.view.physicalSize = spec.window;
@@ -118,6 +130,7 @@ void main() {
           final picture = GlobalKey();
           final control = GlobalKey();
           await tester.pumpWidget(scene(spec, states.toSet(), dark, picture, control));
+          if (styles) await decoded(tester);
           await tester.pump(const Duration(seconds: 1));
           await tester.pump(const Duration(seconds: 1));
           final whole = control.currentContext!.findRenderObject()! as RenderBox;
@@ -168,6 +181,7 @@ void main() {
           if (spec.texts.isNotEmpty) 'texts': spec.texts,
           if (spec.content.isNotEmpty) 'content': spec.content,
           if (spec.numbers.isNotEmpty) 'numbers': spec.numbers,
+          if (spec.tree != null) 'tree': spec.tree!(),
           'scenes': scenes,
         };
       }

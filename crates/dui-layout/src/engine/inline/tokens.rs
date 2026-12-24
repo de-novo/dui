@@ -365,8 +365,8 @@ fn run_leading(
     // would either erase or exaggerate the line-box expansion.
     let rounded = |(ascent, descent): (f64, f64)| (ascent.round(), descent.round());
     let (first_metrics, (ascent, descent)) = if let Some(line_height) = style.line_height {
-        let metrics = rounded(font_metrics.unwrap_or(shaped_metrics));
         let share = first.rules.leading_share;
+        let metrics = share.around(font_metrics.unwrap_or(shaped_metrics));
         let leading = text_rules::leading(metrics.0, metrics.1, line_height, share);
         (metrics, leading)
     } else {

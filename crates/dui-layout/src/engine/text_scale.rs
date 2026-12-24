@@ -1,3 +1,6 @@
+//! `textScale`: a factor multiplies the size of the font and all that follows from it, and
+//! leaves the `em` of other lengths (Flutter `Text.textScaler`).
+//!
 //! `textScale: secondary`: the smaller text the system font chooses beside the main one
 //! (SwiftUI `Text.textScale(.secondary)`).
 //!
@@ -54,6 +57,11 @@ const SHARES: [(f64, [f64; 9]); 6] = [
         ],
     ),
 ];
+
+/// The factor on the size of the font, 1 without one.
+pub(super) fn factor(style: &ComputedStyle) -> f64 {
+    super::style_values::number(&style.values, sm::StyleProperty::TextScale).unwrap_or(1.0)
+}
 
 /// Makes the glyphs of secondary text smaller and heavier.
 pub(super) fn apply(style: &ComputedStyle, font: &mut TextFont) {

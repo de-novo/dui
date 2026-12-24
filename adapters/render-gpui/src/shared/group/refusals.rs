@@ -208,7 +208,7 @@ fn step_refusal(
             .as_ref()
             .is_some_and(|lines| !lines.is_empty())
             .then_some("shared table borders inside an effect group are not drawn on the CPU"),
-        Step::Foreground(of, _) => (!painter.only_lit(of.node))
+        Step::Foreground(of, _) => (!painter.is_uncovered(of.node))
             .then_some("foreground layers inside an effect group are not drawn on the CPU"),
         Step::Content(of, _, _) => {
             let node = of.node;

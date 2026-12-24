@@ -407,11 +407,11 @@ impl Drawer<'_, '_> {
             }
             Ok(_) | Err(()) => {}
         }
-        self.steps(&mut layer, steps, base, glyphs)?;
-        let mut filtered = self.filtered(out, layer, node, (raw, &values), (border_box, needed))?;
-        if let Some(fade) = &node.edge_fade {
-            super::edge_fade::apply(&mut filtered, fade, border_box, painter.scale);
+        match &node.edge_fade {
+            Some(fade) => self.edge_faded(&mut layer, of, (fade, border_box), steps, glyphs)?,
+            None => self.steps(&mut layer, steps, base, glyphs)?,
         }
+        let mut filtered = self.filtered(out, layer, node, (raw, &values), (border_box, needed))?;
         let widths = border_widths(node, painter.scale);
         let before = filtered.bounds();
         // The reflection, with its own mask, is painted below the box; the box's mask and
@@ -428,6 +428,37 @@ impl Drawer<'_, '_> {
         self.shadow_apart(out, node, own_opacity)?;
         blend_into(out, &filtered, own_opacity, mode);
         Some(())
+    }
+
+    /// The steps of a scroll container whose content fades at its edges: its own background,
+    /// border and shadow stand unfaded below the content, and its foreground above it.
+    fn edge_faded(
+        &self,
+        layer: &mut Raster,
+        of: &Painted<'_>,
+        (fade, border_box): (&dui_layout::EdgeFade, Rect),
+        steps: &[Step<'_>],
+        glyphs: &mut dyn Glyphs,
+    ) -> Option<()> {
+        let of_box = |step: &Step<'_>| head(step).0.node.id == of.node.id;
+        let below = steps
+            .iter()
+            .take_while(|step| matches!(step, Step::Decoration(..)) && of_box(step))
+            .count();
+        let (below, inside) = steps.split_at(below);
+        let above = inside
+            .iter()
+            .rev()
+            .take_while(|step| matches!(step, Step::Foreground(..)) && of_box(step))
+            .count();
+        let (inside, above) = inside.split_at(inside.len() - above);
+        self.steps(layer, below, of.opacity, glyphs)?;
+        if let Some(mut content) = sub_raster(layer, layer.bounds()) {
+            self.steps(&mut content, inside, of.opacity, glyphs)?;
+            super::edge_fade::apply(&mut content, fade, border_box, self.painter.scale);
+            over_into(layer, &content, 1.0);
+        }
+        self.steps(layer, above, of.opacity, glyphs)
     }
 }
 

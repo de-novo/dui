@@ -37,9 +37,18 @@ export function cellForm(value) {
   }
 }
 
-const cellOf = (declaration) => {
-  const form = cellForm(declaration.value);
-  return form === undefined ? undefined : `style.${declaration.property}=${form}`;
+let known;
+/** Whether the render cells name this cell. */
+function isCell(cell) {
+  known ??= new Set(JSON.parse(fs.readFileSync(path.resolve(adapterRoot, "../../rules/render/web.json"), "utf8")).cells.map((row) => row.cell));
+  return known.has(cell);
+}
+
+const cellOf = ({ property, value }) => {
+  let form = cellForm(value);
+  // A property that takes any text has one cell for all of it.
+  if (value?.kind === "keyword" && !isCell(`style.${property}=${form}`) && isCell(`style.${property}=text`)) form = "text";
+  return form === undefined ? undefined : `style.${property}=${form}`;
 };
 
 /** The style cells whose values a model tree declares. */
@@ -164,7 +173,10 @@ export function sameLength(value, form, { fontSize, rootFontSize, screen }) {
   if (value?.kind !== "length" || !["px", "dp"].includes(value.unit)) return undefined;
   const pixels = value.value;
   const length = (amount, unit) => ({ kind: "length", value: amount, unit });
-  if (form === "clamp") return { kind: "clamp", min: length(pixels, "px"), preferred: length(pixels, "px"), max: length(pixels, "px") };
+  if (form === "clamp") {
+    const bound = { value: pixels, unit: "px" };
+    return { kind: "clamp", min: bound, preferred: bound, max: bound };
+  }
   const unit = form.startsWith("length:") ? form.slice("length:".length) : undefined;
   if (!unit) return undefined;
   if (["px", "dp", "sp"].includes(unit)) return length(pixels, unit);

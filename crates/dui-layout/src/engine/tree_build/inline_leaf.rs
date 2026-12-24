@@ -3,9 +3,11 @@
 use super::{builder::Builder, element_box::ElementBox, leaf::LeafSpec};
 use crate::{
     engine::{
+        atomic_baseline::Replaced,
         balance, ink_width,
         inline::{
             content::inline_content_for,
+            edges::inline_box_extras,
             exclusion::Exclusion,
             item_bounds::inline_item_inside_laid_out_subtree,
             items::{InlineItem, InlineToken},
@@ -16,7 +18,8 @@ use crate::{
         replaced::lengths::REPLACED_SIZE_UNKNOWN,
         style_values::keyword,
         text_fit,
-        text_style::text_style,
+        text_style::{specified_font_size_of, text_style},
+        zoom::positive_zoom,
     },
     style::ComputedStyle,
 };
@@ -186,10 +189,34 @@ impl Builder<'_> {
         if no_content && let Some(context) = self.tree.get_node_context_mut(node) {
             context.no_content = true;
         }
+        if boxed.intrinsic.is_some() {
+            self.note_control_baseline(element, &boxed.style, node);
+        }
         self.record_image_view_box(element, &boxed.style, node);
         if let Some(part) = boxed.part {
             self.table_parts.insert(u64::from(node), part);
         }
         node
+    }
+
+    /// A row or a grid stands a form control on the text in it.
+    fn note_control_baseline(
+        &mut self,
+        element: &sm::Element,
+        style: &ComputedStyle,
+        node: NodeId,
+    ) {
+        let font_size = specified_font_size_of(style, self.env, self.env.root_font_size);
+        let (_, _, top, bottom) = inline_box_extras(style, self.env, font_size);
+        let baseline = Replaced::of(
+            element,
+            &text_style(style, self.env),
+            (top, bottom),
+            positive_zoom(self.env.zoom),
+            self.measurer,
+        );
+        if let Some(context) = self.tree.get_node_context_mut(node) {
+            context.control_baseline = Some(baseline);
+        }
     }
 }

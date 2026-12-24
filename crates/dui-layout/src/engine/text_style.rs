@@ -70,6 +70,7 @@ pub(super) fn text_style(style: &ComputedStyle, env: LayoutEnvironment) -> TextS
     } else {
         1.0
     };
+    let zoom = zoom * super::text_scale::factor(style);
     let size = computed_size * zoom;
     let glyph_size = style
         .font_state
@@ -80,6 +81,7 @@ pub(super) fn text_style(style: &ComputedStyle, env: LayoutEnvironment) -> TextS
         other => other.and_then(|value| value_length_px(value, env, specified_size, size)),
     };
     let line_height = line_height
+        .filter(|_| !super::line_height_multiple::is_between(style))
         .or_else(|| super::line_height_multiple::used(style, zoom))
         .or_else(|| super::font_leading::used(style, zoom));
     let line_height = bounded_line_height(style, env, line_height);

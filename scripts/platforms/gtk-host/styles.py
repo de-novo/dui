@@ -24,17 +24,21 @@ from host import Stage, rgba, shoot, system  # noqa: E402
 
 BLUE, RED, SAND = "#204080", "#c04020", "#ffe8d0"
 FAMILY = "Adwaita Sans"
+# The font has an optical size axis that starts at 14 points and that Pango sets to the size of
+# the text in points, so larger letters would be other glyphs. All texts here stay below that.
+SIZES = {"small": 12, "large": 18}
 # The size of a text tag counts in 1024ths of a point.
-TAG_SIZES = {"small": 12 * Pango.SCALE, "large": 27 * Pango.SCALE}
+TAG_SIZES = {name: size * 3 // 4 * Pango.SCALE for name, size in {"small": 12, "large": 16}.items()}
 ROOM, ANCHOR, CARD = (200, 140), (40, 20), (60, 30)
+VIEW = (300, 60)
 
 # Only what the cases ask for: no frame, no room of its own and no rounded corner.
 PLAIN_CSS = f"""
 .plain, .plain text, .plain viewport {{ background: none; border: none; padding: 0; margin: 0; min-height: 0; min-width: 0; box-shadow: none; outline: none; border-radius: 0; }}
-.letters {{ font-family: "{FAMILY}"; font-size: 20px; font-weight: 400; letter-spacing: 0; color: {BLUE}; }}
+.letters {{ font-family: "{FAMILY}"; font-size: {SIZES["large"]}px; font-weight: 400; letter-spacing: 0; color: {BLUE}; }}
 .letters text {{ color: {BLUE}; font-weight: 400; }}
-.small {{ font-size: 16px; }}
-.large {{ font-size: 36px; }}
+.small {{ font-size: {SIZES["small"]}px; }}
+.large {{ font-size: {SIZES["large"]}px; }}
 .red-caret, .red-caret text {{ caret-color: {RED}; }}
 .sand {{ background-color: {SAND}; }}
 .red {{ background-color: {RED}; }}
@@ -49,12 +53,17 @@ def fact(path, value, unit=None):
     return {"path": path, "value": value, **({"unit": unit} if unit else {})}
 
 
+def color(text):
+    """A color as the bytes that a fact holds."""
+    return [*bytes.fromhex(text[1:]), 255]
+
+
 def element(tag, *given, children=(), **more):
     return {"tag": tag, "facts": list(given), **({"children": list(children)} if children else {}), **more}
 
 
 def letters(size, *more):
-    return [fact("Gtk.font-family", FAMILY), fact("Gtk.font-size", size, "px"), fact("Gtk.font-weight", 400), fact("Gtk.color", BLUE), *more]
+    return [fact("Gtk.font-family", FAMILY), fact("Gtk.font-size", size, "px"), fact("Gtk.font-weight", 400), fact("Gtk.color", color(BLUE)), *more]
 
 
 def styled(widget, *classes):
@@ -72,22 +81,43 @@ def request(width, height):
     return [fact("Widget.width-request", width, "px"), fact("Widget.height-request", height, "px")]
 
 
+def label(name, *more):
+    """The letters with a deep part in one of the two sizes, and the element for them."""
+    widget = styled(Gtk.Label(label="xg", valign=Gtk.Align.BASELINE_FILL), "letters", name)
+    return widget, element("Label", *letters(SIZES[name]), fact("Widget.valign", "baseline-fill"), *more, text="xg")
+
+
+def boxed(widget, given, orientation, parts):
+    for child, _ in parts:
+        widget.append(child)
+    return widget, element("Box", *given, orientation=orientation, children=[part for _, part in parts])
+
+
 def row(position):
     """A row that is higher than its two labels, which share a baseline."""
     widget = styled(sized(Gtk.Box(baseline_position=getattr(Gtk.BaselinePosition, position.upper())), -1, 100), "plain", "sand")
-    parts = []
-    for name, size in (("small", 16), ("large", 36)):
-        label = styled(Gtk.Label(label="xg", valign=Gtk.Align.BASELINE_FILL), "letters", name)
-        widget.append(label)
-        parts.append(element("Label", *letters(size), fact("Widget.valign", "baseline-fill"), text="xg"))
-    given = [fact("Box.baseline-position", position), fact("Widget.height-request", 100, "px"), fact("Gtk.background-color", SAND)]
-    return widget, element("Box", *given, orientation="horizontal", children=parts)
+    given = [fact("Box.baseline-position", position), fact("Widget.height-request", 100, "px"), fact("Gtk.background-color", color(SAND))]
+    return boxed(widget, given, "horizontal", [label("small"), label("large")])
 
 
-def view(text, classes=("letters",)):
-    widget = styled(Gtk.TextView(editable=False, cursor_visible=False), "plain", *classes)
+def beside(child):
+    """A label beside a column of three, whose baseline is the one of the child it names."""
+    column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, baseline_child=child, valign=Gtk.Align.BASELINE_FILL)
+    given = [fact("Box.baseline-child", child), fact("Widget.valign", "baseline-fill")]
+    inner = boxed(column, given, "vertical", [label("small"), label("large"), label("small")])
+    widget = styled(Gtk.Box(), "plain", "sand")
+    return boxed(widget, [fact("Gtk.background-color", color(SAND))], "horizontal", [label("small"), inner])
+
+
+def view(text):
+    """A text view of the size of `VIEW`: on its own it asks for none."""
+    widget = styled(sized(Gtk.TextView(editable=False, cursor_visible=False), *VIEW), "plain", "letters")
     widget.get_buffer().set_text(text)
     return widget
+
+
+def viewed(*given, **more):
+    return element("TextView", *letters(SIZES["large"]), *request(*VIEW), *given, **more)
 
 
 def tabbed(alignments):
@@ -100,8 +130,7 @@ def tabbed(alignments):
     text = "a\t" + "\t".join(["bit", "cost", "1.25", "end"][:len(alignments)])
     widget = view(text)
     widget.set_tabs(stops)
-    sized(widget, 300, -1)
-    return widget, element("TextView", *letters(20), fact("Widget.width-request", 300, "px"), fact("TextView.tabs", {"positionsInPixels": True, "tabs": listed}), text=text)
+    return widget, viewed(fact("TextView.tabs", {"positionsInPixels": True, "tabs": listed}), text=text)
 
 
 def marked(show):
@@ -109,7 +138,7 @@ def marked(show):
     widget = view(text)
     tag = widget.get_buffer().create_tag("one", show_spaces=getattr(Pango.ShowFlags, show.replace("-", "_").upper()))
     widget.get_buffer().apply_tag(tag, *widget.get_buffer().get_bounds())
-    return widget, element("TextView", *letters(20), children=[element("TextTag", fact("TextTag.show-spaces", show), text=text)])
+    return widget, viewed(children=[element("TextTag", fact("TextTag.show-spaces", show), text=text)])
 
 
 def lacking():
@@ -118,7 +147,7 @@ def lacking():
     widget = view(text)
     tag = widget.get_buffer().create_tag("one", fallback=False)
     widget.get_buffer().apply_tag(tag, *widget.get_buffer().get_bounds())
-    return widget, element("TextView", *letters(20), children=[element("TextTag", fact("TextTag.fallback", False), text=text)])
+    return widget, viewed(children=[element("TextTag", fact("TextTag.fallback", False), text=text)])
 
 
 def highlighted(full):
@@ -130,16 +159,16 @@ def highlighted(full):
     start, middle, end = buffer.get_start_iter(), buffer.get_iter_at_offset(6), buffer.get_end_iter()
     buffer.apply_tag(small, start, middle)
     buffer.apply_tag(large, middle, end)
-    return widget, element("TextView", *letters(20), children=[
-        element("TextTag", fact("TextTag.size", TAG_SIZES["small"]), fact("Gtk.background-color", SAND), fact("TextTag.background-full-height", full), text="small "),
+    return widget, viewed(children=[
+        element("TextTag", fact("TextTag.size", TAG_SIZES["small"]), fact("Gtk.background-color", color(SAND)), fact("TextTag.background-full-height", full), text="small "),
         element("TextTag", fact("TextTag.size", TAG_SIZES["large"]), text="LARGE"),
     ])
 
 
 def field(ratio=None):
     """A field without decoration whose cursor stands before its text."""
-    widget = styled(sized(Gtk.Text(text="Hello"), 120, -1), "plain", "letters", "red-caret")
-    given = [fact("Widget.width-request", 120, "px"), *letters(20), fact("Gtk.caret-color", RED)]
+    widget = styled(sized(Gtk.Text(text="Hello"), 160, -1), "plain", "letters", "red-caret")
+    given = [fact("Widget.width-request", 160, "px"), *letters(SIZES["large"]), fact("Gtk.caret-color", color(RED))]
     if ratio:
         given.append(fact("Settings.gtk-cursor-aspect-ratio", ratio))
     return widget, element("input", *given, value="Hello", states=["focused"])
@@ -153,7 +182,7 @@ def scrolled(placement):
     page = Gtk.Box()
     sized(page, 200, 200)
     widget.set_child(page)
-    given = [*request(120, 90), fact("Gtk.background-color", SAND), fact("ScrolledWindow.window-placement", placement),
+    given = [*request(120, 90), fact("Gtk.background-color", color(SAND)), fact("ScrolledWindow.window-placement", placement),
              fact("ScrolledWindow.hscrollbar-policy", "always"), fact("ScrolledWindow.vscrollbar-policy", "always")]
     return widget, element("ScrolledWindow", *given, scrollbar={"thickness": 8, "color": RED}, children=[element("Box", *request(200, 200))])
 
@@ -162,7 +191,7 @@ def lettered(metrics):
     """Glyphs without hinting, whose advances are whole pixels when the metrics are hinted."""
     widget = styled(Gtk.Label(label="Hamburgefonts AV 0123 fi"), "letters")
     settings = [fact("Settings.gtk-font-rendering", "manual"), fact("Settings.gtk-xft-hinting", 0), fact("Settings.gtk-hint-font-metrics", metrics)]
-    return widget, element("Label", *letters(20), *settings, text="Hamburgefonts AV 0123 fi")
+    return widget, element("Label", *letters(SIZES["large"]), *settings, text="Hamburgefonts AV 0123 fi")
 
 
 def opened(side):
@@ -174,15 +203,16 @@ def opened(side):
     popover = styled(Gtk.Popover(position=getattr(Gtk.PositionType, side.upper()), has_arrow=False, autohide=False, child=card), "card")
     popover.set_parent(anchor)
     room.popover = popover
-    tree = element("Room", *request(*ROOM), fact("Gtk.background-color", SAND), children=[
-        element("Anchor", *request(*ANCHOR), fact("Gtk.background-color", BLUE), at={"left": 80, "top": 60}, anchors=True),
-        element("Popover", *request(*CARD), fact("Gtk.background-color", RED), fact("Popover.position", side), anchored=True),
+    tree = element("Room", *request(*ROOM), fact("Gtk.background-color", color(SAND)), children=[
+        element("Anchor", *request(*ANCHOR), fact("Gtk.background-color", color(BLUE)), at={"left": 80, "top": 60}, anchors=True),
+        element("Popover", *request(*CARD), fact("Gtk.background-color", color(RED)), fact("Popover.position", side), anchored=True),
     ])
     return room, tree
 
 
 CASES = {
     **{f"baseline_{name}": ("Box(baseline-position)", row, (name,), {}) for name in ("top", "center", "bottom")},
+    **{f"baseline_child_{child}": ("Box(baseline-child)", beside, (child,), {}) for child in (0, 1, 2)},
     "tabs_left": ("TextView(tabs)", tabbed, (("left", "left"),), {}),
     "tabs_aligned": ("TextView(tabs)", tabbed, (("center", "right", "decimal"),), {}),
     **{f"marks_{name.replace('-', '_')}": ("TextTag(show-spaces)", marked, (name,), {}) for name in ("spaces", "line-breaks", "ignorables")},
@@ -245,6 +275,8 @@ def draw(camera, stage, name, out, dark):
             settle(stage.window)
         path = f"{out}/pictures/style-{name}-{'dark' if dark else 'light'}@{camera.scale}x.png"
         found = facts.bounds(widget, widget)
+        if not (found["width"] and found["height"]):
+            raise ValueError("the widget asks for no room")
         case = {"kind": "style", "variant": name, "source": source, "states": [], "tree": tree,
                 "geometry": {"frame": {"width": found["width"], "height": found["height"]}}, "parts": {"labels": [] if isinstance(widget, (Gtk.TextView, Gtk.Text)) else facts.labels(widget)}}
         if popover:

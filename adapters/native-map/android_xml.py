@@ -16,7 +16,7 @@ NUMBER = r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)"
 THEME = re.compile(r"\?(?:android:|[\w.]+:)?(?:attr/)?(\w+)")
 # Kinds that read flag names, tags or feature strings as they are written.
 TEXT_KINDS = {"family", "viewGravity", "layoutGravity", "inputType", "anyFlag", "orientation",
-              "fontSettings", "composeLocale"}
+              "fontSettings", "composeLocale", "edgeLines"}
 # The attributes that give a view its text. Only a `TextView` has them.
 WORDS = {"text", "hint"}
 # Kinds for which `@null` means that nothing is drawn.
