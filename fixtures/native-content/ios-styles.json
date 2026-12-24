@@ -94,7 +94,7 @@
     {
       "widget": {"type":"SwiftUI.VStack","arguments":{"content":[{"type":"SwiftUI.TextField","arguments":{"_":"Name","text":""},"modifiers":[{"name":"textFieldStyle","arguments":{"_":"plain"}}]}]},"modifiers":[{"name":"textFieldStyle","arguments":{"_":"roundedBorder"}}]},
       "proves": {"arguments/content/0/modifiers/0":["SwiftUI.TextFieldStyle.plain"]},
-      "gives": {"tag":"SwiftUI.VStack","content":[{"tag":"SwiftUI.TextField","control":{"kind":"text-field","look":"uikit","variant":"borderless"},"slots":{"placeholder":["Name"],"text":[""]}}]}
+      "gives": {"tag":"SwiftUI.VStack","content":[{"tag":"SwiftUI.TextField","control":{"kind":"text-field","look":"uikit","variant":"borderless"},"slots":{"placeholder":["Name"]}}]}
     },
     {
       "widget": {"type":"SwiftUI.VStack","arguments":{"content":[{"type":"SwiftUI.Label","arguments":{"_":"Tea","systemImage":"star"},"modifiers":[{"name":"labelStyle","arguments":{"_":"iconOnly"}}]}]},"modifiers":[{"name":"labelStyle","arguments":{"_":"titleOnly"}}]},
