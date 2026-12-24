@@ -179,6 +179,8 @@ impl<'a> LayoutBridge<'a> {
     pub(super) fn resuming(mut self, known: KnownGeometry) -> Self {
         self.known = known;
         self.stays_open = true;
+        // Only the first execution of the document started with them.
+        self.start = None;
         self
     }
 
