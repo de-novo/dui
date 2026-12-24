@@ -11117,10 +11117,10 @@
                 ],
                 "style": {
                   "position": "absolute",
-                  "left": 0,
-                  "right": 37,
                   "top": 24,
-                  "height": 3
+                  "height": 3,
+                  "left": 0,
+                  "right": 37
                 },
                 "parts": [
                   {
@@ -11148,10 +11148,10 @@
                 ],
                 "style": {
                   "position": "absolute",
-                  "left": 16.5,
-                  "right": 17.5,
                   "top": 24,
-                  "height": 3
+                  "height": 3,
+                  "left": 16.5,
+                  "right": 17.5
                 },
                 "parts": [
                   {
