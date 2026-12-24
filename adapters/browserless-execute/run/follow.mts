@@ -1,24 +1,22 @@
 // Keeps the settled document of a running local server open: the page's own update client gets
 // what the server sends, applies it, and every settled change is written as a new result.
-// @ts-expect-error jsdom ships no types for the objects behind its wrappers.
-import idlUtils from "jsdom/lib/generated/idl/utils.js";
 import { out } from "../host/options.mjs";
 import { window } from "../host/sandbox.mjs";
 import { wallClockNow } from "../host/wall-clock.mjs";
-import { connections, serverSpoke, takeServerEvents } from "../network/live-connections.mts";
+import {
+  connections,
+  serverLost,
+  serverSpoke,
+  takeServerEvents,
+} from "../network/live-connections.mts";
+import { serverReturned } from "../network/lost-server.mts";
 import { servedStatistics } from "../network/served-origin.mts";
 import { noteStyleInputChange } from "../time/clock.mjs";
 import { settleAgain } from "../time/time-states.mjs";
+import { forgetReload, nextDocument } from "./navigation.mts";
+import { needsRenewal } from "./renewal.mts";
 import { settleDocument } from "./settle.mjs";
 import { serverMessage } from "./update-client.mts";
-
-let reloadRequested = false;
-export function installReload() {
-  const location = Object.getPrototypeOf(idlUtils.implForWrapper(window.location));
-  location.reload = () => {
-    reloadRequested = true;
-  };
-}
 
 type Write = (file: string) => Promise<void>;
 
@@ -44,12 +42,17 @@ export async function followServer(progress: object, write: Write) {
     await write(file);
     say({ result: file, ...facts, reportMs: wallClockNow() - started });
   };
+  forgetReload();
+  const elsewhere = nextDocument();
+  if (elsewhere) return say({ follow: "reload", ...elsewhere });
   await publish({
     follow: "opened",
     requests: servedStatistics.requests,
     fetchMs: servedStatistics.waitedMs,
   });
   for (;;) {
+    // The caller keeps the picture: the new page shows the same.
+    if (await needsRenewal(serverSpoke)) return say({ follow: "reload", because: "memory" });
     await serverSpoke();
     const started = wallClockNow();
     const { waitedMs, requests } = servedStatistics;
@@ -57,6 +60,11 @@ export async function followServer(progress: object, write: Write) {
     noteStyleInputChange();
     changed = false;
     const events = takeServerEvents();
+    if (serverLost()) {
+      say({ follow: "lost", events, connections });
+      await serverReturned();
+      return say({ follow: "reload" });
+    }
     await settleDocument(progress);
     const facts = {
       events,
@@ -66,7 +74,8 @@ export async function followServer(progress: object, write: Write) {
       applyMs: wallClockNow() - started,
       fetchMs: servedStatistics.waitedMs - waitedMs,
     };
-    if (reloadRequested) return say({ follow: "reload", ...facts });
+    const next = nextDocument();
+    if (next) return say({ follow: "reload", ...next, ...facts });
     if (changed) await publish({ follow: "changed", ...facts });
     else say({ follow: "unchanged", ...facts });
   }
