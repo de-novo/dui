@@ -131,6 +131,12 @@ pub(super) fn validate_executed_tree(
     )))
 }
 
+/// Requires what every executed page has to show, for a page that no screen of the model is.
+pub(super) fn validate_page_without_screen(execution: &Value) -> Result<(), String> {
+    validate_shadow_boundaries(execution)?;
+    validate_client_mount(execution)
+}
+
 /// Requires proof that the client mounted, or that the server markup it kept has its boot data.
 fn validate_client_mount(execution: &Value) -> Result<(), String> {
     if !execution_completed_without_fatal_error(execution) {

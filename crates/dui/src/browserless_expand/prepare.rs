@@ -43,6 +43,7 @@ mod plan;
 mod report;
 mod reuse;
 mod route_document;
+mod server_forward;
 mod session_search;
 mod session_values;
 mod stop;
@@ -246,6 +247,7 @@ fn observed_redirect_proof(
     let context = &plan.context;
     if !context.default_state
         || context.redirect.is_some()
+        || context.forwarded.is_some()
         || plan.state_url
         || !failure.reason.starts_with("execution-route-mismatch:")
     {

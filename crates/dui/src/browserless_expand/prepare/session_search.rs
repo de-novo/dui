@@ -8,6 +8,7 @@
 use super::{
     super::{
         evidence_values::record_evidence,
+        navigation::left_its_address,
         probe_context::{ProbeContext, ProbeFailure, context_with_execution},
         request::PrepareModelRequest,
         routes::{route_from_url, settled_route_from_execution},
@@ -118,12 +119,15 @@ pub(super) fn choose_run(
         }
     });
     let Some(opened) = opened else {
-        return first.map(Chosen::plain).map_err(|mut failure| {
-            if let Some(asked) = asked {
-                failure.reason = format!("{}; {asked}", failure.reason);
-            }
-            failure
-        });
+        return match first {
+            Ok(run) => Ok(Chosen::plain(search.behind_its_form(run))),
+            Err(failure) => search.forwarded(failure).map_err(|mut failure| {
+                if let Some(asked) = asked {
+                    failure.reason = format!("{}; {asked}", failure.reason);
+                }
+                failure
+            }),
+        };
     };
     if plan.shows_sample_session {
         return Ok(opened);
@@ -188,6 +192,37 @@ impl<'a> Search<'a> {
         let run = self.signed_out_run()?;
         (!run.output["metrics"]["archiveDestination"].is_null())
             .then(|| self.offering(run, Session::None))
+    }
+
+    /// `run`, with the keys that its screen needs when it ended at a sign-in form instead.
+    fn behind_its_form(&self, mut run: FirstRun) -> FirstRun {
+        if !run.output["metrics"]["archiveDestination"].is_null() && shows_sign_in(&run.output) {
+            let keys = needed_session_keys(self.model, &run.output);
+            if !keys.is_empty() {
+                run.output["metrics"]["needsSession"] = json!(keys);
+            }
+        }
+        run
+    }
+
+    /// The page where the application itself goes from this address, when that explains why the
+    /// run did not reach its screen. A sign-in form there says that the screen needs a session.
+    fn forwarded(&self, failure: ProbeFailure) -> Result<Chosen, ProbeFailure> {
+        let explains = self.request.state.is_none()
+            && failure.output.as_ref().is_some_and(|output| {
+                left_its_address(&self.context, output) && !shows_sign_in(output)
+            });
+        match explains.then(|| self.signed_out_run()).flatten() {
+            Some(run) => Ok(Chosen::plain(run)),
+            None => Err(failure),
+        }
+    }
+
+    /// The page at `route`, where the application went from this address before.
+    pub(super) fn forwarded_to(&self, route: &str) -> Option<Chosen> {
+        let run = self.signed_out_run()?;
+        (run.output["metrics"]["archiveDestination"] == route && !shows_sign_in(&run.output))
+            .then(|| Chosen::plain(run))
     }
 
     /// The screen after signing in with the form that the run with `output` ended at, or what the
@@ -340,6 +375,11 @@ impl<'a> Search<'a> {
         };
         execute_first(self.model, self.request, self.plan, &context).ok()
     }
+}
+
+/// Whether a run ended at a form that asks who the user is.
+pub(super) fn shows_sign_in(output: &Value) -> bool {
+    output["signIn"].is_object()
 }
 
 fn samples_of(keys: &[SampleKey], sample: &str) -> Vec<SessionValue> {
