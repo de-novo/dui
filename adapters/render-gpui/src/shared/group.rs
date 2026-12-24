@@ -1,0 +1,760 @@
+//! Effect groups drawn on the CPU.
+//!
+//! Opacity, a filter, a mask, a mask border and a reflection apply to an element and its
+//! descendants as one group (CSS Color 4 §3.2, Filter Effects 1 §5, CSS Masking 1 §7). A
+//! blend mode mixes a group with the backdrop of the stacking context around it, and a
+//! backdrop filter reads what is painted behind the box (Compositing and Blending 1 §3,
+//! Filter Effects 2 §3). When every step of the group is paint the CPU raster draws (box
+//! shadows, backgrounds, solid borders and outlines, glyph coverage, images and SVG,
+//! overflow clips and nested groups, turned ones too), the group is drawn into one bounded
+//! raster at dui-layout geometry, and the effects apply to that raster: overlapping children under group opacity show the group, not each other.
+//! Anything else keeps the GPU path, which draws every piece, and the element is reported
+//! unsupported with the reason.
+//!
+//! The group draws the steps [`crate::paint_order`] gives (CSS 2.2 Appendix E), each under
+//! its own clips, the same steps the GPU path paints; it has no order of its own.
+use super::{
+    box_shape, clip_coverage,
+    clips::overflow_clip,
+    edge_cutout, glyph_ink,
+    painter::SharedPainter,
+    projected_layer,
+    style_values::{Rect, Values, frame, number},
+    text_font,
+    text_runs::{styled_runs, tracked_layout},
+};
+use crate::{
+    paint_order::{Chain, Painted, Step},
+    raster::{self, Raster},
+    transform::Upright,
+};
+use dui_layout::BoxNode;
+use gpui::{App, Pixels, Point, SharedString, Window, point, px};
+use std::hash::{Hash, Hasher};
+
+mod behind;
+mod blending;
+mod box_paint;
+mod description;
+mod filter_passes;
+mod glass;
+mod glass_color;
+mod glass_shapes;
+mod isolation;
+mod masks;
+mod material;
+mod plan;
+mod raised_shadow;
+mod ramp;
+mod refusals;
+mod shaped_box;
+mod subtree;
+mod turned;
+use behind::Behind;
+use blending::{blend_into, clip_into, over_into, sub_raster, work};
+pub(super) use box_paint::fill_ring;
+use description::{describe, key_rect};
+use filter_passes::backdrop;
+pub(super) use glass::is_drawn as draws_glass;
+use masks::reflection;
+pub(crate) use material::is_drawn as draws_material;
+use plan::effect;
+pub(super) use plan::{Memo, clip_areas, layer, own_effect, pending_effect};
+use plan::{
+    border_widths, box_extent, clipped, extent, head, layered, own, reach, same, step_area, times,
+};
+pub(super) use ramp::support as ramp_support;
+use ramp::{Grain, Ramp};
+use refusals::{check, refusal};
+
+const TOO_LARGE: &str = "the effect group is too large for the CPU raster";
+const COARSE: &str = "the effect group is drawn below the device resolution to fit the CPU raster";
+const UNDRAWN: &str = "the effect group could not be drawn on the CPU raster";
+
+/// Glyph coverage of a text fragment at a raster scale, its line starting `start` device
+/// pixels inside a pixel: the coverage, the device offset of its top-left corner from the
+/// line origin, and the line's ascent in pixels. `None` when
+/// the line has colour glyphs or cannot be shaped.
+pub(super) trait Glyphs {
+    fn coverage(
+        &mut self,
+        fragment: &dui_layout::TextLineFragment,
+        text: &str,
+        at: (f32, f32),
+    ) -> Option<(image::GrayImage, i32, i32, f32)>;
+}
+
+/// Glyphs shaped by the window's text system, as `paint_fragment` shapes them.
+struct WindowGlyphs<'w> {
+    window: &'w Window,
+    cx: &'w App,
+    /// The model comes from web sources, which picks the font families as text does.
+    web: bool,
+}
+
+impl Glyphs for WindowGlyphs<'_> {
+    fn coverage(
+        &mut self,
+        fragment: &dui_layout::TextLineFragment,
+        text: &str,
+        (scale, start): (f32, f32),
+    ) -> Option<(image::GrayImage, i32, i32, f32)> {
+        let runs = styled_runs(self.window.text_system(), text, &fragment.style, self.web);
+        let font_size = text_font::glyph_size(&fragment.style);
+        let mut line = self.window.text_system().shape_line(
+            SharedString::from(text.to_string()),
+            px(font_size),
+            &runs,
+            None,
+        );
+        super::vertical_forms::apply(&mut line, (text, &runs), &fragment.style);
+        super::formula_text::apply(&mut line, fragment);
+        let spacing = fragment.style.font.letter_spacing;
+        let word_spacing = fragment.style.font.word_spacing;
+        if spacing != 0.0 || word_spacing != 0.0 {
+            *line = std::sync::Arc::new(tracked_layout(&line, text, spacing, word_spacing, None));
+        }
+        if glyph_ink::may_change_form(
+            (&line, &runs),
+            &fragment.style,
+            scale,
+            (self.window, self.cx),
+        ) {
+            // Glyphs in another form than their font's are not in its coverage.
+            return None;
+        }
+        if line
+            .runs
+            .iter()
+            .any(|run| run.glyphs.iter().any(|glyph| glyph.is_emoji))
+        {
+            // Colour glyphs are not coverage; the GPU path draws them.
+            return None;
+        }
+        let (mask, left, top) = crate::text_shadow::coverage_from(&line, scale, start, self.cx)?;
+        Some((mask, left, top, f32::from(line.ascent)))
+    }
+}
+
+struct Drawer<'p, 'a> {
+    painter: &'p SharedPainter<'a>,
+    /// Added to layout geometry to reach the raster's coordinates.
+    shift: Point<Pixels>,
+    /// The id of the page root when the drawer draws the page over the canvas colour: the
+    /// backdrop of the page root's group.
+    page: Option<&'p str>,
+    /// The layout area outside which steps are not drawn.
+    cull: Option<Rect>,
+    /// The raster is finer than the screen and is resampled through a turn, which Chrome fills
+    /// the outlines of glyphs for: their ink is their bare coverage.
+    resampled: bool,
+}
+
+impl Drawer<'_, '_> {
+    fn at(&self, rect: Rect) -> Rect {
+        rect + self.shift
+    }
+
+    /// The opacity of a step relative to the group whose cumulative opacity is `base`.
+    fn alpha(&self, opacity: f32, base: f32) -> f32 {
+        if base <= 0.0 {
+            0.0
+        } else {
+            (opacity / base).clamp(0.0, 1.0)
+        }
+    }
+
+    /// Evaluates structured paint (fill and mask layers, nine-slices) in model pixels:
+    /// their lengths, natural image sizes and viewport units are model lengths. `raster`
+    /// then counts device pixels per model pixel, and `rect` is in model pixels.
+    fn in_model<R>(
+        &self,
+        raster: &mut Raster,
+        rect: Rect,
+        paint: impl FnOnce(&mut Raster, Rect) -> R,
+    ) -> R {
+        let scale = raster.scale;
+        let k = self.painter.scale;
+        raster.scale = scale * k;
+        let result = paint(raster, times(rect, 1.0 / k));
+        raster.scale = scale;
+        result
+    }
+
+    /// Draws `steps`, each under its clips. Steps under the same clips share one pass.
+    fn steps(
+        &self,
+        out: &mut Raster,
+        steps: &[Step<'_>],
+        base: f32,
+        glyphs: &mut dyn Glyphs,
+    ) -> Option<()> {
+        let mut first = 0;
+        while first < steps.len() {
+            let chain = head(&steps[first]).1;
+            let end = first
+                + steps[first..]
+                    .iter()
+                    .take_while(|step| same(head(step).1, chain))
+                    .count();
+            self.within(out, chain, &None, &mut |out: &mut Raster| {
+                for step in &steps[first..end] {
+                    self.step(out, step, base, glyphs)?;
+                }
+                Some(())
+            })?;
+            first = end;
+        }
+        Some(())
+    }
+
+    /// Draws `draw` under the clips of `chain` that `applied` does not hold yet. Each clip
+    /// starts from what is painted below it, so blend modes and backdrop filters inside
+    /// still see their backdrop, and replaces the pixels inside its rounded area.
+    fn within(
+        &self,
+        out: &mut Raster,
+        chain: &Chain<'_>,
+        applied: &Chain<'_>,
+        draw: &mut dyn FnMut(&mut Raster) -> Option<()>,
+    ) -> Option<()> {
+        let Some(link) = chain else {
+            return draw(out);
+        };
+        if same(chain, applied) {
+            return draw(out);
+        }
+        self.within(out, &link.outer, applied, &mut |out: &mut Raster| {
+            let node = link.of.node;
+            let values = self.painter.values(node);
+            let clip = overflow_clip(node, &values, out.bounds() - self.shift)
+                .map(|(area, radii)| (self.at(area), radii));
+            let Some((area, radii)) = clip else {
+                return draw(out);
+            };
+            let Some(mut inside) = sub_raster(out, area) else {
+                return Some(());
+            };
+            over_into(&mut inside, out, 1.0);
+            draw(&mut inside)?;
+            match edge_cutout::clip(node, &values) {
+                Some(cut) => clip_coverage::mix_into(out, &inside, &cut, -self.shift),
+                None => clip_into(out, &inside, area, radii),
+            }
+            Some(())
+        })
+    }
+
+    fn culled(&self, step: &Step<'_>) -> bool {
+        self.cull.is_some_and(|area| {
+            !clipped(self.painter, head(step).1, step_area(self.painter, step)).intersects(&area)
+        })
+    }
+
+    fn step(
+        &self,
+        out: &mut Raster,
+        step: &Step<'_>,
+        base: f32,
+        glyphs: &mut dyn Glyphs,
+    ) -> Option<()> {
+        let of = head(step).0;
+        if of.opacity <= 0.0 || self.culled(step) {
+            return Some(());
+        }
+        let alpha = self.alpha(of.opacity, base);
+        match step {
+            Step::Decoration(of, _) => {
+                if self.painter.decorates(of) {
+                    self.decoration(out, of.node, alpha)?;
+                }
+            }
+            // Refused by `check`.
+            Step::TableLines(..) => {}
+            // Of a foreground, `check` lets only light through.
+            Step::Foreground(of, _) => self.painter.draw_light(out, self.shift, of.node, alpha),
+            Step::Content(of, own, inside) => {
+                let node = of.node;
+                if matches!(self.painter.tag(node), "svg" | "img")
+                    && let Some(entry) = self.painter.context.nodes.get(&node.id)
+                {
+                    self.image(out, node, entry, alpha)?;
+                }
+                if self.painter.has_content(node) {
+                    self.within(out, inside, own, &mut |out: &mut Raster| {
+                        self.lines(out, node, None, base, glyphs)
+                    })?;
+                }
+            }
+            Step::Raised(of, container, _) => {
+                self.lines(out, container, Some(&of.node.id), base, glyphs)?;
+            }
+            Step::Outline(of, _) => self.outline(out, of.node, alpha),
+            Step::Group(of, _, steps) => self.nested(out, of, steps, base, glyphs)?,
+        }
+        Some(())
+    }
+
+    /// A group inside the group being drawn, whose cumulative opacity is `base`.
+    fn nested(
+        &self,
+        out: &mut Raster,
+        of: &Painted<'_>,
+        steps: &[Step<'_>],
+        base: f32,
+        glyphs: &mut dyn Glyphs,
+    ) -> Option<()> {
+        let Some(transform) = &of.node.transform else {
+            return self.untransformed(out, of, steps, base, glyphs);
+        };
+        // A move and an equal scale place the pixels of `out` anew in the coordinates of the
+        // box, whose edges are snapped there before they move (CSS Transforms 1 §6).
+        let scale = self.painter.scale;
+        let Some((k, x, y)) = crate::transform::similar(of.node, transform, scale) else {
+            let plane = crate::transform::flat_plane(of.node, transform, scale)?;
+            return self.turned(out, (of, steps, base), &plane, glyphs);
+        };
+        let outer = (out.scale, out.place);
+        let origin = (
+            x as f32 + f32::from(self.shift.x),
+            y as f32 + f32::from(self.shift.y),
+        );
+        let (x, y) = out.device(origin.0, origin.1);
+        let zoom = out.place.zoom * k;
+        out.place = raster::Place { x, y, zoom };
+        out.scale *= k as f32;
+        let drawer = Drawer {
+            painter: self.painter,
+            shift: Point::default(),
+            page: None,
+            cull: None,
+            resampled: self.resampled,
+        };
+        let drawn = drawer.untransformed(out, of, steps, base, glyphs);
+        (out.scale, out.place) = outer;
+        drawn
+    }
+
+    /// [`Self::nested`] in the coordinates of the group itself.
+    fn untransformed(
+        &self,
+        out: &mut Raster,
+        of: &Painted<'_>,
+        steps: &[Step<'_>],
+        base: f32,
+        glyphs: &mut dyn Glyphs,
+    ) -> Option<()> {
+        if !layered(self.painter, of.node) && self.page != Some(of.node.id.as_str()) {
+            return self.steps(out, steps, base, glyphs);
+        }
+        self.group(out, of, steps, false, glyphs)
+    }
+
+    /// Draws the steps of `of` as a group: its content, then its filter, reflection, mask
+    /// and own opacity and blend mode, composited over `out`. The root fades by all the
+    /// opacity around it as well.
+    fn group(
+        &self,
+        out: &mut Raster,
+        of: &Painted<'_>,
+        steps: &[Step<'_>],
+        root: bool,
+        glyphs: &mut dyn Glyphs,
+    ) -> Option<()> {
+        let node = of.node;
+        let base = of.opacity;
+        if base <= 0.0 && !root {
+            return Some(());
+        }
+        let painter = self.painter;
+        let empty = Values::new();
+        let raw = own(painter, node).unwrap_or(&empty);
+        let values = painter.values(node);
+        let border_box = self.at(frame(node));
+        // The paint that reaches `out` once the filter and reflection have spread it.
+        let needed = self.at(reach(painter, node, raw, out.bounds() - self.shift));
+        let area = self.at(extent(painter, node, steps)).intersect(&needed);
+        let Some(mut layer) = work(out, area) else {
+            return Some(());
+        };
+        let mode = isolation::blend_mode(raw).filter(|_| !root);
+        if self.page == Some(node.id.as_str()) && mode.is_none() {
+            // The page root's group starts from the canvas, unless it blends with it.
+            over_into(&mut layer, out, 1.0);
+        }
+        let place = (border_box, painter.css_pixel(&node.id));
+        match Behind::of(raw, painter.env) {
+            Ok(Some(Behind::Filtered(filter))) if !root => {
+                backdrop(&mut layer, out, place, &values, &filter);
+            }
+            Ok(Some(Behind::Material(material))) if !root => {
+                let steps = material.steps(painter.dark(&node.id));
+                backdrop(&mut layer, out, place, &values, &steps);
+            }
+            Ok(Some(Behind::Glass(glass))) if !root => {
+                self.glass(&mut layer, out, node, glass);
+            }
+            Ok(Some(Behind::Lens(lens))) if !root => {
+                behind::magnify(&mut layer, out, place, &values, lens);
+            }
+            Ok(Some(Behind::Ramp(blur))) if !root => {
+                let on = ramp::Placed {
+                    frame: border_box,
+                    unit: place.1,
+                };
+                ramp::backdrop(&mut layer, out, on, &values, &blur);
+            }
+            Ok(_) | Err(()) => {}
+        }
+        self.steps(&mut layer, steps, base, glyphs)?;
+        let mut filtered = self.filtered(out, layer, node, (raw, &values), (border_box, needed))?;
+        if let Some(fade) = &node.edge_fade {
+            super::edge_fade::apply(&mut filtered, fade, border_box, painter.scale);
+        }
+        let widths = border_widths(node, painter.scale);
+        let before = filtered.bounds();
+        // The reflection, with its own mask, is painted below the box; the box's mask and
+        // opacity then apply to both together.
+        if let Some(value) = reflection(raw) {
+            filtered = self.reflected(out, filtered, value, border_box, widths)?;
+        }
+        self.masked(&mut filtered, raw, border_box, widths, before)?;
+        let own_opacity = if root {
+            of.opacity
+        } else {
+            number(raw, "opacity").map_or(1.0, |value| value.clamp(0.0, 1.0) as f32)
+        };
+        self.shadow_apart(out, node, own_opacity)?;
+        blend_into(out, &filtered, own_opacity, mode);
+        Some(())
+    }
+}
+
+/// The raster a group is drawn on: the area it covers, moved by `-offset`, its pixels, and
+/// the rectangle around the group that cuts it.
+struct Sheet {
+    area: Rect,
+    offset: Point<Pixels>,
+    scale: f32,
+    place: raster::Place,
+    cut: Option<Rect>,
+}
+
+/// Where the pixels of a group's raster lie in its coordinates, which start at `offset`, and
+/// where the raster is painted: on the pixels of the screen when the transform around the
+/// group moves it by `(x, y)` and scales it by `k`.
+fn screen_place(
+    upright: Option<Upright>,
+    offset: Point<Pixels>,
+    device: f32,
+) -> (raster::Place, Point<Pixels>) {
+    let Some(Upright { k, x, y, .. }) = upright else {
+        return (raster::Place::default(), offset);
+    };
+    let device = f64::from(device);
+    let origin = |at: Pixels, moved: f64| (moved + k * f64::from(f32::from(at))) * device;
+    let (x, y) = (origin(offset.x, x), origin(offset.y, y));
+    // Noise in a whole position must not turn into a pixel's edge.
+    let whole = |at: f64| (at + 1.0 / 1024.0).floor();
+    (
+        raster::Place {
+            x: x - whole(x),
+            y: y - whole(y),
+            zoom: k,
+        },
+        point(
+            px((whole(x) / device) as f32),
+            px((whole(y) / device) as f32),
+        ),
+    )
+}
+
+/// Whether a box inside the group is a projected layer of its own.
+fn holds_projected_layer(steps: &[Step<'_>]) -> bool {
+    steps.iter().any(|step| {
+        matches!(step, Step::Group(of, _, inner)
+            if projected_layer::applies(of.node) || holds_projected_layer(inner))
+    })
+}
+
+impl SharedPainter<'_> {
+    /// `values` with every pixel length at the painted scale.
+    pub(super) fn scaled_values<'v>(&self, values: &'v Values) -> std::borrow::Cow<'v, Values> {
+        if self.scale == 1.0 {
+            return std::borrow::Cow::Borrowed(values);
+        }
+        let mut scaled = values.clone();
+        for value in scaled.values_mut() {
+            value.scale_pixels(self.scale);
+        }
+        std::borrow::Cow::Owned(scaled)
+    }
+
+    /// The cache key of a raster drawn at `scale` from `description`.
+    fn group_key(&self, description: &str, scale: f32) -> String {
+        let mut hasher = std::hash::DefaultHasher::new();
+        description.hash(&mut hasher);
+        format!(
+            "group:{:016x}:{}@{scale}/{}x{}/{}/{}",
+            hasher.finish(),
+            description.len(),
+            self.env.width,
+            self.env.height,
+            self.env.root_font_size,
+            self.scale,
+        )
+    }
+
+    /// Draws the group of `of`, whose steps are `steps`, as one CPU group when its opacity,
+    /// filter or mask applies to content, or when it holds the backdrop of blend modes or
+    /// backdrop filters. Returns `false` when the normal path should paint it.
+    pub(super) fn paint_cpu_group(
+        &self,
+        of: &Painted<'_>,
+        steps: &[Step<'_>],
+        window: &mut Window,
+        cx: &mut App,
+    ) -> bool {
+        let node = of.node;
+        let Some(property) = effect(self, node) else {
+            return false;
+        };
+        if of.opacity <= 0.0 {
+            // Nothing of it shows, in either engine.
+            return true;
+        }
+        if property == projected_layer::PROPERTY && holds_projected_layer(steps) {
+            // Without an effect that needs its picture, each layer goes to the screen by itself.
+            return false;
+        }
+        if let Some(reason) = refusal(self, of, steps) {
+            // Without the group, a shape still clips by device pixels.
+            if ![clip_coverage::PROPERTY, box_shape::PROPERTY].contains(&property) {
+                raster::report(property, reason);
+            }
+            return false;
+        }
+        let empty = Values::new();
+        let values = own(self, node).unwrap_or(&empty);
+        let area = reach(self, node, values, extent(self, node, steps));
+        if !area.intersects(&crate::transform::local_mask(window)) {
+            return true;
+        }
+        let device = window.scale_factor();
+        // Under a move and an equal scale the group is drawn on the pixels of the screen.
+        let upright = crate::transform::upright(area).filter(|upright| upright.stretch == 1.0);
+        let texels = device
+            * match upright {
+                Some(upright) => upright.k as f32,
+                // Near the viewer a plane is stretched without bound.
+                None => {
+                    let finest = raster::finest_scale(area).map_or(1.0, |most| most / device);
+                    projected_layer::raster_scale(node).min(finest.floor().max(1.0))
+                }
+            };
+        let Some(scale) = raster::fitting_scale(area, texels) else {
+            raster::report(property, TOO_LARGE);
+            return false;
+        };
+        if scale < texels {
+            if matches!(
+                property,
+                "opacity"
+                    | "blendMode"
+                    | "surfaceLightingBlend"
+                    | "backdropBlur"
+                    | "lensMagnification"
+                    | "surfaceMaterial"
+            ) {
+                // A coarser group would blur crisp content; the GPU path keeps it sharp.
+                raster::report(property, TOO_LARGE);
+                return false;
+            }
+            raster::report(property, COARSE);
+        }
+        let (local, offset) = raster::local(area, scale);
+        let mut description = String::new();
+        describe(self, node, offset, None, &mut description);
+        let upright = upright.filter(|_| scale == texels);
+        let (place, at) = screen_place(upright, offset, device);
+        let cut = upright
+            .and_then(|upright| upright.clip)
+            .map(|clip| clip - offset);
+        let key = format!(
+            "{}+{:.3},{:.3}*{:.5}/{:?}",
+            self.group_key(&description, scale),
+            place.x,
+            place.y,
+            place.zoom,
+            cut
+        );
+        let viewport = (f64::from(self.env.width), f64::from(self.env.height));
+        let sampling = projected_layer::sampling(node, viewport);
+        let sheet = Sheet {
+            area: local,
+            offset,
+            scale,
+            place,
+            cut,
+        };
+        let build = |window: &mut Window| {
+            let mut out = self.group_sheet(&sheet, of, steps, window, cx)?;
+            if upright.is_some() {
+                (out.scale, out.place) = (device, raster::Place::default());
+            }
+            Some(out)
+        };
+        let on_screen = |draw: &mut dyn FnMut()| match upright {
+            Some(_) => crate::transform::on_screen(draw),
+            None => draw(),
+        };
+        let mut build = Some(build);
+        let mut image = None;
+        on_screen(&mut || {
+            image = build
+                .take()
+                .and_then(|build| raster::cached_image(key.clone(), window, build));
+        });
+        let Some(image) = image else {
+            raster::report(property, UNDRAWN);
+            return false;
+        };
+        let sampling = match upright {
+            Some(_) => crate::warp_raster::Sampling::Supersampled,
+            None => sampling,
+        };
+        on_screen(&mut || {
+            raster::paint_at(image.clone(), (at, sampling), window);
+        });
+        true
+    }
+
+    /// The group of `of` drawn on `sheet`, with its opacity, clip shapes and the cut around it.
+    fn group_sheet(
+        &self,
+        sheet: &Sheet,
+        of: &Painted<'_>,
+        steps: &[Step<'_>],
+        window: &mut Window,
+        cx: &App,
+    ) -> Option<Raster> {
+        let mut out = Raster::placed(sheet.area, sheet.scale, sheet.place)?;
+        let drawer = Drawer {
+            painter: self,
+            shift: -sheet.offset,
+            page: None,
+            cull: None,
+            resampled: false,
+        };
+        let web = self.context.web;
+        let glyphs = &mut WindowGlyphs { window, cx, web };
+        drawer.group(&mut out, of, steps, true, glyphs)?;
+        if let Some(clips) = self.context.clips.get(&of.node.id) {
+            let areas = clip_areas(self, of.node, clips);
+            clip_coverage::apply(&mut out, &areas, sheet.offset);
+        }
+        let Some(cut) = sheet.cut else {
+            return Some(out);
+        };
+        let mut inside = out.empty_like();
+        clip_into(&mut inside, &out, cut, Default::default());
+        Some(inside)
+    }
+
+    /// Blend modes, that of the root element too, and backdrop filters whose backdrop is the
+    /// page: the root element's steps over the canvas colour. The page is painted as usual,
+    /// then the page is drawn again on the CPU over the area those elements paint, where it
+    /// differs.
+    pub(super) fn paint_page(
+        &self,
+        node: &BoxNode,
+        steps: &[Step<'_>],
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        let Some((root, canvas)) = self.canvas else {
+            return;
+        };
+        if node.id != root {
+            return;
+        }
+        let pending = isolation::Pending::of(self, node);
+        let blended = own(self, node).is_some_and(|own| isolation::blend_mode(own).is_some());
+        let Some(property) = pending.property().or(blended.then_some("blendMode")) else {
+            return;
+        };
+        if canvas & 0xff != 0xff {
+            raster::report(property, "the canvas below the page is translucent");
+            return;
+        }
+        // The area the result differs in, and the area it is drawn from: a backdrop blur
+        // reads the backdrop around the box, a lens the place it looks at.
+        let Some(area) = pending
+            .blend
+            .iter()
+            .chain(&pending.lit)
+            .copied()
+            .chain(pending.backdrop.iter().map(|(element, _)| *element))
+            // A root that blends with the canvas differs everywhere.
+            .chain(blended.then_some(node))
+            .map(|element| box_extent(self, element))
+            .reduce(|a, b| a.union(&b))
+        else {
+            return;
+        };
+        let source = (pending.backdrop.iter())
+            .map(|(element, behind)| behind.area(frame(element), self.css_pixel(&element.id)))
+            .fold(area, |all, read| all.union(&read));
+        if let Some(reason) = check(self, steps, 0, Some(source)) {
+            raster::report(property, reason);
+            return;
+        }
+        if !area.intersects(&crate::transform::local_mask(window)) {
+            return;
+        }
+        let device = window.scale_factor();
+        if raster::fitting_scale(source, device) != Some(device) {
+            raster::report(property, TOO_LARGE);
+            return;
+        }
+        let (local, offset) = raster::local(area, device);
+        let mut description = format!(
+            "page:{canvas:08x}:{:?}:{:?}",
+            key_rect(area, offset),
+            key_rect(source, offset)
+        );
+        describe(self, node, offset, Some(source), &mut description);
+        let key = self.group_key(&description, device);
+        let painted = raster::paint_cached_with(key, offset, window, |window| {
+            let shift = -offset;
+            let mut page = Raster::new(source + shift, device)?;
+            page.pixels.fill(raster::color_pixel(canvas));
+            let drawer = Drawer {
+                painter: self,
+                shift,
+                page: Some(root),
+                cull: Some(source),
+                resampled: false,
+            };
+            drawer.steps(
+                &mut page,
+                steps,
+                1.0,
+                &mut WindowGlyphs {
+                    window,
+                    cx,
+                    web: self.context.web,
+                },
+            )?;
+            let mut out = Raster::new(local, device)?;
+            over_into(&mut out, &page, 1.0);
+            Some(out)
+        });
+        if painted.is_none() {
+            raster::report(property, UNDRAWN);
+        }
+    }
+}
+
+#[cfg(test)]
+pub(super) mod tests;

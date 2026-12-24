@@ -9,6 +9,7 @@
 > 2026-12-18：英文版新增决定：模型样式词汇是各平台屏幕可见概念的并集，而非共同子集；模型尚无法表达的胜出声明保留在 `unmodeledStyle` 中作为受跟踪的缺口，不会按原文直接应用（#1491）。本译文尚未同步。
 > 2026-12-18：英文版新增决定：渲染器与整个查看器（地图、卡片、侧边栏、检查器）是同一个 GPUI 应用，桌面端原生运行，浏览器中以 WebAssembly 运行；GPUI 只在 `dui-layout` 计算的位置绘制。另新增决定：原生技术栈也以无需模拟器的官方工具链执行为目标（#1493、#1494、#1495）。本译文尚未同步。
 > 2026-12-19：英文版新增了 TypeScript 7.1 稳定编译器 API 子路径与 7.0 `unstable/` 子路径都会从已安装包的 `exports` 中解析，并且 capability 检测不会调用 lazy prototype getter 的说明。本译文尚未同步。
+> 2026-12-23：英文版新增 `dui-layout-reads` crate：判定执行中的页面所读取的布局值是否由 `dui-layout` 证明；仅依赖 `dui-core`、`dui-css`、`dui-layout`，且没有输入输出。本译文尚未同步。
 
 > 状态：2026-11-20 决定 · 代码结构的权威来源。设计背景：[设计 v0](design-v0.md)。领域实体与存储端口：[领域模型](domain-model.md)。支持的技术栈：[支持的框架](supported-frameworks.md)。
 
@@ -333,7 +334,7 @@ flowchart BT
 5. **生成文件是最新的**：`cargo xtask gen` 的输出（三语言框架表、CI 矩阵）必须与提交的文件一致。
 6. **Fixture**：`stacks.toml` 的每个条目都有 fixture 和经过审查的快照。
 7. **Web 和工具源码**：Oxlint 检查 TypeScript、React 钩子与 JSX 无障碍规则。Oxfmt 检查 TypeScript 和 CSS 格式。本地和 PR 均运行 `npm run check:style`，使用 `npm run format` 应用格式。
-8. **Rust 工作区测试**（`Rust workspace tests` 工作流）：当 Rust crate，或其构建脚本、`include_str!`/`include_bytes!`、测试读取的仓库输入（`Cargo.toml`、`Cargo.lock`、`crates/**`、`adapters/**`、`fixtures/**`、`packages/**`、`rules/**`、`schemas/**`、`scripts/source-preview.mts`、`stacks.toml`、`package.json`、`package-lock.json`、或该工作流本身）变化时，`ubuntu-latest` 任务先安装 Node.js 以及根目录和 `fixtures/large-router` 的 npm 依赖（`npm ci`、`npm ci --prefix fixtures/large-router`），然后运行 `cargo test --locked --workspace`。由于 `dui` 依赖其他工作区 crate，这个全工作区运行确保任何工作区 crate 变化时都会覆盖 `dui` crate 的每个测试目标。Rust 构建产物由 `Swatinem/rust-cache` 缓存，任务超时时间为 30 分钟。
+8. **Rust 工作区测试**（`Rust workspace tests` 工作流）：当 Rust crate，或其构建脚本、`include_str!`/`include_bytes!`、测试读取的仓库输入（`Cargo.toml`、`Cargo.lock`、`crates/**`、`adapters/**`、`fixtures/**`、`packages/**`、`rules/**`、`schemas/**`、`scripts/source-preview.mts`、`stacks.toml`、`package.json`、`package-lock.json`、或该工作流本身）变化时，`ubuntu-latest` 任务先安装 Node.js 以及根目录和 `fixtures/large-router` 的 npm 依赖（`npm ci`、`npm ci --prefix fixtures/large-router`），然后用三个并行任务运行工作区测试：`browserless_expand_cli` 测试二进制、`dui` crate 的其余目标、其他所有 crate。三者合起来等同于 `cargo test --locked --workspace`，同名检查只有在三者全部通过时才通过。由于 `dui` 依赖其他工作区 crate，这个全工作区运行确保任何工作区 crate 变化时都会覆盖 `dui` crate 的每个测试目标。Rust 构建产物由 `Swatinem/rust-cache` 缓存，每个任务的超时时间为 30 分钟。
 
 ### 6.3 项目设计检查
 

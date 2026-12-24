@@ -47,6 +47,8 @@ When compiled CSS or execution does not prove a style or value, it stays unresol
 
 For compiled CSS, the cascade evaluates [`:lang()`](https://www.w3.org/TR/selectors-4/#the-lang-pseudo) from the nearest explicit HTML `lang` on a proven ancestor chain, including the element itself. The requested UI locale and route do not establish the content language. Unescaped ASCII ranges, lists and quoted wildcards use case-insensitive subtag matching with [extension boundaries](https://www.rfc-editor.org/rfc/rfc4647#section-3.3.2). An explicit empty value stops inheritance. Missing language evidence, open attributes, XML or SVG ambiguity and unsupported tokens remain uncertain. Registry alias conversion is outside this subset.
 
+Legacy property spellings take part in the cascade as the standard property. The table in `crates/dui-css/src/legacy.rs` holds only names that Chromium 161 parses or computes as that property. The value is rewritten where the older grammar means something else: `-webkit-border-radius: 1px 2px` sets the horizontal and vertical radius, so it becomes `1px / 2px`. A legacy value that has no standard equivalent, or that depends on `var()`, stays unresolved. Source text keeps the author's spelling.
+
 ## Development flow
 
 1. Build or compile the app with its own toolchain.

@@ -28,7 +28,19 @@ fn digest(name: &str) -> Option<&str> {
             .all(|b| b.is_ascii_digit() || matches!(b, b'a'..=b'f'))
         && matches!(
             ext,
-            "png" | "jpg" | "jpeg" | "gif" | "webp" | "avif" | "svg"
+            "png"
+                | "jpg"
+                | "jpeg"
+                | "gif"
+                | "webp"
+                | "avif"
+                | "svg"
+                | "ttf"
+                | "otf"
+                | "ttc"
+                | "otc"
+                | "woff"
+                | "woff2"
         ))
     .then_some(sha)
 }
@@ -42,6 +54,26 @@ fn collect(node: &Value, names: &mut BTreeSet<String>) {
         && digest(&name).is_some()
     {
         names.insert(name);
+    }
+    // A list-marker image (`list-style-image`) is an archive asset reference.
+    if let Some(name) = node
+        .pointer("/marker/content/image/paint/reference")
+        .filter(|reference| reference["kind"] == "asset")
+        .and_then(|reference| reference["asset"].as_str())
+        .filter(|name| digest(name).is_some())
+    {
+        names.insert(name.to_owned());
+    }
+    // The image boxes of `content: url()` live in the generated boxes.
+    for side in ["before", "after"] {
+        if let Some(generated) = node.pointer(&format!("/generatedBoxes/{side}")) {
+            collect(generated, names);
+        }
+    }
+    if let Some(font) = node["symbol"]["glyph"]["asset"].as_str()
+        && digest(font).is_some()
+    {
+        names.insert(font.to_owned());
     }
     for child in node["children"].as_array().into_iter().flatten() {
         collect(child, names)
@@ -57,28 +89,40 @@ impl Images {
         let mut names = BTreeSet::new();
         collect(&component["root"], &mut names);
         for name in names {
-            let path = format!("{}{}", self.base, name);
-            if !cache.files.contains_key(&path) {
-                if cache.files.len() >= MAX_FILES || cache.total >= MAX_TOTAL {
-                    continue;
-                }
-                let limit = MAX_FILE.min(MAX_TOTAL - cache.total);
-                let data = read(&path, limit).await.and_then(|bytes| {
-                    cache.total = cache.total.saturating_add(bytes.len());
-                    if bytes.is_empty()
-                        || bytes.len() > limit
-                        || format!("{:x}", Sha256::digest(&bytes)) != digest(&name)?
-                    {
-                        return None;
-                    }
-                    Some(Arc::from(bytes))
-                });
-                cache.files.insert(path.clone(), data);
-            }
-            if let Some(Some(data)) = cache.files.get(&path) {
-                self.assets.insert(name, data.clone());
+            if let Some(data) = cache.fetch(&self.base, &name, read).await {
+                self.assets.insert(name, data);
             }
         }
+    }
+}
+impl Cache {
+    /// The archive file `name` beside the archive at `base`, read once and kept only when its
+    /// bytes have the digest of its name. Every file counts against one total.
+    pub(super) async fn fetch(
+        &mut self,
+        base: &str,
+        name: &str,
+        read: &mut impl AsyncFnMut(&str, usize) -> Option<Vec<u8>>,
+    ) -> Option<Bytes> {
+        let path = format!("{base}{name}");
+        if !self.files.contains_key(&path) {
+            if self.files.len() >= MAX_FILES || self.total >= MAX_TOTAL {
+                return None;
+            }
+            let limit = MAX_FILE.min(MAX_TOTAL - self.total);
+            let data = read(&path, limit).await.and_then(|bytes| {
+                self.total = self.total.saturating_add(bytes.len());
+                if bytes.is_empty()
+                    || bytes.len() > limit
+                    || format!("{:x}", Sha256::digest(&bytes)) != digest(name)?
+                {
+                    return None;
+                }
+                Some(Arc::from(bytes))
+            });
+            self.files.insert(path.clone(), data);
+        }
+        self.files.get(&path).cloned().flatten()
     }
 }
 #[cfg(test)]
@@ -113,5 +157,20 @@ mod tests {
             calls,
             vec![format!("nested/{wrong}"), format!("nested/{name}")]
         );
+    }
+
+    #[test]
+    fn collects_marker_images_and_generated_content_images() {
+        let name = |byte: char| format!("asset-{}.png", byte.to_string().repeat(64));
+        let (marker, generated) = (name('a'), name('b'));
+        let root = json!({"kind":"element","tag":"li",
+        "marker":{"content":{"kind":"image","image":{"kind":"image","paint":{"kind":"image",
+            "reference":{"kind":"asset","asset":marker,"sha256":"a","bytes":1}}}}},
+        "generatedBoxes":{"before":{"kind":"element","tag":"dui:before","children":[
+            {"kind":"element","tag":"img","props":{"assetSrc":{"kind":"literal","value":generated}}}
+        ]}}});
+        let mut names = BTreeSet::new();
+        collect(&root, &mut names);
+        assert_eq!(names, BTreeSet::from([marker, generated]));
     }
 }

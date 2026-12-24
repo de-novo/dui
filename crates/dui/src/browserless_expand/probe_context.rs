@@ -1,0 +1,127 @@
+//! Owns the inputs shared by every execution of one selected state.
+
+use super::{
+    build_evidence,
+    routes::{RedirectExpectation, observed_routing_mode_from_output, url_with_route},
+    selected_state::merge_objects,
+};
+use dui_core::source_model::{self as sm};
+use serde_json::{Map, Value, json};
+use std::{
+    path::PathBuf,
+    sync::{Arc, atomic::AtomicBool},
+    time::Duration,
+};
+
+#[derive(Clone)]
+pub(super) struct ProbeContext {
+    pub(super) archive_navigation: bool,
+    // Kept outside worker input. Every later layout/resource replay still
+    // uses the accepted fixture, even though the redirect no longer occurs.
+    pub(super) session_evidence: Option<Value>,
+    pub(super) default_state: bool,
+    pub(super) build: Arc<build_evidence::Evidence>,
+    pub(super) artifact_root: PathBuf,
+    pub(super) html: PathBuf,
+    pub(super) module: Option<String>,
+    pub(super) project_root: PathBuf,
+    pub(super) app_root: PathBuf,
+    pub(super) base_url: String,
+    pub(super) width: u32,
+    pub(super) height: u32,
+    pub(super) state: Value,
+    pub(super) bootstrap_js: Option<PathBuf>,
+    pub(super) static_document: bool,
+    pub(super) static_document_module_scripts: bool,
+    pub(super) route_shell: bool,
+    pub(super) shell_classic_scripts: bool,
+    pub(super) timeout: Duration,
+    pub(super) memory_cap_bytes: u64,
+    pub(super) cancellation: Option<Arc<AtomicBool>>,
+    pub(super) server_html_tempdir: Option<Arc<tempfile::TempDir>>,
+    /// Provenance of the remote stylesheets and fonts read for this document (#935).
+    pub(super) remote_records: Arc<[sm::RemoteResource]>,
+    /// The initial declarative subset of `remote_records`, before runtime replay rounds.
+    pub(super) initial_remote_records: Arc<[sm::RemoteResource]>,
+    pub(super) font_inputs: Arc<[sm::RemoteResource]>,
+    /// `url: reason` for each remote resource that could not be read.
+    pub(super) remote_unavailable: Arc<[String]>,
+    /// What the server worker reported, when a server entry rendered the document.
+    pub(super) server_output: Option<Arc<Value>>,
+    /// Set when the requested route is a declared redirect source (#915).
+    pub(super) redirect: Option<RedirectExpectation>,
+}
+
+impl ProbeContext {
+    pub(super) fn executed_files(&self) -> build_evidence::ExecutedFiles<'_> {
+        build_evidence::ExecutedFiles {
+            artifact_root: &self.artifact_root,
+            html: &self.html,
+            bootstrap_js: self.bootstrap_js.as_deref(),
+        }
+    }
+
+    /// The URL the executed document must settle at: the request itself, or the declared
+    /// redirect target in the request's routing form.
+    pub(super) fn proof_url(&self) -> String {
+        self.redirect
+            .as_ref()
+            .and_then(|redirect| url_with_route(&self.base_url, &redirect.target))
+            .unwrap_or_else(|| self.base_url.clone())
+    }
+}
+
+pub(super) struct ProbeFailure {
+    pub(super) reason: String,
+    pub(super) output: Option<Value>,
+    pub(super) evidence: Option<Value>,
+    pub(super) observed_routing_mode: Option<String>,
+    pub(super) module_error: bool,
+}
+
+impl ProbeFailure {
+    /// A failure without a usable executor output.
+    pub(super) fn without_output(reason: String) -> Self {
+        Self {
+            reason,
+            output: None,
+            evidence: None,
+            observed_routing_mode: None,
+            module_error: false,
+        }
+    }
+
+    /// A failure that keeps the output, and what it says about routing and the client module.
+    pub(super) fn with_output(reason: String, output: Value, evidence: Option<Value>) -> Self {
+        Self {
+            reason,
+            evidence,
+            observed_routing_mode: observed_routing_mode_from_output(&output).map(str::to_owned),
+            module_error: output
+                .get("moduleError")
+                .is_some_and(|value| !value.is_null()),
+            output: Some(output),
+        }
+    }
+}
+
+pub(super) fn context_with_execution(
+    context: &ProbeContext,
+    material: &Map<String, Value>,
+) -> ProbeContext {
+    let mut next = context.clone();
+    let environment = next.state["environment"]
+        .as_object_mut()
+        .expect("worker environment");
+    for field in ["storage", "sessionStorage", "cookies", "resources"] {
+        if let Some(values) = material.get(field).and_then(Value::as_object) {
+            let target = environment
+                .entry(field)
+                .or_insert_with(|| json!({}))
+                .as_object_mut()
+                .expect("worker environment object");
+            merge_objects(target, values);
+        }
+    }
+    next
+}

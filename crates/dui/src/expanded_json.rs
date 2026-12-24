@@ -1,7 +1,9 @@
 //! Preserve the sorted JSON representation while limiting temporary Value
 //! allocations to one node and its ancestors. In particular, a long list
 //! must not keep every declaration's JSON map live through the final write.
-use dui_core::source_model::{Node, SourceModel};
+use dui_core::source_model::{
+    Element, ListMarker, ListMarkerContent, Node, SourceModel, StyleProperty,
+};
 use serde::{
     Serialize, Serializer,
     ser::{Error, SerializeMap},
@@ -50,6 +52,21 @@ impl<T: Serialize> Serialize for WithField<'_, T> {
     }
 }
 
+/// Whether an element can show an image that is published with the model: its own, that of
+/// its marker or generated boxes, an image button or the poster of a video.
+fn shows_image(element: &Element) -> bool {
+    let marker_image =
+        |marker: &ListMarker| matches!(marker.content, ListMarkerContent::Image { .. });
+    element.tag == "img"
+        || element.tag == "input" && element.props.contains_key("type")
+        || element.tag == "video" && element.props.contains_key("poster")
+        || element.props.contains_key("assetSrc")
+        || element.generated_boxes.is_some()
+        || element.marker.as_deref().is_some_and(marker_image)
+        || (element.style.iter())
+            .any(|declaration| declaration.property == StyleProperty::ListStyleImage)
+}
+
 struct Tree {
     node: Node,
     children: Vec<Tree>,
@@ -66,7 +83,7 @@ impl Tree {
             .map(Self::new)
             .collect::<serde_json::Result<_>>()?;
         let needs_assets = match &node {
-            Node::Element(e) => e.tag == "img" || e.props.contains_key("assetSrc"),
+            Node::Element(element) => shows_image(element),
             Node::Fragment(_) | Node::Text(_) => false,
             // Other variants keep their original child representation. Use
             // the same direct children traversal as a cached JSON result.

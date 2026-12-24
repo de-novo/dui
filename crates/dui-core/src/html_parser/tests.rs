@@ -1,0 +1,657 @@
+//! Trees and recoveries of whole documents.
+
+use super::*;
+
+// HTML §13.2.6.4.7: a rule in a select ends the open option and its group.
+#[test]
+fn a_rule_in_a_select_stands_between_its_options() {
+    let (doc, _) = parse_with_recovery(
+        "<body><select><optgroup label=A><option>One<hr><option>Two</select><p>x<hr>",
+    );
+    let child_tags = |tag: &str| {
+        let parent = doc.nodes.iter().find(|node| node.tag() == Some(tag));
+        let children = &parent.expect("parent").children;
+        let tags = children.iter().filter_map(|&at| doc.nodes[at].tag());
+        tags.collect::<Vec<_>>()
+    };
+    assert_eq!(child_tags("select"), ["optgroup", "hr", "option"]);
+    assert_eq!(child_tags("optgroup"), ["option"]);
+    assert_eq!(child_tags("body"), ["select", "p", "hr"]);
+}
+
+// HTML §13.2.6.4.7: only the end tag of an `<xmp>` ends its text.
+#[test]
+fn an_xmp_element_holds_text_only() {
+    let (doc, _) = parse_with_recovery("<body><xmp><b>x</b></xmp>");
+    let xmp = doc.nodes.iter().find(|node| node.tag() == Some("xmp"));
+    assert_eq!(xmp.expect("xmp").children.len(), 1);
+    assert!(doc.nodes.iter().all(|node| node.tag() != Some("b")));
+}
+
+#[test]
+fn implicit_paragraph_end_preserves_script_order_without_inventing_a_start_tag() {
+    let html = "<body><script>before()</script><p>A<div>B</div> or <div>C</div></p><p>D</p><script>after()</script></body>";
+    let (doc, recovery) = parse_with_recovery(html);
+    assert_eq!(recovery, HtmlRecovery::ImpliedParagraph);
+    let at = html.find("</p>").expect("stray end");
+    assert!(doc.parse_errors);
+    assert_eq!(doc.first_error_byte, Some(at));
+    let body = doc
+        .nodes
+        .iter()
+        .find(|n| n.tag() == Some("body"))
+        .expect("body");
+    let tags: Vec<_> = body
+        .children
+        .iter()
+        .filter_map(|&i| doc.nodes[i].tag())
+        .collect();
+    assert_eq!(tags, ["script", "p", "div", "div", "p", "p", "script"]);
+    let implied = doc.nodes.iter().find(|n| n.start == at).expect("implied p");
+    assert!(implied.children.is_empty() && implied.start == implied.end);
+    assert!(
+        matches!(implied.kind,HtmlNodeKind::Element{start_tag_start,start_tag_end,..} if start_tag_start==at && start_tag_end==at)
+    );
+    for bad in [
+        "<p></p><div></div></p>",
+        "<p><div></div></p></p>",
+        "<p><div></div></p><script>",
+        "<p><div></div></p><i data-a data-a></i>",
+        "<p><em><div></div></p>",
+        "<template><p><div></div></p></template>",
+        "<svg><foreignObject><p><div></div></p></foreignObject></svg>",
+        "<table><tr><td><p><div></div></p></td></tr></table>",
+    ] {
+        assert_eq!(
+            parse_with_recovery(bad).1,
+            HtmlRecovery::Incomplete,
+            "{bad}"
+        );
+    }
+}
+
+#[test]
+fn a_line_break_after_the_start_tag_of_preformatted_text_is_dropped() {
+    // HTML Standard §13.2.6.4.7, start tag "pre", "listing" and "textarea".
+    for (html, text) in [
+        ("<pre>\none\n</pre>", "one\n"),
+        ("<pre>\n\none</pre>", "\none"),
+        ("<textarea>\none</textarea>", "one"),
+        ("<listing>\r\none</listing>", "one"),
+        ("<div>\none</div>", "\none"),
+    ] {
+        let document = parse(html);
+        let found = document
+            .nodes
+            .iter()
+            .find_map(|node| match &node.kind {
+                HtmlNodeKind::Text { text } => Some((text.as_str(), node.start)),
+                _ => None,
+            })
+            .expect("text");
+        assert_eq!(found.0, text, "{html}");
+        assert!(html[found.1..].starts_with(text), "{html}");
+    }
+}
+
+#[test]
+fn redundant_data_attributes_preserve_diagnostics_and_exact_tag_spans() {
+    let html = r#"<!doctype html><main>한글<i DATA-id="a&amp;b" data-id="a&#38;b" data-x data-x data-x></i></main>"#;
+    let (doc, recovery) = parse_with_recovery(html);
+    assert_eq!(recovery, HtmlRecovery::RedundantDataAttributes);
+    assert_eq!(doc, parse(html));
+    assert!(doc.parse_errors);
+    let start = html.find("<i ").expect("start");
+    let end = html.find("</i>").expect("end");
+    assert_eq!(doc.first_error_byte, Some(end));
+    let node = doc.nodes.iter().find(|n| n.tag() == Some("i")).expect("i");
+    assert_eq!(node.start, start);
+    assert_eq!(node.attrs().len(), 2);
+    assert_eq!(node.attr("data-id"), Some(Some("a&b")));
+    assert_eq!(node.attr("data-x"), Some(None));
+    assert_eq!(parse_with_recovery("<i data-x></i>").1, HtmlRecovery::None);
+}
+
+#[test]
+fn duplicate_classes_keep_the_first_attribute_and_exact_source_range() {
+    let html = r#"<main>첫<svg CLASS="original" role="img" class="ignored"><path/></svg><section class class=b></section></main>"#;
+    let (doc, recovery) = parse_with_recovery(html);
+    assert_eq!(recovery, HtmlRecovery::DuplicateClass);
+    assert!(doc.parse_errors);
+    assert_eq!(doc.first_error_byte, html.find("<path"));
+    let svg = doc
+        .nodes
+        .iter()
+        .find(|n| n.tag() == Some("svg"))
+        .expect("svg");
+    assert_eq!(svg.attr("class"), Some(Some("original")));
+    assert_eq!(svg.attr("role"), Some(Some("img")));
+    assert_eq!(svg.attrs().len(), 2);
+    assert_eq!(svg.start, html.find("<svg").expect("start"));
+    assert_eq!(svg.end, html.find("<section").expect("end"));
+    let section = doc
+        .nodes
+        .iter()
+        .find(|n| n.tag() == Some("section"))
+        .expect("section");
+    assert_eq!(section.attr("class"), Some(None));
+    for bad in [
+        "<script class=a class=b></script>",
+        "<svg><path class=a class=b /></svg>",
+        "<math class=a class=b></math>",
+        "<p id=a id=b>",
+        "<i class=a class=b data-x data-x></i>",
+        "<p class=a class=b><script src=a src=b></script>",
+        "<div class=a class=b>",
+        "<span class=a class=b></span><div",
+    ] {
+        assert_eq!(
+            parse_with_recovery(bad).1,
+            HtmlRecovery::Incomplete,
+            "{bad}"
+        );
+    }
+}
+
+#[test]
+fn ignored_flow_end_retains_whitespace_in_the_leaf_until_the_parent_end() {
+    let html = "<main><section><span></unused> \n</section><div><canvas></other></div></main>";
+    let (doc, recovery) = parse_with_recovery(html);
+    assert_eq!(recovery, HtmlRecovery::IgnoredFlowEnd);
+    assert!(doc.parse_errors);
+    assert_eq!(doc.first_error_byte, html.find("</unused>"));
+    let span = doc
+        .nodes
+        .iter()
+        .find(|n| n.tag() == Some("span"))
+        .expect("span");
+    assert_eq!(span.end, html.find("</section>").expect("parent end"));
+    assert_eq!(span.children.len(), 1);
+    assert_eq!(
+        doc.nodes[span.children[0]].start,
+        html.find(" \n").expect("space")
+    );
+    assert!(
+        doc.nodes
+            .iter()
+            .all(|n| !matches!(n.tag(), Some("unused" | "other")))
+    );
+    for bad in [
+        "<div><span></unused>",
+        "<div><span></unused></span></div>",
+        "<div><span></unused></other></div>",
+        "<div><span></unused>text</div>",
+        "<div><span></unused><script></script></div>",
+        "<div><span>text</unused></div>",
+        "<div><span></p></div>",
+        "<div><span></br></div>",
+        "<div><span></script></div>",
+        "<div><b></unused></div>",
+        "<section><div><span></unused></section>",
+        "<template><div><span></unused></div></template>",
+        "<table><tr><td><div><span></unused></div></td></tr></table>",
+        "<div><span></unused></div><article>",
+        "<div><span></unused></div><i class=a class=b></i>",
+        "<div><span></unused></div><p><div></div></p>",
+    ] {
+        assert_eq!(
+            parse_with_recovery(bad).1,
+            HtmlRecovery::Incomplete,
+            "{bad}"
+        );
+    }
+}
+
+#[test]
+fn a_redundant_marker_never_hides_other_recovery() {
+    for fragment in [
+        "<p data-x=a data-x=b>",
+        "<p data-x=a data-x=a data-x=b>",
+        "<p data-x data-x=''>",
+        "<p data- data->",
+        "<p data-x:y data-x:y>",
+        "<p class=a class=a>",
+        "<script src=a src=a></script>",
+        "<svg data-x data-x></svg>",
+        "<svg><path data-x data-x /></svg>",
+        "<math data-x data-x></math>",
+        "<math><mrow data-x data-x></mrow></math>",
+        "<div></div data-x data-x>",
+        "<article>",
+        "<div",
+        "<div></span></div>",
+        "<b><i></b></i>",
+        "<table>stray</table>",
+        "<span>\u{0001}</span>",
+    ] {
+        let src = format!("<!doctype html><div data-marker data-marker></div>{fragment}");
+        let (doc, recovery) = parse_with_recovery(&src);
+        assert!(doc.parse_errors);
+        assert_eq!(recovery, HtmlRecovery::Incomplete, "{fragment}");
+    }
+}
+
+#[test]
+fn parses_bare_gt_and_unambiguous_ampersand_without_errors() {
+    let html = concat!(
+        "<!doctype html><html lang=\"en\"><head>",
+        "<title>App - Docs & Style Guide</title>",
+        "<link rel=\"stylesheet\" crossorigin href=\"/assets/app.css\">",
+        "</head><body>",
+        "<pre><code><span>&lt;div</span><span>></span><span>/></span></code></pre>",
+        "<p>Free & open source</p>",
+        "<script type=\"module\" crossorigin src=\"/assets/index.js\"></script>",
+        "</body></html>"
+    );
+    let doc = parse(html);
+    assert!(!doc.parse_errors, "unexpected parse error: {doc:?}");
+    let title = doc
+        .nodes
+        .iter()
+        .find(|n| n.tag() == Some("title"))
+        .expect("title");
+    assert_eq!(title.children.len(), 1);
+    let title_text = &html[doc.nodes[title.children[0]].start..doc.nodes[title.children[0]].end];
+    assert_eq!(title_text, "App - Docs & Style Guide");
+    assert!(
+        doc.nodes
+            .iter()
+            .any(|n| n.tag() == Some("link") && n.attr("href") == Some(Some("/assets/app.css")))
+    );
+    assert!(doc.nodes.iter().any(|n| n.tag() == Some("script")
+        && n.attr("type") == Some(Some("module"))
+        && n.attr("crossorigin") == Some(None)
+        && n.attr("src") == Some(Some("/assets/index.js"))));
+}
+
+#[test]
+fn parses_inline_svg_sprites_with_self_closing_and_explicit_end_tags() {
+    let html = concat!(
+        "<!doctype html><html><body>",
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" style=\"display: none;\">",
+        "<defs><symbol id=\"a\" viewBox=\"0 0 24 24\"><path d=\"M0 0\" fill=\"#fff\"/></symbol>",
+        "<symbol id=\"b\"><path d=\"M1 1\"></path><line x1=\"0\" y1=\"0\"></line></symbol></defs>",
+        "</svg><div id=\"app\"></div></body></html>"
+    );
+    let doc = parse(html);
+    assert!(!doc.parse_errors, "unexpected parse error: {doc:?}");
+    let div = doc
+        .nodes
+        .iter()
+        .find(|n| n.tag() == Some("div"))
+        .expect("div");
+    assert_eq!(div.attr("id"), Some(Some("app")));
+}
+
+#[test]
+fn adjusts_foreign_content_attribute_names_and_namespaces() {
+    let html = concat!(
+        "<!doctype html><html><body>",
+        "<svg viewBox=\"0 0 24 24\" preserveAspectRatio=\"xMidYMid meet\" ",
+        "xmlns:xlink=\"http://www.w3.org/1999/xlink\">",
+        "<linearGradient gradientUnits=\"userSpaceOnUse\" xlink:href=\"#base\" xml:space=\"preserve\">",
+        "</linearGradient></svg><math definitionURL=\"#definition\"></math></body></html>"
+    );
+    let doc = parse(html);
+    assert!(!doc.parse_errors, "unexpected parse error: {doc:?}");
+    let svg = doc
+        .nodes
+        .iter()
+        .find(|node| node.tag() == Some("svg"))
+        .expect("svg");
+    let svg_names: Vec<_> = svg
+        .attrs()
+        .iter()
+        .map(HtmlAttribute::qualified_name)
+        .collect();
+    assert!(svg_names.contains(&"viewBox".to_owned()));
+    assert!(svg_names.contains(&"preserveAspectRatio".to_owned()));
+    assert!(!svg_names.contains(&"viewbox".to_owned()));
+    let gradient = doc
+        .nodes
+        .iter()
+        .find(|node| node.tag() == Some("linearGradient"))
+        .expect("gradient");
+    assert!(
+        gradient
+            .attrs()
+            .iter()
+            .any(|attr| attr.qualified_name() == "gradientUnits")
+    );
+    let xlink_href = gradient
+        .attrs()
+        .iter()
+        .find(|attr| attr.qualified_name() == "xlink:href")
+        .expect("xlink href");
+    assert_eq!(xlink_href.name, "href");
+    assert_eq!(xlink_href.prefix, Some("xlink"));
+    assert_eq!(xlink_href.namespace, Some(HtmlAttributeNamespace::XLink));
+    let xml_space = gradient
+        .attrs()
+        .iter()
+        .find(|attr| attr.qualified_name() == "xml:space")
+        .expect("xml space");
+    assert_eq!(xml_space.namespace, Some(HtmlAttributeNamespace::Xml));
+    let math = doc
+        .nodes
+        .iter()
+        .find(|node| node.tag() == Some("math"))
+        .expect("math");
+    assert!(
+        math.attrs()
+            .iter()
+            .any(|attr| attr.qualified_name() == "definitionURL")
+    );
+}
+
+#[test]
+fn parses_script_data_escaped_and_json_and_template() {
+    let html = concat!(
+        "<!doctype html><html><body>",
+        "<template><div class=\"tpl\">hi</div></template>",
+        "<script>/* <!-- <script>x</script> --> */ const a = 1;</script>",
+        "<script type=\"application/json\" id=\"data\">{\"a\":\"<b>\"}</script>",
+        "<input value>",
+        "</body></html>"
+    );
+    let doc = parse(html);
+    assert!(!doc.parse_errors, "unexpected parse error: {doc:?}");
+    let scripts: Vec<_> = doc
+        .nodes
+        .iter()
+        .filter(|n| n.tag() == Some("script"))
+        .collect();
+    assert_eq!(scripts.len(), 2);
+    let range = scripts[0].raw_text_range().expect("script raw text");
+    assert_eq!(
+        &html[range.0..range.1],
+        "/* <!-- <script>x</script> --> */ const a = 1;"
+    );
+}
+
+#[test]
+fn detects_malformed_tags_and_truncated_tails() {
+    let malformed =
+        "<!doctype html><html><body><div <>Broken</div><a href=\"/p.html\">P</a></body></html>";
+    let doc = parse(malformed);
+    assert!(doc.parse_errors);
+    assert!(
+        doc.nodes
+            .iter()
+            .any(|n| n.tag() == Some("a") && n.attr("href") == Some(Some("/p.html")))
+    );
+
+    let truncated_tag = "<!doctype html><html><body><p>ok</p><div class=\"unclosed";
+    let doc2 = parse(truncated_tag);
+    assert!(doc2.parse_errors);
+
+    let unclosed_div = "<!doctype html><html><body><div><span>tail</body></html>";
+    let doc3 = parse(unclosed_div);
+    assert!(doc3.parse_errors);
+
+    let unclosed_style = "<!doctype html><html><head><style>body { color: red; ";
+    let doc4 = parse(unclosed_style);
+    assert!(doc4.parse_errors);
+}
+
+#[test]
+fn decodes_character_references_once_in_text_and_attributes() {
+    let html = concat!(
+        "<!doctype html><html><body>",
+        "<p title=\"&amp;lt; &NotEqualTilde;\">A &amp;lt; &NotEqualTilde;</p>",
+        "</body></html>"
+    );
+    let doc = parse(html);
+    assert!(!doc.parse_errors, "unexpected parse error: {doc:?}");
+    let p = doc
+        .nodes
+        .iter()
+        .find(|node| node.tag() == Some("p"))
+        .expect("p");
+    assert_eq!(
+        p.attr("title"),
+        Some(Some("&lt; ≂\u{338}")),
+        "attribute references are decoded exactly once"
+    );
+    let text_index = p.children[0];
+    let HtmlNodeKind::Text { text } = &doc.nodes[text_index].kind else {
+        panic!("expected text child");
+    };
+    assert_eq!(text, "A &lt; ≂\u{338}");
+}
+
+#[test]
+fn marks_misnested_formatting_as_recovery_without_reordering() {
+    let doc = parse("<!doctype html><html><body><b><i>text</b></i></body></html>");
+    assert!(doc.parse_errors);
+    assert_eq!(
+        doc.first_error_byte,
+        html_byte(
+            "<!doctype html><html><body><b><i>text</b></i></body></html>",
+            "</b>"
+        )
+    );
+}
+
+#[test]
+fn marks_non_whitespace_table_text_and_stray_table_elements_as_recovery() {
+    let doc =
+        parse("<!doctype html><html><body><table>text<tr><td>x</td></tr></table></body></html>");
+    assert!(doc.parse_errors);
+    let doc = parse("<!doctype html><html><body><table><div>x</div></table></body></html>");
+    assert!(doc.parse_errors);
+}
+
+#[test]
+fn omitted_table_groups_follow_the_first_child_and_stop_at_section_boundaries() {
+    let html = "<table><col><col><tr><td>A<tr><td>B<tfoot><tr><td>C</tfoot><tr><td>D</table>";
+    let (doc, recovery) = parse_with_recovery(html);
+    assert_eq!(recovery, HtmlRecovery::None);
+    let table = doc
+        .nodes
+        .iter()
+        .find(|n| n.tag() == Some("table"))
+        .expect("table");
+    let groups = table
+        .children
+        .iter()
+        .map(|&i| &doc.nodes[i])
+        .collect::<Vec<_>>();
+    let tags = groups.iter().filter_map(|n| n.tag()).collect::<Vec<_>>();
+    assert_eq!(tags, ["colgroup", "tbody", "tfoot", "tbody"]);
+    for (g, tag, count) in [
+        (groups[0], "col", 2),
+        (groups[1], "tr", 2),
+        (groups[3], "tr", 1),
+    ] {
+        assert_eq!(g.children.len(), count);
+        assert!(g.children.iter().all(|&i| doc.nodes[i].tag() == Some(tag)));
+        let first = &doc.nodes[g.children[0]];
+        assert_eq!(g.start, first.start);
+        assert!(
+            matches!(g.kind, HtmlNodeKind::Element {start_tag_start,start_tag_end,..} if start_tag_start==first.start && start_tag_start==start_tag_end)
+        );
+    }
+    assert_eq!(groups[0].end, groups[1].start);
+    assert_eq!(groups[1].end, groups[2].start);
+    assert_eq!(groups[3].end, html.find("</table>").expect("end"));
+}
+
+#[test]
+fn nested_tables_have_independent_groups_and_invalid_content_stays_incomplete() {
+    let html = "<table><tbody><tr><td><table><tr><td>nested</table></td></tr></tbody></table>";
+    let (doc, recovery) = parse_with_recovery(html);
+    assert_eq!(recovery, HtmlRecovery::None);
+    let groups = doc
+        .nodes
+        .iter()
+        .filter(|n| n.tag() == Some("tbody"))
+        .collect::<Vec<_>>();
+    assert_eq!(groups.len(), 2);
+    assert_eq!(groups[0].start, html.find("<tbody>").expect("explicit"));
+    assert_eq!(groups[1].start, html.rfind("<tr>").expect("nested"));
+    for html in [
+        "<table><col>stray<tr></tr></table>",
+        "<table><tr>text</tr></table>",
+        "<table><td>cell</td></table>",
+    ] {
+        assert_eq!(
+            parse_with_recovery(html).1,
+            HtmlRecovery::Incomplete,
+            "{html}"
+        );
+    }
+}
+
+#[test]
+fn trailing_closed_phrasing_keeps_the_proven_paragraph_break() {
+    let html = "<article><p><pre>x</pre> note <strong>y</strong></p></article>";
+    let (doc, recovery) = parse_with_recovery(html);
+    assert_eq!(recovery, HtmlRecovery::ImpliedParagraph);
+    let at = html.find("</p>").expect("close");
+    assert!(
+        doc.nodes
+            .iter()
+            .any(|n| n.tag() == Some("p") && n.start == at && n.end == at)
+    );
+    for bad in [
+        "<strong>y</strong></p>",
+        "<p><pre>x</pre><strong>y</p></strong>",
+        "<p><div></div><script></script></p>",
+    ] {
+        assert_eq!(
+            parse_with_recovery(bad).1,
+            HtmlRecovery::Incomplete,
+            "{bad}"
+        );
+    }
+}
+
+#[test]
+fn well_formed_tables_do_not_get_false_recovery_markers() {
+    let doc = parse(
+        "<!doctype html><html><body><table>\n  <thead><tr><th>H</th></tr></thead>\n  <tbody><tr><td>x</td></tr></tbody>\n</table></body></html>",
+    );
+    assert!(!doc.parse_errors, "unexpected parse error: {doc:?}");
+}
+
+fn html_byte(haystack: &str, needle: &str) -> Option<usize> {
+    haystack.find(needle)
+}
+
+#[test]
+fn synthesizes_measured_optional_document_structure() {
+    let doc = parse("<!doctype html><title>Hi</title><p>text</p>");
+    assert!(!doc.parse_errors, "unexpected parse error: {doc:?}");
+    let html_index = doc
+        .nodes
+        .iter()
+        .position(|node| node.tag() == Some("html"))
+        .expect("html");
+    let head = doc
+        .nodes
+        .iter()
+        .find(|node| node.tag() == Some("head"))
+        .expect("head");
+    let body = doc
+        .nodes
+        .iter()
+        .find(|node| node.tag() == Some("body"))
+        .expect("body");
+    assert!(doc.nodes[0].children.contains(&html_index));
+    assert!(
+        head.children
+            .iter()
+            .any(|&child| { doc.nodes[child].tag() == Some("title") })
+    );
+    assert!(
+        body.children
+            .iter()
+            .any(|&child| { doc.nodes[child].tag() == Some("p") })
+    );
+
+    let doc = parse("<!doctype html><html><div>text</div></html>");
+    assert!(!doc.parse_errors, "unexpected parse error: {doc:?}");
+    let body = doc
+        .nodes
+        .iter()
+        .find(|node| node.tag() == Some("body"))
+        .expect("body");
+    assert!(
+        body.children
+            .iter()
+            .any(|&child| doc.nodes[child].tag() == Some("div"))
+    );
+
+    // A division inside an explicit head still closes that head. The later stray
+    // `</head>` is parse-error evidence even though the division itself is placed in body.
+    let doc = parse("<!doctype html><html><head><div>text</div></head></html>");
+    assert!(doc.parse_errors);
+}
+
+#[test]
+fn reprocesses_after_body_content_in_the_same_body() {
+    let doc = parse(
+        "<!doctype html><html><body><main>x</main></body></html><script type=\"module\">late()</script>",
+    );
+    assert!(!doc.parse_errors, "unexpected parse error: {doc:?}");
+    let body = doc
+        .nodes
+        .iter()
+        .find(|node| node.tag() == Some("body"))
+        .expect("body");
+    assert!(
+        body.children
+            .iter()
+            .any(|&child| doc.nodes[child].tag() == Some("script"))
+    );
+}
+
+#[test]
+fn empty_doctype_document_still_has_document_structure() {
+    let doc = parse("<!doctype html>");
+    assert!(!doc.parse_errors, "unexpected parse error: {doc:?}");
+    for tag in ["html", "head", "body"] {
+        assert!(
+            doc.nodes.iter().any(|node| node.tag() == Some(tag)),
+            "missing {tag}: {doc:?}"
+        );
+    }
+}
+
+#[test]
+fn doctype_selects_the_document_mode() {
+    assert_eq!(
+        parse("<!doctype html><p>x</p>").document_mode,
+        HtmlDocumentMode::NoQuirks
+    );
+    assert_eq!(parse("<p>x</p>").document_mode, HtmlDocumentMode::Quirks);
+    assert_eq!(
+        parse("<!--x--><!DOCTYPE HTML><p>x</p>").document_mode,
+        HtmlDocumentMode::NoQuirks
+    );
+    assert_eq!(
+        parse(r#"<!doctype html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"><p>x</p>"#)
+            .document_mode,
+        HtmlDocumentMode::Quirks
+    );
+    assert_eq!(
+        parse(
+            r#"<!doctype html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd"><p>x</p>"#
+        )
+        .document_mode,
+        HtmlDocumentMode::LimitedQuirks
+    );
+}
+
+#[test]
+fn allows_optional_end_tags_and_unquoted_slash_values() {
+    let html = "<!doctype html><html><head><title>Hi</title></head><body><a href=/docs/intro>Intro</a><p>One<p>Two<ul><li>A<li>B</ul></body></html>";
+    let doc = parse(html);
+    assert!(!doc.parse_errors, "unexpected parse error: {doc:?}");
+    assert!(
+        doc.nodes
+            .iter()
+            .any(|n| n.tag() == Some("a") && n.attr("href") == Some(Some("/docs/intro")))
+    );
+}

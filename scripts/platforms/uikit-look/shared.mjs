@@ -1,0 +1,76 @@
+// Helpers the UIKit control builders share.
+import { round } from "../look-facts.mjs";
+
+/// A part that shows the text of one slot on one line.
+export const text = (name, slot, style = {}) => ({ name, style: { whiteSpace: "nowrap", ...style }, slot });
+
+/// What UIKit answers about the label that shows `words` in a case: its frame, font and color.
+export function label(facts, id, words) {
+  const found = facts.case(id).parts.labels.find((one) => one.text === words);
+  if (!found) throw new Error(`${id} has no label ${words}`);
+  return found;
+}
+
+/// The CSS weight of each system font weight the host tells apart.
+export const WEIGHTS = { regular: 400, medium: 500, semibold: 600, bold: 700 };
+
+/// The font of a label as style. The color is another matter: see `ink`.
+export function font({ font: { pointSize, drawn } }) {
+  if (!WEIGHTS[drawn]) throw new Error(`no CSS weight is known for a font weight: ${drawn}`);
+  return { fontSize: pointSize, fontWeight: WEIGHTS[drawn] };
+}
+
+/// The system color a label draws its text in, or a token of its own when no system color has
+/// its value. `own` keeps the token apart from the system color, for a text whose color an
+/// inactive window leaves alone; `author` names the style with which an app replaces it.
+export function ink(facts, token, { color }, { own = false, author } = {}) {
+  const known = Object.entries(facts.system.tokens).find(([, one]) => one.light === color.light && one.dark === color.dark);
+  if (known && !own) return `$${known[0]}`;
+  facts.add(token, { ...color, source: "measured", ...(author ? { author } : {}) });
+  return `$${token}`;
+}
+
+/// The font and the color of a label.
+export const type = (facts, token, one) => ({ ...font(one), color: ink(facts, token, one) });
+
+/// A glyph drawn at a measured mark, as an absolutely placed part. `from` moves its origin.
+export function placed(facts, name, mark, shape, from = { x: 0, y: 0 }) {
+  if (!facts.glyphs[name]) facts.glyph(name, shape);
+  return { name, glyph: name, style: { position: "absolute", left: round(mark.x - from.x), top: round(mark.y - from.y), width: mark.width, height: mark.height } };
+}
+
+/// What the table names as open when the host has not measured it.
+export const unmeasured = (what, ...conditions) => ({
+  ...(conditions.length ? { if: conditions } : {}),
+  what: `${what}, which the UIKit host has not measured`,
+});
+
+/// The radius of a corner whose edge, `depth` points inside the top, lies `inset` points from
+/// where the corner's box begins: (r − inset)² + (r − depth)² = r².
+export const cornerAt = (inset, depth) => round(inset + depth + Math.sqrt(2 * inset * depth));
+
+/// The opacity that turns `color` over `window` into `seen`, from the channel that changes
+/// most, to two decimals.
+export function opacity(color, seen, window) {
+  const channels = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+  const [from, to, base] = [channels(color), channels(seen), channels(window)];
+  const at = [0, 1, 2].reduce((best, one) => (Math.abs(from[one] - base[one]) > Math.abs(from[best] - base[best]) ? one : best), 0);
+  return round((to[at] - base[at]) / (from[at] - base[at]));
+}
+
+/// A probe of the light active picture of a case, as the scene recorded it.
+export const seen = (facts, id, name, scheme = "light") => facts.case(id).scenes[scheme].measured[name];
+
+/// A color read from the pictures that stands for the tint: an app replaces it with its own.
+/// It is a token of its own, apart from the tint a button dims in an inactive window.
+export function tinted(facts, token, ...probe) {
+  const { system } = facts;
+  facts.system = null;
+  const name = facts.color(token, ...probe);
+  facts.system = system;
+  facts.tokens[token].author = "accentColor";
+  return name;
+}
+
+/// The light and dark colors of a color probe, to give as `under` of another color.
+export const pair = (facts, id, name) => ({ light: seen(facts, id, name), dark: seen(facts, id, name, "dark") });

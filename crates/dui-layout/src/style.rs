@@ -26,8 +26,8 @@ impl LayoutEnvironment {
     }
 }
 
-/// Element font metrics after line-height resolution. Each value is the CSS-pixel
-/// length of one unit; absent values mean the metric is unknown.
+/// The CSS-pixel length of one relative unit for an element: its font metrics after
+/// line-height resolution and its query containers. Absent values are unknown.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct FontUnitMetrics {
     pub ch: Option<f64>,
@@ -36,6 +36,32 @@ pub struct FontUnitMetrics {
     pub ic: Option<f64>,
     pub lh: Option<f64>,
     pub rlh: Option<f64>,
+    /// The root element's `ex`, `ch`, `cap` and `ic` (CSS Values 4 §6.1.2).
+    pub root: RootFontUnits,
+    /// `1cqi` and `1cqb`: a hundredth of the nearest query container above the element, or
+    /// of the small viewport without one (CSS Conditional 5 §container-lengths).
+    pub cqi: Option<f64>,
+    pub cqb: Option<f64>,
+}
+
+/// The font units of the root element, for the root-relative units.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct RootFontUnits {
+    pub ex: Option<f64>,
+    pub ch: Option<f64>,
+    pub cap: Option<f64>,
+    pub ic: Option<f64>,
+}
+
+impl RootFontUnits {
+    pub fn of(font: &FontUnitMetrics) -> Self {
+        Self {
+            ex: font.ex,
+            ch: font.ch,
+            cap: font.cap,
+            ic: font.ic,
+        }
+    }
 }
 
 impl FontUnitMetrics {
@@ -51,20 +77,9 @@ impl FontUnitMetrics {
             ic: metrics.water_advance,
             lh: line_height,
             rlh: root_line_height,
+            ..Self::default()
         }
     }
-}
-
-pub fn font_relative_unit(unit: sm::LengthUnit) -> bool {
-    matches!(
-        unit,
-        sm::LengthUnit::Ch
-            | sm::LengthUnit::Ex
-            | sm::LengthUnit::Cap
-            | sm::LengthUnit::Ic
-            | sm::LengthUnit::Lh
-            | sm::LengthUnit::Rlh
-    )
 }
 
 pub(crate) fn container_query_unit(unit: sm::LengthUnit) -> bool {
@@ -117,6 +132,193 @@ pub struct ComputedStyle {
     /// element default display). Used only to resolve `display: inherit` on children
     /// when this element has no explicit `StyleProperty::Display` declaration.
     pub inherited_display: Option<String>,
+    /// Font-size and query-container facts that the cascade carries to descendants.
+    pub font_state: FontState,
+    /// What the box is in a ruby. Its display is then `inline`.
+    pub(crate) ruby: Option<crate::engine::RubyRole>,
+}
+
+/// Whether an ancestor establishes a query container on one axis.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub enum QueryContainerAxis {
+    /// No ancestor does: container-query units use the small viewport (CSS Contain 3 §6).
+    #[default]
+    None,
+    /// The nearest one is not laid out yet.
+    Present,
+    /// A hundredth of the content box of the nearest one, before zoom.
+    Sized(f64),
+    /// An ancestor's container type is unresolved.
+    Unknown,
+}
+
+impl QueryContainerAxis {
+    /// The state below an element that is in the state `self` and is itself in `own`.
+    fn with(self, own: Self) -> Self {
+        match (self, own) {
+            (_, Self::Present | Self::Sized(_) | Self::Unknown) => own,
+            (Self::None | Self::Present | Self::Sized(_) | Self::Unknown, Self::None) => self,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct QueryContainers {
+    pub inline: QueryContainerAxis,
+    pub block: QueryContainerAxis,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct FontState {
+    /// Row of the absolute-size keyword table when the computed font size came from an
+    /// absolute-size keyword, also when it was inherited (CSS Fonts 4 §2.5).
+    pub keyword: Option<usize>,
+    /// The element has its own winning `fontSize` declaration.
+    pub declared: bool,
+    /// The size the element's glyphs are drawn at under `fontSizeAdjust`. Only the glyphs
+    /// and the metrics of the font use it: `em`, percentages, number line heights and
+    /// children count from the computed size (measured in Chrome 159).
+    pub adjusted_size: Option<f64>,
+    /// Query containers among this element's ancestors.
+    pub containers: QueryContainers,
+    /// Query containers among the ancestors of this element's children.
+    pub containers_below: QueryContainers,
+    /// The nearest block container around this element is right-to-left: the direction
+    /// `float` and `clear` take their inline-start and inline-end from (CSS Logical 1 §3.1).
+    pub block_rtl: bool,
+    /// The same for this element's children: its own direction when it is a block
+    /// container, otherwise `block_rtl`.
+    pub block_rtl_below: bool,
+    /// Computed border widths of this element in CSS pixels, in the order of
+    /// [`BORDER_SIDES`]. A side without a line style uses no width but still has one that a
+    /// child can inherit (CSS Backgrounds 3 §3.3).
+    pub border_widths: [Option<f64>; 4],
+    /// The used line height that `lineHeightMultiple` gives this element's own font, in CSS
+    /// pixels before zoom. Each element works it out from its own font, so it is not
+    /// inherited.
+    pub multiplied_line_height: Option<f64>,
+    /// The normal line height without the font's gap or without other fonts, when
+    /// `fontLeading` or `fallbackFontSpacing` asks for it.
+    pub natural_line_height: Option<f64>,
+}
+
+/// The width and line style of each border side: top, right, bottom, left.
+pub(crate) const BORDER_SIDES: [(sm::StyleProperty, sm::StyleProperty); 4] = [
+    (
+        sm::StyleProperty::BorderTopWidth,
+        sm::StyleProperty::BorderTopStyle,
+    ),
+    (
+        sm::StyleProperty::BorderRightWidth,
+        sm::StyleProperty::BorderRightStyle,
+    ),
+    (
+        sm::StyleProperty::BorderBottomWidth,
+        sm::StyleProperty::BorderBottomStyle,
+    ),
+    (
+        sm::StyleProperty::BorderLeftWidth,
+        sm::StyleProperty::BorderLeftStyle,
+    ),
+];
+
+/// The initial border width, `medium`.
+pub(crate) const MEDIUM_BORDER: f64 = 3.0;
+
+/// The computed width of a border side.
+pub(crate) fn border_side(style: &ComputedStyle, side: usize) -> sm::StyleValue {
+    sm::StyleValue::Length {
+        value: style.font_state.border_widths[side].unwrap_or(MEDIUM_BORDER),
+        unit: sm::LengthUnit::Px,
+    }
+}
+
+/// What `inherit` gives a border side: the parent's own side, whether the parent declared it
+/// for that side or for all of them. `None` for other properties.
+fn inherited_border(parent: &ComputedStyle, property: sm::StyleProperty) -> Option<sm::StyleValue> {
+    BORDER_SIDES
+        .iter()
+        .enumerate()
+        .find_map(|(side, (width, line))| {
+            if property == *width {
+                Some(border_side(parent, side))
+            } else if property == *line {
+                parent
+                    .values
+                    .get(line)
+                    .or_else(|| parent.values.get(&sm::StyleProperty::BorderStyle))
+                    .cloned()
+                    .or_else(|| {
+                        Some(sm::StyleValue::Keyword {
+                            value: "none".to_owned(),
+                        })
+                    })
+            } else {
+                None
+            }
+        })
+}
+
+/// Whether `value` is the CSS-wide keyword `inherit`, also behind a token.
+fn is_inherit(value: &sm::StyleValue) -> bool {
+    match value {
+        sm::StyleValue::Keyword { value } => value == "inherit",
+        sm::StyleValue::Token {
+            resolved: Some(resolved),
+            ..
+        } => is_inherit(resolved),
+        _ => false,
+    }
+}
+
+impl FontState {
+    fn child_of(parent: &ComputedStyle) -> Self {
+        let containers = parent.font_state.containers_below;
+        Self {
+            keyword: parent.font_state.keyword,
+            declared: false,
+            adjusted_size: None,
+            containers,
+            containers_below: containers,
+            block_rtl: parent.font_state.block_rtl_below,
+            block_rtl_below: parent.font_state.block_rtl_below,
+            border_widths: [None; 4],
+            multiplied_line_height: None,
+            natural_line_height: None,
+        }
+    }
+
+    fn with_own_container(
+        mut self,
+        values: &BTreeMap<sm::StyleProperty, sm::StyleValue>,
+        unknown: bool,
+    ) -> Self {
+        let own = if unknown {
+            QueryContainers {
+                inline: QueryContainerAxis::Unknown,
+                block: QueryContainerAxis::Unknown,
+            }
+        } else {
+            match values.get(&sm::StyleProperty::ContainerType) {
+                Some(sm::StyleValue::Keyword { value }) if value == "size" => QueryContainers {
+                    inline: QueryContainerAxis::Present,
+                    block: QueryContainerAxis::Present,
+                },
+                Some(sm::StyleValue::Keyword { value }) if value == "inline-size" => {
+                    QueryContainers {
+                        inline: QueryContainerAxis::Present,
+                        block: QueryContainerAxis::None,
+                    }
+                }
+                _ => QueryContainers::default(),
+            }
+        };
+        self.containers_below = QueryContainers {
+            inline: self.containers.inline.with(own.inline),
+            block: self.containers.block.with(own.block),
+        };
+        self
+    }
 }
 
 pub(crate) fn record_element_display(style: &mut ComputedStyle, default_display: &str) {
@@ -137,6 +339,9 @@ pub(crate) fn record_element_display(style: &mut ComputedStyle, default_display:
 }
 
 pub fn inherited(property: sm::StyleProperty) -> bool {
+    if let Some(style) = property.simple() {
+        return style.inherited;
+    }
     matches!(
         property,
         sm::StyleProperty::BorderCollapse
@@ -148,11 +353,14 @@ pub fn inherited(property: sm::StyleProperty) -> bool {
             // CSS Fonts 4: every input composing these union maps is inherited.
             | sm::StyleProperty::FontFeatures
             | sm::StyleProperty::FontVariationAxes
+            | sm::StyleProperty::FontOpticalSize
             | sm::StyleProperty::FontFamily
             | sm::StyleProperty::FontSize
             | sm::StyleProperty::FontStyle
             | sm::StyleProperty::FontWeight
             | sm::StyleProperty::LetterSpacing
+            | sm::StyleProperty::WordSpacing
+            | sm::StyleProperty::TextShadow
             | sm::StyleProperty::LineHeight
             | sm::StyleProperty::WordBreak
             | sm::StyleProperty::OverflowWrap
@@ -209,13 +417,23 @@ pub(crate) fn length_px(
         | sm::LengthUnit::Cqi
         | sm::LengthUnit::Cqb
         | sm::LengthUnit::Cqmin
-        | sm::LengthUnit::Cqmax => return None,
+        | sm::LengthUnit::Cqmax => {
+            let bases = ContainerUnitBases {
+                inline: env.font.cqi,
+                block: env.font.cqb,
+            };
+            length.value * bases.unit(length.unit)?
+        }
         sm::LengthUnit::Ch => length.value * env.font.ch?,
         sm::LengthUnit::Ex => length.value * env.font.ex?,
         sm::LengthUnit::Cap => length.value * env.font.cap?,
         sm::LengthUnit::Ic => length.value * env.font.ic?,
         sm::LengthUnit::Lh => length.value * env.font.lh?,
         sm::LengthUnit::Rlh => length.value * env.font.rlh?,
+        sm::LengthUnit::Rex => length.value * env.font.root.ex?,
+        sm::LengthUnit::Rch => length.value * env.font.root.ch?,
+        sm::LengthUnit::Rcap => length.value * env.font.root.cap?,
+        sm::LengthUnit::Ric => length.value * env.font.root.ic?,
     };
     Some(
         unscaled
@@ -227,17 +445,33 @@ pub(crate) fn length_px(
     )
 }
 
-pub fn length_px_public(length: &sm::Length, font_size: f64, percent_base: f64) -> Option<f64> {
+/// Resolve a paint length before projection, without a percentage base, font
+/// metrics or query container. An em needs the declaring element's font size.
+pub fn paint_length_px(
+    length: &sm::Length,
+    viewport: crate::Size2,
+    root_font_size: f64,
+    font_scale: f64,
+    font_size: Option<f64>,
+) -> Option<f64> {
+    if length.unit == sm::LengthUnit::Percent {
+        return None;
+    }
     let env = LayoutEnvironment {
-        width: percent_base,
-        height: percent_base,
-        root_font_size: 16.0,
-        font_scale: 1.0,
+        width: viewport.width,
+        height: viewport.height,
+        root_font_size,
+        font_scale,
         zoom: 1.0,
         dark: false,
         font: FontUnitMetrics::default(),
     };
-    length_px(length, env, font_size, percent_base)
+    let em = if length.unit == sm::LengthUnit::Em {
+        font_size?
+    } else {
+        0.
+    };
+    length_px(length, env, em, 0.).filter(|px| px.is_finite())
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -268,8 +502,8 @@ fn evaluate_length_expression_node(
         Node::Dimension { value, unit } => {
             let px = if *unit == sm::LengthUnit::Percent {
                 Some(*value * percent_base? / 100.0)
-            } else if container_query_unit(*unit) {
-                Some(*value * container_bases?.unit(*unit)?)
+            } else if let Some(bases) = container_bases.filter(|_| container_query_unit(*unit)) {
+                Some(*value * bases.unit(*unit)?)
             } else {
                 length_px(
                     &sm::Length {
@@ -425,6 +659,24 @@ fn evaluate_length_expression_node(
                 length_power: min.length_power,
             })
         }
+        Node::Round {
+            strategy,
+            value,
+            step,
+        } => {
+            let one = |node| {
+                evaluate_length_expression_node(node, env, font_size, percent_base, container_bases)
+            };
+            let (mut value, step) = (one(value)?, one(step)?);
+            if !value.same_type(step) {
+                return None;
+            }
+            value.value = strategy.round(value.value, step.value);
+            Some(value)
+        }
+        // Anchor geometry exists only after in-flow layout; the anchored pass replaces these
+        // nodes with lengths before it evaluates the calculation.
+        Node::Anchor { .. } => None,
     }
 }
 
@@ -441,6 +693,24 @@ pub(crate) fn length_expression_px(
     let value =
         evaluate_length_expression_node(expression, env, font_size, percent_base, container_bases)?;
     (value.length_power == 1 && value.value.is_finite()).then_some(value.value)
+}
+
+/// The pixels of a calculation whose lengths are pixels already; a percentage is a part of
+/// `percent_base`. `None` when one has no base, or when the result is no length.
+pub fn px_expression(
+    expression: &sm::LengthExpressionNode,
+    percent_base: Option<f64>,
+) -> Option<f64> {
+    let env = LayoutEnvironment {
+        width: 0.0,
+        height: 0.0,
+        root_font_size: 0.0,
+        font_scale: 1.0,
+        zoom: 1.0,
+        dark: false,
+        font: FontUnitMetrics::default(),
+    };
+    length_expression_px(expression, env, 0.0, percent_base, None)
 }
 
 pub fn value_length_px(
@@ -484,12 +754,17 @@ pub fn value_length_px(
         | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Filters { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::ScrollbarColor { .. }
         | sm::StyleValue::FontFeatures { .. }
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::ImageSlice { .. }
+        | sm::StyleValue::Reflection { .. }
+        | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. } => None,
     }
@@ -499,7 +774,8 @@ pub fn condition_holds(condition: Option<&sm::Condition>, env: LayoutEnvironment
     let Some(condition) = condition else {
         return true;
     };
-    if condition.interaction.is_some() || condition.expr.is_some() {
+    if condition.interaction.is_some() || condition.expr.is_some() || condition.highlight.is_some()
+    {
         return false;
     }
     if let Some(scheme) = &condition.color_scheme {
@@ -557,6 +833,14 @@ fn resolve_value(
             {
                 return Ok(None);
             }
+            let unresolved = parent.unresolved_values.contains_key(&property)
+                || parent
+                    .unresolved
+                    .iter()
+                    .any(|entry| crate::unresolved_entry_property(entry) == Some(property));
+            if !unresolved && let Some(border) = inherited_border(parent, property) {
+                return Ok(Some(border));
+            }
             if let Some(inherited) = parent.values.get(&property) {
                 return Ok(Some(inherited.clone()));
             }
@@ -592,6 +876,9 @@ fn resolve_value(
             }
             Ok(Some(value.clone()))
         }
+        sm::StyleValue::Tracks { tracks } if !crate::length_sum::tracks_are_sizable(tracks) => {
+            Err("a track that adds a percentage and a length is not sized".to_owned())
+        }
         sm::StyleValue::Length { .. }
         | sm::StyleValue::Clamp { .. }
         | sm::StyleValue::LengthExpression { .. }
@@ -601,12 +888,17 @@ fn resolve_value(
         | sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Filters { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::ScrollbarColor { .. }
         | sm::StyleValue::FontFeatures { .. }
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::ImageSlice { .. }
+        | sm::StyleValue::Reflection { .. }
+        | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. } => Ok(Some(value.clone())),
     }
@@ -629,33 +921,58 @@ pub fn compute_style(
         }
     }
     let mut font_size_evidence = parent.font_size_evidence;
+    let mut font_state = FontState::child_of(parent);
     let mut unresolved = Vec::new();
     let mut unresolved_values = BTreeMap::new();
+    // An element, unlike the unknown surroundings of a component root, has a value for every
+    // property: the initial one when nothing declared another.
+    let parent_known = parent.inherited_display.is_some();
+    let mut inherits_border = [false; 2];
     for declaration in declarations {
         if !condition_holds(declaration.when.as_ref(), env) {
             continue;
+        }
+        // The value for all sides inherits side by side.
+        let shorthand = match declaration.property {
+            sm::StyleProperty::BorderWidth => Some(0),
+            sm::StyleProperty::BorderStyle => Some(1),
+            _ => None,
+        };
+        if let Some(index) = shorthand {
+            inherits_border[index] = is_inherit(&declaration.value);
+            if inherits_border[index] {
+                values.remove(&declaration.property);
+                continue;
+            }
         }
         match resolve_value(&declaration.value, parent, declaration.property, 0) {
             Ok(Some(value)) => {
                 unresolved_values.remove(&declaration.property);
                 if declaration.property == sm::StyleProperty::FontSize {
                     font_size_evidence = declaration.font_size_evidence;
+                    font_state.declared = !is_inherit(&declaration.value);
                 }
                 values.insert(declaration.property, value);
             }
+            Ok(None)
+                if parent_known
+                    && !inherited(declaration.property)
+                    && !parent.unresolved_values.contains_key(&declaration.property)
+                    && !parent.unresolved.iter().any(|entry| {
+                        crate::unresolved_entry_property(entry) == Some(declaration.property)
+                    }) =>
+            {
+                values.remove(&declaration.property);
+                unresolved_values.remove(&declaration.property);
+            }
+            // A font size that is not known leaves the inherited one with its evidence.
             Ok(None) => {
-                if declaration.property == sm::StyleProperty::FontSize {
-                    font_size_evidence = None;
-                }
                 unresolved.push(format!(
                     "{}: no proven inherited value",
                     declaration.property_name()
                 ));
             }
             Err(reason) => {
-                if declaration.property == sm::StyleProperty::FontSize {
-                    font_size_evidence = None;
-                }
                 if matches!(
                     declaration.property,
                     sm::StyleProperty::WordBreak
@@ -675,16 +992,37 @@ pub fn compute_style(
             }
         }
     }
+    for (width, line) in BORDER_SIDES {
+        for (index, property) in [width, line].into_iter().enumerate() {
+            if inherits_border[index]
+                && !values.contains_key(&property)
+                && let Some(value) = inherited_border(parent, property)
+            {
+                values.insert(property, value);
+            }
+        }
+    }
     if matches!(values.get(&sm::StyleProperty::MinWidth), Some(sm::StyleValue::Keyword { value }) if value == "fit")
     {
         unresolved.push(FIT_MINIMUM.to_owned());
     }
+    let mut font_state = font_state.with_own_container(
+        &values,
+        unresolved_values.contains_key(&sm::StyleProperty::ContainerType),
+    );
+    // A block container until the element's display says otherwise.
+    font_state.block_rtl_below = matches!(
+        values.get(&sm::StyleProperty::WritingDirection),
+        Some(sm::StyleValue::Keyword { value }) if value == "rtl"
+    );
     ComputedStyle {
         values,
         font_size_evidence,
         unresolved,
         unresolved_values,
         inherited_display: None,
+        font_state,
+        ruby: None,
     }
 }
 
@@ -741,6 +1079,8 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::FontStyle => "fontStyle",
             sm::StyleProperty::LineHeight => "lineHeight",
             sm::StyleProperty::LetterSpacing => "letterSpacing",
+            sm::StyleProperty::WordSpacing => "wordSpacing",
+            sm::StyleProperty::TextShadow => "textShadow",
             sm::StyleProperty::TextAlign => "textAlign",
             sm::StyleProperty::TextDecorationLine => "textDecorationLine",
             sm::StyleProperty::TextDecorationColor => "textDecorationColor",
@@ -822,6 +1162,15 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::AlignSelf => "alignSelf",
             sm::StyleProperty::AlignContent => "alignContent",
             sm::StyleProperty::FillLayers => "fillLayers",
+            sm::StyleProperty::MaskLayers => "maskLayers",
+            sm::StyleProperty::Filter => "filter",
+            sm::StyleProperty::OffsetPath => "offsetPath",
+            sm::StyleProperty::WrapShape => "wrapShape",
+            sm::StyleProperty::ImageCrop => "imageCrop",
+            sm::StyleProperty::DecorationArea => "decorationArea",
+            sm::StyleProperty::ImageSlice => "imageSlice",
+            sm::StyleProperty::ForegroundLayers => "foregroundLayers",
+            sm::StyleProperty::BoxShape => "boxShape",
             sm::StyleProperty::BackgroundClip => "backgroundClip",
             sm::StyleProperty::Appearance => "appearance",
             sm::StyleProperty::Visibility => "visibility",
@@ -858,6 +1207,12 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::OutlineStyle => "outlineStyle",
             sm::StyleProperty::OutlineWidth => "outlineWidth",
             sm::StyleProperty::OutlineOffset => "outlineOffset",
+            sm::StyleProperty::BorderImage => "borderImage",
+            sm::StyleProperty::MaskBorder => "maskBorder",
+            sm::StyleProperty::Reflection => "reflection",
+            dui_core::simple_style_properties!() => {
+                self.property.simple().map_or("unknown", |style| style.name)
+            }
         }
     }
 }
@@ -904,6 +1259,7 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::ShadowSpread
         | sm::StyleProperty::ShadowColor
         | sm::StyleProperty::BoxShadow
+        | sm::StyleProperty::TextShadow
         | sm::StyleProperty::BorderTopLeftRadius
         | sm::StyleProperty::BorderTopRightRadius
         | sm::StyleProperty::BorderBottomRightRadius
@@ -920,6 +1276,13 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::OutlineStyle
         | sm::StyleProperty::OutlineWidth
         | sm::StyleProperty::OutlineOffset
+        // CSS Backgrounds 3 §6.5: a border image outset extends only the ink overflow.
+        | sm::StyleProperty::BorderImage
+        // The cut image fills the content box it already has.
+        | sm::StyleProperty::ImageSlice
+        | sm::StyleProperty::ForegroundLayers
+        // CSS Borders 4: the shape changes what is painted, not the box.
+        | sm::StyleProperty::BoxShape
         | sm::StyleProperty::FillPaint
         | sm::StyleProperty::FillOpacity
         | sm::StyleProperty::StrokePaint
@@ -931,6 +1294,11 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::StrokeDashOffset
         | sm::StyleProperty::StrokeOpacity
         | sm::StyleProperty::FillLayers
+        // CSS Masking 1 §7: masks hide painted output and never move a box.
+        | sm::StyleProperty::MaskLayers
+        | sm::StyleProperty::MaskBorder
+        // A reflection is drawn beside the box and takes no layout space.
+        | sm::StyleProperty::Reflection
         | sm::StyleProperty::BackgroundClip
         | sm::StyleProperty::Visibility
         | sm::StyleProperty::ReplacedContentFit
@@ -988,6 +1356,7 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::FontStyle
         | sm::StyleProperty::LineHeight
         | sm::StyleProperty::LetterSpacing
+        | sm::StyleProperty::WordSpacing
         | sm::StyleProperty::TextAlign
         | sm::StyleProperty::BorderCollapse
         | sm::StyleProperty::TableLayout
@@ -1029,6 +1398,16 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::GridRowEnd
         | sm::StyleProperty::GridRowSpan
         | sm::StyleProperty::Transform
+        // Filter Effects 1 §5: a filter makes the box contain positioned descendants.
+        | sm::StyleProperty::Filter
+        // CSS Motion Path 1 §2.1: an offset path is a transform.
+        | sm::StyleProperty::OffsetPath
+        // CSS Shapes 1 §3: a float shape moves the lines next to the float.
+        | sm::StyleProperty::WrapShape
+        // CSS Images 5 §object-view-box: the view box is the image's natural size.
+        | sm::StyleProperty::ImageCrop
+        // It says where the box paints, which the box tree carries.
+        | sm::StyleProperty::DecorationArea
         | sm::StyleProperty::TransformOriginX
         | sm::StyleProperty::TransformOriginY
         | sm::StyleProperty::FontOpticalSize
@@ -1049,6 +1428,9 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::ScrollbarWidth
         | sm::StyleProperty::ScrollbarGutter
         | sm::StyleProperty::Zoom => true,
+        dui_core::simple_style_properties!() => {
+            property.simple().is_none_or(|style| style.affects_geometry)
+        }
     }
 }
 

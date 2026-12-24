@@ -1,37 +1,58 @@
 #!/usr/bin/env node
-// Updates the three renderer docs from the machine-readable GPUI column.
+// Updates the three renderer docs from the machine-readable GPUI column and the committed
+// picture verdicts.
 
 import fs from "node:fs";
 import path from "node:path";
 import { repoRoot } from "./cells.mjs";
+import { readVerdicts } from "./picture-verdicts.mjs";
 
 const column = JSON.parse(fs.readFileSync(path.join(repoRoot, "rules/render/gpui.json"), "utf8"));
+const verdicts = readVerdicts();
 const total = column.cells.length;
-const supported = column.cells.filter((cell) => cell.status === "supported").length;
-const unsupported = total - supported;
-const reasonCounts = new Map();
-for (const cell of column.cells.filter((entry) => entry.status === "unsupported")) {
-  reasonCounts.set(cell.reason, (reasonCounts.get(cell.reason) ?? 0) + 1);
+const count = (test) => column.cells.filter(test).length;
+const detailed = (reason, start) => (cell) =>
+  cell.reason === reason && cell.detail.startsWith(start);
+const results = {
+  proven: count((cell) => cell.status === "supported" && cell.fixture.startsWith("adapters/render-web/")),
+  hostProven: count((cell) => cell.status === "supported" && cell.fixture.startsWith("rules/controls/")),
+  differs: count((cell) => cell.reason === "assertion-failed"),
+  chrome: count(detailed("no-official-renderer-proof", "Chrome cannot draw")),
+  webNotDrawn: count(detailed("no-official-renderer-proof", "the web renderer does not draw")),
+  webUnproven: count(detailed("no-official-renderer-proof", "the web renderer's picture")),
+  placeholder: count((cell) => cell.reason === "placeholder-only"),
+};
+const allProven = results.proven + results.hostProven;
+const notProven = results.chrome + results.webNotDrawn + results.webUnproven;
+if (Object.values(results).reduce((sum, value) => sum + value, 0) !== total)
+  throw new Error("a GPUI column row has a result the docs do not name");
+const options = verdicts.options.join(" ");
+
+// The properties with the most cells whose pictures differ from Chrome's.
+const differing = new Map();
+for (const cell of column.cells.filter((entry) => entry.reason === "assertion-failed")) {
+  const property = cell.cell.split("=")[0];
+  differing.set(property, (differing.get(property) ?? 0) + 1);
 }
-const reasonRows = [...reasonCounts.entries()]
-  .sort(([a], [b]) => a.localeCompare(b))
-  .map(([reason, count]) => `| \`${reason}\` | ${count} |`)
+const differingRows = [...differing.entries()]
+  .sort(([a, x], [b, y]) => y - x || a.localeCompare(b))
+  .slice(0, 20)
+  .map(([property, cells]) => `| \`${property}\` | ${cells} |`)
   .join("\n");
 
-const commands = `# Regenerate the per-cell fixtures and assertions.
-node adapters/render-gpui/scripts/generate-cell-fixtures.mjs
+const commands = `# Build the tool that draws models without a window.
+cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml \\
+  --target-dir adapters/render-gpui/target
 
-# Validate all fixtures with dui-core.
-node adapters/render-gpui/scripts/check-fixtures.mjs
+# Compare every cell model with Chrome and record the verdicts.
+node adapters/render-gpui/scripts/compare-chrome-pictures.mjs ${options} --verdicts
 
-# Build the standalone fixture crate and validator.
-cargo build --locked --manifest-path adapters/render-gpui/Cargo.toml
+# Compare some models again; the verdicts of the others are kept.
+node adapters/render-gpui/scripts/compare-chrome-pictures.mjs ${options} --verdicts --filter style.wrapShape
 
-# Run every generated proof. Adjust concurrency down on a busy machine.
-GPUI_PROOF_CONCURRENCY=4 node adapters/render-gpui/scripts/run-cell-proof.mjs
-
-# Re-run one cell proof exactly.
-node adapters/render-gpui/scripts/check-cell.mjs --cell style.width=length:px
+# Record what a platform host's pictures prove of the values Chrome cannot draw
+# (a whole run in the host's own look; see compare-platform-pictures.mjs for each host).
+node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk --proofs
 
 # Regenerate and validate the GPUI column.
 node adapters/render-gpui/scripts/generate-column.mjs
@@ -48,11 +69,11 @@ function en() {
 
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
-> Status: dui 0.4 G3 experimental implementation. ${supported} of ${total} cells have official-renderer proof; ${unsupported} remain unsupported.
+> Status: dui 0.4 G3 experimental implementation. ${allProven} of ${total} cells are proven: dui paints ${results.proven} of their models as Chrome does, and ${results.hostProven} as a platform host's toolkit does. ${results.differs} differ from Chrome's pictures. ${notProven} cannot be proven by a picture of Chrome, which says nothing about whether dui draws them, and ${results.placeholder} are unresolved values drawn as placeholders.
 >
 > Target role (decided 2026-12-18): this adapter is the starting point for the single GPUI renderer used by the GPUI viewer on desktop and web. The upgrade to GPUI 0.3 and the web build are tracked in [#1494](https://github.com/de-novo/dui/issues/1494).
 
-The GPUI renderer adapter is a standalone Rust crate in [\`adapters/render-gpui/\`](../../adapters/render-gpui/). It reads a schema v1 source model and draws it with GPUI, Zed's official UI framework. The proof path opens a real on-screen GPUI window on macOS, identifies that process-owned window directly, captures the window with macOS \`screencapture\`, converts the PNG to sRGB, and checks exact capture-scale pixel assertions. It is not a reimplementation of GPUI painting and it is not part of the default \`dui\` render path.
+The GPUI renderer adapter is a standalone Rust crate in [\`adapters/render-gpui/\`](../../adapters/render-gpui/). It reads a schema v1 source model and draws it with GPUI, Zed's official UI framework. The proof path draws the model of each cell without a window with the painter the viewer uses (\`tools/draw-models\`), draws the same model in Chrome through the web renderer, and compares the two pictures. It is not a reimplementation of GPUI painting and it is not part of the default \`dui\` render path.
 
 ## Renderer environment
 
@@ -61,25 +82,29 @@ The GPUI renderer adapter is a standalone Rust crate in [\`adapters/render-gpui/
 | Renderer | GPUI (\`zed-industries/zed\`, crates.io \`gpui\`) |
 | Crate version | \`gpui 0.3.0\` |
 | Source revision | \`531fd5df2f7fb9c6f8406f885c5254dfa5755ba9\` |
-| OS | macOS 26.5.2 (25F84) |
-| SDK / toolchain | Xcode 26.6 (17F113), rustc 1.100.1, cargo 1.100.1 |
-| GPU / display | Apple M1 Pro, Metal 4, built-in Liquid Retina XDR 3456×2234 Retina, backing scale factor 2.0 |
-| Capture viewport inputs | 390×844 and 1440×920 logical pixels |
-| Capture backing size | 780×1688 and 2880×1840 pixels at the recorded scale factor |
-| Font scale | Fixture input; default 1.0 |
+| OS | macOS 26.5.2 (25F84), Apple M1 Pro |
+| Toolchain | rustc 1.100.1, cargo 1.100.1 |
+| Comparison Chrome | ${verdicts.chrome} |
+| Comparison options | \`${options}\`, 390×844 pictures |
 
 ## Current cell result
 
-The complete generated inventory has **${total} cells**. The cell identifiers use the shared Android inventory convention, including \`tracks:fr\`, \`tracks:auto\`, \`tracks:min-content\`, and \`tracks:max-content\` rather than grouped track keyword cells. [\`rules/render/gpui.json\`](../../rules/render/gpui.json) currently records **${supported} supported** and **${unsupported} unsupported** cells.
+The inventory is the one of the web column: **${total} cells**, which [\`adapters/render-web/src/cells.ts\`](../../adapters/render-web/src/cells.ts) derives from the model validator into [\`rules/render/web.json\`](../../rules/render/web.json). [\`rules/render/gpui.json\`](../../rules/render/gpui.json) gives each cell the result of the committed picture verdicts in [\`adapters/render-gpui/fixtures/picture-verdicts.json\`](../../adapters/render-gpui/fixtures/picture-verdicts.json).
 
-| Unsupported reason | Count |
+| Result | Cells |
 |---|---:|
-${reasonRows}
-| **Total unsupported** | **${unsupported}** |
+| Proven: dui paints the model as Chrome does | ${results.proven} |
+| Proven: Chrome cannot draw the value, and dui paints it as a platform host does | ${results.hostProven} |
+| Different from Chrome's picture (\`assertion-failed\`) | ${results.differs} |
+| Not proven: Chrome cannot draw the value (\`no-official-renderer-proof\`) | ${results.chrome} |
+| Not proven: the web renderer does not draw the value yet (\`no-official-renderer-proof\`) | ${results.webNotDrawn} |
+| Not proven: the web renderer's own picture of the value is not proven (\`no-official-renderer-proof\`) | ${results.webUnproven} |
+| Unresolved value, drawn as a placeholder (\`placeholder-only\`) | ${results.placeholder} |
+| **Total** | **${total}** |
 
-Only a cell whose fixture passes at both 390×844 and 1440×920 is marked \`supported\`. Passing proof means that the exact window capture has the expected backing dimensions and every assertion sample matches its expected sRGB color with maximum RGB channel difference at most 2. Geometry assertions are probe recipes materialized from the shared \`dui-layout\` box tree exported by the same fixture run; the fixture supplies declared facts such as node identifiers, colors, text, and non-layout paint inputs. Every asserted straight edge is bracketed exactly at the recorded backing scale factor 2: the last inside backing pixel and the first outside backing pixel are adjacent samples. Curved radius assertions solve the elliptical border-edge equation and compare normal-offset inside and outside samples far enough from the antialiased transition to remain exact.
+A cell is proven only when the web column proves the web renderer's picture of its model against Chrome's own drawing and dui paints the same model as Chrome paints it through the web renderer. "Not proven" means that no picture of Chrome can prove the cell; it does not mean that dui draws nothing. A value that Chrome cannot draw is proven instead by a picture of a platform host (\`compare-platform-pictures.mjs --proofs\`, recorded in [\`fixtures/platform-verdicts.json\`](../../adapters/render-gpui/fixtures/platform-verdicts.json)): dui's picture must equal the host's, the model must declare the value, and drawing it without the value must change the picture. The detail of each other such cell says what the hosts found, or that no host picture uses it.
 
-The current proof coverage is intentionally narrow. It covers exact length and clamp resolution for width, height, width/height min/max constraints, logical row/column padding and margins in the LTR fixture direction, flex gaps, simple flex container alignment/distribution/wrapping/growth, solid uniform borders, border radii including percentage radii, opacity, line-height-driven text layout, and one sRGB background-color fixture. Border-width and border-color fixtures declare \`borderStyle: solid\` because those cells test width or color, not absent-style behavior. It does not imply support for shorthand values, intrinsic sizing keywords, RTL writing, grid tracks, transforms, interactions, or motion.
+Two pictures are equal when at most 8 pixels differ by more than 24 in a colour channel beyond the range of the neighbouring pixels of the other picture, so antialiasing does not count. The \`detail\` of each unsupported row says why in plain words, with what dui reports for the model. \`check-column.mjs\` checks every row against the verdicts without drawing.
 
 ## Layout
 
@@ -90,11 +115,14 @@ The current proof coverage is intentionally narrow. It covers exact length and c
 | [\`adapters/render-gpui/src/bin/validate-fixture.rs\`](../../adapters/render-gpui/src/bin/validate-fixture.rs) | Canonical fixture validator using \`dui-core\` parsing and validation. |
 | [\`adapters/render-gpui/fixtures/basic.json\`](../../adapters/render-gpui/fixtures/basic.json) | Schema v1 smoke fixture used by the capture harness. |
 | [\`adapters/render-gpui/fixtures/cells/\`](../../adapters/render-gpui/fixtures/cells/) | Generated per-cell source-model fixtures and capture assertions. |
-| [\`adapters/render-gpui/scripts/cells.mjs\`](../../adapters/render-gpui/scripts/cells.mjs) | Generates the canonical cell inventory from the merged schema by probing the canonical \`dui-core\` style validator. |
+| [\`adapters/render-gpui/scripts/cells.mjs\`](../../adapters/render-gpui/scripts/cells.mjs) | Lists the cell inventory: the cell ids of the web column. |
 | [\`adapters/render-gpui/scripts/generate-cell-fixtures.mjs\`](../../adapters/render-gpui/scripts/generate-cell-fixtures.mjs) | Regenerates the per-cell fixtures and assertions. |
-| [\`adapters/render-gpui/scripts/generate-column.mjs\`](../../adapters/render-gpui/scripts/generate-column.mjs) | Regenerates \`rules/render/gpui.json\` from the inventory and proof report. |
-| [\`adapters/render-gpui/scripts/check-column.mjs\`](../../adapters/render-gpui/scripts/check-column.mjs) | Validates the column against \`rules/render/schema.json\` and checks for missing, duplicate, or extra cells. |
-| [\`adapters/render-gpui/scripts/check-fixtures.mjs\`](../../adapters/render-gpui/scripts/check-fixtures.mjs) | Validates every fixture with canonical \`dui-core\` source-model parsing and validation. |
+| [\`adapters/render-gpui/scripts/generate-column.mjs\`](../../adapters/render-gpui/scripts/generate-column.mjs) | Regenerates \`rules/render/gpui.json\` from the web column and the picture verdicts. |
+| [\`adapters/render-gpui/scripts/column-cells.mjs\`](../../adapters/render-gpui/scripts/column-cells.mjs) | Gives each cell its row: supported, or unsupported with its reason in plain words. |
+| [\`adapters/render-gpui/scripts/compare-chrome-pictures.mjs\`](../../adapters/render-gpui/scripts/compare-chrome-pictures.mjs) | Draws each model with dui and with Chrome through the web renderer, compares the pictures, and with \`--verdicts\` records the verdict of each cell model. |
+| [\`adapters/render-gpui/fixtures/picture-verdicts.json\`](../../adapters/render-gpui/fixtures/picture-verdicts.json) | The committed verdict of each cell model: the Chrome and the options of the comparison, then one line per picture. |
+| [\`adapters/render-gpui/scripts/check-column.mjs\`](../../adapters/render-gpui/scripts/check-column.mjs) | Validates the column against \`rules/render/schema.json\`, the inventory and the picture verdicts, without drawing. |
+| [\`adapters/render-gpui/scripts/check-fixtures.mjs\`](../../adapters/render-gpui/scripts/check-fixtures.mjs) | Validates source models with \`dui-core\` and archive metadata with the GPUI viewer parsers. |
 | [\`adapters/render-gpui/scripts/capture.mjs\`](../../adapters/render-gpui/scripts/capture.mjs) | macOS exact-window capture driver. It requires a built fixture binary and Screen Recording permission. |
 | [\`adapters/render-gpui/scripts/window-id.swift\`](../../adapters/render-gpui/scripts/window-id.swift) | CoreGraphics window-list probe used to identify the process-owned on-screen GPUI window. |
 | [\`adapters/render-gpui/scripts/check-cell.mjs\`](../../adapters/render-gpui/scripts/check-cell.mjs) | Re-runs one cell proof at both required viewport sizes. |
@@ -109,22 +137,21 @@ The current proof coverage is intentionally narrow. It covers exact length and c
 ${commands}
 \`\`\`
 
-Proof output files are build artifacts under \`adapters/render-gpui/target/\` and are intentionally not committed. The committed fixtures, assertions, check commands, and column entries are the repeatable proof inputs.
+The pictures of a comparison are build artifacts under \`adapters/render-gpui/target/\` and are not committed. The committed verdicts, check commands and column entries are the repeatable proof inputs.
 
 ## Shared layout mode
 
-Since the shared-layout rollout ([layout](layout.md) §10) the viewer computes geometry with \`dui-layout\` instead of its own Taffy tree. Text is measured with GPUI's own text system, so the fonts used for measuring and painting agree. The binary paints every box and \`textLines\` fragment at its exact shared-layout coordinates in one canvas pass — no re-layout, re-wrapping or re-alignment — and writes \`--bounds-out\` directly from the box tree. The exported evidence includes resolved border/padding edges and node-relative text fragments so proof probes are materialized from the same geometry the renderer paints. CSS-styled controls paint as CSS boxes; native-looking chrome is limited to controls with no author box styling and a non-\`none\` \`appearance\`. The readiness line reports \`layoutMode\` (\`shared\` or \`legacy\`) and a \`glyphCoverage\` object counting missing \`.notdef\` glyphs across fixed Hangul, CJK and emoji probes plus all measured and painted runs. \`--layout-mode legacy\` keeps the pre-rollout path for before/after evidence, and the renderer falls back to it with a stderr warning when shared layout fails. Placeholder strips export no geometry box, matching the legacy recorder and the web oracle.
+Since the shared-layout rollout ([layout](layout.md) §10) the viewer computes geometry with \`dui-layout\` instead of its own Taffy tree. Text is measured with GPUI's own text system, so the fonts used for measuring and painting agree. The binary paints every box and \`textLines\` fragment at its exact shared-layout coordinates in one canvas pass — no re-layout, re-wrapping or re-alignment — and writes \`--bounds-out\` directly from the box tree. The exported evidence includes resolved border/padding edges and node-relative text fragments so proof probes are materialized from the same geometry the renderer paints. CSS-styled controls paint as CSS boxes; native-looking chrome is limited to controls with no author box styling and a non-\`none\` \`appearance\`. The readiness line reports \`layoutMode\` (\`shared\`, or \`none\` when the model cannot be laid out) and a \`glyphCoverage\` object counting missing \`.notdef\` glyphs across fixed Hangul, CJK and emoji probes plus all measured and painted runs. Shared layout is the only path: the pre-rollout GPUI layout was removed on 2026-12-23. When a model does not parse as schema v1, has no component, or fails in layout, the window states the reason and the report lists it under \`layout\`; the model is not drawn another way. Placeholder strips export no geometry box, matching the web oracle.
 
 \`dui-layout\` change in this rollout (additive, minimal): placeholder nodes are modeled as the canonical height-fixed single-line strip renderers actually paint (\`nowrap\`, one 12px line box plus the 4px vertical insets — 16px total), because the canonical strip's content is absolutely positioned and never wraps.
 
-## Known implementation gaps
+## Properties that differ most
 
-- GPUI has a Taffy-backed subset of flexbox and grid layout, but it is not a browser CSS engine. Many CSS-like values in the source model have no direct GPUI API and require exact adapter-level implementation before they can be considered.
-- Percentage border widths are unsupported because CSS Backgrounds 3 gives \`<line-width>\` no percentage base and the source model does not define one separately.
-- \`fontSize\` and \`color\` glyph cells remain unproven because deterministic glyph-pixel samples require a shared font contract. Line-height geometry proofs do not fill that gap.
-- General paint-order transforms, RTL writing direction, independent per-edge border styles, dotted/dashed/double/groove/ridge/inset/outset borders, table display modes, fixed/sticky positioning, backdrop blur, dot-pattern backgrounds, box-shadow parsing, letter spacing, independent line spacing, optical font sizing, isolation, interaction conditions, and motion playback are not proven.
-- Logical margins and padding are currently proven only in the LTR fixture direction. RTL correctness remains unsupported until separately implemented and proven.
-- Grid track lists, \`minmax\`, intrinsic sizing keywords, most keyword values, token inheritance/unresolved behavior, state-dependent \`when\` conditions, roles, layers, and motion remain unsupported unless their individual cell entries say otherwise.
+The properties with the most cells whose pictures differ from Chrome's:
+
+| Property | Cells |
+|---|---:|
+${differingRows}
 `;
 }
 
@@ -133,11 +160,11 @@ function ko() {
 
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
-> 상태: dui 0.4 G3 실험 구현. ${total}개 셀 중 ${supported}개에 공식 렌더러 증명이 있고 ${unsupported}개는 아직 unsupported입니다.
+> 상태: dui 0.4 G3 실험 구현. ${total}개 셀 중 ${allProven}개가 증명되었습니다. dui가 그중 ${results.proven}개의 모델을 Chrome과 같게, ${results.hostProven}개를 플랫폼 호스트의 툴킷과 같게 그립니다. ${results.differs}개는 Chrome 그림과 다릅니다. ${notProven}개는 Chrome의 그림으로 증명할 수 없으며, 이는 dui가 그것을 그리는지와 무관합니다. ${results.placeholder}개는 placeholder로 그리는 미해결 값입니다.
 >
 > 목표 역할(2026-12-18 결정): 이 어댑터는 데스크톱과 웹의 GPUI viewer가 사용하는 단일 GPUI renderer의 출발점입니다. GPUI 0.3 업그레이드와 웹 빌드는 [#1494](https://github.com/de-novo/dui/issues/1494)에서 추적합니다.
 
-GPUI 렌더러 어댑터는 [\`adapters/render-gpui/\`](../../adapters/render-gpui/)의 독립 Rust 크레이트입니다. 스키마 v1 소스 모델을 읽고 Zed의 공식 UI 프레임워크인 GPUI로 그립니다. 증명 경로는 macOS에서 실제 화면에 표시되는 GPUI 창을 열고, 해당 프로세스의 창을 직접 식별하고, macOS \`screencapture\`로 그 창을 캡처한 뒤 PNG를 sRGB로 변환하고 캡처 배율 기준 픽셀 assertion을 검사합니다. GPUI 페인팅을 재구현한 것이 아니며 기본 \`dui\` 렌더 경로에도 포함되지 않습니다.
+GPUI 렌더러 어댑터는 [\`adapters/render-gpui/\`](../../adapters/render-gpui/)의 독립 Rust 크레이트입니다. 스키마 v1 소스 모델을 읽고 Zed의 공식 UI 프레임워크인 GPUI로 그립니다. 증명 경로는 각 셀의 모델을 뷰어와 같은 painter로 창 없이 그리고(\`tools/draw-models\`), 같은 모델을 웹 렌더러를 거쳐 Chrome으로 그린 뒤 두 그림을 비교합니다. GPUI 페인팅을 재구현한 것이 아니며 기본 \`dui\` 렌더 경로에도 포함되지 않습니다.
 
 ## 렌더러 환경
 
@@ -146,25 +173,29 @@ GPUI 렌더러 어댑터는 [\`adapters/render-gpui/\`](../../adapters/render-gp
 | 렌더러 | GPUI (\`zed-industries/zed\`, crates.io \`gpui\`) |
 | 크레이트 버전 | \`gpui 0.3.0\` |
 | 소스 리비전 | \`531fd5df2f7fb9c6f8406f885c5254dfa5755ba9\` |
-| OS | macOS 26.5.2 (25F84) |
-| SDK / 툴체인 | Xcode 26.6 (17F113), rustc 1.100.1, cargo 1.100.1 |
-| GPU / 디스플레이 | Apple M1 Pro, Metal 4, built-in Liquid Retina XDR 3456×2234 Retina, backing scale factor 2.0 |
-| 캡처 뷰포트 입력 | 390×844 및 1440×920 logical pixels |
-| 캡처 backing 크기 | 기록 배율에서 780×1688 및 2880×1840 pixels |
-| 폰트 배율 | fixture 입력; 기본값 1.0 |
+| OS | macOS 26.5.2 (25F84), Apple M1 Pro |
+| 툴체인 | rustc 1.100.1, cargo 1.100.1 |
+| 비교 Chrome | ${verdicts.chrome} |
+| 비교 옵션 | \`${options}\`, 390×844 그림 |
 
 ## 현재 셀 결과
 
-생성된 전체 인벤토리는 **${total}개 셀**입니다. 셀 식별자는 Android 인벤토리 규칙과 같으며 grouped track keyword 대신 \`tracks:fr\`, \`tracks:auto\`, \`tracks:min-content\`, \`tracks:max-content\`를 사용합니다. [\`rules/render/gpui.json\`](../../rules/render/gpui.json)은 현재 **supported ${supported}개**, **unsupported ${unsupported}개**를 기록합니다.
+인벤토리는 웹 column과 같습니다. **${total}개 셀**이며, [\`adapters/render-web/src/cells.ts\`](../../adapters/render-web/src/cells.ts)가 모델 validator에서 [\`rules/render/web.json\`](../../rules/render/web.json)으로 도출합니다. [\`rules/render/gpui.json\`](../../rules/render/gpui.json)은 각 셀에 [\`adapters/render-gpui/fixtures/picture-verdicts.json\`](../../adapters/render-gpui/fixtures/picture-verdicts.json)의 커밋된 그림 판정 결과를 줍니다.
 
-| unsupported 이유 | 개수 |
+| 결과 | 셀 |
 |---|---:|
-${reasonRows}
-| **unsupported 합계** | **${unsupported}** |
+| 증명됨: dui가 모델을 Chrome과 같게 그립니다 | ${results.proven} |
+| 증명됨: Chrome은 이 값을 그릴 수 없고, dui가 플랫폼 호스트와 같게 그립니다 | ${results.hostProven} |
+| Chrome 그림과 다름 (\`assertion-failed\`) | ${results.differs} |
+| 증명 없음: Chrome이 이 값을 그릴 수 없음 (\`no-official-renderer-proof\`) | ${results.chrome} |
+| 증명 없음: 웹 렌더러가 아직 이 값을 그리지 않음 (\`no-official-renderer-proof\`) | ${results.webNotDrawn} |
+| 증명 없음: 이 값에 대한 웹 렌더러 자체의 그림이 증명되지 않음 (\`no-official-renderer-proof\`) | ${results.webUnproven} |
+| 미해결 값, placeholder로 그림 (\`placeholder-only\`) | ${results.placeholder} |
+| **합계** | **${total}** |
 
-390×844와 1440×920 두 크기에서 fixture가 모두 통과한 셀만 \`supported\`로 표시합니다. 통과 증명은 exact window capture가 기대 backing 크기를 가지며 모든 assertion sample이 기대 sRGB 색과 RGB 채널 최대 차이 2 이하로 일치함을 뜻합니다. geometry assertion은 같은 fixture 실행이 내보낸 shared \`dui-layout\` box tree에서 구체화되는 probe recipe이며, fixture는 node 식별자, 색상, text, non-layout paint input 같은 선언된 fact만 제공합니다. assertion된 모든 직선 edge는 기록된 backing scale factor 2에서 정확히 bracketing됩니다. 마지막 inside backing pixel과 첫 outside backing pixel이 인접 sample입니다. 곡선 radius assertion은 elliptical border-edge equation을 풀고, antialiased transition 밖에 있는 normal-offset inside/outside sample을 exact color로 비교합니다.
+웹 column이 그 모델에 대한 웹 렌더러의 그림을 Chrome 자체 그림과 대조해 증명하고, dui가 같은 모델을 Chrome이 웹 렌더러를 거쳐 그리는 것과 같게 그릴 때만 셀이 증명됩니다. "증명 없음"은 Chrome의 어떤 그림도 그 셀을 증명할 수 없다는 뜻이지, dui가 아무것도 그리지 않는다는 뜻이 아닙니다. Chrome이 그릴 수 없는 값은 대신 플랫폼 호스트의 그림으로 증명합니다(\`compare-platform-pictures.mjs --proofs\`, [\`fixtures/platform-verdicts.json\`](../../adapters/render-gpui/fixtures/platform-verdicts.json)에 기록). dui의 그림이 호스트의 그림과 같고, 모델이 그 값을 선언하며, 그 값 없이 그리면 그림이 달라져야 합니다. 그 밖의 셀은 detail에 호스트에서 찾은 것이나 그 값을 쓰는 호스트 그림이 없다는 것을 적습니다.
 
-현재 증명 범위는 의도적으로 좁습니다. width, height, width/height min/max constraint, LTR fixture 방향의 logical row/column padding 및 margin, flex gap, 단순 flex container alignment/distribution/wrapping/growth, solid uniform border, percentage radius를 포함한 border radius, opacity, line-height 기반 text layout, sRGB background-color fixture 하나의 length와 clamp 해석을 다룹니다. border-width와 border-color fixture는 absent-style 동작이 아니라 width나 color를 검사하는 셀이므로 \`borderStyle: solid\`를 선언합니다. shorthand, intrinsic sizing keyword, RTL, grid track, transform, interaction, motion 지원을 의미하지 않습니다.
+두 그림은 다른 그림의 이웃 픽셀 범위를 색 채널에서 24보다 더 벗어나는 픽셀이 8개 이하일 때 같습니다. 따라서 안티에일리어싱은 세지 않습니다. unsupported 행마다 \`detail\`이 그 이유와 dui가 모델에 대해 보고한 내용을 쉬운 말로 적습니다. \`check-column.mjs\`는 그리지 않고 모든 행을 판정과 대조합니다.
 
 ## 구조
 
@@ -175,11 +206,14 @@ ${reasonRows}
 | [\`adapters/render-gpui/src/bin/validate-fixture.rs\`](../../adapters/render-gpui/src/bin/validate-fixture.rs) | \`dui-core\` parsing과 validation을 사용하는 canonical fixture validator입니다. |
 | [\`adapters/render-gpui/fixtures/basic.json\`](../../adapters/render-gpui/fixtures/basic.json) | capture harness가 사용하는 schema v1 smoke fixture입니다. |
 | [\`adapters/render-gpui/fixtures/cells/\`](../../adapters/render-gpui/fixtures/cells/) | 생성된 per-cell source-model fixture와 capture assertion입니다. |
-| [\`adapters/render-gpui/scripts/cells.mjs\`](../../adapters/render-gpui/scripts/cells.mjs) | merged schema를 바탕으로 canonical \`dui-core\` style validator를 probe해 canonical cell inventory를 생성합니다. |
+| [\`adapters/render-gpui/scripts/cells.mjs\`](../../adapters/render-gpui/scripts/cells.mjs) | 셀 인벤토리를 나열합니다. 웹 column의 셀 id입니다. |
 | [\`adapters/render-gpui/scripts/generate-cell-fixtures.mjs\`](../../adapters/render-gpui/scripts/generate-cell-fixtures.mjs) | per-cell fixture와 assertion을 다시 생성합니다. |
-| [\`adapters/render-gpui/scripts/generate-column.mjs\`](../../adapters/render-gpui/scripts/generate-column.mjs) | inventory와 proof report에서 \`rules/render/gpui.json\`을 다시 생성합니다. |
-| [\`adapters/render-gpui/scripts/check-column.mjs\`](../../adapters/render-gpui/scripts/check-column.mjs) | column을 \`rules/render/schema.json\`에 대해 검증하고 누락, 중복, extra cell을 검사합니다. |
-| [\`adapters/render-gpui/scripts/check-fixtures.mjs\`](../../adapters/render-gpui/scripts/check-fixtures.mjs) | 모든 fixture를 canonical \`dui-core\` source-model parsing 및 validation으로 검증합니다. |
+| [\`adapters/render-gpui/scripts/generate-column.mjs\`](../../adapters/render-gpui/scripts/generate-column.mjs) | 웹 column과 그림 판정에서 \`rules/render/gpui.json\`을 다시 생성합니다. |
+| [\`adapters/render-gpui/scripts/column-cells.mjs\`](../../adapters/render-gpui/scripts/column-cells.mjs) | 각 셀의 행을 정합니다. supported이거나, 이유를 쉬운 말로 적은 unsupported입니다. |
+| [\`adapters/render-gpui/scripts/compare-chrome-pictures.mjs\`](../../adapters/render-gpui/scripts/compare-chrome-pictures.mjs) | 각 모델을 dui로, 그리고 웹 렌더러를 거쳐 Chrome으로 그려 비교하고, \`--verdicts\`로 셀 모델마다 판정을 기록합니다. |
+| [\`adapters/render-gpui/fixtures/picture-verdicts.json\`](../../adapters/render-gpui/fixtures/picture-verdicts.json) | 커밋된 셀 모델별 판정입니다. 비교에 쓴 Chrome과 옵션, 그리고 그림마다 한 줄입니다. |
+| [\`adapters/render-gpui/scripts/check-column.mjs\`](../../adapters/render-gpui/scripts/check-column.mjs) | column을 \`rules/render/schema.json\`, 인벤토리, 그림 판정에 대해 그리지 않고 검사합니다. |
+| [\`adapters/render-gpui/scripts/check-fixtures.mjs\`](../../adapters/render-gpui/scripts/check-fixtures.mjs) | 소스 모델은 \`dui-core\`로, 아카이브 메타데이터는 GPUI 뷰어의 파서로 검사합니다. |
 | [\`adapters/render-gpui/scripts/capture.mjs\`](../../adapters/render-gpui/scripts/capture.mjs) | macOS exact-window capture driver. 빌드된 fixture binary와 Screen Recording 권한이 필요합니다. |
 | [\`adapters/render-gpui/scripts/window-id.swift\`](../../adapters/render-gpui/scripts/window-id.swift) | 프로세스가 소유한 화면상 GPUI 창을 식별하는 CoreGraphics window-list probe입니다. |
 | [\`adapters/render-gpui/scripts/check-cell.mjs\`](../../adapters/render-gpui/scripts/check-cell.mjs) | 하나의 cell proof를 두 필수 viewport 크기에서 다시 실행합니다. |
@@ -194,7 +228,7 @@ ${reasonRows}
 ${commands}
 \`\`\`
 
-증명 출력은 \`adapters/render-gpui/target/\` 아래의 빌드 산출물이며 커밋하지 않습니다. 커밋된 fixture, assertion, check 명령, column 항목이 반복 가능한 증명 입력입니다.
+비교한 그림은 \`adapters/render-gpui/target/\` 아래의 빌드 산출물이며 커밋하지 않습니다. 커밋된 판정, check 명령, column 항목이 반복 가능한 증명 입력입니다.
 
 ## shared layout 모드
 
@@ -202,14 +236,13 @@ shared-layout rollout([layout](layout.md) §10) 이후 viewer는 자체 Taffy tr
 
 이 rollout의 \`dui-layout\` 변경(additive, minimal)은 placeholder node를 renderer가 실제로 그리는 canonical height-fixed single-line strip으로 모델링한 것입니다(\`nowrap\`, 12px line box 하나와 4px vertical inset, 총 16px). canonical strip의 content는 absolute positioning되며 wrap되지 않기 때문입니다.
 
-## 알려진 구현 공백
+## 가장 많이 다른 속성
 
-- GPUI는 Taffy 기반 flexbox/grid 일부를 제공하지만 브라우저 CSS 엔진이 아닙니다. 소스 모델의 여러 CSS-like 값은 GPUI API에 직접 대응하지 않으므로 먼저 어댑터 수준에서 정확히 구현해야 합니다.
-- percentage border width는 unsupported입니다. CSS Backgrounds 3는 \`<line-width>\`에 percentage 기준을 두지 않으며 source model도 별도 기준을 정의하지 않습니다.
-- \`fontSize\`와 \`color\` glyph 셀은 deterministic glyph-pixel sample에 shared font contract가 필요하므로 아직 증명되지 않습니다. line-height geometry 증명이 그 공백을 메우지 않습니다.
-- 일반 paint-order transform, RTL writing direction, 독립 per-edge border style, 점선/파선/이중선/groove/ridge/inset/outset border, table display, fixed/sticky positioning, backdrop blur, 점 패턴 배경, box-shadow parsing, letter spacing, 독립 line spacing, optical font sizing, isolation, interaction condition, motion playback은 증명되지 않았습니다.
-- logical margin과 padding은 현재 LTR fixture 방향에서만 증명되었습니다. RTL 정확성은 별도로 구현하고 증명하기 전까지 unsupported입니다.
-- 개별 셀 항목이 달리 말하지 않는 한 grid track list, \`minmax\`, intrinsic sizing keyword, 대부분의 keyword 값, token inheritance/unresolved 동작, 상태 의존 \`when\` 조건, role, layer, motion은 unsupported입니다.
+그림이 Chrome과 다른 셀이 가장 많은 속성입니다.
+
+| 속성 | 셀 |
+|---|---:|
+${differingRows}
 `;
 }
 
@@ -218,11 +251,11 @@ function zh() {
 
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
-> 状态：dui 0.4 G3 实验实现。${total} 个单元中 ${supported} 个已有官方渲染器证明，${unsupported} 个仍为 unsupported。
+> 状态：dui 0.4 G3 实验实现。${total} 个单元中 ${allProven} 个已证明：其中 ${results.proven} 个 dui 绘制其模型与 Chrome 相同，${results.hostProven} 个与平台宿主的工具包相同。${results.differs} 个与 Chrome 的图片不同。${notProven} 个无法用 Chrome 的图片证明，这与 dui 是否绘制它们无关；${results.placeholder} 个是绘制为占位符的未解析值。
 >
 > 目标角色（2026-12-18 决定）：此适配器是桌面和 Web 的 GPUI viewer 所使用的单一 GPUI renderer 的起点。GPUI 0.3 升级和 Web 构建在 [#1494](https://github.com/de-novo/dui/issues/1494) 中跟踪。
 
-GPUI 渲染器适配器是 [\`adapters/render-gpui/\`](../../adapters/render-gpui/) 中的独立 Rust crate。它读取 schema v1 源模型，并用 Zed 的官方 UI 框架 GPUI 绘制。证明路径在 macOS 上打开真实可见的 GPUI 窗口，直接识别该进程拥有的窗口，用 macOS \`screencapture\` 捕获该窗口，将 PNG 转换为 sRGB，并检查捕获比例下的精确像素断言。它不是 GPUI 绘制的重新实现，也不属于默认 \`dui\` 渲染路径。
+GPUI 渲染器适配器是 [\`adapters/render-gpui/\`](../../adapters/render-gpui/) 中的独立 Rust crate。它读取 schema v1 源模型，并用 Zed 的官方 UI 框架 GPUI 绘制。证明路径用查看器所用的 painter 在无窗口的情况下绘制每个单元的模型（\`tools/draw-models\`），再经由 Web 渲染器在 Chrome 中绘制同一模型，然后比较两张图片。它不是 GPUI 绘制的重新实现，也不属于默认 \`dui\` 渲染路径。
 
 ## 渲染器环境
 
@@ -231,25 +264,29 @@ GPUI 渲染器适配器是 [\`adapters/render-gpui/\`](../../adapters/render-gpu
 | 渲染器 | GPUI（\`zed-industries/zed\`，crates.io \`gpui\`） |
 | crate 版本 | \`gpui 0.3.0\` |
 | 源修订 | \`531fd5df2f7fb9c6f8406f885c5254dfa5755ba9\` |
-| OS | macOS 26.5.2 (25F84) |
-| SDK / 工具链 | Xcode 26.6 (17F113)、rustc 1.100.1、cargo 1.100.1 |
-| GPU / 显示器 | Apple M1 Pro、Metal 4、内建 Liquid Retina XDR 3456×2234 Retina、backing scale factor 2.0 |
-| 捕获视口输入 | 390×844 和 1440×920 logical pixels |
-| 捕获 backing 尺寸 | 记录比例下为 780×1688 和 2880×1840 pixels |
-| 字体比例 | fixture 输入；默认 1.0 |
+| OS | macOS 26.5.2 (25F84)、Apple M1 Pro |
+| 工具链 | rustc 1.100.1、cargo 1.100.1 |
+| 比较用 Chrome | ${verdicts.chrome} |
+| 比较选项 | \`${options}\`，390×844 图片 |
 
 ## 当前单元结果
 
-完整生成的清单包含 **${total} 个单元**。单元标识符采用共享的 Android 清单约定，包括 \`tracks:fr\`、\`tracks:auto\`、\`tracks:min-content\` 和 \`tracks:max-content\`，而不是合并的 track keyword 单元。[\`rules/render/gpui.json\`](../../rules/render/gpui.json) 当前记录 **supported ${supported} 个**、**unsupported ${unsupported} 个**。
+清单与 Web column 相同：**${total} 个单元**，由 [\`adapters/render-web/src/cells.ts\`](../../adapters/render-web/src/cells.ts) 从模型 validator 推导到 [\`rules/render/web.json\`](../../rules/render/web.json)。[\`rules/render/gpui.json\`](../../rules/render/gpui.json) 为每个单元给出 [\`adapters/render-gpui/fixtures/picture-verdicts.json\`](../../adapters/render-gpui/fixtures/picture-verdicts.json) 中已提交图片判定的结果。
 
-| unsupported 原因 | 数量 |
+| 结果 | 单元 |
 |---|---:|
-${reasonRows}
-| **unsupported 合计** | **${unsupported}** |
+| 已证明：dui 绘制模型与 Chrome 相同 | ${results.proven} |
+| 已证明：Chrome 无法绘制该值，dui 绘制它与平台宿主相同 | ${results.hostProven} |
+| 与 Chrome 的图片不同（\`assertion-failed\`） | ${results.differs} |
+| 未证明：Chrome 无法绘制该值（\`no-official-renderer-proof\`） | ${results.chrome} |
+| 未证明：Web 渲染器尚未绘制该值（\`no-official-renderer-proof\`） | ${results.webNotDrawn} |
+| 未证明：Web 渲染器自身对该值的图片尚未证明（\`no-official-renderer-proof\`） | ${results.webUnproven} |
+| 未解析的值，绘制为占位符（\`placeholder-only\`） | ${results.placeholder} |
+| **合计** | **${total}** |
 
-只有 fixture 在 390×844 和 1440×920 两种尺寸下都通过的单元才标记为 \`supported\`。通过的证明表示 exact window capture 具有预期 backing 尺寸，并且每个 assertion sample 与预期 sRGB 颜色的 RGB 通道最大差值不超过 2。geometry assertion 是从同一次 fixture 运行导出的 shared \`dui-layout\` box tree 具体化的 probe recipe；fixture 只提供 node 标识符、颜色、文本和非布局 paint 输入等已声明事实。每个被断言的直线 edge 在记录的 backing scale factor 2 下精确夹紧：最后一个 inside backing pixel 与第一个 outside backing pixel 是相邻 sample。曲线 radius assertion 会求 elliptical border-edge equation，并比较距离 antialiased transition 足够远的 normal-offset inside/outside sample 的精确颜色。
+只有当 Web column 已将 Web 渲染器对该模型的图片与 Chrome 自身的绘制对照证明，并且 dui 绘制同一模型与 Chrome 经由 Web 渲染器绘制的相同时，单元才算已证明。“未证明”表示 Chrome 的任何图片都无法证明该单元，并不表示 dui 什么都不画。Chrome 无法绘制的值改由平台宿主的图片证明（\`compare-platform-pictures.mjs --proofs\`，记录在 [\`fixtures/platform-verdicts.json\`](../../adapters/render-gpui/fixtures/platform-verdicts.json)）：dui 的图片必须与宿主的相同，模型必须声明该值，且去掉该值重新绘制时图片必须改变。其余此类单元的 detail 写明宿主的发现，或没有宿主图片使用该值。
 
-当前证明范围有意保持狭窄。它覆盖 width、height、width/height min/max constraint、LTR fixture 方向中的 logical row/column padding 和 margin、flex gap、简单 flex container alignment/distribution/wrapping/growth、solid uniform border、包括 percentage radius 在内的 border radius、opacity、line-height 驱动的文本布局，以及一个 sRGB background-color fixture 的 length 与 clamp 解析。border-width 和 border-color fixture 显式声明 \`borderStyle: solid\`，因为这些单元测试的是宽度或颜色，而不是缺失样式时的行为。它不表示支持 shorthand、intrinsic sizing keyword、RTL、grid track、transform、interaction 或 motion。
+当与另一张图片相邻像素范围在某个颜色通道上相差超过 24 的像素不超过 8 个时，两张图片视为相同，因此不计抗锯齿。每个 unsupported 行的 \`detail\` 用通俗的话说明原因以及 dui 对该模型的报告。\`check-column.mjs\` 不绘制，逐行与判定核对。
 
 ## 结构
 
@@ -260,11 +297,14 @@ ${reasonRows}
 | [\`adapters/render-gpui/src/bin/validate-fixture.rs\`](../../adapters/render-gpui/src/bin/validate-fixture.rs) | 使用 \`dui-core\` parsing 和 validation 的 canonical fixture validator。 |
 | [\`adapters/render-gpui/fixtures/basic.json\`](../../adapters/render-gpui/fixtures/basic.json) | capture harness 使用的 schema v1 smoke fixture。 |
 | [\`adapters/render-gpui/fixtures/cells/\`](../../adapters/render-gpui/fixtures/cells/) | 生成的 per-cell source-model fixture 和 capture assertion。 |
-| [\`adapters/render-gpui/scripts/cells.mjs\`](../../adapters/render-gpui/scripts/cells.mjs) | 基于 merged schema，通过 probe canonical \`dui-core\` style validator 生成 canonical cell inventory。 |
+| [\`adapters/render-gpui/scripts/cells.mjs\`](../../adapters/render-gpui/scripts/cells.mjs) | 列出单元清单，即 Web column 的单元 id。 |
 | [\`adapters/render-gpui/scripts/generate-cell-fixtures.mjs\`](../../adapters/render-gpui/scripts/generate-cell-fixtures.mjs) | 重新生成 per-cell fixture 和 assertion。 |
-| [\`adapters/render-gpui/scripts/generate-column.mjs\`](../../adapters/render-gpui/scripts/generate-column.mjs) | 从 inventory 和 proof report 重新生成 \`rules/render/gpui.json\`。 |
-| [\`adapters/render-gpui/scripts/check-column.mjs\`](../../adapters/render-gpui/scripts/check-column.mjs) | 根据 \`rules/render/schema.json\` 验证 column，并检查缺失、重复或额外 cell。 |
-| [\`adapters/render-gpui/scripts/check-fixtures.mjs\`](../../adapters/render-gpui/scripts/check-fixtures.mjs) | 用 canonical \`dui-core\` source-model parsing 和 validation 验证每个 fixture。 |
+| [\`adapters/render-gpui/scripts/generate-column.mjs\`](../../adapters/render-gpui/scripts/generate-column.mjs) | 从 Web column 和图片判定重新生成 \`rules/render/gpui.json\`。 |
+| [\`adapters/render-gpui/scripts/column-cells.mjs\`](../../adapters/render-gpui/scripts/column-cells.mjs) | 给出每个单元的行：supported，或附有通俗原因的 unsupported。 |
+| [\`adapters/render-gpui/scripts/compare-chrome-pictures.mjs\`](../../adapters/render-gpui/scripts/compare-chrome-pictures.mjs) | 用 dui 以及经由 Web 渲染器的 Chrome 绘制每个模型并比较图片；加 \`--verdicts\` 时记录每个单元模型的判定。 |
+| [\`adapters/render-gpui/fixtures/picture-verdicts.json\`](../../adapters/render-gpui/fixtures/picture-verdicts.json) | 已提交的每个单元模型的判定：比较所用的 Chrome 和选项，然后每张图片一行。 |
+| [\`adapters/render-gpui/scripts/check-column.mjs\`](../../adapters/render-gpui/scripts/check-column.mjs) | 不绘制，按 \`rules/render/schema.json\`、清单和图片判定检查 column。 |
+| [\`adapters/render-gpui/scripts/check-fixtures.mjs\`](../../adapters/render-gpui/scripts/check-fixtures.mjs) | 使用 \`dui-core\` 验证源模型，使用 GPUI 查看器的解析器验证归档元数据。 |
 | [\`adapters/render-gpui/scripts/capture.mjs\`](../../adapters/render-gpui/scripts/capture.mjs) | macOS exact-window capture driver。需要已构建的 fixture binary 和 Screen Recording 权限。 |
 | [\`adapters/render-gpui/scripts/window-id.swift\`](../../adapters/render-gpui/scripts/window-id.swift) | 用于识别该进程拥有的屏幕上 GPUI 窗口的 CoreGraphics window-list probe。 |
 | [\`adapters/render-gpui/scripts/check-cell.mjs\`](../../adapters/render-gpui/scripts/check-cell.mjs) | 在两个必需 viewport 尺寸下重新运行一个 cell proof。 |
@@ -279,7 +319,7 @@ ${reasonRows}
 ${commands}
 \`\`\`
 
-证明输出文件是 \`adapters/render-gpui/target/\` 下的构建产物，不会提交。已提交的 fixture、断言、check 命令和 column 条目是可重复的证明输入。
+比较的图片是 \`adapters/render-gpui/target/\` 下的构建产物，不会提交。已提交的判定、check 命令和 column 条目是可重复的证明输入。
 
 ## shared layout 模式
 
@@ -287,18 +327,17 @@ ${commands}
 
 此 rollout 中的 \`dui-layout\` 变更（additive、minimal）把 placeholder node 建模为 renderer 实际绘制的 canonical height-fixed single-line strip（\`nowrap\`、一个 12px line box 加上 4px vertical inset，总计 16px），因为 canonical strip 的内容使用 absolute positioning 且不会 wrap。
 
-## 已知实现缺口
+## 差异最多的属性
 
-- GPUI 提供基于 Taffy 的 flexbox/grid 子集，但不是浏览器 CSS 引擎。源模型中的许多 CSS-like 值没有直接的 GPUI API，必须先由适配器精确实现。
-- percentage border width 仍为 unsupported，因为 CSS Backgrounds 3 没有为 \`<line-width>\` 定义 percentage 基准，source model 也没有单独定义。
-- \`fontSize\` 和 \`color\` glyph 单元仍未证明，因为确定性的 glyph-pixel sample 需要 shared font contract。line-height geometry 证明不能填补这一缺口。
-- 一般 paint-order transform、RTL writing direction、独立 per-edge border style、dotted/dashed/double/groove/ridge/inset/outset border、table display、fixed/sticky positioning、backdrop blur、点阵背景、box-shadow parsing、letter spacing、独立 line spacing、optical font sizing、isolation、interaction condition 和 motion playback 尚未证明。
-- logical margin 和 padding 目前只在 LTR fixture 方向中证明。RTL 正确性在单独实现并证明之前仍为 unsupported。
-- 除非单个单元条目另有说明，grid track list、\`minmax\`、intrinsic sizing keyword、大多数 keyword 值、token inheritance/unresolved 行为、依赖状态的 \`when\` 条件、role、layer 和 motion 仍为 unsupported。
+图片与 Chrome 不同的单元最多的属性：
+
+| 属性 | 单元 |
+|---|---:|
+${differingRows}
 `;
 }
 
 fs.writeFileSync(path.join(repoRoot, "docs/en/render-gpui.md"), en());
 fs.writeFileSync(path.join(repoRoot, "docs/ko/render-gpui.md"), ko());
 fs.writeFileSync(path.join(repoRoot, "docs/zh-CN/render-gpui.md"), zh());
-console.log(`updated GPUI docs: ${supported}/${total} supported`);
+console.log(`updated GPUI docs: ${allProven}/${total} proven, ${results.hostProven} by platform hosts`);

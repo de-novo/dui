@@ -1,0 +1,205 @@
+// Text fields and labels.
+import { round, sized } from "./facts.mjs";
+import { plain, text } from "./shared.mjs";
+import { boxParts, DRAWN, markParts } from "./marks.mjs";
+import { chevron, magnifier } from "../shapes.mjs";
+
+/// The radius of a circle whose edge, half a point inside its top, lies `inset` points
+/// from where the circle's box begins: r − √(r − ¼) = inset.
+export function radiusAt(inset) {
+  let radius = inset;
+  for (let step = 0; step < 50; step++) radius = inset + Math.sqrt(Math.max(0, radius - 0.25));
+  return round(radius);
+}
+
+const TEXT_COLORS = {
+  controlText: "controlTextColor",
+  label: "labelColor",
+  text: "textColor",
+  placeholderText: "placeholderTextColor",
+};
+
+/// The token of the system color a field draws its string in, as the field answers it.
+function textColor(facts, id, fallback) {
+  const measured = facts.text(id);
+  const name = measured?.color;
+  if (!name) return fallback;
+  const token = Object.entries(TEXT_COLORS).find(([, one]) => one === name)?.[0];
+  if (!token) throw new Error(`${id} draws its text in ${name}, which the table does not name`);
+  return `$${token}`;
+}
+
+/// A bezeled field. Its 1-point border lies outside the frame, as a spread shadow does. Its
+/// words start where the host measured them: AppKit's text container keeps a padding inside
+/// the title rect, which no API of the cell answers.
+export function field(facts, kind = "text-field", token = "fieldBorder") {
+  const id = (size, ...states) => [kind, size, ...states].join("-");
+  const { regular, entries } = sized((size) => {
+    const cell = facts.cell(id(size));
+    return {
+      height: facts.frame(id(size)).height,
+      paddingStart: facts.text(id(size))?.x ?? cell.titleRect.x,
+      paddingEnd: cell.titleRect.x,
+      fontSize: cell.font.pointSize,
+    };
+  });
+  // The border starts one point outside the frame; the field's own corner is one less.
+  const corner = radiusAt(facts.probe(id("regular"), "edgeStart") + 1) - 1;
+  return {
+    source: "field",
+    plain: plain(entries),
+    open: [{ if: ["focused"], what: "The focus ring and the text cursor" }],
+    root: {
+      name: "field",
+      source: "measured",
+      style: {
+        alignItems: "center",
+        width: "fill",
+        color: textColor(facts, id("regular"), "$text"),
+        background: "$textBackground",
+        borderRadius: corner,
+        boxShadow: `0px 0px 0px 1px ${facts.color(token, id("regular"), "border")}`,
+        ...regular,
+      },
+      when: [...entries, ...(facts.cases[id("regular", "disabled")] ? [{ if: ["disabled"], style: { color: "$disabledControlText" } }] : [])],
+      parts: [
+        text("text", "text"),
+        // A placeholder shows where there is no text.
+        { name: "placeholder", style: { whiteSpace: "nowrap", color: "$placeholderText" }, when: [{ if: ["slot:text"], style: { display: "none" } }], slot: "placeholder" },
+        text("content", "content"),
+      ],
+    },
+  };
+}
+
+/// A text or password field. In dark, AppKit draws its outline brighter at the corners than
+/// along the sides, most at the extra-large size; the model has no outline whose color changes
+/// along it.
+export function textField(facts, kind = "text-field") {
+  const look = field(facts, kind);
+  look.open = [
+    ...look.open,
+    {
+      if: ["scheme:dark"],
+      what: "The outline brightens at the corners; an outline whose color changes along its length is not modeled",
+    },
+  ];
+  return look;
+}
+
+/// A password field. AppKit draws bullets of its own for its text; the bullet of the system font
+/// has the same shape, so the text is written in the size whose bullet is as large, at the
+/// distance and height the host measured.
+export function passwordField(facts) {
+  const look = textField(facts, "password-field");
+  const id = (size) => `password-field-${size}`;
+  const { regular, entries } = sized((size) => {
+    const [marks, bullet] = [facts.probe(id(size), "bullets").reach, facts.probe(id(size), "fontBullet")];
+    const count = facts.case(id(size)).texts.string.length;
+    const start = facts.cell(id(size)).titleRect.x;
+    return {
+      fontSize: bullet.fontSize,
+      letterSpacing: round((marks.width - bullet.width) / (count - 1) - bullet.advance),
+      marginStart: round(marks.x - start - bullet.left),
+      top: round(marks.y + marks.height / 2 - facts.frame(id(size)).height / 2 - (bullet.centre - bullet.middle)),
+    };
+  });
+  look.root.style.color = facts.color("bullets", id("regular"), "bullets", "color");
+  const written = look.root.parts.find((part) => part.name === "text");
+  Object.assign(written, {
+    source: "measured",
+    style: { ...written.style, position: "relative", textMask: "disc", lineHeight: facts.frame(id("regular")).height, ...regular },
+    when: [...(written.when ?? []), ...entries],
+  });
+  return look;
+}
+
+/// A label: text with AppKit's two-point inset on each side.
+export function label(facts) {
+  const id = (size) => ["text-label", size].join("-");
+  const { regular, entries } = sized((size) => ({
+    paddingX: facts.case(id(size)).geometry.alignmentRectInsets.left,
+    fontSize: facts.cell(id(size)).font.pointSize,
+  }));
+  return {
+    source: "field",
+    plain: plain(entries),
+    root: {
+      name: "text",
+      style: { color: "$label", ...regular },
+      when: entries,
+      parts: [text("text", "text"), text("content", "content")],
+    },
+  };
+}
+
+
+/// A search field: a capsule field whose text starts after the magnifier, where AppKit's
+/// `searchTextRect` says, plus the padding the text container keeps.
+export function search(facts) {
+  const look = field(facts, "search-field", "searchBorder");
+  const id = (size, ...states) => ["search-field", size, ...states].join("-");
+  const start = sized((size) => {
+    const height = facts.frame(id(size)).height;
+    const from = facts.text(id(size))?.x ?? facts.case(id(size)).parts.searchTextRect.x;
+    return { paddingStart: from, borderRadius: height / 2 };
+  });
+  look.source = "search";
+  look.plain = plain([...start.entries, ...look.root.when.filter((entry) => entry.if[0]?.startsWith("size:"))]);
+  look.open = [...look.open, DRAWN("The magnifier")];
+  Object.assign(look.root.style, { position: "relative", ...start.regular });
+  look.root.parts = [
+    ...markParts(facts, {
+      name: "magnifier",
+      id,
+      probe: "magnifier",
+      draw: (mark) => magnifier(mark, "drawn"),
+      style: { color: facts.color("magnifier", id("regular"), "magnifier", "color") },
+      when: [{ if: ["disabled"], style: { color: facts.color("magnifierDisabled", id("regular", "disabled"), "magnifier", "color") } }],
+    }),
+    ...look.root.parts,
+  ];
+  look.root.when = [...look.root.when, ...start.entries];
+  return look;
+}
+
+/// A combo box: a field with its arrow button at the end, a filled rounded box with a
+/// chevron down, where the host measured them in each size.
+export function combo(facts) {
+  const look = field(facts, "autocomplete-field");
+  const id = (size, ...states) => ["autocomplete-field", size, ...states].join("-");
+  const fill = facts.color("comboButton", id("regular"), "button", "color");
+  const fillDisabled = facts.color("comboButtonDisabled", id("regular", "disabled"), "button", "color");
+  const arrow = facts.color("comboArrow", id("regular"), "arrow", "color");
+  const arrowDisabled = facts.color("comboArrowDisabled", id("regular", "disabled"), "arrow", "color");
+  look.source = "combo";
+  // In dark at the two small sizes AppKit draws bright bands above and below the box,
+  // outside the bezel the host measures; no probe gives their geometry.
+  const bands = ["mini", "small"].map((size) => ({
+    if: [`size:${size}`, "scheme:dark"],
+    what: "The bright bands AppKit draws above and below the box; the host measures no geometry for them",
+  }));
+  look.open = [...look.open, DRAWN("The arrow"), ...bands];
+  look.root.style.position = "relative";
+  look.root.parts = [
+    ...look.root.parts,
+    ...boxParts(facts, {
+      name: "button",
+      id,
+      probe: "button",
+      atEnd: true,
+      style: { background: fill },
+      when: [{ if: ["disabled"], style: { background: fillDisabled } }],
+    }),
+    ...markParts(facts, {
+      name: "arrow",
+      id,
+      probe: "arrow",
+      atEnd: true,
+      draw: (mark) => chevron(mark, "down", "drawn"),
+      style: { color: arrow },
+      when: [{ if: ["disabled"], style: { color: arrowDisabled } }],
+    }),
+  ];
+  return look;
+}

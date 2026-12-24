@@ -9,6 +9,7 @@
 > 2026-12-18: 영어판에 모델 스타일 어휘가 플랫폼 공통 부분이 아니라 화면에 보이는 플랫폼 개념의 합집합이며, 모델이 아직 표현하지 못하는 승자는 `unmodeledStyle`에 추적되는 빈칸으로 남고 원문 그대로 적용되지 않는다는 결정이 추가되었다(#1491). 이 번역은 아직 반영하지 않았다.
 > 2026-12-18: 영어판에 렌더러와 뷰어 전체(맵, 카드, 사이드바, 인스펙터)를 하나의 GPUI 앱으로 만들어 데스크톱은 네이티브, 브라우저는 WebAssembly로 돌리고, GPUI는 `dui-layout`이 계산한 위치에만 그린다는 결정과, 네이티브 스택도 에뮬레이터 없는 공식 도구 실행을 목표로 한다는 결정이 추가되었다(#1493, #1494, #1495). 이 번역은 아직 반영하지 않았다.
 > 2026-12-19: 영어판에 TypeScript 7.1 안정 compiler API 하위 경로와 7.0 `unstable/` 하위 경로를 설치된 패키지 `exports`에서 해석하고 lazy prototype getter를 호출하지 않고 capability를 검사한다는 내용이 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판에 `dui-layout-reads` 크레이트가 추가되었다. 실행 중인 페이지가 읽을 수 있는 레이아웃 값을 `dui-layout`이 증명하는지 판정하며, `dui-core`, `dui-css`, `dui-layout`에만 의존하고 입출력이 없다. 이 번역은 아직 반영하지 않았다.
 
 > 상태: 2026-11-20 결정 · 코드 구조의 기준 문서. 설계 배경: [설계 v0](design-v0.md). 도메인 엔티티와 스토리지 포트: [도메인 모델](domain-model.md). 지원 스택: [지원 프레임워크](supported-frameworks.md).
 
@@ -333,7 +334,7 @@ flowchart BT
 5. **생성 파일이 최신**: `cargo xtask gen` 출력(세 언어 프레임워크 표, CI 행렬)이 커밋된 파일과 같아야 한다.
 6. **픽스처**: `stacks.toml`의 모든 항목에 픽스처와 검토된 스냅샷이 있다.
 7. **웹과 개발 도구 소스**: Oxlint로 TypeScript, React 훅, JSX 접근성을 검사하고 Oxfmt로 TypeScript와 CSS 서식을 검사한다. 로컬과 PR 모두 `npm run check:style`을 실행한다. 서식은 `npm run format`으로 적용한다.
-8. **Rust workspace 테스트**(`Rust workspace tests` 워크플로): Rust crate, 또는 빌드 스크립트·`include_str!`/`include_bytes!`·테스트가 읽는 저장소 입력(`Cargo.toml`, `Cargo.lock`, `crates/**`, `adapters/**`, `fixtures/**`, `packages/**`, `rules/**`, `schemas/**`, `scripts/source-preview.mts`, `stacks.toml`, `package.json`, `package-lock.json`, 워크플로 자체)이 바뀌면 `ubuntu-latest` 잡이 Node.js와 루트·`fixtures/large-router` npm 의존성(`npm ci`, `npm ci --prefix fixtures/large-router`)을 설치한 뒤 `cargo test --locked --workspace`를 실행한다. `dui`가 다른 workspace crate에 의존하므로, 이 전체 workspace 실행은 어느 workspace crate가 바뀌어도 `dui` crate의 모든 테스트 target을 포함한다. Rust 빌드 artifact는 `Swatinem/rust-cache`로 캐시하고 잡 제한 시간은 30분이다.
+8. **Rust workspace 테스트**(`Rust workspace tests` 워크플로): Rust crate, 또는 빌드 스크립트·`include_str!`/`include_bytes!`·테스트가 읽는 저장소 입력(`Cargo.toml`, `Cargo.lock`, `crates/**`, `adapters/**`, `fixtures/**`, `packages/**`, `rules/**`, `schemas/**`, `scripts/source-preview.mts`, `stacks.toml`, `package.json`, `package-lock.json`, 워크플로 자체)이 바뀌면 `ubuntu-latest` 잡이 Node.js와 루트·`fixtures/large-router` npm 의존성(`npm ci`, `npm ci --prefix fixtures/large-router`)을 설치한 뒤 워크스페이스 테스트를 세 잡으로 나눠 나란히 실행한다: `browserless_expand_cli` 테스트 바이너리, `dui` crate의 나머지 target, 그 밖의 모든 crate. 셋을 합치면 `cargo test --locked --workspace`와 같고, 그 이름의 체크는 셋이 모두 통과해야 통과한다. `dui`가 다른 workspace crate에 의존하므로, 이 전체 workspace 실행은 어느 workspace crate가 바뀌어도 `dui` crate의 모든 테스트 target을 포함한다. Rust 빌드 artifact는 `Swatinem/rust-cache`로 캐시하고 잡마다 제한 시간은 30분이다.
 
 ### 6.3 프로젝트 디자인 검사
 

@@ -30,6 +30,7 @@ import {
 import { preparePublicModel, assertPublicModel } from "./lib/pagesPublicModel.ts";
 import { writePublicRuns } from "./lib/pagesProjects.ts";
 import { projectArchiveImages, stageProductImages } from "./lib/pagesProductImages.ts";
+import { projectArchiveFonts } from "./lib/pagesFonts.ts";
 import { decodeOverview } from "./lib/overview.ts";
 
 const root = process.cwd();
@@ -516,6 +517,7 @@ function publishModel(
   if (expanded && model.environment?.scrollbar?.type !== "overlay")
     throw Error("Missing Pages overlay environment");
   projectArchiveImages(model, products);
+  projectArchiveFonts(model);
   preparePublicModel(model);
   assertPublicModel(model, [home, path.dirname(input), root, os.homedir()]);
   fs.writeFileSync(output, JSON.stringify(model));

@@ -11,6 +11,7 @@
 /fixtures/declared-entry/js/bundle.js
 /packages/*/node_modules/
 /apps/desktop/target/
+/adapters/render-gpui/tools/*/target/
 /site/demo/
 /site/dist/
 /site/node_modules/
@@ -18,3 +19,6 @@
 /adapters/native-map/swift/.build/
 /fixtures/swiftui-map/.build/
 /fixtures/swiftui-map/.swiftpm/
+
+# Python
+__pycache__/

@@ -1,0 +1,374 @@
+//! Owns the proof that an executed document is the mapped static HTML document.
+
+use super::{
+    asset_prefix::valid_asset_prefix,
+    component_proof::normalized_model_file,
+    evidence_values::json_u64,
+    mapped_page::static_document_component,
+    routes::{normalized_url_path, settled_url_matches_route},
+    shipped_identity::shipped_paths,
+};
+use dui_core::source_model::SourceModel;
+use serde_json::{Map, Value, json};
+use std::{fs, path::Path};
+
+pub(super) fn execution_completed_without_fatal_error(execution: &Value) -> bool {
+    execution
+        .get("completedWithoutFatalError")
+        .and_then(Value::as_bool)
+        == Some(true)
+}
+
+pub(super) fn validate_static_document_execution(
+    execution: &Value,
+    allow_module_scripts: bool,
+) -> Result<(), String> {
+    let mount = execution
+        .get("mount")
+        .and_then(Value::as_object)
+        .ok_or_else(|| "execution-output-invalid: missing client mount evidence".to_owned())?;
+    if json_u64(mount.get("initialMeaningfulBodyElementCount")) == 0 {
+        return Err(
+            "execution-input-missing: the static document has no shipped body markup".to_owned(),
+        );
+    }
+    if !allow_module_scripts && json_u64(mount.get("moduleScriptCount")) != 0 {
+        return Err(
+            "execution-input-missing: a module entry requires the client boot-data contract"
+                .to_owned(),
+        );
+    }
+    let scripts = execution
+        .get("documentScripts")
+        .and_then(Value::as_object)
+        .ok_or_else(|| {
+            "execution-output-invalid: missing static document script evidence".to_owned()
+        })?;
+    check_scripts_ran(execution, scripts)?;
+    check_lifecycle(execution)?;
+    check_script_mutations(execution, mount, scripts)
+}
+
+fn check_scripts_ran(execution: &Value, scripts: &Map<String, Value>) -> Result<(), String> {
+    if scripts
+        .get("failures")
+        .and_then(Value::as_array)
+        .is_some_and(|failures| !failures.is_empty())
+    {
+        if scripts["failures"][0]["source"] == "recorded-script" {
+            return Err(
+                "execution-input-missing: the offline document script package could not be verified"
+                    .to_owned(),
+            );
+        }
+        return Err("execution-input-missing: a document script could not be executed".to_owned());
+    }
+    if execution
+        .get("errors")
+        .and_then(Value::as_array)
+        .is_some_and(|errors| !errors.is_empty())
+    {
+        return Err(
+            "execution-failed: a static document script reported a runtime error".to_owned(),
+        );
+    }
+    Ok(())
+}
+
+fn check_lifecycle(execution: &Value) -> Result<(), String> {
+    // The worker runs one document lifecycle in HTML Standard order. Without
+    // that evidence the events a script observed cannot be audited.
+    let lifecycle_invalid =
+        || "execution-output-invalid: missing or incomplete document lifecycle evidence".to_owned();
+    let lifecycle = execution
+        .get("lifecycle")
+        .and_then(Value::as_object)
+        .ok_or_else(lifecycle_invalid)?;
+    if lifecycle.get("phases") != Some(&json!(["loading", "interactive", "complete"])) {
+        return Err(lifecycle_invalid());
+    }
+    let expected_events = json!([
+        {"type":"readystatechange","target":"document","readyState":"interactive"},
+        {"type":"DOMContentLoaded","target":"document","readyState":"interactive"},
+        {"type":"readystatechange","target":"document","readyState":"complete"},
+        {"type":"load","target":"window","readyState":"complete"},
+        {"type":"pageshow","target":"window","readyState":"complete","persisted":false},
+    ]);
+    if lifecycle.get("events") != Some(&expected_events) {
+        return Err(lifecycle_invalid());
+    }
+    Ok(())
+}
+
+fn check_script_mutations(
+    execution: &Value,
+    mount: &Map<String, Value>,
+    scripts: &Map<String, Value>,
+) -> Result<(), String> {
+    // A move preserves object identity. Auxiliary nodes must have been
+    // accounted for at the mutation checkpoint and in the selected tree.
+    let invalid = || {
+        "execution-proof-missing: document scripts did not only mutate the shipped markup"
+            .to_owned()
+    };
+    let count = |key: &str| scripts.get(key).and_then(Value::as_u64).ok_or_else(invalid);
+    let added = count("addedElementCount")?;
+    let moved = count("reinsertedElementCount")?;
+    let connected = count("connectedGeneratedCount")?;
+    let detached = count("detachedGeneratedCount")?;
+    if count("unprovenMutationCount")? != 0
+        || moved
+            .checked_add(connected)
+            .and_then(|n| n.checked_add(detached))
+            .is_none_or(|n| n > added)
+        || (added > moved && connected == 0 && detached == 0)
+        || (count("nonShellMutationCount")? != 0 && connected == 0 && detached == 0)
+    {
+        return Err(invalid());
+    }
+    if added > 0 {
+        let (_, accounted) = shipped_paths(execution).map_err(|_| invalid())?;
+        if accounted != connected {
+            return Err(invalid());
+        }
+        if has_runtime_additions(scripts) {
+            if mount
+                .get("initialShellMarkupReplaced")
+                .and_then(Value::as_bool)
+                != Some(false)
+                || count("detachedShippedElementCount")?
+                    != json_u64(scripts.get("runtimeIconCount"))
+                || detached != 0
+                || count("reinsertedGeneratedElementCount")? != 0
+                || (json_u64(scripts.get("runtimeIconCount")) > 0 && moved != 0)
+                || execution["settled"] != true
+            {
+                return Err(invalid());
+            }
+            if !every_resource_is_resolved(&execution["network"]) {
+                return Err(UNRESOLVED_DOCUMENT_RESOURCES.into());
+            }
+        }
+    }
+    Ok(())
+}
+
+fn relative_path_under(file: &Path, base: &Path) -> Option<String> {
+    if let Ok(relative) = file.strip_prefix(base) {
+        return Some(
+            relative
+                .to_string_lossy()
+                .replace('\\', "/")
+                .trim_start_matches("./")
+                .trim_start_matches('/')
+                .to_owned(),
+        );
+    }
+    let (Ok(file), Ok(base)) = (fs::canonicalize(file), fs::canonicalize(base)) else {
+        return None;
+    };
+    file.strip_prefix(base).ok().map(|relative| {
+        relative
+            .to_string_lossy()
+            .replace('\\', "/")
+            .trim_start_matches("./")
+            .trim_start_matches('/')
+            .to_owned()
+    })
+}
+
+fn executed_html_matches_document(
+    execution: &Value,
+    location: &dui_core::source_model::Location,
+    project: Option<&Path>,
+) -> bool {
+    let expected = normalized_model_file(&location.file, project);
+    if !expected.ends_with(".html") {
+        return false;
+    }
+    let Some(executed_html) = execution
+        .get("input")
+        .and_then(|input| input.get("html"))
+        .and_then(Value::as_str)
+        .or_else(|| {
+            execution
+                .get("tree")
+                .and_then(|tree| tree.get("provenance"))
+                .and_then(|provenance| provenance.get("detail"))
+                .and_then(Value::as_str)
+        })
+    else {
+        return false;
+    };
+    let html_path = Path::new(executed_html);
+    let actual = execution
+        .get("input")
+        .and_then(|input| input.get("root"))
+        .and_then(Value::as_str)
+        .and_then(|root| relative_path_under(html_path, Path::new(root)))
+        .or_else(|| project.and_then(|project| relative_path_under(html_path, project)));
+    let Some(actual) = actual else {
+        return false;
+    };
+    if actual == expected {
+        return true;
+    }
+    expected != "index.html"
+        && !expected.ends_with("/index.html")
+        && actual == format!("{}/index.html", expected.trim_end_matches(".html"))
+}
+
+/// The path the document is bound to a screen by. A document under a site prefix needs the
+/// worker's word that its mapped route and content stayed at this exact URL.
+fn proven_document_path<'a>(
+    execution: &'a Value,
+    location: &dui_core::source_model::Location,
+    url: &'a url::Url,
+    base_url: &str,
+) -> Option<&'a str> {
+    let Some(prefix) = execution
+        .pointer("/input/sitePrefix")
+        .and_then(Value::as_str)
+    else {
+        return Some(normalized_url_path(url));
+    };
+    let route = execution
+        .pointer("/routing/retainedMappedRoute")
+        .and_then(Value::as_str)?;
+    (valid_asset_prefix(prefix)
+        && url.path().strip_prefix(prefix) == route.strip_prefix('/')
+        && route.strip_prefix('/') == Some(location.file.as_str())
+        && execution["settledUrl"] == base_url)
+        .then_some(route)
+}
+
+/// Whether the client put an element into the empty or replaced shell of the body.
+fn mounted_into_body(mount: &Map<String, Value>, initial_markup_replaced: bool) -> bool {
+    let is_true =
+        |element: &Value, key: &str| element.get(key).and_then(Value::as_bool) == Some(true);
+    let proves_mount = |element: &Value| {
+        let parent_is_body_shell = element
+            .get("parentXpath")
+            .and_then(Value::as_str)
+            .is_some_and(|xpath| {
+                xpath == "/html[1]/body[1]" || xpath.starts_with("/html[1]/body[1]/")
+            });
+        let empty_or_replaced = is_true(element, "parentInitiallyEmpty")
+            || (initial_markup_replaced
+                && element
+                    .get("parentInitialMarkupReplaced")
+                    .and_then(Value::as_bool)
+                    != Some(false));
+        is_true(element, "parentWasShell")
+            && is_true(element, "presentAtSettle")
+            && parent_is_body_shell
+            && empty_or_replaced
+    };
+    mount
+        .get("addedElements")
+        .and_then(Value::as_array)
+        .is_some_and(|elements| elements.iter().any(proves_mount))
+}
+
+pub(super) fn document_root_proof(
+    execution: &Value,
+    tree: &Value,
+    model: &SourceModel,
+    component_id: &str,
+    location: &dui_core::source_model::Location,
+    project: Option<&Path>,
+    base_url: &str,
+) -> bool {
+    if !static_document_component(model, component_id) {
+        return false;
+    }
+    let Ok(url) = url::Url::parse(base_url) else {
+        return false;
+    };
+    let Some(path) = proven_document_path(execution, location, &url, base_url) else {
+        return false;
+    };
+    let screen_bound = model.screens.iter().any(|screen| {
+        screen.component == component_id
+            && screen.layout_chain.is_empty()
+            && screen
+                .route
+                .as_deref()
+                .is_some_and(|route| route.trim_end_matches('/') == path || route == path)
+    });
+    if !screen_bound {
+        return false;
+    }
+    let shell_html_root = tree.get("kind").and_then(Value::as_str) == Some("element")
+        && tree.get("tag").and_then(Value::as_str) == Some("html")
+        && tree
+            .get("provenance")
+            .and_then(Value::as_object)
+            .is_some_and(|provenance| {
+                provenance.get("label").and_then(Value::as_str) == Some("html-shell")
+                    && provenance.get("confidence").and_then(Value::as_str) == Some("high")
+            });
+    if !shell_html_root
+        || !executed_html_matches_document(execution, location, project)
+        || !settled_url_matches_route(execution, base_url)
+    {
+        return false;
+    }
+    let Some(mount) = execution.get("mount").and_then(Value::as_object) else {
+        return false;
+    };
+    let executed_module = execution
+        .get("modules")
+        .and_then(Value::as_array)
+        .is_some_and(|modules| !modules.is_empty())
+        || json_u64(mount.get("moduleScriptCount")) > 0;
+    if !executed_module || !execution_completed_without_fatal_error(execution) {
+        return false;
+    }
+    let initial_markup_replaced = mount
+        .get("initialShellMarkupReplaced")
+        .and_then(Value::as_bool)
+        == Some(true);
+    let server_markup = mount.get("shellHasServerMarkup").and_then(Value::as_bool) == Some(true)
+        && !initial_markup_replaced;
+    if server_markup {
+        return json_u64(mount.get("inlineScriptDataCount")) > 0;
+    }
+    mounted_into_body(mount, initial_markup_replaced)
+}
+
+pub(super) fn static_document_root_proof(node: &Value, tag: Option<&str>) -> bool {
+    node.get("kind").and_then(Value::as_str) == Some("element")
+        && tag.is_none_or(|expected| node.get("tag").and_then(Value::as_str) == Some(expected))
+        && node
+            .get("provenance")
+            .and_then(Value::as_object)
+            .is_some_and(|provenance| {
+                provenance.get("label").and_then(Value::as_str) == Some("static-html-document")
+                    && provenance.get("confidence").and_then(Value::as_str) == Some("high")
+            })
+}
+
+/// Whether every request of the document has the answer a browser has. That is so for a font
+/// whose bytes are known and are no usable font: a browser refuses them too.
+fn every_resource_is_resolved(network: &Value) -> bool {
+    let refused_font = |request: &Value| request["type"] == "font" && request["sha256"].is_string();
+    network["pending"].as_array().is_some_and(Vec::is_empty)
+        && network["failed"]
+            .as_array()
+            .is_some_and(|failed| failed.iter().all(refused_font))
+}
+
+pub(super) fn has_runtime_additions(scripts: &Map<String, Value>) -> bool {
+    [
+        "runtimeOnlyLeafCount",
+        "runtimeAccessibilityCount",
+        "runtimeContainerCount",
+        "runtimeIconCount",
+    ]
+    .iter()
+    .any(|key| json_u64(scripts.get(*key)) > 0)
+}
+
+pub(super) const UNRESOLVED_DOCUMENT_RESOURCES: &str =
+    "execution-input-missing: runtime document additions have unresolved resources";

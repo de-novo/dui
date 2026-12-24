@@ -1,0 +1,414 @@
+//! The states, values and styles of a screen or one of its elements.
+
+use super::{Palette, heading};
+use crate::{
+    LengthValue, RValue,
+    viewer::{
+        Action, Viewer,
+        archive::{Card, Choice, Frame, ListControl, SourceInputTruncation, location},
+        paint::find,
+        value_sets::{ListCount, SavedValueSet},
+    },
+};
+use gpui::{prelude::*, *};
+
+fn style_value(value: &RValue) -> String {
+    match value {
+        RValue::Length(LengthValue::Px(n)) => format!("{n}px"),
+        RValue::Length(LengthValue::Fraction(n)) => format!("{}%", n * 100.),
+        RValue::Calculation(calculation) => format!("{calculation:?}"),
+        RValue::Number(n) => n.to_string(),
+        RValue::Color(n) => format!("#{n:08x}"),
+        RValue::Keyword(s) => s.clone(),
+        RValue::TextShadows(layers) if layers.is_empty() => "none".into(),
+        RValue::TextShadows(layers) => layers
+            .iter()
+            .rev()
+            .map(|layer| {
+                let color = layer
+                    .color
+                    .map_or_else(|| "currentColor".to_owned(), |c| format!("#{c:08x}"));
+                format!("{}px {}px {}px {color}", layer.x, layer.y, layer.blur)
+            })
+            .collect::<Vec<_>>()
+            .join(", "),
+        RValue::Tracks(v)
+        | RValue::Transforms(v)
+        | RValue::Position(v)
+        | RValue::Image(v)
+        | RValue::FillLayers(v)
+        | RValue::NineSlice(v) => v.to_string(),
+    }
+}
+
+/// The notice of the states that did not fit the budget.
+fn truncation_notice(truncation: &SourceInputTruncation) -> String {
+    let preview: Vec<&str> = truncation
+        .omitted
+        .iter()
+        .take(4)
+        .map(|entry| entry.state.as_str())
+        .collect();
+    let mut notice = format!(
+        "State budget truncated · {} variant{} omitted",
+        truncation.omitted_count,
+        if truncation.omitted_count == 1 {
+            ""
+        } else {
+            "s"
+        },
+    );
+    if !preview.is_empty() {
+        notice.push_str(&format!(" ({}", preview.join(", ")));
+        let extra = truncation.omitted_count.saturating_sub(preview.len());
+        if extra > 0 {
+            notice.push_str(&format!(", +{extra} more"));
+        }
+        notice.push(')');
+    }
+    notice
+}
+
+impl Viewer {
+    pub(super) fn inspect_body(
+        &self,
+        window: &Window,
+        cx: &mut Context<Self>,
+        i: usize,
+    ) -> Stateful<Div> {
+        let p = Palette::new(self.dark());
+        let card = &self.archive.cards[i];
+        let mut body = div()
+            .id(("details", i))
+            .track_scroll(&self.inspector_focus.borrow().scroll)
+            .flex()
+            .flex_col()
+            .gap(px(if self.small(window) { 6. } else { 10. }))
+            .p(px(14.))
+            .overflow_y_scroll();
+        if !card.states.is_empty() {
+            body = body
+                .child(heading("Declared states", p.secondary))
+                .child(self.state_pills(card, cx));
+        }
+        let truncation = card.state_truncation.as_ref().or_else(|| {
+            (!card.states.is_empty())
+                .then_some(self.archive.source_inputs_truncation.as_ref())
+                .flatten()
+        });
+        if let Some(truncation) = truncation {
+            body = body.child(p.notice(11., truncation_notice(truncation)));
+        }
+        if !card.overlays.is_empty() {
+            body = body
+                .child(heading("Declared overlays", p.secondary))
+                .child(self.overlay_pills(card, cx));
+        }
+        if !card.choices.is_empty() {
+            body = body.child(heading("Slots & state", p.secondary));
+            for (index, choice) in card.choices.iter().enumerate() {
+                body = body.child(self.choice_row(index, choice, cx));
+            }
+        }
+        if !card.lists.is_empty() {
+            body = body.child(heading("List counts", p.secondary));
+            for (index, list) in card.lists.iter().enumerate() {
+                body = body.child(self.list_row(index, list, cx));
+            }
+        }
+        if card.has_interactive_controls() {
+            body = self.value_sets(body, card, i, cx);
+        }
+        if !card.has_controls() {
+            body = body.child(p.notice(
+                12.,
+                "No declared states, slots, lists, or overlays".to_owned(),
+            ));
+        }
+        body = body.child(
+            div()
+                .text_size(px(12.))
+                .text_color(rgb(p.secondary))
+                .child(format!(
+                    "{} × {}  ·  Approximate",
+                    self.env.width, self.env.height
+                )),
+        );
+        match &card.frame {
+            Err(error) => body.child(error.clone()).child(card.source.clone()),
+            Ok(frame) => self.node_details(body, card, frame),
+        }
+    }
+
+    fn state_pills(&self, card: &Card, cx: &mut Context<Self>) -> Div {
+        let mut pills = div().flex().flex_wrap().gap(px(6.));
+        for (idx, state) in card.states.iter().enumerate() {
+            let label = if state.is_measured {
+                format!("measured: {}", state.label)
+            } else if state.is_mock {
+                format!("mock: {}", state.label)
+            } else {
+                state.label.clone()
+            };
+            pills = pills.child(self.pill(
+                ("state", idx),
+                label,
+                idx == card.active_state,
+                Action::State(idx),
+                cx,
+            ));
+        }
+        pills
+    }
+
+    fn overlay_pills(&self, card: &Card, cx: &mut Context<Self>) -> Div {
+        let mut pills = div().flex().flex_wrap().gap(px(6.)).child(self.pill(
+            "overlay-base",
+            "Base screen",
+            card.active_overlay.is_none(),
+            Action::Overlay(None),
+            cx,
+        ));
+        for (idx, overlay) in card.overlays.iter().enumerate() {
+            pills = pills.child(self.pill(
+                ("overlay", idx),
+                overlay.name.clone(),
+                card.active_overlay == Some(idx),
+                Action::Overlay(Some(idx)),
+                cx,
+            ));
+        }
+        pills
+    }
+
+    fn choice_row(&self, index: usize, choice: &Choice, cx: &mut Context<Self>) -> Div {
+        let p = Palette::new(self.dark());
+        let mut pills = div().flex().flex_wrap().gap(px(6.));
+        for (val_idx, value) in choice.values().iter().enumerate() {
+            let active = choice.current.as_ref() == Some(value);
+            pills = pills.child(self.pill(
+                ("slot-val", index * 100 + val_idx),
+                Choice::display_value(value),
+                active,
+                Action::SlotValue(index, val_idx),
+                cx,
+            ));
+        }
+        let kind_badge = if choice.current.is_none() {
+            "unproven"
+        } else {
+            choice.kind.as_str()
+        };
+        div()
+            .flex()
+            .flex_col()
+            .gap(px(4.))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .gap(px(8.))
+                    .child(
+                        div()
+                            .text_size(px(12.))
+                            .font_weight(FontWeight::MEDIUM)
+                            .child(choice.name.clone()),
+                    )
+                    .child(
+                        div()
+                            .text_size(px(11.))
+                            .text_color(rgb(p.secondary))
+                            .child(kind_badge),
+                    ),
+            )
+            .child(pills)
+    }
+
+    fn list_row(&self, index: usize, list: &ListControl, cx: &mut Context<Self>) -> Div {
+        let mut counts = div().flex().gap(px(6.));
+        for (ci, count) in ListCount::ALL.iter().copied().enumerate() {
+            counts = counts.child(self.pill(
+                ("list-count", index * 4 + ci),
+                count.label(),
+                list.count == count,
+                Action::ListCount(index, count),
+                cx,
+            ));
+        }
+        let label = if list.schema_known {
+            list.name.clone()
+        } else {
+            format!("{} · placeholder", list.name)
+        };
+        div()
+            .flex()
+            .items_center()
+            .justify_between()
+            .gap(px(8.))
+            .child(
+                div()
+                    .text_size(px(12.))
+                    .font_weight(FontWeight::MEDIUM)
+                    .child(label),
+            )
+            .child(counts)
+    }
+
+    /// The saved value sets of the screen, and the button that saves one.
+    fn value_sets(
+        &self,
+        mut body: Stateful<Div>,
+        card: &Card,
+        i: usize,
+        cx: &mut Context<Self>,
+    ) -> Stateful<Div> {
+        let p = Palette::new(self.dark());
+        let saved_sets = self.screen_value_sets(i);
+        body = body.child(
+            div()
+                .flex()
+                .items_center()
+                .justify_between()
+                .gap(px(8.))
+                .child(heading("Saved value sets", p.secondary))
+                .child(self.pill(
+                    "save-value-set",
+                    "+ Save set",
+                    false,
+                    Action::SaveValueSet(None),
+                    cx,
+                )),
+        );
+        if self.storage_error {
+            body = body.child(
+                div()
+                    .text_size(px(12.))
+                    .child("Preset storage unavailable. Changes could not be saved."),
+            );
+        } else if saved_sets.is_empty() {
+            body = body.child(
+                div()
+                    .text_size(px(11.))
+                    .text_color(rgb(p.secondary))
+                    .child("Save toggles as reusable sets (local only)"),
+            );
+        } else {
+            let mut set_list = div().flex().flex_col().gap(px(6.));
+            for (set_idx, set) in saved_sets.iter().enumerate() {
+                set_list = set_list.child(self.value_set_row(
+                    set_idx,
+                    set,
+                    card.matches_value_set(set),
+                    cx,
+                ));
+            }
+            body = body.child(set_list);
+        }
+        body
+    }
+
+    fn value_set_row(
+        &self,
+        set_idx: usize,
+        set: &SavedValueSet,
+        active: bool,
+        cx: &mut Context<Self>,
+    ) -> Div {
+        div()
+            .flex()
+            .items_center()
+            .gap(px(6.))
+            .child(
+                self.pill(
+                    ("value-set", set_idx),
+                    set.name.clone(),
+                    active,
+                    Action::ApplyValueSet(set.id.clone()),
+                    cx,
+                )
+                .flex_1()
+                .min_w_0(),
+            )
+            .child(self.pill(
+                ("value-set-del", set_idx),
+                "×",
+                false,
+                Action::DeleteValueSet(set.id.clone()),
+                cx,
+            ))
+    }
+
+    /// The box, source, problems and styles of the selected element, or of the whole screen.
+    fn node_details(&self, mut body: Stateful<Div>, card: &Card, frame: &Frame) -> Stateful<Div> {
+        let p = Palette::new(self.dark());
+        let root = &frame.layout.tree.root;
+        let node = self
+            .node
+            .as_ref()
+            .and_then(|id| find(root, id))
+            .unwrap_or(root);
+        let source = frame
+            .context
+            .nodes
+            .get(&node.id)
+            .and_then(|n| location(&n["location"]))
+            .unwrap_or_else(|| card.source.clone());
+        body = body
+            .child(div().font_weight(FontWeight::BOLD).child(node.id.clone()))
+            .child(format!(
+                "x {:.1}    y {:.1}    ·    {:.1} × {:.1}",
+                node.x, node.y, node.width, node.height
+            ))
+            .child(div().text_color(rgb(p.secondary)).child(source));
+        for issue in self.node_issues(frame, &node.unresolved) {
+            body = body.child(issue);
+        }
+        body = body.child(div().font_weight(FontWeight::BOLD).child("Resolved styles"));
+        if let Some(styles) = frame.context.styles.get(&node.id) {
+            for (key, value) in styles {
+                body = body.child(
+                    div()
+                        .flex()
+                        .justify_between()
+                        .gap(px(8.))
+                        .child(key.clone())
+                        .child(style_value(value)),
+                );
+            }
+        }
+        body
+    }
+
+    /// What layout, the report and the painter could not show.
+    fn node_issues(&self, frame: &Frame, unresolved: &[String]) -> Vec<String> {
+        let mut issues: Vec<_> = unresolved
+            .iter()
+            .map(|reason| format!("Unresolved · {reason}"))
+            .collect();
+        let reported = frame
+            .report
+            .unrenderable
+            .iter()
+            .chain(&frame.report.unresolved);
+        issues.extend(reported.map(|issue| {
+            let kind = if issue.unrenderable {
+                "Unrenderable"
+            } else {
+                "Unresolved"
+            };
+            format!("{kind} · {} · {}", issue.property, issue.reason)
+        }));
+        let failures = self.paint_failures.borrow();
+        let failures = self
+            .selected
+            .and_then(|i| failures.get(&(self.generation, i)));
+        issues.extend(
+            failures
+                .into_iter()
+                .flatten()
+                .map(|(property, reason)| format!("Unrenderable · {property} · {reason}")),
+        );
+        issues
+    }
+}

@@ -292,7 +292,7 @@
                 "property": "lineBreakStrategy",
                 "value": {
                   "kind": "keyword",
-                  "value": "greedy"
+                  "value": "balance"
                 },
                 "from": {
                   "syntax": "inline",

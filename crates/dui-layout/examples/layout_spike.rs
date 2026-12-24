@@ -104,6 +104,12 @@ fn measure_with_shape(
             fallback_line_height
         }
     };
+    let mut shape = |text: &str, style: &TextStyle| {
+        let mut run = shape(text, style);
+        run.width =
+            (run.width + dui_layout::word_spacing_advance(text, style.font.word_spacing)).max(0.);
+        run
+    };
     let preserve = style.white_space.starts_with("pre");
     let nowrap = style.white_space == "nowrap" || style.white_space == "pre";
     let normalized = if preserve {
@@ -551,6 +557,10 @@ fn measure_cases(
                     .and_then(serde_json::Value::as_f64)
                     .unwrap_or(400.0),
                 italic: case.get("fontStyle").and_then(|value| value.as_str()) == Some("italic"),
+                word_spacing: case
+                    .get("wordSpacing")
+                    .and_then(serde_json::Value::as_f64)
+                    .unwrap_or(0.0),
                 letter_spacing: case
                     .get("letterSpacing")
                     .and_then(serde_json::Value::as_f64)
@@ -558,6 +568,7 @@ fn measure_cases(
                 features: Vec::new(),
                 variation_axes: Vec::new(),
                 variant_numeric: None,
+                ..Default::default()
             },
             line_height,
             white_space: case

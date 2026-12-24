@@ -1,0 +1,25 @@
+//! Screens.
+
+use super::source::{Location, Origin};
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Screen {
+    pub id: String,
+    pub name: String,
+    /// Route path when a router declares the screen; absent for root views.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub route: Option<String>,
+    /// Source-declared path pattern. Parameter values and a concrete destination are unknown.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub route_template: Option<String>,
+    pub component: String,
+    /// Enclosing layout, guard and wrapper components proven by route composition,
+    /// outermost first. This is evidence about the screen's source composition, not a
+    /// synthesized component or a rendering instruction.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub layout_chain: Vec<String>,
+    pub origin: Origin,
+    pub location: Location,
+}

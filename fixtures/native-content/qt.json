@@ -1,0 +1,20 @@
+{
+  "schemaVersion":1,"platform":"qt","inventory":"Qt",
+  "cases": [
+    {
+      "widget": {"type":"QtQuick.TextEdit","arguments":{"text":"Tea"}},
+      "proves": {"":["QtQuick.TextEdit"]},
+      "gives": {"tag":"QtQuick.TextEdit","control":{"kind":"text-area","look":"qt-quick"},"slots":{"text":["Tea"]}}
+    },
+    {
+      "widget": {"type":"QtQuick.TextInput","arguments":{"text":"Tea"}},
+      "proves": {"":["QtQuick.TextInput"]},
+      "gives": {"tag":"QtQuick.TextInput","control":{"kind":"text-field","look":"qt-quick"},"slots":{"text":["Tea"]}}
+    },
+    {
+      "widget": {"type":"QtQuick.Window","arguments":{"title":"App"}},
+      "proves": {"":["QtQuick.Window"]},
+      "gives": {"tag":"QtQuick.Window","control":{"kind":"window","look":"qt-quick"}}
+    }
+  ]
+}

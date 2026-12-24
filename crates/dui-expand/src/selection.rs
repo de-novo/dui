@@ -1,16 +1,11 @@
 //! Project authored option labels into empty value outlets, including when the
 //! option tree is not mounted. Only adapter-proven roles participate.
-use super::*;
 
-pub(super) struct Selection {
-    rule: String,
-    selected: Eval,
-    matching: bool,
-    matches: usize,
-    unknown_item: bool,
-    labels: Vec<String>,
-    displays: Vec<String>,
-}
+use crate::expander::state::{Expander, Selection};
+use crate::runtime::js_value::same_json;
+use crate::runtime::value::{RuntimeValue, Scope};
+use dui_core::source_model as sm;
+use serde_json::Value;
 
 fn literal_text(nodes: &[sm::Node], out: &mut String) -> Option<()> {
     for node in nodes {
@@ -78,6 +73,33 @@ impl Expander<'_> {
         }
     }
 
+    fn collect_closed_options(&mut self, options: &[sm::Node], scope: &Scope, stack: &[String]) {
+        // Closed options provide evidence only. Isolate counters, DOM ids,
+        // navigation facts and placeholders from the visible expansion.
+        let report = std::mem::take(&mut self.report);
+        let edges = std::mem::take(&mut self.edge_target_values);
+        let attrs = std::mem::take(&mut self.dom_facts);
+        let ids = std::mem::take(&mut self.dom_instance_source_ids);
+        let display_count = self
+            .selection
+            .as_ref()
+            .expect("active selection")
+            .displays
+            .len();
+        let mut isolated = scope.clone();
+        isolated.route_outlet = None;
+        self.expand_nodes(options, &isolated, stack);
+        self.report = report;
+        self.edge_target_values = edges;
+        self.dom_facts = attrs;
+        self.dom_instance_source_ids = ids;
+        self.selection
+            .as_mut()
+            .expect("active selection")
+            .displays
+            .truncate(display_count);
+    }
+
     pub(super) fn expand_selection(
         &mut self,
         part: &str,
@@ -141,30 +163,7 @@ impl Expander<'_> {
                 .iter()
                 .find(|arm| matches!(arm.when, sm::Match::Truthy(true)))
         {
-            // Closed options provide evidence only. Isolate counters, DOM ids,
-            // navigation facts and placeholders from the visible expansion.
-            let report = std::mem::take(&mut self.report);
-            let edges = std::mem::take(&mut self.edge_target_values);
-            let attrs = std::mem::take(&mut self.dom_facts);
-            let ids = std::mem::take(&mut self.dom_instance_source_ids);
-            let display_count = self
-                .selection
-                .as_ref()
-                .expect("active selection")
-                .displays
-                .len();
-            let mut isolated = scope.clone();
-            isolated.route_outlet = None;
-            self.expand_nodes(&arm.children, &isolated, stack);
-            self.report = report;
-            self.edge_target_values = edges;
-            self.dom_facts = attrs;
-            self.dom_instance_source_ids = ids;
-            self.selection
-                .as_mut()
-                .expect("active selection")
-                .displays
-                .truncate(display_count);
+            self.collect_closed_options(&arm.children, scope, stack);
         }
         let frame = self.selection.as_mut().expect("active selection");
         if part == "selectionDisplay"

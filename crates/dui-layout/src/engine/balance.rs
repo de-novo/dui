@@ -4,7 +4,17 @@
 //! width whose greedy wrap still produces the same number of lines, which is the
 //! technique the spec sketch describes. Only fully measured, direct ASCII text
 //! participates; anything else keeps the greedy result rather than inventing breaks.
-use super::*;
+use super::{
+    glyph_space,
+    inline::{
+        items::{InlineItem, InlineLineEntry, InlineToken},
+        line_box::{InlineLine, InlineStrut},
+    },
+    leaf_context::TextIndent,
+    style_values::keyword,
+};
+use crate::style::ComputedStyle;
+use dui_core::source_model as sm;
 
 pub(super) fn eligible(
     style: &ComputedStyle,
@@ -69,13 +79,18 @@ fn widths_and_spaces(words: &[usize], tokens: &[InlineToken]) -> Option<(Vec<f64
 
 /// Greedy first-fit partition of `widths` into lines of at most `limit`, dropping the
 /// separator at each break. A word wider than `limit` stays alone on its line.
-fn greedy_partition(widths: &[f64], spaces: &[f64], limit: f64) -> Vec<(usize, usize)> {
+fn greedy_partition(
+    widths: &[f64],
+    spaces: &[f64],
+    ends: &[f64],
+    limit: f64,
+) -> Vec<(usize, usize)> {
     let mut out = Vec::new();
     let mut start = 0usize;
     let mut used = widths[0];
     for index in 1..widths.len() {
         let added = spaces[index - 1] + widths[index];
-        if used + added > limit + 0.01 {
+        if used + added - ends[index] > limit + 0.01 {
             out.push((start, index));
             start = index;
             used = widths[index];
@@ -108,6 +123,11 @@ pub(super) fn finish(
     let Some((widths, spaces)) = widths_and_spaces(&words, tokens) else {
         return;
     };
+    // What each word leaves out when a line ends with it.
+    let ends: Vec<f64> = words
+        .iter()
+        .map(|word| glyph_space::trailing(&tokens[*word]))
+        .collect();
     let capacity = lines
         .iter()
         .map(|line| line.available_width)
@@ -115,7 +135,7 @@ pub(super) fn finish(
     if !capacity.is_finite() || capacity <= 0.0 {
         return;
     }
-    if greedy_partition(&widths, &spaces, capacity).len() != line_count {
+    if greedy_partition(&widths, &spaces, &ends, capacity).len() != line_count {
         // The greedy builder already produced these lines at this width; a mismatch
         // means the token stream is not the simple alternating shape this pass needs.
         return;
@@ -127,13 +147,13 @@ pub(super) fn finish(
     let mut high = capacity;
     for _ in 0..48 {
         let mid = (low + high) / 2.0;
-        if greedy_partition(&widths, &spaces, mid).len() <= line_count {
+        if greedy_partition(&widths, &spaces, &ends, mid).len() <= line_count {
             high = mid;
         } else {
             low = mid;
         }
     }
-    let partition = greedy_partition(&widths, &spaces, high);
+    let partition = greedy_partition(&widths, &spaces, &ends, high);
     if partition.len() != line_count {
         return;
     }
@@ -149,26 +169,17 @@ pub(super) fn finish(
                 // already validated.
                 let token_index = words[word - 1] + 1;
                 let space = spaces[word - 1];
-                entries.push(InlineLineEntry {
-                    token: Some(token_index),
-                    width: space,
-                });
+                entries.push(InlineLineEntry::new(Some(token_index), space));
                 width += space;
             }
-            entries.push(InlineLineEntry {
-                token: Some(words[word]),
-                width: widths[word],
-            });
+            entries.push(InlineLineEntry::new(Some(words[word]), widths[word]));
             width += widths[word];
         }
         let line = &mut lines[row];
+        glyph_space::end_line(&mut entries, &mut width, tokens, line.available_width);
         line.entries = entries;
         line.width = width;
-        let metrics = inline_entries_line_metrics(&line.entries, tokens, floor, strut);
-        line.line_height = metrics.height;
-        line.baseline =
-            (metrics.height - metrics.ascent - metrics.descent).max(0.0) / 2.0 + metrics.ascent;
-        line.strut_line = metrics.strut_line;
+        line.measure(tokens, floor, strut);
         line.y = y;
         y += line.line_height;
     }

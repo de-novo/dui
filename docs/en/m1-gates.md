@@ -22,7 +22,7 @@ npm run check:m1
 | Direct & aliased variants | Generated in `scripts/check-m1-gates.mts` | Replaces the import line with direct `import { useState } from "react"` and aliased `import { useState as useChoice } from "react"` |
 | Full-plan manifest | `fixtures/toggle/dui.json` (`widths: [375, 1280]`) | Exercises full pairwise plan exhaustion across CLI and MCP |
 | Convergence-guard manifest | Same manifest with `maxNoImprovementRounds: 1` | Confirms the fill-in loop terminates with `termination: "no-improvement"` once branch coverage stops improving and preserves unattempted planned cells in `report.json`, `graph.json`, and the legacy planned-renderable `renderable` count while excluding them from the `capturedRenderable` coverage denominator |
-| Pure core & shell unit tests | `crates/dui-core/src/discovery.rs`, `crates/dui/src/analysis.rs` | Verifies fact-order invariance, loop-free multi-hop BFS with dynamic ID pattern collapsing, runtime-only branches (`runtimeOnlyInstrumentedBranches`), and render limits (`status: "unrenderable"`, `reason: "no-render-env"`) |
+| Pure core & shell unit tests | `crates/dui-core/src/discovery.rs`, `crates/dui/src/analysis/capture_run.rs` | Verifies fact-order invariance, loop-free multi-hop BFS with dynamic ID pattern collapsing, runtime-only branches (`runtimeOnlyInstrumentedBranches`), and render limits (`status: "unrenderable"`, `reason: "no-render-env"`) |
 
 ## 3. Verified expected outputs
 

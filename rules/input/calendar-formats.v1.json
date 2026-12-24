@@ -1,0 +1,246 @@
+{
+  "schemaVersion": 1,
+  "description": "What a date or time control writes for its value. Keys are `platform/look` and the kind of control. `texts` fills a slot with a date: `of` is the chosen day or range (`selected`), one end of the range (`start`, `end`) or the month on show (`shown`), `format` the fields as `Intl.DateTimeFormat` names them, `join` what stands between them in place of the words of the language. `fields` names the kind of control that each part of the date and each mark between two becomes, with the part as its variant, where the platform gives every part a room of its own. A mode of the control has its own entry in `modes`, which may be a `variant` or another `kind` of control, and a list of modes shows the parts of each in one text; a variant of the control has its own in `variants`. A headline with `dated` joins the two ends of a range and leaves the year out where both have the same, and of the second one too in the year of the date `current` names. `years` lists years in rows of `columns`, at least `least` of them, with the chosen one in the row `above` others lead to. `grid` gives the days of the month on show as numbers, `weeks` also the days around it that fill as many rows, `wholeWeeks` the days that fill the rows of the month where whole weeks are chosen, `localWeeks` the weekday its region begins on, and `weekdays` the form of the names above them, with `letters` for how many letters a language takes. `clock` fills the time: `digits` of the hour on a 12-hour clock, and where the half of the day goes, a `slot` or the `variant`; `dial` names the parts a hand points to, which are numbers of the control too: the hour unless it says otherwise; `columns` adds the values above and below the chosen ones. `wheels` has the columns of a picker of wheels in place of `texts`: `rows` are the values on show on each side of the chosen one, `digits` the least a number has, `ends` a column that does not begin again after its last value. `wheels` with `columns` fills one slot for each of them with the chosen value between `side` others on both sides, and `units` the words beside them. Where a control has a mode of its own for a list of modes, `together` names it. `narrow` keeps the narrow space the language sets before the half of the day.",
+  "sources": [
+    {"platform": "compose", "url": "https://developer.android.com/reference/kotlin/androidx/compose/material3/DatePickerDefaults", "facts": "skeletons yMMMd for the chosen date and yMMMM for the month"},
+    {"platform": "compose", "url": "https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/TimePicker.kt", "facts": "hour and minute with two digits"},
+    {"platform": "flutter", "url": "https://github.com/flutter/flutter/blob/stable/packages/flutter/lib/src/material/material_localizations.dart", "facts": "formatMediumDate, formatMonthYear, formatHour and formatMinute"},
+    {"platform": "flutter", "url": "https://api.flutter.dev/flutter/material/YearPicker-class.html", "facts": "with rules/controls/measured/flutter.v1.json: the years a list shows, the ends of a range in a headline and the text of a field"},
+    {"platform": "flutter", "url": "https://github.com/flutter/flutter/blob/stable/packages/flutter/lib/src/cupertino/localizations.dart", "facts": "the texts of the wheels; with rules/controls/measured/flutter.v1.json: the rows each column shows and which of them cannot be chosen"},
+    {"platform": "android", "url": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/widget/DatePickerCalendarDelegate.java", "facts": "pattern EMMMd below the year"},
+    {"platform": "winui", "url": "https://learn.microsoft.com/windows/apps/design/controls/date-picker", "facts": "month in full, day and year as numbers; a 12-hour clock with AM and PM"},
+    {"platform": "gtk", "url": "https://docs.gtk.org/gtk4/class.Calendar.html", "facts": "the month and the year above the days"},
+    {"platform": "ios", "url": "https://developer.apple.com/documentation/uikit/uidatepicker/mode", "facts": "an example of the columns of each mode"}
+  ],
+  "controls": {
+    "compose/compose": {
+      "date-picker": {
+        "mode": "Picker",
+        "modes": {
+          "Picker": {
+            "grid": true, "following": ["range"],
+            "texts": {
+              "headline": {"of": "start", "format": {"year": "numeric", "month": "short", "day": "numeric"}},
+              "headline-end": {"of": "end", "format": {"year": "numeric", "month": "short", "day": "numeric"}},
+              "month": {"of": "shown", "format": {"year": "numeric", "month": "long"}}
+            }
+          },
+          "Input": {
+            "variant": "input",
+            "texts": {
+              "headline": {"of": "start", "format": {"year": "numeric", "month": "short", "day": "numeric"}},
+              "headline-end": {"of": "end", "format": {"year": "numeric", "month": "short", "day": "numeric"}},
+              "text": {"of": "start", "format": {"year": "numeric", "month": "2-digit", "day": "2-digit"}},
+              "text-end": {"of": "end", "format": {"year": "numeric", "month": "2-digit", "day": "2-digit"}}
+            }
+          }
+        }
+      },
+      "time-picker": {"clock": {"digits": 2, "period": "variant", "dial": ["hour", "minute"]}},
+      "time-input": {"clock": {"digits": 2, "period": "variant", "dial": []}},
+      "time-scroll": {"clock": {"digits": 2, "period": "variant", "columns": true, "dial": []}}
+    },
+    "flutter/flutter": {
+      "date-picker": {
+        "mode": "calendar",
+        "modes": {
+          "calendar": {
+            "grid": true,
+            "texts": {
+              "headline": {"of": "selected", "format": {"weekday": "short", "month": "short", "day": "numeric"}},
+              "month": {"of": "shown", "format": {"year": "numeric", "month": "long"}}
+            }
+          },
+          "input": {
+            "variant": "input",
+            "texts": {
+              "headline": {"of": "selected", "format": {"weekday": "short", "month": "short", "day": "numeric"}},
+              "text": {"of": "selected", "format": {"year": "numeric", "month": "2-digit", "day": "2-digit"}}
+            }
+          }
+        },
+        "variants": {
+          "range": {
+            "mode": "calendar",
+            "modes": {
+              "calendar": {
+                "grid": true,
+                "texts": {
+                  "headline": {"format": {"month": "short", "day": "numeric"}, "dated": {"year": "numeric", "month": "short", "day": "numeric"}, "join": " – "},
+                  "month": {"of": "shown", "format": {"year": "numeric", "month": "long"}}
+                }
+              },
+              "input": {
+                "variant": "input",
+                "texts": {
+                  "headline": {"format": {"month": "short", "day": "numeric"}, "dated": {"year": "numeric", "month": "short", "day": "numeric"}, "join": " – ", "current": "today"},
+                  "text": {"of": "start", "format": {"year": "numeric", "month": "2-digit", "day": "2-digit"}},
+                  "text-end": {"of": "end", "format": {"year": "numeric", "month": "2-digit", "day": "2-digit"}}
+                }
+              }
+            }
+          }
+        }
+      },
+      "calendar": {
+        "grid": true,
+        "texts": {"month": {"of": "shown", "format": {"year": "numeric", "month": "long"}}},
+        "variants": {"years": {"years": {"columns": 3, "least": 18, "above": 2}}}
+      },
+      "text-field": {"texts": {"text": {"of": "selected", "format": {"year": "numeric", "month": "2-digit", "day": "2-digit"}}}},
+      "time-picker": {
+        "mode": "dial",
+        "modes": {
+          "dial": {"clock": {"digits": 1, "period": "variant"}},
+          "input": {"kind": "time-input", "clock": {"digits": 1, "period": "variant", "dial": []}}
+        }
+      }
+    },
+    "flutter/cupertino": {
+      "date-picker": {
+        "mode": "dateAndTime",
+        "modes": {
+          "date": {"wheels": {"month": {"rows": 4, "format": {"month": "long"}}, "day": {"rows": 4}, "year": {"rows": 4}}},
+          "monthYear": {"wheels": {"month": {"rows": 4, "format": {"month": "long"}}, "year": {"rows": 5}}},
+          "time": {"wheels": {"hour": {"rows": 4}, "minute": {"rows": 4, "digits": 2}, "period": {"rows": 1}}},
+          "dateAndTime": {
+            "wheels": {
+              "date": {"rows": 4, "format": {"weekday": "short", "month": "short", "day": "numeric"}, "join": " "},
+              "hour": {"rows": 4},
+              "minute": {"rows": 4, "digits": 2},
+              "period": {"rows": 1}
+            }
+          }
+        }
+      },
+      "time-picker": {
+        "timer": {"hour": "hour", "hours": "hours", "minute": "min.", "second": "sec."},
+        "wheels": {"hour": {"rows": 4, "ends": true}, "minute": {"rows": 4}, "second": {"rows": 4}}
+      }
+    },
+    "android/android-views": {
+      "date-picker": {
+        "grid": true,
+        "texts": {
+          "year": {"of": "selected", "format": {"year": "numeric"}},
+          "headline": {"of": "selected", "format": {"weekday": "short", "month": "short", "day": "numeric"}},
+          "month": {"of": "shown", "format": {"year": "numeric", "month": "long"}}
+        }
+      },
+      "calendar": {"grid": true, "texts": {"month": {"of": "shown", "format": {"year": "numeric", "month": "long"}}}},
+      "time-picker": {"clock": {"digits": 1, "period": "variant"}}
+    },
+    "winui/winui": {
+      "date-picker": {
+        "texts": {
+          "month": {"of": "selected", "format": {"month": "long"}},
+          "day": {"of": "selected", "format": {"day": "numeric"}},
+          "year": {"of": "selected", "format": {"year": "numeric"}}
+        }
+      },
+      "calendar": {"grid": true, "texts": {"month": {"of": "shown", "format": {"year": "numeric", "month": "long"}}}},
+      "drop-down-list": {"texts": {"text": {"of": "selected", "format": {"year": "numeric", "month": "numeric", "day": "numeric"}}}},
+      "time-picker": {"clock": {"digits": 1, "period": "slot"}}
+    },
+    "gtk/adwaita": {
+      "calendar": {"grid": true, "weeks": 6, "leads": true, "texts": {"month": {"of": "shown", "format": {"month": "long"}}, "year": {"of": "shown", "format": {"year": "numeric"}}}}
+    },
+    "ios/uikit": {
+      "date-picker": {
+        "variants": {
+          "compact": {
+            "mode": "dateAndTime",
+            "modes": {
+              "date": {"texts": {"date": {"of": "selected", "format": {"year": "numeric", "month": "short", "day": "numeric"}}}},
+              "time": {"texts": {"time": {"of": "selected", "narrow": true, "format": {"hour": "numeric", "minute": "2-digit"}}}},
+              "hourAndMinute": {"texts": {"time": {"of": "selected", "narrow": true, "format": {"hour": "numeric", "minute": "2-digit"}}}},
+              "dateAndTime": {
+                "texts": {
+                  "date": {"of": "selected", "format": {"year": "numeric", "month": "short", "day": "numeric"}},
+                  "time": {"of": "selected", "narrow": true, "format": {"hour": "numeric", "minute": "2-digit"}}
+                }
+              }
+            }
+          },
+          "inline": {
+            "mode": "dateAndTime",
+            "together": "dateAndTime",
+            "modes": {
+              "date": {
+                "grid": true,
+                "rows": true,
+                "weekdays": {"weekday": "short", "upper": true},
+                "texts": {"month": {"of": "shown", "capital": true, "format": {"year": "numeric", "month": "long"}}}
+              },
+              "time": {"texts": {"time": {"of": "selected", "narrow": true, "format": {"hour": "numeric", "minute": "2-digit"}}}},
+              "hourAndMinute": {"texts": {"time": {"of": "selected", "narrow": true, "format": {"hour": "numeric", "minute": "2-digit"}}}},
+              "dateAndTime": {
+                "grid": true,
+                "rows": true,
+                "weekdays": {"weekday": "short", "upper": true},
+                "texts": {
+                  "month": {"of": "shown", "capital": true, "format": {"year": "numeric", "month": "long"}},
+                  "time": {"of": "selected", "narrow": true, "format": {"hour": "numeric", "minute": "2-digit"}}
+                }
+              }
+            }
+          },
+          "wheels": {
+            "mode": "dateAndTime",
+            "together": "dateAndTime",
+            "modes": {
+              "date": {"wheels": {"side": 4, "columns": {"month": "month", "day": "day", "year": "year"}}},
+              "yearAndMonth": {"wheels": {"side": 4, "columns": {"month": "month", "year": "year"}}},
+              "time": {"wheels": {"side": 4, "columns": {"hour": "hour", "minute": "minute", "period": "period"}}},
+              "hourAndMinute": {"wheels": {"side": 4, "columns": {"hour": "hour", "minute": "minute", "period": "period"}}},
+              "dateAndTime": {"wheels": {"side": 4, "columns": {"weekday": "weekday", "date": "date", "hour": "hour", "minute": "minute", "period": "period"}}},
+              "countDownTimer": {
+                "wheels": {
+                  "side": 4,
+                  "columns": {"hour": "hours", "minute": "minutes"},
+                  "units": {"hour": {"one": "hour", "other": "hours"}, "minute": {"one": "min", "other": "min"}}
+                }
+              }
+            }
+          }
+        }
+      },
+      "calendar": {
+        "grid": true,
+        "rows": true,
+        "wholeWeeks": true,
+        "weekdays": {"weekday": "short", "upper": true},
+        "texts": {"month": {"of": "shown", "capital": true, "format": {"year": "numeric", "month": "long"}}}
+      }
+    },
+    "macos/appkit": {
+      "date-picker": {
+        "mode": ["date", "hourAndMinute"],
+        "modes": {
+          "date": {"texts": {"text": {"of": "selected", "fields": "date-field", "format": {"year": "numeric", "month": "numeric", "day": "numeric"}}}},
+          "yearMonthDay": {"texts": {"text": {"of": "selected", "fields": "date-field", "format": {"year": "numeric", "month": "numeric", "day": "numeric"}}}},
+          "yearMonth": {"texts": {"text": {"of": "selected", "fields": "date-field", "format": {"year": "numeric", "month": "numeric"}}}},
+          "hourAndMinute": {"texts": {"text": {"of": "selected", "fields": "date-field", "format": {"hour": "numeric", "minute": "2-digit"}}}},
+          "hourMinute": {"texts": {"text": {"of": "selected", "fields": "date-field", "format": {"hour": "numeric", "minute": "2-digit"}}}},
+          "hourMinuteSecond": {"texts": {"text": {"of": "selected", "fields": "date-field", "format": {"hour": "numeric", "minute": "2-digit", "second": "2-digit"}}}}
+        }
+      },
+      "calendar": {
+        "grid": true,
+        "weeks": 6,
+        "localWeeks": true,
+        "weekdays": {"letters": {"en": 2}},
+        "texts": {"month": {"of": "shown", "format": {"year": "numeric", "month": "short"}}},
+        "mode": ["date", "hourAndMinute"],
+        "modes": {
+          "date": {},
+          "yearMonthDay": {},
+          "yearMonth": {},
+          "hourAndMinute": {"variant": "clock"},
+          "hourMinute": {"variant": "clock"},
+          "hourMinuteSecond": {"variant": "clock"}
+        }
+      }
+    }
+  }
+}

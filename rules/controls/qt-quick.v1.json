@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "look": "qt-quick",
+  "sources": {
+    "text": "https://doc.qt.io/qt-6/qml-qtquick-text.html",
+    "input": "https://doc.qt.io/qt-6/qml-qtquick-textinput.html",
+    "edit": "https://doc.qt.io/qt-6/qml-qtquick-textedit.html",
+    "window": "https://doc.qt.io/qt-6/qquickwindow.html"
+  },
+  "colors": {
+    "text": {"light": "#000000", "source": "text"},
+    "window": {"light": "#ffffff", "source": "window"}
+  },
+  "controls": {
+    "text-area": {
+      "source": "edit",
+      "open": [
+        {
+          "what": "The documentation does not state the text color of an item that sets none; black is drawn"
+        },
+        {"if": ["focused"], "what": "The text cursor, which blinks"}
+      ],
+      "root": {
+        "name": "text",
+        "style": {"color": "$text", "whiteSpace": "nowrap"},
+        "parts": [{"name": "text", "slot": "text"}, {"name": "content", "slot": "content"}]
+      }
+    },
+    "text-field": {
+      "source": "input",
+      "open": [
+        {
+          "what": "The documentation does not state the text color of an item that sets none; black is drawn"
+        },
+        {"if": ["focused"], "what": "The text cursor, which blinks"}
+      ],
+      "root": {
+        "name": "text",
+        "style": {"color": "$text", "whiteSpace": "nowrap"},
+        "parts": [{"name": "text", "slot": "text"}, {"name": "content", "slot": "content"}]
+      }
+    },
+    "text-label": {
+      "source": "text",
+      "open": [
+        {
+          "what": "The documentation does not state the text color of an item that sets none; black is drawn"
+        }
+      ],
+      "root": {
+        "name": "text",
+        "style": {"color": "$text", "whiteSpace": "nowrap"},
+        "parts": [{"name": "text", "slot": "text"}, {"name": "content", "slot": "content"}]
+      }
+    },
+    "window": {
+      "source": "window",
+      "root": {
+        "name": "window",
+        "style": {"direction": "column", "background": "$window"},
+        "parts": [{"name": "content", "style": {"direction": "column"}, "slot": "content"}]
+      }
+    }
+  }
+}

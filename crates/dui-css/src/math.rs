@@ -5,8 +5,12 @@
 //! performed here. Unsupported functions, units and keywords are errors with
 //! evidence text rather than partial evaluation.
 
-use dui_core::source_model::{LengthExpressionNode as Node, LengthUnit};
-use std::collections::BTreeMap;
+mod tokens;
+mod types;
+
+use dui_core::source_model::{LengthExpressionNode as Node, LengthUnit, RoundStrategy};
+use tokens::{Token, tokenize};
+use types::expression_type;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct MathError {
@@ -22,530 +26,6 @@ impl MathError {
 
     pub fn reason(&self) -> &str {
         &self.reason
-    }
-}
-
-#[derive(Clone, Debug, PartialEq)]
-enum Token {
-    Number(f64),
-    Dimension(f64, LengthUnit),
-    Percentage(f64),
-    Operator {
-        operator: char,
-        space_before: bool,
-        space_after: bool,
-    },
-    Function(String),
-    Ident(String),
-    Open,
-    Close,
-    Comma,
-}
-
-fn ascii_whitespace(byte: u8) -> bool {
-    matches!(byte, b' ' | b'\t' | b'\n' | b'\r' | 0x0c)
-}
-
-fn skip_ws_and_comments(input: &str, at: &mut usize) -> Result<bool, MathError> {
-    let bytes = input.as_bytes();
-    let mut skipped = false;
-    loop {
-        while *at < bytes.len() && ascii_whitespace(bytes[*at]) {
-            skipped = true;
-            *at += 1;
-        }
-        if bytes.get(*at) == Some(&b'/') && bytes.get(*at + 1) == Some(&b'*') {
-            skipped = true;
-            let mut end = *at + 2;
-            while end + 1 < bytes.len() && !(bytes[end] == b'*' && bytes[end + 1] == b'/') {
-                end += 1;
-            }
-            if end + 1 >= bytes.len() {
-                return Err(MathError::new("CSS math contains an unterminated comment"));
-            }
-            *at = end + 2;
-            continue;
-        }
-        return Ok(skipped);
-    }
-}
-
-fn numeric_start(bytes: &[u8], at: usize) -> bool {
-    bytes.get(at).is_some_and(|byte| byte.is_ascii_digit())
-        || (bytes.get(at) == Some(&b'.')
-            && bytes.get(at + 1).is_some_and(|byte| byte.is_ascii_digit()))
-}
-
-fn scan_number(input: &str, at: &mut usize) -> Option<f64> {
-    let bytes = input.as_bytes();
-    let start = *at;
-    if matches!(bytes.get(*at), Some(b'+') | Some(b'-')) {
-        *at += 1;
-    }
-    let mut digits = false;
-    while bytes.get(*at).is_some_and(|byte| byte.is_ascii_digit()) {
-        digits = true;
-        *at += 1;
-    }
-    if bytes.get(*at) == Some(&b'.') && bytes.get(*at + 1).is_some_and(|byte| byte.is_ascii_digit())
-    {
-        *at += 1;
-        while bytes.get(*at).is_some_and(|byte| byte.is_ascii_digit()) {
-            digits = true;
-            *at += 1;
-        }
-    }
-    if !digits {
-        *at = start;
-        return None;
-    }
-    if matches!(bytes.get(*at), Some(b'e') | Some(b'E')) {
-        let exponent = *at;
-        let mut end = *at + 1;
-        if matches!(bytes.get(end), Some(b'+') | Some(b'-')) {
-            end += 1;
-        }
-        let exponent_digits = end;
-        while bytes.get(end).is_some_and(|byte| byte.is_ascii_digit()) {
-            end += 1;
-        }
-        if end > exponent_digits {
-            *at = end;
-        } else {
-            debug_assert_eq!(*at, exponent);
-        }
-    }
-    input[start..*at]
-        .parse::<f64>()
-        .ok()
-        .filter(|value| value.is_finite())
-}
-
-fn scan_ident(input: &str, at: &mut usize) -> Option<String> {
-    let bytes = input.as_bytes();
-    let start = *at;
-    if !bytes
-        .get(*at)
-        .is_some_and(|byte| byte.is_ascii_alphabetic() || matches!(byte, b'_'))
-    {
-        return None;
-    }
-    while bytes
-        .get(*at)
-        .is_some_and(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'))
-    {
-        *at += 1;
-    }
-    Some(input[start..*at].to_ascii_lowercase())
-}
-
-fn length_unit(unit: &str) -> Option<LengthUnit> {
-    Some(match unit {
-        "svw" => LengthUnit::Svw,
-        "svh" => LengthUnit::Svh,
-        "lvw" => LengthUnit::Lvw,
-        "lvh" => LengthUnit::Lvh,
-        "dvw" => LengthUnit::Dvw,
-        "dvh" => LengthUnit::Dvh,
-        "vmin" => LengthUnit::Vmin,
-        "vmax" => LengthUnit::Vmax,
-        "cqmin" => LengthUnit::Cqmin,
-        "cqmax" => LengthUnit::Cqmax,
-        "cqw" => LengthUnit::Cqw,
-        "cqh" => LengthUnit::Cqh,
-        "cqi" => LengthUnit::Cqi,
-        "cqb" => LengthUnit::Cqb,
-        "vw" => LengthUnit::Vw,
-        "vh" => LengthUnit::Vh,
-        "rem" => LengthUnit::Rem,
-        "rlh" => LengthUnit::Rlh,
-        "em" => LengthUnit::Em,
-        "cap" => LengthUnit::Cap,
-        "ch" => LengthUnit::Ch,
-        "ex" => LengthUnit::Ex,
-        "ic" => LengthUnit::Ic,
-        "lh" => LengthUnit::Lh,
-        "px" => LengthUnit::Px,
-        "pt" => LengthUnit::Pt,
-        "dp" => LengthUnit::Dp,
-        "sp" => LengthUnit::Sp,
-        _ => return None,
-    })
-}
-
-fn tokenize(input: &str) -> Result<Vec<Token>, MathError> {
-    let bytes = input.as_bytes();
-    let mut tokens = Vec::new();
-    let mut at = 0usize;
-    while at < bytes.len() {
-        let space_before = skip_ws_and_comments(input, &mut at)?;
-        if at >= bytes.len() {
-            break;
-        }
-        let byte = bytes[at];
-        if matches!(byte, b'+' | b'-') && numeric_start(bytes, at + 1) {
-            let mut end = at;
-            let value = scan_number(input, &mut end)
-                .ok_or_else(|| MathError::new("CSS math contains an invalid number"))?;
-            at = end;
-            if bytes.get(at) == Some(&b'%') {
-                at += 1;
-                tokens.push(Token::Percentage(value));
-                continue;
-            }
-            let unit_start = at;
-            if let Some(unit) = scan_ident(input, &mut at) {
-                let Some(unit) = length_unit(&unit) else {
-                    let unit = &input[unit_start..at];
-                    return Err(MathError::new(format!(
-                        "CSS math unit `{unit}` is not representable as a length expression dimension"
-                    )));
-                };
-                tokens.push(Token::Dimension(value, unit));
-            } else {
-                tokens.push(Token::Number(value));
-            }
-            continue;
-        }
-        if byte.is_ascii_digit() || byte == b'.' {
-            let mut end = at;
-            let Some(value) = scan_number(input, &mut end) else {
-                return Err(MathError::new("CSS math contains an invalid number"));
-            };
-            at = end;
-            if bytes.get(at) == Some(&b'%') {
-                at += 1;
-                tokens.push(Token::Percentage(value));
-                continue;
-            }
-            let unit_start = at;
-            if let Some(unit) = scan_ident(input, &mut at) {
-                let Some(unit) = length_unit(&unit) else {
-                    let unit = &input[unit_start..at];
-                    return Err(MathError::new(format!(
-                        "CSS math unit `{unit}` is not representable as a length expression dimension"
-                    )));
-                };
-                tokens.push(Token::Dimension(value, unit));
-            } else {
-                tokens.push(Token::Number(value));
-            }
-            continue;
-        }
-        if byte.is_ascii_alphabetic() || byte == b'_' {
-            let mut end = at;
-            let ident = scan_ident(input, &mut end)
-                .ok_or_else(|| MathError::new("CSS math contains an invalid identifier"))?;
-            at = end;
-            if bytes.get(at) == Some(&b'(') {
-                at += 1;
-                tokens.push(Token::Function(ident));
-            } else {
-                tokens.push(Token::Ident(ident));
-            }
-            continue;
-        }
-        match byte {
-            b'+' | b'-' => {
-                at += 1;
-                let mut after = at;
-                let space_after = skip_ws_and_comments(input, &mut after)?;
-                tokens.push(Token::Operator {
-                    operator: byte as char,
-                    space_before,
-                    space_after,
-                });
-            }
-            b'*' | b'/' => {
-                tokens.push(Token::Operator {
-                    operator: byte as char,
-                    space_before,
-                    space_after: false,
-                });
-                at += 1;
-            }
-            b'(' => {
-                tokens.push(Token::Open);
-                at += 1;
-            }
-            b')' => {
-                tokens.push(Token::Close);
-                at += 1;
-            }
-            b',' => {
-                tokens.push(Token::Comma);
-                at += 1;
-            }
-            _ => {
-                return Err(MathError::new(format!(
-                    "CSS math contains unsupported token `{}`",
-                    byte as char
-                )));
-            }
-        }
-    }
-    Ok(tokens)
-}
-
-#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
-enum BaseType {
-    Length,
-    Percent,
-}
-
-#[derive(Clone, Debug, PartialEq)]
-struct NumericType {
-    powers: BTreeMap<BaseType, i32>,
-    percent_hint: Option<BaseType>,
-}
-
-impl NumericType {
-    fn number() -> Self {
-        Self {
-            powers: BTreeMap::new(),
-            percent_hint: None,
-        }
-    }
-
-    fn length() -> Self {
-        Self {
-            powers: BTreeMap::from([(BaseType::Length, 1)]),
-            percent_hint: None,
-        }
-    }
-
-    fn percentage_in_length_context() -> Self {
-        Self {
-            powers: BTreeMap::from([(BaseType::Length, 1)]),
-            percent_hint: Some(BaseType::Length),
-        }
-    }
-
-    fn nonzero(&self) -> impl Iterator<Item = (&BaseType, &i32)> {
-        self.powers.iter().filter(|(_, power)| **power != 0)
-    }
-
-    fn same_powers(left: &Self, right: &Self) -> bool {
-        left.nonzero().eq(right.nonzero())
-    }
-
-    fn apply_percent_hint(&mut self, hint: BaseType) {
-        self.powers.entry(hint).or_insert(0);
-        if let Some(percent) = self.powers.get(&BaseType::Percent).copied() {
-            *self.powers.entry(hint).or_insert(0) += percent;
-            self.powers.insert(BaseType::Percent, 0);
-        }
-        self.percent_hint = Some(hint);
-    }
-
-    fn add(left: &Self, right: &Self) -> Option<Self> {
-        let mut left = left.clone();
-        let mut right = right.clone();
-        if let (Some(a), Some(b)) = (left.percent_hint, right.percent_hint)
-            && a != b
-        {
-            return None;
-        }
-        if let Some(hint) = left.percent_hint.filter(|_| right.percent_hint.is_none()) {
-            right.apply_percent_hint(hint);
-        } else if let Some(hint) = right.percent_hint.filter(|_| left.percent_hint.is_none()) {
-            left.apply_percent_hint(hint);
-        }
-        if Self::same_powers(&left, &right) {
-            let mut powers = left.powers.clone();
-            for (base, power) in right.powers {
-                powers.entry(base).or_insert(power);
-            }
-            return Some(Self {
-                powers,
-                percent_hint: left.percent_hint,
-            });
-        }
-        let left_percent = left
-            .powers
-            .get(&BaseType::Percent)
-            .is_some_and(|power| *power != 0);
-        let right_percent = right
-            .powers
-            .get(&BaseType::Percent)
-            .is_some_and(|power| *power != 0);
-        let left_other = left
-            .powers
-            .iter()
-            .any(|(base, power)| *base != BaseType::Percent && *power != 0);
-        let right_other = right
-            .powers
-            .iter()
-            .any(|(base, power)| *base != BaseType::Percent && *power != 0);
-        if (left_percent || right_percent) && (left_other || right_other) {
-            for hint in [BaseType::Length] {
-                let mut hinted_left = left.clone();
-                let mut hinted_right = right.clone();
-                hinted_left.apply_percent_hint(hint);
-                hinted_right.apply_percent_hint(hint);
-                if Self::same_powers(&hinted_left, &hinted_right) {
-                    let mut powers = hinted_left.powers.clone();
-                    for (base, power) in hinted_right.powers {
-                        powers.entry(base).or_insert(power);
-                    }
-                    return Some(Self {
-                        powers,
-                        percent_hint: Some(hint),
-                    });
-                }
-            }
-        }
-        None
-    }
-
-    fn multiply(left: &Self, right: &Self) -> Option<Self> {
-        let mut left = left.clone();
-        let mut right = right.clone();
-        if let (Some(a), Some(b)) = (left.percent_hint, right.percent_hint)
-            && a != b
-        {
-            return None;
-        }
-        if let Some(hint) = left.percent_hint.filter(|_| right.percent_hint.is_none()) {
-            right.apply_percent_hint(hint);
-        } else if let Some(hint) = right.percent_hint.filter(|_| left.percent_hint.is_none()) {
-            left.apply_percent_hint(hint);
-        }
-        let mut powers = left.powers.clone();
-        for (base, power) in right.powers {
-            *powers.entry(base).or_insert(0) += power;
-        }
-        Some(Self {
-            powers,
-            percent_hint: left.percent_hint,
-        })
-    }
-
-    fn invert(&self) -> Self {
-        Self {
-            powers: self
-                .powers
-                .iter()
-                .map(|(base, power)| (*base, -*power))
-                .collect(),
-            percent_hint: self.percent_hint,
-        }
-    }
-
-    fn matches_length_percentage(&self) -> bool {
-        let mut entries = self.nonzero();
-        let Some((base, power)) = entries.next() else {
-            return false;
-        };
-        entries.next().is_none()
-            && *power == 1
-            && matches!(base, BaseType::Length | BaseType::Percent)
-    }
-
-    fn matches_number(&self) -> bool {
-        self.nonzero().next().is_none()
-    }
-
-    fn describe(&self) -> String {
-        let mut parts = self
-            .nonzero()
-            .map(|(base, power)| {
-                let name = match base {
-                    BaseType::Length => "length",
-                    BaseType::Percent => "percent",
-                };
-                if *power == 1 {
-                    name.to_owned()
-                } else {
-                    format!("{name}^{power}")
-                }
-            })
-            .collect::<Vec<_>>();
-        if parts.is_empty() {
-            "number".to_owned()
-        } else {
-            if self.percent_hint.is_some() {
-                parts.push("with a percentage".to_owned());
-            }
-            parts.join(" * ")
-        }
-    }
-}
-
-fn type_error_add(left: &NumericType, right: &NumericType) -> MathError {
-    MathError::new(format!(
-        "CSS math type mismatch: cannot add {} to {}",
-        right.describe(),
-        left.describe()
-    ))
-}
-
-fn expression_type(node: &Node) -> Result<NumericType, MathError> {
-    match node {
-        Node::Dimension { unit, .. } => Ok(if *unit == LengthUnit::Percent {
-            NumericType::percentage_in_length_context()
-        } else {
-            NumericType::length()
-        }),
-        Node::Number { .. } => Ok(NumericType::number()),
-        Node::Sum { terms } => {
-            let mut iter = terms.iter();
-            let Some(first) = iter.next() else {
-                return Err(MathError::new("CSS math sum has no terms"));
-            };
-            let mut result = expression_type(first)?;
-            for term in iter {
-                let right = expression_type(term)?;
-                result = NumericType::add(&result, &right)
-                    .ok_or_else(|| type_error_add(&result, &right))?;
-            }
-            Ok(result)
-        }
-        Node::Negate { value } => expression_type(value),
-        Node::Product { factors } => {
-            let mut iter = factors.iter();
-            let Some(first) = iter.next() else {
-                return Err(MathError::new("CSS math product has no factors"));
-            };
-            let mut result = expression_type(first)?;
-            for factor in iter {
-                let right = expression_type(factor)?;
-                result = NumericType::multiply(&result, &right).ok_or_else(|| {
-                    MathError::new(format!(
-                        "CSS math type mismatch: cannot multiply {} by {}",
-                        result.describe(),
-                        right.describe()
-                    ))
-                })?;
-            }
-            Ok(result)
-        }
-        Node::Invert { value } => Ok(expression_type(value)?.invert()),
-        Node::Min { values } | Node::Max { values } => {
-            let mut iter = values.iter();
-            let Some(first) = iter.next() else {
-                return Err(MathError::new("CSS math min/max has no arguments"));
-            };
-            let mut result = expression_type(first)?;
-            for value in iter {
-                let right = expression_type(value)?;
-                result = NumericType::add(&result, &right)
-                    .ok_or_else(|| type_error_add(&result, &right))?;
-            }
-            Ok(result)
-        }
-        Node::Clamp {
-            min,
-            preferred,
-            max,
-        } => {
-            let min_type = expression_type(min)?;
-            let preferred_type = expression_type(preferred)?;
-            let max_type = expression_type(max)?;
-            let result = NumericType::add(&min_type, &preferred_type)
-                .ok_or_else(|| type_error_add(&min_type, &preferred_type))?;
-            NumericType::add(&result, &max_type).ok_or_else(|| type_error_add(&result, &max_type))
-        }
     }
 }
 
@@ -671,6 +151,85 @@ impl Parser<'_> {
         Ok(values)
     }
 
+    /// `anchor( <anchor-name>? && <anchor-side>, <length-percentage>? )` and
+    /// `anchor-size( <anchor-name>? || <anchor-size>, <length-percentage>? )`
+    /// (CSS Anchor Positioning 1 §3.2 and §4.1).
+    fn anchor(&mut self, size: bool) -> Result<Node, MathError> {
+        let mut name = None;
+        let mut side: Option<String> = None;
+        loop {
+            match self.peek() {
+                Some(Token::Ident(word)) if word.starts_with("--") && name.is_none() => {
+                    name = Some(word.clone());
+                }
+                Some(Token::Ident(word)) if side.is_none() => side = Some(word.clone()),
+                Some(Token::Percentage(value)) if !size && side.is_none() => {
+                    side = Some(format!("{value}%"));
+                }
+                _ => break,
+            }
+            self.at += 1;
+        }
+        let fallback = if self.peek() == Some(&Token::Comma) {
+            self.at += 1;
+            Some(Box::new(self.sum()?))
+        } else {
+            None
+        };
+        if !self.close() {
+            return Err(MathError::new(
+                "anchor() or anchor-size() is missing a closing parenthesis",
+            ));
+        }
+        let side = side.unwrap_or_default();
+        if !dui_core::source_model::anchor_side_valid(size, &side) {
+            return Err(MathError::new(format!(
+                "anchor side `{side}` is outside CSS Anchor Positioning 1"
+            )));
+        }
+        Ok(Node::Anchor {
+            size,
+            name,
+            side,
+            fallback,
+        })
+    }
+
+    /// `round( <rounding-strategy>?, <calc-sum>, <calc-sum>? )` (CSS Values 4 §10.3).
+    fn round(&mut self) -> Result<Node, MathError> {
+        let strategy = match self.peek() {
+            Some(Token::Ident(word)) => match word.as_str() {
+                "nearest" => Some(RoundStrategy::Nearest),
+                "up" => Some(RoundStrategy::Up),
+                "down" => Some(RoundStrategy::Down),
+                "to-zero" => Some(RoundStrategy::ToZero),
+                _ => None,
+            },
+            _ => None,
+        };
+        if strategy.is_some() {
+            self.at += 1;
+            if self.take() != Some(&Token::Comma) {
+                return Err(MathError::new("round() needs a value after its strategy"));
+            }
+        }
+        let mut values = self.comma_sums()?.into_iter();
+        let (Some(value), step, None) = (values.next(), values.next(), values.next()) else {
+            return Err(MathError::new("round() takes a value and a step"));
+        };
+        let step = match step {
+            Some(step) => step,
+            // Only a plain number has a step of its own, which is one.
+            None if expression_type(&value)?.matches_number() => Node::Number { value: 1.0 },
+            None => return Err(MathError::new("round() of a length needs a step")),
+        };
+        Ok(Node::Round {
+            strategy: strategy.unwrap_or(RoundStrategy::Nearest),
+            value: Box::new(value),
+            step: Box::new(step),
+        })
+    }
+
     fn function(&mut self, name: &str) -> Result<Node, MathError> {
         match name {
             "calc" => {
@@ -708,11 +267,13 @@ impl Parser<'_> {
                     max: Box::new(max.clone()),
                 })
             }
+            "round" => self.round(),
+            "anchor" | "anchor-size" => self.anchor(name == "anchor-size"),
             "attr" => Err(MathError::new(
                 "CSS attr() in a math function requires element attribute evaluation",
             )),
             _ => Err(MathError::new(format!(
-                "CSS math function `{name}()` is outside the representable calc/min/max/clamp set"
+                "CSS math function `{name}()` is outside the representable calc/min/max/clamp/round set"
             ))),
         }
     }
@@ -768,9 +329,17 @@ impl Parser<'_> {
 /// Whether the complete value text starts with one of the modeled math functions.
 pub fn math_function_value(raw: &str) -> bool {
     let lower = raw.trim_start().to_ascii_lowercase();
-    ["calc(", "min(", "max(", "clamp("]
-        .iter()
-        .any(|prefix| lower.starts_with(prefix))
+    [
+        "calc(",
+        "min(",
+        "max(",
+        "clamp(",
+        "round(",
+        "anchor(",
+        "anchor-size(",
+    ]
+    .iter()
+    .any(|prefix| lower.starts_with(prefix))
 }
 
 /// Whether the text is exactly one top-level math function. Multi-component
@@ -875,68 +444,4 @@ pub fn typed_expression(raw: &str, expectation: MathTypeExpectation) -> Result<N
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn parse(raw: &str) -> Node {
-        length_expression(raw).expect(raw)
-    }
-
-    #[test]
-    fn parses_nested_math_functions() {
-        let node = parse("min(16rem, calc(calc((100vw - 100%) / 2) - clamp(1rem, 2rem, 3rem)))");
-        let Node::Min { values } = node else {
-            panic!("expected min");
-        };
-        assert_eq!(values.len(), 2);
-    }
-
-    #[test]
-    fn represents_subtraction_and_division_with_operator_nodes() {
-        let node = parse("calc((100vw - 100%) / 2)");
-        let Node::Product { factors } = node else {
-            panic!("expected product, got {node:?}");
-        };
-        assert!(matches!(factors[1], Node::Invert { .. }));
-    }
-
-    #[test]
-    fn requires_whitespace_around_additive_operators() {
-        assert!(length_expression("calc(1px+2px)").is_err());
-        assert!(length_expression("calc(1px + 2px)").is_ok());
-    }
-
-    #[test]
-    fn rejects_type_mismatches() {
-        let error = length_expression("calc(1px + 2)").expect_err("type mismatch");
-        assert!(error.reason().contains("type mismatch"), "{error:?}");
-    }
-
-    #[test]
-    fn rejects_unsupported_units_and_functions() {
-        assert!(
-            length_expression("calc(1in + 1px)")
-                .expect_err("unsupported unit")
-                .reason()
-                .contains("`in`")
-        );
-        assert!(
-            length_expression("round(1px, 2px)")
-                .expect_err("unsupported function")
-                .reason()
-                .contains("round")
-        );
-        assert!(
-            length_expression("calc(attr(data-width type(<number>)) * 1px)")
-                .expect_err("attr")
-                .reason()
-                .contains("attr()")
-        );
-    }
-
-    #[test]
-    fn permits_type_algebra_that_cancels_to_length() {
-        assert!(length_expression("calc(1px * 2px / 1px)").is_ok());
-        assert!(length_expression("calc(100% / 2)").is_ok());
-    }
-}
+mod tests;

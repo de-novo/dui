@@ -1,4 +1,8 @@
-use crate::{Reply, failure, ports::TypeOracle, scan};
+mod compiler_check;
+
+pub(crate) use compiler_check::scan;
+
+use crate::{Reply, failure, ports::TypeOracle};
 use serde_json::{Value, json};
 use std::{fs, path::Path, process::Command};
 

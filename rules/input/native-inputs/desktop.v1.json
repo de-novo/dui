@@ -1,0 +1,1908 @@
+{
+  "schemaVersion": 1,
+  "platforms": [
+    {
+      "platform": "GTK",
+      "source": {
+        "reference": "https://docs.gtk.org/gtk4/",
+        "repository": "https://gitlab.gnome.org/GNOME/gtk",
+        "revision": "9fae511e7704325280fa6e5a3ad2d48a6bb5ed52"
+      },
+      "aliases": [
+        {
+          "as": "Box.homogeneous",
+          "inputs": [
+            "BoxLayout.homogeneous"
+          ]
+        },
+        {
+          "as": "Box.spacing",
+          "inputs": [
+            "BoxLayout.spacing",
+            "CellAreaBox.spacing",
+            "TreeViewColumn.spacing"
+          ]
+        },
+        {
+          "as": "Box.spacing",
+          "on": "item",
+          "inputs": [
+            "IconView.spacing"
+          ]
+        },
+        {
+          "as": "CellRenderer.width",
+          "inputs": [
+            "ColumnViewColumn.fixed-width",
+            "TreeViewColumn.fixed-width"
+          ]
+        },
+        {
+          "as": "ColumnViewColumn.expand",
+          "inputs": [
+            "TreeViewColumn.expand"
+          ]
+        },
+        {
+          "as": "ColumnViewColumn.expand",
+          "on": "tab",
+          "inputs": [
+            "NotebookPage.tab-expand"
+          ]
+        },
+        {
+          "as": "Editable.xalign",
+          "inputs": [
+            "Inscription.xalign"
+          ]
+        },
+        {
+          "as": "Entry.invisible-char",
+          "inputs": [
+            "Text.invisible-char"
+          ]
+        },
+        {
+          "as": "Entry.visibility",
+          "inputs": [
+            "Text.visibility"
+          ]
+        },
+        {
+          "as": "FlowBox.column-spacing",
+          "inputs": [
+            "IconView.column-spacing"
+          ]
+        },
+        {
+          "as": "FlowBox.row-spacing",
+          "inputs": [
+            "IconView.row-spacing"
+          ]
+        },
+        {
+          "as": "Grid.column-homogeneous",
+          "inputs": [
+            "GridLayout.column-homogeneous"
+          ]
+        },
+        {
+          "as": "Grid.column-spacing",
+          "inputs": [
+            "GridLayout.column-spacing"
+          ]
+        },
+        {
+          "as": "Grid.row-homogeneous",
+          "inputs": [
+            "GridLayout.row-homogeneous"
+          ]
+        },
+        {
+          "as": "Grid.row-spacing",
+          "inputs": [
+            "GridLayout.row-spacing"
+          ]
+        },
+        {
+          "as": "Gtk.background-color",
+          "inputs": [
+            "CellRenderer.cell-background",
+            "CellRenderer.cell-background-rgba",
+            "TextTag.background",
+            "TextTag.background-rgba"
+          ]
+        },
+        {
+          "as": "Gtk.background-color",
+          "on": "paragraph",
+          "inputs": [
+            "TextTag.paragraph-background",
+            "TextTag.paragraph-background-rgba"
+          ]
+        },
+        {
+          "as": "Gtk.background-color",
+          "on": "text",
+          "inputs": [
+            "CellRendererText.background",
+            "CellRendererText.background-rgba"
+          ]
+        },
+        {
+          "as": "Gtk.color",
+          "inputs": [
+            "CellRendererText.foreground",
+            "CellRendererText.foreground-rgba",
+            "TextTag.foreground",
+            "TextTag.foreground-rgba"
+          ]
+        },
+        {
+          "as": "Gtk.font-family",
+          "inputs": [
+            "CellRendererText.family",
+            "TextTag.family"
+          ]
+        },
+        {
+          "as": "Gtk.font-feature-settings",
+          "inputs": [
+            "FontChooser.font-features",
+            "FontDialogButton.font-features",
+            "TextTag.font-features"
+          ]
+        },
+        {
+          "as": "Gtk.font-stretch",
+          "inputs": [
+            "Gtk.font-width"
+          ]
+        },
+        {
+          "as": "Gtk.font-weight",
+          "inputs": [
+            "CellRendererText.weight",
+            "TextTag.weight"
+          ]
+        },
+        {
+          "as": "IconView.margin",
+          "on": "item",
+          "inputs": [
+            "IconView.item-padding"
+          ]
+        },
+        {
+          "as": "Label.ellipsize",
+          "inputs": [
+            "CellRendererText.ellipsize"
+          ]
+        },
+        {
+          "as": "Label.ellipsize",
+          "on": "text",
+          "inputs": [
+            "ProgressBar.ellipsize"
+          ]
+        },
+        {
+          "as": "Label.justify",
+          "inputs": [
+            "CellRendererText.alignment",
+            "TextView.justification"
+          ]
+        },
+        {
+          "as": "Label.justify",
+          "on": "paragraph",
+          "inputs": [
+            "TextTag.justification"
+          ]
+        },
+        {
+          "as": "Label.wrap",
+          "on": "license",
+          "inputs": [
+            "AboutDialog.wrap-license"
+          ]
+        },
+        {
+          "as": "Label.yalign",
+          "inputs": [
+            "Inscription.yalign"
+          ]
+        },
+        {
+          "as": "Orientable.orientation",
+          "inputs": [
+            "ListBase.orientation"
+          ]
+        },
+        {
+          "as": "Orientable.orientation",
+          "on": "item",
+          "inputs": [
+            "IconView.item-orientation"
+          ]
+        },
+        {
+          "as": "TextTag.language",
+          "inputs": [
+            "CellRendererText.language"
+          ]
+        },
+        {
+          "as": "TextTag.rise",
+          "inputs": [
+            "CellRendererText.rise"
+          ]
+        },
+        {
+          "as": "TextTag.scale",
+          "inputs": [
+            "CellRendererText.scale"
+          ]
+        },
+        {
+          "as": "TextTag.size",
+          "inputs": [
+            "CellRendererText.size"
+          ]
+        },
+        {
+          "as": "TextTag.size-points",
+          "inputs": [
+            "CellRendererText.size-points"
+          ]
+        },
+        {
+          "as": "TextTag.stretch",
+          "inputs": [
+            "CellRendererText.stretch"
+          ]
+        },
+        {
+          "as": "TextTag.strikethrough",
+          "inputs": [
+            "CellRendererText.strikethrough"
+          ]
+        },
+        {
+          "as": "TextTag.style",
+          "inputs": [
+            "CellRendererText.style"
+          ]
+        },
+        {
+          "as": "TextTag.underline",
+          "inputs": [
+            "CellRendererText.underline"
+          ]
+        },
+        {
+          "as": "TextTag.variant",
+          "inputs": [
+            "CellRendererText.variant"
+          ]
+        },
+        {
+          "as": "TextView.indent",
+          "inputs": [
+            "TextTag.indent"
+          ]
+        },
+        {
+          "as": "TextView.pixels-above-lines",
+          "inputs": [
+            "TextTag.pixels-above-lines"
+          ]
+        },
+        {
+          "as": "TextView.pixels-below-lines",
+          "inputs": [
+            "TextTag.pixels-below-lines"
+          ]
+        },
+        {
+          "as": "TextView.pixels-inside-wrap",
+          "inputs": [
+            "TextTag.pixels-inside-wrap"
+          ]
+        },
+        {
+          "as": "TextView.wrap-mode",
+          "inputs": [
+            "Inscription.wrap-mode"
+          ]
+        },
+        {
+          "as": "TextView.wrap-mode",
+          "on": "paragraph",
+          "inputs": [
+            "TextTag.wrap-mode"
+          ]
+        },
+        {
+          "as": "Widget.overflow",
+          "inputs": [
+            "Svg.overflow"
+          ]
+        },
+        {
+          "as": "Widget.visible",
+          "inputs": [
+            "CellRenderer.visible",
+            "ColumnViewColumn.visible",
+            "StackPage.visible",
+            "TreeViewColumn.visible"
+          ]
+        },
+        {
+          "as": "Widget.visible",
+          "on": "arrow",
+          "inputs": [
+            "DropDown.show-arrow",
+            "Popover.has-arrow"
+          ]
+        },
+        {
+          "as": "Widget.visible",
+          "on": "closeButton",
+          "inputs": [
+            "InfoBar.show-close-button",
+            "SearchBar.show-close-button",
+            "Window.deletable"
+          ]
+        },
+        {
+          "as": "Widget.visible",
+          "on": "dayNames",
+          "inputs": [
+            "Calendar.show-day-names"
+          ]
+        },
+        {
+          "as": "Widget.visible",
+          "on": "emojiIcon",
+          "inputs": [
+            "Entry.show-emoji-icon"
+          ]
+        },
+        {
+          "as": "Widget.visible",
+          "on": "expander",
+          "inputs": [
+            "TreeView.show-expanders"
+          ]
+        },
+        {
+          "as": "Widget.visible",
+          "on": "fillLevel",
+          "inputs": [
+            "Range.show-fill-level"
+          ]
+        },
+        {
+          "as": "Widget.visible",
+          "on": "headers",
+          "inputs": [
+            "TreeView.headers-visible"
+          ]
+        },
+        {
+          "as": "Widget.visible",
+          "on": "heading",
+          "inputs": [
+            "Calendar.show-heading"
+          ]
+        },
+        {
+          "as": "Widget.visible",
+          "on": "peekIcon",
+          "inputs": [
+            "PasswordEntry.show-peek-icon"
+          ]
+        },
+        {
+          "as": "Widget.visible",
+          "on": "previewEntry",
+          "inputs": [
+            "FontChooser.show-preview-entry"
+          ]
+        },
+        {
+          "as": "Widget.visible",
+          "on": "tabs",
+          "inputs": [
+            "Notebook.show-tabs"
+          ]
+        },
+        {
+          "as": "Widget.visible",
+          "on": "text",
+          "inputs": [
+            "ProgressBar.show-text"
+          ]
+        },
+        {
+          "as": "Widget.visible",
+          "on": "time",
+          "inputs": [
+            "FileChooserWidget.show-time"
+          ]
+        },
+        {
+          "as": "Widget.visible",
+          "on": "titleButtons",
+          "inputs": [
+            "HeaderBar.show-title-buttons"
+          ]
+        },
+        {
+          "as": "Widget.visible",
+          "on": "value",
+          "inputs": [
+            "Scale.draw-value"
+          ]
+        },
+        {
+          "as": "Widget.visible",
+          "on": "weekNumbers",
+          "inputs": [
+            "Calendar.show-week-numbers"
+          ]
+        },
+        {
+          "as": "TextView.tabs",
+          "inputs": [
+            "Entry.tabs",
+            "Label.tabs",
+            "Text.tabs",
+            "TextTag.tabs"
+          ]
+        }
+      ],
+      "bundles": [
+        {
+          "of": "TextTag",
+          "inputs": [
+            "CellRendererText.attributes",
+            "CellRendererText.font",
+            "CellRendererText.font-desc",
+            "Entry.attributes",
+            "Inscription.attributes",
+            "Label.attributes",
+            "Settings.gtk-font-name",
+            "Text.attributes",
+            "TextTag.font",
+            "TextTag.font-desc"
+          ]
+        },
+        {
+          "of": "TextTag",
+          "on": "preview",
+          "inputs": [
+            "FontChooser.font",
+            "FontChooser.font-desc",
+            "FontDialogButton.font-desc"
+          ]
+        }
+      ],
+      "unconverted": [
+        {
+          "reason": "component",
+          "needs": "CellRenderer.cell-background-rgba: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "CellRenderer.cell-background-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "CellRendererText.alignment: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "CellRendererText.align-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "CellRendererText.background: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "CellRendererText.background-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "CellRendererText.ellipsize: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "CellRendererText.ellipsize-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "CellRendererText.family: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "CellRendererText.family-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "CellRendererText.foreground: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "CellRendererText.foreground-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "CellRendererText.language: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "CellRendererText.language-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "CellRendererText.rise: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "CellRendererText.rise-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "CellRendererText.scale: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "CellRendererText.scale-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "CellRendererText.size: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "CellRendererText.size-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "CellRendererText.stretch: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "CellRendererText.stretch-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "CellRendererText.strikethrough: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "CellRendererText.strikethrough-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "CellRendererText.style: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "CellRendererText.style-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "CellRendererText.underline: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "CellRendererText.underline-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "CellRendererText.variant: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "CellRendererText.variant-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "CellRendererText.weight: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "CellRendererText.weight-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "Entry.invisible-char: whether the character was set",
+          "inputs": [
+            "Entry.invisible-char-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "Paned.position: whether the position was set",
+          "inputs": [
+            "Paned.position-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "ShortcutsShortcut.icon: whether the icon was set",
+          "inputs": [
+            "ShortcutsShortcut.icon-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "Text.invisible-char: whether the character was set",
+          "inputs": [
+            "Text.invisible-char-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "TextTag.allow-breaks: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "TextTag.allow-breaks-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "TextTag.background-full-height: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "TextTag.background-full-height-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "TextTag.background: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "TextTag.background-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "TextTag.fallback: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "TextTag.fallback-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "TextTag.family: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "TextTag.family-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "TextTag.font-features: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "TextTag.font-features-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "TextTag.foreground: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "TextTag.foreground-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "TextTag.indent: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "TextTag.indent-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "TextTag.insert-hyphens: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "TextTag.insert-hyphens-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "TextTag.invisible: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "TextTag.invisible-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "TextTag.justification: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "TextTag.justification-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "TextTag.language: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "TextTag.language-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "TextTag.left-margin and TextTag.right-margin: whether the margin adds to that of the view",
+          "inputs": [
+            "TextTag.accumulative-margin"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "TextTag.left-margin: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "TextTag.left-margin-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "TextTag.letter-spacing: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "TextTag.letter-spacing-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "TextTag.line-height: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "TextTag.line-height-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "TextTag.overline-rgba: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "TextTag.overline-rgba-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "TextTag.overline: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "TextTag.overline-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "TextTag.paragraph-background: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "TextTag.paragraph-background-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "TextTag.pixels-above-lines: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "TextTag.pixels-above-lines-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "TextTag.pixels-below-lines: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "TextTag.pixels-below-lines-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "TextTag.pixels-inside-wrap: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "TextTag.pixels-inside-wrap-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "TextTag.right-margin: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "TextTag.right-margin-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "TextTag.rise: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "TextTag.rise-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "TextTag.scale: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "TextTag.scale-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "TextTag.show-spaces: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "TextTag.show-spaces-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "TextTag.size: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "TextTag.size-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "TextTag.stretch: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "TextTag.stretch-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "TextTag.strikethrough-rgba: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "TextTag.strikethrough-rgba-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "TextTag.strikethrough: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "TextTag.strikethrough-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "TextTag.style: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "TextTag.style-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "TextTag.tabs: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "TextTag.tabs-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "TextTag.underline-rgba: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "TextTag.underline-rgba-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "TextTag.underline: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "TextTag.underline-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "TextTag.variant: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "TextTag.variant-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "TextTag.weight: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "TextTag.weight-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "TextTag.wrap-mode: whether that attribute applies; an unset one arrives as no fact",
+          "inputs": [
+            "TextTag.wrap-mode-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "Widget.hexpand: whether the widget uses its own value",
+          "inputs": [
+            "Widget.hexpand-set"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "Widget.vexpand: whether the widget uses its own value",
+          "inputs": [
+            "Widget.vexpand-set"
+          ]
+        },
+        {
+          "reason": "context",
+          "needs": "line breaks in the text, which it draws as symbols on one line",
+          "inputs": [
+            "CellRendererText.single-paragraph-mode"
+          ]
+        },
+        {
+          "reason": "context",
+          "needs": "the CSS rules that match this name or class; their declarations arrive as CSS facts",
+          "inputs": [
+            "Widget.css-classes",
+            "Widget.css-name"
+          ]
+        },
+        {
+          "reason": "context",
+          "needs": "the average glyph or line size of the resolved font",
+          "inputs": [
+            "CellRendererText.max-width-chars",
+            "CellRendererText.width-chars",
+            "Editable.max-width-chars",
+            "Editable.width-chars",
+            "Inscription.min-chars",
+            "Inscription.min-lines",
+            "Inscription.nat-chars",
+            "Inscription.nat-lines",
+            "Label.max-width-chars",
+            "Label.single-line-mode",
+            "Label.width-chars"
+          ]
+        },
+        {
+          "reason": "context",
+          "needs": "the buttons that this layout string and the desktop select",
+          "inputs": [
+            "HeaderBar.decoration-layout",
+            "Settings.gtk-decoration-layout",
+            "WindowControls.decoration-layout"
+          ]
+        },
+        {
+          "reason": "context",
+          "needs": "the cell renderers this area holds, which are nodes of their own",
+          "inputs": [
+            "CellView.cell-area",
+            "CellView.cell-area-context",
+            "EntryCompletion.cell-area",
+            "IconView.cell-area",
+            "TreeViewColumn.cell-area"
+          ]
+        },
+        {
+          "reason": "context",
+          "needs": "the content of the button: an image or a custom child has no arrow unless this is set",
+          "inputs": [
+            "MenuButton.always-show-arrow"
+          ]
+        },
+        {
+          "reason": "context",
+          "needs": "the content of the first row",
+          "inputs": [
+            "TreeView.fixed-height-mode"
+          ]
+        },
+        {
+          "reason": "context",
+          "needs": "the current value: the filled part grows from the other end",
+          "inputs": [
+            "CellRendererProgress.inverted",
+            "LevelBar.inverted",
+            "LevelBar.max-value",
+            "LevelBar.min-value",
+            "LevelBar.mode",
+            "ProgressBar.inverted",
+            "Range.inverted",
+            "Scale.has-origin"
+          ]
+        },
+        {
+          "reason": "context",
+          "needs": "the drawing of the indicator that the theme selects for a radio button",
+          "inputs": [
+            "CellRendererToggle.radio"
+          ]
+        },
+        {
+          "reason": "context",
+          "needs": "the last typed character, shown for this time in a masked entry",
+          "inputs": [
+            "Settings.gtk-entry-password-hint-timeout"
+          ]
+        },
+        {
+          "reason": "context",
+          "needs": "the layout manager object; its own properties arrive as facts",
+          "inputs": [
+            "LayoutChild.layout-manager",
+            "Widget.layout-manager"
+          ]
+        },
+        {
+          "reason": "context",
+          "needs": "the line height of the resolved font, which the factor scales",
+          "inputs": [
+            "TextTag.line-height"
+          ]
+        },
+        {
+          "reason": "context",
+          "needs": "the natural size of every child and the width of the box, which decide how many fit a line",
+          "inputs": [
+            "FlowBox.homogeneous",
+            "FlowBox.max-children-per-line",
+            "FlowBox.min-children-per-line",
+            "GridView.max-columns",
+            "GridView.min-columns",
+            "IconView.columns"
+          ]
+        },
+        {
+          "reason": "context",
+          "needs": "the natural size of the child",
+          "inputs": [
+            "AspectFrame.obey-child"
+          ]
+        },
+        {
+          "reason": "context",
+          "needs": "the natural size of the content",
+          "inputs": [
+            "Button.can-shrink",
+            "CellView.fit-model",
+            "MenuButton.can-shrink"
+          ]
+        },
+        {
+          "reason": "context",
+          "needs": "the natural sizes of the children that are not shown",
+          "inputs": [
+            "Stack.hhomogeneous",
+            "Stack.vhomogeneous"
+          ]
+        },
+        {
+          "reason": "context",
+          "needs": "the natural sizes of the widgets of the group",
+          "inputs": [
+            "SizeGroup.mode"
+          ]
+        },
+        {
+          "reason": "context",
+          "needs": "the natural widths of the three children: it only changes which one shrinks first",
+          "inputs": [
+            "CenterBox.shrink-center-last",
+            "CenterLayout.shrink-center-last"
+          ]
+        },
+        {
+          "reason": "context",
+          "needs": "the overlay that holds the child: it clips to the size of that parent",
+          "inputs": [
+            "OverlayLayoutChild.clip-overlay"
+          ]
+        },
+        {
+          "reason": "context",
+          "needs": "the parts this mode of the dialog builds, which are nodes of their own",
+          "inputs": [
+            "AppChooserButton.show-default-item",
+            "AppChooserButton.show-dialog-item",
+            "AppChooserWidget.show-all",
+            "AppChooserWidget.show-default",
+            "AppChooserWidget.show-fallback",
+            "AppChooserWidget.show-other",
+            "AppChooserWidget.show-recommended",
+            "CellRendererCombo.has-entry",
+            "ColorButton.show-editor",
+            "ComboBox.has-entry",
+            "FontChooser.level",
+            "FontDialogButton.level",
+            "Notebook.scrollable",
+            "ShortcutsSection.max-height"
+          ]
+        },
+        {
+          "reason": "context",
+          "needs": "the size of the main child and of the overlays that measure",
+          "inputs": [
+            "OverlayLayoutChild.measure"
+          ]
+        },
+        {
+          "reason": "context",
+          "needs": "the size the label asks for: it does not change the wrapping it draws",
+          "inputs": [
+            "Label.natural-wrap-mode"
+          ]
+        },
+        {
+          "reason": "context",
+          "needs": "the size the window had before: it only decides which child takes the change",
+          "inputs": [
+            "Paned.resize-end-child",
+            "Paned.resize-start-child"
+          ]
+        },
+        {
+          "reason": "context",
+          "needs": "the sizing mode and the content of the visible rows",
+          "inputs": [
+            "TreeViewColumn.sizing"
+          ]
+        },
+        {
+          "reason": "context",
+          "needs": "the style sheet of this theme or contrast",
+          "inputs": [
+            "CssProvider.prefers-color-scheme",
+            "CssProvider.prefers-contrast",
+            "Settings.gtk-interface-contrast",
+            "Settings.gtk-show-status-shapes",
+            "Settings.gtk-theme-name"
+          ]
+        },
+        {
+          "reason": "context",
+          "needs": "the text scale of the display",
+          "inputs": [
+            "Settings.gtk-xft-dpi"
+          ]
+        },
+        {
+          "reason": "context",
+          "needs": "the theme style class it adds or removes, whose rules arrive as CSS facts",
+          "inputs": [
+            "Button.has-frame",
+            "CellRendererPixbuf.icon-size",
+            "CellRendererSpinner.size",
+            "CellView.draw-sensitive",
+            "ColumnView.show-column-separators",
+            "ColumnView.show-row-separators",
+            "ComboBox.has-frame",
+            "Entry.has-frame",
+            "Image.icon-size",
+            "ListBox.show-separators",
+            "ListView.show-separators",
+            "MenuButton.has-frame",
+            "Notebook.show-border",
+            "Paned.wide-handle",
+            "ScaleButton.has-frame",
+            "ScrolledWindow.has-frame",
+            "TextView.monospace"
+          ]
+        },
+        {
+          "reason": "context",
+          "needs": "the tree depth of the row",
+          "inputs": [
+            "TreeExpander.indent-for-depth",
+            "TreeExpander.indent-for-icon",
+            "TreeView.level-indentation"
+          ]
+        },
+        {
+          "reason": "context",
+          "needs": "the window content the desktop leaves to the application",
+          "inputs": [
+            "Settings.gtk-alternative-button-order",
+            "Settings.gtk-alternative-sort-arrows",
+            "Settings.gtk-dialogs-use-header",
+            "Settings.gtk-shell-shows-app-menu",
+            "Settings.gtk-shell-shows-desktop",
+            "Settings.gtk-shell-shows-menubar"
+          ]
+        },
+        {
+          "reason": "context",
+          "needs": "the window frame that the theme or the desktop draws",
+          "inputs": [
+            "Window.decorated"
+          ]
+        },
+        {
+          "reason": "context",
+          "needs": "the wrap width, without which the text stays on one line",
+          "inputs": [
+            "CellRendererText.wrap-mode",
+            "CellRendererText.wrap-width"
+          ]
+        },
+        {
+          "reason": "context",
+          "needs": "whether a mouse is present, which turns overlay scrollbars into classic ones",
+          "inputs": [
+            "ScrolledWindow.overlay-scrolling",
+            "Settings.gtk-overlay-scrolling"
+          ]
+        },
+        {
+          "reason": "context",
+          "needs": "whether the desktop shell shows the menubar",
+          "inputs": [
+            "ApplicationWindow.show-menubar"
+          ]
+        },
+        {
+          "reason": "context",
+          "needs": "whether the parent gives the window its natural size: the limit caps only the size it asks for",
+          "inputs": [
+            "ScrolledWindow.max-content-height",
+            "ScrolledWindow.max-content-width",
+            "ScrolledWindow.propagate-natural-height",
+            "ScrolledWindow.propagate-natural-width"
+          ]
+        },
+        {
+          "reason": "context",
+          "needs": "which page the state shows",
+          "inputs": [
+            "PopoverMenu.visible-submenu",
+            "Stack.visible-child",
+            "Stack.visible-child-name"
+          ]
+        },
+        {
+          "reason": "not-visual",
+          "needs": "a dialog of the desktop, not of this window",
+          "inputs": [
+            "NativeDialog.visible"
+          ]
+        },
+        {
+          "reason": "not-visual",
+          "needs": "a limit on typed input",
+          "inputs": [
+            "Entry.max-length",
+            "EntryBuffer.max-length",
+            "Text.max-length"
+          ]
+        },
+        {
+          "reason": "not-visual",
+          "needs": "a printer or theme object that is not drawn",
+          "inputs": [
+            "IconTheme.icon-names",
+            "Printer.icon-name"
+          ]
+        },
+        {
+          "reason": "not-visual",
+          "needs": "a rendering buffer of the application drawing",
+          "inputs": [
+            "GLArea.has-depth-buffer",
+            "GLArea.has-stencil-buffer"
+          ]
+        },
+        {
+          "reason": "not-visual",
+          "needs": "a value the toolkit reports after layout",
+          "inputs": [
+            "CellAreaContext.natural-height",
+            "CellAreaContext.natural-width",
+            "Paned.max-position",
+            "Paned.min-position",
+            "TreeViewColumn.width"
+          ]
+        },
+        {
+          "reason": "not-visual",
+          "needs": "data, a selection rule or an input setting; it draws nothing",
+          "inputs": [
+            "AppChooser.content-type",
+            "BookmarkList.attributes",
+            "BookmarkList.item-type",
+            "DirectoryList.attributes",
+            "DirectoryList.item-type",
+            "DragSource.content",
+            "EnumList.item-type",
+            "FileLauncher.always-ask",
+            "FilterListModel.item-type",
+            "FlattenListModel.item-type",
+            "GesturePan.orientation",
+            "MapListModel.has-map",
+            "MapListModel.item-type",
+            "MediaStream.has-audio",
+            "MediaStream.has-video",
+            "MultiFilter.item-type",
+            "MultiSelection.item-type",
+            "MultiSorter.item-type",
+            "NoSelection.item-type",
+            "PrintOperation.allow-async",
+            "PrintOperation.has-selection",
+            "PrintOperation.show-progress",
+            "PrintUnixDialog.has-selection",
+            "RecentManager.size",
+            "SelectionFilterModel.item-type",
+            "Settings.gtk-dnd-drag-threshold",
+            "Settings.gtk-double-click-distance",
+            "Settings.gtk-double-click-time",
+            "Settings.gtk-enable-accels",
+            "Settings.gtk-enable-event-sounds",
+            "Settings.gtk-enable-input-feedback-sounds",
+            "Settings.gtk-enable-primary-paste",
+            "Settings.gtk-entry-select-on-focus",
+            "Settings.gtk-error-bell",
+            "Settings.gtk-fontconfig-timestamp",
+            "Settings.gtk-im-module",
+            "Settings.gtk-keyboard-focus-visible-timeout",
+            "Settings.gtk-keynav-use-caret",
+            "Settings.gtk-label-select-on-focus",
+            "Settings.gtk-long-press-time",
+            "Settings.gtk-primary-button-warps-slider",
+            "Settings.gtk-print-backends",
+            "Settings.gtk-print-preview-command",
+            "Settings.gtk-recent-files-enabled",
+            "Settings.gtk-recent-files-max-age",
+            "Settings.gtk-sound-theme-name",
+            "Settings.gtk-titlebar-double-click",
+            "Settings.gtk-titlebar-middle-click",
+            "Settings.gtk-titlebar-right-click",
+            "ShortcutController.item-type",
+            "ShortcutsGroup.height",
+            "ShortcutsShortcut.direction",
+            "SingleSelection.can-unselect",
+            "SingleSelection.item-type",
+            "SliceListModel.item-type",
+            "SliceListModel.size",
+            "SortListModel.item-type",
+            "StringList.item-type",
+            "TextBuffer.can-redo",
+            "TextBuffer.can-undo",
+            "TextBuffer.has-selection",
+            "TextMark.left-gravity",
+            "TreeListModel.item-type",
+            "TreeSelection.mode"
+          ]
+        },
+        {
+          "reason": "not-visual",
+          "needs": "focus, pointer or tooltip behaviour",
+          "inputs": [
+            "Widget.can-focus",
+            "Widget.can-target",
+            "Widget.has-default",
+            "Widget.has-focus",
+            "Widget.has-tooltip"
+          ]
+        },
+        {
+          "reason": "not-visual",
+          "needs": "how an expander asks the window for room when it opens; the state shows the result",
+          "inputs": [
+            "Expander.resize-toplevel"
+          ]
+        },
+        {
+          "reason": "not-visual",
+          "needs": "it only blinks, moves or reduces motion",
+          "inputs": [
+            "CssProvider.prefers-reduced-motion",
+            "Settings.gtk-cursor-blink",
+            "Settings.gtk-cursor-blink-time",
+            "Settings.gtk-cursor-blink-timeout",
+            "Settings.gtk-enable-animations",
+            "Settings.gtk-interface-reduced-motion"
+          ]
+        },
+        {
+          "reason": "not-visual",
+          "needs": "pointer and keyboard behaviour",
+          "inputs": [
+            "CellRenderer.mode",
+            "ColumnView.single-click-activate",
+            "ColumnView.tab-behavior",
+            "GridView.single-click-activate",
+            "GridView.tab-behavior",
+            "ListBox.tab-behavior",
+            "ListView.single-click-activate",
+            "ListView.tab-behavior",
+            "SpinButton.wrap",
+            "TreeView.headers-clickable",
+            "Window.hide-on-close"
+          ]
+        },
+        {
+          "reason": "not-visual",
+          "needs": "the animation-* longhands, which only move",
+          "inputs": [
+            "Gtk.animation"
+          ]
+        },
+        {
+          "reason": "not-visual",
+          "needs": "the item a row shows or its index; the row content arrives as nodes",
+          "inputs": [
+            "ColumnViewCell.item",
+            "ColumnViewCell.position",
+            "ColumnViewRow.item",
+            "ColumnViewRow.position",
+            "ListHeader.item",
+            "ListItem.item",
+            "ListItem.position",
+            "NotebookPage.position",
+            "TreeExpander.item",
+            "TreeListRow.item"
+          ]
+        },
+        {
+          "reason": "not-visual",
+          "needs": "the language of the chosen font features; the dialog draws the same",
+          "inputs": [
+            "FontChooser.language",
+            "FontDialog.language",
+            "FontDialogButton.language"
+          ]
+        },
+        {
+          "reason": "not-visual",
+          "needs": "the list of columns, which are nodes of their own",
+          "inputs": [
+            "ColumnView.columns",
+            "ColumnView.row-factory",
+            "ColumnViewColumn.column-view"
+          ]
+        },
+        {
+          "reason": "not-visual",
+          "needs": "the pixel density of a loaded icon file",
+          "inputs": [
+            "IconPaintable.scale"
+          ]
+        },
+        {
+          "reason": "not-visual",
+          "needs": "the pixel density of the display, which the renderer applies to every length",
+          "inputs": [
+            "Widget.scale-factor"
+          ]
+        },
+        {
+          "reason": "not-visual",
+          "needs": "the pointer image, which the desktop draws",
+          "inputs": [
+            "Settings.gtk-cursor-theme-name",
+            "Settings.gtk-cursor-theme-size"
+          ]
+        },
+        {
+          "reason": "not-visual",
+          "needs": "the text or child itself, which the model stores as content",
+          "inputs": [
+            "Button.label",
+            "CheckButton.label",
+            "Expander.label",
+            "Expander.label-widget",
+            "Frame.label",
+            "Frame.label-widget",
+            "Label.label",
+            "MenuButton.label",
+            "NotebookPage.tab",
+            "NotebookPage.tab-label"
+          ]
+        },
+        {
+          "reason": "not-visual",
+          "needs": "the transition-* longhands, which only move",
+          "inputs": [
+            "Gtk.transition"
+          ]
+        },
+        {
+          "reason": "not-visual",
+          "needs": "the window manager draws this icon, not the window content",
+          "inputs": [
+            "Window.icon-name"
+          ]
+        },
+        {
+          "reason": "resource",
+          "needs": "the font files of this font map",
+          "inputs": [
+            "FontDialog.font-map"
+          ]
+        },
+        {
+          "reason": "resource",
+          "needs": "the icon image of this name in the icon theme",
+          "inputs": [
+            "Button.icon-name",
+            "CellRendererPixbuf.icon-name",
+            "IconPaintable.icon-name",
+            "IconPaintable.size",
+            "Image.icon-name",
+            "MenuButton.icon-name",
+            "ShortcutsShortcut.icon",
+            "StackPage.icon-name"
+          ]
+        },
+        {
+          "reason": "resource",
+          "needs": "the icon image that the source or the icon theme selects",
+          "inputs": [
+            "Gtk.-gtk-icon-palette",
+            "Gtk.-gtk-icon-source",
+            "Gtk.-gtk-icon-style",
+            "Gtk.-gtk-icon-weight"
+          ]
+        },
+        {
+          "reason": "resource",
+          "needs": "the images of this icon theme",
+          "inputs": [
+            "Settings.gtk-icon-theme-name"
+          ]
+        },
+        {
+          "reason": "resource",
+          "needs": "the rules of this style sheet inside the drawing",
+          "inputs": [
+            "Svg.stylesheet",
+            "SvgWidget.stylesheet"
+          ]
+        },
+        {
+          "reason": "resource",
+          "needs": "the stroke width variant of the symbolic drawing",
+          "inputs": [
+            "Svg.weight"
+          ]
+        },
+        {
+          "reason": "shorthand",
+          "needs": "Gtk.background-color and Gtk.background-image: the CSS parser stores the longhands, which arrive as their own facts",
+          "inputs": [
+            "Gtk.background"
+          ]
+        },
+        {
+          "reason": "shorthand",
+          "needs": "Gtk.border-bottom-width and Gtk.border-bottom-style and Gtk.border-bottom-color: the CSS parser stores the longhands, which arrive as their own facts",
+          "inputs": [
+            "Gtk.border-bottom"
+          ]
+        },
+        {
+          "reason": "shorthand",
+          "needs": "Gtk.border-image-source: the CSS parser stores the longhands, which arrive as their own facts",
+          "inputs": [
+            "Gtk.border-image"
+          ]
+        },
+        {
+          "reason": "shorthand",
+          "needs": "Gtk.border-left-width and Gtk.border-left-style and Gtk.border-left-color: the CSS parser stores the longhands, which arrive as their own facts",
+          "inputs": [
+            "Gtk.border-left"
+          ]
+        },
+        {
+          "reason": "shorthand",
+          "needs": "Gtk.border-right-width and Gtk.border-right-style and Gtk.border-right-color: the CSS parser stores the longhands, which arrive as their own facts",
+          "inputs": [
+            "Gtk.border-right"
+          ]
+        },
+        {
+          "reason": "shorthand",
+          "needs": "Gtk.border-top-color and Gtk.border-right-color and Gtk.border-bottom-color: the CSS parser stores the longhands, which arrive as their own facts",
+          "inputs": [
+            "Gtk.border-color"
+          ]
+        },
+        {
+          "reason": "shorthand",
+          "needs": "Gtk.border-top-left-radius and Gtk.border-bottom-right-radius: the CSS parser stores the longhands, which arrive as their own facts",
+          "inputs": [
+            "Gtk.border-radius"
+          ]
+        },
+        {
+          "reason": "shorthand",
+          "needs": "Gtk.border-top-style and Gtk.border-right-style and Gtk.border-bottom-style: the CSS parser stores the longhands, which arrive as their own facts",
+          "inputs": [
+            "Gtk.border-style"
+          ]
+        },
+        {
+          "reason": "shorthand",
+          "needs": "Gtk.border-top-width and Gtk.border-right-width and Gtk.border-bottom-width: the CSS parser stores the longhands, which arrive as their own facts",
+          "inputs": [
+            "Gtk.border-width"
+          ]
+        },
+        {
+          "reason": "shorthand",
+          "needs": "Gtk.border-top-width and Gtk.border-top-style and Gtk.border-top-color: the CSS parser stores the longhands, which arrive as their own facts",
+          "inputs": [
+            "Gtk.border",
+            "Gtk.border-top"
+          ]
+        },
+        {
+          "reason": "shorthand",
+          "needs": "Gtk.font-family and Gtk.font-size and Gtk.font-weight: the CSS parser stores the longhands, which arrive as their own facts",
+          "inputs": [
+            "Gtk.font"
+          ]
+        },
+        {
+          "reason": "shorthand",
+          "needs": "Gtk.font-variant-caps and Gtk.font-variant-ligatures and Gtk.font-variant-numeric: the CSS parser stores the longhands, which arrive as their own facts",
+          "inputs": [
+            "Gtk.font-variant"
+          ]
+        },
+        {
+          "reason": "shorthand",
+          "needs": "Gtk.margin-top and Gtk.margin-left and Gtk.margin-right: the CSS parser stores the longhands, which arrive as their own facts",
+          "inputs": [
+            "Gtk.margin"
+          ]
+        },
+        {
+          "reason": "shorthand",
+          "needs": "Gtk.outline-width and Gtk.outline-style and Gtk.outline-color: the CSS parser stores the longhands, which arrive as their own facts",
+          "inputs": [
+            "Gtk.outline"
+          ]
+        },
+        {
+          "reason": "shorthand",
+          "needs": "Gtk.padding-top and Gtk.padding-left and Gtk.padding-right: the CSS parser stores the longhands, which arrive as their own facts",
+          "inputs": [
+            "Gtk.padding"
+          ]
+        },
+        {
+          "reason": "shorthand",
+          "needs": "Gtk.text-decoration-line and Gtk.text-decoration-color and Gtk.text-decoration-style: the CSS parser stores the longhands, which arrive as their own facts",
+          "inputs": [
+            "Gtk.text-decoration"
+          ]
+        },
+        {
+          "reason": "context",
+          "needs": "constraints between views or guides, which the caller resolves into edgeConstraint",
+          "inputs": [
+            "Constraint.constant",
+            "Constraint.multiplier",
+            "Constraint.relation",
+            "Constraint.source",
+            "Constraint.source-attribute",
+            "Constraint.strength",
+            "Constraint.target",
+            "Constraint.target-attribute",
+            "ConstraintGuide.max-height",
+            "ConstraintGuide.max-width",
+            "ConstraintGuide.min-height",
+            "ConstraintGuide.min-width",
+            "ConstraintGuide.nat-height",
+            "ConstraintGuide.nat-width",
+            "ConstraintGuide.strength"
+          ]
+        },
+        {
+          "reason": "context",
+          "needs": "the anchor rectangle, view or item, which the caller resolves into the element the box is anchored to",
+          "inputs": [
+            "Popover.pointing-to"
+          ]
+        },
+        {
+          "reason": "runtime-state",
+          "needs": "the second caret, drawn only for a split cursor in mixed-direction text",
+          "inputs": [
+            "Gtk.-gtk-secondary-caret-color"
+          ]
+        },
+        {
+          "reason": "runtime-state",
+          "needs": "where the cursor stands, at the border of text of the other direction",
+          "inputs": [
+            "Settings.gtk-split-cursor"
+          ]
+        }
+      ]
+    },
+    {
+      "platform": "GPUI",
+      "source": {
+        "reference": "https://docs.rs/gpui/0.2.2/gpui/struct.Style.html",
+        "repository": "https://github.com/zed-industries/zed"
+      },
+      "aliases": [],
+      "bundles": [
+        {
+          "of": "TextStyle",
+          "inputs": [
+            "Style.text"
+          ]
+        }
+      ],
+      "unconverted": []
+    },
+    {
+      "platform": "Qt",
+      "source": {
+        "reference": "https://doc.qt.io/qt-6/qml-qtquick-item.html",
+        "repository": "https://github.com/qt/qtdeclarative"
+      },
+      "aliases": [],
+      "bundles": [],
+      "unconverted": [
+        {
+          "reason": "context",
+          "needs": "the control that reads each colour role of the palette",
+          "inputs": [
+            "Item.palette"
+          ]
+        },
+        {
+          "reason": "context",
+          "needs": "the laid-out size of the item: the texture region or size is stretched over it",
+          "inputs": [
+            "Item.layer.sourceRect",
+            "Item.layer.textureSize"
+          ]
+        },
+        {
+          "reason": "context",
+          "needs": "an anchor names another item, which the caller resolves into edgeConstraint",
+          "inputs": [
+            "Item.anchors",
+            "Item.anchors.baseline",
+            "Item.anchors.baselineOffset",
+            "Item.anchors.bottom",
+            "Item.anchors.centerIn",
+            "Item.anchors.horizontalCenter",
+            "Item.anchors.horizontalCenterOffset",
+            "Item.anchors.left",
+            "Item.anchors.right",
+            "Item.anchors.top",
+            "Item.anchors.verticalCenter",
+            "Item.anchors.verticalCenterOffset"
+          ]
+        }
+      ]
+    },
+    {
+      "platform": "WinUI",
+      "source": {
+        "reference": "https://learn.microsoft.com/en-us/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.uielement"
+      },
+      "aliases": [
+        {
+          "as": "UIElement.Clip",
+          "inputs": [
+            "UIElement.ClipProperty"
+          ]
+        },
+        {
+          "as": "UIElement.CompositeMode",
+          "inputs": [
+            "UIElement.CompositeModeProperty"
+          ]
+        },
+        {
+          "as": "UIElement.HighContrastAdjustment",
+          "inputs": [
+            "UIElement.HighContrastAdjustmentProperty"
+          ]
+        },
+        {
+          "as": "UIElement.Opacity",
+          "inputs": [
+            "UIElement.OpacityProperty"
+          ]
+        },
+        {
+          "as": "UIElement.RenderTransform",
+          "inputs": [
+            "UIElement.RenderTransformProperty"
+          ]
+        },
+        {
+          "as": "UIElement.RenderTransformOrigin",
+          "inputs": [
+            "UIElement.RenderTransformOriginProperty"
+          ]
+        },
+        {
+          "as": "UIElement.Shadow",
+          "inputs": [
+            "UIElement.ShadowProperty"
+          ]
+        },
+        {
+          "as": "UIElement.Transform3D",
+          "inputs": [
+            "UIElement.Transform3DProperty"
+          ]
+        },
+        {
+          "as": "UIElement.Visibility",
+          "inputs": [
+            "UIElement.VisibilityProperty"
+          ]
+        }
+      ],
+      "bundles": [],
+      "unconverted": [
+        {
+          "reason": "component",
+          "needs": "UIElement.KeyTipHorizontalOffset: its dependency property identifier",
+          "inputs": [
+            "UIElement.KeyTipHorizontalOffsetProperty"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "UIElement.KeyTipPlacementMode: its dependency property identifier",
+          "inputs": [
+            "UIElement.KeyTipPlacementModeProperty"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "UIElement.KeyTipVerticalOffset: its dependency property identifier",
+          "inputs": [
+            "UIElement.KeyTipVerticalOffsetProperty"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "UIElement.Lights: its dependency property identifier",
+          "inputs": [
+            "UIElement.LightsProperty"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "UIElement.Projection: its dependency property identifier",
+          "inputs": [
+            "UIElement.ProjectionProperty"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "UIElement.UseLayoutRounding: its dependency property identifier",
+          "inputs": [
+            "UIElement.UseLayoutRoundingProperty"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "UIElement.UseSystemFocusVisuals: its dependency property identifier",
+          "inputs": [
+            "UIElement.UseSystemFocusVisualsProperty"
+          ]
+        },
+        {
+          "reason": "no-recipe",
+          "needs": "the distance of the PlaneProjection camera, which the reference does not state",
+          "inputs": [
+            "UIElement.Projection"
+          ]
+        },
+        {
+          "reason": "not-visual",
+          "needs": "a cached bitmap of the same picture; it changes speed only",
+          "inputs": [
+            "UIElement.CacheMode"
+          ]
+        },
+        {
+          "reason": "runtime-state",
+          "needs": "anchorPlacement of the key tip, which shows only while the access keys are pressed",
+          "inputs": [
+            "UIElement.KeyTipPlacementMode"
+          ]
+        },
+        {
+          "reason": "runtime-state",
+          "needs": "the visible key tips, which show only while the access keys are pressed",
+          "inputs": [
+            "UIElement.KeyTipHorizontalOffset",
+            "UIElement.KeyTipVerticalOffset"
+          ]
+        },
+        {
+          "reason": "measure-code",
+          "needs": "the composition light that the app's own XamlLight subclass creates",
+          "inputs": [
+            "UIElement.Lights"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -146,195 +146,213 @@ fn format_selector(primary: &EvidenceRecord, total: usize) -> String {
     }
 }
 
+/// The trimmed text, unless nothing is left.
+fn non_empty(text: Option<&str>) -> Option<String> {
+    text.map(str::trim)
+        .filter(|text| !text.is_empty())
+        .map(str::to_owned)
+}
+
+/// A navigation that names no declared screen, with the reason.
+struct UnresolvedEdge<'a> {
+    key: UnresolvedKey,
+    navigation_kind: NavigationKind,
+    candidates: Vec<Value>,
+    condition: Option<&'a str>,
+    via: &'a [String],
+}
+
+impl UnresolvedEdge<'_> {
+    fn into_entry(self) -> (UnresolvedKey, Value) {
+        let key = self.key;
+        let mut entry = json!({
+            "navigationKind": self.navigation_kind,
+            "source": key.source,
+            "line": key.line,
+            "call": key.call,
+            "reason": key.reason,
+            "detail": key.detail,
+        });
+        if let Some(id) = &key.from {
+            entry["from"] = json!(id);
+        }
+        if let Some(target) = &key.target {
+            entry["target"] = json!(target);
+        }
+        if !self.candidates.is_empty() {
+            entry["candidates"] = json!(self.candidates);
+        }
+        if let Some(condition) = non_empty(self.condition) {
+            entry["condition"] = json!(condition);
+        }
+        if !self.via.is_empty() {
+            entry["via"] = json!(self.via);
+        }
+        (key, entry)
+    }
+}
+
+type ScreenIds = BTreeMap<ScreenKey, ScreenId>;
+
+/// The endpoints and the evidence of an edge, or why it has none.
+fn resolve_edge<'a>(
+    screen_ids: &ScreenIds,
+    raw: &'a RawEdge,
+) -> Result<((ScreenId, ScreenId), EvidenceRecord), Box<UnresolvedEdge<'a>>> {
+    let from = screen_ids.get(&raw.from.key());
+    let to = screen_ids.get(&raw.to.key());
+    let call = raw.call.trim();
+    let target = raw.target.trim();
+    let valid_evidence = is_project_relative(&raw.source) && !call.is_empty() && !target.is_empty();
+    if let (Some(from), Some(to), true) = (from, to, valid_evidence) {
+        let record = EvidenceRecord {
+            source: raw.source.clone(),
+            line: raw.line.get(),
+            call: call.to_owned(),
+            navigation_kind: raw.navigation_kind,
+            target: target.to_owned(),
+            condition: non_empty(raw.condition.as_deref()),
+            via: raw.via.clone(),
+        };
+        return Ok(((from.clone(), to.clone()), record));
+    }
+    let (reason, detail) = if valid_evidence {
+        (
+            "unresolved-endpoint",
+            format!(
+                "Navigation from `{}` to `{}` does not match declared screen endpoints.",
+                raw.from.path, raw.to.path
+            ),
+        )
+    } else {
+        (
+            "invalid-evidence",
+            format!(
+                "Navigation evidence at `{}:{}` is incomplete or outside the project.",
+                raw.source, raw.line
+            ),
+        )
+    };
+    Err(Box::new(UnresolvedEdge {
+        key: UnresolvedKey {
+            source: raw.source.clone(),
+            line: raw.line.get(),
+            reason: reason.to_owned(),
+            from: from.map(|id| id.as_str().to_owned()),
+            call: call.to_owned(),
+            target: non_empty(Some(target)),
+            detail,
+        },
+        navigation_kind: raw.navigation_kind,
+        candidates: Vec::new(),
+        condition: raw.condition.as_deref(),
+        via: &raw.via,
+    }))
+}
+
+/// The screens an adapter could not choose between, in order.
+fn candidate_screens(screen_ids: &ScreenIds, candidates: &[ScreenRef]) -> Vec<Value> {
+    let candidates: BTreeSet<_> = candidates.iter().collect();
+    candidates
+        .into_iter()
+        .map(|candidate| {
+            let mut item = json!({
+                "path": candidate.path,
+                "name": candidate.name,
+                "source": candidate.source,
+            });
+            if let Some(line) = candidate.line {
+                item["line"] = json!(line.get());
+            }
+            if let Some(id) = screen_ids.get(&candidate.key()) {
+                item["id"] = json!(id);
+            }
+            item
+        })
+        .collect()
+}
+
+/// An edge the adapter itself left open; without a reason or a project file it is dropped.
+fn reported_unresolved<'a>(
+    screen_ids: &ScreenIds,
+    raw: &'a RawUnresolvedEdge,
+) -> Option<UnresolvedEdge<'a>> {
+    if !is_project_relative(&raw.source) {
+        return None;
+    }
+    Some(UnresolvedEdge {
+        key: UnresolvedKey {
+            source: raw.source.clone(),
+            line: raw.line.get(),
+            reason: non_empty(Some(&raw.reason))?,
+            from: raw
+                .from
+                .as_ref()
+                .and_then(|from| screen_ids.get(&from.key()))
+                .map(|id| id.as_str().to_owned()),
+            call: raw.call.trim().to_owned(),
+            target: non_empty(raw.target.as_deref()),
+            detail: raw.detail.trim().to_owned(),
+        },
+        navigation_kind: raw.navigation_kind,
+        candidates: candidate_screens(screen_ids, &raw.candidates),
+        condition: raw.condition.as_deref(),
+        via: &raw.via,
+    })
+}
+
 /// Resolve adapter-emitted navigation edges strictly against declared screen IDs.
 /// Unmatched endpoints and invalid evidence are demoted to unresolved relations rather than guessed.
 pub(crate) fn compile(
-    screen_ids: &BTreeMap<ScreenKey, ScreenId>,
+    screen_ids: &ScreenIds,
     raw_edges: &[RawEdge],
     raw_unresolved: &[RawUnresolvedEdge],
 ) -> CompiledRelations {
     let mut grouped: BTreeMap<(ScreenId, ScreenId), BTreeSet<EvidenceRecord>> = BTreeMap::new();
-    let mut unresolved_map: BTreeMap<UnresolvedKey, Value> = BTreeMap::new();
-    let mut evidence_sources = BTreeSet::new();
-
+    let mut unresolved = Vec::new();
     for raw in raw_edges {
-        let from_id = screen_ids.get(&raw.from.key()).cloned();
-        let to_id = screen_ids.get(&raw.to.key()).cloned();
-        let call = raw.call.trim();
-        let target = raw.target.trim();
-        let valid_evidence =
-            is_project_relative(&raw.source) && !call.is_empty() && !target.is_empty();
-        if let (Some(from_id), Some(to_id), true) = (&from_id, &to_id, valid_evidence) {
-            evidence_sources.insert(raw.source.clone());
-            let record = EvidenceRecord {
-                source: raw.source.clone(),
-                line: raw.line.get(),
-                call: call.to_owned(),
-                navigation_kind: raw.navigation_kind,
-                target: target.to_owned(),
-                condition: raw
-                    .condition
-                    .as_deref()
-                    .map(str::trim)
-                    .filter(|s| !s.is_empty())
-                    .map(str::to_owned),
-                via: raw.via.clone(),
-            };
-            grouped
-                .entry((from_id.clone(), to_id.clone()))
-                .or_default()
-                .insert(record);
-        } else {
-            let reason = if !valid_evidence {
-                "invalid-evidence"
-            } else {
-                "unresolved-endpoint"
-            };
-            let detail = if !valid_evidence {
-                format!(
-                    "Navigation evidence at `{}:{}` is incomplete or outside the project.",
-                    raw.source, raw.line
-                )
-            } else {
-                format!(
-                    "Navigation from `{}` to `{}` does not match declared screen endpoints.",
-                    raw.from.path, raw.to.path
-                )
-            };
-            let from_str = from_id.as_ref().map(|id| id.as_str().to_owned());
-            let key = UnresolvedKey {
-                source: raw.source.clone(),
-                line: raw.line.get(),
-                reason: reason.to_owned(),
-                from: from_str.clone(),
-                call: call.to_owned(),
-                target: (!target.is_empty()).then(|| target.to_owned()),
-                detail: detail.clone(),
-            };
-            let mut entry = json!({
-                "navigationKind": raw.navigation_kind,
-                "source": raw.source,
-                "line": raw.line.get(),
-                "call": call,
-                "reason": reason,
-                "detail": detail,
-            });
-            if let Some(id) = from_str {
-                entry["from"] = json!(id);
+        match resolve_edge(screen_ids, raw) {
+            Ok((endpoints, record)) => {
+                grouped.entry(endpoints).or_default().insert(record);
             }
-            if !target.is_empty() {
-                entry["target"] = json!(target);
-            }
-            if let Some(condition) = &raw.condition
-                && !condition.trim().is_empty()
-            {
-                entry["condition"] = json!(condition.trim());
-            }
-            if !raw.via.is_empty() {
-                entry["via"] = json!(raw.via);
-            }
-            unresolved_map.entry(key).or_insert(entry);
+            Err(edge) => unresolved.push(*edge),
         }
     }
-
-    for raw in raw_unresolved {
-        let from_str = raw
-            .from
-            .as_ref()
-            .and_then(|r| screen_ids.get(&r.key()))
-            .map(|id| id.as_str().to_owned());
-        let call = raw.call.trim().to_owned();
-        let reason = raw.reason.trim().to_owned();
-        let detail = raw.detail.trim().to_owned();
-        if !is_project_relative(&raw.source) || reason.is_empty() {
-            continue;
-        }
-        let target = raw
-            .target
-            .as_deref()
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-            .map(str::to_owned);
-        let key = UnresolvedKey {
-            source: raw.source.clone(),
-            line: raw.line.get(),
-            reason: reason.clone(),
-            from: from_str.clone(),
-            call: call.clone(),
-            target: target.clone(),
-            detail: detail.clone(),
-        };
-        let mut entry = json!({
-            "navigationKind": raw.navigation_kind,
-            "source": raw.source,
-            "line": raw.line.get(),
-            "call": call,
-            "reason": reason,
-            "detail": detail,
-        });
-        if let Some(id) = from_str {
-            entry["from"] = json!(id);
-        }
-        if let Some(target) = target {
-            entry["target"] = json!(target);
-        }
-        if !raw.candidates.is_empty() {
-            let mut sorted = raw.candidates.clone();
-            sorted.sort();
-            sorted.dedup();
-            let candidates: Vec<Value> = sorted
-                .into_iter()
-                .map(|c| {
-                    let mut item = json!({
-                        "path": c.path,
-                        "name": c.name,
-                        "source": c.source,
-                    });
-                    if let Some(line) = c.line {
-                        item["line"] = json!(line.get());
-                    }
-                    if let Some(id) = screen_ids.get(&c.key()) {
-                        item["id"] = json!(id);
-                    }
-                    item
-                })
-                .collect();
-            entry["candidates"] = json!(candidates);
-        }
-        if let Some(condition) = &raw.condition
-            && !condition.trim().is_empty()
-        {
-            entry["condition"] = json!(condition.trim());
-        }
-        if !raw.via.is_empty() {
-            entry["via"] = json!(raw.via);
-        }
-        unresolved_map.entry(key).or_insert(entry);
+    unresolved.extend(
+        raw_unresolved
+            .iter()
+            .filter_map(|raw| reported_unresolved(screen_ids, raw)),
+    );
+    let mut unresolved_entries: BTreeMap<UnresolvedKey, Value> = BTreeMap::new();
+    for (key, entry) in unresolved.into_iter().map(UnresolvedEdge::into_entry) {
+        unresolved_entries.entry(key).or_insert(entry);
     }
-
-    let mut edges = Vec::with_capacity(grouped.len());
-    for ((source, target), records) in grouped {
-        let Some(primary) = records.iter().next() else {
-            continue;
-        };
-        let evidence: Vec<Value> = records.iter().map(EvidenceRecord::to_json).collect();
-        let selector = format_selector(primary, evidence.len());
-        edges.push(json!({
-            "source": source,
-            "target": target,
-            "kind": "linksTo",
-            "origin": "syntax",
-            "provenance": "extracted",
-            "navigationKind": primary.navigation_kind,
-            "location": { "file": primary.source, "line": primary.line },
-            "selector": selector,
-            "evidence": evidence,
-        }));
-    }
-
+    let evidence_sources = grouped
+        .values()
+        .flatten()
+        .map(|record| record.source.clone())
+        .collect();
+    let edges = grouped
+        .iter()
+        .filter_map(|((source, target), records)| {
+            let primary = records.first()?;
+            let evidence: Vec<Value> = records.iter().map(EvidenceRecord::to_json).collect();
+            Some(json!({
+                "source": source,
+                "target": target,
+                "kind": "linksTo",
+                "origin": "syntax",
+                "provenance": "extracted",
+                "navigationKind": primary.navigation_kind,
+                "location": { "file": primary.source, "line": primary.line },
+                "selector": format_selector(primary, evidence.len()),
+                "evidence": evidence,
+            }))
+        })
+        .collect();
     CompiledRelations {
         edges,
-        unresolved: unresolved_map.into_values().collect(),
+        unresolved: unresolved_entries.into_values().collect(),
         evidence_sources,
     }
 }

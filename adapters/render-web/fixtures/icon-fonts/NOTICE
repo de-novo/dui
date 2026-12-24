@@ -1,0 +1,11 @@
+Test fonts with three glyphs each, cut from larger fonts with fontTools `pyftsubset`:
+
+material-icons.ttf     home (U+E88A), favorite (U+E87D) and arrow_back (U+E5C4) of
+                       MaterialIcons-Regular.ttf
+material-symbols.ttf   home (U+E9B2, also U+E88A) and favorite (U+E87D) of
+                       MaterialSymbolsOutlined[FILL,GRAD,opsz,wght].ttf
+
+Both are from https://github.com/google/material-design-icons.
+
+Copyright Google LLC. Licensed under the Apache License, Version 2.0
+(https://www.apache.org/licenses/LICENSE-2.0). The glyphs are unchanged.

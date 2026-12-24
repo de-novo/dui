@@ -1,6 +1,159 @@
 # dui 소스 모델
+> 2026-12-24: 영어판의 상자 변화(`geometry`)에, 투명해지는 동안 바뀌는 상자에서 내용을 자르는 `clipsFading`이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판의 `wrapShape` 그림 알파에 JPEG(전체가 불투명)가 추가되고, GIF·WebP·SVG 그림이 알파 없이 보고되는 이유가 적혔다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판의 `embeddedContentSizing`(frame-sizing)은 배치에 영향을 주지 않는다는 설명이 추가되었다. Chrome 161은 이 값으로 프레임 크기를 바꾸지 않는다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판의 `wrapShape`에 그림이나 그라디언트의 알파로 만드는 `image` 값과, 생산자가 `asset` 참조에 적는 `alpha`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판 유리 절에 밝기만 바꾸고 색은 그대로 두는 계산(Display P3), 큰 유리에 더해지는 주변의 넓은 흐림, 새로 잰 그림자 값이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 Apple의 연속 모서리(`continuous`)를 SwiftUI가 주는 곡선 그대로 그린다는 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 가까운 유리 조각이 이어지는 거리의 각도 규칙과 그 측정 범위가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판의 상자 변화(`geometry`)에, 투명해지는 동안 바뀌는 상자에서 내용을 자르는 `clipsFading`이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판의 격자 그라데이션 `smoothLevel`에 점 옆의 작은 걸음의 세 배를 넘지 않는 기울기 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 일본어·한국어 글의 구 단위 줄바꿈 `wordBreak: auto-phrase`와, `opacity`가 있는 상자의 그림자가 상자 묶음 뒤에 놓이는 규칙(`elevationUnderBox`), 시스템 재질 `surfaceMaterial`과 `materialActivity`의 측정값, 유리 재질(`glass`, `glass-clear`)과 그 색조·이어짐의 측정값이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 배경 그림 층의 `resolution`·`filter`와 크기 `scaleDown`, 격자 그라데이션 `meshGradient`, `boxShape`의 상자 경로, 늘어나는 글리프 `stretch`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 가까운 유리 조각이 이어지는 규칙(`materialUnionDistance`)과 `materialUnion`이 그리는 모양이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판의 이미지 채움에 그림의 일부만 타일로 쓰는 `part`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판의 파티클(`particles`)에 그림, 더해지는 빛, 깊이, 그리는 순서, 파티클이 내보내는 파티클이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 룩의 수 `start-rest`와 `whole-이름`, 나눗셈 `이름/이름`, 호의 네모난 끝 `square`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+
+> 2026-12-24: 영어판의 `executedDocument.determinism`에 `unseeded`가 추가되었다. 시드가 닿지 않아 결과가 무작위로 남는 작업(페이지와 서버 렌더)의 이름이며, 있으면 `random-values-unseeded` 진단이 붙고 화면은 미검증으로 남는다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-24: 영어판에 수식 안의 단계를 나타내는 `mathDepth`와, `fontSize`의 `math`, `textTransform`의 `math-auto`, `display`의 `math`와 `block math`가 추가되고, 수식을 배치하지 않는다는 설명이 바뀌었다. 이 번역은 아직 동기화되지 않았다.
+
+> 2026-12-24: 영어판의 `opacityCompositing`에 그림자만 따로 옅어지는 `shadow-apart`가, §6 표에 내용이 잘리는 가장자리의 모서리를 정하는 `overflowClipRadius`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 눌린 곳에서 퍼지는 빛과 그 가장자리의 반짝임을 그리는 채우기 `ripple`이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판의 `topLayerScope`에 웹 렌더러가 그 상자를 격리하고 안의 `painted` 상자를 맨 위로 올려 그린다는 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판의 변환 `perspective`에 상자의 긴 변에 대한 배수로 거리를 적는 `longerSides`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에서 룩의 부분이 스스로 움직이는 `moves`(끝을 모르는 진행 막대 등)와 그러데이션·그림자가 있는 그림 `drawing`을 가질 수 있게 되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 줄 양 끝의 자간을 빼는 `letterSpacingEdges`와, `pathTrimOffset`이 윤곽의 끝을 지나 처음으로 이어지는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에서 `backdropBlur`가 길이 하나뿐 아니라 `filters` 목록도 받을 수 있게 되었다(`backdrop-filter: saturate(180%) blur(20px)`). 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에서 룩의 부분이 스스로 움직이는 `moves`(끝을 모르는 진행 막대 등)를 가질 수 있게 되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 비치는 상자 아래의 그림자 `elevationUnderBox`, 글자 폭을 기기 픽셀로 맞추는 `glyphAdvanceRounding`, 글 전체의 폭을 올림하는 `textWidthRounding`과, 글 배경·`glyphPlacement`·`rowStripeColor`의 자세한 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판의 `geometry`에 내용을 온전한 크기로 배치하고 상자 크기로 줄여 그리는 `scaled`와, 주변 상자가 최종 크기를 보게 하는 `keepsPlace`, 자르는 상자의 모서리 `clipRadii`, 주변이 변하는 동안 최종 자리나 크기를 지키는 `holds`, 상자를 바로 데려가는 노드 `movesWith`, 자기를 함께 자르는 노드 `clipWithin`, 내용을 처음부터 최종 크기로 배치해 두는 `keepsContent`가, `topLayer`에 자리는 그대로 두고 화면 위에 그리는 `painted`가, 그런 상자를 자기 끝에 그리는 상자의 `topLayerScope`가, `filter`에 상자의 가장자리 픽셀을 밖으로 되풀이하는 `edgeExtend`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영문판에 `listMarkerFormat`, `symbolScale`, `symbolColorRenderingMode`, `shadowOutline`, `imageMinification`, `imageMinificationBias`, `edgeAntialiasing`, `rowStripeColor`, `borderDashLength`, `fontLeading`이 어떻게 그려지는지에 대한 설명이 추가되었습니다. 이 번역에는 아직 반영되지 않았습니다.
+> 2026-12-23: 영어판에서 컨트롤의 `hands`가 고정된 숫자도 안쪽 컨트롤에 넘길 수 있게 되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 `gridAutoFlow`의 `row-lanes`·`column-lanes`(엇갈린 격자), `verticalAlign`·`wordBreak`·`replacedContentFit`의 새 값, `blurRamp`의 문법, 필터 `colorMatrix`·`alphaThreshold`, `baselineChild`의 격자 행 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 움직이는 상자가 휘어 가는 길 `geometry.path`(`quarterEllipse`, `circleArc`, `limitedArc`, `pattern`, `stretch`과 `points`)와 담은 상자의 크기에 대한 백분율로 옮기는 변환 `translateInContainer`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판의 `geometry`에 내용을 온전한 크기로 배치하고 상자 크기로 줄여 그리는 `scaled`와, 주변 상자가 최종 크기를 보게 하는 `keepsPlace`, 자르는 상자의 모서리 `clipRadii`, 주변이 변하는 동안 최종 자리나 크기를 지키는 `holds`, 상자를 바로 데려가는 노드 `movesWith`가, `topLayer`에 자리는 그대로 두고 화면 위에 그리는 `painted`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 움직이는 상자가 휘어 가는 길 `geometry.path`(`quarterEllipse`, `circleArc`, `limitedArc`, `pattern`, `stretch`과 `points`)와 담은 상자의 크기에 대한 백분율로 옮기는 변환 `translateInContainer`, 스크롤 끝에서 내용을 늘이는 필터 함수 `edgeStretch`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판의 그리기(Drawings) 절에 요소의 콘텐츠를 그리는 `content` 명령, 그림의 `anchor`·`sourceRect`·`interpolation`, 레이어의 `projection`, 선형광 `colorSpace`, 그림 칠과 합성 칠, `shadow`·`alphaThreshold` 필터와 블러의 `past`, `modulate` 합성, 그리고 플랫폼에서 직접 측정한 규칙을 모은 「Measured rules of native drawings」 절이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판 룩 표에 `slot:each:`, 여러 숫자를 보는 `has:a|b`, 반복 `each:NAME`과 슬라이더 표시(`mark-after-N`, `mark-before-N`), 숫자 `each`, `whole`, `hue`, `saturation`, `brightness`, `"as": "hue"`, `"floor"`, 글의 `{accent}`와 `{opacity}`, 숫자 `opacity`, `wheel-left`, `wheel-right`, `wheel-top`, `wheel-bottom`, 값을 직접 적는 `less:brightness=0.5`가 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판 룩 표의 조건에 앱이 준 색을 보는 `accent:`가 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판의 `pixelSnapping`에 값 `half-down`과 각 값의 뜻이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판 룩 표에 모양 사이를 잇는 `morph`, 호의 `wave`, 반복 조건 `current:`, `before:`, `after:`, `below:`, `at:`, `weekday:`가 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판에 높이 그림자를 드리우는 빛 `elevationLight`(`levels`, `window`, `overhead`)와 그 정의·공식 출처·측정 결과를 다루는 "Elevation shadows" 절이 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판 룩 표에 안쪽 컨트롤이 바깥 컨트롤의 상태와 숫자를 이어받는 `use`의 `inherit`와 `shared` 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판 룩 표에 모양 사이를 잇는 `morph`, 호의 `wave`, 반복 조건 `current:`, `before:`, `after:`, `below:`, `at:`, `column:`이 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판 룩 표의 `above:` 조건에 다른 숫자의 이름을 쓸 수 있게 되고, 길이의 `times`에 `neutral`, `rest`, `neutral-rest`가 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판 룩 표의 조건에 `current:number`, `before:number`, `after:number`와 여러 `index-2`가 추가되고, 길이의 `times`를 생략할 수 있게 되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판에 선택된 텍스트 입력 상태 `textSelection`(텍스트 노드와 UTF-8 바이트 오프셋)과 선택된 글자에만 적용되는 스타일 조건 `highlight: "selection"`(CSS `::selection`) 설명이 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판 룩 표에 조건 `more`, `is`, `before`, `after`, `column`, `below`, `less`, `reaches`, `item`, `previous`와 부분의 `copies`, 숫자 `units`, `level`, 안의 컨트롤에 물려주는 `hands`가 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판 룩 표의 색 값에 한 색을 다른 색 위에 얹는 `over`가 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판 룩 목록에 `material3`를 확장하는 `flutter` 룩이 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판 §5에 컨트롤의 최소 상호작용 크기 `minInteractiveSize`가 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판에 Flutter `StrutStyle`의 줄 받침(line strut) 속성 `lineStrutFontFamily`, `lineStrutFontSize`, `lineStrutFontWeight`, `lineStrutFontStyle`, `lineStrutLineHeight`, `lineStrutLeading`, `lineStrutLeadingDistribution`, `lineStrutMode`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 글꼴 자체의 기본 줄 높이에 곱하는 `lineHeightMultiple`(`NSParagraphStyle.lineHeightMultiple`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판의 그리기(Drawings) 절에 GPUI가 `lighter`, `xor`, `source-atop`, `destination-atop` 합성을 SVG 필터로 그리는 규칙과, 꼭짓점 색이 있는 삼각형 메시(`drawVertices`, `vertices` 사실)와 UIKit `UIRectFrame`의 변환 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판의 정적 HTML 설명에 `dialog` 안의 `dialog`도 별도 화면이 된다는 것과, 읽을 수 없는 스타일시트(없는 파일의 `@import`, HTTP·HTTPS가 아닌 주소)를 이유와 함께 읽지 못한 것으로 적고 사이트의 나머지는 그대로 매핑한다는 내용이 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판에 백분율과 길이를 더한 그리드 트랙의 크기를 정하는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판 `clipShape`에 상자 비율 경로 `boxPath`(CSS `shape()`)가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 SwiftUI `lineHeight(_:)`의 줄 높이 대응(「Platform mapping for line heights」)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에서 아이콘 글리프의 `families`는 `asset`이 글꼴 파일을 가질 때만 비어 있을 수 있다는 규칙으로 바뀌었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 `compose` 룩과, 앱이 정한 너비·높이가 룩의 최소 크기를 대신한다는 규칙이 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판 룩 표에 `uikit` 룩, 한 단계만 허용하는 `extends`와 가져온 항목을 `open`에 적는 규칙, `system` 필드가 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판 `pathMarkerStart`·`pathMarkerMid`·`pathMarkerEnd` 행에 상속, 호(arc) 위 중간 마커의 차이, 문맥 칠(context paint) 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판의 그리기(Drawings) 절에 경로 바깥으로 자르는 클립(`ClipOp.Difference`, SwiftUI `inverse`)을 모델의 클립으로 쓰는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판의 그리기(Drawings) 절에 그라디언트가 끝을 지나 이어지는 방식(`spread`: `pad`, `repeat`, `reflect`)과 그 변환 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 한 변에 둥근 홈을 내는 `edgeCutoutEdge`, `edgeCutoutCenter`, `edgeCutoutRadius`, `edgeCutoutMargin`, `edgeCutoutFilletRadius`, `edgeCutoutOffset`과 레이아웃 결과 `edgeCutout` 설명이 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판에 `scrollEdgeEffect: soft`(Android 페이딩 에지)와 레이아웃 결과 `edgeFade` 설명이 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판에 `subtreeFit`, `opacityCompositing`, `contentMirroring`을 레이아웃과 그리기에서 적용하는 규칙 문단이 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판 플랫폼 컨트롤에 `appkit` 룩과 비활성 창 상태 `inactive`가 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판의 그리기(Drawings) 절에 경로 바깥으로 자르는 클립(`ClipOp.Difference`, SwiftUI `inverse`)을 모델의 클립으로 쓰는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판 룩 표에 조건의 `or`, 길이의 `most`·`least` 한계, 지금 상태에서 보이지 않는 슬롯을 숨긴 부분으로 남기는 규칙, `density-horizontal`·`density-vertical` 숫자가 추가되었습니다.
+> 2026-12-23: 영어판의 그리기(Drawings) 절에 그라디언트가 끝을 지나 이어지는 방식(`spread`: `pad`, `repeat`, `reflect`)과 그 변환 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판의 그리기(Drawings) 절에 레이어 필터(`blur`, `offset`, `colorMatrix`)와 그 변환 규칙, 칠의 흐림 마스크 필터 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판의 그리기(Drawings) 절에 웹 캔버스 기록기가 `globalCompositeOperation`과 그림자 속성을 기록하고, 그리기로 바꾸지 못한 프레임은 `data-dui-canvas-reason`에 이유를 남긴다는 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판의 그리기(Drawings) 절에 GPUI가 칠의 그림자를 HTML 캔버스 그림자 규칙대로 그리는 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판의 그리기(Drawings) 절에 점 모드로 그리는 점(`points`)과 다시 그리는 Compose 그래픽 레이어(`drawLayer`)의 변환 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 `repeatedCopies`의 사본마다 움직임이 늦어지는 시간 `repeatedCopyDelay`와 내용이 다른 사본을 담는 요소 `dui:copy`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 `repeatedCopies`의 모든 사본에 곱하는 색 `repeatedCopyColor`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판의 펼침(expansion) 설명에 Chrome 161에서 잰 `:target-current` 판정 규칙이 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판에 `repeatedCopies`의 사본 단계 속성 `repeatedCopyOffsetX`, `repeatedCopyOffsetY`, `repeatedCopyScale`, `repeatedCopyTurn`, `repeatedCopyRedStep`, `repeatedCopyGreenStep`, `repeatedCopyBlueStep`, `repeatedCopyOpacityStep`가 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판에서 `fontPalette`가 `@font-palette-values` 규칙의 이름도 받게 되었고, `fontPaletteValues`에 해석된 색의 `overrides`가 추가되었으며, GPUI 그리기가 페이지 글꼴을 그린다는 설명으로 바뀌었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판 §9의 곡선 목록에 끝점을 중심으로 잦아드는 흔들림 `elastic`(`period`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 여러 단위를 더한 길이 `{"sum": […]}`(length sum)를 채움 레이어, 도형, 그림자, 필터, 점선, 나인 슬라이스, 그리드 트랙이 가질 수 있다는 절이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 `dui expand --at-time MS,MS,…`(여러 순간을 한 번에 폴더로 내보내기) 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 모서리의 세로 반지름 속성 `borderTopLeftRadiusY`, `borderTopRightRadiusY`, `borderBottomRightRadiusY`, `borderBottomLeftRadiusY`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판 §5에 `hyphenationLimits`, `fixedGlyphAdvance`, `tallScriptGlyphVariant`, `textDecorationSkipSpaces`가 추가되었고, 자동 하이픈과 지원하지 않는 언어, 띄어쓰기 없는 문자의 줄바꿈, 글자 맞춤·간격·말줄임, 루비, `lineSpacing` 퍼센트의 기준, 페이지 글꼴 보고 설명이 바뀌었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 글꼴 면의 `order`, `settings`, `local()`·`tech()` 원본, 모음 파일(`ttc`, `otc`), `fontPaletteValues`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에서 `initialLetterSize`가 레이아웃이 아직 적용하지 않는 스타일의 예에서 빠졌다(이제 드롭캡으로 배치된다). 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판 그림(Drawings)에 삼각형 꼭짓점마다 색을 갖는 페인트 `mesh`와 SwiftUI 메시 그라디언트의 측정 규칙이 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판의 그리기(Drawings) 절에 경로에서 계산한 경로(불리언 결합, 뒤집기, 자르기, 평탄화, 선 윤곽, 다른 영역 안팎의 선)를 그리는 규칙과 벡터 이미지 경로 자르기 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판의 그리기 명령에 플랫폼이 배치하는 문단 `textBox`와 dui-layout의 줄 나눔 규칙, 캔버스 글자 기준선을 정수 픽셀에 두는 Chrome 161 측정 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판의 그리기(Drawings) 절에 SVG 2 경로 데이터(경로 문자열과 Compose `PathNode`), 벡터 이미지 `vectorImage`(Compose `ImageVector`, Android `VectorDrawable`), GPUI가 알파 마스크로 그리는 Porter-Duff 연산자 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 스타일 속성 `pathData`(CSS `d`), `vectorViewBox`, `strokeAlignment`, `strokeWaveAmplitude`, `strokeWaveLength`와, 다른 플랫폼의 선 마커가 `pathMarker*`라는 설명, GPUI 인라인 SVG가 한쪽 선·물결 선·고정 선을 채움과 따로 그리는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판의 `edgeConstraint` 값 문법(선형 규칙, 우선순위, 체인)이 바뀌었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 `glyphScaleX`, `glyphSkewX`, `textWidthBasis`, `fontExtentPadding`, `truncationTightening`의 레이아웃 설명과 가운데 줄임의 꼬리 우선 규칙이 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판에 보이지 않는 문자 표시 속성 `invisibleCharacterMarks`가 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판에 문단의 명시적 탭 위치 속성 `tabStops`가 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판에 목록 표지 모양 속성 `listMarkerGap`, `listMarkerSize`가 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판에 `hangingPunctuation`, `lineGridSnap`, `avoidLineBreakInside` 스타일 속성이 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판에 세로 쓰기 모드에서 `paddingStart`·`paddingEnd`(여백 쌍 포함)가 왼쪽·오른쪽 변을 뜻한다는 설명이 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판에 인라인 선언을 스타일시트 계단식 전에 실제 변으로 옮기는 순서, 같은 변의 `!important` 인라인 선언, 스타일 객체 숫자의 `px` 변환, 잘리지 않는 `dir` 값 비교, `input` 종류별 `dir=auto`, 문서에 마운트된 컴포넌트가 물려받는 방향, HTML 사용자 에이전트 규칙의 `bidiMode`, 정적 위치 규칙 변경이 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-22: 영어판에 `-webkit-border-*-spacing`, `-webkit-transform-origin-x|y|z`의 계단식 처리와 `contain-intrinsic-inline-size`·`contain-intrinsic-block-size` 대응 설명이 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-22: 영어판에 `writingMode` 속성이 추가되었고, 요소마다 `direction`과 `writing-mode`(HTML `dir`, `dir=auto`, `<bdi>` 포함)를 먼저 계산한 뒤 논리 속성을 그 방향에 따라 물리 변에 대응시킨다는 설명으로 바뀌었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판에 `boxShape`(border-shape) 속성이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 `foregroundLayers` 속성이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 `imageSlice` 속성과 값이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 `imageResolution` 속성이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 `imageCrop`(`object-view-box`) 속성이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 실행된 페이지의 CSS 이미지(목록 마커 이미지, `content: url()` 상자의 `img`)를 `servedRoot`에서 읽어 자산으로 만드는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에서 문장부호만 있는 첫 글자 규칙(같은 줄에 인라인 텍스트가 이어질 때만)과, 값을 알 수 없는 내용에서 멈춘 첫 글자 탐색이 `unresolvedStyle`로 남는 규칙이 바뀌었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판 §5에 `caretColor`, `caretShape`, `caretWidth`, `caretHeight`, `caretCornerRadius`, `selectionHighlightHeight`, `selectionHighlightWidth`, `tickMarks`, `tickMarkSide`와 `outlineStyle: auto`가 추가되었고, `role`을 같은 뜻의 HTML 요소로 읽는 규칙과 `when.expr`를 슬롯 초깃값으로 판정하는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판 §5에 아이콘(`symbol`)과 파티클(`particles`) 절이 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판에 플랫폼 컨트롤 절이 추가되었다. 요소의 `control` 필드, 룩 표(`rules/controls/<look>.v1.json`)의 구성과 조건·값 표기, 컨트롤을 일반 상자로 펼치는 규칙을 설명한다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판 §9에 한 시각의 화면을 그리는 방법(`dui expand --at-time`, `--from-state`, `--start`, `--progress`), 상태 변화에서 노드를 짝짓는 규칙, `animations`의 `startMs`와 `keyframes`, 스크립트 효과(`Element.animate()`)가 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판에 움직임의 통합 모델(`animations`: 타임라인, 키프레임, 곡선, 상자 변화)과 시각별 값을 계산하는 샘플러 설명(§9), `builtCssCascade.keyframes[].frames`가 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판에서 줄바꿈 규칙(UAX #14), `textLines`의 `rightToLeft`, 밑줄의 자동 두께와 위치, 글꼴 크기 키워드, macOS Chrome 기준 글꼴 선택 설명이 바뀌었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판의 다단 레이아웃 설명에 단을 기준으로 한 백분율·자동 여백, `overflow: hidden` 상자의 분할 금지, 고아·과부 줄 위반이 없어질 때까지 키우는 균형 높이, 강제 나눔 뒤 위쪽 여백과 마지막 아래쪽 여백 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판에 `content: url()` 이미지가 생성 상자의 `img` 자식이 되는 규칙과 마커 이미지의 `fromContent` 필드가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판에 `generatedBoxes.firstLetter`·`generatedBoxes.firstLine`(`::first-letter`, `::first-line`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판에 `wrapShape`(CSS `shape-outside`) 속성이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판의 다단 레이아웃 설명이 새로 쓰였다. 줄과 블록의 단 나눔, `breakBefore`/`breakAfter: column`, 고아·과부 줄, Chrome식 균형 맞추기, `columnHeight`·`columnWrap`의 단 행, `column-span: all`, `boxDecorationBreak: clone`, 미해결로 남는 경우를 설명한다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 GPUI 인라인 SVG의 `fillBox`·`strokeBox` 기준 변환, `strokeScaling: fixed`, 선형 광 그라디언트, 페이지에서 오는 텍스트 방향, HTML 텍스트의 `paintOrder` 그리기 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 요소의 `drawing`(캔버스 등 명령으로 그리는 그림을 순서 있는 그리기 명령 목록으로 표현하는 개념)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 끝난 애니메이션 아래의 일반 인라인 선언 처리, 대문자 `@KEYFRAMES` 기록, 키프레임 선언 검증, 스타일 선언의 `inherited` 출처(provenance), `use`가 쓰는 중첩 `svg`·`symbol`의 변환과 크기 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 입력 상태 환경의 `safeArea`(안전 영역 여백)와 `env(safe-area-inset-*)` 치환 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 스타일 속성 `anchorPlacement`, `edgeConstraint`, `safeAreaInsets`, `slotPlacement`, `wheelOffAxis`, `wheelCompactness`, `wheelPerspective`, `depthAlignment`, `fittingAlternative`, `maxItemsPerLine`, `scrollMarkers`, `scrollbarPlacement`, `scrollbarInsetTop`, `scrollbarInsetBottom`, `scrollbarInsetStart`, `scrollbarInsetEnd`, `opticalInsetTop`, `opticalInsetBottom`, `opticalInsetStart`, `opticalInsetEnd`, `pixelSnapping`, `popoverArrowEdge`, `wheelCurvature`, `masonryTolerance`, `repeatedCopies`, `lensMagnification`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판의 `marginTrim` 설명에 블록 컨테이너만 여백을 자른다는 내용이 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판에 `dialog:modal`의 `visibility: visible`과 `willChange`의 별칭(`-webkit-*`, `offset`, `mask-image` 등) 및 `view-transition-name`·`-webkit-box-reflect` 항목이 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-22: 영어판에 `topLayer` 속성과 `dialog`의 사용자 에이전트 스타일, `:modal`, 실행이 기록하는 `data-dui-dialog-modal` 설명이 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-22: 영어판에 `anchorName`, `anchorScope`, `placementAnchor`, `placementArea`, `placementFallbacks`, `placementFallbackOrder` 속성과 `anchor` 계산 노드, `alignSelf`·`justifySelf`의 `anchorCenter` 값이 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-22: 영어판에 `initialScrollTarget`, `initialScrollPosition`, `scrollSnapType`, `scrollSnapAlign`, `scrollPadding*`, `scrollMargin*`, `scrollMarkerGroup` 속성이 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-22: 영어판에 `willChange` 속성이 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판에 글꼴 소스 `unavailable`(아카이브에 싣지 않은 프로젝트 글꼴 파일)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+
+> 2026-12-23: 영어판에 스타일 속성 `shadowBlurStyle`, `grainTexture`, `materialUnion`, `surfaceLighting`, `shaderEffect`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판에 문서 루트 `html`의 필터 예외, `backdrop-filter`와 읽지 못한 필터의 포함 블록 규칙, 변환·필터 조상 안 fixed 상자의 미해결 기록, `-webkit-box-reflect` 무효 값 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판에 마스크 테두리 `maskBorder`(`-webkit-mask-box-image`)와 반사 `reflection`(`-webkit-box-reflect`) 속성 및 `reflection` 값이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 `webkitPrefixed` 키프레임 필드, 끝난 애니메이션 값의 새 규칙(접두사 없는 `@keyframes` 우선, 중간 블록 축약, important 규칙 우선, 논리 속성 짝은 미확정, 채워진 `transform: none`은 항등 변환, `currentcolor`와 인라인 값 처리)과 GPUI 인라인 SVG 변환 규칙(작성 순서의 행렬, 바깥 `svg`는 CSS 상자, 중첩 `svg`는 그룹, `display`·`overflow`, 다른 그림을 가리키는 참조 보고)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판에 `pathMarkerStart`/`pathMarkerMid`/`pathMarkerEnd` 속성과, GPUI 인라인 SVG의 CSS 변환 원점 합성, 마커, 중첩 `svg` 기하, 점선으로 그리는 윤곽 자르기, 표현할 수 없는 요소를 빼고 보고하는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판에 `builtCssCascade.keyframes[].frames`(키프레임 블록의 오프셋과 선언) 필드와, 끝난 뒤 forwards로 채우는 애니메이션의 마지막 키프레임 값을 settled 확장이 쓰는 조건(방향, 반복 횟수, easing 끝점, important 우선, 적용 속성 목록)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판의 `display` 값에 `inline-table`, `table-column`, `table-column-group`이 추가되었고, 표 레이아웃이 병합 칸을 포함한 모든 구조에 적용된다는 설명으로 바뀌었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-22: 영어판의 `min-width: fit-content` 설명이 바뀌었다. 근사 레이아웃은 이제 콘텐츠를 측정해 이 값을 적용한다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-22: 영어판의 스타일 표에 CSS Motion Path 속성(`offsetPath`, `offsetDistance`, `offsetRotateMode`, `offsetRotateAngle`, `offsetAnchorX/Y`, `offsetPositionX/Y`)과 `path`·`ray` 클립 모양, 변환 목록의 `offset` 표시 연산이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판의 스타일 표에 변환 연산(skew, `matrix`, `rotate3d`, `perspective`, `matrix3d`, 3D 이동·확대)과 `transformOriginZ`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판에 공유 레이아웃이 적용하는 줄 순서와 위치 규칙(UAX #9 양방향 순서, 인라인 블록의 기준선과 `baselineSource`, `firstBaselineOffset`·`lastBaselineOffset`, `truncationPosition`의 `start`·`middle`, 강조점의 줄 공간, 인라인 텍스트 뒤 절대 위치 상자의 정적 위치) 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판에 `::before`·`::after`가 만드는 상자를 담는 `generatedBoxes`와 리더 기능 `GeneratedBoxes`가 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-22: 영어판에 마스크 레이어(`maskLayers`)와 필터 목록(`filter`) 절이 추가되었다. 마스크 모드와 합성 연산자, `-webkit-mask-*` 별칭, 채우기 레이어의 `blendMode`, Filter Effects 1 함수의 값을 설명한다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판의 `cornerTopLeftShape` 항목에 논리 모서리 모양 속성이 검증된 쓰기 모드에서 물리 모서리와 경쟁한다는 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판에 공유 레이아웃이 계산하는 글꼴 크기 규칙(절대 크기 키워드 표, `monospace` 단독일 때 13px 기본값과 크기 환산, `larger`·`smaller`·`math`, 글꼴 속성의 컨테이너 쿼리 단위, 자간·단어 간격 백분율, `lineHeight`의 `lh`, 글꼴보다 낮은 줄 상자)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판의 길이 단위에 루트 글꼴 단위 `rex`, `rch`, `rcap`, `ric`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판에 GPUI 페인터의 글꼴 선택 규칙(macOS Chrome의 일반 글꼴 이름 해석, 문서 전체에 하나뿐인 `glyphSmoothing` 값)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판의 스타일 표에 `fontSizeAdjust`와 `fontSizeAdjustMetric`이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판에 GPUI 페인터가 `<ruby>`와 `<math>`를 그릴 수 없는 이유를 보고하는 절이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판에 `borderImage` 속성과 9분할 값 `nineSlice`, 테두리 이미지 플랫폼 매핑 절이 추가되었고, GPUI 외곽선 매핑이 모든 선 스타일을 그리도록 갱신되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판의 레이어드 채우기 절에 그라데이션의 모서리 방향, 명시적 반지름, 중간점 힌트, 보간 색 공간과 `background-*` 개별 속성의 합성 규칙, GPUI의 `space`/`round` 반복 지원이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-22: 웹 모델에서 `dui expand --all-screens`는 기본적으로 오프라인 브라우저리스 실행을 시도한다. `--no-execute`는 정적 확장을 선택하며 단일 화면은 `--execute`로 실행한다. 정적 대체 사유는 원문 없이 고정된 범주로 표시한다.
-> 2026-12-22: 영어판의 Chromium 지원 데이터가 `chromium-support-v1.2026-12-22`로 갱신되었으며 `(color:lab(0% 0 0))` 측정 결과가 추가되었다.
+> 2026-12-22: 영어판의 Chromium 지원 데이터가 `chromium-support-v1.2026-12-23`로 갱신되었으며 `(color:lab(0% 0 0))` 측정 결과가 추가되었다.
 > 2026-12-21: 영어판에 모든 재정의 속성이 없거나 거짓임이 확인된 경우에만 적용하는 정적 CSS의 `defaultHost` 규칙이 추가되었다.
 > 2026-12-21: 영어판에 선택한 항목의 텍스트와 빈 선택의 자리표시자를 구분하는 정적 모델의 `selectionDisplay` 규칙이 추가되었다.
 > 2026-12-21: 영어판에 자식을 조건 없이 유지하고 마운트 설정을 전달하는 투명한 `forceMountProvider` 역할이 추가되었다.
@@ -13,6 +166,11 @@
 > 2026-12-20: 영어판에 스크롤 인디케이터 모델이 추가되었다. `scrollbarWidth`/`scrollbarColor`/`scrollbarGutter` 세 속성, `scrollbarColor` 값 kind, 입력 상태의 `environment.scrollbar` 사실, 스크롤 인디케이터 플랫폼 매핑 절이 기록되고 측정 브리지의 `classic-scrollbars` 규칙이 새 모델에 맞게 갱신되었다(#1585). 이 번역은 아직 반영하지 않았다.
 > 2026-12-20: 영어판에 `outline` union 스타일 개념이 추가되었다: `outlineStyle`/`outlineWidth`/`outlineColor`/`outlineOffset` 네 속성의 어휘 표 행, `outline` 약칭 분해와 `auto` 해석 규칙, paint-only 분류, 플랫폼별 매핑 표(#1584). 이 번역은 아직 반영하지 않았다.
 > 2026-12-20: 영어판에 벡터 페인트 union 스타일 개념이 추가되었다. SVG 2 §13의 `fillPaint`/`strokePaint`/`fillOpacity`/`strokeOpacity`/`strokeWidth`/`strokeLineCap`/`strokeLineJoin`/`strokeMiterlimit`/`strokeDashArray`/`strokeDashOffset` 열 모델 속성, `dashPattern` 값 구조, presentation attribute와 스타일시트 승자가 하나의 캐스케이드에서 만나는 규칙(SVG 2 §6.6), `currentcolor`의 상속 해석, `url()` 페인트 서버와 `context-fill`/`context-stroke`의 unresolved 처리, 그리고 플랫폼별 매핑 표가 추가되었다(#1579). 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판에 단일 값 벡터 스타일이 추가되었다. 채움 규칙(`fillRule`, `clipFillRule`), 그라데이션 정지점, `textAnchor`, `paintOrder`, `edgeRendering`, `strokeScaling`, `textFillColor`, `glyphSmoothing`, 기준선 두 속성, `maskChannel`, 색 공간과 필터 색, `shape*` 도형 좌표, `transformReferenceBox`, `pathTrim*`의 허용 값과 의미, 그리고 GPUI가 그리지 못하는 값이 정리되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판에 공유 레이아웃이 적용하는 텍스트 규칙(`textMask`, 소프트 하이픈과 `hyphenationCharacter`, `lineBreakStrictness`, `keep-all`, `break-spaces`, `leadingDistribution`, `lineSpacing`, `paragraphSpacing`, `textBoxTrim`)과 GPUI의 잉크 건너뛰기 밑줄, 장식선 인셋, 강조점 그리기 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판의 `wrap` 행에 `balance`와 `balance-reverse`가 추가되었고, 컨테인먼트, `contentVisibility`, `textJustify`가 값에 따라 일부만 레이아웃에 적용된다는 설명이 더해졌다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판에 단일 값 스타일 130개가 추가되었다. 모서리 모양, 간격 구분선, 원근과 3D, 세로쓰기와 루비, 조각 나눔, 컨테인먼트, 혼합 모드, 이미지, 글자 테두리와 하이픈·줄바꿈·글꼴 합성·강조점, 네이티브 전용 속성(높이, 재질, 틴트, 심벌, 컨트롤 색)의 허용 값과 의미, 그리고 공유 레이아웃이 아직 적용하지 않는 스타일을 미확인으로 다루는 규칙이 정리되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 컨트롤 룩 `gtk`(GTK 기본 테마), 길이를 정수 포인트로 맞추는 `lengthExpression`의 `round` 노드, 남은 너비를 늘어나는 열끼리 나누는 `tableLayout: grow`, 룩의 숫자 `unit`·`later`와 `kept` 열이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-20: 영어판에 `inlineTruncation`(CSS `text-overflow`의 줄 안 overflow 잘림) 모델 속성, CSS 매핑 규칙, 공유 ellipsis 레이아웃 출력 설명이 추가되었다(#1582). 이 번역은 아직 반영하지 않았다.
 > 2026-12-20: 영어판에 document ancestry proof 계약, version-1 build element mapping intake artifact, expansion-only `omittedComponentAncestors` 증거, 그리고 누락·오래됨·모호·동적 또는 settled-only 증거를 보수적 경계로 유지하는 규칙이 추가되었다(#1035). 이 번역은 아직 반영하지 않았다.
 > 2026-12-20: 영어판에 shadow host 경계 증거 규칙이 추가되었다. 버전화된 `shadowRoot`가 shadow tree, slot 배정, 중첩 root, closed/truncated omission과 scoped stylesheet 순서를 기록한다. slot/stylesheet 목록이 없으면 증거가 불완전하며, 증명되지 않은 shadow host는 빈 leaf가 아니라 unverified/unknown으로 남는다(#1350). 이 번역은 아직 반영하지 않았다.
@@ -21,6 +179,12 @@
 > 2026-12-19: 영어판에 `tableLayout`/`borderSpacing` 모델 속성과 `borderSpacing` 복합 값이 추가되고, fixed table layout이 typed 값만 읽는다는 규칙이 추가되었다(#1565). 이 번역은 아직 반영하지 않았다.
 > 2026-12-19: 영어 원문에 일급 모델 값 `lengthExpression`이 추가되었다: CSS Values and Units Level 4 §10 수학 함수 `calc()`/`min()`/`max()`/`clamp()`(임의 중첩)가 타입 검사를 통과하면 타입화된 식 트리(리프는 `dimension`/`number`, 연산자는 `sum`/`negate`/`product`/`invert`/`min`/`max`/`clamp`)로 표현되며, `var()` 치환 후 컴파일된 CSS에서 만들어지고 하류에서 텍스트를 다시 파싱하지 않는다; 레이아웃은 속성의 퍼센트 기준(CSS2 §10.1, §10.3.7, §10.5——absolute 위치 박스는 containing block의 padding box)과 뷰포트, 폰트 메트릭, 컨테이너 쿼리 기준으로 식을 평가한다; 명세가 평가할 수 없는 입력(지원하지 않는 단위, `calc(10px + 5)`나 `calc(1px * 1px)` 같은 타입 불일치, `attr()`, 0으로 나누기)은 정확한 이유의 unresolved로 남는다; 레이아웃에서 스타일 텍스트 파싱이 모두 제거되어 `table-layout: fixed`와 `border-spacing`의 레이아웃 동작도 사라지고 승자 선언은 추적되는 갭으로 `unmodeledStyle`에 남는다(#1565). 이 번역은 아직 반영하지 않았다.
 > 2026-12-20: 영어판에 텍스트 장식 색상·선 pattern·두께·밑줄 오프셋·밑줄 위치·skip-ink의 모델 속성, CSS shorthand/longhand 매핑, 상속 규칙, paint-only layout-read 규칙이 추가되었다(#1580). 이 번역은 아직 반영하지 않았다.
+
+> 2026-12-23: 영어판에 애니메이션 `composition`의 `intersect` 값과 스타일 속성 `decorationArea`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+
+> 2026-12-24: 영어판에 스타일 속성 `shrinkOrder`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+
+> 2026-12-24: 영어판의 `fontExtentPadding` 설명이 화면 픽셀 단위로 바깥쪽 반올림하는 것으로 갱신되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-19: 영어판에 `:has()` 상대 선택자를 확장된 구체 렌더 트리에서 평가하는 규칙이 추가되었다. descendant 기본형과 leading child 외에 leading next-sibling/subsequent-sibling과 그 뒤의 상대 복합 선택자 체인을 지원하며, 열린 sibling 위치·opaque attribute·미증명 class evidence는 불확실로 남는다(#1586). 이 번역은 아직 반영하지 않았다.
 > 2026-12-19: 영어판에 글꼴 셰이핑 입력(`font-feature-settings`, `font-kerning`, `font-variant-*` longhand와 shorthand, `font-variation-settings`, `font-optical-sizing`, `font-width`/`font-stretch`)이 CSS Fonts 4 §6–7의 두 union 개념 `fontFeatures`/`fontVariationAxes` 모델 속성으로 요소별 합성된다는 규칙이 추가되었다(#1583). 기능 map은 §7.2 우선순위 순서를 따르고(0이 아닌 `letter-spacing`은 ligature를 끄고 low-level 설정이 마지막에 적용), 축 map은 `font-weight`→`wght`(font-matching), italic→`ital`, `font-optical-sizing: auto`→계산된 글자 크기의 `opsz`(optical-sizing), 명시적 `font-variation-settings`(explicit)을 마지막에 적용한다. 두 모델 속성은 상속되고, 해석할 수 없는 입력은 정확한 이유와 부분 map refinement로 unresolved로 남는다. 아카이브 측정기는 해석된 기능과 축으로 셰이핑하고(`wght`는 §7.4로 클램프, 알 수 없는 축은 브라우저처럼 무시), 기능 없는 fallback에 대한 guard 근거가 갱신되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-19: 영어판에 container query와 container-query unit이 unscaled CSS pixel로 평가된다는 규칙이 추가되었다: unit 기준과 layout이 증명한 query width는 query container의 effective zoom으로 나눈 zoomed-space content box이고, 소비하는 요소의 effective zoom은 used length가 만들어질 때 정확히 한 번 적용된다(#1575). 이 번역은 아직 반영하지 않았다.
@@ -252,6 +416,10 @@ SVG에서 `getComputedStyle(element).fontSize`와 `getPropertyValue("font-size")
 브라우저 없는 실행기는 유한한 `Element.animate()` 호출의 수명 주기를 추적합니다. 가상 시계가 `finished`, 종료 및 취소 이벤트를 처리하고 `getAnimations()`가 진행 중인 스크립트 효과를 반환합니다. 한 번 실행할 때 최대 512개, 생성 후 10,000 ms 이내에 끝나는 효과를 허용합니다. 종료 후에도 유지되는 효과는 취소할 때까지 목록에 남습니다. 사용자 지정 타임라인과 가상 요소는 지원하지 않습니다. 키프레임 보간이나 CSS 애니메이션 재생은 수행하지 않습니다. `scriptAnimationCount`가 양수이면 `script-animation-unverified` 진단을 추가합니다. 뷰어는 실행된 문서를 유지하고 두 비교 도구는 해당 화면의 행을 제외합니다.
 
 브라우저 없는 실행에서 `matchMedia`는 뷰포트 확장과 같은 `hover`, `pointer`, `prefers-reduced-motion` 설정을 사용합니다. 기본값은 각각 `hover`, `fine`, `no-preference`입니다. CLI에서 `--media-env`로 값을 바꿀 수 있습니다. 값 없이 기능만 질의하면 `none` 또는 `no-preference`일 때 거짓입니다. 한 번 실행하는 동안 설정은 유지됩니다.
+
+브라우저 없는 실행에서 프레임의 크기는 그 요소의 크기입니다. 프레임 창의 `innerWidth`, `innerHeight`, `matchMedia`는 이 상자를 읽고, 프레임으로 보낸 메시지는 가상 시계에 따라 도착합니다. 프레임 안쪽의 레이아웃은 계산하지 않습니다. 애플리케이션이 그 안의 크기, 위치, 렌더링된 텍스트를 읽으면 알 수 없음으로 답하고 화면은 미검증이 됩니다.
+
+서버 진입점은 핸들러가 반환된 뒤에도 응답을 쓸 수 있으며, 문서는 응답이 끝날 때까지 읽습니다. 진입점이 응답을 끝내지 않은 채 할 일이 없어지면 그때까지 쓴 HTML을 유지하고 실행 보고서에 `serverResponseUnfinished`를 기록합니다.
 
 선택 필드 `prefersContrast`는 컴파일된 `prefers-contrast` 조건을 기록합니다. 뷰포트 확장과 브라우저리스 `matchMedia`는 `--media-env prefers-contrast=no-preference|more|less|custom`에서 선택한 값을 함께 사용합니다. 기본값은 `no-preference`이며, 값 없이 조건만 쓴 경우 이 값에서만 거짓입니다. 이 설정은 강제 색상 모드를 켜거나 색 구성표를 바꾸지 않습니다. 컴파일된 조건에서 알 수 없거나 서로 충돌하는 값은 미지원 상태로 유지합니다.
 
@@ -625,6 +793,8 @@ TypeScript 어댑터는 쿼리 슬롯을 결정적인 데이터 샘플로 초기
 
 ## 6. 스타일
 
+상속되는 `textShadow`는 글리프와 텍스트 장식 뒤에 그림자를 그리며 글자 너비, 줄바꿈, 상자 위치와 크기를 바꾸지 않는다. `textShadows` 값의 `layers`는 뒤에서 앞으로 그리는 순서로 최대 32개를 저장한다. 빈 목록은 그림자를 지운다. 각 층은 음수를 허용하는 길이 `x`, `y`와 0 이상인 길이 `blur`(가우스 표준편차의 두 배)를 가진다. `color`는 `#rrggbb` 또는 `#rrggbbaa`로 적으며 생략하면 그릴 때의 글자색을 쓴다. 길이에 백분율을 쓸 수 없다. 확장 단계에서 글꼴에 상대적인 거리는 선언한 요소를 기준으로 계산한 뒤 상속한다. 한 층이라도 해석할 수 없으면 선언 전체를 미확정으로 남긴다. [플랫폼별 변환](platform-inventory.md)을 참고한다.
+
 브라우저 없이 HTML을 배치할 때 글자 폭을 모두 추정했다면 컴파일된 스타일에서 `font-optical-sizing: auto | none`, `text-spacing-trim: space-all`, `text-autospace: no-autospace`, `font-synthesis: style | weight | none` 또는 표준 `text-rendering` 키워드 하나가 우선하는 경우 해당 추정치의 불확실성이 늘지 않는다. 보관한 글꼴에서 글자 폭을 구한 경우 이 선언들은 미확정으로 둔다. 기본 단어 간격은 폭을 추가하지 않는다. `hyphens: none | manual`은 하위 트리 전체의 텍스트가 확인되고 소프트 하이픈(U+00AD)이 없어야 한다. 자식이 덮어쓴 값은 따로 검사한다. 자동 하이픈과 표시될 수 있는 목록 마커는 미확정으로 유지한다. 원래 선언은 보존하며 이 측정으로 브라우저 픽셀 일치를 판정하지 않는다.
 
 확장 단계에서 컴파일된 `text-wrap`과 `text-wrap-mode`의 줄바꿈 모드를 `white-space`와 함께 결정한 뒤 자식에게 상속한다. 기존 `whiteSpace` 값에 두 효과를 담는다. 예를 들어 `nowrap`은 공백 처리 방식을 유지하면서 `normal`을 `nowrap`으로, `pre-wrap`을 `pre`로 바꾼다. `text-wrap: balance`와 `text-wrap: pretty` 단축 선언이 이기면 모드가 `wrap`으로 재설정된다. 텍스트만 있는 말단 요소에서 줄바꿈이 금지된 경우를 제외하고 줄 나누기 방식은 미모델링 근거로 남긴다. 이 단축 선언이 이긴 일반 가로 블록에서 리터럴 텍스트 전체가 넘치지 않고 한 줄에 놓이면 DOM 측정 시 줄을 나눌 위치를 선택할 필요가 없다. 이 판정에는 레이아웃 엔진이 근사한 글자 폭을 사용한다. [CSS Text 4](https://drafts.csswg.org/css-text-4/#valdef-text-wrap-style-balance)에 따라 `balance`는 5줄까지 줄 수를 유지한다. 측정 브리지는 한 스타일의 직접 자식 ASCII 텍스트가 2–5줄에 온전히 들어가며, 측정한 각 줄의 높이가 명시된 값과 같고 합계가 콘텐츠 높이와 일치하며, 넘침이나 분할이 없을 때 블록 크기를 인정한다. 이 균형 검사는 개별 줄바꿈 위치나 중첩 구간의 크기와 위치를 확정하지 않는다. `white-space-collapse`가 경합하거나 `pre-line`과 `nowrap`처럼 하나의 키워드로 표현할 수 없는 조합이면 미모델링 근거를 남긴다.
@@ -677,6 +847,7 @@ v1 스키마는 `backgroundClip`과 최대 512자의 선택 문자열 `unmodeled
 | | `opacity` | number |
 | Typography | `fontFamily` | 아무 keyword |
 | | `fontSize`, `letterSpacing` | length |
+| | `textShadow` | `textShadows` |
 | | `fontWeight` | number |
 | | `fontStyle` | `normal`, `italic` |
 | | `lineHeight` | length 또는 number |

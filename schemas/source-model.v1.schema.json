@@ -99,6 +99,12 @@
         "$ref": "#/$defs/motion"
       }
     },
+    "animations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/animation"
+      }
+    },
     "builtCssCascade": {
       "$ref": "#/$defs/builtCssCascade"
     },
@@ -131,9 +137,36 @@
     },
     "executedDocument": {
       "$ref": "#/$defs/executedDocument"
+    },
+    "textSelection": {
+      "$ref": "#/$defs/textSelection"
     }
   },
   "$defs": {
+    "imageAlpha": {
+      "description": "One byte of alpha per pixel of a decoded picture at its natural size, rows from the top, in standard padded base64. The producer that wrote the asset gives it; a float area from the image (wrapShape) reads it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "width",
+        "height",
+        "values"
+      ],
+      "properties": {
+        "width": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "values": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9+/]*={0,2}$"
+        }
+      }
+    },
     "documentAncestryIdentity": {
       "enum": [
         "build-element-mapping"
@@ -293,6 +326,40 @@
         }
       }
     },
+    "textSelection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start",
+        "end"
+      ],
+      "properties": {
+        "start": {
+          "$ref": "#/$defs/textPoint"
+        },
+        "end": {
+          "$ref": "#/$defs/textPoint"
+        }
+      }
+    },
+    "textPoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "node",
+        "offset"
+      ],
+      "properties": {
+        "node": {
+          "type": "string",
+          "minLength": 1
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
     "executedDocument": {
       "type": "object",
       "additionalProperties": false,
@@ -358,6 +425,14 @@
         "randomReads": {
           "type": "integer",
           "minimum": 0
+        },
+        "unseeded": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/text"
+          }
         }
       }
     },
@@ -489,6 +564,38 @@
         },
         "scrollbar": {
           "$ref": "#/$defs/scrollbarEnvironment"
+        },
+        "safeArea": {
+          "$ref": "#/$defs/safeAreaInsets"
+        }
+      }
+    },
+    "safeAreaInsets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "top",
+        "right",
+        "bottom",
+        "left"
+      ],
+      "description": "How far system bars, display cutouts and rounded corners reach in from each physical edge of the viewport, in CSS pixels.",
+      "properties": {
+        "top": {
+          "type": "number",
+          "minimum": 0
+        },
+        "right": {
+          "type": "number",
+          "minimum": 0
+        },
+        "bottom": {
+          "type": "number",
+          "minimum": 0
+        },
+        "left": {
+          "type": "number",
+          "minimum": 0
         }
       }
     },
@@ -1866,6 +1973,420 @@
         }
       }
     },
+    "controlName": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "control": {
+      "type": "object",
+      "description": "The platform control this element stands for. The expansion replaces the element's children with drawn parts and then writes open.",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "look"
+      ],
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/controlName"
+        },
+        "look": {
+          "$ref": "#/$defs/controlName"
+        },
+        "variant": {
+          "$ref": "#/$defs/controlName"
+        },
+        "size": {
+          "$ref": "#/$defs/controlName"
+        },
+        "scheme": {
+          "enum": [
+            "light",
+            "dark"
+          ]
+        },
+        "state": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "disabled",
+              "checked",
+              "mixed",
+              "selected",
+              "hovered",
+              "pressed",
+              "focused",
+              "expanded",
+              "error",
+              "indeterminate",
+              "inactive"
+            ]
+          }
+        },
+        "numbers": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "slots": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/id"
+            }
+          }
+        },
+        "open": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "particles": {
+      "type": "object",
+      "description": "A particle system over the background of this element. Renderers draw its settled frame.",
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y",
+        "shape",
+        "cells"
+      ],
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number",
+          "minimum": 0
+        },
+        "height": {
+          "type": "number",
+          "minimum": 0
+        },
+        "shape": {
+          "enum": [
+            "point",
+            "line",
+            "rectangle",
+            "ellipse",
+            "box",
+            "ball"
+          ]
+        },
+        "outline": {
+          "type": "boolean"
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "cells": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/particleCell"
+          }
+        },
+        "on": {
+          "enum": [
+            "corners",
+            "sides"
+          ]
+        },
+        "depth": {
+          "type": "number",
+          "minimum": 0
+        },
+        "z": {
+          "type": "number"
+        },
+        "order": {
+          "enum": [
+            "oldest-first",
+            "newest-first",
+            "farthest-first"
+          ]
+        },
+        "additive": {
+          "type": "boolean"
+        },
+        "facesViewer": {
+          "type": "boolean"
+        }
+      }
+    },
+    "particleCell": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rate",
+        "lifetime",
+        "width",
+        "height",
+        "color"
+      ],
+      "properties": {
+        "rate": {
+          "type": "number",
+          "minimum": 0
+        },
+        "lifetime": {
+          "type": "number",
+          "minimum": 0
+        },
+        "lifetimeRange": {
+          "type": "number"
+        },
+        "speed": {
+          "type": "number"
+        },
+        "speedRange": {
+          "type": "number"
+        },
+        "direction": {
+          "type": "number"
+        },
+        "directionRange": {
+          "type": "number"
+        },
+        "accelerationX": {
+          "type": "number"
+        },
+        "accelerationY": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number",
+          "minimum": 0
+        },
+        "height": {
+          "type": "number",
+          "minimum": 0
+        },
+        "round": {
+          "type": "boolean"
+        },
+        "scale": {
+          "type": "number"
+        },
+        "scaleRange": {
+          "type": "number"
+        },
+        "scaleSpeed": {
+          "type": "number"
+        },
+        "spin": {
+          "type": "number"
+        },
+        "spinRange": {
+          "type": "number"
+        },
+        "color": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "colorRange": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "number"
+          }
+        },
+        "colorSpeed": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "number"
+          }
+        },
+        "most": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "elevation": {
+          "type": "number"
+        },
+        "cone": {
+          "type": "number",
+          "description": "Degrees: particles leave at any angle up to this one from the direction, all around it in space."
+        },
+        "accelerationZ": {
+          "type": "number"
+        },
+        "picture": {
+          "type": "object",
+          "description": "What a particle shows instead of a box of its color, which multiplies it.",
+          "additionalProperties": false,
+          "required": [
+            "image"
+          ],
+          "properties": {
+            "image": {
+              "$ref": "#/$defs/drawImageSource"
+            },
+            "part": {
+              "type": "array",
+              "description": "The part that is drawn, x y width height in shares of the picture.",
+              "minItems": 4,
+              "maxItems": 4,
+              "items": {
+                "type": "number"
+              }
+            },
+            "pixels": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            },
+            "enlarged": {
+              "$ref": "#/$defs/drawInterpolation"
+            },
+            "reduced": {
+              "$ref": "#/$defs/drawInterpolation"
+            }
+          }
+        },
+        "cells": {
+          "type": "array",
+          "description": "What each particle sets free on its way.",
+          "items": {
+            "$ref": "#/$defs/particleCell"
+          }
+        }
+      }
+    },
+    "symbol": {
+      "type": "object",
+      "description": "The picture from an icon set this element stands for. A set that only the operating system has carries neither glyph nor drawing.",
+      "additionalProperties": false,
+      "required": [
+        "set",
+        "name"
+      ],
+      "properties": {
+        "set": {
+          "enum": [
+            "material-icons",
+            "material-symbols",
+            "cupertino-icons",
+            "flutter-animated-icons",
+            "sf-symbols",
+            "segoe-fluent-icons",
+            "freedesktop",
+            "custom"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "glyph": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "character",
+            "families"
+          ],
+          "anyOf": [
+            {
+              "required": [
+                "asset"
+              ]
+            },
+            {
+              "properties": {
+                "families": {
+                  "type": "array",
+                  "minItems": 1
+                }
+              }
+            }
+          ],
+          "properties": {
+            "character": {
+              "type": "string",
+              "pattern": "^[\\s\\S]{1,2}$"
+            },
+            "families": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "asset": {
+              "type": "string",
+              "pattern": "^asset-[^/\\\\]+$"
+            }
+          }
+        },
+        "drawing": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "width",
+            "height",
+            "paths"
+          ],
+          "properties": {
+            "width": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "height": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "paths": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "data"
+                ],
+                "properties": {
+                  "data": {
+                    "type": "string"
+                  },
+                  "opacity": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "evenOdd": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "node": {
       "type": "object",
       "required": [
@@ -1959,6 +2480,28 @@
                 }
               }
             },
+            "generatedBoxes": {
+              "type": "object",
+              "additionalProperties": false,
+              "minProperties": 1,
+              "description": "Boxes generated before and after the element's own content. Each is an element node outside the DOM child list.",
+              "properties": {
+                "before": {
+                  "$ref": "#/$defs/node"
+                },
+                "after": {
+                  "$ref": "#/$defs/node"
+                },
+                "firstLetter": {
+                  "$ref": "#/$defs/node",
+                  "description": "The ::first-letter box: an element with its own style and no children, wrapped around the first letter of the first formatted line when the boxes are attached."
+                },
+                "firstLine": {
+                  "$ref": "#/$defs/node",
+                  "description": "The ::first-line style: an element with no children whose style applies to the first formatted line."
+                }
+              }
+            },
             "marker": {
               "$ref": "#/$defs/listMarker"
             },
@@ -1968,11 +2511,23 @@
                 "$ref": "#/$defs/unmodeledStyle"
               }
             },
+            "control": {
+              "$ref": "#/$defs/control"
+            },
+            "symbol": {
+              "$ref": "#/$defs/symbol"
+            },
+            "particles": {
+              "$ref": "#/$defs/particles"
+            },
             "omittedComponentAncestors": {
               "type": "array",
               "items": {
                 "$ref": "#/$defs/omittedComponentAncestor"
               }
+            },
+            "drawing": {
+              "$ref": "#/$defs/drawing"
             },
             "children": {
               "$ref": "#/$defs/children"
@@ -2390,6 +2945,8 @@
         "fontStyle",
         "lineHeight",
         "letterSpacing",
+        "wordSpacing",
+        "textShadow",
         "textAlign",
         "textDecorationLine",
         "borderCollapse",
@@ -2506,7 +3063,381 @@
         "outlineColor",
         "outlineStyle",
         "outlineWidth",
-        "outlineOffset"
+        "outlineOffset",
+        "borderImage",
+        "maskBorder",
+        "reflection",
+        "fillRule",
+        "clipFillRule",
+        "gradientStopColor",
+        "gradientStopOpacity",
+        "textAnchor",
+        "paintOrder",
+        "edgeRendering",
+        "strokeScaling",
+        "textFillColor",
+        "glyphSmoothing",
+        "dominantBaseline",
+        "alignmentBaseline",
+        "maskChannel",
+        "vectorColorInterpolation",
+        "filterColorSpace",
+        "filterFloodColor",
+        "filterFloodOpacity",
+        "filterLightingColor",
+        "shapeX",
+        "shapeY",
+        "shapeCenterX",
+        "shapeCenterY",
+        "shapeRadius",
+        "shapeRadiusX",
+        "shapeRadiusY",
+        "transformReferenceBox",
+        "pathTrimStart",
+        "pathTrimEnd",
+        "pathTrimOffset",
+        "pathMarkerStart",
+        "pathMarkerMid",
+        "pathMarkerEnd",
+        "boxDecorationBreak",
+        "cornerTopLeftShape",
+        "cornerTopRightShape",
+        "cornerBottomRightShape",
+        "cornerBottomLeftShape",
+        "columnDividerWidth",
+        "rowDividerWidth",
+        "columnDividerStyle",
+        "rowDividerStyle",
+        "columnDividerColor",
+        "rowDividerColor",
+        "columnDividerInsetCapStart",
+        "columnDividerInsetCapEnd",
+        "columnDividerInsetJunctionStart",
+        "columnDividerInsetJunctionEnd",
+        "rowDividerInsetCapStart",
+        "rowDividerInsetCapEnd",
+        "rowDividerInsetJunctionStart",
+        "rowDividerInsetJunctionEnd",
+        "columnDividerBreak",
+        "rowDividerBreak",
+        "columnDividerVisibility",
+        "rowDividerVisibility",
+        "dividerOverlap",
+        "emptyCells",
+        "overflowClipBox",
+        "overflowClipMargin",
+        "overflowClipRadius",
+        "resizeHandle",
+        "perspectiveDistance",
+        "perspectiveOriginX",
+        "perspectiveOriginY",
+        "transformDepthMode",
+        "backFaceVisibility",
+        "transformOriginZ",
+        "verticalGlyphOrientation",
+        "combinedUprightText",
+        "bidiMode",
+        "rubyPosition",
+        "rubyAlign",
+        "rubyOverhang",
+        "breakBefore",
+        "breakAfter",
+        "columnHeight",
+        "columnWrap",
+        "balancedLineCount",
+        "containment",
+        "containedIntrinsicWidth",
+        "containedIntrinsicHeight",
+        "contentVisibility",
+        "embeddedContentSizing",
+        "marginTrim",
+        "wrapShapeMargin",
+        "wrapShapeImageThreshold",
+        "wrapShape",
+        "imageCrop",
+        "imageSlice",
+        "foregroundLayers",
+        "boxShape",
+        "placementVisibility",
+        "willChange",
+        "initialScrollTarget",
+        "initialScrollPosition",
+        "scrollSnapType",
+        "scrollSnapAlign",
+        "scrollPaddingTop",
+        "scrollPaddingRight",
+        "scrollPaddingBottom",
+        "scrollPaddingLeft",
+        "scrollMarginTop",
+        "scrollMarginRight",
+        "scrollMarginBottom",
+        "scrollMarginLeft",
+        "scrollMarkerGroup",
+        "anchorName",
+        "anchorScope",
+        "placementAnchor",
+        "placementArea",
+        "placementFallbacks",
+        "placementFallbackOrder",
+        "topLayer",
+        "blendMode",
+        "imageSampling",
+        "imageOrientation",
+        "imageResolution",
+        "dynamicRangeLimit",
+        "systemColorOverride",
+        "accentColor",
+        "textStrokeWidth",
+        "textStrokeColor",
+        "textMask",
+        "hyphenation",
+        "hyphenationCharacter",
+        "lineBreakStrictness",
+        "contentLanguage",
+        "fontSynthesisWeight",
+        "fontSynthesisStyle",
+        "fontSynthesisSmallCaps",
+        "fontSynthesisPosition",
+        "fontPalette",
+        "fontSizeAdjust",
+        "fontSizeAdjustMetric",
+        "textSizeAdjust",
+        "textAlignLast",
+        "textJustify",
+        "textFit",
+        "textFitMinimumSize",
+        "textFitMaximumSize",
+        "textBoxTrim",
+        "textBoxEdge",
+        "textEmphasisMark",
+        "textEmphasisColor",
+        "textEmphasisPosition",
+        "textDecorationInsetStart",
+        "textDecorationInsetEnd",
+        "textAutospace",
+        "textSpacingTrim",
+        "initialLetterSize",
+        "initialLetterSink",
+        "baselineSource",
+        "minimumLinesBeforeBreak",
+        "minimumLinesAfterBreak",
+        "mathStyle",
+        "mathShift",
+        "mathDepth",
+        "elevation",
+        "elevationAmbientColor",
+        "elevationSpotColor",
+        "elevationLight",
+        "contentTintColor",
+        "contentTintMode",
+        "surfaceMaterial",
+        "surfaceMaterialTint",
+        "contentVibrancy",
+        "leadingDistribution",
+        "minLineBoxHeight",
+        "maxLineBoxHeight",
+        "lineHeightMultiple",
+        "lineStrutFontFamily",
+        "lineStrutFontSize",
+        "lineStrutFontWeight",
+        "lineStrutFontStyle",
+        "lineStrutLineHeight",
+        "lineStrutLeading",
+        "lineStrutLeadingDistribution",
+        "lineStrutMode",
+        "fontExtentPadding",
+        "truncationPosition",
+        "textWidthBasis",
+        "paragraphSpacing",
+        "glyphScaleX",
+        "glyphSkewX",
+        "truncationTightening",
+        "subtreeFit",
+        "opacityCompositing",
+        "scrollEdgeEffect",
+        "scrollEdgeEffectLength",
+        "symbolRenderingMode",
+        "symbolVariableValue",
+        "controlTrackColor",
+        "controlThumbColor",
+        "controlSize",
+        "firstBaselineOffset",
+        "lastBaselineOffset",
+        "concentricCornerMinimum",
+        "contentRedaction",
+        "backgroundExtension",
+        "contentMirroring",
+        "spacePriority",
+        "lineThroughColor",
+        "lineThroughStyle",
+        "minLines",
+        "maskLayers",
+        "filter",
+        "offsetPath",
+        "offsetDistance",
+        "offsetRotateMode",
+        "offsetRotateAngle",
+        "offsetAnchorX",
+        "offsetAnchorY",
+        "offsetPositionX",
+        "offsetPositionY",
+        "shadowBlurStyle",
+        "grainTexture",
+        "materialUnion",
+        "surfaceLighting",
+        "shaderEffect",
+        "anchorPlacement",
+        "edgeConstraint",
+        "safeAreaInsets",
+        "slotPlacement",
+        "depthAlignment",
+        "fittingAlternative",
+        "maxItemsPerLine",
+        "scrollMarkers",
+        "scrollbarPlacement",
+        "scrollbarInsetTop",
+        "scrollbarInsetBottom",
+        "scrollbarInsetStart",
+        "scrollbarInsetEnd",
+        "opticalInsetTop",
+        "opticalInsetBottom",
+        "opticalInsetStart",
+        "opticalInsetEnd",
+        "pixelSnapping",
+        "popoverArrowEdge",
+        "wheelCurvature",
+        "wheelOffAxis",
+        "wheelCompactness",
+        "wheelPerspective",
+        "masonryTolerance",
+        "repeatedCopies",
+        "lensMagnification",
+        "writingMode",
+        "hangingPunctuation",
+        "lineGridSnap",
+        "avoidLineBreakInside",
+        "listMarkerGap",
+        "listMarkerSize",
+        "tabStops",
+        "invisibleCharacterMarks",
+        "symbolVariant",
+        "symbolSecondaryColor",
+        "symbolTertiaryColor",
+        "textLetterpress",
+        "hyphenationLimits",
+        "fixedGlyphAdvance",
+        "tallScriptGlyphVariant",
+        "textDecorationSkipSpaces",
+        "caretColor",
+        "caretShape",
+        "caretWidth",
+        "caretHeight",
+        "caretCornerRadius",
+        "selectionHighlightHeight",
+        "selectionHighlightWidth",
+        "tickMarks",
+        "tickMarkSide",
+        "minInteractiveSize",
+        "pathData",
+        "vectorViewBox",
+        "strokeAlignment",
+        "strokeWaveAmplitude",
+        "strokeWaveLength",
+        "edgeCutoutEdge",
+        "edgeCutoutCenter",
+        "edgeCutoutRadius",
+        "edgeCutoutMargin",
+        "edgeCutoutFilletRadius",
+        "edgeCutoutOffset",
+        "repeatedCopyOffsetX",
+        "repeatedCopyOffsetY",
+        "repeatedCopyScale",
+        "repeatedCopyTurn",
+        "repeatedCopyRedStep",
+        "repeatedCopyGreenStep",
+        "repeatedCopyBlueStep",
+        "repeatedCopyOpacityStep",
+        "borderTopLeftRadiusY",
+        "borderTopRightRadiusY",
+        "borderBottomRightRadiusY",
+        "borderBottomLeftRadiusY",
+        "repeatedCopyColor",
+        "repeatedCopyDelay",
+        "surfaceReflection",
+        "surfaceRelief",
+        "surfaceLightingBlend",
+        "popoverArrowWidth",
+        "popoverArrowHeight",
+        "popoverArrowOffset",
+        "placementMarginTop",
+        "placementMarginBottom",
+        "placementMarginLeft",
+        "placementMarginRight",
+        "tickMarkPositions",
+        "majorTickMarks",
+        "materialUnionDistance",
+        "dynamicRangeHeadroom",
+        "toneMapping",
+        "listMarkerFormat",
+        "fontLeading",
+        "symbolScale",
+        "symbolColorRenderingMode",
+        "symbolVariableValueMode",
+        "materialActivity",
+        "materialEmphasis",
+        "imageMinification",
+        "imageMinificationBias",
+        "edgeAntialiasing",
+        "glyphHinting",
+        "glyphPlacement",
+        "lensFocusOffsetX",
+        "lensFocusOffsetY",
+        "layoutQuarterTurns",
+        "truncationTighteningLimit",
+        "baselineGroupPosition",
+        "baselineChild",
+        "shadowOutline",
+        "cornerRadiusBasis",
+        "widthStep",
+        "heightStep",
+        "textWidthMeasure",
+        "textBackgroundSpreadTop",
+        "textBackgroundSpreadBottom",
+        "textBackgroundSpreadStart",
+        "textBackgroundSpreadEnd",
+        "textBackgroundJoin",
+        "textBackgroundHeight",
+        "textFitStep",
+        "textFitSizes",
+        "caretLayer",
+        "caretOffsetX",
+        "caretOffsetY",
+        "caretAspectRatio",
+        "fontFallback",
+        "fallbackFontSpacing",
+        "rowStripeColor",
+        "textScale",
+        "cornerFillColor",
+        "trackGap",
+        "borderDashLength",
+        "borderDashGap",
+        "paragraphSpacingBefore",
+        "scrollEdgeLine",
+        "scrollbarThickness",
+        "blurRamp",
+        "textExclusion",
+        "lineHeightMode",
+        "contentHuggingX",
+        "contentHuggingY",
+        "contentResistanceX",
+        "contentResistanceY",
+        "topLayerScope",
+        "elevationUnderBox",
+        "glyphAdvanceRounding",
+        "textWidthRounding",
+        "decorationArea",
+        "shrinkOrder",
+        "letterSpacingEdges"
       ]
     },
     "length": {
@@ -2531,6 +3462,10 @@
             "ic",
             "lh",
             "rlh",
+            "rex",
+            "rch",
+            "rcap",
+            "ric",
             "percent",
             "pt",
             "dp",
@@ -2554,6 +3489,30 @@
           ]
         }
       }
+    },
+    "lengthSum": {
+      "description": "A length, or several lengths of different units added up, such as 50% + 10px.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/length"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "sum"
+          ],
+          "properties": {
+            "sum": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "$ref": "#/$defs/length"
+              }
+            }
+          }
+        }
+      ]
     },
     "lengthExpressionNode": {
       "type": "object",
@@ -2585,6 +3544,10 @@
                 "ic",
                 "lh",
                 "rlh",
+                "rex",
+                "rch",
+                "rcap",
+                "ric",
                 "percent",
                 "pt",
                 "dp",
@@ -2744,6 +3707,57 @@
               "$ref": "#/$defs/lengthExpressionNode"
             }
           }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "strategy",
+            "value",
+            "step"
+          ],
+          "properties": {
+            "kind": {
+              "const": "round"
+            },
+            "strategy": {
+              "enum": [
+                "nearest",
+                "up",
+                "down",
+                "toZero"
+              ]
+            },
+            "value": {
+              "$ref": "#/$defs/lengthExpressionNode"
+            },
+            "step": {
+              "$ref": "#/$defs/lengthExpressionNode"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "side"
+          ],
+          "properties": {
+            "kind": {
+              "const": "anchor"
+            },
+            "size": {
+              "type": "boolean"
+            },
+            "name": {
+              "type": "string",
+              "pattern": "^--"
+            },
+            "side": {
+              "type": "string"
+            },
+            "fallback": {
+              "$ref": "#/$defs/lengthExpressionNode"
+            }
+          }
         }
       ]
     },
@@ -2794,7 +3808,7 @@
           "type": "number"
         },
         "offset": {
-          "$ref": "#/$defs/length"
+          "$ref": "#/$defs/lengthSum"
         }
       }
     },
@@ -2828,6 +3842,10 @@
                 "ic",
                 "lh",
                 "rlh",
+                "rex",
+                "rch",
+                "rcap",
+                "ric",
                 "percent",
                 "pt",
                 "dp",
@@ -3047,10 +4065,19 @@
               "type": "array",
               "minItems": 1,
               "items": {
-                "$ref": "#/$defs/length"
+                "$ref": "#/$defs/lengthSum"
               }
             }
           }
+        },
+        {
+          "$ref": "#/$defs/nineSliceValue"
+        },
+        {
+          "$ref": "#/$defs/imageSliceValue"
+        },
+        {
+          "$ref": "#/$defs/reflectionValue"
         },
         {
           "$ref": "#/$defs/fontFeaturesValue"
@@ -3066,6 +4093,12 @@
         },
         {
           "$ref": "#/$defs/gridLineValue"
+        },
+        {
+          "$ref": "#/$defs/textShadowsValue"
+        },
+        {
+          "$ref": "#/$defs/filtersValue"
         }
       ]
     },
@@ -3125,6 +4158,10 @@
                 "ic",
                 "lh",
                 "rlh",
+                "rex",
+                "rch",
+                "rcap",
+                "ric",
                 "percent",
                 "pt",
                 "dp",
@@ -3306,6 +4343,12 @@
         },
         {
           "$ref": "#/$defs/gridLineValue"
+        },
+        {
+          "$ref": "#/$defs/textShadowsValue"
+        },
+        {
+          "$ref": "#/$defs/filtersValue"
         }
       ]
     },
@@ -3401,6 +4444,12 @@
                   "$ref": "#/$defs/fontFace"
                 }
               },
+              "fontPaletteValues": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/fontPaletteValues"
+                }
+              },
               "externalStylesheets": {
                 "type": "array",
                 "items": {
@@ -3443,6 +4492,12 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/fontFace"
+          }
+        },
+        "fontPaletteValues": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/fontPaletteValues"
           }
         },
         "stylesheetContainers": {
@@ -3691,6 +4746,34 @@
         "unicodeRange": {
           "$ref": "#/$defs/text"
         },
+        "order": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "settings": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "sizeAdjust": {
+              "$ref": "#/$defs/text"
+            },
+            "ascentOverride": {
+              "$ref": "#/$defs/text"
+            },
+            "descentOverride": {
+              "$ref": "#/$defs/text"
+            },
+            "lineGapOverride": {
+              "$ref": "#/$defs/text"
+            },
+            "featureSettings": {
+              "$ref": "#/$defs/text"
+            },
+            "variationSettings": {
+              "$ref": "#/$defs/text"
+            }
+          }
+        },
         "stylesheet": {
           "$ref": "#/$defs/text"
         },
@@ -3739,12 +4822,77 @@
         }
       }
     },
+    "fontPaletteValues": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "location"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^--"
+        },
+        "family": {
+          "$ref": "#/$defs/text"
+        },
+        "basePalette": {
+          "$ref": "#/$defs/text"
+        },
+        "overrideColors": {
+          "$ref": "#/$defs/text"
+        },
+        "overrides": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "index",
+              "color"
+            ],
+            "properties": {
+              "index": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "color": {
+                "type": "string",
+                "pattern": "^#[0-9a-f]{6}([0-9a-f]{2})?$"
+              }
+            }
+          }
+        },
+        "stylesheet": {
+          "$ref": "#/$defs/text"
+        },
+        "location": {
+          "$ref": "#/$defs/location"
+        }
+      }
+    },
     "fontSource": {
       "type": "object",
       "required": [
         "kind"
       ],
       "oneOf": [
+        {
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "name"
+          ],
+          "properties": {
+            "kind": {
+              "const": "local"
+            },
+            "name": {
+              "$ref": "#/$defs/text"
+            }
+          }
+        },
         {
           "additionalProperties": false,
           "required": [
@@ -3763,7 +4911,7 @@
             },
             "asset": {
               "type": "string",
-              "pattern": "^asset-[0-9a-f]{64}\\.(woff2|woff|ttf|otf)$"
+              "pattern": "^asset-[0-9a-f]{64}\\.(woff2|woff|ttf|otf|ttc|otc)$"
             },
             "sha256": {
               "type": "string",
@@ -3776,6 +4924,39 @@
             },
             "format": {
               "$ref": "#/$defs/text"
+            },
+            "tech": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/text"
+              }
+            },
+            "license": {
+              "$ref": "#/$defs/text"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "path"
+          ],
+          "properties": {
+            "kind": {
+              "const": "unavailable"
+            },
+            "path": {
+              "$ref": "#/$defs/path"
+            },
+            "format": {
+              "$ref": "#/$defs/text"
+            },
+            "tech": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/text"
+              }
             },
             "license": {
               "$ref": "#/$defs/text"
@@ -3799,9 +4980,15 @@
             "format": {
               "$ref": "#/$defs/text"
             },
+            "tech": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/text"
+              }
+            },
             "asset": {
               "type": "string",
-              "pattern": "^asset-[0-9a-f]{64}\\.(woff2|woff|ttf|otf)$"
+              "pattern": "^asset-[0-9a-f]{64}\\.(woff2|woff|ttf|otf|ttc|otc)$"
             },
             "sha256": {
               "type": "string",
@@ -3866,7 +5053,12 @@
         "expr": {
           "$ref": "#/$defs/expr"
         },
-        "equals": true
+        "equals": true,
+        "highlight": {
+          "enum": [
+            "selection"
+          ]
+        }
       }
     },
     "styleSource": {
@@ -4061,6 +5253,9 @@
             },
             "image": {
               "$ref": "#/$defs/styleValue"
+            },
+            "fromContent": {
+              "type": "boolean"
             }
           }
         },
@@ -4668,7 +5863,7 @@
     "gridTrack": {
       "oneOf": [
         {
-          "$ref": "#/$defs/length"
+          "$ref": "#/$defs/lengthSum"
         },
         {
           "type": "object",
@@ -4729,6 +5924,9 @@
                 },
                 "y": {
                   "$ref": "#/$defs/length"
+                },
+                "z": {
+                  "$ref": "#/$defs/length"
                 }
               }
             }
@@ -4754,6 +5952,9 @@
                 },
                 "y": {
                   "type": "number"
+                },
+                "z": {
+                  "type": "number"
                 }
               }
             }
@@ -4777,6 +5978,184 @@
                   "type": "number"
                 }
               }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "skew"
+          ],
+          "properties": {
+            "skew": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "x",
+                "y"
+              ],
+              "properties": {
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "matrix"
+          ],
+          "properties": {
+            "matrix": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "a",
+                "b",
+                "c",
+                "d",
+                "e",
+                "f"
+              ],
+              "properties": {
+                "a": {
+                  "type": "number"
+                },
+                "b": {
+                  "type": "number"
+                },
+                "c": {
+                  "type": "number"
+                },
+                "d": {
+                  "type": "number"
+                },
+                "e": {
+                  "type": "number"
+                },
+                "f": {
+                  "type": "number"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "rotate3d"
+          ],
+          "properties": {
+            "rotate3d": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "x",
+                "y",
+                "z",
+                "degrees"
+              ],
+              "properties": {
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                },
+                "z": {
+                  "type": "number"
+                },
+                "degrees": {
+                  "type": "number"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "perspective"
+          ],
+          "properties": {
+            "perspective": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "distance": {
+                  "$ref": "#/$defs/length"
+                },
+                "longerSides": {
+                  "description": "The distance as a multiple of the longer side of the box, in place of distance.",
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "matrix3d"
+          ],
+          "properties": {
+            "matrix3d": {
+              "type": "array",
+              "minItems": 16,
+              "maxItems": 16,
+              "items": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "translateInContainer"
+          ],
+          "properties": {
+            "translateInContainer": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "x",
+                "y"
+              ],
+              "properties": {
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "offset"
+          ],
+          "properties": {
+            "offset": {
+              "enum": [
+                "path"
+              ]
             }
           }
         }
@@ -4836,6 +6215,941 @@
           }
         }
       ]
+    },
+    "animation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "target",
+        "timing",
+        "location"
+      ],
+      "description": "One effect on one node (source model §9).",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "target": {
+          "$ref": "#/$defs/id"
+        },
+        "trigger": {
+          "$ref": "#/$defs/animationTrigger"
+        },
+        "startMs": {
+          "type": "number",
+          "description": "When an animation without a trigger starts, on the clock of the screen. Absent is 0."
+        },
+        "timeline": {
+          "$ref": "#/$defs/animationTimeline"
+        },
+        "timing": {
+          "$ref": "#/$defs/animationTiming"
+        },
+        "composition": {
+          "$ref": "#/$defs/animationComposition"
+        },
+        "order": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tracks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/animationTrack"
+          }
+        },
+        "keyframes": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The keyframes definition of builtCssCascade that gives the tracks. Expansion puts the tracks in its place."
+        },
+        "geometry": {
+          "$ref": "#/$defs/geometryTransition"
+        },
+        "reducedMotion": {
+          "enum": [
+            "finish",
+            "omit"
+          ]
+        },
+        "location": {
+          "$ref": "#/$defs/location"
+        }
+      }
+    },
+    "animationTrigger": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "required": [
+            "condition"
+          ],
+          "properties": {
+            "kind": {
+              "const": "state"
+            },
+            "condition": {
+              "$ref": "#/$defs/condition"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "phase"
+          ],
+          "properties": {
+            "kind": {
+              "const": "presence"
+            },
+            "phase": {
+              "enum": [
+                "enter",
+                "exit"
+              ]
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "gesture"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "change"
+            }
+          }
+        }
+      ]
+    },
+    "animationTimeline": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "required": [
+            "axis"
+          ],
+          "properties": {
+            "kind": {
+              "const": "scroll"
+            },
+            "axis": {
+              "enum": [
+                "block",
+                "inline",
+                "x",
+                "y"
+              ]
+            },
+            "source": {
+              "$ref": "#/$defs/id"
+            },
+            "range": {
+              "$ref": "#/$defs/timelineRange"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "axis"
+          ],
+          "properties": {
+            "kind": {
+              "const": "view"
+            },
+            "axis": {
+              "enum": [
+                "block",
+                "inline",
+                "x",
+                "y"
+              ]
+            },
+            "subject": {
+              "$ref": "#/$defs/id"
+            },
+            "range": {
+              "$ref": "#/$defs/timelineRange"
+            }
+          }
+        }
+      ]
+    },
+    "timelineRange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start",
+        "end"
+      ],
+      "properties": {
+        "start": {
+          "type": "number"
+        },
+        "end": {
+          "type": "number"
+        }
+      }
+    },
+    "animationTiming": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "delayMs": {
+          "type": "number"
+        },
+        "endDelayMs": {
+          "type": "number"
+        },
+        "durationMs": {
+          "type": "number",
+          "minimum": 0
+        },
+        "iterations": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "const": "infinite"
+            }
+          ]
+        },
+        "iterationStart": {
+          "type": "number",
+          "minimum": 0
+        },
+        "direction": {
+          "enum": [
+            "normal",
+            "reverse",
+            "alternate",
+            "alternateReverse"
+          ]
+        },
+        "fill": {
+          "enum": [
+            "none",
+            "forwards",
+            "backwards",
+            "both"
+          ]
+        },
+        "easing": {
+          "$ref": "#/$defs/easing"
+        },
+        "reverseEasing": {
+          "$ref": "#/$defs/easing"
+        },
+        "playbackRate": {
+          "type": "number",
+          "minimum": 0
+        },
+        "paused": {
+          "type": "boolean"
+        }
+      }
+    },
+    "animationComposition": {
+      "enum": [
+        "replace",
+        "add",
+        "accumulate",
+        "intersect"
+      ]
+    },
+    "animationTrack": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "property"
+      ],
+      "properties": {
+        "property": {
+          "$ref": "#/$defs/styleProperty"
+        },
+        "part": {
+          "enum": [
+            "translate",
+            "rotate",
+            "scale",
+            "functions"
+          ]
+        },
+        "base": {
+          "$ref": "#/$defs/styleValue"
+        },
+        "keyframes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/animationKeyframe"
+          }
+        },
+        "layoutSizes": {
+          "type": "boolean"
+        },
+        "images": {
+          "$ref": "#/$defs/imageBlend"
+        },
+        "interpolation": {
+          "$ref": "#/$defs/colorBlend"
+        },
+        "discrete": {
+          "type": "boolean"
+        }
+      }
+    },
+    "animationKeyframe": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "offset"
+      ],
+      "properties": {
+        "offset": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "value": {
+          "$ref": "#/$defs/styleValue"
+        },
+        "easing": {
+          "$ref": "#/$defs/easing"
+        },
+        "composition": {
+          "$ref": "#/$defs/animationComposition"
+        }
+      }
+    },
+    "imageBlend": {
+      "enum": ["pictures", "none"]
+    },
+    "colorBlend": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "space"
+      ],
+      "properties": {
+        "space": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "space"
+          ],
+          "properties": {
+            "space": {
+              "enum": [
+                "srgb",
+                "srgbLinear",
+                "displayP3",
+                "a98Rgb",
+                "prophotoRgb",
+                "rec2020",
+                "lab",
+                "oklab",
+                "lch",
+                "oklch",
+                "hsl",
+                "hwb"
+              ]
+            },
+            "hue": {
+              "enum": [
+                "shorter",
+                "longer",
+                "increasing",
+                "decreasing"
+              ]
+            }
+          }
+        },
+        "separateAlpha": {
+          "type": "boolean"
+        }
+      }
+    },
+    "easing": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "linear"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "points"
+          ],
+          "properties": {
+            "kind": {
+              "const": "cubicBezier"
+            },
+            "points": {
+              "type": "array",
+              "minItems": 4,
+              "maxItems": 4,
+              "items": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "count",
+            "position"
+          ],
+          "properties": {
+            "kind": {
+              "const": "steps"
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "position": {
+              "enum": [
+                "jumpStart",
+                "jumpEnd",
+                "jumpNone",
+                "jumpBoth"
+              ]
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "points"
+          ],
+          "properties": {
+            "kind": {
+              "const": "points"
+            },
+            "points": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "input",
+                  "output"
+                ],
+                "properties": {
+                  "input": {
+                    "type": "number"
+                  },
+                  "output": {
+                    "type": "number"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "mass",
+            "stiffness",
+            "damping"
+          ],
+          "properties": {
+            "kind": {
+              "const": "spring"
+            },
+            "mass": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "stiffness": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "damping": {
+              "type": "number",
+              "minimum": 0
+            },
+            "velocity": {
+              "type": "number"
+            },
+            "stepMs": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "halfCosine"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "circularArc"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "rate"
+          ],
+          "properties": {
+            "kind": {
+              "const": "decay"
+            },
+            "rate": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "period"
+          ],
+          "properties": {
+            "kind": {
+              "const": "elastic"
+            },
+            "period": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "exponent"
+          ],
+          "properties": {
+            "kind": {
+              "const": "power"
+            },
+            "exponent": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "count"
+          ],
+          "properties": {
+            "kind": {
+              "const": "cycle"
+            },
+            "count": {
+              "type": "number"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "segments"
+          ],
+          "properties": {
+            "kind": {
+              "const": "bezierPath"
+            },
+            "segments": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "array",
+                "minItems": 6,
+                "maxItems": 6,
+                "items": {
+                  "type": "number"
+                }
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "easing"
+          ],
+          "properties": {
+            "kind": {
+              "const": "flipped"
+            },
+            "easing": {
+              "$ref": "#/$defs/easing"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "start",
+            "end",
+            "easing"
+          ],
+          "properties": {
+            "kind": {
+              "const": "interval"
+            },
+            "start": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "end": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "easing": {
+              "$ref": "#/$defs/easing"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "at",
+            "first",
+            "second"
+          ],
+          "properties": {
+            "kind": {
+              "const": "split"
+            },
+            "at": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "first": {
+              "$ref": "#/$defs/easing"
+            },
+            "second": {
+              "$ref": "#/$defs/easing"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "count"
+          ],
+          "properties": {
+            "kind": {
+              "const": "sawtooth"
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        }
+      ]
+    },
+    "geometryTransition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "changes"
+      ],
+      "properties": {
+        "changes": {
+          "enum": [
+            "position",
+            "size",
+            "both"
+          ]
+        },
+        "matched": {
+          "type": "string"
+        },
+        "from": {
+          "$ref": "#/$defs/geometryFraction"
+        },
+        "to": {
+          "$ref": "#/$defs/geometryFraction"
+        },
+        "anchor": {
+          "$ref": "#/$defs/geometryAnchor"
+        },
+        "scaled": {
+          "$ref": "#/$defs/geometryScale"
+        },
+        "keepsPlace": {
+          "type": "boolean"
+        },
+        "keepsContent": {
+          "type": "boolean"
+        },
+        "holds": {
+          "type": "boolean"
+        },
+        "movesWith": {
+          "type": "string"
+        },
+        "clip": {
+          "type": "boolean"
+        },
+        "clipsFading": {
+          "type": "boolean"
+        },
+        "clipRadii": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "$ref": "#/$defs/length"
+          }
+        },
+        "clipWithin": {
+          "type": "string"
+        },
+        "path": {
+          "$ref": "#/$defs/geometryPath"
+        }
+      }
+    },
+    "geometryScale": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fit",
+        "x",
+        "y"
+      ],
+      "properties": {
+        "fit": {
+          "enum": [
+            "width",
+            "height",
+            "fill",
+            "contain",
+            "cover",
+            "scaleDown",
+            "none"
+          ]
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        }
+      }
+    },
+    "geometryPath": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "curve"
+      ],
+      "properties": {
+        "points": {
+          "enum": [
+            "corners",
+            "facingCorners",
+            "center"
+          ],
+          "default": "corners"
+        },
+        "curve": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "bend"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "quarterEllipse"
+                },
+                "bend": {
+                  "enum": [
+                    "above",
+                    "below"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "circleArc"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "stretch"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "max"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "limitedArc"
+                },
+                "minAcross": {
+                  "$ref": "#/$defs/arcAngle"
+                },
+                "minDown": {
+                  "$ref": "#/$defs/arcAngle"
+                },
+                "max": {
+                  "$ref": "#/$defs/arcAngle"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "segments"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "pattern"
+                },
+                "segments": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "array",
+                    "minItems": 6,
+                    "maxItems": 6,
+                    "items": {
+                      "type": "number"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "arcAngle": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 90
+    },
+    "geometryAnchor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y"
+      ],
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        }
+      }
+    },
+    "geometryFraction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "width",
+        "height"
+      ],
+      "properties": {
+        "width": {
+          "type": "number",
+          "minimum": 0
+        },
+        "height": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "builtCssKeyframe": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "offsets"
+      ],
+      "properties": {
+        "offsets": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "declarations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/builtCssDeclaration"
+          }
+        }
+      }
     },
     "motionEasing": {
       "type": "object",
@@ -5666,6 +7980,20 @@
             "y": { "$ref": "#/$defs/keyframeStartLength" }
           }
         },
+        "frames": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/builtCssKeyframe"
+          }
+        },
+        "webkitPrefixed": {
+          "type": "boolean"
+        },
+        "layer": { "$ref": "#/$defs/text" },
+        "when": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/builtCssMediaCondition" }
+        },
         "unconditionalEndTranslation": {
           "type": "object",
           "additionalProperties": false,
@@ -5675,8 +8003,42 @@
             "y": { "$ref": "#/$defs/keyframePixels" }
           }
         },
+        "frames": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/builtCssKeyframe"
+          }
+        },
+        "webkitPrefixed": {
+          "type": "boolean"
+        },
         "location": {
           "$ref": "#/$defs/location"
+        }
+      }
+    },
+    "builtCssKeyframe": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "offsets"
+      ],
+      "properties": {
+        "offsets": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "declarations": {
+          "description": "The block's declarations. A block at neither 0% nor 100% keeps only animation-timing-function and animation-composition.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/builtCssDeclaration"
+          }
         }
       }
     },
@@ -5790,8 +8152,188 @@
       "type": "string",
       "enum": [
         "viewport",
-        "environment"
+        "environment",
+        "inherited"
       ]
+    },
+    "meshGrid": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "columns",
+        "rows",
+        "points"
+      ],
+      "properties": {
+        "columns": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "rows": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "points": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4225,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "x",
+              "y",
+              "color"
+            ],
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "color": {
+                "type": "string",
+                "pattern": "^#[0-9a-f]{6}([0-9a-f]{2})?$"
+              },
+              "left": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "x",
+                  "y"
+                ],
+                "properties": {
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  }
+                }
+              },
+              "top": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "x",
+                  "y"
+                ],
+                "properties": {
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  }
+                }
+              },
+              "right": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "x",
+                  "y"
+                ],
+                "properties": {
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  }
+                }
+              },
+              "bottom": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "x",
+                  "y"
+                ],
+                "properties": {
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "curve": {
+          "enum": [
+            "linear",
+            "smooth",
+            "smoothLevel"
+          ]
+        },
+        "patch": {
+          "description": "What a patch makes of its four sides: a surface of the handles, or a mix of the sides, whose colors are premultiplied.",
+          "enum": [
+            "handles",
+            "sides"
+          ]
+        },
+        "interpolation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "space"
+          ],
+          "properties": {
+            "space": {
+              "enum": [
+                "srgb",
+                "srgbLinear",
+                "displayP3",
+                "a98Rgb",
+                "prophotoRgb",
+                "rec2020",
+                "lab",
+                "oklab"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "meshGradient": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "columns",
+        "rows",
+        "points"
+      ],
+      "properties": {
+        "kind": {
+          "const": "meshGradient"
+        },
+        "columns": {
+          "$ref": "#/$defs/meshGrid/properties/columns"
+        },
+        "rows": {
+          "$ref": "#/$defs/meshGrid/properties/rows"
+        },
+        "points": {
+          "$ref": "#/$defs/meshGrid/properties/points"
+        },
+        "curve": {
+          "$ref": "#/$defs/meshGrid/properties/curve"
+        },
+        "patch": {
+          "$ref": "#/$defs/meshGrid/properties/patch"
+        },
+        "interpolation": {
+          "$ref": "#/$defs/meshGrid/properties/interpolation"
+        }
+      }
     },
     "fillPaint": {
       "oneOf": [
@@ -5842,16 +8384,60 @@
                     "pattern": "^#[0-9a-f]{6}([0-9a-f]{2})?$"
                   },
                   "start": {
-                    "$ref": "#/$defs/length"
+                    "$ref": "#/$defs/lengthSum"
                   },
                   "end": {
-                    "$ref": "#/$defs/length"
+                    "$ref": "#/$defs/lengthSum"
+                  },
+                  "hint": {
+                    "$ref": "#/$defs/lengthSum"
                   }
                 }
               }
             },
             "repeating": {
               "type": "boolean"
+            },
+            "corner": {
+              "enum": [
+                "topLeft",
+                "topRight",
+                "bottomLeft",
+                "bottomRight"
+              ]
+            },
+            "interpolation": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "space"
+              ],
+              "properties": {
+                "space": {
+                  "enum": [
+                    "srgb",
+                    "srgbLinear",
+                    "displayP3",
+                    "a98Rgb",
+                    "prophotoRgb",
+                    "rec2020",
+                    "lab",
+                    "oklab",
+                    "lch",
+                    "oklch",
+                    "hsl",
+                    "hwb"
+                  ]
+                },
+                "hue": {
+                  "enum": [
+                    "shorter",
+                    "longer",
+                    "increasing",
+                    "decreasing"
+                  ]
+                }
+              }
             }
           }
         },
@@ -5902,7 +8488,7 @@
                       "type": "number"
                     },
                     "offset": {
-                      "$ref": "#/$defs/length"
+                      "$ref": "#/$defs/lengthSum"
                     }
                   }
                 },
@@ -5917,7 +8503,7 @@
                       "type": "number"
                     },
                     "offset": {
-                      "$ref": "#/$defs/length"
+                      "$ref": "#/$defs/lengthSum"
                     }
                   }
                 }
@@ -5938,16 +8524,68 @@
                     "pattern": "^#[0-9a-f]{6}([0-9a-f]{2})?$"
                   },
                   "start": {
-                    "$ref": "#/$defs/length"
+                    "$ref": "#/$defs/lengthSum"
                   },
                   "end": {
-                    "$ref": "#/$defs/length"
+                    "$ref": "#/$defs/lengthSum"
+                  },
+                  "hint": {
+                    "$ref": "#/$defs/lengthSum"
                   }
                 }
               }
             },
             "repeating": {
               "type": "boolean"
+            },
+            "radius": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "x",
+                "y"
+              ],
+              "properties": {
+                "x": {
+                  "$ref": "#/$defs/lengthSum"
+                },
+                "y": {
+                  "$ref": "#/$defs/lengthSum"
+                }
+              }
+            },
+            "interpolation": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "space"
+              ],
+              "properties": {
+                "space": {
+                  "enum": [
+                    "srgb",
+                    "srgbLinear",
+                    "displayP3",
+                    "a98Rgb",
+                    "prophotoRgb",
+                    "rec2020",
+                    "lab",
+                    "oklab",
+                    "lch",
+                    "oklch",
+                    "hsl",
+                    "hwb"
+                  ]
+                },
+                "hue": {
+                  "enum": [
+                    "shorter",
+                    "longer",
+                    "increasing",
+                    "decreasing"
+                  ]
+                }
+              }
             }
           }
         },
@@ -5986,7 +8624,7 @@
                       "type": "number"
                     },
                     "offset": {
-                      "$ref": "#/$defs/length"
+                      "$ref": "#/$defs/lengthSum"
                     }
                   }
                 },
@@ -6001,7 +8639,7 @@
                       "type": "number"
                     },
                     "offset": {
-                      "$ref": "#/$defs/length"
+                      "$ref": "#/$defs/lengthSum"
                     }
                   }
                 }
@@ -6022,19 +8660,56 @@
                     "pattern": "^#[0-9a-f]{6}([0-9a-f]{2})?$"
                   },
                   "start": {
-                    "$ref": "#/$defs/length"
+                    "$ref": "#/$defs/lengthSum"
                   },
                   "end": {
-                    "$ref": "#/$defs/length"
+                    "$ref": "#/$defs/lengthSum"
+                  },
+                  "hint": {
+                    "$ref": "#/$defs/lengthSum"
                   }
                 }
               }
             },
             "repeating": {
               "type": "boolean"
+            },
+            "interpolation": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "space"
+              ],
+              "properties": {
+                "space": {
+                  "enum": [
+                    "srgb",
+                    "srgbLinear",
+                    "displayP3",
+                    "a98Rgb",
+                    "prophotoRgb",
+                    "rec2020",
+                    "lab",
+                    "oklab",
+                    "lch",
+                    "oklch",
+                    "hsl",
+                    "hwb"
+                  ]
+                },
+                "hue": {
+                  "enum": [
+                    "shorter",
+                    "longer",
+                    "increasing",
+                    "decreasing"
+                  ]
+                }
+              }
             }
           }
         },
+        { "$ref": "#/$defs/meshGradient" },
         {
           "type": "object",
           "additionalProperties": false,
@@ -6045,6 +8720,14 @@
           "properties": {
             "kind": {
               "const": "image"
+            },
+            "part": {
+              "type": "array",
+              "minItems": 4,
+              "maxItems": 4,
+              "items": {
+                "type": "number"
+              }
             },
             "reference": {
               "oneOf": [
@@ -6090,6 +8773,9 @@
                       "type": "integer",
                       "minimum": 1,
                       "maximum": 8388608
+                    },
+                    "alpha": {
+                      "$ref": "#/$defs/imageAlpha"
                     }
                   }
                 },
@@ -6185,16 +8871,60 @@
                               "pattern": "^#[0-9a-f]{6}([0-9a-f]{2})?$"
                             },
                             "start": {
-                              "$ref": "#/$defs/length"
+                              "$ref": "#/$defs/lengthSum"
                             },
                             "end": {
-                              "$ref": "#/$defs/length"
+                              "$ref": "#/$defs/lengthSum"
+                            },
+                            "hint": {
+                              "$ref": "#/$defs/lengthSum"
                             }
                           }
                         }
                       },
                       "repeating": {
                         "type": "boolean"
+                      },
+                      "corner": {
+                        "enum": [
+                          "topLeft",
+                          "topRight",
+                          "bottomLeft",
+                          "bottomRight"
+                        ]
+                      },
+                      "interpolation": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "space"
+                        ],
+                        "properties": {
+                          "space": {
+                            "enum": [
+                              "srgb",
+                              "srgbLinear",
+                              "displayP3",
+                              "a98Rgb",
+                              "prophotoRgb",
+                              "rec2020",
+                              "lab",
+                              "oklab",
+                              "lch",
+                              "oklch",
+                              "hsl",
+                              "hwb"
+                            ]
+                          },
+                          "hue": {
+                            "enum": [
+                              "shorter",
+                              "longer",
+                              "increasing",
+                              "decreasing"
+                            ]
+                          }
+                        }
                       }
                     }
                   },
@@ -6245,7 +8975,7 @@
                                 "type": "number"
                               },
                               "offset": {
-                                "$ref": "#/$defs/length"
+                                "$ref": "#/$defs/lengthSum"
                               }
                             }
                           },
@@ -6260,7 +8990,7 @@
                                 "type": "number"
                               },
                               "offset": {
-                                "$ref": "#/$defs/length"
+                                "$ref": "#/$defs/lengthSum"
                               }
                             }
                           }
@@ -6281,16 +9011,175 @@
                               "pattern": "^#[0-9a-f]{6}([0-9a-f]{2})?$"
                             },
                             "start": {
-                              "$ref": "#/$defs/length"
+                              "$ref": "#/$defs/lengthSum"
                             },
                             "end": {
-                              "$ref": "#/$defs/length"
+                              "$ref": "#/$defs/lengthSum"
+                            },
+                            "hint": {
+                              "$ref": "#/$defs/lengthSum"
                             }
                           }
                         }
                       },
                       "repeating": {
                         "type": "boolean"
+                      },
+                      "radius": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "x",
+                          "y"
+                        ],
+                        "properties": {
+                          "x": {
+                            "$ref": "#/$defs/lengthSum"
+                          },
+                          "y": {
+                            "$ref": "#/$defs/lengthSum"
+                          }
+                        }
+                      },
+                      "interpolation": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "space"
+                        ],
+                        "properties": {
+                          "space": {
+                            "enum": [
+                              "srgb",
+                              "srgbLinear",
+                              "displayP3",
+                              "a98Rgb",
+                              "prophotoRgb",
+                              "rec2020",
+                              "lab",
+                              "oklab",
+                              "lch",
+                              "oklch",
+                              "hsl",
+                              "hwb"
+                            ]
+                          },
+                          "hue": {
+                            "enum": [
+                              "shorter",
+                              "longer",
+                              "increasing",
+                              "decreasing"
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "kind",
+                      "center",
+                      "radius",
+                      "softness"
+                    ],
+                    "properties": {
+                      "kind": {
+                        "const": "ripple"
+                      },
+                      "center": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "x",
+                          "y"
+                        ],
+                        "properties": {
+                          "x": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "alignment"
+                            ],
+                            "properties": {
+                              "alignment": {
+                                "type": "number"
+                              },
+                              "offset": {
+                                "$ref": "#/$defs/lengthSum"
+                              }
+                            }
+                          },
+                          "y": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "alignment"
+                            ],
+                            "properties": {
+                              "alignment": {
+                                "type": "number"
+                              },
+                              "offset": {
+                                "$ref": "#/$defs/lengthSum"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "radius": {
+                        "$ref": "#/$defs/lengthSum"
+                      },
+                      "softness": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 2
+                      },
+                      "color": {
+                        "type": "string",
+                        "pattern": "^#[0-9a-f]{6}([0-9a-f]{2})?$"
+                      },
+                      "glitter": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "color",
+                          "strength",
+                          "thickness",
+                          "grain",
+                          "density",
+                          "phase"
+                        ],
+                        "properties": {
+                          "color": {
+                            "type": "string",
+                            "pattern": "^#[0-9a-f]{6}([0-9a-f]{2})?$"
+                          },
+                          "strength": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1
+                          },
+                          "thickness": {
+                            "$ref": "#/$defs/lengthSum"
+                          },
+                          "grain": {
+                            "$ref": "#/$defs/lengthSum"
+                          },
+                          "scattered": {
+                            "type": "boolean"
+                          },
+                          "density": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1
+                          },
+                          "phase": {
+                            "type": "number"
+                          }
+                        }
                       }
                     }
                   },
@@ -6329,7 +9218,7 @@
                                 "type": "number"
                               },
                               "offset": {
-                                "$ref": "#/$defs/length"
+                                "$ref": "#/$defs/lengthSum"
                               }
                             }
                           },
@@ -6344,7 +9233,7 @@
                                 "type": "number"
                               },
                               "offset": {
-                                "$ref": "#/$defs/length"
+                                "$ref": "#/$defs/lengthSum"
                               }
                             }
                           }
@@ -6365,19 +9254,56 @@
                               "pattern": "^#[0-9a-f]{6}([0-9a-f]{2})?$"
                             },
                             "start": {
-                              "$ref": "#/$defs/length"
+                              "$ref": "#/$defs/lengthSum"
                             },
                             "end": {
-                              "$ref": "#/$defs/length"
+                              "$ref": "#/$defs/lengthSum"
+                            },
+                            "hint": {
+                              "$ref": "#/$defs/lengthSum"
                             }
                           }
                         }
                       },
                       "repeating": {
                         "type": "boolean"
+                      },
+                      "interpolation": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "space"
+                        ],
+                        "properties": {
+                          "space": {
+                            "enum": [
+                              "srgb",
+                              "srgbLinear",
+                              "displayP3",
+                              "a98Rgb",
+                              "prophotoRgb",
+                              "rec2020",
+                              "lab",
+                              "oklab",
+                              "lch",
+                              "oklch",
+                              "hsl",
+                              "hwb"
+                            ]
+                          },
+                          "hue": {
+                            "enum": [
+                              "shorter",
+                              "longer",
+                              "increasing",
+                              "decreasing"
+                            ]
+                          }
+                        }
                       }
                     }
                   },
+                  { "$ref": "#/$defs/meshGradient" },
                   {
                     "type": "object",
                     "additionalProperties": false,
@@ -6388,6 +9314,14 @@
                     "properties": {
                       "kind": {
                         "const": "image"
+                      },
+                      "part": {
+                        "type": "array",
+                        "minItems": 4,
+                        "maxItems": 4,
+                        "items": {
+                          "type": "number"
+                        }
                       },
                       "reference": {
                         "oneOf": [
@@ -6433,6 +9367,9 @@
                                 "type": "integer",
                                 "minimum": 1,
                                 "maximum": 8388608
+                              },
+                              "alpha": {
+                                "$ref": "#/$defs/imageAlpha"
                               }
                             }
                           },
@@ -6472,7 +9409,8 @@
                         "enum": [
                           "auto",
                           "cover",
-                          "contain"
+                          "contain",
+                          "scaleDown"
                         ]
                       }
                     }
@@ -6488,10 +9426,10 @@
                         "const": "explicit"
                       },
                       "width": {
-                        "$ref": "#/$defs/length"
+                        "$ref": "#/$defs/lengthSum"
                       },
                       "height": {
-                        "$ref": "#/$defs/length"
+                        "$ref": "#/$defs/lengthSum"
                       }
                     },
                     "anyOf": [
@@ -6528,7 +9466,7 @@
                         "type": "number"
                       },
                       "offset": {
-                        "$ref": "#/$defs/length"
+                        "$ref": "#/$defs/lengthSum"
                       }
                     }
                   },
@@ -6543,7 +9481,7 @@
                         "type": "number"
                       },
                       "offset": {
-                        "$ref": "#/$defs/length"
+                        "$ref": "#/$defs/lengthSum"
                       }
                     }
                   }
@@ -6579,7 +9517,8 @@
                 "enum": [
                   "borderBox",
                   "paddingBox",
-                  "contentBox"
+                  "contentBox",
+                  "noClip"
                 ]
               },
               "origin": {
@@ -6588,8 +9527,324 @@
                   "paddingBox",
                   "contentBox"
                 ]
+              },
+              "mode": {
+                "enum": [
+                  "alpha",
+                  "luminance",
+                  "matchSource"
+                ]
+              },
+              "composite": {
+                "enum": [
+                  "add",
+                  "subtract",
+                  "intersect",
+                  "exclude"
+                ]
+              },
+              "blendMode": {
+                "enum": [
+                  "normal",
+                  "multiply",
+                  "screen",
+                  "overlay",
+                  "darken",
+                  "lighten",
+                  "colorDodge",
+                  "colorBurn",
+                  "hardLight",
+                  "softLight",
+                  "difference",
+                  "exclusion",
+                  "hue",
+                  "saturation",
+                  "color",
+                  "luminosity"
+                ]
+              },
+              "resolution": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "filter": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "kind",
+                        "amount"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "brightness",
+                            "contrast",
+                            "grayscale",
+                            "invert",
+                            "opacity",
+                            "saturate",
+                            "sepia"
+                          ]
+                        },
+                        "amount": {
+                          "type": "number",
+                          "minimum": 0
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "kind",
+                        "degrees"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "const": "hueRotate"
+                        },
+                        "degrees": {
+                          "type": "number"
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "kind",
+                        "values"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "const": "colorMatrix"
+                        },
+                        "values": {
+                          "type": "array",
+                          "minItems": 20,
+                          "maxItems": 20,
+                          "items": {
+                            "type": "number"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
               }
             }
+          }
+        }
+      }
+    },
+    "filtersValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "operations"
+      ],
+      "properties": {
+        "kind": {
+          "const": "filters"
+        },
+        "operations": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "amount"
+                ],
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "brightness",
+                      "contrast",
+                      "grayscale",
+                      "invert",
+                      "opacity",
+                      "saturate",
+                      "sepia"
+                    ]
+                  },
+                  "amount": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "degrees"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "hueRotate"
+                  },
+                  "degrees": {
+                    "type": "number"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "values"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "colorMatrix"
+                  },
+                  "values": {
+                    "type": "array",
+                    "minItems": 20,
+                    "maxItems": 20,
+                    "items": {
+                      "type": "number"
+                    }
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "min",
+                  "max",
+                  "color"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "alphaThreshold"
+                  },
+                  "min": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "max": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "color": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-f]{6}([0-9a-f]{2})?$"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "radius"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "blur"
+                  },
+                  "radius": {
+                    "$ref": "#/$defs/lengthSum"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "x",
+                  "y"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "edgeStretch"
+                  },
+                  "x": {
+                    "type": "number",
+                    "minimum": -1,
+                    "maximum": 1
+                  },
+                  "y": {
+                    "type": "number",
+                    "minimum": -1,
+                    "maximum": 1
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "top",
+                  "right",
+                  "bottom",
+                  "left"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "edgeExtend"
+                  },
+                  "top": {
+                    "$ref": "#/$defs/lengthSum"
+                  },
+                  "right": {
+                    "$ref": "#/$defs/lengthSum"
+                  },
+                  "bottom": {
+                    "$ref": "#/$defs/lengthSum"
+                  },
+                  "left": {
+                    "$ref": "#/$defs/lengthSum"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "x",
+                  "y",
+                  "blur"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "dropShadow"
+                  },
+                  "x": {
+                    "$ref": "#/$defs/lengthSum"
+                  },
+                  "y": {
+                    "$ref": "#/$defs/lengthSum"
+                  },
+                  "blur": {
+                    "$ref": "#/$defs/lengthSum"
+                  },
+                  "color": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-f]{6}([0-9a-f]{2})?$"
+                  }
+                }
+              }
+            ]
           }
         }
       }
@@ -6802,16 +10057,16 @@
                         ],
                         "properties": {
                           "top": {
-                            "$ref": "#/$defs/length"
+                            "$ref": "#/$defs/lengthSum"
                           },
                           "right": {
-                            "$ref": "#/$defs/length"
+                            "$ref": "#/$defs/lengthSum"
                           },
                           "bottom": {
-                            "$ref": "#/$defs/length"
+                            "$ref": "#/$defs/lengthSum"
                           },
                           "left": {
-                            "$ref": "#/$defs/length"
+                            "$ref": "#/$defs/lengthSum"
                           },
                           "round": {
                             "type": "object",
@@ -6832,10 +10087,10 @@
                                 ],
                                 "properties": {
                                   "x": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   },
                                   "y": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   }
                                 }
                               },
@@ -6848,10 +10103,10 @@
                                 ],
                                 "properties": {
                                   "x": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   },
                                   "y": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   }
                                 }
                               },
@@ -6864,10 +10119,10 @@
                                 ],
                                 "properties": {
                                   "x": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   },
                                   "y": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   }
                                 }
                               },
@@ -6880,10 +10135,10 @@
                                 ],
                                 "properties": {
                                   "x": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   },
                                   "y": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   }
                                 }
                               }
@@ -6911,16 +10166,16 @@
                         ],
                         "properties": {
                           "x": {
-                            "$ref": "#/$defs/length"
+                            "$ref": "#/$defs/lengthSum"
                           },
                           "y": {
-                            "$ref": "#/$defs/length"
+                            "$ref": "#/$defs/lengthSum"
                           },
                           "width": {
-                            "$ref": "#/$defs/length"
+                            "$ref": "#/$defs/lengthSum"
                           },
                           "height": {
-                            "$ref": "#/$defs/length"
+                            "$ref": "#/$defs/lengthSum"
                           },
                           "round": {
                             "type": "object",
@@ -6941,10 +10196,10 @@
                                 ],
                                 "properties": {
                                   "x": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   },
                                   "y": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   }
                                 }
                               },
@@ -6957,10 +10212,10 @@
                                 ],
                                 "properties": {
                                   "x": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   },
                                   "y": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   }
                                 }
                               },
@@ -6973,10 +10228,10 @@
                                 ],
                                 "properties": {
                                   "x": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   },
                                   "y": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   }
                                 }
                               },
@@ -6989,10 +10244,10 @@
                                 ],
                                 "properties": {
                                   "x": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   },
                                   "y": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   }
                                 }
                               }
@@ -7027,7 +10282,7 @@
                                 ]
                               },
                               {
-                                "$ref": "#/$defs/length"
+                                "$ref": "#/$defs/lengthSum"
                               }
                             ]
                           },
@@ -7039,7 +10294,7 @@
                                 ]
                               },
                               {
-                                "$ref": "#/$defs/length"
+                                "$ref": "#/$defs/lengthSum"
                               }
                             ]
                           },
@@ -7051,7 +10306,7 @@
                                 ]
                               },
                               {
-                                "$ref": "#/$defs/length"
+                                "$ref": "#/$defs/lengthSum"
                               }
                             ]
                           },
@@ -7063,7 +10318,7 @@
                                 ]
                               },
                               {
-                                "$ref": "#/$defs/length"
+                                "$ref": "#/$defs/lengthSum"
                               }
                             ]
                           },
@@ -7086,10 +10341,10 @@
                                 ],
                                 "properties": {
                                   "x": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   },
                                   "y": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   }
                                 }
                               },
@@ -7102,10 +10357,10 @@
                                 ],
                                 "properties": {
                                   "x": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   },
                                   "y": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   }
                                 }
                               },
@@ -7118,10 +10373,10 @@
                                 ],
                                 "properties": {
                                   "x": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   },
                                   "y": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   }
                                 }
                               },
@@ -7134,10 +10389,10 @@
                                 ],
                                 "properties": {
                                   "x": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   },
                                   "y": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   }
                                 }
                               }
@@ -7168,7 +10423,7 @@
                                 ]
                               },
                               {
-                                "$ref": "#/$defs/length"
+                                "$ref": "#/$defs/lengthSum"
                               }
                             ]
                           },
@@ -7191,7 +10446,7 @@
                                     "type": "number"
                                   },
                                   "offset": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   }
                                 }
                               },
@@ -7206,7 +10461,7 @@
                                     "type": "number"
                                   },
                                   "offset": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   }
                                 }
                               }
@@ -7237,7 +10492,7 @@
                                 ]
                               },
                               {
-                                "$ref": "#/$defs/length"
+                                "$ref": "#/$defs/lengthSum"
                               }
                             ]
                           },
@@ -7250,7 +10505,7 @@
                                 ]
                               },
                               {
-                                "$ref": "#/$defs/length"
+                                "$ref": "#/$defs/lengthSum"
                               }
                             ]
                           },
@@ -7273,7 +10528,7 @@
                                     "type": "number"
                                   },
                                   "offset": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   }
                                 }
                               },
@@ -7288,7 +10543,7 @@
                                     "type": "number"
                                   },
                                   "offset": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   }
                                 }
                               }
@@ -7324,10 +10579,10 @@
                               ],
                               "properties": {
                                 "x": {
-                                  "$ref": "#/$defs/length"
+                                  "$ref": "#/$defs/lengthSum"
                                 },
                                 "y": {
-                                  "$ref": "#/$defs/length"
+                                  "$ref": "#/$defs/lengthSum"
                                 }
                               }
                             }
@@ -7339,7 +10594,7 @@
                             ]
                           },
                           "round": {
-                            "$ref": "#/$defs/length"
+                            "$ref": "#/$defs/lengthSum"
                           }
                         }
                       }
@@ -7362,6 +10617,453 @@
                           "strokeBox",
                           "viewBox"
                         ]
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "path"
+                    ],
+                    "properties": {
+                      "path": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "segments"
+                        ],
+                        "properties": {
+                          "segments": {
+                            "type": "array",
+                            "items": {
+                              "oneOf": [
+                                {
+                                  "type": "object",
+                                  "additionalProperties": false,
+                                  "required": [
+                                    "kind",
+                                    "x",
+                                    "y"
+                                  ],
+                                  "properties": {
+                                    "kind": {
+                                      "const": "move"
+                                    },
+                                    "x": {
+                                      "type": "number"
+                                    },
+                                    "y": {
+                                      "type": "number"
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "object",
+                                  "additionalProperties": false,
+                                  "required": [
+                                    "kind",
+                                    "x",
+                                    "y"
+                                  ],
+                                  "properties": {
+                                    "kind": {
+                                      "const": "line"
+                                    },
+                                    "x": {
+                                      "type": "number"
+                                    },
+                                    "y": {
+                                      "type": "number"
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "object",
+                                  "additionalProperties": false,
+                                  "required": [
+                                    "kind",
+                                    "x1",
+                                    "y1",
+                                    "x2",
+                                    "y2",
+                                    "x",
+                                    "y"
+                                  ],
+                                  "properties": {
+                                    "kind": {
+                                      "const": "cubic"
+                                    },
+                                    "x1": {
+                                      "type": "number"
+                                    },
+                                    "y1": {
+                                      "type": "number"
+                                    },
+                                    "x2": {
+                                      "type": "number"
+                                    },
+                                    "y2": {
+                                      "type": "number"
+                                    },
+                                    "x": {
+                                      "type": "number"
+                                    },
+                                    "y": {
+                                      "type": "number"
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "object",
+                                  "additionalProperties": false,
+                                  "required": [
+                                    "kind",
+                                    "x1",
+                                    "y1",
+                                    "x",
+                                    "y"
+                                  ],
+                                  "properties": {
+                                    "kind": {
+                                      "const": "quadratic"
+                                    },
+                                    "x1": {
+                                      "type": "number"
+                                    },
+                                    "y1": {
+                                      "type": "number"
+                                    },
+                                    "x": {
+                                      "type": "number"
+                                    },
+                                    "y": {
+                                      "type": "number"
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "object",
+                                  "additionalProperties": false,
+                                  "required": [
+                                    "kind",
+                                    "rx",
+                                    "ry",
+                                    "rotation",
+                                    "x",
+                                    "y",
+                                    "largeArc",
+                                    "sweep"
+                                  ],
+                                  "properties": {
+                                    "kind": {
+                                      "const": "arc"
+                                    },
+                                    "rx": {
+                                      "type": "number"
+                                    },
+                                    "ry": {
+                                      "type": "number"
+                                    },
+                                    "rotation": {
+                                      "type": "number"
+                                    },
+                                    "x": {
+                                      "type": "number"
+                                    },
+                                    "y": {
+                                      "type": "number"
+                                    },
+                                    "largeArc": {
+                                      "type": "boolean"
+                                    },
+                                    "sweep": {
+                                      "type": "boolean"
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "object",
+                                  "additionalProperties": false,
+                                  "required": [
+                                    "kind"
+                                  ],
+                                  "properties": {
+                                    "kind": {
+                                      "const": "close"
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          },
+                          "fillRule": {
+                            "enum": [
+                              "nonzero",
+                              "evenodd"
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "boxPath"
+                    ],
+                    "properties": {
+                      "boxPath": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "segments"
+                        ],
+                        "properties": {
+                          "segments": {
+                            "type": "array",
+                            "items": {
+                              "oneOf": [
+                                {
+                                  "type": "object",
+                                  "additionalProperties": false,
+                                  "required": [
+                                    "kind",
+                                    "x",
+                                    "y"
+                                  ],
+                                  "properties": {
+                                    "kind": {
+                                      "const": "move"
+                                    },
+                                    "x": {
+                                      "$ref": "#/$defs/lengthSum"
+                                    },
+                                    "y": {
+                                      "$ref": "#/$defs/lengthSum"
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "object",
+                                  "additionalProperties": false,
+                                  "required": [
+                                    "kind",
+                                    "x",
+                                    "y"
+                                  ],
+                                  "properties": {
+                                    "kind": {
+                                      "const": "line"
+                                    },
+                                    "x": {
+                                      "$ref": "#/$defs/lengthSum"
+                                    },
+                                    "y": {
+                                      "$ref": "#/$defs/lengthSum"
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "object",
+                                  "additionalProperties": false,
+                                  "required": [
+                                    "kind",
+                                    "x1",
+                                    "y1",
+                                    "x2",
+                                    "y2",
+                                    "x",
+                                    "y"
+                                  ],
+                                  "properties": {
+                                    "kind": {
+                                      "const": "cubic"
+                                    },
+                                    "x1": {
+                                      "$ref": "#/$defs/lengthSum"
+                                    },
+                                    "y1": {
+                                      "$ref": "#/$defs/lengthSum"
+                                    },
+                                    "x2": {
+                                      "$ref": "#/$defs/lengthSum"
+                                    },
+                                    "y2": {
+                                      "$ref": "#/$defs/lengthSum"
+                                    },
+                                    "x": {
+                                      "$ref": "#/$defs/lengthSum"
+                                    },
+                                    "y": {
+                                      "$ref": "#/$defs/lengthSum"
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "object",
+                                  "additionalProperties": false,
+                                  "required": [
+                                    "kind",
+                                    "x1",
+                                    "y1",
+                                    "x",
+                                    "y"
+                                  ],
+                                  "properties": {
+                                    "kind": {
+                                      "const": "quadratic"
+                                    },
+                                    "x1": {
+                                      "$ref": "#/$defs/lengthSum"
+                                    },
+                                    "y1": {
+                                      "$ref": "#/$defs/lengthSum"
+                                    },
+                                    "x": {
+                                      "$ref": "#/$defs/lengthSum"
+                                    },
+                                    "y": {
+                                      "$ref": "#/$defs/lengthSum"
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "object",
+                                  "additionalProperties": false,
+                                  "required": [
+                                    "kind",
+                                    "rx",
+                                    "ry",
+                                    "rotation",
+                                    "x",
+                                    "y",
+                                    "largeArc",
+                                    "sweep"
+                                  ],
+                                  "properties": {
+                                    "kind": {
+                                      "const": "arc"
+                                    },
+                                    "rx": {
+                                      "$ref": "#/$defs/lengthSum"
+                                    },
+                                    "ry": {
+                                      "$ref": "#/$defs/lengthSum"
+                                    },
+                                    "rotation": {
+                                      "type": "number"
+                                    },
+                                    "x": {
+                                      "$ref": "#/$defs/lengthSum"
+                                    },
+                                    "y": {
+                                      "$ref": "#/$defs/lengthSum"
+                                    },
+                                    "largeArc": {
+                                      "type": "boolean"
+                                    },
+                                    "sweep": {
+                                      "type": "boolean"
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "object",
+                                  "additionalProperties": false,
+                                  "required": [
+                                    "kind"
+                                  ],
+                                  "properties": {
+                                    "kind": {
+                                      "const": "close"
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          },
+                          "fillRule": {
+                            "enum": [
+                              "nonzero",
+                              "evenodd"
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "ray"
+                    ],
+                    "properties": {
+                      "ray": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "angle"
+                        ],
+                        "properties": {
+                          "angle": {
+                            "type": "number"
+                          },
+                          "size": {
+                            "enum": [
+                              "closestSide",
+                              "closestCorner",
+                              "farthestSide",
+                              "farthestCorner",
+                              "sides"
+                            ]
+                          },
+                          "contain": {
+                            "type": "boolean"
+                          },
+                          "center": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "x",
+                              "y"
+                            ],
+                            "properties": {
+                              "x": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "alignment"
+                                ],
+                                "properties": {
+                                  "alignment": {
+                                    "type": "number"
+                                  },
+                                  "offset": {
+                                    "$ref": "#/$defs/lengthSum"
+                                  }
+                                }
+                              },
+                              "y": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "alignment"
+                                ],
+                                "properties": {
+                                  "alignment": {
+                                    "type": "number"
+                                  },
+                                  "offset": {
+                                    "$ref": "#/$defs/lengthSum"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
                       }
                     }
                   }
@@ -7839,6 +11541,1653 @@
           "$ref": "#/$defs/expr"
         }
       }
+    },
+    "reflectionValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "direction",
+        "offset"
+      ],
+      "properties": {
+        "kind": {
+          "const": "reflection"
+        },
+        "direction": {
+          "enum": [
+            "above",
+            "below",
+            "left",
+            "right"
+          ]
+        },
+        "offset": {
+          "$ref": "#/$defs/length"
+        },
+        "mask": {
+          "$ref": "#/$defs/nineSliceValue"
+        }
+      }
+    },
+    "nineSliceValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "source",
+        "slice",
+        "width",
+        "outset",
+        "repeat"
+      ],
+      "properties": {
+        "kind": {
+          "const": "nineSlice"
+        },
+        "source": {
+          "$ref": "#/$defs/fillPaint"
+        },
+        "slice": {
+          "$ref": "#/$defs/nineSliceEdges"
+        },
+        "fill": {
+          "type": "boolean"
+        },
+        "width": {
+          "$ref": "#/$defs/nineSliceEdges"
+        },
+        "outset": {
+          "$ref": "#/$defs/nineSliceEdges"
+        },
+        "repeat": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "x",
+            "y"
+          ],
+          "properties": {
+            "x": {
+              "$ref": "#/$defs/nineSliceRepeat"
+            },
+            "y": {
+              "$ref": "#/$defs/nineSliceRepeat"
+            }
+          }
+        }
+      }
+    },
+    "imageSliceValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "slice",
+        "repeat"
+      ],
+      "properties": {
+        "kind": {
+          "const": "imageSlice"
+        },
+        "slice": {
+          "$ref": "#/$defs/nineSliceEdges"
+        },
+        "repeat": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "x",
+            "y"
+          ],
+          "properties": {
+            "x": {
+              "$ref": "#/$defs/nineSliceRepeat"
+            },
+            "y": {
+              "$ref": "#/$defs/nineSliceRepeat"
+            }
+          }
+        }
+      }
+    },
+    "nineSliceEdges": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "top",
+        "right",
+        "bottom",
+        "left"
+      ],
+      "properties": {
+        "top": {
+          "$ref": "#/$defs/nineSliceAmount"
+        },
+        "right": {
+          "$ref": "#/$defs/nineSliceAmount"
+        },
+        "bottom": {
+          "$ref": "#/$defs/nineSliceAmount"
+        },
+        "left": {
+          "$ref": "#/$defs/nineSliceAmount"
+        }
+      }
+    },
+    "nineSliceAmount": {
+      "oneOf": [
+        {
+          "type": "number",
+          "minimum": 0
+        },
+        {
+          "$ref": "#/$defs/lengthSum"
+        },
+        {
+          "const": "auto"
+        }
+      ]
+    },
+    "nineSliceRepeat": {
+      "enum": [
+        "stretch",
+        "repeat",
+        "round",
+        "space"
+      ]
+    },
+    "textShadowsValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "layers"
+      ],
+      "properties": {
+        "kind": {
+          "const": "textShadows"
+        },
+        "layers": {
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "x",
+              "y",
+              "blur"
+            ],
+            "properties": {
+              "x": {
+                "type": "object",
+                "$ref": "#/$defs/lengthSum",
+                "properties": {
+                  "unit": {
+                    "not": {
+                      "const": "percent"
+                    }
+                  }
+                }
+              },
+              "y": {
+                "type": "object",
+                "$ref": "#/$defs/lengthSum",
+                "properties": {
+                  "unit": {
+                    "not": {
+                      "const": "percent"
+                    }
+                  }
+                }
+              },
+              "blur": {
+                "type": "object",
+                "$ref": "#/$defs/lengthSum",
+                "properties": {
+                  "unit": {
+                    "not": {
+                      "const": "percent"
+                    }
+                  },
+                  "value": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                }
+              },
+              "color": {
+                "type": "string",
+                "pattern": "^#[0-9a-f]{6}([0-9a-f]{2})?$"
+              }
+            }
+          }
+        }
+      }
+    },
+    "drawing": {
+      "description": "A picture the app draws itself: an ordered list of drawing commands in a width by height space mapped onto the element's content box.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "width",
+        "height",
+        "commands"
+      ],
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/drawingSource"
+        },
+        "width": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        },
+        "commands": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/drawCommand"
+          }
+        },
+        "colorSpace": {
+          "$ref": "#/$defs/drawColorSpace"
+        }
+      }
+    },
+    "drawingSource": {
+      "enum": [
+        "canvas-2d",
+        "compose-draw-scope",
+        "android-canvas",
+        "swiftui-graphics-context",
+        "core-graphics",
+        "flutter-canvas",
+        "gtk-snapshot",
+        "win2d"
+      ]
+    },
+    "drawCommand": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "const": "save"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "const": "restore"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "matrix"
+          ],
+          "properties": {
+            "op": {
+              "const": "transform"
+            },
+            "matrix": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 6,
+              "maxItems": 6
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "matrix"
+          ],
+          "properties": {
+            "op": {
+              "const": "setTransform"
+            },
+            "matrix": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 6,
+              "maxItems": 6
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "path",
+            "fillRule"
+          ],
+          "properties": {
+            "op": {
+              "const": "clip"
+            },
+            "path": {
+              "$ref": "#/$defs/drawPath"
+            },
+            "fillRule": {
+              "$ref": "#/$defs/drawFillRule"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "path",
+            "paint",
+            "fillRule"
+          ],
+          "properties": {
+            "op": {
+              "const": "fill"
+            },
+            "path": {
+              "$ref": "#/$defs/drawPath"
+            },
+            "paint": {
+              "$ref": "#/$defs/drawPaint"
+            },
+            "fillRule": {
+              "$ref": "#/$defs/drawFillRule"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "path",
+            "paint"
+          ],
+          "properties": {
+            "op": {
+              "const": "stroke"
+            },
+            "path": {
+              "$ref": "#/$defs/drawPath"
+            },
+            "paint": {
+              "$ref": "#/$defs/drawPaint"
+            },
+            "stroke": {
+              "$ref": "#/$defs/drawStroke"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "x",
+            "y",
+            "width",
+            "height"
+          ],
+          "properties": {
+            "op": {
+              "const": "clear"
+            },
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "width": {
+              "type": "number"
+            },
+            "height": {
+              "type": "number"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "text",
+            "x",
+            "y",
+            "font",
+            "align",
+            "baseline",
+            "rightToLeft",
+            "paint"
+          ],
+          "properties": {
+            "op": {
+              "const": "text"
+            },
+            "text": {
+              "type": "string"
+            },
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "font": {
+              "$ref": "#/$defs/drawFont"
+            },
+            "align": {
+              "enum": [
+                "start",
+                "end",
+                "left",
+                "right",
+                "center"
+              ]
+            },
+            "baseline": {
+              "enum": [
+                "alphabetic",
+                "top",
+                "hanging",
+                "middle",
+                "ideographic",
+                "bottom"
+              ]
+            },
+            "rightToLeft": {
+              "type": "boolean"
+            },
+            "paint": {
+              "$ref": "#/$defs/drawPaint"
+            },
+            "stroke": {
+              "$ref": "#/$defs/drawStroke"
+            },
+            "maxWidth": {
+              "type": "number"
+            },
+            "exactPositions": {
+              "description": "Glyphs stand at their exact positions instead of the text system's steps of a pixel.",
+              "type": "boolean"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "image",
+            "x",
+            "y",
+            "opacity",
+            "blend"
+          ],
+          "properties": {
+            "op": {
+              "const": "image"
+            },
+            "image": {
+              "$ref": "#/$defs/drawImageSource"
+            },
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "width": {
+              "type": "number",
+              "minimum": 0
+            },
+            "height": {
+              "type": "number",
+              "minimum": 0
+            },
+            "opacity": {
+              "type": "number"
+            },
+            "blend": {
+              "$ref": "#/$defs/drawBlend"
+            },
+            "anchor": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "pixelsPerUnit": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "sourceRect": {
+              "description": "The part that is drawn, x y width height in the picture's own pixels or units.",
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 4,
+              "maxItems": 4
+            },
+            "interpolation": {
+              "$ref": "#/$defs/drawInterpolation"
+            }
+          },
+          "description": "A picture in a rectangle whose unit point anchor lies at x, y; an absent side has the picture's own length."
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "opacity",
+            "blend"
+          ],
+          "properties": {
+            "op": {
+              "const": "beginLayer"
+            },
+            "opacity": {
+              "type": "number"
+            },
+            "blend": {
+              "$ref": "#/$defs/drawBlend"
+            },
+            "filters": {
+              "description": "Filters the layer's pixels pass through, in order, before it is composited.",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/drawFilter"
+              }
+            },
+            "filterColorSpace": {
+              "$ref": "#/$defs/drawColorSpace"
+            },
+            "projection": {
+              "description": "A 3x3 matrix in rows that maps the filtered layer's points onto the drawing with a division by the third component.",
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 9,
+              "maxItems": 9
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "const": "endLayer"
+            }
+          }
+        },
+        {
+          "description": "A command the recorder saw but the model cannot express yet; renderers report it by name.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "name",
+            "reason"
+          ],
+          "properties": {
+            "op": {
+              "const": "unsupported"
+            },
+            "name": {
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "text",
+            "x",
+            "y",
+            "anchor",
+            "font",
+            "align",
+            "rightToLeft",
+            "paint"
+          ],
+          "properties": {
+            "op": {
+              "const": "textBox"
+            },
+            "text": {
+              "type": "string"
+            },
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "width": {
+              "type": "number",
+              "minimum": 0
+            },
+            "height": {
+              "type": "number",
+              "minimum": 0
+            },
+            "anchor": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "font": {
+              "$ref": "#/$defs/drawFont"
+            },
+            "lineHeight": {
+              "type": "number",
+              "minimum": 0
+            },
+            "align": {
+              "enum": [
+                "start",
+                "end",
+                "left",
+                "right",
+                "center"
+              ]
+            },
+            "rightToLeft": {
+              "type": "boolean"
+            },
+            "paint": {
+              "$ref": "#/$defs/drawPaint"
+            },
+            "maxLines": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "range": {
+              "description": "Only the characters from the first to before the second UTF-16 offset are painted, at their places in the whole paragraph.",
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "stroke": {
+              "$ref": "#/$defs/drawStroke"
+            }
+          }
+        },
+        {
+          "description": "The element's own content, painted here among the commands. A drawing without it stands in place of the content.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "const": "content"
+            }
+          }
+        }
+      ]
+    },
+    "drawPath": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "segments"
+      ],
+      "properties": {
+        "segments": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "x",
+                  "y"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "move"
+                  },
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "x",
+                  "y"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "line"
+                  },
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "x1",
+                  "y1",
+                  "x",
+                  "y"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "quad"
+                  },
+                  "x1": {
+                    "type": "number"
+                  },
+                  "y1": {
+                    "type": "number"
+                  },
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "x1",
+                  "y1",
+                  "x2",
+                  "y2",
+                  "x",
+                  "y"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "cubic"
+                  },
+                  "x1": {
+                    "type": "number"
+                  },
+                  "y1": {
+                    "type": "number"
+                  },
+                  "x2": {
+                    "type": "number"
+                  },
+                  "y2": {
+                    "type": "number"
+                  },
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  }
+                }
+              },
+              {
+                "description": "An elliptical arc around a center from angle start to end in radians, joined to the current point by a line.",
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "cx",
+                  "cy",
+                  "rx",
+                  "ry",
+                  "rotation",
+                  "start",
+                  "end",
+                  "counterclockwise"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "arc"
+                  },
+                  "cx": {
+                    "type": "number"
+                  },
+                  "cy": {
+                    "type": "number"
+                  },
+                  "rx": {
+                    "type": "number"
+                  },
+                  "ry": {
+                    "type": "number"
+                  },
+                  "rotation": {
+                    "type": "number"
+                  },
+                  "start": {
+                    "type": "number"
+                  },
+                  "end": {
+                    "type": "number"
+                  },
+                  "counterclockwise": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "close"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "drawFillRule": {
+      "enum": [
+        "nonzero",
+        "evenodd"
+      ]
+    },
+    "drawPaint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "opacity",
+        "blend"
+      ],
+      "properties": {
+        "source": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "color"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "color"
+                },
+                "color": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-f]{8}$"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "x0",
+                "y0",
+                "x1",
+                "y1",
+                "stops"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "linearGradient"
+                },
+                "x0": {
+                  "type": "number"
+                },
+                "y0": {
+                  "type": "number"
+                },
+                "x1": {
+                  "type": "number"
+                },
+                "y1": {
+                  "type": "number"
+                },
+                "stops": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/drawStop"
+                  }
+                },
+                "spread": {
+                  "$ref": "#/$defs/drawSpread"
+                },
+                "colorSpace": {
+                  "$ref": "#/$defs/drawColorSpace"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "x0",
+                "y0",
+                "r0",
+                "x1",
+                "y1",
+                "r1",
+                "stops"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "radialGradient"
+                },
+                "x0": {
+                  "type": "number"
+                },
+                "y0": {
+                  "type": "number"
+                },
+                "r0": {
+                  "type": "number"
+                },
+                "x1": {
+                  "type": "number"
+                },
+                "y1": {
+                  "type": "number"
+                },
+                "r1": {
+                  "type": "number"
+                },
+                "stops": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/drawStop"
+                  }
+                },
+                "spread": {
+                  "$ref": "#/$defs/drawSpread"
+                },
+                "colorSpace": {
+                  "$ref": "#/$defs/drawColorSpace"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "angle",
+                "x",
+                "y",
+                "stops"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "conicGradient"
+                },
+                "angle": {
+                  "type": "number"
+                },
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                },
+                "stops": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/drawStop"
+                  }
+                },
+                "colorSpace": {
+                  "$ref": "#/$defs/drawColorSpace"
+                }
+              }
+            },
+            {
+              "description": "A picture as paint, repeated or continued past its rectangle.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "image",
+                "x",
+                "y",
+                "tileX",
+                "tileY"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "image"
+                },
+                "image": {
+                  "$ref": "#/$defs/drawImageSource"
+                },
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                },
+                "width": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "height": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "pixelsPerUnit": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "sourceRect": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 4,
+                  "maxItems": 4
+                },
+                "matrix": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 6,
+                  "maxItems": 6
+                },
+                "tileX": {
+                  "$ref": "#/$defs/drawTile"
+                },
+                "tileY": {
+                  "$ref": "#/$defs/drawTile"
+                },
+                "interpolation": {
+                  "$ref": "#/$defs/drawInterpolation"
+                }
+              }
+            },
+            {
+              "description": "Colors at the corners of triangles, weighted inside by the barycentric coordinates of the point. The later of two triangles that overlap shows, and nothing is painted outside of them.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "points",
+                "colors",
+                "triangles"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "mesh"
+                },
+                "points": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                },
+                "colors": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-f]{8}$"
+                  }
+                },
+                "triangles": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "minItems": 3,
+                    "maxItems": 3
+                  }
+                }
+              }
+            },
+            {
+              "description": "The mesh gradient of a fill layer, whose shares count from a rectangle. It may paint outside of that.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "x",
+                "y",
+                "width",
+                "height",
+                "gradient"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "meshGradient"
+                },
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                },
+                "width": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "height": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "gradient": {
+                  "$ref": "#/$defs/meshGrid"
+                }
+              }
+            },
+            {
+              "description": "Two paints mixed by a blend mode before they are painted as one.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "destination",
+                "source",
+                "blend"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "composite"
+                },
+                "destination": {
+                  "$ref": "#/$defs/drawPaint/properties/source"
+                },
+                "source": {
+                  "$ref": "#/$defs/drawPaint/properties/source"
+                },
+                "blend": {
+                  "$ref": "#/$defs/drawBlend"
+                }
+              }
+            },
+            {
+              "description": "What the drawing holds so far under the shape.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "backdrop"
+                }
+              }
+            }
+          ]
+        },
+        "opacity": {
+          "type": "number"
+        },
+        "blend": {
+          "$ref": "#/$defs/drawBlend"
+        },
+        "shadow": {
+          "$ref": "#/$defs/drawShadow"
+        },
+        "antialias": {
+          "description": "Whether edges are smoothed; true when absent.",
+          "type": "boolean"
+        },
+        "dither": {
+          "type": "boolean"
+        }
+      }
+    },
+    "drawStop": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "offset",
+        "color"
+      ],
+      "properties": {
+        "offset": {
+          "type": "number"
+        },
+        "color": {
+          "type": "string",
+          "pattern": "^#[0-9a-f]{8}$"
+        }
+      }
+    },
+    "drawBlend": {
+      "enum": [
+        "source-over",
+        "source-in",
+        "source-out",
+        "source-atop",
+        "destination-over",
+        "destination-in",
+        "destination-out",
+        "destination-atop",
+        "copy",
+        "xor",
+        "lighter",
+        "clear",
+        "multiply",
+        "screen",
+        "overlay",
+        "darken",
+        "lighten",
+        "color-dodge",
+        "color-burn",
+        "hard-light",
+        "soft-light",
+        "difference",
+        "exclusion",
+        "hue",
+        "saturation",
+        "color",
+        "luminosity",
+        "modulate"
+      ]
+    },
+    "drawShadow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "color",
+        "blur",
+        "offsetX",
+        "offsetY"
+      ],
+      "properties": {
+        "color": {
+          "type": "string",
+          "pattern": "^#[0-9a-f]{8}$"
+        },
+        "blur": {
+          "type": "number"
+        },
+        "offsetX": {
+          "type": "number"
+        },
+        "offsetY": {
+          "type": "number"
+        }
+      }
+    },
+    "drawStroke": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "width",
+        "cap",
+        "join",
+        "miterLimit"
+      ],
+      "properties": {
+        "width": {
+          "type": "number"
+        },
+        "cap": {
+          "enum": [
+            "butt",
+            "round",
+            "square"
+          ]
+        },
+        "join": {
+          "enum": [
+            "miter",
+            "round",
+            "bevel"
+          ]
+        },
+        "miterLimit": {
+          "type": "number"
+        },
+        "dash": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "dashOffset": {
+          "type": "number"
+        }
+      }
+    },
+    "drawFont": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "families",
+        "size",
+        "weight",
+        "italic"
+      ],
+      "properties": {
+        "families": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "size": {
+          "type": "number"
+        },
+        "weight": {
+          "type": "number"
+        },
+        "italic": {
+          "type": "boolean"
+        }
+      }
+    },
+    "drawImageSource": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "drawing"
+          ],
+          "properties": {
+            "kind": {
+              "const": "drawing"
+            },
+            "drawing": {
+              "$ref": "#/$defs/drawing"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "asset"
+          ],
+          "properties": {
+            "kind": {
+              "const": "asset"
+            },
+            "asset": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "description": "A direct child of the element, by id, painted as a picture of its layout box and only where a command draws it.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "element"
+          ],
+          "properties": {
+            "kind": {
+              "const": "element"
+            },
+            "element": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "drawFilter": {
+      "description": "A filter of a layer. Lengths are in the drawing's own space, which the transform does not change; the layer ends at the drawing's edges.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "stdDeviationX",
+            "stdDeviationY"
+          ],
+          "properties": {
+            "kind": {
+              "const": "blur"
+            },
+            "stdDeviationX": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stdDeviationY": {
+              "type": "number",
+              "minimum": 0
+            },
+            "past": {
+              "description": "How the layer goes on past the drawing's edges for the blur and in its result; not at all when absent.",
+              "$ref": "#/$defs/drawTile"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "dx",
+            "dy"
+          ],
+          "properties": {
+            "kind": {
+              "const": "offset"
+            },
+            "dx": {
+              "type": "number"
+            },
+            "dy": {
+              "type": "number"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "values"
+          ],
+          "properties": {
+            "kind": {
+              "const": "colorMatrix"
+            },
+            "values": {
+              "description": "A 4x5 matrix in rows for unpremultiplied sRGB components in 0..1, offsets in the same unit.",
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 20,
+              "maxItems": 20
+            }
+          }
+        },
+        {
+          "description": "A copy of the layer in one color, blurred and moved, under the layer or above it; only leaves the layer out, inverted shades what the layer leaves empty, inside the layer and around it.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "color",
+            "stdDeviation",
+            "dx",
+            "dy"
+          ],
+          "properties": {
+            "kind": {
+              "const": "shadow"
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-f]{8}$"
+            },
+            "stdDeviation": {
+              "type": "number",
+              "minimum": 0
+            },
+            "dx": {
+              "type": "number"
+            },
+            "dy": {
+              "type": "number"
+            },
+            "above": {
+              "type": "boolean"
+            },
+            "only": {
+              "type": "boolean"
+            },
+            "inverted": {
+              "type": "boolean"
+            }
+          }
+        },
+        {
+          "description": "Pixels with an alpha from min to max become color, all others transparent.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "min",
+            "max",
+            "color"
+          ],
+          "properties": {
+            "kind": {
+              "const": "alphaThreshold"
+            },
+            "min": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "max": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-f]{8}$"
+            }
+          }
+        }
+      ]
+    },
+    "drawSpread": {
+      "description": "How a gradient continues past its ends, as SVG spreadMethod names it; pad when absent. decal paints nothing past them.",
+      "enum": [
+        "pad",
+        "repeat",
+        "reflect",
+        "decal"
+      ]
+    },
+    "drawColorSpace": {
+      "description": "The space colors are mixed in: gamma-encoded sRGB (when absent) or sRGB primaries in linear light. Colors stay written in sRGB.",
+      "enum": [
+        "srgb",
+        "srgb-linear"
+      ]
+    },
+    "drawTile": {
+      "description": "How an image paint continues past its rectangle: with its edge pixels, again, again in turn mirrored, or not at all.",
+      "enum": [
+        "pad",
+        "repeat",
+        "reflect",
+        "decal"
+      ]
+    },
+    "drawInterpolation": {
+      "description": "How a picture is read between its pixels: the nearest one, mixed from four (low, when absent), from smaller copies too when it shrinks (medium), by a cubic when it grows (high).",
+      "enum": [
+        "none",
+        "low",
+        "medium",
+        "high"
+      ]
     }
   }
 }

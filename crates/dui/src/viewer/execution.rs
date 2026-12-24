@@ -10,7 +10,7 @@ use sha2::{Digest, Sha256};
 use std::{
     collections::{BTreeMap, VecDeque},
     fs,
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::{
         Arc, Mutex, OnceLock,
         atomic::{AtomicBool, AtomicU64, Ordering},
@@ -373,42 +373,33 @@ fn archive_inputs(work: &ExecutionWork) -> Result<ArchiveInputs, &'static str> {
     Ok((Some(inputs), Some(digest.finalize().into())))
 }
 
-fn execute_work(work: &ExecutionWork, cancel: &Arc<AtomicBool>, files: &mut Hashes) -> Value {
-    let model_path = work.archive_root.join("source-model.json");
-    let inputs_json = match archive_inputs(work) {
-        Ok((inputs, hash)) if hash == work.inputs_hash => inputs,
-        Ok(_) => {
-            return error_response(
-                work,
-                "execution-input-missing: archive changed while queued",
-            );
-        }
-        Err(reason) => return error_response(work, reason),
-    };
-    let Ok(mut values) =
-        source_inputs::selected_values(inputs_json.as_ref(), work.state.as_deref())
-    else {
-        return error_response(
-            work,
-            "execution-input-missing: invalid or missing selected state",
-        );
-    };
-    if values.environment.language_source != dui_core::source_model::LanguageSource::State {
-        if let Some(language) = work.host_language.clone() {
-            values.environment.language = Some(language);
-            values.environment.language_source = dui_core::source_model::LanguageSource::Os;
+/// The declared inputs of the archive and the options that draw the selected state.
+fn expansion_request(
+    work: &ExecutionWork,
+) -> Result<(Option<Value>, dui_expand::ExpandOptions), &'static str> {
+    use dui_core::source_model::LanguageSource;
+    let (inputs, hash) = archive_inputs(work)?;
+    if hash != work.inputs_hash {
+        return Err("execution-input-missing: archive changed while queued");
+    }
+    let mut values = source_inputs::selected_values(inputs.as_ref(), work.state.as_deref())
+        .map_err(|_| "execution-input-missing: invalid or missing selected state")?;
+    let environment = &mut values.environment;
+    if environment.language_source != LanguageSource::State {
+        environment.language = work.host_language.clone();
+        environment.language_source = if environment.language.is_some() {
+            LanguageSource::Os
         } else {
-            values.environment.language = None;
-            values.environment.language_source = dui_core::source_model::LanguageSource::Unknown;
-        }
+            LanguageSource::Unknown
+        };
     }
-    if values.environment.font_minimums.is_none() {
-        values.environment.font_minimums = dui_expand::chromium_font_size_minimums(
+    if environment.font_minimums.is_none() {
+        environment.font_minimums = dui_expand::chromium_font_size_minimums(
             std::env::consts::OS,
-            values.environment.language.as_deref(),
+            environment.language.as_deref(),
         );
     }
-    let expand_options = dui_expand::ExpandOptions {
+    let options = dui_expand::ExpandOptions {
         component: work.component.clone(),
         values,
         viewport: Some(dui_expand::Viewport {
@@ -422,6 +413,49 @@ fn execute_work(work: &ExecutionWork, cancel: &Arc<AtomicBool>, files: &mut Hash
         settled_execution: false,
         proven_container_inline_sizes: Default::default(),
     };
+    Ok((inputs, options))
+}
+
+fn stop_when_cancelled(cancel: &AtomicBool) -> Result<(), String> {
+    if cancel.load(Ordering::SeqCst) {
+        return Err("execution-cancelled: stale hot-reload generation".to_owned());
+    }
+    Ok(())
+}
+
+/// The prepared model drawn with the selected values, as JSON.
+fn expanded_model(
+    prepared: Option<browserless_expand::PreparedExpansion>,
+    model: &SourceModel,
+    model_path: &Path,
+    options: &dui_expand::ExpandOptions,
+) -> Option<Value> {
+    let expanded = match prepared {
+        Some(browserless_expand::PreparedExpansion::Cached { model, .. }) => return Some(model),
+        Some(browserless_expand::PreparedExpansion::Expanded(expanded)) => *expanded,
+        None => {
+            let mut fonts = crate::archive_text::FontSession::executing(model_path);
+            browserless_expand::expand_container_query_fixed_point(&mut fonts, model, options)
+                .ok()?
+                .expanded
+        }
+    };
+    // The report is as large as the model; it goes before the JSON is made.
+    drop(expanded.report);
+    serde_json::to_value(expanded.model).ok()
+}
+
+fn execute_work(work: &ExecutionWork, cancel: &Arc<AtomicBool>, files: &mut Hashes) -> Value {
+    run_work(work, cancel, files).unwrap_or_else(|reason| error_response(work, &reason))
+}
+
+fn run_work(
+    work: &ExecutionWork,
+    cancel: &Arc<AtomicBool>,
+    files: &mut Hashes,
+) -> Result<Value, String> {
+    let model_path = work.archive_root.join("source-model.json");
+    let (inputs, expand_options) = expansion_request(work)?;
     let execute = browserless_expand::ExecuteOptions {
         enabled: true,
         source_edit_ns: work.source_edit_ns,
@@ -431,21 +465,17 @@ fn execute_work(work: &ExecutionWork, cancel: &Arc<AtomicBool>, files: &mut Hash
         cancellation: Some(cancel.clone()),
         ..browserless_expand::ExecuteOptions::default()
     };
-    let model_sha256 = match work.model.sha256() {
-        Ok(digest) => digest,
-        Err(error) => {
-            return error_response(work, &format!("execution-output-invalid: {error}"));
-        }
-    };
-    if cancel.load(Ordering::SeqCst) {
-        return error_response(work, "execution-cancelled: stale hot-reload generation");
-    }
+    let model_sha256 = work
+        .model
+        .sha256()
+        .map_err(|error| format!("execution-output-invalid: {error}"))?;
+    stop_when_cancelled(cancel)?;
     let preparation = browserless_expand::prepare_model(
         work.model.source(),
         &browserless_expand::PrepareModelRequest {
             model_path: &model_path,
             component: &work.component,
-            inputs: inputs_json.as_ref(),
+            inputs: inputs.as_ref(),
             state: work.state.as_deref(),
             width: Some(work.width),
             height: work.height,
@@ -454,84 +484,53 @@ fn execute_work(work: &ExecutionWork, cancel: &Arc<AtomicBool>, files: &mut Hash
             expand_options: Some(&expand_options),
         },
     );
-    if cancel.load(Ordering::SeqCst) {
-        return error_response(work, "execution-cancelled: stale hot-reload generation");
-    }
-    let mut preparation = match preparation {
-        Ok(preparation) => preparation,
-        Err((_, error)) => {
-            let reason = error["reason"]
-                .as_str()
-                .or_else(|| error["message"].as_str())
-                .unwrap_or("execution preparation failed");
-            return error_response(work, reason);
-        }
-    };
+    stop_when_cancelled(cancel)?;
+    let preparation = preparation.map_err(|(_, error)| {
+        error["reason"]
+            .as_str()
+            .or_else(|| error["message"].as_str())
+            .unwrap_or("execution preparation failed")
+            .to_owned()
+    })?;
     *files = preparation.dependencies;
-    let runtime_fonts = std::mem::take(&mut preparation.runtime_fonts);
-    let prepared = preparation.expanded.take();
-    let cached = matches!(
-        &prepared,
-        Some(browserless_expand::PreparedExpansion::Cached { .. })
+    let origin = match (&preparation.failure, &preparation.expanded) {
+        (Some(_), _) => None,
+        (None, Some(browserless_expand::PreparedExpansion::Cached { .. })) => Some("cache"),
+        (None, _) => Some("run"),
+    };
+    let expanded = expanded_model(
+        preparation.expanded,
+        &preparation.model,
+        &model_path,
+        &expand_options,
     );
-    let expanded = match prepared {
-        Some(browserless_expand::PreparedExpansion::Expanded(expanded)) => {
-            drop(expanded.report);
-            serde_json::to_value(expanded.model).ok()
-        }
-        Some(browserless_expand::PreparedExpansion::Cached { model, .. }) => Some(model),
-        None => {
-            let mut fixed_point_fonts = crate::archive_text::FontSession::executing(&model_path);
-            browserless_expand::expand_container_query_fixed_point(
-                &mut fixed_point_fonts,
-                &preparation.model,
-                &expand_options,
-            )
-            .ok()
-            .and_then(|fixed_point| {
-                let expanded = fixed_point.expanded;
-                drop(expanded.report);
-                serde_json::to_value(expanded.model).ok()
-            })
-        }
-    };
     drop(preparation.model);
-    let Some(mut expanded_model) = expanded else {
-        return error_response(
-            work,
-            "expansion-unavailable: the static expansion could not be produced",
-        );
-    };
+    let mut model =
+        expanded.ok_or("expansion-unavailable: the static expansion could not be produced")?;
     let failed = preparation.failure.as_deref();
     if let Some(reason) = failed {
-        browserless_expand::label_fallback(&mut expanded_model, reason);
+        browserless_expand::label_fallback(&mut model, reason);
     } else {
-        browserless_expand::label_success(&mut expanded_model, preparation.evidence.as_ref());
+        browserless_expand::label_success(&mut model, preparation.evidence.as_ref());
     }
-    let materialized = expand_image_assets::materialize_expanded_model_into(
-        &mut expanded_model,
+    let images = expand_image_assets::materialize_expanded_model_into(
+        &mut model,
         &model_path,
         &work.asset_root,
     );
-    if failed.is_none()
-        && expanded_model
-            .pointer("/executedDocument/remoteResources")
-            .is_some()
-    {
+    if failed.is_none() && model.pointer("/executedDocument/remoteResources").is_some() {
         crate::expand_font_assets::materialize_font_assets_with_runtime(
-            &expanded_model,
+            &model,
             &model_path,
             Some(&work.asset_root.join("expanded.json")),
-            &runtime_fonts,
+            &preparation.runtime_fonts,
         );
     }
-    let verification = if failed.is_some() {
-        None
-    } else {
-        browserless_expand::executed_verification(&expanded_model)
-    };
-    let language = expand_options.values.environment.language.clone();
-    let language_source = expand_options.values.environment.language_source;
+    let verification = failed
+        .is_none()
+        .then(|| browserless_expand::executed_verification(&model))
+        .flatten();
+    let environment = &expand_options.values.environment;
     let mut response = json!({
         "status":"ok",
         "execution":{
@@ -540,21 +539,21 @@ fn execute_work(work: &ExecutionWork, cancel: &Arc<AtomicBool>, files: &mut Hash
             "reason":failed,
             "resourceLimit":failed.and_then(dui_render_browserless::budget::resource_limit_of),
             "verification":verification,
-            "origin": if failed.is_some() { None } else if cached { Some("cache") } else { Some("run") },
-            "mocked": expanded_model["mockValues"].as_array().is_some_and(|values| !values.is_empty()),
+            "origin": origin,
+            "mocked": model["mockValues"].as_array().is_some_and(|values| !values.is_empty()),
             "modelRevision":work.revision,
-            "language":language,
-            "languageSource":language_source,
+            "language":environment.language,
+            "languageSource":environment.language_source,
             "evidence":preparation.evidence,
             "materializedImages":{
-                "linked":materialized.linked,
-                "copied":materialized.copied,
-                "bytes":materialized.bytes,
+                "linked":images.linked,
+                "copied":images.copied,
+                "bytes":images.bytes,
             },
         },
     });
-    response["model"] = expanded_model;
-    response
+    response["model"] = model;
+    Ok(response)
 }
 
 #[cfg(test)]

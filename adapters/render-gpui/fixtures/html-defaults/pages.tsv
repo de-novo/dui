@@ -1,0 +1,465 @@
+# One page per line: name, content of <body>, attributes of <html>. \n and \t are a line break and a tab.
+h1	<h1>Heading 1</h1>after
+h2	<h2>Heading 2</h2>after
+h3	<h3>Heading 3</h3>after
+h4	<h4>Heading 4</h4>after
+h5	<h5>Heading 5</h5>after
+h6	<h6>Heading 6</h6>after
+h1-in-section	<section><h1>In section</h1></section><article><section><h1>Nested</h1></section></article>
+hgroup	<hgroup><h2>Title</h2><p>Subtitle</p></hgroup>after
+p	<p>First paragraph.</p><p>Second paragraph.</p>
+sectioning	<header>header</header><nav>nav</nav><main>main</main><article>article</article><aside>aside</aside><section>section</section><footer>footer</footer><search>search</search>
+div-span	<div>div</div>text <span>span</span> text
+address	before<address>Street 1</address>after
+blockquote	before<blockquote>Quoted words</blockquote>after
+figure	before<figure>Picture<figcaption>Caption</figcaption></figure>after
+hr	before<hr>after
+hr-attributes	<hr size=8 width=100><hr noshade><hr color=red align=left width='50%'><hr size=1>
+center	<center>Center <b>bold</b><table><tr><td>cell</table></center>
+pre	before<pre>a  b\n   c\td</pre>after
+pre-first-newline	<pre>\nfirst\n\nthird</pre>
+listing-xmp	<listing>a  b</listing><xmp><b>x</b></xmp>
+br-wbr	one<br>two<br><br>four<wbr>five
+b	before <b>Element 12</b> after
+strong	before <strong>Element 12</strong> after
+i	before <i>Element 12</i> after
+em	before <em>Element 12</em> after
+cite	before <cite>Element 12</cite> after
+dfn	before <dfn>Element 12</dfn> after
+var	before <var>Element 12</var> after
+u	before <u>Element 12</u> after
+s	before <s>Element 12</s> after
+strike	before <strike>Element 12</strike> after
+del	before <del>Element 12</del> after
+ins	before <ins>Element 12</ins> after
+small	before <small>Element 12</small> after
+big	before <big>Element 12</big> after
+code	before <code>Element 12</code> after
+kbd	before <kbd>Element 12</kbd> after
+samp	before <samp>Element 12</samp> after
+tt	before <tt>Element 12</tt> after
+mark	before <mark>Element 12</mark> after
+sub	before <sub>Element 12</sub> after
+sup	before <sup>Element 12</sup> after
+q	before <q>Element 12</q> after
+abbr	before <abbr>Element 12</abbr> after
+time	before <time>Element 12</time> after
+data	before <data>Element 12</data> after
+label	before <label>Element 12</label> after
+output	before <output>Element 12</output> after
+bdi	before <bdi>Element 12</bdi> after
+nobr	before <nobr>Element 12</nobr> after
+font	before <font>Element 12</font> after
+a-link	before <a href='https://unvisited.example/x'>A link</a> after
+a-plain	before <a>No link</a> after
+abbr-title	before <abbr title='HyperText'>HTML</abbr> after
+font-attributes	<font color=red size=5 face=Arial>big red</font> <font size='-2'>small</font> <font size='+1' color='#00f'>blue</font>
+bdo	<bdo dir=rtl>abc def</bdo> after
+bdi-rtl	before <bdi dir=rtl>abc!</bdi> after
+q-nested	He said <q>one <q>two</q> three</q>.
+sub-sup-line	H<sub>2</sub>O and E=mc<sup>2</sup><br>second line
+nested-sup	2<sup>3<sup>4</sup></sup> <small>s<small>t</small></small> <big>b<big>c</big></big>
+code-in-heading	<h2>Title <code>code</code></h2>
+ruby	before <ruby>漢<rp>(</rp><rt>kan</rt><rp>)</rp>字<rp>(</rp><rt>ji</rt><rp>)</rp></ruby> after
+ruby-long	<ruby>A<rt>annotation</rt></ruby> after
+ul	before<ul><li>One<li>Two</ul>after
+ol	before<ol><li>One<li>Two<li>Three</ol>after
+ol-start	<ol start=9><li>Nine<li>Ten<li value=20>Twenty<li>Next</ol>
+ol-reversed	<ol reversed><li>Three<li>Two<li>One</ol>
+ol-type-1	<ol type=1 start=3><li>Three<li>Four</ol>
+ol-type-lower-a	<ol type=a start=3><li>Three<li>Four</ol>
+ol-type-upper-a	<ol type=A start=3><li>Three<li>Four</ol>
+ol-type-lower-i	<ol type=i start=3><li>Three<li>Four</ol>
+ol-type-upper-i	<ol type=I start=3><li>Three<li>Four</ol>
+ul-type-disc	<ul type=disc><li>One<li>Two</ul>
+ul-type-circle	<ul type=circle><li>One<li>Two</ul>
+ul-type-square	<ul type=square><li>One<li>Two</ul>
+ul-type-none	<ul type=none><li>One<li>Two</ul>
+list-decimal-leading-zero	<ol style='list-style-type:decimal-leading-zero'><li>One<li>Two</ol>
+list-lower-greek	<ol style='list-style-type:lower-greek'><li>One<li>Two</ol>
+list-georgian	<ol style='list-style-type:georgian'><li>One<li>Two</ol>
+list-armenian	<ol style='list-style-type:armenian'><li>One<li>Two</ol>
+list-hebrew	<ol style='list-style-type:hebrew'><li>One<li>Two</ol>
+list-cjk-decimal	<ol style='list-style-type:cjk-decimal'><li>One<li>Two</ol>
+list-cjk-ideographic	<ol style='list-style-type:cjk-ideographic'><li>One<li>Two</ol>
+list-hiragana	<ol style='list-style-type:hiragana'><li>One<li>Two</ol>
+list-katakana	<ol style='list-style-type:katakana'><li>One<li>Two</ol>
+list-hiragana-iroha	<ol style='list-style-type:hiragana-iroha'><li>One<li>Two</ol>
+list-katakana-iroha	<ol style='list-style-type:katakana-iroha'><li>One<li>Two</ol>
+list-korean-hangul-formal	<ol style='list-style-type:korean-hangul-formal'><li>One<li>Two</ol>
+list-korean-hanja-informal	<ol style='list-style-type:korean-hanja-informal'><li>One<li>Two</ol>
+list-simp-chinese-informal	<ol style='list-style-type:simp-chinese-informal'><li>One<li>Two</ol>
+list-trad-chinese-formal	<ol style='list-style-type:trad-chinese-formal'><li>One<li>Two</ol>
+list-japanese-formal	<ol style='list-style-type:japanese-formal'><li>One<li>Two</ol>
+list-arabic-indic	<ol style='list-style-type:arabic-indic'><li>One<li>Two</ol>
+list-persian	<ol style='list-style-type:persian'><li>One<li>Two</ol>
+list-devanagari	<ol style='list-style-type:devanagari'><li>One<li>Two</ol>
+list-bengali	<ol style='list-style-type:bengali'><li>One<li>Two</ol>
+list-thai	<ol style='list-style-type:thai'><li>One<li>Two</ol>
+list-khmer	<ol style='list-style-type:khmer'><li>One<li>Two</ol>
+list-lao	<ol style='list-style-type:lao'><li>One<li>Two</ol>
+list-myanmar	<ol style='list-style-type:myanmar'><li>One<li>Two</ol>
+list-tibetan	<ol style='list-style-type:tibetan'><li>One<li>Two</ol>
+list-disclosure-open	<ol style='list-style-type:disclosure-open'><li>One<li>Two</ol>
+list-disclosure-closed	<ol style='list-style-type:disclosure-closed'><li>One<li>Two</ol>
+list-ethiopic-halehame	<ol style='list-style-type:ethiopic-halehame'><li>One<li>Two</ol>
+list-ethiopic-numeric	<ol style='list-style-type:ethiopic-numeric'><li>One<li>Two</ol>
+list-lower-armenian	<ol style='list-style-type:lower-armenian'><li>One<li>Two</ol>
+list-upper-latin	<ol style='list-style-type:upper-latin'><li>One<li>Two</ol>
+list-string	<ul style='list-style-type:"- "'><li>One<li>Two</ul>
+list-inside	<ul style='list-style-position:inside'><li>One</ul><ol style='list-style-position:inside'><li>One</ol>
+ul-nested	<ul><li>One<ul><li>Two<ul><li>Three<ul><li>Four</ul></ul></ul></ul>
+ol-nested	<ol><li>One<ol><li>Two</ol><li>Three<ul><li>Four</ul></ol>
+menu-dir	<menu><li>Menu</menu><dir><li>Dir</dir>
+li-alone	<li>Alone<li>Again
+dl	before<dl><dt>Term<dd>Meaning<dt>Term 2<dd>Meaning 2</dl>after
+table	<table><tr><td>a<td>bbb<tr><td>cc<td>d</table>
+table-border	<table border=1><tr><td>a<td>bbb<tr><td>cc<td>d</table>
+table-border-5	<table border=5 cellspacing=4 cellpadding=6><tr><td>a<td>bbb<tr><td>cc<td>d</table>
+table-parts	<table border=1><caption>Caption</caption><colgroup><col width=80><col></colgroup><thead><tr><th>H1<th>Head 2<tbody><tr><th>Row<td>cell<tfoot><tr><td>foot<td>f</table>
+table-attributes	<table border=1 width=200 bgcolor=yellow bordercolor=red align=center><tr align=right><td>a<td valign=bottom height=40>b<tr bgcolor=lime><td align=center>c<td nowrap>d</table>
+table-spans	<table border=1><tr><td rowspan=2>r<td>one two<tr><td>x<tr><td colspan=2>wide cell here</table>
+table-rules	<table rules=all><tr><td>a<td>bbb<tr><td>cc<td>d</table><table rules=rows frame=box><tr><td>a<td>bbb<tr><td>cc<td>d</table><table frame=hsides rules=cols><tr><td>a<td>bbb<tr><td>cc<td>d</table>
+table-font	<div style='font-size:24px;font-weight:bold;color:red'><table><tr><td>quirk</table></div>
+table-empty-cell	<table border=1><tr><td><td>x</table>
+fieldset	<fieldset><legend>Legend</legend>Content</fieldset>
+fieldset-no-legend	<fieldset>Content</fieldset>
+fieldset-disabled	<fieldset disabled><legend>Legend</legend><input value=x> <button>Go</button></fieldset>
+legend-align	<fieldset><legend align=center>Center</legend>c</fieldset><fieldset><legend align=right>Right</legend>r</fieldset>
+details-closed	<details><summary>Summary</summary>Hidden body</details>after
+details-open	<details open><summary>Summary</summary>Shown body</details>after
+details-no-summary	<details>Hidden</details><details open>Shown</details>
+dialog-open	before<dialog open>Dialog text</dialog>after
+dialog-closed	before<dialog>Dialog text</dialog>after
+popover-closed	before<div popover>Pop</div>after
+hidden	before<div hidden>Hidden</div><p hidden>x</p>after
+form	before<form><label>Name <input></label></form>after
+img	before <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='30'%3E%3Crect width='40' height='30' fill='teal'/%3E%3C/svg%3E" alt=x> after
+img-size	before <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='30'%3E%3Crect width='40' height='30' fill='teal'/%3E%3C/svg%3E" width=80 height=20 border=3 hspace=5> after
+img-link	<a href=x><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='30'%3E%3Crect width='40' height='30' fill='teal'/%3E%3C/svg%3E"></a>
+img-align	<img align=right src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='30'%3E%3Crect width='40' height='30' fill='teal'/%3E%3C/svg%3E">Text <img align=middle src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='30'%3E%3Crect width='40' height='30' fill='teal'/%3E%3C/svg%3E"> middle <img align=top src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='30'%3E%3Crect width='40' height='30' fill='teal'/%3E%3C/svg%3E"> top
+img-broken	before <img src='missing.png'> after
+img-broken-alt	before <img src='missing.png' alt='Alt text'> after
+img-broken-size	before <img src='missing.png' alt='Alt text' width=120 height=60> after
+img-broken-size-no-alt	before <img src='missing.png' width=120 height=60> after
+img-broken-empty-alt	before <img src='missing.png' alt=''> after
+img-no-src	before <img> <img alt='No source'> after
+picture	<picture><source srcset="missing.webp" type="image/x-none"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='30'%3E%3Crect width='40' height='30' fill='teal'/%3E%3C/svg%3E"></picture>
+iframe	before <iframe></iframe> after
+iframe-size	<iframe width=120 height=60 frameborder=0></iframe><iframe width=120 height=60></iframe>
+iframe-srcdoc	<iframe width=200 height=100 srcdoc='<p>Inside</p>'></iframe>
+object	before <object>Fallback text</object> after
+object-size	before <object width=80 height=40></object> after
+embed	before <embed width=80 height=40> after
+canvas	before <canvas width=80 height=40 style='background:silver'></canvas> after
+canvas-default	<canvas style='background:silver'></canvas>
+svg-default	<svg style='background:silver'></svg>
+audio	before <audio></audio> after
+audio-controls	<audio controls></audio>
+audio-controls-width	<audio controls style='width:200px'></audio>
+audio-150	<audio controls style='width:150px'></audio>
+audio-120	<audio controls style='width:120px'></audio>
+audio-90	<audio controls style='width:90px'></audio>
+audio-high	<audio controls style='width:320px;height:90px'></audio>
+audio-low	<audio controls style='width:320px;height:30px'></audio>
+audio-muted	<audio controls muted></audio>
+audio-dark	<audio controls style='color-scheme:dark'></audio>
+audio-list	<audio controls controlslist='nodownload noplaybackrate'></audio>
+audio-list-60	<audio controls controlslist='nodownload noplaybackrate' style='width:60px'></audio>
+video	<video></video>
+video-controls	<video controls></video>
+video-controls-size	<video controls width=200 height=120></video>
+video-wide	<video controls width=370 height=200></video>
+video-small	<video controls width=120 height=80></video>
+video-low	<video controls width=300 height=60></video>
+video-muted	<video controls muted></video>
+video-controls-poster	<video controls width=300 height=200 poster="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='200'%3E%3Crect width='300' height='200' fill='teal'/%3E%3C/svg%3E"></video>
+video-poster	<video width=120 height=90 poster="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='30'%3E%3Crect width='40' height='30' fill='teal'/%3E%3C/svg%3E"></video>
+marquee	before<marquee>Moving</marquee>after
+marquee-attributes	<marquee bgcolor=yellow width=100 height=40 behavior=slide>Slide</marquee>
+noscript	before<noscript>No script</noscript>after
+map-area	before<map><area shape=rect coords=0,0,1,1></map>after
+template-datalist	before<template>x</template><datalist><option>y</datalist>after
+slot	before<slot>slot</slot>after
+unknown-element	before<my-box>custom</my-box>after
+button	<button>Button</button>
+button-empty	<button></button>after
+button-disabled	<button disabled>Button</button>
+button-rich	<button><b>Bold</b> <i>it</i><br>second</button>
+button-size	<button style='width:140px;height:50px'>Button</button>
+button-width	<button style='width:140px'>Button</button><button style='height:40px'>Tall</button>
+button-styled	<button style='background:#06c;color:#fff'>Button</button>
+button-border	<button style='border:2px solid red'>Button</button> <button style='border-radius:8px'>Round</button>
+button-border-none	<button style='border:0'>Button</button> <button style='padding:10px 20px'>Pad</button>
+button-large-text	<button style='font-size:24px'>Large</button>
+button-small	<button style='font-size:10px'>Small</button>
+input-text	<input type=text>
+input-text-value	<input type=text value='Hello'>
+input-text-placeholder	<input type=text placeholder=Hint>
+input-text-disabled	<input type=text value='Hello' disabled>
+input-text-readonly	<input type=text value='Hello' readonly>
+input-search	<input type=search>
+input-search-value	<input type=search value='Hello'>
+input-search-placeholder	<input type=search placeholder=Hint>
+input-search-disabled	<input type=search value='Hello' disabled>
+input-search-readonly	<input type=search value='Hello' readonly>
+input-tel	<input type=tel>
+input-tel-value	<input type=tel value='555'>
+input-tel-placeholder	<input type=tel placeholder=Hint>
+input-tel-disabled	<input type=tel value='555' disabled>
+input-tel-readonly	<input type=tel value='555' readonly>
+input-url	<input type=url>
+input-url-value	<input type=url value='http://a.b'>
+input-url-placeholder	<input type=url placeholder=Hint>
+input-url-disabled	<input type=url value='http://a.b' disabled>
+input-url-readonly	<input type=url value='http://a.b' readonly>
+input-email	<input type=email>
+input-email-value	<input type=email value='a@b.c'>
+input-email-placeholder	<input type=email placeholder=Hint>
+input-email-disabled	<input type=email value='a@b.c' disabled>
+input-email-readonly	<input type=email value='a@b.c' readonly>
+input-password	<input type=password>
+input-password-value	<input type=password value='secret'>
+input-password-placeholder	<input type=password placeholder=Hint>
+input-password-disabled	<input type=password value='secret' disabled>
+input-password-readonly	<input type=password value='secret' readonly>
+input-number	<input type=number>
+input-number-value	<input type=number value='42'>
+input-number-placeholder	<input type=number placeholder=Hint>
+input-number-disabled	<input type=number value='42' disabled>
+input-number-readonly	<input type=number value='42' readonly>
+input-no-type	<input value=Plain>
+input-unknown-type	<input type=nothing value=Plain>
+input-required	<input required> <input type=checkbox required> <select required><option value=''>Pick</select>
+input-disabled-placeholder	<input placeholder=Hint disabled>
+input-size	<input size=5 value=abc> <input size=40>
+input-size-number	<input type=number size=5> <input type=number min=0 max=100 value=5> <input type=number style='width:60px' value=12345678>
+input-long-value	<input value='A long value that does not fit in the field at all'>
+input-width	<input style='width:80px' value=abc> <input style='height:40px' value=abc>
+input-styled	<input style='border:1px solid red;padding:8px' value=abc> <input style='background:yellow' value=abc>
+input-radius	<input style='border-radius:8px' value=abc> <input style='border:0' value=abc>
+input-large-text	<input style='font-size:24px' value=Large>
+input-date	<input type=date>
+input-date-value	<input type=date value='2024-03-05'>
+input-date-disabled	<input type=date value='2024-03-05' disabled>
+input-date-readonly	<input type=date value='2024-03-05' readonly>
+input-time	<input type=time>
+input-time-value	<input type=time value='13:45'>
+input-time-disabled	<input type=time value='13:45' disabled>
+input-time-readonly	<input type=time value='13:45' readonly>
+input-datetime-local	<input type=datetime-local>
+input-datetime-local-value	<input type=datetime-local value='2024-03-05T13:45'>
+input-datetime-local-disabled	<input type=datetime-local value='2024-03-05T13:45' disabled>
+input-datetime-local-readonly	<input type=datetime-local value='2024-03-05T13:45' readonly>
+input-month	<input type=month>
+input-month-value	<input type=month value='2024-03'>
+input-month-disabled	<input type=month value='2024-03' disabled>
+input-month-readonly	<input type=month value='2024-03' readonly>
+input-week	<input type=week>
+input-week-value	<input type=week value='2024-W10'>
+input-week-disabled	<input type=week value='2024-W10' disabled>
+input-week-readonly	<input type=week value='2024-W10' readonly>
+input-date-width	<input type=date style='width:200px' value=2024-03-05>
+input-time-seconds	<input type=time step=1 value=13:45:30>
+input-checkbox	<input type=checkbox> label
+input-checkbox-checked	<input type=checkbox checked> label
+input-checkbox-disabled	<input type=checkbox disabled> label
+input-checkbox-checked-disabled	<input type=checkbox checked disabled> label
+input-checkbox-large	<input type=checkbox style='width:30px;height:30px'><input type=checkbox checked style='width:30px;height:30px'>
+input-checkbox-small	<input type=checkbox style='width:9px;height:9px'><input type=checkbox checked style='width:9px;height:9px'>
+input-checkbox-oblong	<input type=checkbox checked style='width:40px;height:20px'>
+input-checkbox-styled	<input type=checkbox checked style='background:yellow;border:2px solid red'>
+input-checkbox-accent	<input type=checkbox checked style='accent-color:green'><input type=checkbox checked style='accent-color:yellow'>
+input-radio	<input type=radio> label
+input-radio-checked	<input type=radio checked> label
+input-radio-disabled	<input type=radio disabled> label
+input-radio-checked-disabled	<input type=radio checked disabled> label
+input-radio-large	<input type=radio style='width:30px;height:30px'><input type=radio checked style='width:30px;height:30px'>
+input-radio-small	<input type=radio style='width:9px;height:9px'><input type=radio checked style='width:9px;height:9px'>
+input-radio-oblong	<input type=radio checked style='width:40px;height:20px'>
+input-radio-styled	<input type=radio checked style='background:yellow;border:2px solid red'>
+input-radio-accent	<input type=radio checked style='accent-color:green'><input type=radio checked style='accent-color:yellow'>
+input-checkbox-indeterminate	<input type=checkbox data-dui-control-indeterminate=true> <input type=checkbox data-dui-control-indeterminate=true disabled>
+input-radio-group	<label><input type=radio name=g>One</label><br><label><input type=radio name=g checked>Two</label>
+input-range	<input type=range>
+input-range-value	<input type=range value=20><br><input type=range min=0 max=10 value=10>
+input-range-disabled	<input type=range disabled>
+input-range-accent	<input type=range style='accent-color:green'><br><input type=range style='accent-color:yellow'>
+input-range-width	<input type=range style='width:200px'><br><input type=range style='height:40px'>
+input-range-list	<input type=range list=l><datalist id=l><option value=0><option value=25><option value=50><option value=100></datalist>
+input-color	<input type=color>
+input-color-value	<input type=color value='#ff8800'>
+input-color-disabled	<input type=color value='#ff8800' disabled>
+input-color-size	<input type=color value='#ff8800' style='width:100px;height:40px'>
+input-color-list	<input type=color value='#ff8800' list=l><datalist id=l><option value='#ff0000'></datalist>
+input-text-list	<input list=l><datalist id=l><option value=one></datalist>
+input-file	<input type=file>
+input-file-multiple	<input type=file multiple>
+input-file-disabled	<input type=file disabled>
+input-submit	<input type=submit>after
+input-submit-value	<input type=submit value='Press me'>
+input-submit-disabled	<input type=submit value='Press me' disabled>
+input-reset	<input type=reset>after
+input-reset-value	<input type=reset value='Press me'>
+input-reset-disabled	<input type=reset value='Press me' disabled>
+input-button	<input type=button>after
+input-button-value	<input type=button value='Press me'>
+input-button-disabled	<input type=button value='Press me' disabled>
+input-image	<input type=image src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='30'%3E%3Crect width='40' height='30' fill='teal'/%3E%3C/svg%3E">
+input-image-alt	<input type=image src='missing.png' alt=Send> <input type=image>
+input-hidden	before<input type=hidden value=x>after
+select	<select><option>One<option>Second</select>
+select-empty	<select></select>after
+select-selected	<select><option>One<option selected>Second choice</select>
+select-disabled	<select disabled><option>One<option>Second</select>
+select-optgroup	<select><optgroup label=Group><option>In group</optgroup></select>
+select-label	<select><option label='Label text'>Text</select>
+select-width	<select style='width:60px'><option>A very long option</select> <select style='height:40px'><option>One<option>Second</select>
+select-styled	<select style='background:yellow'><option>One<option>Second</select> <select style='border:2px solid red'><option>One<option>Second</select>
+select-radius	<select style='border-radius:8px;padding:6px'><option>One<option>Second</select> <select style='border:0'><option>One<option>Second</select>
+select-large-text	<select style='font-size:24px'><option>One<option>Second</select>
+select-size	<select size=4><option>One<option>Second<option>Third</select>
+select-size-selected	<select size=4><option>One<option selected>Second<option>Third</select>
+select-size-many	<select size=3><option>Item 0<option>Item 1<option>Item 2<option>Item 3<option>Item 4<option>Item 5<option>Item 6<option>Item 7<option>Item 8</select>
+select-size-disabled	<select size=3 disabled><option>One<option selected>Second</select>
+select-multiple	<select multiple><option selected>One<option>Two<option selected>Three<option disabled>Four</select>
+select-multiple-optgroup	<select multiple size=5><optgroup label=Group><option>In group<option selected>Two</optgroup><option>Out</select>
+select-size-hr	<select size=5><option>One<hr><option>Two</select>
+textarea	<textarea></textarea>
+textarea-value	<textarea>Line one\nLine two</textarea>
+textarea-placeholder	<textarea placeholder='Write here'></textarea>
+textarea-rows	<textarea rows=4 cols=30>Text</textarea>
+textarea-disabled	<textarea disabled>Text</textarea>
+textarea-readonly	<textarea readonly>Text</textarea>
+textarea-long	<textarea>A long text that wraps over a number of lines, more than two of them in fact, so that it scrolls</textarea>
+textarea-nowrap	<textarea wrap=off>A long text that does not wrap at all here</textarea>
+textarea-resize-none	<textarea style='resize:none'>Text</textarea>
+textarea-styled	<textarea style='border:1px solid red;border-radius:6px;padding:8px'>Text</textarea>
+progress	<progress></progress>
+progress-value	<progress value=0.4></progress> <progress value=7 max=10></progress>
+progress-ends	<progress value=0></progress> <progress value=1></progress>
+progress-size	<progress value=0.4 style='width:100px;height:30px'></progress>
+progress-accent	<progress value=0.4 style='accent-color:green'></progress>
+progress-none	<progress value=0.4 style='appearance:none'></progress>
+meter-good	<meter value=0.6></meter> <meter value=80 min=0 max=100 low=30 high=70 optimum=90></meter>
+meter-fair	<meter value=50 min=0 max=100 low=30 high=70 optimum=90></meter>
+meter-poor	<meter value=20 min=0 max=100 low=30 high=70 optimum=90></meter>
+meter-ends	<meter value=0></meter> <meter value=1></meter>
+meter-size	<meter value=0.4 style='width:150px;height:30px'></meter>
+meter-none	<meter value=0.6 style='appearance:none'></meter>
+output-value	<output>42</output>
+label-for	<label for=x>Label</label><input id=x>
+rtl-button	<button>Button</button>	dir=rtl
+dark-button	<button>Button</button>	style='color-scheme:dark'
+none-button	<button style='appearance:none'>Button</button>
+rtl-text	<input value=abc>	dir=rtl
+dark-text	<input value=abc>	style='color-scheme:dark'
+none-text	<input style='appearance:none' value=abc>
+rtl-placeholder	<input placeholder=Hint>	dir=rtl
+dark-placeholder	<input placeholder=Hint>	style='color-scheme:dark'
+none-placeholder	<input style='appearance:none' placeholder=Hint>
+rtl-search	<input type=search value=abc>	dir=rtl
+dark-search	<input type=search value=abc>	style='color-scheme:dark'
+none-search	<input style='appearance:none' type=search value=abc>
+rtl-number	<input type=number value=42>	dir=rtl
+dark-number	<input type=number value=42>	style='color-scheme:dark'
+none-number	<input style='appearance:none' type=number value=42>
+rtl-date	<input type=date value=2024-03-05>	dir=rtl
+dark-date	<input type=date value=2024-03-05>	style='color-scheme:dark'
+none-date	<input style='appearance:none' type=date value=2024-03-05>
+rtl-checkbox	<input type=checkbox> <input type=checkbox checked>	dir=rtl
+dark-checkbox	<input type=checkbox> <input type=checkbox checked>	style='color-scheme:dark'
+none-checkbox	<input style='appearance:none' type=checkbox> <input style='appearance:none' type=checkbox checked>
+rtl-radio	<input type=radio> <input type=radio checked>	dir=rtl
+dark-radio	<input type=radio> <input type=radio checked>	style='color-scheme:dark'
+none-radio	<input style='appearance:none' type=radio> <input style='appearance:none' type=radio checked>
+rtl-range	<input type=range value=20>	dir=rtl
+dark-range	<input type=range value=20>	style='color-scheme:dark'
+none-range	<input style='appearance:none' type=range value=20>
+rtl-color	<input type=color value='#ff8800'>	dir=rtl
+dark-color	<input type=color value='#ff8800'>	style='color-scheme:dark'
+none-color	<input style='appearance:none' type=color value='#ff8800'>
+rtl-file	<input type=file>	dir=rtl
+dark-file	<input type=file>	style='color-scheme:dark'
+none-file	<input style='appearance:none' type=file>
+rtl-submit	<input type=submit value=Send>	dir=rtl
+dark-submit	<input type=submit value=Send>	style='color-scheme:dark'
+none-submit	<input style='appearance:none' type=submit value=Send>
+rtl-select	<select><option>One<option>Second</select>	dir=rtl
+dark-select	<select><option>One<option>Second</select>	style='color-scheme:dark'
+none-select	<select style='appearance:none'><option>One<option>Second</select>
+rtl-listbox	<select size=3><option>One<option>Second</select>	dir=rtl
+dark-listbox	<select size=3><option>One<option>Second</select>	style='color-scheme:dark'
+none-listbox	<select style='appearance:none' size=3><option>One<option>Second</select>
+rtl-textarea	<textarea>Text</textarea>	dir=rtl
+dark-textarea	<textarea>Text</textarea>	style='color-scheme:dark'
+none-textarea	<textarea style='appearance:none'>Text</textarea>
+rtl-progress	<progress value=0.4></progress>	dir=rtl
+dark-progress	<progress value=0.4></progress>	style='color-scheme:dark'
+none-progress	<progress style='appearance:none' value=0.4></progress>
+rtl-meter	<meter value=0.6></meter>	dir=rtl
+dark-meter	<meter value=0.6></meter>	style='color-scheme:dark'
+none-meter	<meter style='appearance:none' value=0.6></meter>
+rtl-fieldset	<fieldset><legend>Legend</legend>Body</fieldset>	dir=rtl
+dark-fieldset	<fieldset><legend>Legend</legend>Body</fieldset>	style='color-scheme:dark'
+rtl-details	<details><summary>Sum</summary>x</details>	dir=rtl
+dark-details	<details><summary>Sum</summary>x</details>	style='color-scheme:dark'
+zoom-button	<div style='zoom:1.5'><button>Button</button></div>
+zoom-text	<div style='zoom:1.5'><input value=abc></div>
+zoom-checkbox	<div style='zoom:1.5'><input type=checkbox> <input type=checkbox checked></div>
+zoom-radio	<div style='zoom:1.5'><input type=radio> <input type=radio checked></div>
+zoom-range	<div style='zoom:1.5'><input type=range value=20></div>
+zoom-select	<div style='zoom:1.5'><select><option>One<option>Second</select></div>
+zoom-date	<div style='zoom:1.5'><input type=date value=2024-03-05></div>
+zoom-textarea	<div style='zoom:1.5'><textarea>Text</textarea></div>
+zoom-progress	<div style='zoom:1.5'><progress value=0.4></progress></div>
+zoom-meter	<div style='zoom:1.5'><meter value=0.6></meter></div>
+zoom-fieldset	<div style='zoom:1.5'><fieldset><legend>Legend</legend>Body</fieldset></div>
+zoom-number	<div style='zoom:1.5'><input type=number value=42></div>
+zoom-color	<div style='zoom:1.5'><input type=color value='#ff8800'></div>
+font-button	<div style='font-size:24px'><button style=font:inherit>Button</button></div>
+font-text	<div style='font-size:24px'><input style=font:inherit value=abc></div>
+font-checkbox	<div style='font-size:24px'><input style=font:inherit type=checkbox> <input style=font:inherit type=checkbox checked></div>
+font-select	<div style='font-size:24px'><select style=font:inherit><option>One<option>Second</select></div>
+font-textarea	<div style='font-size:24px'><textarea style=font:inherit>Text</textarea></div>
+font-progress	<div style='font-size:24px'><progress value=0.4></progress></div>
+font-fieldset	<div style='font-size:24px'><fieldset><legend>Legend</legend>Body</fieldset></div>
+font-number	<div style='font-size:24px'><input style=font:inherit type=number value=42></div>
+font-date	<div style='font-size:24px'><input style=font:inherit type=date value=2024-03-05></div>
+font-meter	<div style='font-size:24px'><meter value=0.6></meter></div>
+rtl-ul	<ul><li>One<li>Two</ul>	dir=rtl
+rtl-ol	<ol><li>One<li>Two</ol>	dir=rtl
+rtl-dl	<dl><dt>Term<dd>Meaning</dl>	dir=rtl
+rtl-blockquote	<blockquote>Quote</blockquote>	dir=rtl
+rtl-table-parts	<table border=1><tr><th>H<td>cell</table>	dir=rtl
+rtl-dialog	<dialog open>Dialog</dialog>	dir=rtl
+rtl-p	<p>Paragraph.</p>	dir=rtl
+dark-text-page	<p>Text <a href='https://unvisited.example/x'>link</a> <mark>mark</mark></p><hr>	style='color-scheme:dark'
+dark-dialog-page	<dialog open>Dialog</dialog>	style='color-scheme:dark'
+dark-table-page	<table border=1><tr><td>cell</table>	style='color-scheme:dark'
+dark-iframe-page	<iframe width=100 height=50></iframe>	style='color-scheme:dark'
+zoom-times	<div style='zoom:1.5'><input type=time value=13:45><br><input type=month><br><input type=week><br><input type=datetime-local></div>
+zoom-listbox	<div style='zoom:1.5'><select size=3><option>One<option selected>Two</select></div>
+outline-offsets	<p style='outline:2px solid;outline-offset:2.75px'>one</p><p style='outline:2px solid;outline-offset:-1.5px'>two</p>
+zoom-box	<div style='zoom:1.5'><div style='width:120px;height:40px;margin:10px;border:3px solid #345;border-radius:9px;outline:2px solid red;outline-offset:3px;box-shadow:4px 5px 0 2px #9ac;background:linear-gradient(#fff,#ccd) 5px 6px/40px 20px no-repeat;text-shadow:2px 2px 0 #aaa;padding:4px'><u>zoomed</u></div></div>
+img-broken-block	<img src=missing.png alt="Alt text" style="display:block;background:#eeeeff"><img src=missing.png alt="Alt text of many words" style="display:block;width:60px;height:50px"><img src=missing.png alt="Float" style="float:right"><img src=missing.png style="display:block">
+input-image-broken-size	<input type=image src=missing.png alt=Send width=80 height=40> <input type=image value=Val>
+fieldset-disabled-legend	<fieldset disabled><legend><input value=on> Legend</legend><input value=off> <select><option>One</select></fieldset>
+input-range-list-missing	<input type=range list=nothing>
+field-sizing-textarea	<style>textarea{field-sizing:content}</style><textarea>hello world</textarea> <textarea></textarea> <textarea placeholder="Some words"></textarea> <textarea style="width:80px">hello world and more words</textarea><br><textarea style="display:block;max-width:100px">Two lines of text&#10;and an end&#10;</textarea>
+field-sizing-input	<style>input,select{field-sizing:content}</style><input value=hello> <input> <input placeholder=Words> <input type=number value=12> <input type=password value=abc> <select><option>One<option selected>Threeee</select>
+inline-block-lines	<div>a<span style="display:inline-block;white-space:pre-wrap;background:#ddf">one&#10;two</span>b</div>
+focus-text	<input autofocus value=hello>
+focus-empty	<input autofocus> <input>
+focus-placeholder	<input autofocus placeholder=Name>
+focus-textarea	<textarea autofocus>Some text</textarea>
+focus-button	<button autofocus>Send</button> <a href=#>Link</a>
+focus-link	<a autofocus href=#>A link of text</a>
+focus-checkbox	<input type=checkbox autofocus> <input type=radio>
+focus-select	<select autofocus><option>One</select>
+focus-range	<input type=range autofocus>
+focus-caret-color	<input autofocus value=hello style="caret-color:red">
+focus-caret-large	<input autofocus value="A b" style="font-size:30px;color:navy;outline:none">
+focus-rtl	<input dir=rtl autofocus value=hello>
+inline-block-empty	<span style="display:inline-block"></span>x <span style="display:inline-block;width:10px;height:10px;background:red"></span> y <span style="display:inline-block"></span> z
+select-hr-group	<select size=6><optgroup label=A><option>One<hr><option>Two</select>

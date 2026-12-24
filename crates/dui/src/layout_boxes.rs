@@ -136,43 +136,45 @@ fn write_json(path: &Path, value: &Value) -> Result<(), String> {
     fs::write(path, data).map_err(|error| error.to_string())
 }
 
-fn parse_f64(value: Option<&std::ffi::OsString>, option: &str) -> Result<Option<f64>, (u8, Value)> {
+fn parse_f64(value: Option<&std::ffi::OsString>, option: &str) -> Result<f64, (u8, Value)> {
     value
-        .and_then(|value| value.to_str())
-        .map(|value| {
-            value
-                .parse::<f64>()
-                .map_err(|_| failure(2, &format!("invalid {option}")))
-        })
-        .transpose()
+        .ok_or_else(|| failure(2, &format!("missing value for {option}")))?
+        .to_str()
+        .and_then(|value| value.parse().ok())
+        .ok_or_else(|| failure(2, &format!("invalid {option}")))
 }
 
-pub fn layout_boxes_command(tail: &[std::ffi::OsString]) -> Reply {
-    let mut model_path: Option<PathBuf> = None;
-    let mut component: Option<String> = None;
-    let mut width: Option<f64> = None;
-    let mut height: Option<f64> = None;
-    let mut root_font_size: Option<f64> = None;
-    let mut font_scale: Option<f64> = None;
-    let mut color_scheme: Option<String> = None;
-    let mut out_path: Option<PathBuf> = None;
-    let mut tree_out_path: Option<PathBuf> = None;
-    let mut measurer_path: Option<PathBuf> = None;
+#[derive(Default)]
+struct Options {
+    model_path: Option<PathBuf>,
+    component: Option<String>,
+    width: Option<f64>,
+    height: Option<f64>,
+    root_font_size: Option<f64>,
+    font_scale: Option<f64>,
+    color_scheme: Option<String>,
+    out_path: Option<PathBuf>,
+    tree_out_path: Option<PathBuf>,
+    measurer_path: Option<PathBuf>,
+}
+
+fn options(tail: &[std::ffi::OsString]) -> Result<Options, (u8, Value)> {
+    let mut options = Options::default();
     let mut iter = tail.iter();
     while let Some(arg) = iter.next() {
         if arg == "--component" {
             let Some(value) = iter.next().and_then(|v| v.to_str()) else {
                 return Err(failure(2, "missing value for --component"));
             };
-            component = Some(value.to_owned());
+            options.component = Some(value.to_owned());
         } else if arg == "--width" {
-            width = parse_f64(iter.next(), "--width")?;
+            options.width = Some(parse_f64(iter.next(), "--width")?);
         } else if arg == "--height" {
-            height = parse_f64(iter.next(), "--height")?;
+            options.height = Some(parse_f64(iter.next(), "--height")?);
         } else if arg == "--font-size" {
-            root_font_size = parse_f64(iter.next(), "--font-size")?;
+            options.root_font_size = Some(parse_f64(iter.next(), "--font-size")?);
         } else if arg == "--font-scale" {
-            font_scale = parse_f64(iter.next(), "--font-scale")?;
+            options.font_scale = Some(parse_f64(iter.next(), "--font-scale")?);
         } else if arg == "--color-scheme" {
             let Some(value) = iter.next().and_then(|v| v.to_str()) else {
                 return Err(failure(2, "missing value for --color-scheme"));
@@ -180,24 +182,24 @@ pub fn layout_boxes_command(tail: &[std::ffi::OsString]) -> Reply {
             if value != "light" && value != "dark" {
                 return Err(failure(2, "--color-scheme must be light or dark"));
             }
-            color_scheme = Some(value.to_owned());
+            options.color_scheme = Some(value.to_owned());
         } else if arg == "--out" {
             let Some(value) = iter.next() else {
                 return Err(failure(2, "missing value for --out"));
             };
-            out_path = Some(PathBuf::from(value));
+            options.out_path = Some(PathBuf::from(value));
         } else if arg == "--tree-out" {
             let Some(value) = iter.next() else {
                 return Err(failure(2, "missing value for --tree-out"));
             };
-            tree_out_path = Some(PathBuf::from(value));
+            options.tree_out_path = Some(PathBuf::from(value));
         } else if arg == "--measurer" {
             let Some(value) = iter.next() else {
                 return Err(failure(2, "missing value for --measurer"));
             };
-            measurer_path = Some(PathBuf::from(value));
-        } else if model_path.is_none() {
-            model_path = Some(PathBuf::from(arg));
+            options.measurer_path = Some(PathBuf::from(value));
+        } else if options.model_path.is_none() {
+            options.model_path = Some(PathBuf::from(arg));
         } else {
             return Err(failure(
                 2,
@@ -205,6 +207,22 @@ pub fn layout_boxes_command(tail: &[std::ffi::OsString]) -> Reply {
             ));
         }
     }
+    Ok(options)
+}
+
+pub fn layout_boxes_command(tail: &[std::ffi::OsString]) -> Reply {
+    let Options {
+        model_path,
+        component,
+        width,
+        height,
+        root_font_size,
+        font_scale,
+        color_scheme,
+        out_path,
+        tree_out_path,
+        measurer_path,
+    } = options(tail)?;
     let Some(model_path) = model_path else {
         return Err(failure(2, "layout-boxes requires an expanded model path"));
     };
@@ -254,4 +272,33 @@ pub fn layout_boxes_command(tail: &[std::ffi::OsString]) -> Reply {
         "boxes": flat.len(),
         "fontAdvances":report,
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_option_without_its_value_is_an_error() {
+        for option in [
+            "--component",
+            "--width",
+            "--height",
+            "--font-size",
+            "--font-scale",
+            "--color-scheme",
+            "--out",
+            "--tree-out",
+            "--measurer",
+        ] {
+            let result = options(&["model.json".into(), option.into()]);
+            let (code, body) = result
+                .err()
+                .unwrap_or_else(|| panic!("{option} was ignored"));
+            assert_eq!(code, 2);
+            assert_eq!(body["reason"], format!("missing value for {option}"));
+        }
+        let read = options(&["model.json".into(), "--width".into(), "320".into()]);
+        assert_eq!(read.ok().and_then(|options| options.width), Some(320.0));
+    }
 }

@@ -16,7 +16,7 @@ The measured renderer environment is the `dui-compose-api37` AVD, emulator devic
 
 | Path | Purpose |
 |---|---|
-| `tools/cells.py` | Derives the complete cell list programmatically from `schemas/source-model.v1.schema.json` and the `accepts` table in `crates/dui-core/src/source_model/validate.rs`. The current list has 1,453 unique cells. |
+| `tools/cells.py` | Derives the complete cell list from `schemas/source-model.v1.schema.json` and the answers of the model validator (`adapters/render-web/model-validator/acceptance.py`). The list grows with the model; the committed column has 1,648 cells. |
 | `tools/generate_fixtures.py` | Writes `fixtures/cells.json`, one schema-v1 model with an independently addressable component per cell, and `fixtures/expectations.json`. |
 | `tools/generate_column.py` | Writes the honest bootstrap column and verifies that it stays in sync with the derived cell list. |
 | `tools/model-validator/` | A small Rust command that validates a fixture through `dui_core::source_model::SourceModel::from_json`. It has its own workspace table and lock file. |

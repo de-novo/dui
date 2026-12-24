@@ -1,0 +1,273 @@
+//! Executes the screens of an archive, with the static expansion as the fallback.
+
+use dui_core::source_model as sm;
+use serde_json::{Value, json};
+
+pub(crate) struct ArchiveExecution {
+    images: crate::expand_image_assets::ExecutedImages,
+    path: std::path::PathBuf,
+    digest: String,
+    /// CPU time one screen may use; `None` keeps the default budget.
+    timeout_ms: Option<u64>,
+    executed: usize,
+    unverified: usize,
+    fallback: usize,
+    pub(super) diagnostics: Vec<sm::Diagnostic>,
+}
+
+// Only publish fixed categories. Worker messages can include paths, URLs or request data.
+pub(super) fn archive_failure_code(reason: &str) -> &'static str {
+    match reason.split_once(':').map(|(code, _)| code) {
+        Some("timeout-exceeded") => "timeout",
+        Some("execution-input-missing")
+            if reason.starts_with("execution-input-missing: no built client")
+                || reason.starts_with("execution-input-missing: no HTML shell") =>
+        {
+            "build-missing"
+        }
+        Some("execution-input-missing")
+            if reason.starts_with("execution-input-missing: build proof") =>
+        {
+            "proof-failed"
+        }
+        Some("execution-input-missing") => "input-missing",
+        Some("execution-proof-missing" | "execution-mount-unproven" | "state-input-unproven") => {
+            "proof-failed"
+        }
+        Some("execution-route-mismatch" | "execution-routing-unresolved") => "route-unproven",
+        _ => "runtime-failed",
+    }
+}
+
+impl ArchiveExecution {
+    pub(crate) fn new(
+        path: std::path::PathBuf,
+        output: &std::path::Path,
+        digest: String,
+        timeout_ms: Option<u64>,
+    ) -> Self {
+        Self {
+            images: crate::expand_image_assets::ExecutedImages::new(output),
+            path,
+            digest,
+            timeout_ms,
+            executed: 0,
+            unverified: 0,
+            fallback: 0,
+            diagnostics: Vec::new(),
+        }
+    }
+
+    pub(crate) fn summary(&self) -> Value {
+        json!({"executed":self.executed,"unverified":self.unverified,"staticFallback":self.fallback})
+    }
+
+    pub(super) fn screen(
+        &mut self,
+        model: &sm::SourceModel,
+        inputs: Option<&Value>,
+        options: &dui_expand::ExpandOptions,
+    ) -> Option<sm::SourceModel> {
+        let screens: Vec<_> = model
+            .screens
+            .iter()
+            .filter(|s| s.component == options.component)
+            .collect();
+        // The combined model has one root per component. Never reuse a route's
+        // settled DOM for a different screen sharing the same source component.
+        let result = match screens.as_slice() {
+            [screen] => self.prepare(model, inputs, options, screen),
+            _ => Err("shared-component"),
+        };
+        for screen in screens {
+            let (code, status) = if let Ok((_, unverified)) = &result {
+                self.executed += 1;
+                if let Some(reason) = unverified {
+                    self.unverified += 1;
+                    (reason.as_str(), "executed, unverified")
+                } else {
+                    ("browserless-execution", "executed")
+                }
+            } else {
+                self.fallback += 1;
+                (
+                    "execution-failed",
+                    "execution unavailable or failed, static fallback",
+                )
+            };
+            self.diagnostics.push(sm::Diagnostic {
+                code: code.into(),
+                message: match &result {
+                    Ok(_) => format!("{}: {status}", screen.id),
+                    Err(reason) => format!("{}: {status} ({reason})", screen.id),
+                },
+                location: Some(screen.location.clone()),
+            });
+        }
+        result.ok().map(|(m, _)| m)
+    }
+
+    fn prepare(
+        &mut self,
+        model: &sm::SourceModel,
+        inputs: Option<&Value>,
+        options: &dui_expand::ExpandOptions,
+        screen: &sm::Screen,
+    ) -> Result<(sm::SourceModel, Option<String>), &'static str> {
+        use crate::browserless_expand as runtime;
+        let viewport = options.viewport.ok_or("viewport-missing")?;
+        let execute = runtime::ExecuteOptions {
+            archive_navigation: true,
+            enabled: true,
+            route: screen.route.clone(),
+            language: options.values.environment.language.clone(),
+            media: viewport.media,
+            timeout_ms: self.timeout_ms,
+            ..Default::default()
+        };
+        let prepared = runtime::prepare_model(
+            model,
+            &runtime::PrepareModelRequest {
+                model_path: &self.path,
+                component: &options.component,
+                inputs,
+                state: None,
+                width: Some(viewport.width),
+                height: viewport.height,
+                model_sha256: Some(&self.digest),
+                options: &execute,
+                expand_options: Some(options),
+            },
+        )
+        .map_err(|(_, error)| archive_failure_code(error["reason"].as_str().unwrap_or_default()))?;
+        if let Some(reason) = prepared.failure {
+            return Err(archive_failure_code(&reason));
+        }
+        let mut expanded = match prepared.expanded {
+            Some(runtime::PreparedExpansion::Expanded(e)) => e.model,
+            Some(runtime::PreparedExpansion::Cached { model, .. }) => {
+                serde_json::from_value(model).map_err(|_| "invalid-output")?
+            }
+            None => return Err("invalid-output"),
+        };
+        if expanded.components.len() != 1 || expanded.components[0].id != options.component {
+            return Err("invalid-output");
+        }
+        let diagnostics = json!({"diagnostics":expanded.diagnostics});
+        let unverified = runtime::executed_verification(&diagnostics)
+            .and_then(|v| v["reason"].as_str().map(str::to_owned));
+        if let Some(destination) = prepared
+            .evidence
+            .as_ref()
+            .and_then(|v| v["archiveDestination"].as_str())
+        {
+            self.diagnostics.push(sm::Diagnostic {
+                code: "browserless-route-navigation".into(),
+                message: format!("{}: default state settled at {destination}", screen.id),
+                location: Some(screen.location.clone()),
+            });
+        }
+        self.images.attach(&mut expanded, &prepared.dependencies);
+        expanded.executed_document = None;
+        // Each settled DOM has its own content hash. Its synthetic source
+        // location cannot alias a different screen's browserless-dom.json.
+        if let Some(file) = expanded
+            .files
+            .iter_mut()
+            .find(|f| f.path == "browserless-dom.json")
+        {
+            file.path = format!("browserless-dom-{}.json", file.sha256);
+            let mut value =
+                serde_json::to_value(&expanded.components[0]).map_err(|_| "invalid-output")?;
+            sanitize(&mut value, Some(&file.path));
+            expanded.components[0] = serde_json::from_value(value).map_err(|_| "invalid-output")?;
+        }
+        Ok((expanded, unverified))
+    }
+}
+
+pub(super) fn public_tree(root: &mut sm::Node) -> Result<(), String> {
+    let mut value = serde_json::to_value(&*root).map_err(|e| e.to_string())?;
+    sanitize(&mut value, None);
+    *root = serde_json::from_value(value).map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+pub(super) fn sanitize(value: &mut Value, dom: Option<&str>) {
+    match value {
+        Value::Array(items) => {
+            for item in items {
+                sanitize(item, dom);
+            }
+        }
+        Value::Object(object) => {
+            if let Some(path) = dom
+                && object.get("file").and_then(Value::as_str) == Some("browserless-dom.json")
+            {
+                object.insert("file".into(), json!(path));
+            }
+            if object.get("kind").and_then(Value::as_str) == Some("element") {
+                if object
+                    .get("tag")
+                    .and_then(Value::as_str)
+                    .is_some_and(|tag| tag.eq_ignore_ascii_case("script"))
+                {
+                    object.remove("props");
+                    object.remove("propSources");
+                    object.insert("children".into(), json!([]));
+                } else if let Some(props) = object.get_mut("props").and_then(Value::as_object_mut) {
+                    props.retain(|key, _| {
+                        !key.starts_with("data-dui-execution-")
+                            && !key.starts_with("data-dui-measurement")
+                            && !matches!(
+                                key.as_str(),
+                                "dangerouslySetInnerHTML"
+                                    | "data-dui-layout-read"
+                                    | "data-dui-provenance"
+                                    | "data-dui-provenance-confidence"
+                            )
+                    });
+                }
+            }
+            for item in object.values_mut() {
+                sanitize(item, dom);
+            }
+        }
+        _ => {}
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{archive_failure_code, sanitize};
+    use serde_json::json;
+
+    #[test]
+    fn archive_failure_categories_never_include_runtime_details() {
+        for (detail, expected) in [
+            ("timeout-exceeded: private request", "timeout"),
+            (
+                "execution-input-missing: no built client artifact root was found",
+                "build-missing",
+            ),
+            (
+                "execution-input-missing: build proof does not match model",
+                "proof-failed",
+            ),
+            ("execution-proof-missing: private URL", "proof-failed"),
+            ("unexpected: private file", "runtime-failed"),
+        ] {
+            assert_eq!(archive_failure_code(detail), expected);
+        }
+    }
+
+    #[test]
+    fn archive_execution_retains_inert_script_identity_only() {
+        let mut value = json!({"kind":"fragment","children":[{"kind":"element","tag":"SCRIPT","id":"s","props":{"src":"private","dangerouslySetInnerHTML":"private"},"propSources":["private"],"children":[{"kind":"text","text":"private"}],"location":{"file":"browserless-dom.json"}}]});
+        sanitize(&mut value, Some("one.json"));
+        assert_eq!(
+            value["children"][0],
+            json!({"kind":"element","tag":"SCRIPT","id":"s","children":[],"location":{"file":"one.json"}})
+        );
+    }
+}

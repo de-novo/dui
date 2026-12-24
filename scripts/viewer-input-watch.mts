@@ -1,9 +1,26 @@
 // Only for generated load fixtures. The parent contains the fixture and a
 // sibling probe directory. Never place calibration writes in the app itself.
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, watch, writeFileSync } from "node:fs";
+import { type FSWatcher, mkdtempSync, readdirSync, rmSync, watch, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
+
+/**
+ * Reports every change below `parent`, by its path from there. Off macOS and Windows, Node
+ * follows a tree by looking at each entry after its event, so a file that is gone by then has
+ * no event. There each folder has a watcher of its own, whose events come from the system. A
+ * folder made later has none, but its own creation is reported.
+ */
+function watchTree(parent: string, changed: (path: string) => void): FSWatcher[] {
+  if (process.platform === "darwin" || process.platform === "win32")
+    return [watch(parent, { recursive: true }, (_, path) => path && changed(path))];
+  const folders = readdirSync(parent, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => join(entry.parentPath, entry.name));
+  return [parent, ...folders].map((folder) =>
+    watch(folder, (_, name) => name && changed(relative(parent, join(folder, name)))),
+  );
+}
 
 export async function observeInputs<T>(
   project: string,
@@ -20,15 +37,16 @@ export async function observeInputs<T>(
   let active = false;
   let edited = false;
   let failure: Error | undefined;
-  const watcher = watch(parent, { recursive: true }, (_, path) => {
+  const watchers = watchTree(parent, (path) => {
     if (path === ready || path === start || path === end) signals.add(path);
     else if (!active) return;
     else if (allowed && path === allowed) edited = true;
     else failure ??= Error("Unexpected filesystem event in viewer input window");
   });
-  watcher.on("error", (error) => {
-    failure ??= error;
-  });
+  for (const watcher of watchers)
+    watcher.on("error", (error) => {
+      failure ??= error;
+    });
   async function check(signal: string) {
     const file = join(parent, signal);
     writeFileSync(file, "probe", { flag: "wx" });
@@ -63,7 +81,7 @@ export async function observeInputs<T>(
     assert.ok(!allowed || edited, "Missing intended fixture edit");
     return result;
   } finally {
-    watcher.close();
+    for (const watcher of watchers) watcher.close();
     rmSync(probes, { recursive: true, force: true });
   }
 }

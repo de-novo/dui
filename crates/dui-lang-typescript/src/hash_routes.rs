@@ -1,6 +1,11 @@
 //! Corroborate a class screen's literal hash links with its initialized route table.
-use crate::{Ast, children, field, first, literal, m, syntax::File};
+use crate::{
+    symbols::literal,
+    syntax::{File, children, field, first},
+};
+use dui_core::source_model as m;
 use std::collections::{BTreeMap, BTreeSet};
+use tree_sitter::Node as Ast;
 
 fn route_table<'a>(file: &File, method: Ast<'a>) -> Option<Ast<'a>> {
     let body = children(field(method, "body")?);

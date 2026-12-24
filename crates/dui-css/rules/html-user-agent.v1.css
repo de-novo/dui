@@ -19,13 +19,40 @@ input[type="hidden"] { display: none !important; }
 /* HTML Standard 15.3.2: the page */
 html, body { display: block; }
 body { margin: 8px; }
+/* CSS Fonts 4 §2.1 leaves the initial font-family to the user agent. Chromium's standard font
+   and its serif font are the same family on every platform, so the generic name stands for it. */
+html { font-family: serif; }
 
 /* HTML Standard 15.3.3: flow content */
 address, article, aside, blockquote, center, details, dialog, div, dl,
 fieldset, figcaption, figure, footer, form, header, hgroup, hr, listing, main,
-menu, nav, ol, p, plaintext, pre, section, summary, ul, xmp { display: block; }
+menu, nav, ol, p, plaintext, pre, search, section, summary, ul, xmp { display: block; }
+dialog {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
+  width: fit-content;
+  height: fit-content;
+  margin: auto;
+  border: solid;
+  padding: 1em;
+  color: CanvasText;
+  background-color: Canvas;
+}
 dialog:not([open]) { display: none; }
-dialog { color: CanvasText; }
+/* Chrome 159 also makes a modal dialog visible inside a hidden ancestor; `show()` and
+   popovers do not. */
+dialog:modal {
+  position: fixed;
+  overflow: auto;
+  visibility: visible;
+  inset-block: 0;
+  max-width: calc(100% - 6px - 2em);
+  max-height: calc(100% - 6px - 2em);
+}
+dialog::backdrop { background: rgba(0, 0, 0, 0.1); }
+/* CSS Position 4 §4: open popovers and modal dialogs are rendered in the top layer. */
+:popover-open, dialog:modal { overlay: auto !important; }
 [popover]:not(:popover-open):not(dialog[open]) { display: none; }
 dialog:popover-open { display: block; }
 [popover] {
@@ -51,16 +78,38 @@ p { margin: 1em 0; }
 listing, plaintext, pre, xmp { font-family: monospace; white-space: pre; margin: 1em 0; }
 
 /* HTML Standard 15.3.4: phrasing content */
+a[href], area[href] { color: LinkText; }
 a[href] { text-decoration-line: underline; }
 b, strong { font-weight: bolder; }
 address, em, i, cite, dfn, var { font-style: italic; }
 code, kbd, samp, tt { font-family: monospace; }
+u, ins { text-decoration-line: underline; }
+s, strike, del { text-decoration-line: line-through; }
+/* The standard gives ruby and rt their display only, which layout takes from the tag. The size and
+   the rest are the dui Chromium baseline (CSS Ruby 1 Appendix A has the same size). */
+ruby, rt { text-indent: 0; }
+rt { line-height: normal; text-emphasis-style: none; }
+ruby > rt { font-size: 50%; text-align: start; }
+abbr[title], acronym[title] { text-decoration-line: underline; text-decoration-style: dotted; }
+big { font-size: larger; }
+small { font-size: smaller; }
 sub { vertical-align: sub; line-height: normal; font-size: smaller; }
 sup { vertical-align: super; line-height: normal; font-size: smaller; }
 mark { background-color: yellow; color: black; }
 nobr { white-space: nowrap; }
 nobr wbr { white-space: normal; }
-center { text-align: center; }
+center { text-align: -webkit-center; }
+br[clear="left" i] { clear: left; }
+br[clear="right" i] { clear: right; }
+br[clear="all" i], br[clear="both" i] { clear: both; }
+/* The page runs its scripts, so the content for browsers without them is not shown. */
+noscript { display: none !important; }
+
+/* HTML Standard 15.3.5: bidirectional text */
+[dir="ltr" i] { direction: ltr; }
+[dir="rtl" i] { direction: rtl; }
+bdi, output, [dir="ltr" i], [dir="rtl" i] { unicode-bidi: isolate; }
+bdo, bdo[dir] { unicode-bidi: isolate-override; }
 
 /* HTML Standard 15.3.6: headings */
 h1, h2, h3, h4, h5, h6 { display: block; font-weight: 700; }
@@ -94,12 +143,16 @@ ul[type=square i], li[type=square i] { list-style-type: square; }
 
 /* HTML Standard 15.3.8: tables */
 table { display: table; box-sizing: border-box; border-collapse: separate; border-spacing: 2px; text-indent: 0px; }
-caption { display: table-caption; text-align: center; }
+caption { display: table-caption; text-align: -webkit-center; }
+caption[align="bottom" i] { caption-side: bottom; }
+col { display: table-column; }
+colgroup { display: table-column-group; }
 thead { display: table-header-group; vertical-align: middle; }
 tbody { display: table-row-group; vertical-align: middle; }
 tfoot { display: table-footer-group; vertical-align: middle; }
-tr { display: table-row; }
-td, th { display: table-cell; padding: 1px; }
+tr { display: table-row; vertical-align: inherit; }
+table > tr { vertical-align: middle; }
+td, th { display: table-cell; padding: 1px; vertical-align: inherit; }
 th { font-weight: 700; text-align: center; }
 
 /* HTML Standard 15.3.10 (form-control resets) and 15.5.4/15.5.6/15.5.16/15.5.17 (widget display); UA-chosen values use the Chromium baseline. */
@@ -115,9 +168,11 @@ button, input, select, textarea {
   text-indent: 0px;
   vertical-align: baseline;
   appearance: auto;
-  color: rgb(0,0,0);
+  color: light-dark(#000000, #ffffff);
 }
 input[type="hidden"], input[type="file"], input[type="image"] { appearance: none; }
+button { background-color: ButtonFace; }
+input, select, textarea { background-color: Field; }
 button, input, select { font-family: Arial; }
 textarea { font-family: monospace; white-space: pre-wrap; overflow-wrap: break-word; }
 button, select { box-sizing: border-box; }
@@ -126,35 +181,71 @@ button { padding: 1px 6px; text-align: center; }
 input { padding: 1px 2px; text-align: start; }
 select, textarea { text-align: start; }
 textarea { padding: 2px; }
-input { border-width: 2px; border-style: inset; border-color: rgb(118,118,118); }
-input[type="checkbox"], input[type="radio"] { padding: 0; border-width: 0; border-style: none; }
-input[type="range"] { padding: 0; border-width: 0; border-style: none; color: rgb(16,16,16); }
-input[type="button"], input[type="submit"], input[type="reset"] { text-align: center; white-space: pre; }
+input { border-width: 2px; border-style: inset; border-color: light-dark(#767676, #858585); }
+/* Observed Chromium defaults (Chrome 159 getComputedStyle; the HTML Standard leaves the size and
+   the place of these to the engine). */
+input[type="search" i], input[type="checkbox" i], input[type="radio" i], input[type="color" i],
+input[type="button" i], input[type="submit" i], input[type="reset" i] { box-sizing: border-box; }
+input[type="checkbox" i], input[type="radio" i], input[type="range" i] { background-color: transparent; }
+input[type="checkbox" i] { padding: 0; border-width: 0; border-style: none; margin: 3px 3px 3px 4px; }
+input[type="radio" i] { padding: 0; border-width: 0; border-style: none; margin: 3px 3px 0 5px; }
+input[type="range" i] { padding: 0; border-width: 0; border-style: none; margin: 2px; color: light-dark(#101010, #ffffff); }
+input[type="button" i], input[type="submit" i], input[type="reset" i] { text-align: center; white-space: pre; padding: 1px 6px; border: 2px outset ButtonBorder; background-color: ButtonFace; }
+input[type="color" i] { padding: 1px 2px; border: 1px solid ButtonBorder; background-color: ButtonFace; }
+input[type="date" i], input[type="time" i], input[type="datetime-local" i], input[type="month" i], input[type="week" i] { font-family: monospace; padding: 0; padding-inline-start: 1px; }
 /* Observed Chromium defaults (Chrome 158 getComputedStyle; the HTML Standard leaves widget
    rendering to the engine): a file input has no padding or border and keeps white space, and a
    disabled control greys its border and text. Checkbox and radio borders keep currentColor. */
+input[type="file"], input[type="image"] { background-color: transparent; }
+input[type="image" i] { padding: 0; border-width: 0; border-style: none; }
 input[type="file"] { padding: 0; border-width: 0; border-style: none; white-space: pre; }
-input:disabled:not([type="checkbox"]):not([type="radio"]), select:disabled, textarea:disabled, button:disabled { border-color: rgba(118,118,118,0.3); }
-input:disabled, textarea:disabled { color: rgb(84,84,84); }
-input[type="button"]:disabled, input[type="submit"]:disabled, input[type="reset"]:disabled, input[type="color"]:disabled, button:disabled { color: rgba(16,16,16,0.3); }
+input:disabled:not([type="checkbox"]):not([type="radio"]), select:disabled, textarea:disabled { border-color: rgba(118,118,118,0.3); }
+input:disabled, textarea:disabled { color: light-dark(#545454, #aaaaaa); }
+input:disabled:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="image"]), textarea:disabled { background-color: light-dark(rgba(239,239,239,0.3), rgba(59,59,59,0.3)); }
+input[type="button"]:disabled, input[type="submit"]:disabled, input[type="reset"]:disabled, input[type="color"]:disabled, button:disabled { color: light-dark(rgba(16,16,16,0.3), rgba(255,255,255,0.3)); background-color: light-dark(rgba(239,239,239,0.3), rgba(19,1,1,0.3)); border-color: light-dark(rgba(118,118,118,0.3), rgba(195,195,195,0.3)); }
+input[type="range"] { color: light-dark(#101010, #ffffff); }
 input[type="range"]:disabled { color: rgb(197,197,197); }
-select:disabled { color: rgb(128,128,128); opacity: 0.7; }
-optgroup:disabled { color: rgb(128,128,128); }
+select:disabled { color: light-dark(#808080, #aaaaaa); opacity: 0.7; }
+optgroup:disabled { color: light-dark(#808080, #aaaaaa); }
 /* Observed Chromium default (Chrome 158 getComputedStyle; the HTML Standard leaves form
    control overflow to the engine): text-like, button-like, file, color, date and image inputs
    and select clip their overflow with !important, so an author overflow value does not win.
    Checkbox, radio and range inputs, textarea and button keep the author value. */
 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) { overflow-x: clip !important; overflow-y: clip !important; }
 select:not([multiple]):not([size]), select[size="0"]:not([multiple]), select[size="1"]:not([multiple]) { overflow-x: clip !important; overflow-y: clip !important; }
-textarea { border-width: 1px; border-style: solid; border-color: rgb(118,118,118); }
-button { border-width: 2px; border-style: outset; border-color: rgb(0,0,0); }
-select { border-width: 1px; border-style: solid; border-color: rgb(118,118,118); white-space: pre; }
+textarea { border-width: 1px; border-style: solid; border-color: light-dark(#767676, #858585); overflow: auto; resize: both; }
+button { border-width: 2px; border-style: outset; border-color: ButtonBorder; }
+select { border-width: 1px; border-style: solid; border-color: light-dark(#767676, #858585); white-space: pre; }
 /* A select with the multiple attribute or a display size above 1 renders as a list box
    (HTML Standard 15.5.16); the Chromium baseline scrolls it and aligns it to text-bottom. */
 select[multiple], select[size]:not([size="0"]):not([size="1"]) { overflow-x: hidden; overflow-y: scroll; vertical-align: text-bottom; white-space: nowrap; }
 
+/* HTML Standard 15.3.1 and 15.5: the element with the focus. The offsets are Chromium's. */
+:focus-visible { outline: auto 1px -webkit-focus-ring-color; }
+a[href]:focus-visible, area[href]:focus-visible { outline-offset: 1px; }
+input[type="checkbox" i]:focus-visible, input[type="radio" i]:focus-visible { outline-offset: 2px; }
+iframe:focus-visible { outline: none; }
+
 /* HTML Standard 15.5.13: the marquee element */
-marquee { display: inline-block; text-align: start; }
+marquee { display: inline-block; width: 100%; text-align: start; overflow: hidden; white-space: nowrap; }
+
+/* HTML Standard 15.5.2 and 15.5.3: the summary of a details element carries its marker. */
+details > summary:first-of-type { display: list-item; list-style-position: inside; list-style-type: disclosure-closed; }
+details[open] > summary:first-of-type { list-style-type: disclosure-open; }
+/* A closed details element shows its first summary alone. */
+details:not([open]) > :not(summary:first-of-type) { display: none; }
+
+/* HTML Standard 15.5.14 and 15.5.15: the size of the value bars. Their look is up to the
+   user agent; the Chromium baseline lowers them by a fifth of the font size. */
+progress, meter { display: inline-block; box-sizing: border-box; height: 1em; vertical-align: -0.2em; appearance: auto; }
+progress { width: 10em; }
+meter { width: 5em; }
+
+/* HTML Standard 15.4: embedded content */
+audio:not([controls]) { display: none !important; }
+embed:not([src]):not([type]) { display: none; }
+iframe { border: 2px inset; }
+video { object-fit: contain; }
 
 /* HTML Standard 15.5.16: the select element */
 optgroup, option { display: block; }
@@ -165,8 +256,8 @@ option { padding: 0 2px 1px; }
 slot { display: contents; }
 
 /* HTML Standard 15.3.11: the hr element */
-hr { color: gray; margin: 0.5em auto; border-width: 1px; border-style: inset; }
+hr { color: gray; margin: 0.5em auto; border-width: 1px; border-style: inset; overflow: hidden; }
 
 /* HTML Standard 15.3.12: the fieldset and legend elements */
-fieldset { margin-inline: 2px; padding: 0.35em 0.75em 0.625em; border-width: 2px; border-style: groove; }
+fieldset { margin-inline: 2px; padding: 0.35em 0.75em 0.625em; border-width: 2px; border-style: groove; border-color: ThreeDFace; min-inline-size: min-content; }
 legend { display: block; padding-inline: 2px; }

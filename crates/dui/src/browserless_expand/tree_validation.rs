@@ -1,0 +1,263 @@
+//! Owns the decision whether an executed tree may replace the mapped component root.
+
+use super::{
+    asset_prefix::valid_asset_prefix,
+    component_proof::{
+        MountProofTarget, conflicting_component_marker, entry_mount_proof,
+        execution_tree_has_root_proof, intrinsic_dom_tag, location_end_line,
+    },
+    dialog,
+    document_proof::{
+        document_root_proof, execution_completed_without_fatal_error, static_document_root_proof,
+        validate_static_document_execution,
+    },
+    routes::{bound_screens_for_url, settled_route_from_execution, settled_url_matches_route},
+    shadow_evidence::validate_shadow_boundaries,
+};
+use dui_core::source_model::{Node, SourceModel};
+use serde_json::{Value, json};
+use std::path::Path;
+
+pub(super) struct ExecutedTreeValidation {
+    pub(super) static_document: bool,
+    pub(super) allow_static_module_scripts: bool,
+    pub(super) route_shell: bool,
+}
+
+const ROOT_UNPROVEN: &str = "execution-proof-missing: the executed tree does not contain the requested component root with source-map, component-marker, or entry-mount provenance";
+
+/// Returns the route evidence when only the settled route ties the tree to the component.
+pub(super) fn validate_executed_tree(
+    model: &SourceModel,
+    component: &str,
+    execution: &Value,
+    project: Option<&Path>,
+    base_url: &str,
+    validation: ExecutedTreeValidation,
+) -> Result<Option<Value>, String> {
+    let ExecutedTreeValidation {
+        static_document,
+        allow_static_module_scripts,
+        route_shell,
+    } = validation;
+    validate_shadow_boundaries(execution)?;
+    if static_document {
+        validate_static_document_execution(execution, allow_static_module_scripts)?;
+    } else {
+        validate_client_mount(execution)?;
+    }
+    let Some(component_model) = model.components.iter().find(|entry| entry.id == component) else {
+        return Err(format!(
+            "component {component} does not exist in the source model"
+        ));
+    };
+    let (root_tag, proof_location) = match &component_model.root {
+        Node::Element(root) => (intrinsic_dom_tag(root), &root.location),
+        _ => (None, &component_model.location),
+    };
+    let tree = execution
+        .get("tree")
+        .ok_or_else(|| "execution output has no settled DOM tree".to_owned())?;
+    if static_document {
+        validate_mounted_document(model, component, execution, base_url)?;
+        validate_static_root(model, component, execution, tree, root_tag, base_url)?;
+        return Ok(None);
+    }
+    let document_proven = document_root_proof(
+        execution,
+        tree,
+        model,
+        component,
+        proof_location,
+        project,
+        base_url,
+    );
+    if !document_proven && execution.pointer("/input/sitePrefix").is_some() {
+        return Err("execution-proof-missing: the deployed document did not retain its mapped route and content".to_owned());
+    }
+    let (requested_route, bound_screens) = bound_screens_for_url(model, component, base_url);
+    let is_bound = !bound_screens.is_empty();
+    let settled_at_route = settled_url_matches_route(execution, base_url);
+    let end_line = location_end_line(project, proof_location);
+    if (route_shell && is_bound && settled_at_route && kept_server_markup(&execution["mount"]))
+        || document_proven
+        || execution_tree_has_root_proof(
+            tree,
+            model,
+            component,
+            root_tag,
+            proof_location,
+            end_line,
+            project,
+        )
+    {
+        return Ok(None);
+    }
+    let is_placeholder = matches!(&component_model.root, Node::Placeholder(_));
+    if is_placeholder && is_bound && !settled_at_route {
+        let expected = requested_route.as_deref().unwrap_or(base_url);
+        let actual =
+            settled_route_from_execution(execution).unwrap_or_else(|| "unknown".to_owned());
+        return Err(format!(
+            "execution-route-mismatch: requested route {expected} settled at {actual}"
+        ));
+    }
+    let target = MountProofTarget {
+        component_id: component,
+        tag: root_tag,
+        location: proof_location,
+        end_line,
+    };
+    if !entry_mount_proof(execution, tree, model, &target, project, base_url) {
+        return Err(ROOT_UNPROVEN.to_owned());
+    }
+    if !is_placeholder {
+        return Ok(None);
+    }
+    let route = requested_route
+        .ok_or("execution-route-mismatch: requested URL does not identify a valid route")?;
+    if !is_bound {
+        return Err(format!(
+            "execution-route-mismatch: route {route} is not bound to component {component}"
+        ));
+    }
+    if let Some(wrong_marker) = conflicting_component_marker(tree, model, component) {
+        return Err(format!(
+            "execution-route-mismatch: route {route} rendered component marker {wrong_marker} instead of {component}"
+        ));
+    }
+    Ok(Some(executed_route_evidence(
+        component, route, execution, base_url,
+    )))
+}
+
+/// Requires proof that the client mounted, or that the server markup it kept has its boot data.
+fn validate_client_mount(execution: &Value) -> Result<(), String> {
+    if !execution_completed_without_fatal_error(execution) {
+        let reason = execution
+            .pointer("/moduleError/message")
+            .and_then(Value::as_str)
+            .unwrap_or("client module evaluation failed");
+        return Err(format!("execution-failed: {reason}"));
+    }
+    let mount = execution
+        .get("mount")
+        .filter(|mount| mount.is_object())
+        .ok_or_else(|| "execution-output-invalid: missing client mount evidence".to_owned())?;
+    if kept_server_markup(mount) {
+        if mount["inlineScriptDataCount"].as_u64() == Some(0) {
+            return Err(
+                "execution-input-missing: the server-rendered shell has no serialized boot-data contract"
+                    .to_owned(),
+            );
+        }
+    } else if mount["clientMounted"].as_bool() != Some(true) {
+        return Err(
+            "execution-mount-unproven: the client produced no mounted body element or text mutation"
+                .to_owned(),
+        );
+    }
+    Ok(())
+}
+
+fn kept_server_markup(mount: &Value) -> bool {
+    mount["shellHasServerMarkup"].as_bool() == Some(true)
+        && mount["initialShellMarkupReplaced"].as_bool() != Some(true)
+}
+
+/// A static document served below a site prefix must keep its own body and mapped address.
+fn validate_mounted_document(
+    model: &SourceModel,
+    component: &str,
+    execution: &Value,
+    base_url: &str,
+) -> Result<(), String> {
+    let Some(prefix) = execution
+        .pointer("/input/sitePrefix")
+        .and_then(Value::as_str)
+    else {
+        return Ok(());
+    };
+    let is_mapped_route = |path: &str| {
+        url::Url::parse(base_url)
+            .is_ok_and(|url| url.path().strip_prefix(prefix) == path.strip_prefix('/'))
+            && model.screens.iter().any(|screen| {
+                screen.component == component && screen.route.as_deref() == Some(path)
+            })
+    };
+    let binding = &execution["routing"]["documentBinding"];
+    if valid_asset_prefix(prefix)
+        && execution["settledUrl"] == base_url
+        && binding["matched"] == true
+        && binding["retainedBody"] == true
+        && execution
+            .pointer("/routing/retainedMappedRoute")
+            .and_then(Value::as_str)
+            .is_some_and(is_mapped_route)
+    {
+        Ok(())
+    } else {
+        Err("execution-proof-missing: mounted static document did not retain its original body and address".into())
+    }
+}
+
+fn validate_static_root(
+    model: &SourceModel,
+    component: &str,
+    execution: &Value,
+    tree: &Value,
+    root_tag: Option<&str>,
+    base_url: &str,
+) -> Result<(), String> {
+    if let Some(binding) = dialog::binding(model, component) {
+        if static_document_root_proof(tree, Some("html"))
+            && dialog::settled(execution, &binding).is_some()
+            && execution["settledUrl"] == base_url
+        {
+            return Ok(());
+        }
+        return Err(
+            "execution-proof-missing: mapped trigger did not open its shipped dialog".into(),
+        );
+    }
+    if static_document_root_proof(tree, root_tag) {
+        Ok(())
+    } else {
+        Err(ROOT_UNPROVEN.to_owned())
+    }
+}
+
+fn executed_route_evidence(
+    component: &str,
+    expected_route: String,
+    execution: &Value,
+    base_url: &str,
+) -> Value {
+    let settled_url = execution
+        .get("settledUrl")
+        .and_then(Value::as_str)
+        .or_else(|| execution.pointer("/location/href").and_then(Value::as_str))
+        .unwrap_or(base_url);
+    let routing_mode = execution
+        .pointer("/routing/observedMode")
+        .and_then(Value::as_str)
+        .filter(|mode| matches!(*mode, "hash" | "path"))
+        .unwrap_or("unresolved");
+    let pending_requests = execution
+        .pointer("/network/pending")
+        .and_then(Value::as_array)
+        .map(Vec::len)
+        .unwrap_or_default();
+    json!({
+        "kind": "executed-route",
+        "component": component,
+        "expectedRoute": expected_route,
+        "requestedUrl": base_url,
+        "settledRoute": settled_route_from_execution(execution)
+            .unwrap_or_else(|| expected_route.clone()),
+        "settledUrl": settled_url,
+        "routingMode": routing_mode,
+        "routingEvidence": execution.get("routing").cloned().unwrap_or(Value::Null),
+        "pendingRequests": pending_requests,
+    })
+}

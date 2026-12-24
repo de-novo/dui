@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Validates adapter fixture models with the canonical dui-core parser/validator.
+// Validate every model with dui-core and archive metadata with the viewer's parsers.
 
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -25,7 +25,8 @@ function collect(directory) {
     else if (
       entry.name.endsWith(".json") &&
       !entry.name.endsWith(".assert.json") &&
-      entry.name !== "manifest.json"
+      // The workspace fixture is an npm project, so its package files are not models.
+      !["manifest.json", "package.json", "package-lock.json"].includes(entry.name)
     )
       fixtures.push(file);
   }
@@ -33,7 +34,12 @@ function collect(directory) {
 collect(fixtureRoot);
 let failed = false;
 for (const fixture of fixtures) {
-  const run = spawnSync(validator, [fixture], { encoding: "utf8" });
+  const relative = path.relative(fixtureRoot, fixture);
+  const metadata = relative === path.join("workspace", "dui.json") ||
+    (relative.startsWith(`showcase${path.sep}`) &&
+      /^(projects|runs|graph|overview|comments|diff|source-inputs)\.json$/.test(path.basename(fixture)));
+  const args = metadata ? ["--viewer-metadata", fixture] : [fixture];
+  const run = spawnSync(validator, args, { encoding: "utf8" });
   if (run.status !== 0) {
     process.stdout.write(run.stdout);
     process.stderr.write(run.stderr);
@@ -41,4 +47,4 @@ for (const fixture of fixtures) {
   }
 }
 if (failed) process.exit(1);
-console.log(`dui-core fixture validation ok: ${fixtures.length} fixtures`);
+console.log(`GPUI fixture validation ok: ${fixtures.length} fixtures`);

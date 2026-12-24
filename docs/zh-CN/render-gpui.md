@@ -1,8 +1,79 @@
 # GPUI 渲染器
+> 2026-12-24：英文版新增了应用声明了余量（headroom）的颜色在普通屏幕上会变暗的测量结果。本译文尚未同步。
+> 2026-12-24：英文版的已知实现缺口中新增了仅边缘平滑不同的五张对比图的说明。本译文尚未同步。
+> 2026-12-24：英文版新增了把效果组内旋转、倾斜或投影的盒子与该组一起绘制的规则。本译文尚未同步。
+> 2026-12-24：英文版新增了按测量值绘制系统材质和玻璃（`surfaceMaterial`、`surfaceMaterialTint`、`materialUnion`）的说明，以及混合比例与长度的计算式圆角半径的说明。本译文尚未同步。
+> 2026-12-24：英文版新增了绘制背景图片层的分辨率和滤镜、盒子路径形状及其内阴影、网格渐变以及媒体播放控件的说明。本译文尚未同步。
+> 2026-12-24：英文版新增了逐像素绘制只显示图片一部分的层的说明。本译文尚未同步。
+> 2026-12-24：英文版新增了粒子的绘制方式（图片、叠加的光和深度经由绘图路径）。本译文尚未同步。
+> 2026-12-23：英文版新增了把 `backdropBlur` 的滤镜列表按顺序应用到盒子后方画面的说明。本译文尚未同步。
+> 2026-12-23：英文版新增了按 Compose 的方式绘制 `blurRamp`、`grainTexture` 和表面光照（`surfaceLighting` 等）的方法及测量结果。本译文尚未同步。
+> 2026-12-23：英文版新增了绘制文本背景轮廓以及把字形对齐到设备像素的方法。本译文尚未同步。
+> 2026-12-23：英文版新增了 SVG 图形中的文字按页面文字的浓度绘制的规则，以及绘制刻度、光标和滚动条新属性的方法。本译文尚未同步。
+> 2026-12-23：英文版新增了绘制 `pixelSnapping` 的 `half-down` 与 `none` 的规则。本译文尚未同步。
+> 2026-12-23：英文版新增了旋转文字的位置规则（行首落在整设备行，字形按四分之一像素定位）以及从字体读取竖排字形的方法。本译文尚未同步。
+> 2026-12-23：英文版新增了效果组中带形状和缺口的方框、按声明读取的样式的确定、按语言的大小写、用字形绘制的画布文字、文字描边的浓度曲线、圆弧上的标记、`space` 图块和虚线的位置、边框下的背景以及 3D 图层栅格化比例的规则。本译文尚未同步。
+> 2026-12-23：英文版新增 `elevation` 按 `elevationLight` 指定的光源绘制阴影的说明，以及按 Chrome 测量结果绘制移动不足一像素或缩放的文字、效果组、盒子边缘和浅色文字浓度的说明。本译文尚未同步。
+> 2026-12-23：英文版“One card for every viewer”一节新增 100 个画面运行的速度与内存测量及后续工作、桌面二进制大小的来源，以及所有图片夹具均为有效模型的证明。本译文尚未同步。
+> 2026-12-23：英文版新增“One card for every viewer”一节，介绍所有查看器共用的卡片 API（`card.rs`）、`dui desktop` 改用该卡片绘制、图片共享以及 `--draw-cards` 对比结果。本译文尚未同步。
+> 2026-12-23：英文版新增了 `compare-canvas-pages.mjs` 的说明，它把画布页面从头到尾与 Chrome 比较。本译文尚未同步。
+> 2026-12-23：英文版新增了页面字体（`@font-face`）一节，涵盖文件格式、名称隔离、字体匹配、合成、尺寸与度量描述符、调色板与 COLR、报告、内存以及与 Chrome 的比较结果。本译文尚未同步。
+> 2026-12-23：英文版新增了直角模糊阴影的边缘位置规则，以及报告尺寸非整数且模糊较小的阴影的规则。本译文尚未同步。
+> 2026-12-23：英文版中首字下沉（`initialLetterSize`、`initialLetterSink`）不再报告，而是绘制在布局给出的位置。本译文尚未同步。
+> 2026-12-23：英文版新增了按 `boxShape` 绘制边框、背景和阴影的规则。本译文尚未同步。
+> 2026-12-23：英文版新增了把 `foregroundLayers` 画在内容之上的规则。本译文尚未同步。
+> 2026-12-23：英文版新增了绘制按 `imageSlice` 切分的内容图像的规则。本译文尚未同步。
+> 2026-12-23：英文版新增了按 `imageViewBox` 绘制裁剪图像的规则。本译文尚未同步。
+> 2026-12-23：英文版新增了 SVG 列表标记图像的绘制，以及把字节缺失或无法解码的内容图像和标记图像报告为 `src`、`listMarkerContent` 的规则。本译文尚未同步。
+> 2026-12-23：英文版中 `::first-line` 颜色也绘制在嵌套块、列表项、匿名块持有的首行以及浮动首字母上。本译文尚未同步。
+> 2026-12-23：英文版新增说明：非浮动行内盒（包括首字母）上的 `backgroundClip: text` 只报告，不绘制其背景。本译文尚未同步。
+> 2026-12-23：英文版新增说明：跨列拆分的块的背景以及 `backgroundClip: text` 背景在列与列之间连续。本译文尚未同步。
+> 2026-12-23：英文版中网格间隙装饰改为像 Chrome 那样绘制：`break`、`visibility`、端点与交叉处的 inset（含 `overlap-join`）以及立体样式。本译文尚未同步。
+> 2026-12-22：英文版新增了绘制生成内容图像与列表标记图像的方式。本译文尚未同步。
+> 2026-12-22：英文版新增了首字母盒与首行颜色的绘制方式。本译文尚未同步。
+> 2026-12-22：英文版新增说明：分列输入与浮动形状输入（`wrapShape`、`wrapShapeMargin`）无需绘制，渲染器不再报告它们。本译文尚未同步。
+> 2026-12-22：英文版新增了 `pathMarkerStart`/`pathMarkerMid`/`pathMarkerEnd` 属性，以及 GPUI 内联 SVG 的 CSS 变换原点组合、标记、嵌套 `svg` 几何、以虚线绘制的轮廓裁剪，和省略并报告无法表达的元素的规则。此译文尚未同步。
+> 2026-12-23：英文版已反映旧的 GPUI 布局路径（`--layout-mode legacy`）被移除：shared layout 失败时，窗口显示原因，报告以 `layout` 记录。本译文尚未同步。
+
+> 2026-12-23：英文版新增了按 Material 公布的级别绘制 `elevation` 的规则（Material 3 令牌 0、1、3、6、8、12dp，Material Web 的主阴影 30% 与环境阴影 15%），以及级别之间的高度会被报告。本译文尚未同步。
+> 2026-12-23：英文版新增了凹角外轮廓的外边缘规则（半径盒不变，曲线仍锚定在盒子自身的角上向外移动，并以直线台阶与各边相接）。本译文尚未同步。
+> 2026-12-23：英文版新增了 CPU 组绘制的盒子按抗锯齿边缘（每个像素落在裁剪区域内的比例）应用 `clipShape` 的方式，以及 CPU 组的圆角边框和轮廓同样按比例绘制。本译文尚未同步。
+> 2026-12-23：英文版新增了圆角阴影用 CPU 遮罩（抗锯齿形状的高斯模糊）绘制的规则，以及 Chrome 的测量结果：外阴影只在盒子完全覆盖像素处被裁掉，内阴影画到内边距盒触及的每个像素。本译文尚未同步。
+> 2026-12-23：英文版新增了把透视投影的盒子作为一个图层绘制的方式（按整数倍率光栅化、在像素中心双线性采样、投影轮廓按精确面积覆盖）以及尚未匹配的两种情况。本译文尚未同步。
+> 2026-12-23：英文版新增了 `shadowBlurStyle` 的绘制规则，以及 `surfaceMaterial`、`contentVibrancy`、`grainTexture`、`materialUnion`、`surfaceLighting`、`shaderEffect` 在非初始值时被报告为不支持的原因。本译文尚未同步。
+> 2026-12-23：英文版新增了列表标记图片的绘制说明（由 `dui-layout` 放置：图片保持固有尺寸，渐变为首个字体上升高度一半的正方形，底边位于基线，与文字相距 7px），以及标记图片也按最近邻像素采样。本译文尚未同步。
+> 2026-12-23：英文版新增了带边框的凹角内边缘的绘制规则（仍以外角为锚点，按相接边的宽度增大半径）。本译文尚未同步。
+> 2026-12-23：英文版新增了按最近邻像素绘制 `imageSampling: pixelated` 和 `crisp-edges` 的说明。本译文尚未同步。
+> 2026-12-23：英文版新增了 SVG 滤镜的 `filterColorSpace: auto`（按 sRGB 绘制）以及将光照颜色转换到线性色彩空间的规则。本译文尚未同步。
+> 2026-12-23：英文版新增了沿交线切分相交 3D 平面并分别绘制的说明（`depthClips`）。本译文尚未同步。
+> 2026-12-23：英文版新增 HTML 元素与表单控件的默认外观（焦点环、文本光标、刻度、媒体控件、损坏的图片），以及与 Chrome 比较的 `compare-html-defaults.mjs` 的说明。本译文尚未同步。
+> 2026-12-23：英文版新增图标的绘制方式，以及仅原生平台才有的绘制（内容遮盖、同心圆角、粒子、凸版文字、子树适配）的说明。本译文尚未同步。
+> 2026-12-23：英文版从不支持列表中移除了图片比较已完成的项目，并新增 `emptyCells`、`resizeHandle`、绘制属性中字体与容器单位的解析、SVG 图片尺寸和 `currentcolor` 默认值的说明。本译文尚未同步。
+> 2026-12-23：英文版新增了规则：透视图层在视口中可见的部分被裁成比图层更小的矩形时，像 Chrome 一样不做边缘抗锯齿（像素中心在轮廓内即绘制）。本译文尚未同步。
 
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
-> 状态：单元证明列为 dui 0.4 G3 实验实现（2285 个单元中 377 个已有官方渲染器证明，1908 个仍为 unsupported），同时提供已发布的 GPUI WebAssembly 查看器（`dui.sh/demo/`、`dui open`）。
+> 2026-12-22：英文版中 `boxDecorationBreak: clone` 不再是 unsupported，复制的行内盒在每一行都绘制为完整的盒。本译文尚未同步。
+> 2026-12-22：英文版新增了多列容器列分隔线的绘制，以及分到多列的块盒按片段切开（slice）或复制（clone）绘制的规则。本译文尚未同步。
+> 2026-12-22：英文版新增 CPU 组直接绘制绘制顺序步骤（CSS 2.2 附录 E）的说明、overflow 裁剪内复制背景、按模糊范围扩大的光栅、平移和等比缩放变换的绘制、按卡片报告的失败，以及统一的 `paint_order::stacking_context` 判断。本译文尚未同步。
+> 2026-12-22：英文版新增将带内容的盒子的不透明度、滤镜、蒙版、蒙版边框和倒影作为一个 CPU 组绘制的说明，以及 `mix-blend-mode` 和 `backdrop-filter` 的支持。本译文尚未同步。
+> 2026-12-22：英文版新增了图像方向（含 Exif）、着色与镜像、隐藏空表格单元格，以及 elevation、resizeHandle、boxDecorationBreak: clone 仍为 unsupported 的原因。本译文尚未同步。
+> 2026-12-22：英文版新增了间隙装饰仅在网格容器中绘制各草案一致部分的规则。本译文尚未同步。
+> 2026-12-22：英文版的已知实现缺口新增了按边适配虚线与点线、`double` 线的设备像素规则、同色相邻边无接缝、模糊半径、`scoop` 角、边框图像的缩放与报告规则以及进度条形状的说明。本译文尚未同步。
+> 2026-12-22：英文版新增与 Chrome 比较绘制画面的工具 `compare-chrome-pictures.mjs` 的说明。本译文尚未同步。
+> 2026-12-22：英文版新增 CSS 2.2 附录 E 的绘制顺序（层叠上下文、`zIndex`、裁剪、`visibility`）以及 Chrome 盒子比较工具 `compare-chrome-boxes.mjs` 的说明。本译文尚未同步。
+> 2026-12-22：英文版新增了 CSS Motion Path（`offset-*`）定位、`transformDepthMode: shared` 平面的深度排序，以及所有新绘制器经过变换路径的说明。本译文尚未同步。
+>
+> 2026-12-24：英文版新增了相交 3D 平面的规则（不绘制任何内容的盒子不参与切割，被切割平面的边缘不做平滑）。本译文尚未同步。
+>
+> 2026-12-22：英文版新增了 GPUI 绘制变换的说明（平移和等比缩放使用原生绘制，其他矩阵使用精确路径和有界 CPU 栅格）。本译文尚未同步。
+>
+> 2026-12-22：英文版新增 GPUI 仅在结果精确时绘制组效果（蒙版、滤镜、背景混合模式、`background-clip: text`、文字描边）的说明。本译文尚未同步。
+> 2026-12-22：英文版的已知实现缺口新增了控件强调色与轨道颜色的支持，以及间隙装饰仍为 unsupported 的原因。本译文尚未同步。
+
+> 2026-12-22：英文版的已知实现缺口新增了所有线型的边框与轮廓、内阴影和角形状的支持及其限制。本译文尚未同步。
+
+> 状态：单元证明列为 dui 0.4 G3 实验实现（4842 个单元中 472 个已有官方渲染器证明，4370 个仍为 unsupported），同时提供已发布的 GPUI WebAssembly 查看器（`dui.sh/demo/`、`dui open`）。
 >
 > 已发布查看器角色（2026-12-18 决定；2026-12-20 发布）：此适配器构建 `dui.sh/demo/` 和 `dui open` 使用的单线程 GPUI WebAssembly 查看器（并与 `apps/desktop` 中的 `dui desktop` 共享 `dui-layout` 多根模型绘制）。发行二进制（`DUI_EMBED_GPUI_WASM=1`）嵌入 GPUI WebAssembly 查看器，旧版 `apps/canvas` 查看器已从仓库中删除。无头 GPUI PNG 输出（探索第 6 步）仍作为单独的后续事项跟踪（[#1493](https://github.com/de-novo/dui/issues/1493)、[#1494](https://github.com/de-novo/dui/issues/1494)、[#1611](https://github.com/de-novo/dui/issues/1611)）。
 >
@@ -97,7 +168,7 @@ node adapters/render-gpui/scripts/verify-gates.mjs
 |---|---:|---:|
 | 首帧，40 张卡片 City Guide | 316 ms | 278 ms |
 | 绘制后已用 JS 堆 | 1,843,184 | 2,174,128 |
-| WASM 线性内存（字节） | 34,471,936 | 31,064,064 |
+| WASM 线性内存（字节） | 34,472,936 | 31,064,064 |
 | WASM 内存数 / 共享数 | 1 / 0 | 1 / 0 |
 | `crossOriginIsolated` | false | false |
 
@@ -133,13 +204,15 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`�
 
 ## 当前单元结果
 
-[`rules/render/gpui.json`](../../rules/render/gpui.json) 中当前完整清单包含 **2285 个单元**。单元标识符采用共享的 Android 清单约定，包括 `tracks:fr`、`tracks:auto`、`tracks:min-content` 和 `tracks:max-content`，而不是合并的 track keyword 单元。[`rules/render/gpui.json`](../../rules/render/gpui.json) 当前记录 **supported 377 个**、**unsupported 1908 个**。
+[`rules/render/gpui.json`](../../rules/render/gpui.json) 中当前完整清单包含 **4842 个单元**。单元标识符采用共享的 Android 清单约定，包括 `tracks:fr`、`tracks:auto`、`tracks:min-content` 和 `tracks:max-content`，而不是合并的 track keyword 单元。[`rules/render/gpui.json`](../../rules/render/gpui.json) 当前记录 **supported 472 个**、**unsupported 4370 个**。
 
 | unsupported 原因 | 数量 |
 |---|---:|
-| `no-official-renderer-proof` | 41 |
-| `not-implemented` | 1867 |
-| **unsupported 合计** | **1908** |
+| `no-official-renderer-proof` | 59 |
+| `not-implemented` | 4311 |
+| **unsupported 合计** | **4370** |
+
+矢量检查为每个值绘制一个内联 SVG，并在与未设置该样式时结果不同的位置取色，例如各填充规则下的内部轮廓。`textShadow` 检查在同一张截图中比较字形实心区域、周围留白与各平移副本。模糊半径为零时，验证正负偏移、颜色、图层顺序和继承。`wordSpacing` 检查对比两行文字，确认只有空格后的字形移动了 24 px。
 
 只有 fixture 在 390×844 和 1440×920 两种尺寸下都通过的单元才标记为 `supported`。通过的证明表示 exact window capture 具有预期 backing 尺寸，并且每个 assertion sample 与预期 sRGB 颜色的 RGB 通道最大差值不超过 2。geometry assertion 是从同一次 fixture 运行导出的 shared `dui-layout` box tree 具体化的 probe recipe；fixture 只提供 node 标识符、颜色、文本和非布局 paint 输入等已声明事实。每个被断言的直线 edge 在记录的 backing scale factor 2 下精确夹紧：最后一个 inside backing pixel 与第一个 outside backing pixel 是相邻 sample。曲线 radius assertion 会求 elliptical border-edge equation，并比较距离 antialiased transition 足够远的 normal-offset inside/outside sample 的精确颜色。
 
@@ -162,7 +235,7 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`�
 | [`adapters/render-gpui/scripts/generate-cell-fixtures.mjs`](../../adapters/render-gpui/scripts/generate-cell-fixtures.mjs) | 重新生成 per-cell fixture 和 assertion。 |
 | [`adapters/render-gpui/scripts/generate-column.mjs`](../../adapters/render-gpui/scripts/generate-column.mjs) | 从 inventory 和 proof report 重新生成 `rules/render/gpui.json`。 |
 | [`adapters/render-gpui/scripts/check-column.mjs`](../../adapters/render-gpui/scripts/check-column.mjs) | 根据 `rules/render/schema.json` 验证 column，并检查缺失、重复或额外 cell。 |
-| [`adapters/render-gpui/scripts/check-fixtures.mjs`](../../adapters/render-gpui/scripts/check-fixtures.mjs) | 用 canonical `dui-core` source-model parsing 和 validation 验证每个 fixture。 |
+| [`adapters/render-gpui/scripts/check-fixtures.mjs`](../../adapters/render-gpui/scripts/check-fixtures.mjs) | 使用 `dui-core` 验证源模型，使用 GPUI 查看器的解析器验证归档元数据。 |
 | [`adapters/render-gpui/scripts/capture.mjs`](../../adapters/render-gpui/scripts/capture.mjs) | macOS exact-window capture driver。需要已构建的 fixture binary 和 Screen Recording 权限。 |
 | [`adapters/render-gpui/scripts/window-id.swift`](../../adapters/render-gpui/scripts/window-id.swift) | 用于识别该进程拥有的屏幕上 GPUI 窗口的 CoreGraphics window-list probe。 |
 | [`adapters/render-gpui/scripts/check-cell.mjs`](../../adapters/render-gpui/scripts/check-cell.mjs) | 在两个必需 viewport 尺寸下重新运行一个 cell proof。 |
@@ -177,11 +250,9 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`�
 # Regenerate the per-cell fixtures and assertions.
 node adapters/render-gpui/scripts/generate-cell-fixtures.mjs
 
-# Validate all fixtures with dui-core.
-node adapters/render-gpui/scripts/check-fixtures.mjs
-
-# Build the standalone fixture crate and validator.
+# Build the standalone fixture crate and validate the models and viewer metadata.
 cargo build --locked --manifest-path adapters/render-gpui/Cargo.toml
+node adapters/render-gpui/scripts/check-fixtures.mjs
 
 # Run every generated proof. Adjust concurrency down on a busy machine.
 GPUI_PROOF_CONCURRENCY=4 node adapters/render-gpui/scripts/run-cell-proof.mjs
@@ -191,6 +262,11 @@ node adapters/render-gpui/scripts/check-cell.mjs --cell style.width=length:px
 
 # Regenerate and validate the GPUI column.
 node adapters/render-gpui/scripts/generate-column.mjs
+node adapters/render-gpui/scripts/check-column.mjs
+
+# For a filtered run, keep existing results for cells outside the filter.
+node adapters/render-gpui/scripts/run-cell-proof.mjs --filter style.textShadow=
+node adapters/render-gpui/scripts/generate-column.mjs --merge
 node adapters/render-gpui/scripts/check-column.mjs
 
 # Capture the smoke fixture manually.

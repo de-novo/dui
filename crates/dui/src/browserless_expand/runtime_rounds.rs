@@ -1,0 +1,394 @@
+//! Owns repeating an execution until its routing, session and remote resources are answered.
+
+use super::{
+    document_proof::{UNRESOLVED_DOCUMENT_RESOURCES, execution_completed_without_fatal_error},
+    pending_requests::{
+        annotate_unproven_pending_requests, context_with_response_mocks,
+        derived_response_mocks_for, pending_document_images_only, response_mocks_absent_from_state,
+    },
+    probe::execute_probe,
+    probe_context::{ProbeContext, ProbeFailure},
+    routes::{hash_route_url, observed_routing_mode_from_output, route_from_url},
+    session_retry::session_retry,
+};
+use dui_core::source_model::SourceModel;
+use dui_ports::BrowserlessExecutionJob;
+use serde_json::{Value, json};
+
+fn context_with_hash_route(context: &ProbeContext) -> Option<ProbeContext> {
+    if context.static_document || context.base_url.contains("#/") {
+        return None;
+    }
+    let base_url = hash_route_url(&context.base_url)?;
+    let mut next = context.clone();
+    next.base_url = base_url;
+    Some(next)
+}
+
+fn hash_retry_context(context: &ProbeContext, output: &Value) -> Option<ProbeContext> {
+    (observed_routing_mode_from_output(output) == Some("hash"))
+        .then(|| context_with_hash_route(context))
+        .flatten()
+}
+
+fn observe_boot_routing_mode(context: &ProbeContext) -> Option<String> {
+    // This fallback runs only after a route module failure. A site-wide
+    // answer keyed by HTML cannot identify the current JS, viewport,
+    // resource replies or session, even when the shell is byte-identical.
+    let job = BrowserlessExecutionJob {
+        artifact_root: context.artifact_root.clone(),
+        html: context.html.clone(),
+        module: context.module.clone(),
+        project_root: Some(context.project_root.clone()),
+        base_url: "https://dui.local/".to_owned(),
+        width: context.width,
+        height: context.height,
+        state: context.state.clone(),
+        bootstrap_js: context.bootstrap_js.clone(),
+        measurement_feedback: None,
+        probe_global: None,
+        document_scripts: context.static_document,
+        shell_classic_scripts: context.shell_classic_scripts,
+        timeout: context.timeout,
+        wall_backstop: None,
+        memory_cap_bytes: context.memory_cap_bytes,
+        output_size_cap_bytes: 64 * 1024 * 1024,
+        cancellation: context.cancellation.clone(),
+    };
+    let mut renderer = dui_render_browserless::BrowserlessRenderer::new();
+    let execution = dui_ports::Renderer::execute_browserless(&mut renderer, &job).ok()?;
+    let boot_failed = execution
+        .output
+        .get("moduleError")
+        .is_some_and(|value| !value.is_null())
+        || execution
+            .output
+            .get("uncaughtErrors")
+            .and_then(Value::as_array)
+            .is_some_and(|errors| !errors.is_empty())
+        || !execution_completed_without_fatal_error(&execution.output);
+    if boot_failed {
+        return None;
+    }
+    Some(
+        observed_routing_mode_from_output(&execution.output)
+            .unwrap_or("unresolved")
+            .to_owned(),
+    )
+}
+
+const RUNTIME_RESOURCE_MAX_ROUNDS: usize = 3;
+
+fn context_with_runtime_resource_intake(
+    context: &ProbeContext,
+    intake: crate::remote_resources::RemoteDocumentResources,
+) -> ProbeContext {
+    let mut next = context.clone();
+    if !intake.worker.is_empty() || !intake.font_worker.is_empty() {
+        let environment = next.state["environment"]
+            .as_object_mut()
+            .expect("worker environment");
+        if !intake.worker.is_empty() {
+            let remote = environment
+                .entry("remoteResources")
+                .or_insert_with(|| json!({}))
+                .as_object_mut()
+                .expect("worker remote resources object");
+            for (url, entry) in intake.worker {
+                remote.insert(url, entry);
+            }
+        }
+        if !intake.font_worker.is_empty() {
+            let remote = environment
+                .entry("remoteFontResources")
+                .or_insert_with(|| json!({}))
+                .as_object_mut()
+                .expect("worker remote font resources object");
+            for (url, entry) in intake.font_worker {
+                remote.insert(url, entry);
+            }
+        }
+    }
+    if !intake.records.is_empty() {
+        let mut records = next.remote_records.to_vec();
+        records.extend(intake.records);
+        crate::remote_resources::sort_remote_records(&mut records);
+        next.remote_records = records.into();
+    }
+    if !intake.unavailable.is_empty() {
+        let mut unavailable = next.remote_unavailable.to_vec();
+        unavailable.extend(intake.unavailable);
+        unavailable.sort();
+        unavailable.dedup();
+        next.remote_unavailable = unavailable.into();
+    }
+    next
+}
+
+fn count_network_entries(output: &Value, status: &str, remote_only: bool) -> usize {
+    output
+        .pointer(&format!("/network/{status}"))
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter(|entry| {
+            !remote_only || entry.get("source").and_then(Value::as_str) == Some("remote-resource")
+        })
+        .count()
+}
+
+fn runtime_round_evidence(output: &Value, round: usize, automatic_hash: bool) -> Value {
+    json!({
+        "round": round + 1,
+        "automaticHashRoute": automatic_hash,
+        "observedRoutingMode": observed_routing_mode_from_output(output),
+        "cpuMs": output.pointer("/metrics/cpuMs").cloned().unwrap_or(Value::Null),
+        "pendingRequestCount": count_network_entries(output, "pending", false),
+        "answeredRemoteResourceCount": count_network_entries(output, "answered", true),
+        "failedRemoteResourceCount": count_network_entries(output, "failed", true),
+    })
+}
+
+fn attach_runtime_round_evidence(output: &mut Value, rounds: &[Value]) {
+    let metrics = output
+        .get_mut("metrics")
+        .and_then(Value::as_object_mut)
+        .expect("browserless execution metrics object");
+    metrics.insert(
+        "runtimeResourceRounds".into(),
+        Value::Array(rounds.to_vec()),
+    );
+}
+
+// Conversion can reject pending document resources before the normal
+// intake round. Only retry with an eligible recorded image response.
+// The next execution must independently pass every document check.
+fn pending_image_intake(
+    active: &ProbeContext,
+    failure: &ProbeFailure,
+    round: usize,
+) -> Option<(Value, crate::remote_resources::RemoteDocumentResources)> {
+    if !active.static_document
+        || round + 1 >= RUNTIME_RESOURCE_MAX_ROUNDS
+        || active.state.get("_duiAssetPrefix").is_some()
+        || failure.reason != UNRESOLVED_DOCUMENT_RESOURCES
+    {
+        return None;
+    }
+    let output = failure.output.as_ref()?;
+    if !pending_document_images_only(output) {
+        return None;
+    }
+    let intake = crate::remote_resources::read_runtime_resources(
+        output,
+        &active.base_url,
+        &active.state,
+        &active.remote_records,
+        &active.initial_remote_records,
+    );
+    (!intake.records.is_empty() && intake.unavailable.is_empty())
+        .then(|| (runtime_round_evidence(output, round, false), intake))
+}
+
+pub(super) fn execute_context_with_runtime_resources(
+    context: &ProbeContext,
+    model: &SourceModel,
+    component: &str,
+    inputs: Option<&Value>,
+    input_provenance: &str,
+    detect_hash_routing: bool,
+    mut recover: impl FnMut(&mut ProbeFailure) -> Option<(Value, SourceModel)>,
+) -> Result<(ProbeContext, Value, SourceModel), ProbeFailure> {
+    let mut active = context.clone();
+    let mut rounds = Vec::new();
+    for round in 0..RUNTIME_RESOURCE_MAX_ROUNDS {
+        let attempt = execute_context_with_session_recovery(
+            &active,
+            model,
+            component,
+            inputs,
+            input_provenance,
+            detect_hash_routing,
+        )
+        .or_else(|mut failure| {
+            if let Some(failure_output) = failure.output.as_mut() {
+                let (_, unproven) = derived_response_mocks_for(
+                    model,
+                    &active.project_root,
+                    &active.base_url,
+                    failure_output,
+                );
+                annotate_unproven_pending_requests(failure_output, &active.base_url, &unproven);
+            }
+            if round == 0
+                && context.static_document
+                && !failure.module_error
+                && let Some((output, converted)) = recover(&mut failure)
+            {
+                return Ok((active.clone(), output, converted));
+            }
+            Err(failure)
+        });
+        let (returned, mut output, mut converted) = match attempt {
+            Err(failure) => {
+                let Some((evidence, intake)) = pending_image_intake(&active, &failure, round)
+                else {
+                    return Err(failure);
+                };
+                rounds.push(evidence);
+                active = context_with_runtime_resource_intake(&active, intake);
+                continue;
+            }
+            Ok(run) => run,
+        };
+        active = returned;
+        let automatic_hash = detect_hash_routing
+            && active.base_url != context.base_url
+            && hash_route_url(&context.base_url).as_ref() == Some(&active.base_url);
+        rounds.push(runtime_round_evidence(&output, round, automatic_hash));
+        // Server data is always a mocked state: every pending request this output leaves
+        // behind is evaluated, answered with the proven mock in a following round when its
+        // shape is proven, and otherwise labelled response-shape-unproven with its detail.
+        let (mock_resources, unproven) =
+            derived_response_mocks_for(model, &active.project_root, &active.base_url, &output);
+        annotate_unproven_pending_requests(&mut output, &active.base_url, &unproven);
+        if round + 1 == RUNTIME_RESOURCE_MAX_ROUNDS || active.state.get("_duiAssetPrefix").is_some()
+        {
+            attach_runtime_round_evidence(&mut output, &rounds);
+            return Ok((active, output, converted));
+        }
+        let new_mocks = response_mocks_absent_from_state(&active, &mock_resources);
+        let intake = crate::remote_resources::read_runtime_resources(
+            &output,
+            &active.base_url,
+            &active.state,
+            active.remote_records.as_ref(),
+            active.initial_remote_records.as_ref(),
+        );
+        if intake.worker.is_empty() && intake.font_worker.is_empty() && new_mocks.is_empty() {
+            if !intake.records.is_empty() || !intake.unavailable.is_empty() {
+                active = context_with_runtime_resource_intake(&active, intake);
+                if let Some(document) = converted.executed_document.as_mut() {
+                    document.remote_resources = crate::remote_resources::records_read_by_execution(
+                        active.remote_records.as_ref(),
+                        &output,
+                        active.initial_remote_records.as_ref(),
+                    );
+                }
+            }
+            attach_runtime_round_evidence(&mut output, &rounds);
+            return Ok((active, output, converted));
+        }
+        if !new_mocks.is_empty() {
+            active = context_with_response_mocks(&active, &new_mocks);
+        }
+        active = context_with_runtime_resource_intake(&active, intake);
+        // A missing response can send a path router to a temporary hash
+        // destination. Re-probe the original request with the new inputs.
+        // Only this round's router can select hash mode for these inputs.
+        if automatic_hash {
+            active.base_url.clone_from(&context.base_url);
+        }
+    }
+    unreachable!("runtime resource round loop always returns")
+}
+
+fn execute_context_with_session_recovery(
+    context: &ProbeContext,
+    model: &SourceModel,
+    component: &str,
+    inputs: Option<&Value>,
+    input_provenance: &str,
+    detect_hash_routing: bool,
+) -> Result<(ProbeContext, Value, SourceModel), ProbeFailure> {
+    match execute_probe(context, model, component, None, input_provenance) {
+        Ok((output, converted)) => {
+            if detect_hash_routing && let Some(hash_context) = hash_retry_context(context, &output)
+            {
+                return execute_context_with_session_recovery(
+                    &hash_context,
+                    model,
+                    component,
+                    inputs,
+                    input_provenance,
+                    detect_hash_routing,
+                );
+            }
+            Ok((context.clone(), output, converted))
+        }
+        Err(mut probe_failure) => {
+            if detect_hash_routing
+                && let Some(output) = probe_failure.output.as_ref()
+                && let Some(hash_context) = hash_retry_context(context, output)
+            {
+                return execute_context_with_session_recovery(
+                    &hash_context,
+                    model,
+                    component,
+                    inputs,
+                    input_provenance,
+                    detect_hash_routing,
+                );
+            }
+            if detect_hash_routing
+                && probe_failure.module_error
+                && !context.base_url.contains("#/")
+                && route_from_url(&context.base_url).as_deref() != Some("/")
+            {
+                match observe_boot_routing_mode(context).as_deref() {
+                    Some("hash") => {
+                        if let Some(hash_context) = context_with_hash_route(context) {
+                            return execute_context_with_session_recovery(
+                                &hash_context,
+                                model,
+                                component,
+                                inputs,
+                                input_provenance,
+                                detect_hash_routing,
+                            );
+                        }
+                    }
+                    Some("unresolved") => {
+                        probe_failure.reason = format!(
+                            "execution-routing-unresolved: routing mode could not be proven from observed DOM behavior (no hashchange or popstate navigation observed); {}",
+                            probe_failure.reason
+                        );
+                        return Err(probe_failure);
+                    }
+                    _ => {}
+                }
+            }
+            if (probe_failure.reason.starts_with("execution-proof-missing")
+                || probe_failure
+                    .reason
+                    .starts_with("execution-route-mismatch:"))
+                && probe_failure.output.is_some()
+            {
+                let ProbeFailure {
+                    reason,
+                    output,
+                    evidence,
+                    observed_routing_mode,
+                    module_error,
+                } = probe_failure;
+                return session_retry(
+                    context,
+                    model,
+                    component,
+                    inputs,
+                    output.as_ref().expect("proof failure output"),
+                    &reason,
+                    input_provenance,
+                )
+                .map_err(|error| ProbeFailure {
+                    reason: error,
+                    output,
+                    evidence,
+                    observed_routing_mode,
+                    module_error,
+                });
+            }
+            Err(probe_failure)
+        }
+    }
+}
