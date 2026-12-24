@@ -147,6 +147,7 @@ fn applied_text_rules_leave_only_automatic_hyphenation_pending() {
         P::FirstBaselineOffset,
         P::LastBaselineOffset,
         P::BidiMode,
+        P::FontTracking,
     ] {
         assert!(!layout_pending(property), "{property:?}");
     }

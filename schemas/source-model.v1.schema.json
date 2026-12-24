@@ -3476,7 +3476,8 @@
         "letterSpacingEdges",
         "activityOffset",
         "fontAscentOverride",
-        "fontDescentOverride"
+        "fontDescentOverride",
+        "fontTracking"
       ]
     },
     "length": {

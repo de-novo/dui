@@ -204,6 +204,7 @@ export const WITHOUT_PROOF: Group[] = [
       "fontMetricsRounding",
       "fontAscentOverride",
       "fontDescentOverride",
+      "fontTracking",
       "listMarkerGap",
       "listMarkerSize",
       "tabStops",

@@ -102,8 +102,8 @@ impl MetricsRounding {
 }
 
 /// What `glyphScaleX`, `glyphSkewX`, `fixedGlyphAdvance`, `glyphPlacement`,
-/// `glyphAdvanceRounding`, `fontMetricsRounding`, `fontAscentOverride`, `fontDescentOverride` and
-/// `fontLeading` do to the glyphs and their lines.
+/// `glyphAdvanceRounding`, `fontMetricsRounding`, `fontAscentOverride`, `fontDescentOverride`,
+/// `fontTracking` and `fontLeading` do to the glyphs and their lines.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GlyphShape {
@@ -134,6 +134,10 @@ pub struct GlyphShape {
     /// (`fontDescentOverride`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub descent: Option<f64>,
+    /// The letters stand without the spacing that the font brings for its size
+    /// (`fontTracking: none`). A font whose spacing the measurer does not add has none to lose.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub without_tracking: bool,
     /// The lines are as high as the ascent and the descent of their fonts, without the line gap
     /// (`fontLeading: none`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -163,6 +167,7 @@ impl Default for GlyphShape {
             metrics: MetricsRounding::Nearest,
             ascent: None,
             descent: None,
+            without_tracking: false,
             without_line_gap: false,
             line_gap_below: false,
         }

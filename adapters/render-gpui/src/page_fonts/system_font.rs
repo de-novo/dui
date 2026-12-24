@@ -60,6 +60,12 @@ pub(crate) fn varied(font: &TextFont, web: bool) -> Option<&FontVariationAxis> {
         })
 }
 
+/// Whether `font` is to stand without the spacing the system font brings for each size. Core
+/// Text always adds it, so such a text is drawn from the file of the font too.
+pub(crate) fn untracked(font: &TextFont) -> bool {
+    font.glyphs.is_some_and(|glyphs| glyphs.without_tracking)
+}
+
 /// The `wght` axis that Core Text draws the weight of an app with.
 pub(super) fn app_weight(weight: f64) -> f64 {
     let step = (weight / 100.0 - 1.0).clamp(0.0, 8.0);
@@ -100,6 +106,42 @@ mod tests {
         assert!(!needs(17.0, "wght", 400.0, Origin::Explicit, true));
         assert!(!needs(17.0, "SOFT", 100.0, Origin::Explicit, true));
         assert!(varied(&font(34.0, &[]), false).is_none());
+    }
+
+    /// The widths are those of `flutter test` 3.50, which draws the font without its spacing.
+    #[test]
+    #[cfg(target_os = "macos")]
+    fn a_text_without_tracking_is_drawn_from_the_file_without_its_spacing() {
+        use crate::font_files::prepare;
+        use crate::page_fonts::{Request, hidden, resolve};
+        let width = |size: f64, without_tracking: bool| {
+            let mut font = font(size, &[("opsz", 17.0, Origin::OpticalSizing)]);
+            font.glyphs = Some(dui_layout::GlyphShape {
+                without_tracking,
+                ..Default::default()
+            });
+            let page = hidden::page(NAME).expect("the system font");
+            let face = &page.families[0].faces[0];
+            let file = face.file.as_ref().expect("its file");
+            let changes = resolve::changes(face, file, &Request::of(&font), Default::default());
+            let written = prepare(&file.bytes, &changes).expect("a face").bytes;
+            let read = ttf_parser::Face::parse(&written, 0).expect("the face");
+            let advance = |ch| read.glyph_hor_advance(read.glyph_index(ch).expect("a glyph"));
+            let units: u16 = "FiJan10".chars().filter_map(advance).sum();
+            f64::from(units) / f64::from(read.units_per_em()) * size
+        };
+        // 0.43px less after each letter at 17px, 0.38px more at 34px, nothing at 12px.
+        for (size, spacing) in [(12.0, 0.0), (17.0, -0.4316), (34.0, 0.3818)] {
+            let added = (width(size, false) - width(size, true)) / 7.0;
+            assert!((added - spacing).abs() < 0.01, "{size}: {added}");
+        }
+        assert!(Request::of_system_font(&font(17.0, &[]), false).is_none());
+        let mut plain = font(17.0, &[]);
+        plain.glyphs = Some(dui_layout::GlyphShape {
+            without_tracking: true,
+            ..Default::default()
+        });
+        assert!(Request::of_system_font(&plain, false).is_some());
     }
 
     #[test]
