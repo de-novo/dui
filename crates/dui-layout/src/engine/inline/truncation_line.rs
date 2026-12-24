@@ -211,10 +211,13 @@ impl CutLine<'_> {
             .iter()
             .map(|unit| unit.end)
             .fold(f64::NEG_INFINITY, f64::max);
+        // Preserved spaces that hang after the line are no part of what has to fit (CSS Text 3
+        // §4.1.3).
+        let hang = self.line.hang;
         let overflows_end = if self.rtl {
-            content_start < left_edge - INLINE_TRUNCATION_EPSILON
+            content_start + hang < left_edge - INLINE_TRUNCATION_EPSILON
         } else {
-            content_end > right_edge + INLINE_TRUNCATION_EPSILON
+            content_end - hang > right_edge + INLINE_TRUNCATION_EPSILON
         };
         if !overflows_end && !self.clamped {
             return None;

@@ -6,7 +6,7 @@
 //! <term>      = <operand> [ * <number> ] | <number>
 //! <operand>   = ( parent | self | #<id> ) . <attribute>
 //! <attribute> = left | right | top | bottom | start | end | center-x | center-y
-//!             | baseline | width | height
+//!             | baseline | last-baseline | width | height
 //! <chain>     = chain( ( horizontal | vertical ) ( spread | spread-inside | packed ) #<id>+ )
 //! ```
 //!
@@ -27,6 +27,7 @@ pub(super) enum Attribute {
     CenterX,
     CenterY,
     Baseline,
+    LastBaseline,
     Width,
     Height,
 }
@@ -43,6 +44,7 @@ impl Attribute {
             "center-x" => Self::CenterX,
             "center-y" => Self::CenterY,
             "baseline" => Self::Baseline,
+            "last-baseline" => Self::LastBaseline,
             "width" => Self::Width,
             "height" => Self::Height,
             _ => return None,
@@ -61,7 +63,7 @@ impl Attribute {
     pub(super) fn vertical(self) -> bool {
         matches!(
             self,
-            Self::Top | Self::Bottom | Self::CenterY | Self::Baseline
+            Self::Top | Self::Bottom | Self::CenterY | Self::Baseline | Self::LastBaseline
         )
     }
 }

@@ -587,7 +587,7 @@ simple_styles! {
     FontExtentPadding, "fontExtentPadding", true, true, SimpleInitial::Keyword("none"),
         SimpleValue::Keywords(&["none", "font-extents"]);
     TruncationPosition, "truncationPosition", false, true, SimpleInitial::Keyword("end"),
-        SimpleValue::Keywords(&["end", "start", "middle"]);
+        SimpleValue::Keywords(&["end", "end-filled", "start", "middle"]);
     TextWidthBasis, "textWidthBasis", true, true, SimpleInitial::Keyword("available"),
         SimpleValue::Keywords(&["available", "longest-line"]);
     ParagraphSpacing, "paragraphSpacing", true, true, SimpleInitial::Px(0.0),
@@ -627,8 +627,10 @@ simple_styles! {
     ConcentricCornerMinimum, "concentricCornerMinimum", false, false,
         SimpleInitial::Keyword("none"),
         SimpleValue::Length { negative: false, percent: false, keywords: &["none"] };
-    ContentRedaction, "contentRedaction", true, false, SimpleInitial::Keyword("none"),
+    ContentRedaction, "contentRedaction", true, true, SimpleInitial::Keyword("none"),
         SimpleValue::Keywords(&["none", "placeholder", "privacy"]);
+    ContentPrivacy, "contentPrivacy", true, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Keywords(&["none", "sensitive"]);
     BackgroundExtension, "backgroundExtension", false, false, SimpleInitial::Keyword("none"),
         SimpleValue::Keywords(&["none", "mirror-blur"]);
     ContentMirroring, "contentMirroring", false, false, SimpleInitial::Keyword("none"),
@@ -698,7 +700,7 @@ simple_styles! {
     OpticalInsetEnd, "opticalInsetEnd", false, true, SimpleInitial::Px(0.0),
         SimpleValue::Length { negative: true, percent: false, keywords: &[] };
     PixelSnapping, "pixelSnapping", true, true, SimpleInitial::Keyword("auto"),
-        SimpleValue::Keywords(&["auto", "round", "half-down", "none"]);
+        SimpleValue::Keywords(&["auto", "round", "half-down", "text-point", "text-pixel", "none"]);
     PopoverArrowEdge, "popoverArrowEdge", false, false, SimpleInitial::Keyword("auto"),
         SimpleValue::Keywords(&["auto", "none", "top", "bottom", "left", "right", "start", "end"]);
     WheelCurvature, "wheelCurvature", false, false, SimpleInitial::Keyword("none"),
@@ -858,7 +860,7 @@ simple_styles! {
     ListMarkerFormat, "listMarkerFormat", true, true, SimpleInitial::Keyword("auto"),
         SimpleValue::Text(&["auto"]);
     FontLeading, "fontLeading", true, true, SimpleInitial::Keyword("auto"),
-        SimpleValue::Keywords(&["auto", "none", "tight", "standard", "loose"]);
+        SimpleValue::Length { negative: true, percent: false, keywords: &["auto", "none", "below", "tight", "standard", "loose"] };
     SymbolScale, "symbolScale", true, true, SimpleInitial::Keyword("auto"),
         SimpleValue::Keywords(&["auto", "small", "medium", "large"]);
     SymbolColorRenderingMode, "symbolColorRenderingMode", true, false, SimpleInitial::Keyword("auto"),
@@ -932,7 +934,8 @@ simple_styles! {
     RowStripeColor, "rowStripeColor", false, false, SimpleInitial::Keyword("none"),
         SimpleValue::Color(&["none", "auto"]);
     TextScale, "textScale", true, true, SimpleInitial::Keyword("auto"),
-        SimpleValue::Keywords(&["auto", "secondary"]);
+        SimpleValue::Number { min: 0.0, max: f64::MAX, integer: false,
+        keywords: &["auto", "secondary"] };
     CornerFillColor, "cornerFillColor", false, false, SimpleInitial::Keyword("none"),
         SimpleValue::Color(&["none", "currentcolor"]);
     TrackGap, "trackGap", false, false, SimpleInitial::Keyword("none"),
@@ -952,7 +955,7 @@ simple_styles! {
     TextExclusion, "textExclusion", false, true, SimpleInitial::Keyword("none"),
         SimpleValue::Shape { kind: ShapeKind::Path, keywords: &["none"] };
     LineHeightMode, "lineHeightMode", true, true, SimpleInitial::Keyword("auto"),
-        SimpleValue::Keywords(&["auto", "fixed", "minimum", "per-line", "tight"]);
+        SimpleValue::Keywords(&["auto", "fixed", "minimum", "per-line", "tight", "between"]);
     ContentHuggingX, "contentHuggingX", false, true, SimpleInitial::Keyword("auto"),
         SimpleValue::Number { min: 0.0, max: 1000.0, integer: false, keywords: &["auto"] };
     ContentHuggingY, "contentHuggingY", false, true, SimpleInitial::Keyword("auto"),

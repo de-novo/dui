@@ -1,7 +1,9 @@
 // What each kind of rule in rules/input/content.v1.json does with the value of an argument.
 import { isDeepStrictEqual } from "node:util";
 import { acceleratorKeys, acceleratorOf, keySigns } from "./accelerators.mjs";
+import { barOfTabsActions } from "./bar-of-tabs.mjs";
 import { browse } from "./browser-columns.mjs";
+import { accessories } from "./cell-accessories.mjs";
 import { calendarParts, isCalendarValue } from "./calendar-values.mjs";
 import { namedEntries } from "./content-rules.mjs";
 import { iconSymbol } from "./icon-names.mjs";
@@ -16,14 +18,20 @@ import { card, sharePreview } from "./share-previews.mjs";
 import { ungrouped } from "./entry-groups.mjs";
 import { outline } from "./snapshot-rows.mjs";
 import { evenTicks, stepTicks } from "./slider-ticks.mjs";
+import { stepsActions } from "./steps.mjs";
 import { column, panes } from "./split-panes.mjs";
 import { buttons, tabs } from "./tab-pages.mjs";
 import { columns, rows, table } from "./table-rows.mjs";
 import { formatFacts, formatRows, formatWord } from "./text-formats.mjs";
+import { decorations } from "./window-decorations.mjs";
+import { fieldLinesActions } from "./field-lines.mjs";
+import { gtkShortcutsActions } from "./gtk-shortcuts.mjs";
 import { hosted, windowTabs } from "./window-tabs.mjs";
 import { runs } from "./text-runs.mjs";
 import { selects } from "./text-selection.mjs";
 import { output, pieces } from "./written-values.mjs";
+import { hiddenTextActions } from "./hidden-text.mjs";
+import { movedContentActions } from "./moved-content.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const isText = (value) => typeof value === "string";
@@ -92,7 +100,18 @@ const fitted = (item, fit) => ({ ...item, declares: [["width", "100%"], ["height
 
 /** What each rule does with a value. An action adds to `found` and answers `false` for a value
  * it does not understand. `read` reads the content of a widget inside the value. */
+/** Adds `state checked`, `variant outlined` or `number depth=1`. */
+function addMark(found, mark) {
+  const [field, fact] = mark?.split(" ") ?? [];
+  if (field === "state") found.states.push(fact);
+  if (field === "variant") found.variant = fact;
+  if (field !== "number") return;
+  const [name, number = 1] = fact.split("=");
+  found.numbers[name] = Number(number);
+}
+
 export const ACTIONS = {
+  accessories,
   tabs,
   stack,
   column,
@@ -122,6 +141,11 @@ export const ACTIONS = {
     const items = list(value);
     if (!items) return false;
     found.children.push(...(rule.item ? items.map((item) => partOf(item, rule.item)) : items));
+  },
+  // A text whose lines the widget may run together, with a sign where each of them ended.
+  paragraph(found, value, { rule, given }) {
+    if (!isText(value)) return false;
+    found.children.push(given[rule.paragraph] === true ? value.replace(/\r\n|[\n\r\u2029]/g, "\u21b5") : value);
   },
   // Content over the screen or next to the widget, in a control of its own when `draws` says so.
   overlay(found, value, { rule }) {
@@ -155,12 +179,13 @@ export const ACTIONS = {
     if (inner.unresolved.length || inner.symbol || inner.image || slots) return false;
     found.children.push(...inner.children);
   },
-  image(found, value, { platform, read }) {
+  // A class that shows every picture as an icon (`asIcon`) has a size of its own for it.
+  image(found, value, { platform, rule, read }) {
     if (isNode(value)) {
       const inner = read({ platform, ...value });
       if (!inner.image && !inner.symbol) return false;
       Object.assign(found, { image: inner.image, symbol: inner.symbol });
-      found.style.push(...inner.style);
+      found.style.push(...inner.style.filter(([property]) => !(rule.asIcon && property === "fontSize")));
       found.unresolved.push(...inner.unresolved);
     } else {
       if (!isText(value) || !value) return false;
@@ -172,7 +197,7 @@ export const ACTIONS = {
     return list(value)?.length ? ACTIONS.image(found, list(value)[0], context) : false;
   },
   symbol(found, value, { platform, rule, given, apple, read }) {
-    if (isNode(value)) return ACTIONS.image(found, value, { platform, read });
+    if (isNode(value)) return ACTIONS.image(found, value, { platform, rule, read });
     // `Icons.adaptive` has two icons for a name: `apple` says the app runs on iOS or macOS.
     const icon = iconSymbol(rule.symbol, value, { ...optionsOf(rule, given), apple });
     if (!icon) return false;
@@ -229,6 +254,9 @@ export const ACTIONS = {
     const keys = acceleratorKeys(value);
     if (!keys) return false;
     put(found, rule.keys, keys);
+    // `word`, `word-2` and so on: the keys with more than a letter, which are wider.
+    const words = keys.flatMap((key, at) => ([...key].length > 1 ? [at] : []));
+    words.forEach((at, index) => (found.numbers[index ? `word-${index + 1}` : "word"] = at));
   },
   // A shortcut in one text, as a menu writes it: a key and the argument with its modifiers.
   shortcut(found, value, { rule, given }) {
@@ -286,6 +314,13 @@ export const ACTIONS = {
     found.replaced.add(rule.in);
     found.slots[rule.in] = [{ control: { kind: rule.shows }, content: [] }];
   },
+  decorations,
+  ...hiddenTextActions,
+  ...movedContentActions,
+  ...barOfTabsActions,
+  ...fieldLinesActions,
+  ...gtkShortcutsActions,
+  ...stepsActions,
   // One name or a list of names, each of which is a state, the variant or a number of the
   // control, 1 for a part that is there. Content of its own class, such as another track,
   // goes by the name of the class.
@@ -293,13 +328,14 @@ export const ACTIONS = {
     for (const given of [value].flat()) {
       const mark = own(rule.marks, lastName(isNode(given) ? given.type : given));
       if (mark === undefined) return false;
-      const [field, fact] = mark?.split(" ") ?? [];
-      if (field === "state") found.states.push(fact);
-      if (field === "variant") found.variant = fact;
-      if (field !== "number") continue;
-      const [name, number = 1] = fact.split("=");
-      found.numbers[name] = Number(number);
+      addMark(found, mark);
     }
+  },
+  // A size that is larger than another one, such as a screen that is wider than high.
+  exceeds(found, value, { rule, given }) {
+    const other = given[rule.exceeds];
+    if (![value, other].every(Number.isFinite)) return false;
+    if (value > other) addMark(found, rule.mark);
   },
   // The marks of a slider, each with its value, its side and perhaps a text in markup. The first
   // on a side is the number `NAME-1` of the control, and its text the slot of that name.
@@ -339,7 +375,9 @@ export const ACTIONS = {
     });
   },
   // Content in a named place of the control.
-  slot(found, value, { rule, given }) {
+  slot(found, written, { rule, given }) {
+    // A title that is too long for its place gives way to a word of the platform.
+    const value = isText(written) && written.length > rule.atMost ? rule.longer : written;
     const items = value === null ? [] : list(ungrouped(value, rule.groups));
     if (!items || (rule.needed && !items.length)) return false;
     // A number that the control writes as well.
@@ -370,11 +408,6 @@ export const ACTIONS = {
     }
   },
   // A text that shows one character in place of each of its own.
-  masked(found, value, { rule, given }) {
-    const mark = given[rule.by] ?? rule.masked;
-    if (!isText(value) || !isText(mark)) return false;
-    found.children.push(mark.repeat([...value].length));
-  },
   state(found, value, { rule }) {
     if (typeof value !== "boolean") return false;
     if (value === (rule.on ?? true)) found.states.push(rule.state);

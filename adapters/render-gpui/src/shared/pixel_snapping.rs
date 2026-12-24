@@ -15,7 +15,7 @@ use super::{
     style_values::{Rect, Values, keyword},
 };
 use crate::raster::{self, Place, Raster};
-use dui_layout::{BoxNode, PixelSnapping};
+use dui_layout::{BoxNode, PixelSnapping, TextLineFragment};
 use gpui::{Hsla, Rgba, Window};
 use std::collections::BTreeMap;
 
@@ -85,17 +85,17 @@ fn smoothed(values: &Values) -> Option<[bool; 4]> {
 
 /// Puts the edges that `edgeAntialiasing` leaves rough on whole device pixels, and lets the
 /// other ones cover theirs in part. Core Animation draws the pixels whose middle is between
-/// two rough edges, so an edge on a middle goes up or left (measured with `CARenderer`).
+/// two rough edges. An edge on a middle goes up or left when the layer smooths no edge, and
+/// down or right when it smooths another one (`edges-*` in scripts/platforms/value-cases).
 pub(super) fn settle_edges(node: &mut BoxNode, styles: &BTreeMap<String, Values>, device: f64) {
     if device > 0.0
         && let Some([top, right, bottom, left]) = styles.get(&node.id).and_then(smoothed)
     {
-        let edge = |at: f64, smooth: bool| {
-            if smooth {
-                at
-            } else {
-                (at * device - 0.5).ceil() / device
-            }
+        let any = top || right || bottom || left;
+        let edge = |at: f64, smooth: bool| match (smooth, any) {
+            (true, _) => at,
+            (false, true) => (at * device + 0.5).floor() / device,
+            (false, false) => (at * device - 0.5).ceil() / device,
         };
         let (from_x, from_y) = (edge(node.x, left), edge(node.y, top));
         let to_x = edge(node.x + node.width, right);
@@ -107,7 +107,7 @@ pub(super) fn settle_edges(node: &mut BoxNode, styles: &BTreeMap<String, Values>
         }
         (node.x, node.y) = (from_x, from_y);
         (node.width, node.height) = (to_x - from_x, to_y - from_y);
-        node.pixel_snapping = if top || right || bottom || left {
+        node.pixel_snapping = if any {
             PixelSnapping::None
         } else {
             PixelSnapping::Auto
@@ -118,9 +118,116 @@ pub(super) fn settle_edges(node: &mut BoxNode, styles: &BTreeMap<String, Values>
     }
 }
 
+/// How far, in device pixels or points, a text may lie beside a whole one and still stand on
+/// it. Sums and shares of a box carry less noise; a text a little wider than a whole number
+/// is more than this beside its place.
+const ON_PLACE: f64 = 1e-3;
+
+/// Where a text of a box starts, from its place there: at the whole point before it with
+/// `text-point`, at the device pixel before it with `text-pixel`.
+fn start_of_text(snapping: PixelSnapping, device: f64, (x, y): (f64, f64)) -> Option<(f64, f64)> {
+    let unit = match snapping {
+        PixelSnapping::TextPoint => 1.0,
+        PixelSnapping::TextPixel if device > 0.0 => device,
+        PixelSnapping::TextPixel
+        | PixelSnapping::Auto
+        | PixelSnapping::Round
+        | PixelSnapping::HalfDown
+        | PixelSnapping::None => return None,
+    };
+    let before = |at: f64| (at * unit + ON_PLACE).floor() / unit;
+    Some((before(x), before(y)))
+}
+
+/// What puts a line in the middle across.
+#[derive(Clone, Copy, PartialEq)]
+enum Middle {
+    /// The box around the text centers its content: the text and its room are one view.
+    Room,
+    /// The text is a view of its own that starts at a device pixel, and aligns its lines to
+    /// the middle.
+    Own,
+}
+
+impl Middle {
+    /// What the box of a text says of its lines, or else what centers them: that box, or the
+    /// one around it.
+    fn of(own: Option<&Values>, around: Option<&Values>) -> Option<Self> {
+        if let Some(align) = own.and_then(|values| keyword(values, "textAlign")) {
+            return (align == "center").then_some(Self::Own);
+        }
+        let centers = |values: &Values| {
+            let direction = keyword(values, "direction");
+            let column = direction.is_some_and(|value| value.starts_with("column"));
+            let along = if column {
+                "alignItems"
+            } else {
+                "justifyContent"
+            };
+            keyword(values, along) == Some("center")
+        };
+        (own.is_some_and(centers) || around.is_some_and(centers)).then_some(Self::Room)
+    }
+
+    /// Where Android starts a line of this width, all in device pixels: it takes the width,
+    /// less what goes past an even number, from that of the view, and drops the odd half of
+    /// what is left. A view ends at whole pixels, so its middle is at a whole or a half one.
+    fn start(self, (from, room): (f64, f64), width: f64) -> f64 {
+        let half = (width / 2.0 + ON_PLACE).floor();
+        let middle = |at: f64| (at * 2.0).round() / 2.0;
+        match self {
+            Self::Room => middle(from + room / 2.0).floor() - half,
+            Self::Own => {
+                let from = middle(from).floor();
+                (from + room.round() / 2.0).floor() - half
+            }
+        }
+    }
+}
+
+/// Move the lines of a box together, so that the text they are starts where the box says. A
+/// line in the middle of an Android view starts by its own width.
+fn settle_text(node: &mut BoxNode, device: f64, centered: Option<Middle>) {
+    let least = |at: fn(&TextLineFragment) -> f64| node.text_lines.iter().map(at).reduce(f64::min);
+    let (Some(x), Some(y)) = (least(|line| line.x), least(|line| line.y)) else {
+        return;
+    };
+    let (x, y) = (node.x + x, node.y + y);
+    let Some((to_x, to_y)) = start_of_text(node.pixel_snapping, device, (x, y)) else {
+        return;
+    };
+    let centered = centered.filter(|_| node.pixel_snapping == PixelSnapping::TextPixel);
+    for line in &mut node.text_lines {
+        let beside = (line.x + (line.width - node.width) / 2.0).abs() * device;
+        line.x = match centered {
+            Some(middle) if beside < 1.0 => {
+                let view = (node.x * device, node.width * device);
+                middle.start(view, line.width * device) / device - node.x
+            }
+            _ => line.x + to_x - x,
+        };
+        line.y += to_y - y;
+        line.baseline += to_y - y;
+    }
+}
+
 /// Snap the marked boxes of a projected tree, `device` pixels to a point. `zoomed` when the
 /// card is not drawn at its natural size.
-pub(super) fn apply(node: &mut BoxNode, device: f64, zoomed: bool) {
+pub(super) fn apply(
+    node: &mut BoxNode,
+    styles: &BTreeMap<String, Values>,
+    device: f64,
+    zoomed: bool,
+) {
+    settle(node, styles, (device, zoomed), None);
+}
+
+fn settle(
+    node: &mut BoxNode,
+    styles: &BTreeMap<String, Values>,
+    (device, zoomed): (f64, bool),
+    around: Option<&Values>,
+) {
     if zoomed && node.pixel_snapping == PixelSnapping::None {
         node.pixel_snapping = PixelSnapping::Auto;
     }
@@ -142,8 +249,10 @@ pub(super) fn apply(node: &mut BoxNode, device: f64, zoomed: bool) {
             line.baseline = baseline;
         }
     }
+    let own = styles.get(&node.id);
+    settle_text(node, device, Middle::of(own, around));
     for child in &mut node.children {
-        apply(child, device, zoomed);
+        settle(child, styles, (device, zoomed), own);
     }
 }
 
@@ -184,9 +293,71 @@ mod tests {
     }
 
     #[test]
+    fn an_edge_on_the_middle_of_a_pixel_goes_right_beside_a_smoothed_one() {
+        let right_edge = |edges: &str| {
+            let mut settled = node(PixelSnapping::Auto);
+            (settled.x, settled.width) = (10.5, 10.0);
+            let value = crate::RValue::Keyword(edges.into());
+            let values = Values::from([("edgeAntialiasing".into(), value)]);
+            settle_edges(&mut settled, &[("b".to_owned(), values)].into(), 1.0);
+            settled.x + settled.width
+        };
+        assert_eq!([right_edge("none"), right_edge("top")], [20.0, 21.0]);
+    }
+
+    #[test]
+    fn a_text_starts_at_a_whole_point_or_pixel() {
+        let mut centered = node(PixelSnapping::TextPoint);
+        let style = serde_json::json!({"font": {"family": "sans-serif", "size": 10.0, "weight": 400.0, "italic": false, "letterSpacing": 0.0}, "whiteSpace": "normal", "overflowWrap": "normal"});
+        centered.text_lines = serde_json::from_value(serde_json::json!([
+            {"line": 0, "text": "one", "x": 5.2, "y": 0.8, "width": 9.0, "height": 4.0, "baseline": 3.9, "style": style},
+            {"line": 1, "text": "longer", "x": 1.0, "y": 4.8, "width": 17.4, "height": 4.0, "baseline": 7.9, "style": style},
+        ]))
+        .expect("lines");
+        apply(&mut centered, &BTreeMap::new(), 1.0, false);
+        assert_eq!((centered.x, centered.y), (10.3, 20.7));
+        let near = |found: f64, wanted: f64| assert!((found - wanted).abs() < 1e-9, "{found}");
+        let lines = &centered.text_lines;
+        // The longer line starts at 11.3 and goes to 11; the shorter one keeps its distance.
+        near(centered.x + lines[1].x, 11.0);
+        near(centered.x + lines[0].x, 15.2);
+        near(centered.y + lines[0].y, 21.0);
+        near(centered.y + lines[0].baseline, 24.1);
+        near(centered.y + lines[1].y, 25.0);
+        let mut pixels = node(PixelSnapping::TextPixel);
+        pixels.text_lines = centered.text_lines.clone();
+        (pixels.x, pixels.y) = (10.9, 21.4);
+        apply(&mut pixels, &BTreeMap::new(), 2.0, false);
+        // 11.6 across goes to 11.5 and 21.7 down to 21.5, with two pixels for a point.
+        near(pixels.x + pixels.text_lines[1].x, 11.5);
+        near(pixels.y + pixels.text_lines[0].y, 21.5);
+    }
+
+    #[test]
+    fn android_centers_a_line_by_an_even_width() {
+        // Texts of Material buttons, tabs and rails (android-material2.v1.json), in pixels:
+        // the place and width of the text, its own width, and where the host starts it.
+        for (middle, from, room, width, start) in [
+            (Middle::Room, 48.0, 122.0, 121.34, 49.0),
+            (Middle::Room, 540.0, 40.0, 39.5, 541.0),
+            (Middle::Room, 236.5, 83.0, 82.5, 237.0),
+            (Middle::Own, 106.0, 60.0, 60.0, 106.0),
+            (Middle::Own, 342.5, 67.0, 66.21, 342.0),
+            (Middle::Own, 567.5, 97.0, 97.0, 567.0),
+            (Middle::Own, 56.0, 64.0, 63.98, 57.0),
+        ] {
+            assert_eq!(
+                middle.start((from, room), width),
+                start,
+                "{width} in {room}"
+            );
+        }
+    }
+
+    #[test]
     fn marked_edges_go_on_whole_device_pixels() {
         let mut snapped = node(PixelSnapping::Round);
-        apply(&mut snapped, 2.0, false);
+        apply(&mut snapped, &BTreeMap::new(), 2.0, false);
         assert_eq!(
             (snapped.x, snapped.y, snapped.width, snapped.height),
             (10.5, 20.5, 30.0, 10.0)
@@ -197,7 +368,7 @@ mod tests {
             PixelSnapping::None,
         ] {
             let mut free = node(other);
-            apply(&mut free, 2.0, false);
+            apply(&mut free, &BTreeMap::new(), 2.0, false);
             assert_eq!((free.x, free.width), (10.3, 30.4));
         }
     }
@@ -206,7 +377,7 @@ mod tests {
     fn a_zoomed_card_splits_no_pixels() {
         for (zoomed, expected) in [(false, PixelSnapping::None), (true, PixelSnapping::Auto)] {
             let mut free = node(PixelSnapping::None);
-            apply(&mut free, 2.0, zoomed);
+            apply(&mut free, &BTreeMap::new(), 2.0, zoomed);
             assert_eq!(free.pixel_snapping, expected);
         }
     }

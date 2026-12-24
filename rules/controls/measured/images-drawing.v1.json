@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "source": "Measured by scripts/platforms/uikit-images.swift under Mac Catalyst, iOS 26.5",
+  "measured": {
+    "rows": [{"name":"UIGraphicsBeginImageContext(_:)","off":0,"offAtScreenPixels":144,"scale":1,"size":[40,30]},{"name":"UIGraphicsBeginImageContextWithOptions(_:_:_:) of 1","off":0,"offAtScreenPixels":144,"scale":1,"size":[40,30]},{"name":"UIGraphicsBeginImageContextWithOptions(_:_:_:) of 3","off":0,"offAtScreenPixels":45,"scale":3,"size":[40,30]},{"name":"UIGraphicsBeginImageContextWithOptions(_:_:_:) of 0","off":0,"offAtScreenPixels":0,"scale":2,"size":[40,30]},{"name":"UIGraphicsImageRenderer.init(size:)","off":0,"offAtScreenPixels":0,"scale":2,"size":[40,30]},{"name":"UIGraphicsImageRenderer.init(size:format:) of 1","off":0,"offAtScreenPixels":144,"scale":1,"size":[40,30]},{"name":"UIGraphicsImageRenderer.init(size:format:) of 3","off":0,"offAtScreenPixels":45,"scale":3,"size":[40,30]},{"name":"UIGraphicsImageRenderer.init(bounds:format:) from 10, 20","off":0,"offAtScreenPixels":0,"scale":2,"size":[40,30]},{"name":"UIGraphicsImageRendererFormat.init(for:) of 3","off":0,"offAtScreenPixels":45,"scale":3,"size":[40,30]},{"name":"UIGraphicsImageRendererFormat.init(for:) of 1","off":0,"offAtScreenPixels":144,"scale":1,"size":[40,30]},{"name":"UIGraphicsRenderer.runDrawingActions(_:completionActions:)","off":0,"offAtScreenPixels":0,"scale":2,"size":[40,30]}],
+    "screen": 2
+  }
+}

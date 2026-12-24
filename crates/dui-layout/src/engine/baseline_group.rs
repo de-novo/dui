@@ -6,6 +6,10 @@
 //! that puts its baseline on the lowest one, and all of them the share of the free room that
 //! `baselineGroupPosition` keeps above them (GTK `GtkBox:baseline-position`: "position is used
 //! to allocate the baseline with respect to the extra space available").
+//!
+//! A row with `pixelSnapping: text-point` counts in whole points, as measured in GTK: the shared
+//! line is the lowest rounded baseline, and a child stands above it by the whole points of its
+//! own. The row is as high as the rounded parts above and below the line.
 
 use super::{
     atomic_baseline,
@@ -15,6 +19,7 @@ use super::{
     placed_children,
     tree_build::builder::Builder,
 };
+use crate::pixel_snapping::PixelSnapping;
 use std::collections::BTreeMap;
 use taffy::{
     AvailableSpace, NodeId,
@@ -28,6 +33,7 @@ use taffy::{
 struct Row {
     parent: usize,
     room_above: f64,
+    whole: bool,
     items: Vec<usize>,
 }
 
@@ -61,7 +67,8 @@ pub(super) fn apply(
 
 fn rows(builder: &Builder<'_>) -> Result<Vec<Row>, LayoutError> {
     let mut rows = Vec::new();
-    if builder.box_rules.is_empty() {
+    let whole = |id: &str| builder.pixel_snapping.get(id) == Some(&PixelSnapping::TextPoint);
+    if builder.box_rules.is_empty() && !builder.pixel_snapping.keys().any(|id| whole(id)) {
         return Ok(rows);
     }
     for (parent, record) in builder.records.iter().enumerate() {
@@ -91,10 +98,12 @@ fn rows(builder: &Builder<'_>) -> Result<Vec<Row>, LayoutError> {
         let rules = |index: usize| builder.box_rules.get(&builder.records[index].model_id);
         let room_above = rules(parent).map_or(0.0, |rules| rules.room_above);
         let chosen = |&index: &usize| rules(index).is_some_and(|own| own.baseline_child.is_some());
-        if items.iter().any(chosen) || (room_above > 0.0 && !items.is_empty()) {
+        let whole = whole(&record.model_id);
+        if items.iter().any(chosen) || ((room_above > 0.0 || whole) && !items.is_empty()) {
             rows.push(Row {
                 parent,
                 room_above,
+                whole,
                 items,
             });
         }
@@ -121,15 +130,23 @@ fn align(
             return Ok(());
         };
         let baseline = baseline_of(builder, node, facts).unwrap_or(node.y + node.height) - node.y;
-        places.push((index, margin_above(builder, index)?, baseline));
+        let (counted, above) = if row.whole {
+            (baseline.round(), baseline.floor())
+        } else {
+            (baseline, baseline)
+        };
+        places.push((index, margin_above(builder, index)?, counted, above));
     }
     let lowest = places
         .iter()
-        .map(|(_, margin, baseline)| margin + baseline)
+        .map(|(_, margin, counted, _)| margin + counted)
         .fold(0.0, f64::max);
-    for (index, margin, baseline) in places {
+    for (index, margin, counted, above) in places {
         // Its own margin stays above it, and the row reaches down to the shared baseline.
-        set_margin_above(builder, index, margin.max(lowest - baseline))?;
+        set_margin_above(builder, index, margin.max(lowest - above))?;
+        if counted > above {
+            shorten_below(builder, index, counted - above)?;
+        }
     }
     Ok(())
 }
@@ -144,6 +161,7 @@ fn share_room(builder: &mut Builder<'_>, row: &Row) -> Result<bool, LayoutError>
         needed = needed.max(f64::from(height));
     }
     let free = (room - needed) * row.room_above;
+    let free = if row.whole { free.floor() } else { free };
     if free <= 0.0 {
         return Ok(false);
     }
@@ -195,6 +213,17 @@ fn margin_above(builder: &Builder<'_>, index: usize) -> Result<f64, LayoutError>
         | ExpandedLengthPercentageAuto::Auto
         | ExpandedLengthPercentageAuto::Calc(_) => 0.0,
     })
+}
+
+/// Take `by` from the margin below an item, so that the row does not grow by it.
+fn shorten_below(builder: &mut Builder<'_>, index: usize, by: f64) -> Result<(), LayoutError> {
+    let node = builder.records[index].taffy;
+    let mut style = builder.tree.style(node)?.clone();
+    if let ExpandedLengthPercentageAuto::Length(margin) = style.margin.bottom.expand() {
+        style.margin.bottom = LengthPercentageAuto::length(margin - by as f32);
+        builder.tree.set_style(node, style)?;
+    }
+    Ok(())
 }
 
 fn set_margin_above(

@@ -13,7 +13,7 @@ export function windowControls(facts) {
     name: "row",
     style: { alignItems: "center", height: first.height, gap: second.x - first.x - first.width, color: facts.ink(id, "image", "$text") },
     when: [{ if: ["inactive"], style: { color: facts.ink(id, "image", "$dimText", 0, true) } }],
-    parts: ["minimize", "maximize", "close"].map(one),
+    parts: ["minimize", "maximize", "close"].map((name) => ({ ...one(name), only: [`!has:without-${name}`] })),
   });
 }
 

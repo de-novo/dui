@@ -28,6 +28,16 @@ test("the rows of a table that is edited are edited, each in its own way", () =>
   assert.deepEqual(children.map(({ control }) => control.numbers), [{ line: 1, editing: 1, delete: 1 }, { line: 1, editing: 1 }, { line: 1 }]);
 });
 
+test("a table controller that is edited edits its table", () => {
+  const table = (more) => ({ type: "UIKit.UITableView", arguments: { subviews: [cell("Ada"), { type: "UIKit.UITableViewHeaderFooterView", arguments: {} }], ...more } });
+  const controller = (view, more) => tree({ type: "UIKit.UITableViewController", arguments: { isEditing: true, view, ...more } });
+  const rowIn = (node) => (node.control?.kind === "list-row" ? node : (node.children ?? []).map(rowIn).find(Boolean));
+  assert.equal(rowIn(controller(table())).control.numbers.editing, 1);
+  assert.equal(rowIn(controller(table({ isEditing: false }))).control.numbers.editing, undefined);
+  assert.equal(rowIn(controller(undefined, { subviews: [cell("Ada")] })).control.numbers.delete, 1);
+  assert.equal(JSON.stringify(controller(table())).includes("isEditing"), false);
+});
+
 test("what a row says about its look is stronger than what its table says", () => {
   const { children } = tree({ type: "UIKit.UITableView", arguments: { style: "grouped", subviews: [{ type: "Row", control: { kind: row, variant: "form" }, content: [] }] } });
   assert.equal(children[0].control.variant, "form");

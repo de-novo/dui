@@ -642,14 +642,15 @@ impl SharedPainter<'_> {
         }
     }
 
-    /// Whether light is all that lies over the content of a box.
-    pub(super) fn only_lit(&self, node: &BoxNode) -> bool {
+    /// Whether neither layers nor a drawing lie over the content of a box: light, the lines at
+    /// its scrolled edges and its scroll bars may.
+    pub(super) fn is_uncovered(&self, node: &BoxNode) -> bool {
         let values = self.values(node);
         let layered = matches!(
             values.get("foregroundLayers"),
             Some(crate::RValue::FillLayers(_))
         );
-        lit(&values) && !layered && self.drawing_around(node).is_none()
+        !layered && self.drawing_around(node).is_none()
     }
 
     /// What the light of a box depends on besides its style.

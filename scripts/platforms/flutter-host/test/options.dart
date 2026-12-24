@@ -1,5 +1,6 @@
 // The cases of the arguments that switch the sizes of a Material widget: the lines and the
 // `dense` of a list tile, and the visual density of a theme or a widget.
+import 'package:flutter/cupertino.dart' show CupertinoTextField;
 import 'package:flutter/material.dart';
 
 import 'cases.dart';
@@ -169,6 +170,24 @@ Spec _expansion({String? name, bool dense = false, double step = 0}) => Spec(
       ),
     );
 
+/// Fields that have the focus and three selected letters.
+List<Spec> _selected() => [
+      for (final cupertino in [false, true])
+        Spec(
+          kind: 'text-field',
+          name: 'selecting',
+          look: cupertino ? Look.cupertino : Look.material3,
+          source: '${cupertino ? 'CupertinoTextField' : 'TextField'}(controller: selection)',
+          states: const [['focused']],
+          texts: const {'string': 'Selected'},
+          numbers: const {'selecting': 1, 'selection-start': 0, 'selection-end': 3},
+          build: (states) {
+            final text = TextEditingController(text: 'Selected')..selection = const TextSelection(baseOffset: 0, extentOffset: 3);
+            return wide(cupertino ? CupertinoTextField(controller: text, autofocus: true) : TextField(controller: text, autofocus: true));
+          },
+        ),
+    ];
+
 /// A field whose label stays up, or never goes there.
 List<Spec> _labels(FloatingLabelBehavior behavior, num raised) => [
       for (final outlined in [false, true])
@@ -209,6 +228,7 @@ Spec _controlTile(String kind, String slot, String source, Widget Function(Set<S
     );
 
 final List<Spec> optionSpecs = [
+  ..._selected(),
   ..._labels(FloatingLabelBehavior.auto, 0),
   ..._labels(FloatingLabelBehavior.always, 1),
   ..._labels(FloatingLabelBehavior.never, 0),

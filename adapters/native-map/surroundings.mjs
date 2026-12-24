@@ -8,16 +8,23 @@ import rules from "../../rules/input/native-surroundings.v1.json" with { type: "
 import { androidParentRules } from "./android-parents.mjs";
 import { androidPartRules } from "./android-parts.mjs";
 import { androidWindowRules } from "./android-windows.mjs";
+import { applePlaceRules } from "./apple-places.mjs";
 import { barRules } from "./bar-places.mjs";
 import { callbackRules } from "./callback-results.mjs";
 import { carouselRules } from "./carousel-items.mjs";
 import { withChosen } from "./chosen-values.mjs";
+import { composeDefaultRules } from "./compose-defaults.mjs";
 import { composeRules } from "./compose-places.mjs";
+import { flutterButtonRules } from "./flutter-buttons.mjs";
+import { flutterDefaultRules } from "./flutter-defaults.mjs";
+import { flutterTypographyRules } from "./flutter-typography.mjs";
+import { notchRules } from "./notched-shapes.mjs";
 import { directionRules } from "./own-direction.mjs";
 import { limitRules } from "./parent-limits.mjs";
 import { sixDecimals } from "./rounding.mjs";
 import { edgeRules } from "./edge-texts.mjs";
 import { gtkDesktopRules } from "./gtk-desktop.mjs";
+import { gtkPlaceRules } from "./gtk-places.mjs";
 import { gtkSizeRules } from "./gtk-sizes.mjs";
 import { insetRules } from "./screen-insets.mjs";
 import { pairRules } from "./paired-facts.mjs";
@@ -25,7 +32,7 @@ import { scrollRules } from "./scroll-facts.mjs";
 import { toolbarRules } from "./toolbar-places.mjs";
 import { Missing } from "./missing-fact.mjs";
 
-const OPERATIONS = { ...androidParentRules, ...androidPartRules, ...androidWindowRules, ...barRules, ...callbackRules, ...carouselRules, ...composeRules, ...directionRules, ...edgeRules, ...gtkDesktopRules, ...gtkSizeRules, ...insetRules, ...limitRules, ...pairRules, ...scrollRules, ...toolbarRules };
+const OPERATIONS = { ...androidParentRules, ...androidPartRules, ...androidWindowRules, ...applePlaceRules, ...barRules, ...callbackRules, ...carouselRules, ...composeDefaultRules, ...composeRules, ...directionRules, ...edgeRules, ...flutterButtonRules, ...flutterDefaultRules, ...flutterTypographyRules, ...gtkDesktopRules, ...gtkPlaceRules, ...gtkSizeRules, ...insetRules, ...limitRules, ...notchRules, ...pairRules, ...scrollRules, ...toolbarRules };
 const byInput = new Map();
 for (const [platform, { rules: list }] of Object.entries(rules.platforms))
   for (const rule of list) for (const input of rule.inputs) byInput.set(`${platform}/${input}`, rule);

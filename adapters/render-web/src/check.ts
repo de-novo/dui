@@ -16,6 +16,7 @@ import {
   type Json,
 } from "./cells.js";
 import { ChromeCdp, chromeExecutable, type ChromePage } from "./chrome.js";
+import { parsedExpression, unparsedDeclaration } from "./cell-rows/unparsed.js";
 import {
   CELLS_DIR,
   cellSetEntries,
@@ -511,6 +512,26 @@ function loadValidFixtures(
   return stored;
 }
 
+/**
+ * The cells among `cells` whose value Chrome was found not to parse but parses now: each is
+ * a failure, since a Chrome picture can prove it again (`src/cell-rows/unparsed.ts`).
+ */
+async function parsedNow(
+  cells: string[],
+  browserFor: (kind: "hidden") => Promise<ChromeCdp>,
+): Promise<string[]> {
+  if (!cells.some((cell) => unparsedDeclaration(cell))) return [];
+  const cdp = await browserFor("hidden");
+  const page = await cdp.page(100, 100);
+  try {
+    const parsed = (await cdp.evaluate(page, parsedExpression(cells))) as string[];
+    for (const message of parsed) console.error(message);
+    return parsed;
+  } finally {
+    await cdp.closePage(page);
+  }
+}
+
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
   const cellIndex = args.indexOf("--cell");
@@ -591,6 +612,7 @@ async function main(): Promise<void> {
     message.includes("capture never showed the rendered frame") ||
     message.includes("capture token is missing");
   try {
+    failures.push(...(await parsedNow(cells, browserFor)));
     let next = 0;
     const worker = async () => {
       while (next < cells.length) {

@@ -13,9 +13,13 @@
 //
 // GTK's own theme, drawn with DUI_GTK_THEME=gtk, is read from target/gtk-default-host and
 // recorded in rules/controls/measured/gtk-default.v1.json. The facts name their theme.
+//
+// The style cases, drawn with DUI_GTK_RUN=styles, are read from target/gtk-host/styles with
+// --styles and recorded in rules/controls/measured/gtk-styles.v1.json.
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { pixelAt, readPng } from "../../adapters/render-gpui/scripts/png.mjs";
 import { record } from "./appkit-controls.mjs";
 import { more } from "./gtk-default-look/probes.mjs";
 import { colorsOf, measure } from "./gtk-look/pictures.mjs";
@@ -57,15 +61,41 @@ function compactCase(dir, { id, ...one }, theme) {
   return { ...rest, scenes: kept };
 }
 
+const packagesOf = (dir) => {
+  const text = existsSync(join(dir, "packages.txt")) ? readFileSync(join(dir, "packages.txt"), "utf8") : "";
+  return Object.fromEntries(text.trim().split("\n").map((line) => line.split(/\s+/)));
+};
+
+const colorText = (parts) => `#${parts.map((part) => part.toString(16).padStart(2, "0")).join("")}`;
+
+/// The style cases of a run: their elements with the facts that GTK was given.
+function styles(dir) {
+  const [one, two] = [1, 2].map((scale) => JSON.parse(readFileSync(join(dir, `styles-${scale}.json`), "utf8")));
+  for (const [id, { geometry }] of Object.entries(one.cases)) {
+    if (JSON.stringify(two.cases[id]?.geometry) !== JSON.stringify(geometry)) console.warn(`${id}: the two scales differ`);
+  }
+  const system = { ...one.system, scales: [1, 2] };
+  delete system.scale;
+  delete system.scaleFactor;
+  // The window is all there is in the corner of a picture.
+  const corner = (scheme) => colorText(pixelAt(readPng(join(dir, "pictures", `${Object.keys(one.cases)[0]}-${scheme}@1x.png`)), 0, 0));
+  return {
+    schemaVersion: 1,
+    source: `Measured by scripts/platforms/gtk-host on ${system.os}, GTK ${system.gtk}`,
+    system: { ...system, packages: packagesOf(dir) },
+    colors: { window: { light: corner("light"), dark: corner("dark") } },
+    cases: one.cases,
+  };
+}
+
 function document(dir) {
   const { system, cases } = hostFacts(dir);
   const ids = Object.keys(cases).sort();
-  const packages = existsSync(join(dir, "packages.txt")) ? readFileSync(join(dir, "packages.txt"), "utf8") : "";
   const toolkit = [`GTK ${system.gtk}`, ...(system.libadwaita ? [`libadwaita ${system.libadwaita}`] : [])].join(", ");
   return {
     schemaVersion: 1,
     source: `Measured by scripts/platforms/gtk-host on ${system.os}, ${toolkit}`,
-    system: { ...system, packages: Object.fromEntries(packages.trim().split("\n").map((line) => line.split(/\s+/))) },
+    system: { ...system, packages: packagesOf(dir) },
     colors: colorsOf(join(dir, "pictures")),
     cases: Object.fromEntries(ids.map((id) => [id, compactCase(dir, cases[id], system.theme)])),
   };
@@ -73,6 +103,10 @@ function document(dir) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const given = process.argv.slice(2).find((one) => !one.startsWith("--"));
+  if (process.argv.includes("--styles")) {
+    record("gtk-styles", path("rules/controls/measured/gtk-styles.v1.json"), styles(given ?? path("target/gtk-host/styles")));
+    process.exit();
+  }
   const dirs = given ? [given] : ["target/gtk-host", "target/gtk-default-host"].map(path).filter(existsSync);
   if (!dirs.length) throw new Error("target/gtk-host does not exist; run scripts/platforms/gtk-host first");
   for (const dir of dirs) {

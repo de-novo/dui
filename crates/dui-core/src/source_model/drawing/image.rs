@@ -1,6 +1,6 @@
 //! Pictures inside a drawing: what an image command draws and an image paint repeats.
 
-use super::Drawing;
+use super::{Drawing, PictureExecution};
 use serde::{Deserialize, Serialize};
 
 /// The picture an image command draws.
@@ -8,9 +8,25 @@ use serde::{Deserialize, Serialize};
 #[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
 pub enum DrawImageSource {
     /// Another drawing, such as a canvas drawn onto this one.
-    Drawing { drawing: Box<Drawing> },
+    Drawing {
+        drawing: Box<Drawing>,
+        /// The drawing was made once with this many pixels in a unit, and is drawn from those
+        /// (UIKit `UIGraphicsImageRendererFormat.scale`). Absent for one that can be drawn at
+        /// any size.
+        #[serde(
+            default,
+            rename = "pixelsPerUnit",
+            skip_serializing_if = "Option::is_none"
+        )]
+        pixels_per_unit: Option<f64>,
+    },
     /// An image file of the archive, by its asset path.
-    Asset { asset: String },
+    Asset {
+        asset: String,
+        /// How a program of the app made the file, when one did.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        execution: Option<Box<PictureExecution>>,
+    },
     /// A direct child of the element, by its id, painted as a picture of its layout box: a
     /// view the app draws into its drawing (SwiftUI `Canvas` symbols). It is painted only
     /// where a command draws it.
@@ -63,7 +79,8 @@ impl DrawTile {
 
 /// How a picture is read between its pixels: the nearest one (`none`), mixed from the
 /// nearest four (`low`), from smaller copies too when it shrinks (`medium`), or by a cubic
-/// when it grows (`high`).
+/// when it grows (`high`). `stepped` is how Core Graphics enlarges a picture: from the nearest
+/// four, sharper than `low`, at places rounded to eighths of a pixel; it shrinks as `medium`.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum DrawInterpolation {
@@ -72,6 +89,7 @@ pub enum DrawInterpolation {
     Low,
     Medium,
     High,
+    Stepped,
 }
 
 impl DrawInterpolation {

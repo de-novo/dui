@@ -561,6 +561,18 @@
    "op": "calls"
   },
   {
+   "input": "iOS/QuartzCore.CALayerContentsFormat.RGBA16Float",
+   "op": "contentsFormat"
+  },
+  {
+   "input": "iOS/QuartzCore.CALayerContentsFormat.RGBA8Uint",
+   "op": "contentsFormat"
+  },
+  {
+   "input": "iOS/QuartzCore.CALayerContentsFormat.gray8Uint",
+   "op": "contentsFormat"
+  },
+  {
    "input": "iOS/SwiftUICore.Canvas.colorMode",
    "op": "colorMode"
   },
@@ -617,6 +629,14 @@
    "op": "colorMode"
   },
   {
+   "input": "iOS/SwiftUICore.TextRenderer.draw(layout:in:)",
+   "op": "calls"
+  },
+  {
+   "input": "iOS/SwiftUICore.View.textRenderer(_:)",
+   "op": "calls"
+  },
+  {
    "input": "iOS/UIKit.NSAttributedString.draw(at:)",
    "op": "textBox"
   },
@@ -627,6 +647,34 @@
   {
    "input": "iOS/UIKit.NSAttributedString.draw(with:options:context:)",
    "op": "textBox"
+  },
+  {
+   "input": "iOS/UIKit.NSLayoutManager.drawBackground(forGlyphRange:at:)",
+   "op": "glyphs"
+  },
+  {
+   "input": "iOS/UIKit.NSLayoutManager.drawGlyphs(forGlyphRange:at:)",
+   "op": "glyphs"
+  },
+  {
+   "input": "iOS/UIKit.NSLayoutManager.drawStrikethrough(forGlyphRange:strikethroughType:baselineOffset:lineFragmentRect:lineFragmentGlyphRange:containerOrigin:)",
+   "op": "glyphs"
+  },
+  {
+   "input": "iOS/UIKit.NSLayoutManager.drawUnderline(forGlyphRange:underlineType:baselineOffset:lineFragmentRect:lineFragmentGlyphRange:containerOrigin:)",
+   "op": "glyphs"
+  },
+  {
+   "input": "iOS/UIKit.NSLayoutManager.fillBackgroundRectArray(_:count:forCharacterRange:color:)",
+   "op": "glyphs"
+  },
+  {
+   "input": "iOS/UIKit.NSLayoutManager.showCGGlyphs(_:positions:count:font:matrix:attributes:in:)",
+   "op": "glyphs"
+  },
+  {
+   "input": "iOS/UIKit.NSLayoutManager.showCGGlyphs(_:positions:count:font:textMatrix:attributes:in:)",
+   "op": "glyphs"
   },
   {
    "input": "iOS/UIKit.NSString.draw(at:withAttributes:)",
@@ -771,6 +819,10 @@
   {
    "input": "macOS/SwiftUICore.ImageRenderer.colorMode",
    "op": "colorMode"
+  },
+  {
+   "input": "macOS/SwiftUICore.View.textRenderer(_:)",
+   "op": "calls"
   },
   {
    "input": "macOS/SwiftUICore._DrawingGroupEffect.colorMode",

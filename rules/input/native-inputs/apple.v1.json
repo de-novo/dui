@@ -114,6 +114,30 @@
    ]
   },
   {
+   "from": "iOS/UIKit.NSLayoutAnchor",
+   "types": [
+    "macOS/AppKit.NSLayoutAnchor"
+   ]
+  },
+  {
+   "from": "iOS/UIKit.NSLayoutDimension",
+   "types": [
+    "macOS/AppKit.NSLayoutDimension"
+   ]
+  },
+  {
+   "from": "iOS/UIKit.NSLayoutXAxisAnchor",
+   "types": [
+    "macOS/AppKit.NSLayoutXAxisAnchor"
+   ]
+  },
+  {
+   "from": "iOS/UIKit.NSLayoutYAxisAnchor",
+   "types": [
+    "macOS/AppKit.NSLayoutYAxisAnchor"
+   ]
+  },
+  {
    "from": "iOS/UIKit.NSTextLayoutFragment",
    "types": [
     "macOS/AppKit.NSTextLayoutFragment"
@@ -941,6 +965,12 @@
       "UIKit.UIListContentConfiguration.ImageProperties.cornerRadius",
       "UIKit.UIPasteControl.Configuration.cornerRadius",
       "UIKit.UISheetPresentationController.preferredCornerRadius"
+     ]
+    },
+    {
+     "as": "UIKit.UIListContentConfiguration.ImageProperties.maximumSize",
+     "inputs": [
+      "UIKit.UIContentUnavailableConfiguration.ImageProperties.maximumSize"
      ]
     },
     {
@@ -3188,7 +3218,8 @@
       "UIKit.NSTextList.init(markerFormat:options:)",
       "UIKit.NSTextList.init(markerFormat:options:startingItemNumber:)",
       "UIKit.NSTextList.listOptions",
-      "UIKit.NSTextList.marker(forItemNumber:)"
+      "UIKit.NSTextList.marker(forItemNumber:)",
+      "UIKit.NSTextList.startingItemNumber"
      ]
     },
     {
@@ -3785,7 +3816,6 @@
       "SwiftUICore.BackgroundProminence.increased",
       "SwiftUICore.BackgroundProminence.standard",
       "SwiftUICore.View.disabled(_:)",
-      "SwiftUICore.View.privacySensitive(_:)",
       "UIKit.UIActivityIndicatorView.hidesWhenStopped",
       "UIKit.UIButton.adjustsImageWhenDisabled",
       "UIKit.UIButton.adjustsImageWhenHighlighted",
@@ -4130,9 +4160,6 @@
       "SwiftUI.View.navigationSplitViewStyle(_:)",
       "SwiftUI.View.navigationViewStyle(_:)",
       "SwiftUI.View.progressViewStyle(_:)",
-      "SwiftUI.View.scenePadding(_:)",
-      "SwiftUI.View.scenePadding(_:edges:)",
-      "SwiftUI.View.scrollClipDisabled(_:)",
       "SwiftUI.View.tabViewStyle(_:)",
       "SwiftUI.View.tableStyle(_:)",
       "SwiftUI.View.textEditorStyle(_:)",
@@ -4163,7 +4190,6 @@
       "UIKit.UIApplication.setStatusBarStyle(_:animated:)",
       "UIKit.UIApplication.statusBarStyle",
       "UIKit.UIBackgroundConfiguration.clear()",
-      "UIKit.UIBackgroundConfiguration.edgesAddingLayoutMarginsToBackgroundInsets",
       "UIKit.UIBackgroundConfiguration.listAccompaniedSidebarCell()",
       "UIKit.UIBackgroundConfiguration.listCell()",
       "UIKit.UIBackgroundConfiguration.listFooter()",
@@ -4174,7 +4200,6 @@
       "UIKit.UIBackgroundConfiguration.listPlainHeaderFooter()",
       "UIKit.UIBackgroundConfiguration.listSidebarCell()",
       "UIKit.UIBackgroundConfiguration.listSidebarHeader()",
-      "UIKit.UIBackgroundConfiguration.strokeOutset",
       "UIKit.UIBackgroundExtensionView.automaticallyPlacesContentView",
       "UIKit.UIBarAppearance.configureWithDefaultBackground()",
       "UIKit.UIBarAppearance.configureWithOpaqueBackground()",
@@ -4202,7 +4227,6 @@
       "UIKit.UIButton.Configuration.filled()",
       "UIKit.UIButton.Configuration.glass()",
       "UIKit.UIButton.Configuration.gray()",
-      "UIKit.UIButton.Configuration.imageReservation",
       "UIKit.UIButton.Configuration.macIdiomStyle",
       "UIKit.UIButton.Configuration.plain()",
       "UIKit.UIButton.Configuration.prominentClearGlass()",
@@ -4228,7 +4252,6 @@
       "UIKit.UICollectionViewCompositionalLayout.list(using:)",
       "UIKit.UICollectionViewController.collectionViewLayout",
       "UIKit.UICollectionViewLayout.flipsHorizontallyInOppositeLayoutDirection",
-      "UIKit.UIContentUnavailableConfiguration.ImageProperties.maximumSize",
       "UIKit.UIContentUnavailableConfiguration.buttonProperties",
       "UIKit.UIContentUnavailableConfiguration.secondaryButtonProperties",
       "UIKit.UIContentView.configuration",
@@ -4241,7 +4264,6 @@
       "UIKit.UILabel.baselineAdjustment",
       "UIKit.UILabel.preferredVibrancy",
       "UIKit.UILetterformAwareAdjusting.sizingRule",
-      "UIKit.UIListContentConfiguration.ImageProperties.reservedLayoutSize",
       "UIKit.UIListContentConfiguration.accompaniedSidebarCell()",
       "UIKit.UIListContentConfiguration.accompaniedSidebarSubtitleCell()",
       "UIKit.UIListContentConfiguration.cell()",
@@ -4918,18 +4940,11 @@
      ]
     },
     {
-     "reason": "not-visual",
-     "needs": "it is the priority the constraint solver gives a constraint; the resulting size arrives as the element's own facts",
+     "reason": "component",
+     "needs": "iOS/UIKit.NSLayoutConstraint.init(item:attribute:relatedBy:toItem:attribute:multiplier:constant:)",
      "inputs": [
       "UIKit.NSLayoutConstraint.isActive",
-      "UIKit.NSLayoutConstraint.priority",
-      "UIKit.UILayoutPriority.defaultHigh",
-      "UIKit.UILayoutPriority.defaultLow",
-      "UIKit.UILayoutPriority.dragThatCanResizeScene",
-      "UIKit.UILayoutPriority.dragThatCannotResizeScene",
-      "UIKit.UILayoutPriority.fittingSizeLevel",
-      "UIKit.UILayoutPriority.required",
-      "UIKit.UILayoutPriority.sceneSizeStayPut"
+      "UIKit.NSLayoutConstraint.priority"
      ]
     },
     {
@@ -5194,91 +5209,6 @@
     },
     {
      "reason": "context",
-     "needs": "constraints between views or guides, which the caller resolves into edgeConstraint",
-     "inputs": [
-      "UIKit.NSLayoutAnchor.constraint(equalTo:)",
-      "UIKit.NSLayoutAnchor.constraint(equalTo:constant:)",
-      "UIKit.NSLayoutAnchor.constraint(greaterThanOrEqualTo:)",
-      "UIKit.NSLayoutAnchor.constraint(greaterThanOrEqualTo:constant:)",
-      "UIKit.NSLayoutAnchor.constraint(lessThanOrEqualTo:)",
-      "UIKit.NSLayoutAnchor.constraint(lessThanOrEqualTo:constant:)",
-      "UIKit.NSLayoutConstraint.FormatOptions.alignAllBottom",
-      "UIKit.NSLayoutConstraint.FormatOptions.alignAllCenterX",
-      "UIKit.NSLayoutConstraint.FormatOptions.alignAllCenterY",
-      "UIKit.NSLayoutConstraint.FormatOptions.alignAllFirstBaseline",
-      "UIKit.NSLayoutConstraint.FormatOptions.alignAllLastBaseline",
-      "UIKit.NSLayoutConstraint.FormatOptions.alignAllLeading",
-      "UIKit.NSLayoutConstraint.FormatOptions.alignAllLeft",
-      "UIKit.NSLayoutConstraint.FormatOptions.alignAllRight",
-      "UIKit.NSLayoutConstraint.FormatOptions.alignAllTop",
-      "UIKit.NSLayoutConstraint.FormatOptions.alignAllTrailing",
-      "UIKit.NSLayoutConstraint.FormatOptions.directionLeadingToTrailing",
-      "UIKit.NSLayoutConstraint.FormatOptions.directionLeftToRight",
-      "UIKit.NSLayoutConstraint.FormatOptions.directionRightToLeft",
-      "UIKit.NSLayoutConstraint.FormatOptions.spacingBaselineToBaseline",
-      "UIKit.NSLayoutConstraint.constant",
-      "UIKit.NSLayoutConstraint.constraints(withVisualFormat:options:metrics:views:)",
-      "UIKit.NSLayoutConstraint.firstAnchor",
-      "UIKit.NSLayoutConstraint.firstAttribute",
-      "UIKit.NSLayoutConstraint.firstItem",
-      "UIKit.NSLayoutConstraint.init(item:attribute:relatedBy:toItem:attribute:multiplier:constant:)",
-      "UIKit.NSLayoutConstraint.multiplier",
-      "UIKit.NSLayoutConstraint.relation",
-      "UIKit.NSLayoutConstraint.secondAnchor",
-      "UIKit.NSLayoutConstraint.secondAttribute",
-      "UIKit.NSLayoutConstraint.secondItem",
-      "UIKit.NSLayoutDimension.constraint(equalTo:multiplier:)",
-      "UIKit.NSLayoutDimension.constraint(equalTo:multiplier:constant:)",
-      "UIKit.NSLayoutDimension.constraint(greaterThanOrEqualTo:multiplier:)",
-      "UIKit.NSLayoutDimension.constraint(greaterThanOrEqualTo:multiplier:constant:)",
-      "UIKit.NSLayoutDimension.constraint(lessThanOrEqualTo:multiplier:)",
-      "UIKit.NSLayoutDimension.constraint(lessThanOrEqualTo:multiplier:constant:)",
-      "UIKit.NSLayoutXAxisAnchor.constraint(equalToSystemSpacingAfter:multiplier:)",
-      "UIKit.NSLayoutXAxisAnchor.constraint(greaterThanOrEqualToSystemSpacingAfter:multiplier:)",
-      "UIKit.NSLayoutXAxisAnchor.constraint(lessThanOrEqualToSystemSpacingAfter:multiplier:)",
-      "UIKit.NSLayoutYAxisAnchor.constraint(equalToSystemSpacingBelow:multiplier:)",
-      "UIKit.NSLayoutYAxisAnchor.constraint(greaterThanOrEqualToSystemSpacingBelow:multiplier:)",
-      "UIKit.NSLayoutYAxisAnchor.constraint(lessThanOrEqualToSystemSpacingBelow:multiplier:)",
-      "UIKit.UICollectionViewListCell.separatorLayoutGuide",
-      "UIKit.UILayoutGuide.bottomAnchor",
-      "UIKit.UILayoutGuide.centerXAnchor",
-      "UIKit.UILayoutGuide.centerYAnchor",
-      "UIKit.UILayoutGuide.heightAnchor",
-      "UIKit.UILayoutGuide.leadingAnchor",
-      "UIKit.UILayoutGuide.leftAnchor",
-      "UIKit.UILayoutGuide.rightAnchor",
-      "UIKit.UILayoutGuide.topAnchor",
-      "UIKit.UILayoutGuide.trailingAnchor",
-      "UIKit.UILayoutGuide.widthAnchor",
-      "UIKit.UILayoutGuideAspectFitting.aspectRatio",
-      "UIKit.UILayoutSupport.bottomAnchor",
-      "UIKit.UILayoutSupport.heightAnchor",
-      "UIKit.UILayoutSupport.topAnchor",
-      "UIKit.UITrackingLayoutGuide.constraints(activeWhenAwayFrom:)",
-      "UIKit.UITrackingLayoutGuide.constraints(activeWhenNearEdge:)",
-      "UIKit.UITrackingLayoutGuide.setConstraints(_:activeWhenAwayFrom:)",
-      "UIKit.UITrackingLayoutGuide.setConstraints(_:activeWhenNearEdge:)",
-      "UIKit.UIView.addConstraint(_:)",
-      "UIKit.UIView.addConstraints(_:)",
-      "UIKit.UIView.autoresizingMask",
-      "UIKit.UIView.bottomAnchor",
-      "UIKit.UIView.centerXAnchor",
-      "UIKit.UIView.centerYAnchor",
-      "UIKit.UIView.constraints",
-      "UIKit.UIView.firstBaselineAnchor",
-      "UIKit.UIView.heightAnchor",
-      "UIKit.UIView.lastBaselineAnchor",
-      "UIKit.UIView.leadingAnchor",
-      "UIKit.UIView.leftAnchor",
-      "UIKit.UIView.rightAnchor",
-      "UIKit.UIView.topAnchor",
-      "UIKit.UIView.trailingAnchor",
-      "UIKit.UIView.widthAnchor",
-      "UIKit.UIViewInvalidating.constraints"
-     ]
-    },
-    {
-     "reason": "context",
      "needs": "the anchor rectangle, view or item, which the caller resolves into the element the box is anchored to",
      "inputs": [
       "UIKit.UIMenuController.setTargetRect(_:in:)",
@@ -5463,6 +5393,57 @@
      "inputs": [
       "QuartzCore.CAEmitterCell.style"
      ]
+    },
+    {
+     "reason": "component",
+     "needs": "iOS/UIKit.NSLayoutConstraint.init(item:attribute:relatedBy:toItem:attribute:multiplier:constant:)",
+     "inputs": [
+      "UIKit.NSLayoutConstraint.constant",
+      "UIKit.NSLayoutConstraint.firstAnchor",
+      "UIKit.NSLayoutConstraint.firstAttribute",
+      "UIKit.NSLayoutConstraint.firstItem",
+      "UIKit.NSLayoutConstraint.multiplier",
+      "UIKit.NSLayoutConstraint.relation",
+      "UIKit.NSLayoutConstraint.secondAnchor",
+      "UIKit.NSLayoutConstraint.secondAttribute",
+      "UIKit.NSLayoutConstraint.secondItem"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "iOS/UIKit.UITrackingLayoutGuide.setConstraints(_:activeWhenNearEdge:)",
+     "inputs": [
+      "UIKit.UITrackingLayoutGuide.constraints(activeWhenAwayFrom:)",
+      "UIKit.UITrackingLayoutGuide.constraints(activeWhenNearEdge:)"
+     ]
+    },
+    {
+     "reason": "not-visual",
+     "needs": "it names the part of a view that is computed again when a property changes",
+     "inputs": [
+      "UIKit.UIViewInvalidating.constraints"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "the content of the row that its separator starts and ends at",
+     "inputs": [
+      "UIKit.UICollectionViewListCell.separatorLayoutGuide"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "the shape of the screen, whose rounded corners and camera the fitted guide keeps clear of",
+     "inputs": [
+      "UIKit.UILayoutGuideAspectFitting.aspectRatio"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "the distance between baselines on an iPhone, which UIKit under Mac Catalyst ignores",
+     "inputs": [
+      "UIKit.NSLayoutConstraint.FormatOptions.spacingBaselineToBaseline"
+     ]
     }
    ]
   },
@@ -5627,7 +5608,6 @@
       "AppKit.NSBrowser.backgroundColor",
       "AppKit.NSButtonCell.backgroundColor",
       "AppKit.NSImage.backgroundColor",
-      "AppKit.NSMatrix.backgroundColor",
       "AppKit.NSPathCell.backgroundColor",
       "AppKit.NSPathControl.backgroundColor",
       "AppKit.NSScrubber.backgroundColor",
@@ -5696,6 +5676,7 @@
       "AppKit.NSClipView.backgroundColor",
       "AppKit.NSDatePicker.backgroundColor",
       "AppKit.NSDatePickerCell.backgroundColor",
+      "AppKit.NSMatrix.backgroundColor",
       "AppKit.NSScrollView.backgroundColor",
       "AppKit.NSText.backgroundColor",
       "AppKit.NSTextFieldCell.backgroundColor",
@@ -5708,6 +5689,7 @@
       "AppKit.NSClipView.drawsBackground",
       "AppKit.NSDatePicker.drawsBackground",
       "AppKit.NSDatePickerCell.drawsBackground",
+      "AppKit.NSMatrix.drawsBackground",
       "AppKit.NSScrollView.drawsBackground",
       "AppKit.NSText.drawsBackground",
       "AppKit.NSTextFieldCell.drawsBackground",
@@ -7606,8 +7588,7 @@
       "AppKit.NSView.focusRingType",
       "SwiftUICore.BackgroundProminence.increased",
       "SwiftUICore.BackgroundProminence.standard",
-      "SwiftUICore.View.disabled(_:)",
-      "SwiftUICore.View.privacySensitive(_:)"
+      "SwiftUICore.View.disabled(_:)"
      ]
     },
     {
@@ -7683,14 +7664,6 @@
      ]
     },
     {
-     "reason": "context",
-     "needs": "which paint `_ForegroundLayerViewModifier` marks: marked paint takes `foreground` and all other paint takes `background`, each in place, as `filter` with a `colorMatrix` like `SwiftUICore._ColorMatrixEffect.matrix` (measured on macOS 26.5)",
-     "inputs": [
-      "SwiftUICore._ForegroundLayerColorMatrixEffect.background",
-      "SwiftUICore._ForegroundLayerColorMatrixEffect.foreground"
-     ]
-    },
-    {
      "reason": "element",
      "needs": "the bar beside the view, which takes room from it (`modifiers.safeAreaInset`)",
      "inputs": [
@@ -7747,7 +7720,6 @@
       "AppKit.NSLevelIndicator.placeholderVisibility",
       "AppKit.NSLevelIndicatorCell.levelIndicatorStyle",
       "AppKit.NSMatrix.autosizesCells",
-      "AppKit.NSMatrix.drawsBackground",
       "AppKit.NSMatrix.drawsCellBackground",
       "AppKit.NSMenu.palette(colors:titles:template:onSelectionChange:)",
       "AppKit.NSMenu.presentationStyle",
@@ -7768,7 +7740,6 @@
       "AppKit.NSRulerView.reservedThicknessForAccessoryView",
       "AppKit.NSRulerView.reservedThicknessForMarkers",
       "AppKit.NSRulerView.ruleThickness",
-      "AppKit.NSScrollView.borderType",
       "AppKit.NSScrollView.findBarPosition",
       "AppKit.NSScrollView.scrollerKnobStyle",
       "AppKit.NSScrollView.scrollerStyle",
@@ -7819,7 +7790,6 @@
       "AppKit.NSTextField.bezelStyle",
       "AppKit.NSTextField.bezeled",
       "AppKit.NSTextField.bordered",
-      "AppKit.NSTextField.resolvesNaturalAlignmentWithBaseWritingDirection",
       "AppKit.NSTextFieldCell.bezelStyle",
       "AppKit.NSTitlebarAccessoryViewController.fullScreenMinHeight",
       "AppKit.NSTitlebarAccessoryViewController.layoutAttribute",
@@ -7837,7 +7807,6 @@
       "AppKit.NSView.allowsVibrancy",
       "AppKit.NSView.layerContentsPlacement",
       "AppKit.NSView.prefersCompactControlSizeMetrics",
-      "AppKit.NSView.shadow",
       "AppKit.NSView.wantsDefaultClipping",
       "AppKit.NSVisualEffectView.blendingMode",
       "AppKit.NSVisualEffectView.material",
@@ -7963,9 +7932,6 @@
       "SwiftUI.SwiftUICore.View.navigationViewStyle(_:)",
       "SwiftUI.SwiftUICore.View.pickerStyle(_:)",
       "SwiftUI.SwiftUICore.View.progressViewStyle(_:)",
-      "SwiftUI.SwiftUICore.View.scenePadding(_:)",
-      "SwiftUI.SwiftUICore.View.scenePadding(_:edges:)",
-      "SwiftUI.SwiftUICore.View.scrollClipDisabled(_:)",
       "SwiftUI.SwiftUICore.View.tabViewStyle(_:)",
       "SwiftUI.SwiftUICore.View.tableStyle(_:)",
       "SwiftUI.SwiftUICore.View.textEditorStyle(_:)",
@@ -8048,8 +8014,6 @@
       "SwiftUI._ScrollViewConfig.showsHorizontalIndicator",
       "SwiftUI._ScrollViewConfig.showsVerticalIndicator",
       "SwiftUICore.EnvironmentValues.headerProminence",
-      "SwiftUICore.ShadowStyle.drop(color:white:opacity:)",
-      "SwiftUICore.ShadowStyle.inner(color:white:opacity:)",
       "SwiftUICore.TextVariantPreference.fixed",
       "SwiftUICore.View.headerProminence(_:)",
       "SwiftUICore._ScrollLayout.size"
@@ -8331,8 +8295,8 @@
      ]
     },
     {
-     "reason": "not-visual",
-     "needs": "it is the priority the constraint solver gives a constraint; the resulting size arrives as the element's own facts",
+     "reason": "component",
+     "needs": "iOS/UIKit.NSLayoutConstraint.init(item:attribute:relatedBy:toItem:attribute:multiplier:constant:)",
      "inputs": [
       "AppKit.NSLayoutConstraint.priority"
      ]
@@ -8479,54 +8443,6 @@
     },
     {
      "reason": "context",
-     "needs": "constraints between views or guides, which the caller resolves into edgeConstraint",
-     "inputs": [
-      "AppKit.NSGridCell.customPlacementConstraints",
-      "AppKit.NSLayoutConstraint.constant",
-      "AppKit.NSLayoutConstraint.firstAnchor",
-      "AppKit.NSLayoutConstraint.firstAttribute",
-      "AppKit.NSLayoutConstraint.firstItem",
-      "AppKit.NSLayoutConstraint.multiplier",
-      "AppKit.NSLayoutConstraint.relation",
-      "AppKit.NSLayoutConstraint.secondAnchor",
-      "AppKit.NSLayoutConstraint.secondAttribute",
-      "AppKit.NSLayoutConstraint.secondItem",
-      "AppKit.NSLayoutGuide.bottomAnchor",
-      "AppKit.NSLayoutGuide.centerXAnchor",
-      "AppKit.NSLayoutGuide.centerYAnchor",
-      "AppKit.NSLayoutGuide.frame",
-      "AppKit.NSLayoutGuide.heightAnchor",
-      "AppKit.NSLayoutGuide.leadingAnchor",
-      "AppKit.NSLayoutGuide.leftAnchor",
-      "AppKit.NSLayoutGuide.rightAnchor",
-      "AppKit.NSLayoutGuide.topAnchor",
-      "AppKit.NSLayoutGuide.trailingAnchor",
-      "AppKit.NSLayoutGuide.widthAnchor",
-      "AppKit.NSView.autoresizingMask",
-      "AppKit.NSView.bottomAnchor",
-      "AppKit.NSView.centerXAnchor",
-      "AppKit.NSView.centerYAnchor",
-      "AppKit.NSView.constraints",
-      "AppKit.NSView.firstBaselineAnchor",
-      "AppKit.NSView.heightAnchor",
-      "AppKit.NSView.lastBaselineAnchor",
-      "AppKit.NSView.leadingAnchor",
-      "AppKit.NSView.leftAnchor",
-      "AppKit.NSView.rightAnchor",
-      "AppKit.NSView.topAnchor",
-      "AppKit.NSView.trailingAnchor",
-      "AppKit.NSView.widthAnchor",
-      "AppKit.NSViewInvalidating.constraints",
-      "QuartzCore.CAConstraint.attribute",
-      "QuartzCore.CAConstraint.offset",
-      "QuartzCore.CAConstraint.scale",
-      "QuartzCore.CAConstraint.sourceAttribute",
-      "QuartzCore.CAConstraint.sourceName",
-      "QuartzCore.CALayer.constraints"
-     ]
-    },
-    {
-     "reason": "context",
      "needs": "the anchor rectangle, view or item, which the caller resolves into the element the box is anchored to",
      "inputs": [
       "AppKit.NSPopover.positioningRect"
@@ -8648,6 +8564,46 @@
      "needs": "iOS/UIKit.NSParagraphStyle.textLists",
      "inputs": [
       "AppKit.NSTextList.ordered"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "iOS/UIKit.NSLayoutConstraint.init(item:attribute:relatedBy:toItem:attribute:multiplier:constant:)",
+     "inputs": [
+      "AppKit.NSLayoutConstraint.constant",
+      "AppKit.NSLayoutConstraint.firstAnchor",
+      "AppKit.NSLayoutConstraint.firstAttribute",
+      "AppKit.NSLayoutConstraint.firstItem",
+      "AppKit.NSLayoutConstraint.multiplier",
+      "AppKit.NSLayoutConstraint.relation",
+      "AppKit.NSLayoutConstraint.secondAnchor",
+      "AppKit.NSLayoutConstraint.secondAttribute",
+      "AppKit.NSLayoutConstraint.secondItem"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "macOS/QuartzCore.CALayer.constraints",
+     "inputs": [
+      "QuartzCore.CAConstraint.attribute",
+      "QuartzCore.CAConstraint.offset",
+      "QuartzCore.CAConstraint.scale",
+      "QuartzCore.CAConstraint.sourceAttribute",
+      "QuartzCore.CAConstraint.sourceName"
+     ]
+    },
+    {
+     "reason": "layout-result",
+     "needs": "the box of the guide after layout",
+     "inputs": [
+      "AppKit.NSLayoutGuide.frame"
+     ]
+    },
+    {
+     "reason": "not-visual",
+     "needs": "it names the part of a view that is computed again when a property changes",
+     "inputs": [
+      "AppKit.NSViewInvalidating.constraints"
      ]
     }
    ]

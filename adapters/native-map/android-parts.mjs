@@ -5,6 +5,7 @@
 // https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main (Apache-2.0):
 // ClipDrawable, ScaleDrawable, StateListDrawable, FastScroller, ListView, ActionBar.
 import { Missing } from "./missing-fact.mjs";
+import { colorValue, insetClip, lengthValue, modelFact, plainNumber } from "./model-facts.mjs";
 import { numberOf } from "./scroll-facts.mjs";
 
 const dp = { unit: "dp" };
@@ -44,7 +45,7 @@ export const androidPartRules = {
   ratioOfPicture({ rule, given, around, like }) {
     if (given("adjustViewBounds") !== true) return {};
     const { width, height } = sizeOf(around(rule.picture, "the size of the picture"), "the picture");
-    return { gives: [like(rule.gives, { ratio: { value: width / height } }, { platform: "Compose" })] };
+    return { gives: [modelFact(like, "aspectRatio", plainNumber(width / height))] };
   },
 
   /** The part of a drawable that its level shows. */
@@ -53,7 +54,8 @@ export const androidPartRules = {
     const flags = flagsOf(given("clipOrientation"));
     const share = (name, length) => (flags.includes(name) ? (length * level) / FULL_LEVEL : length);
     const rect = boxIn(flagsOf(near("gravity") ?? "left"), bounds, { width: share("horizontal", bounds.width), height: share("vertical", bounds.height) });
-    return { gives: [like(rule.gives, { shape: { value: { shape: "Outline", outline: { rect } } } }, { platform: "Compose" })] };
+    const inset = { top: rect.top, right: bounds.width - rect.right, bottom: bounds.height - rect.bottom, left: rect.left };
+    return { gives: [modelFact(like, "clipShape", insetClip(inset, "px"))] };
   },
 
   /** A drawable that shrinks as its level falls. */
@@ -113,7 +115,7 @@ export const androidPartRules = {
   },
 
   /** Whether children may draw outside their own box. */
-  clippedChildren: ({ rule, given, like }) => (given("clipChildren") === false ? {} : { gives: [like(rule.gives, true, { on: "child", platform: "Compose" })] }),
+  clippedChildren: ({ given, like }) => (given("clipChildren") === false ? {} : { gives: [modelFact(like, "clipShape", insetClip({ top: 0, right: 0, bottom: 0, left: 0 }, "dp"), "child")] }),
 
   /** A list of choices that hangs from another view. */
   otherAnchor({ rule, given, around, like }) {
@@ -137,7 +139,7 @@ export const androidPartRules = {
   },
 
   /** The highlight of the pressed row, over or under the row. */
-  selectorOrder: ({ rule, given, like }) => ({ gives: [like(rule.gives, { zIndex: { value: given("drawSelectorOnTop") === true ? 1 : -1 } }, { on: "selector", platform: "Compose" })] }),
+  selectorOrder: ({ given, like }) => ({ gives: [modelFact(like, "zIndex", plainNumber(given("drawSelectorOnTop") === true ? 1 : -1), "selector")] }),
 
   /** Bars that show where a view is scrolled to, which fade out when nothing scrolls. */
   fadingBars({ rule, given, near, around, like }) {
@@ -180,8 +182,8 @@ export const androidPartRules = {
     if (!Array.isArray(links)) throw new Missing(`${rule.links} is not a list of links`);
     return {
       gives: links.filter(({ kind }) => kinds.includes("all") || kinds.includes(kind)).flatMap((link, index) => [
-        like(rule.gives.line, "Underline", { on: `link-${index + 1}`, platform: "Compose" }),
-        like(rule.gives.color, around(rule.color, "the color of links"), { on: `link-${index + 1}` }),
+        modelFact(like, "textDecorationLine", { kind: "keyword", value: "underline" }, `link-${index + 1}`),
+        like(rule.gives, around(rule.color, "the color of links"), { on: `link-${index + 1}` }),
       ]),
     };
   },
@@ -202,18 +204,17 @@ export const androidPartRules = {
   },
 
   /** A text cursor drawn as a filled box of some width. */
-  cursorBox({ rule, given, like }) {
+  cursorBox({ given, like }) {
     const box = given("textCursorDrawable");
     if (box === null) return {};
     if (box?.drawable !== "shape" || !Array.isArray(box.solid)) throw new Missing("The text cursor is a picture, and the model has a cursor of one color");
     const width = box.size?.width;
-    const flutter = { platform: "Flutter" };
-    return { gives: [like(rule.gives.color, box.solid, flutter), ...(width ? [like(rule.gives.width, width.value, { ...flutter, unit: width.unit })] : [])] };
+    return { gives: [modelFact(like, "caretColor", colorValue(box.solid)), ...(width ? [modelFact(like, "caretWidth", lengthValue(width.value, width.unit))] : [])] };
   },
 
   /** Lines at least as high as the font that the user's language prefers. */
   languageLine({ rule, given, around, like }) {
     if (given("useLocalePreferredLineHeightForMinimum") !== true) return {};
-    return { gives: [like(rule.gives, numberOf(around(rule.line, "the line height of the font for the user's language"), rule.line), { ...dp, platform: "iOS" })] };
+    return { gives: [like(rule.gives, numberOf(around(rule.line, "the line height of the font for the user's language"), rule.line), dp)] };
   },
 };

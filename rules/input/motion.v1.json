@@ -2,6 +2,11 @@
   "schemaVersion": 1,
   "description": "Motion inputs of the platforms and what they become in the model (source model §9). `curves` name an easing, `timings` give duration, delay, repeats and curve, `properties` say which style value an animated property writes, `transitions` are the start and end of appearing and disappearing content, and `widgets` animate their content by themselves. A `call` reads its numbers from arguments; `defaults` are those of the declaration; `same` takes another rule; `open` names the reason in `gaps` why the documentation does not decide the picture. Every number comes from a page in `sources` or was read from the platform's framework (`measured`).",
   "gaps": {
+    "startedValues": "The value before the call and the one it goes to are the application's; the adapter gives them as `values`",
+    "startedFrames": "A call that starts keyframes needs the input each keyframe is for",
+    "startedVelocity": "Only a spring starts with the speed the value has; a spec of a fixed length does not take it",
+    "startedStop": "When the application stops the animation is its own; the adapter gives it as `stopsAfterMs`",
+    "startedFraction": "The share of the way where the application holds the transition is its own; the adapter gives it as `fraction`",
     "raisedBy": "The application says when the element is drawn above the screen",
     "heldBy": "The application says when the element has its final place or size",
     "symbolWay": "The symbol itself says which way it moves, and the fact does not name one",
@@ -43,6 +48,11 @@
     "direction": "The way back differs from the way there, and the fact does not say which one runs",
     "noUnit": "The length is given without a unit",
     "curvedPath": "A value of the node itself moves along an arc; the model has the arc for the place of a box",
+    "pagerLayout": "How wide a page is and how many pages show are the layout's; the adapter gives them as `pageSize` and `visiblePages`",
+    "lazyFar": "Compose scrolls toward an item out of view in steps that the items coming in decide; only a target in view, which the adapter says by `inView`, moves by one spring",
+    "transformApplied": "The application decides what the change of zoom, pan or rotation moves; the adapter gives it as `input`",
+    "togetherDistances": "The zoom, pan and rotation end together with the last of them; the adapter gives the distances of all of them as `together`",
+    "together": "Zoom, pan and rotation with specs of their own end together in a way that was not measured",
     "flingSpeed": "The length and distance of a fling follow from its speed at the start, which only the movement of the finger gives",
     "noise": "The field pushes by a noise whose formula neither the reference nor a measurement gives",
     "runningCurve": "The animation goes on from the middle of a curve that is not a cubic one, or of a spring with a length of its own, which was not measured",
@@ -217,7 +227,11 @@
           "bezier": [0.61, 1, 0.88, 1]
         },
         "$fling": {
-          "bezier": [0.175, 0.5, 0.35, 1]
+          "call": "spline",
+          "samples": 100,
+          "handles": [0.175, 0.35],
+          "tension": 0.5,
+          "near": 0.00001
         }
       },
       "timings": {
@@ -322,6 +336,7 @@
           "easing": "$fling",
           "friction": "$friction",
           "velocity": "initialVelocity",
+          "wholeMs": true,
           "ignore": ["density"],
           "defaults": {"$friction": 0.015}
         },
@@ -815,6 +830,53 @@
         },
         "ResizeMode": {"same": "scaleToBounds"},
         "RemeasureToBounds": {"fit": null}
+      },
+      "starts": {
+        "Animatable.animateTo": {"moves": "goes", "spec": "animationSpec", "default": "spring", "threshold": 0.01},
+        "SuspendAnimationKt.animateTo": {"same": "Animatable.animateTo"},
+        "SuspendAnimationKt.animate": {"same": "Animatable.animateTo"},
+        "DeferredTargetAnimation.updateTarget": {"same": "Animatable.animateTo"},
+        "TransitionKt.updateTransition": {"moves": "goes", "spec": "transitionSpec", "default": "spring", "threshold": 0.01},
+        "TransitionKt.rememberTransition": {"same": "TransitionKt.updateTransition"},
+        "TransitionKt.createChildTransition": {"same": "TransitionKt.updateTransition"},
+        "TransitionKt.createChildTransitionInternal": {"same": "TransitionKt.updateTransition"},
+        "TransitionKt.createTransitionAnimation": {"same": "TransitionKt.updateTransition", "spec": "animationSpec"},
+        "TransitionKt.rememberDeferredTransition": {"same": "TransitionKt.updateTransition"},
+        "DeferredTransitionState.animateTo": {"same": "TransitionKt.updateTransition"},
+        "InfiniteTransitionKt.rememberInfiniteTransition": {"moves": "goes", "spec": "animationSpec"},
+        "AnchoredDraggableKt.animateTo": {"moves": "goes", "spec": "animationSpec", "default": "AnchoredDraggableDefaults.SnapAnimationSpec"},
+        "DrawerState.animateTo": {"moves": "goes", "spec": "anim"},
+        "SearchBarState.animateToExpanded": {"moves": "goes", "spec": "animationSpecForExpand", "default": "standard.slowSpatialSpec", "threshold": 0.01},
+        "SearchBarState.animateToCollapsed": {"moves": "goes", "spec": "animationSpecForCollapse", "default": "standard.defaultSpatialSpec", "threshold": 0.01},
+        "pulltorefresh.PullToRefreshState.animateToThreshold": {"moves": "goes", "default": "spring", "threshold": 0.01},
+        "pulltorefresh.PullToRefreshState.animateToHidden": {"same": "pulltorefresh.PullToRefreshState.animateToThreshold"},
+        "Animatable.snapTo": {"moves": "snaps"},
+        "SeekableTransitionState.snapTo": {"moves": "snaps"},
+        "AnchoredDraggableKt.snapTo": {"moves": "snaps"},
+        "DrawerState.snapTo": {"moves": "snaps"},
+        "SearchBarState.snapTo": {"moves": "snaps"},
+        "pulltorefresh.PullToRefreshState.snapTo": {"moves": "snaps"},
+        "SwipeToDismissBoxState.snapTo": {"moves": "snaps"},
+        "WideNavigationRailState.snapTo": {"moves": "snaps"},
+        "Animatable.stop": {"moves": "stops"},
+        "AnimationScope.cancelAnimation": {"moves": "stops"},
+        "SeekableTransitionState.seekTo": {"moves": "seeks", "fraction": "fraction", "spec": "transitionSpec", "default": "spring", "threshold": 0.01},
+        "SeekableTransitionState.animateTo": {"moves": "seeksOn", "spec": "animationSpec", "default": "spring", "threshold": 0.01},
+        "ScrollableDefaults.flingBehavior": {"moves": "flings", "default": "splineBasedDecay"},
+        "FlingBehavior.performFling": {"moves": "flings", "default": "splineBasedDecay"},
+        "TargetedFlingBehavior.performFling": {"moves": "flings", "default": "splineBasedDecay"},
+        "ScrollState.animateScrollTo": {"moves": "goes", "spec": "animationSpec", "default": "spring", "threshold": 0.01},
+        "ScrollExtensionsKt.animateScrollBy": {"same": "ScrollState.animateScrollTo"},
+        "LazyListState.animateScrollToItem": {"moves": "goes", "default": "spring", "threshold": 0.01, "inView": "lazyFar"},
+        "LazyGridState.animateScrollToItem": {"same": "LazyListState.animateScrollToItem"},
+        "LazyStaggeredGridState.animateScrollToItem": {"same": "LazyListState.animateScrollToItem"},
+        "PagerState.animateScrollToPage": {"moves": "pages", "spec": "animationSpec", "default": "spring", "threshold": 0.01, "fraction": "pageOffsetFraction", "jumpsFrom": 3},
+        "TransformableStateKt.animateZoomBy": {"moves": "goes", "spec": "animationSpec", "default": {"type": "spring", "arguments": {"stiffness": "Spring.StiffnessLow"}}, "threshold": 0.01, "applied": "transformApplied"},
+        "TransformableStateKt.animateRotateBy": {"same": "TransformableStateKt.animateZoomBy"},
+        "TransformableStateKt.animatePanBy": {"same": "TransformableStateKt.animateZoomBy"},
+        "TransformableStateKt.animateBy": {"moves": "goes", "default": {"type": "spring", "arguments": {"stiffness": "Spring.StiffnessLow"}}, "threshold": 0.01, "applied": "transformApplied", "together": "togetherDistances", "specs": ["zoomAnimationSpec", "panAnimationSpec", "rotationAnimationSpec"]},
+        "Animatable.animateDecay": {"moves": "flings", "spec": "animationSpec"},
+        "AnimationStateKt.animateDecay": {"moves": "flings", "spec": "animationSpec"}
       }
     },
     "ios": {
@@ -1030,6 +1092,7 @@
           "damping": "damping",
           "velocity": "initialVelocity",
           "mirrored": true,
+          "phaseWithoutMass": true,
           "defaults": {"duration": 0.5, "bounce": 0, "initialVelocity": 0},
           "forms": [{"when": ["stiffness"], "defaults": {"mass": 1}}]
         },
@@ -1128,6 +1191,7 @@
           "duration": "withDuration",
           "delay": "delay",
           "easing": "options",
+          "takesOver": "options",
           "flags": {"repeat": "repeat", "alternate": "autoreverse"},
           "defaults": {"delay": 0, "options": "UIView.AnimationOptions.curveEaseInOut"}
         },
@@ -1194,6 +1258,19 @@
           "same": "CASpringAnimation",
           "defaults": {"mass": 3, "stiffness": 1000, "damping": 500, "duration": 0.5, "fillMode": "both"}
         },
+        "UITextCursorDropPositionAnimator.animate": {
+          "same": "CASpringAnimation",
+          "defaults": {"mass": 1, "stiffness": 400, "damping": 35, "duration": 0.51, "fillMode": "both"}
+        },
+        "UIViewControllerTransitionCoordinator.animate": {
+          "kind": "beside",
+          "of": "transition",
+          "timings": {
+            "UINavigationController.pushViewController": {"type": "UISpringTimingParameters", "arguments": {"mass": 1, "stiffness": 438.64908, "damping": 41.88790, "initialVelocity": 8.77}},
+            "UINavigationController.popViewController": {"type": "UISpringTimingParameters", "arguments": {"mass": 1, "stiffness": 438.64908, "damping": 41.88790, "initialVelocity": 8.77}}
+          }
+        },
+        "UIViewControllerTransitionCoordinator.animateAlongsideTransition": {"same": "UIViewControllerTransitionCoordinator.animate"},
         "UIPercentDrivenInteractiveTransition": {
           "kind": "driven",
           "of": "animation",
@@ -1222,6 +1299,7 @@
           "kind": "tween",
           "unit": "s",
           "duration": "duration",
+          "takesOver": "setAnimationBeginsFromCurrentState",
           "delay": "delay",
           "easing": "curve",
           "count": "repeatCount",
@@ -1247,6 +1325,7 @@
           "easing": "$curve",
           "unit": "s",
           "duration": "withDuration",
+          "takesOver": "options",
           "delay": "delay",
           "frames": "keyframes",
           "framesUnit": "spans",
@@ -1666,6 +1745,7 @@
       },
       "widgets": {
         "CATiledLayer.fadeDuration": {"enter": {"type": "animation", "arguments": {"transition": "opacity", "animation": {"type": "linear", "arguments": {"duration": "$fadeDuration"}}}}, "defaults": {"fadeDuration": 0.25}},
+        "UIScrollView": {"bounce": true, "zooms": "UIScrollView.setZoomScale", "reads": ["bounce", "alwaysBounceHorizontal", "alwaysBounceVertical"], "defaults": {"bounces": true, "bouncesHorizontally": true, "bouncesVertically": true, "bouncesZoom": true, "minimumZoomScale": 1, "maximumZoomScale": 1}},
         "scrollIndicatorsFlash": {"mark": "scrollIndicator", "thumb": "thumbColor", "track": "trackColor", "durationMs": 1500, "shares": [[0, 0, [0.42, 0, 0.58, 1]], [0.333333, 1], [0.666667, 1, [0.42, 0, 0.58, 1]], [1, 0]], "defaults": {"trackColor": "#00000000"}},
         "UITextCursorView": {"mark": "cursor", "color": "tintColor", "mode": "isBlinking", "periodMs": 1000, "blink": {"true": [[0, 1], [0.5375, 0.75], [0.575, 0.5], [0.6125, 0.25], [0.65, 0], [0.8875, 0.25], [0.925, 0.5], [0.9625, 0.75]], "false": [[0, 1]]}, "defaults": {"isBlinking": true}},
         "UIPageControlTimerProgress": {"progress": {"property": "width", "from": 8, "to": 26, "duration": "preferredDuration", "at": "currentProgress"}, "reads": ["isRunning"]},
@@ -1817,13 +1897,13 @@
           "defaults": {"factor": 1}
         },
         "fast_out_slow_in": {
-          "bezier": [0.4, 0, 0.2, 1]
+          "bezier": [0.4, 0, 0.2, 1], "approximate": 0.002
         },
         "fast_out_linear_in": {
-          "bezier": [0.4, 0, 1, 1]
+          "bezier": [0.4, 0, 1, 1], "approximate": 0.002
         },
         "linear_out_slow_in": {
-          "bezier": [0, 0, 0.2, 1]
+          "bezier": [0, 0, 0.2, 1], "approximate": 0.002
         },
         "cycleInterpolator": {
           "call": "cycle",
@@ -1835,7 +1915,8 @@
         },
         "pathInterpolator": {
           "call": "path",
-          "points": ["controlX1", "controlY1", "controlX2", "controlY2"]
+          "points": ["controlX1", "controlY1", "controlX2", "controlY2"],
+          "approximate": 0.002
         },
         "anticipate_interpolator": {
           "bezier": [0.333333333, 0, 0.666666667, -0.666666667]
@@ -1887,8 +1968,14 @@
           "flipped": {"power": 5}
         },
         "fast_out_extra_slow_in": {
-          "path": [[0.05, 0, 0.133333, 0.06, 0.166666, 0.4], [0.208333, 0.82, 0.25, 1, 1, 1]]
-        }
+          "path": [[0.05, 0, 0.133333, 0.06, 0.166666, 0.4], [0.208333, 0.82, 0.25, 1, 1, 1]], "approximate": 0.002
+        },
+        "standard": {"bezier": [0.2, 0, 0, 1], "approximate": 0.002},
+        "standard_accelerate": {"bezier": [0.3, 0, 1, 1], "approximate": 0.002},
+        "standard_decelerate": {"bezier": [0, 0, 0, 1], "approximate": 0.002},
+        "launch_task_behind_source_scale_1": {"bezier": [0.541795, 0, 0.2, 1], "approximate": 0.002},
+        "launch_task_behind_source_scale_2": {"bezier": [0.220434, 0, 0.833333, 1], "approximate": 0.002},
+        "launch_task_behind_target_ydelta": {"bezier": [0.3, 0, 0, 1], "approximate": 0.002}
       },
       "timings": {
         "animator": {
@@ -2042,6 +2129,7 @@
           "defaults": {"clipOrientation": "horizontal", "gravity": "left"}
         }
       },
+      "shared": {"move": {"timing": {"type": "animator", "arguments": {"duration": "$duration", "startOffset": "$startDelay", "interpolator": "$interpolator"}}, "changes": "both", "keepsPlace": true, "overlay": "windowSharedElementsUseOverlay", "defaults": {"duration": 300, "startDelay": 0, "interpolator": "accelerate_decelerate", "windowSharedElementsUseOverlay": true}}},
       "widgets": {
         "EdgeEffect": {
           "glow": {"color": "colorEdgeEffect", "radius": 1.2, "opacity": [0.09, 0.15], "curve": "decelerate_interpolator"},
@@ -3134,10 +3222,38 @@
         "TabBarIndicatorSize.tab": {"same": "TabIndicatorAnimation.linear"},
         "TabBarIndicatorSize.label": {"same": "TabIndicatorAnimation.elastic"}
       },
+      "starts": {
+        "ClampingScrollPhysics": {"moves": "ballistic", "ballistic": "clamping", "spring": {"type": "SpringDescription", "arguments": {"mass": 0.5, "stiffness": 100, "ratio": 1.1}}},
+        "BouncingScrollPhysics": {"moves": "ballistic", "ballistic": "bouncing", "spring": {"type": "SpringDescription", "arguments": {"mass": 0.5, "stiffness": 100, "ratio": 1.1}}, "rubberBand": {"type": "SpringDescription", "arguments": {"mass": 1, "stiffness": 9805163.549351, "damping": 990220.160045}}},
+        "PageScrollPhysics": {"moves": "ballistic", "ballistic": "page", "spring": {"type": "SpringDescription", "arguments": {"mass": 0.5, "stiffness": 100, "ratio": 1.1}}},
+        "RangeMaintainingScrollPhysics": {"moves": "ballistic", "ballistic": "parent", "reads": "parent"},
+        "AlwaysScrollableScrollPhysics": {"moves": "ballistic", "ballistic": "parent", "reads": "parent"},
+        "NeverScrollableScrollPhysics": {"moves": "ballistic", "ballistic": "none"},
+        "cupertino.CupertinoTextField.scrollPhysics": {"moves": "ballistic", "ballistic": "parent", "reads": "physics"},
+        "material.ReorderableListView.physics": {"moves": "ballistic", "ballistic": "parent", "reads": "physics"},
+        "material.SelectableText.scrollPhysics": {"moves": "ballistic", "ballistic": "parent", "reads": "physics"},
+        "material.Stepper.physics": {"moves": "ballistic", "ballistic": "parent", "reads": "physics"},
+        "material.TabBar.physics": {"moves": "ballistic", "ballistic": "parent", "reads": "physics"},
+        "material.TabBarView.physics": {"moves": "ballistic", "ballistic": "parent", "reads": "physics"},
+        "material.TextField.scrollPhysics": {"moves": "ballistic", "ballistic": "parent", "reads": "physics"},
+        "widgets.AnimatedGrid.physics": {"moves": "ballistic", "ballistic": "parent", "reads": "physics"},
+        "widgets.AnimatedList.physics": {"moves": "ballistic", "ballistic": "parent", "reads": "physics"},
+        "widgets.EditableText.scrollPhysics": {"moves": "ballistic", "ballistic": "parent", "reads": "physics"},
+        "widgets.ListWheelScrollView.physics": {"moves": "ballistic", "ballistic": "parent", "reads": "physics"},
+        "widgets.NestedScrollView.physics": {"moves": "ballistic", "ballistic": "parent", "reads": "physics"},
+        "widgets.PageView.physics": {"moves": "ballistic", "ballistic": "parent", "reads": "physics"},
+        "widgets.ReorderableList.physics": {"moves": "ballistic", "ballistic": "parent", "reads": "physics"},
+        "widgets.ScrollPosition.physics": {"moves": "ballistic", "ballistic": "parent", "reads": "physics"},
+        "widgets.ScrollView.physics": {"moves": "ballistic", "ballistic": "parent", "reads": "physics"},
+        "widgets.Scrollable.physics": {"moves": "ballistic", "ballistic": "parent", "reads": "physics"},
+        "widgets.ScrollableDetails.physics": {"moves": "ballistic", "ballistic": "parent", "reads": "physics"},
+        "widgets.SingleChildScrollView.physics": {"moves": "ballistic", "ballistic": "parent", "reads": "physics"}
+      },
       "simulations": {
         "FrictionSimulation": {
           "movement": "friction",
-          "ignore": ["drag", "position", "velocity", "constantDeceleration", "tolerance"]
+          "ignore": ["drag", "position", "velocity", "constantDeceleration", "tolerance"],
+          "defaults": {"constantDeceleration": 0}
         },
         "SpringSimulation": {
           "movement": "spring",
@@ -3146,7 +3262,7 @@
         "BouncingScrollSimulation": {
           "movement": "bouncing",
           "ignore": ["position", "velocity", "leadingExtent", "trailingExtent", "spring", "constantDeceleration", "tolerance"],
-          "defaults": {"drag": 0.135}
+          "defaults": {"drag": 0.135, "constantDeceleration": 0}
         },
         "ClampedSimulation": {
           "movement": "clamped",

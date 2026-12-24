@@ -37,6 +37,16 @@ export function marks(a, b, limit) {
   return mark;
 }
 
+/// One byte for each pixel, set where the same pixel of both pictures differs by more than
+/// `limit`: for pictures that show which pixels an edge covers, which [`marks`] lets go.
+export function exactMarks(a, b, limit) {
+  if (a.width !== b.width || a.height !== b.height) throw new Error("the sizes differ");
+  const mark = new Uint8Array(a.width * a.height);
+  for (let at = 0; at < mark.length; at += 1)
+    for (let c = 0; c < 3; c += 1) if (Math.abs(a.pixels[at * a.channels + c] - b.pixels[at * b.channels + c]) > limit) mark[at] = 1;
+  return mark;
+}
+
 /// The number of pixels that differ and where they are. A pixel differs when its color is more
 /// than `limit` outside the range of the pixels next to it in the other picture, so
 /// antialiasing does not count.
@@ -66,3 +76,22 @@ export function windowEnd({ width, height, channels, pixels }, size, scale) {
     return pixels[(y * width + x) * channels + 3] < 255;
   };
 }
+
+/// Names the pictures in which differing pixels past the window's end were left out, so that
+/// the rule never hides one quietly.
+export function reportSkipped(rows) {
+  const touched = rows.filter((row) => row.skipped > 0);
+  const lines = touched.map(({ id, scene, skipped }) => `past the window's end: ${id} (${scene}) ${skipped} px`);
+  return [...lines, `${touched.length} pictures with differing pixels past the window's end, not counted`];
+}
+
+/// Names the pictures of the cases that show a known difference, and those whose difference is
+/// gone, which the list of known differences must lose.
+export function reportGaps(rows) {
+  const known = rows.filter((row) => row.gap);
+  const lines = known.map(({ id, scene, verdict, pixels, gap }) => (verdict === "equal" ? `known difference is gone: ${id} (${scene})` : `known difference of ${gap.of}: ${id} (${scene}) ${verdict}, ${pixels} px: ${gap.what}`));
+  return known.length ? [...lines, `${known.length} pictures show a known difference, counted as what they are`] : [];
+}
+
+/// Whether a picture that has to show a known difference is equal.
+export const gapsGone = (rows) => rows.some(({ gap, verdict }) => gap && verdict === "equal");

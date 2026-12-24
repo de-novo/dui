@@ -77,7 +77,7 @@ const EXTRA = {
   page: (shot) => ({ tabLine: shot.runs("y", 11, 25, 38).at(-1) }),
   scrollbar: (shot) => ({ trough: shot.paint({ x: 7, y: 150 }) }),
   table: (shot) => ({ headerLine: shot.paint({ x: 230, y: 24.5 }), columnLine: shot.paint({ x: 0.5, y: 5 }) }),
-  tree: (shot, one) => ({ headerLine: shot.paint({ x: 110, y: 24.5 }), columnLine: shot.paint({ x: nodeOf(one, "button").x + 0.5, y: 5 }) }),
+  tree: (shot, one) => nodesOf(one, "button").length === 0 ? {} : ({ headerLine: shot.paint({ x: 110, y: 24.5 }), columnLine: shot.paint({ x: nodeOf(one, "button").x + 0.5, y: 5 }) }),
   "text-area": (shot, one) => ({ low: shot.paint({ x: 100, y: one.geometry.frame.height - 2 }) }),
   "color-picker": (shot, one) => (nodesOf(one, "plane").length || nodesOf(one, "grid").length === 0 ? {} : { swatchLine: shot.paint({ x: 20, y: 0.5 }) }),
 };

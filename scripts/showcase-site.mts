@@ -69,16 +69,16 @@ function sync(file: string, value: string) {
     );
   else fs.writeFileSync(file, value);
 }
-const html = fs.readFileSync("site/index.html", "utf8");
+const html = fs.readFileSync("site/public/showcase.html", "utf8");
 const start = html.indexOf('        <div class="oss-grid">');
 const end = html.indexOf('        <p class="license-note">', start);
 assert(start > 0 && end > start);
 sync(
-  "site/index.html",
+  "site/public/showcase.html",
   html.slice(0, start) +
     '        <div class="oss-grid">\n' +
     cards +
     "\n        </div>\n" +
     html.slice(end),
 );
-sync("site/showcase-licenses.json", JSON.stringify(entries, null, 2) + "\n");
+sync("site/public/showcase-licenses.json", JSON.stringify(entries, null, 2) + "\n");

@@ -1,11 +1,31 @@
 [English](../en/platform-inventory.md) | 简体中文 | [한국어](../ko/platform-inventory.md)
+> 2026-12-24：英文版新增了共享面板的预览、选中的文字（`textSelection`）及其颜色、带有 `children` 的列表行、集合视图中去掉折叠项后的行、用户隐藏的标签页、处于编辑状态的表格和列表、分段标题的偏移，以及单元格各状态变化和 macOS 滑块刻度的测量结果。本译文尚未同步。
 > 2026-12-24：英文版新增了 macOS 强调色的测量方法（`appkit-tints.mjs`）、SwiftUI 开关的 `swiftui` 变体、macOS 的附件仪表和新的比较数字。本译文尚未同步。
+> 2026-12-24：英文版新增了共享面板的预览、选中的文字（`textSelection`）及其颜色、带有 `children` 的列表行、集合视图中去掉折叠项后的行、用户隐藏的标签页、处于编辑状态的表格和列表、分段标题的偏移，单元格各状态变化和 macOS 滑块刻度的测量结果，以及以类书写的 SwiftUI 样式、列表布局的集合视图、`listItemTint`、禁用的标签和 `NSView` 阴影的规则、单元格附件的顺序、边栏中的标签页和搜索框的位置。本译文尚未同步。
 > 2026-12-24：英文版新增了测量并比较带应用色调的 UIKit 用例的方法（`uikit-tints.mjs`）以及 iOS 文本区域的测量方法。本译文尚未同步。
-> 2026-12-24：英文版新增了共享面板的预览、选中的文字（`textSelection`）及其颜色、带有 `children` 的列表行、集合视图中去掉折叠项后的行、用户隐藏的标签页，以及单元格各状态变化和 macOS 滑块刻度的测量结果。本译文尚未同步。
+> 2026-12-24：英文版新增了通过 Android 和 Flutter 自身的 API 逐个设置样式值的用例（`android-layouts`、`flutter-styles`），以及这些用例发现但模型尚无法表达的值。本译文尚未同步。
+> 2026-12-24：英文版新增了 GTK 和 Android 放置文字时的取整规则（`text-point`、`text-pixel`）、窗口末端跳过的像素数的输出，以及更新后的 GTK 对比数字。本译文尚未同步。
+> 2026-12-24：英文版新增了将视图之间的 Auto Layout 约束、可视化格式、`autoresizingMask` 和 `CALayer` 约束转换为 `edgeConstraint` 的规则及测量值（系统间距、控件的抗拉伸优先级）、指明之后被修改的约束的 `id` 与 `of`、源代码读取器尚不能提供的事实，以及图片对比中已知差异的列表（`gap`）。本译文尚未同步。
+> 2026-12-24：英文版新增了 SwiftUI 文字宽度、省略号前填满的末行以及遮盖文字宽度的规则。本译文尚未同步。
+> 2026-12-24：英文版新增了导航打开或关闭的 Android 窗口动画（`navigation` 事实、`android-windows.v1.json`）、资源的 complex 值，以及 path interpolator 的点表。本译文尚未同步。
+> 2026-12-24：英文版新增了 Compose 以动画驱动的滚动（`animateScrollTo`、`animateScrollBy`、可见项的 `animateScrollToItem`、分页的 `animateScrollToPage`）以及 `TransformableState` 的缩放、平移和旋转（`animateZoomBy`、`animatePanBy`、`animateRotateBy`、`animateBy`）。本译文尚未同步。
+> 2026-12-24：英文版新增了 Android 导航期间窗口下方屏幕的背景（`navigationBackdrop` 事实、`showBackdrop`、`backdropColor`）以及框架移动的窗口的移动（`windowMove` 事实、`windowNoMoveAnimation`）。本译文尚未同步。
+> 2026-12-24：英文版新增了父视图改变的 Android 视图的场景过渡（`reparent`、`reparentWithOverlay`，测量值 `scene-reparent*`）以及输入法提取区域的动画（`imeExtractEnterAnimation`、`imeExtractExitAnimation`）。本译文尚未同步。
+> 2026-12-24：英文版新增了按样式中的过渡出现和消失的 Android 弹出窗口（`popupTransition` 事实、`popupEnterTransition`、`popupExitTransition`）及其测量值（`popup-*`）。本译文尚未同步。
+> 2026-12-24：英文版新增了 Android 弹出窗口的窗口动画样式（`popupAnimationStyle`）及下拉样式的测量值。本译文尚未同步。
+> 2026-12-24：英文版新增了 Android 场景切换（`sceneTransition` 事实、`matchOrder`、`windowContentTransitions`）及其测量值（`scene-*`）。本译文尚未同步。
+> 2026-12-24：英文版新增了 Android 导航的共享元素过渡（`windowSharedElement*Transition`、`fragmentSharedElement*Transition`）。本译文尚未同步。
+> 2026-12-24：英文版新增了带布局动画的 Android 视图组中每个子视图的等待时间（`layoutAnimation`、`place`）及其测量值（`layout-*`）。本译文尚未同步。
+> 2026-12-24：英文版新增了导航的一侧在 Android 窗口或 fragment 的视图上运行的内容过渡（`windowTransition` 事实）及其测量值（`content-*`）。本译文尚未同步。
+> 2026-12-24：英文版新增了导航打开或关闭的 Android 窗口和 fragment 动画（`navigation` 事实、`android-windows.v1.json`）、资源的 complex 值，以及 path interpolator 的点表。本译文尚未同步。
+> 2026-12-24：英文版新增了手指松开后 Flutter 滚动视图按其 physics 移动的规则（`ballistic`）及其测量值（`flutter-physics.json`）。本译文尚未同步。
+> 2026-12-24：英文版新增了应用启动、跳转、停止或定位的值（`started` 事实）、Compose 的 `starts` 表及其测量值（`compose-started.json`）。本译文尚未同步。
+> 2026-12-24：英文版新增了带有 `children` 的列表行、集合视图中去掉折叠项后的行、用户隐藏的标签页，以及单元格各状态变化和 macOS 滑块刻度的测量结果。本译文尚未同步。
 > 2026-12-24：英文版新增了读取滚动视图起始位置（`$scroll`）的规则及其测量结果。本译文尚未同步。
 > 2026-12-24：英文版新增：把变换之外的 Compose 裁剪和图层写成变换之内的矩形的规则，以及淡入淡出且缩放的共享元素的裁剪。本译文尚未同步。
 > 2026-12-24：英文版新增了由元素周围事实决定取值的输入规则（`native-surroundings.v1.json`）。本翻译尚未同步。
 > 2026-12-24：英文版新增了把 Compose 的命名形状（`MaterialShapes`）和多边形转换为盒子路径的规则，以及事实的 `size` 字段。本译文尚未同步。
+> 2026-12-24：英文版新增了滚动边缘的阻力与回弹、运行中改变的物理行为、中途接管或被移除的动画、只有运行中的应用才知道的值（`given`）、SwiftUI 滚动内容的位置、拖放光标的弹簧、捏合缩放的界限、随屏幕转场移动的应用视图以及 SwiftUI 的阶段动画。本译文尚未同步。
 > 2026-12-24：英文版新增了用 iOS 模拟器测量的方法及其结果（吸附行为、翻页、状态栏、滚动指示条、缩放、键盘），以及暂停或继续的动画器和由手指驱动的过渡的转换。本译文尚未同步。
 > 2026-12-24：英文版新增了 UIKit 物理中圆形、自由形状和成组项目的转换，求解接触的测量规则，`CATiledLayer` 图块出现时的动效，`CAReplicatorLayer` 副本的时间差，以及 iPad 弹出框在不能遮住来源时的最大尺寸。本译文尚未同步。
 > 2026-12-24：英文版更新了 Flutter、Compose、Android Material 和 GTK 默认主题的对比数字，并新增规则：窗口尺寸不是整数像素时，对比跳过其最后一列或一行。本译文尚未同步。
@@ -93,6 +113,8 @@
 > 2026-12-24：英文版新增了检查文字是否画在与主机不同位置（`picture-shifts.mjs`）的说明。本译文尚未同步。
 
 > 2026-12-24：英文版新增了 macOS 控件选项（胶囊形状、无箭头的弹出按钮、垂直与圆形滑块、边框种类等）的名称与测量方法，以及新的对比数量。本译文尚未同步。
+
+> 2026-12-24：英文版新增逐个用图像验证数值的主机（`value-host`）及其测得的规则，以及转换条件 `when` 的 `owner`。本译文尚未同步。
 
 [参考输入](../../scripts/platforms/sources.json)定义采集范围，不依赖演示项目的使用情况。可选的快照步骤需要 Python 3.10 以上版本、Xcode SDK 26.5 和 Cargo 缓存中的 GPUI 0.3.0。已有文件会跳过。更新时请使用新目录。SDK 数据保留在本地。
 

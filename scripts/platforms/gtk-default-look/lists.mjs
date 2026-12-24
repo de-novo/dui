@@ -1,18 +1,18 @@
 // Rows in lists, tables and trees of GTK's own theme.
 import { look, mark } from "../gtk-look/shared.mjs";
-import { treeItem as plainTreeItem } from "../gtk-look/lists.mjs";
+import { handing, rowLine, treeItem as plainTreeItem } from "../gtk-look/lists.mjs";
 
 /// A view is a little darker in a window that is not active.
 const faded = { if: ["inactive"], style: { background: "$viewInactive" } };
 
 export function list(facts) {
   facts.paint("list", "view", "$viewInactive", { inactive: true });
-  return look({
+  return handing(look({
     name: "list",
     style: { direction: "column", width: "fill", background: facts.paint("list", "view", "$view"), color: "$viewText" },
     when: [faded],
     parts: [{ name: "items", style: { direction: "column" }, slot: "content" }],
-  });
+  }), "lines");
 }
 
 const rowColors = (facts) => [
@@ -26,8 +26,9 @@ export const listRow = (facts) =>
     name: "row",
     type: "body",
     style: { alignItems: "center", width: "fill", padding: facts.label("list-row").frame.x, gap: 6, color: facts.ink("list-row", "label", "$viewText") },
-    when: [...rowColors(facts), { if: ["disabled"], style: { color: facts.ink("list-row-disabled", "label", "$dimText") } }],
+    when: [...rowColors(facts), { if: ["disabled"], style: { color: facts.ink("list-row-disabled", "label", "$dimText") } }, { if: ["has:lines"], style: { marginBottom: 1 } }],
     parts: [
+      { ...rowLine("$headLine", { bottom: -1 }), only: ["has:lines"] },
       { name: "leading", slot: "leading" },
       {
         name: "texts",
@@ -44,11 +45,11 @@ export const listRow = (facts) =>
 
 /// The columns share their width as in ../gtk-look/lists.mjs.
 export const table = (facts) =>
-  look({
+  handing(look({
     name: "table",
-    style: { display: "table", tableLayout: "grow", width: "fill", background: facts.paint("table", "view", "$view"), color: "$viewText" },
-    parts: [{ name: "content", style: { display: "table-row-group" }, slot: "content" }],
-  });
+    style: { direction: "column", width: "fill", background: facts.paint("table", "view", "$view"), color: "$viewText" },
+    parts: [{ name: "content", style: { display: "table", tableLayout: "grow", width: "fill" }, slot: "content" }],
+  }), "row-lines", "column-lines");
 
 export const tree = (facts) =>
   look({
@@ -59,10 +60,12 @@ export const tree = (facts) =>
 
 const TREE = "variant:tree-header";
 const HEAD = "variant:header|tree-header";
+const ROW_LINED = ["has:row-lines", `!${HEAD}`];
 const sorted = (name, glyph) => ({ ...mark(name, glyph), only: [`current:${name}`] });
 
 /// A row of a column view. Each title has a line at its left and below it; the cells keep the
-/// place of the line between them empty.
+/// place of the line between them empty. GTK gives the columns whole points and ours share the
+/// width evenly, so a text stays where its cell says.
 export function tableRow(facts) {
   const [head, row, titles] = [facts.node("table", "header"), facts.node("table", "row"), facts.node("table", "button", 1)];
   const [first, second, cell] = [facts.label("table").frame, facts.label("table", 1).frame, facts.label("table", 2).frame];
@@ -81,16 +84,18 @@ export function tableRow(facts) {
       { if: ["inactive", `!${HEAD}`], style: { background: "$viewInactive" } },
       { if: ["selected"], style: { background: facts.paint("table", "selected", "$tableSelected"), color: facts.ink("table", "label", "$onAccent", 2) } },
       { if: ["selected", "inactive"], style: { background: facts.paint("table", "selected", "$tableSelectedInactive", { inactive: true }) } },
+      { if: ROW_LINED, style: { height: row.height + edge } },
       { if: ["variant:header"], type: "head", style: { height: head.height, color: facts.ink("table", "label", "$headText") } },
       { if: [TREE], type: "head", style: { display: "flex", width: "fill", height: facts.node("tree", "button").height, color: facts.ink("tree", "label", "$headText") } },
     ],
     parts: [
       {
         name: "cell",
-        style: { display: "table-cell", verticalAlign: "middle", paddingX: cell.x, grow: 1 },
+        style: { display: "table-cell", verticalAlign: "middle", paddingX: cell.x, grow: 1, pixelSnapping: "auto" },
         when: [
           { if: ["current:kept"], style: { grow: 0 } },
           { if: ["!first"], style: { paddingStart: cell.x + edge } },
+          { if: ROW_LINED, style: { paddingBottom: edge } },
           { if: [HEAD], style: { paddingStart: first.x, paddingBottom: edge } },
           { if: [TREE], style: { display: "flex", alignItems: "center", flexBasis: 0 } },
         ],
@@ -98,6 +103,8 @@ export function tableRow(facts) {
         parts: [
           { name: "edge", only: [HEAD], style: { position: "absolute", left: 0, right: 0, bottom: 0, height: edge, ...line } },
           { name: "side", only: [HEAD], style: { position: "absolute", left: 0, top: 0, bottom: 0, width: edge, ...line } },
+          { name: "row-line", only: ROW_LINED, style: { position: "absolute", left: 0, right: 0, bottom: 0, height: edge, ...line } },
+          { name: "column-line", only: ["has:column-lines", `!${HEAD}`, "!first"], style: { position: "absolute", left: 0, top: 0, bottom: 0, width: edge, ...line } },
           { name: "line", style: { alignItems: "center", grow: 1 }, parts: item },
         ],
       },

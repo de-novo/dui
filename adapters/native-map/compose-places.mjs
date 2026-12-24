@@ -1,6 +1,7 @@
 // Modifiers and windows of Compose that take their place from the rulers of the screen, from the
 // tabs of a row, from the scroll position of a carousel, or from the app's own layout code.
 import { Missing } from "./missing-fact.mjs";
+import { lengthValue, modelFact } from "./model-facts.mjs";
 import { numberOf } from "./scroll-facts.mjs";
 
 const dp = { unit: "dp" };
@@ -90,8 +91,7 @@ export const composeRules = {
     if (around(rule.isOn, "whether the device blurs behind windows") !== true) return {};
     const radius = read.findLast(({ path }) => path.endsWith("adius"));
     if (!radius) throw new Missing("The facts do not include the radius of the blur");
-    const sigma = { value: numberOf(radius.value, radius.path) * 0.57735, unit: radius.unit };
-    return { gives: [like(rule.gives, { blurRadiusSpec: { value: { sigma } } }, { platform: "Compose", on: rule.on })] };
+    return { gives: [modelFact(like, "backdropBlur", lengthValue(numberOf(radius.value, radius.path) * 0.57735, radius.unit), rule.on)] };
   },
 
   /** A window of its own that is as wide as the platform lets such a window be. */

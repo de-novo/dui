@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { windowEnd } from "./picture-diff.mjs";
+import { gapsGone, reportGaps, reportSkipped, windowEnd } from "./picture-diff.mjs";
 
 test("only the partly covered end of a window of broken size is past it", () => {
   const picture = { width: 2, height: 2, channels: 4, pixels: Uint8Array.from([0, 255, 255, 255].flatMap((alpha) => [9, 9, 9, alpha])) };
@@ -14,4 +14,18 @@ test("only the partly covered end of a window of broken size is past it", () => 
   assert.deepEqual(past({ width: 2, height: 1.5 }), [false, false, false, true]);
   assert.deepEqual(past({ width: 2, height: 2 }), [false, false, false, false]);
   assert.deepEqual(past({ width: 1.5, height: 1 }, 2), [false, false, false, false]);
+});
+
+test("every picture with pixels past the window is named", () => {
+  const rows = [{ id: "button", scene: "light", skipped: 3 }, { id: "switch", scene: "dark", skipped: 0 }, { id: "broken", scene: "dark" }];
+  assert.deepEqual(reportSkipped(rows), ["past the window's end: button (light) 3 px", "1 pictures with differing pixels past the window's end, not counted"]);
+});
+
+test("a known difference is counted, named with its side and reason, and missed once it is gone", () => {
+  const row = { id: "half", scene: "light", verdict: "near", pixels: 80, gap: { of: "host", what: "whole points" } };
+  assert.deepEqual(reportGaps([row, { id: "other", scene: "light", verdict: "near", pixels: 9 }]), ["known difference of host: half (light) near, 80 px: whole points", "1 pictures show a known difference, counted as what they are"]);
+  assert.equal(gapsGone([row]), false);
+  assert.deepEqual(reportGaps([{ ...row, verdict: "equal", pixels: 0 }])[0], "known difference is gone: half (light)");
+  assert.equal(gapsGone([{ ...row, verdict: "equal", pixels: 0 }]), true);
+  assert.deepEqual(reportGaps([{ id: "other", scene: "light", verdict: "equal", pixels: 0 }]), []);
 });

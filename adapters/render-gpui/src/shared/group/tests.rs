@@ -15,7 +15,7 @@ mod turned;
 pub(in crate::shared) type Spec<'a> = (&'a str, Option<&'a str>, [f64; 5], Value);
 
 /// Text-free glyphs: every fragment is a solid block, so tests need no window.
-struct Blocks;
+pub(super) struct Blocks;
 
 impl Glyphs for Blocks {
     fn coverage(
@@ -134,7 +134,7 @@ fn draw_on(specs: &[Spec<'_>], area: Rect, scale: f32, canvas: Option<u32>) -> R
 }
 
 /// The scene's context and box tree.
-fn scene(specs: &[Spec<'_>]) -> (crate::shared::context::SharedPaintContext, BoxNode) {
+pub(super) fn scene(specs: &[Spec<'_>]) -> (crate::shared::context::SharedPaintContext, BoxNode) {
     let root = specs[0].0;
     let model = json!({"components":[{"root": model_node(specs, root)}]});
     let env = crate::RenderEnv::default();
@@ -155,9 +155,20 @@ fn draw_scene(
     if zoom != 1.0 {
         crate::shared::projection::project(&mut node, point(px(0.0), px(0.0)), f64::from(zoom));
     }
+    draw_tree((&context, &node), area, scale, canvas, zoom)
+}
+
+/// `draw_scene` of a context and a box tree.
+fn draw_tree(
+    (context, node): (&crate::shared::context::SharedPaintContext, &BoxNode),
+    area: Rect,
+    scale: f32,
+    canvas: Option<u32>,
+    zoom: f32,
+) -> Raster {
     let env = crate::RenderEnv::default();
     let coverage = crate::shared::text_runs::GlyphCoverage::default();
-    let mut painter = SharedPainter::new(&context, &env, &coverage, zoom);
+    let mut painter = SharedPainter::new(context, &env, &coverage, zoom);
     if canvas.is_some() {
         painter = painter.with_canvas(&node.id, 0xffffffff);
     }
@@ -165,7 +176,7 @@ fn draw_scene(
     if let Some(canvas) = canvas {
         out.pixels.fill(raster::color_pixel(canvas));
     }
-    painter.find_glass(&node);
+    painter.find_glass(node);
     let drawer = Drawer {
         painter: &painter,
         shift: point(px(0.0), px(0.0)),
@@ -173,7 +184,7 @@ fn draw_scene(
         cull: canvas.map(|_| area),
         resampled: false,
     };
-    let steps = crate::paint_order::order(&painter, &node);
+    let steps = crate::paint_order::order(&painter, node);
     crate::shared::paint_tree::collect_raised(&steps, &mut painter.raised.borrow_mut());
     match (canvas, &steps[..]) {
         (None, [Step::Group(of, _, inner)]) => {
@@ -523,6 +534,32 @@ fn shadows_borders_and_clips_are_drawn_in_paint_order() {
     // The child is clipped at the padding box, so the shadow shows past the box.
     assert_eq!(at(&out, 53, 25), [0.0, 0.5, 0.0, 0.5]);
     assert_eq!(at(&out, 58, 25)[3], 0.0);
+}
+
+/// Android fades the content of a scrolled view, and not the background under it.
+#[test]
+fn an_edge_fade_leaves_the_own_background_of_the_box() {
+    let white = json!({"backgroundColor":{"kind":"color","value":"#ffffff"}});
+    let specs = [
+        ("scroller", None, [0.0, 0.0, 10.0, 40.0, 0.0], white),
+        ("a", Some("scroller"), [0.0, 0.0, 10.0, 40.0, 0.0], red()),
+    ];
+    let (context, mut node) = scene(&specs);
+    node.edge_fade = Some(dui_layout::EdgeFade {
+        area: dui_layout::BoxArea {
+            x: 0.0,
+            y: 0.0,
+            width: 10.0,
+            height: 40.0,
+        },
+        bottom: 20.0,
+        ..dui_layout::EdgeFade::default()
+    });
+    let out = draw_tree((&context, &node), area(10.0, 40.0), 1.0, None, 1.0);
+    assert_eq!(at(&out, 5, 10), [1.0, 0.0, 0.0, 1.0]);
+    let halfway = at(&out, 5, 30);
+    assert_eq!((halfway[0], halfway[3]), (1.0, 1.0));
+    assert!((halfway[1] - 0.525).abs() < 0.01, "{halfway:?}");
 }
 
 /// Android draws the shadow of a see-through view behind the view: the shadow shows through

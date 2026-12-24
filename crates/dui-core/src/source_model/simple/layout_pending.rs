@@ -1,7 +1,7 @@
 //! Styles that the model keeps and the layout does not apply yet.
 
 use super::super::property::StyleProperty;
-use super::super::tab_stops::{self, TabAlignment};
+use super::super::tab_stops;
 use super::super::tree::StyleDeclaration;
 use super::super::value::StyleValue;
 
@@ -181,14 +181,9 @@ pub fn layout_pending_style(style: &StyleDeclaration) -> bool {
         // Rules Chrome does not implement; their initial values change nothing.
         P::HangingPunctuation | P::LineGridSnap => value != "none",
         P::AvoidLineBreakInside => value != "auto",
-        // The advances of the substitute marks are not documented.
-        P::InvisibleCharacterMarks => value != "none",
-        // Stops whose text starts at the stop are laid out; other alignments are not yet.
-        P::TabStops => tab_stops::parse_tab_stops(value).is_none_or(|stops| {
-            stops
-                .iter()
-                .any(|stop| stop.alignment != TabAlignment::Start)
-        }),
+        // A space is shown as `␣`. The marks of the others are not documented.
+        P::InvisibleCharacterMarks => !matches!(value.as_str(), "none" | "spaces"),
+        P::TabStops => tab_stops::parse_tab_stops(value).is_none(),
         _ => true,
     }
 }

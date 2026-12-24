@@ -9,7 +9,7 @@ const RANGE_PICKER = "date-picker.range-compose";
 
 const COLUMNS = 7;
 /// The width of a column in percent of all, cut so that seven of them never need more.
-const COLUMN = Math.floor(100000 / COLUMNS) / 1000;
+const COLUMN = Math.floor(1000000 / COLUMNS) / 10000;
 const CENTRED = { alignItems: "center", justifyContent: "center" };
 const ICON = 24;
 /// The circle of a chosen day and the bar of a range in its cell, and the line under the head

@@ -60,7 +60,8 @@ export function tabStrip() {
 
 export function tab(facts) {
   const line = facts.run("tab-strip", "column", "$accent");
-  const words = (name) => text(name, undefined, { maxWidth: 180 });
+  // The name of a tab is a view of its own, whose line starts at its edge.
+  const words = (name) => text(name, undefined, { maxWidth: 180, textAlign: "start" });
   return look({
     name: "tab",
     type: "button",
@@ -76,7 +77,11 @@ export function tab(facts) {
 }
 
 export function textLabel(facts) {
-  return look({ name: "text", type: "body1", style: { color: facts.textColor("text-label", "$textTertiary") }, when: [rule(["variant:primary"], { color: facts.textColor("text-label.primary", "$textPrimary") })], parts: [text("content"), text("text")] });
+  // The text stands in the view itself, whose width breaks its lines and whose limits hold for it.
+  const words = (name) => text(name, undefined, { display: "contents" });
+  // `TextView` cuts its ink at the sides of the place of its text, and lets a shadow out.
+  const cut = { overflowX: "clip", overflowClipBox: "content-box" };
+  return look({ name: "text", type: "body1", style: { display: "block", ...cut, color: facts.textColor("text-label", "$textTertiary") }, when: [rule(["variant:primary"], { color: facts.textColor("text-label.primary", "$textPrimary") }), rule(["given:textShadow"], { overflowX: "visible" })], parts: [words("content"), words("text")] });
 }
 
 export function tooltip(facts) {

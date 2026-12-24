@@ -3,6 +3,8 @@
 // `unresolved` cell keeps its placeholder fixture like every other property. A property
 // that is neither here nor in the tables of `index.ts` stops the generator.
 
+import { unparsedReason } from "./unparsed.js";
+
 type Group = { reason: string; properties: string[] };
 
 export const WITHOUT_PROOF: Group[] = [
@@ -58,6 +60,7 @@ export const WITHOUT_PROOF: Group[] = [
       "textLetterpress",
       "concentricCornerMinimum",
       "contentRedaction",
+      "contentPrivacy",
     ],
   },
   {
@@ -278,6 +281,11 @@ const WITHOUT_PROOF_CELLS: { reason: string; cells: string[] }[] = [
       "Chrome's -webkit-text-security takes only none, disc, circle and square, so a mask of a character the model names has no CSS to draw it",
     cells: ["style.textMask=text"],
   },
+  {
+    reason:
+      "CSS scroll-initial-target takes only none and nearest, so browsers drop the target that scrolls no further than it takes to show the box",
+    cells: ["style.initialScrollTarget=into-view"],
+  },
 ];
 
 const byCell = new Map(
@@ -286,5 +294,5 @@ const byCell = new Map(
 
 /** The reason one cell has no proof while other values of its property have. */
 export function withoutProofCellReason(cell: string): string | undefined {
-  return byCell.get(cell)?.reason;
+  return byCell.get(cell)?.reason ?? unparsedReason(cell);
 }

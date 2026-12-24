@@ -27,6 +27,22 @@ const S = "iOS/SwiftUICore.";
 const U = "iOS/UIKit.";
 const LAYER = "QuartzCore.CALayer.";
 
+test("a foreground layer color matrix takes the paint it is for", () => {
+  const half = { r1: 0.5, g2: 0.5, b3: 0.5, a4: 1 };
+  const on = (name, marked) => {
+    const value = { matrix: { value: half }, ...(marked === undefined ? {} : { marked: { value: marked } }) };
+    const { style, unresolvedStyle = [] } = convertElement([
+      fact(`macOS/SwiftUICore._ForegroundLayerColorMatrixEffect.${name}`, value),
+    ]);
+    return [style.map(({ value: { operations: [first] } }) => first.values.filter((_, at) => at % 6 === 0)), unresolvedStyle.length];
+  };
+  const taken = [[[0.5, 0.5, 0.5, 1]], 0];
+  assert.deepEqual([on("foreground", true), on("background", false)], [taken, taken]);
+  assert.deepEqual([on("foreground", false), on("background", true)], [[[], 0], [[], 0]]);
+  // Whether the app marked the paint is a fact of the app and not guessed.
+  assert.deepEqual([on("foreground"), on("background")], [[[], 1], [[], 1]]);
+});
+
 test("SwiftUI color effects give the pixels that ImageRenderer draws", () => {
   // Measured on macOS 26 with sRGB (51, 128, 204): what each effect gives, of 255.
   const pixel = [51, 128, 204, 255];
@@ -114,9 +130,20 @@ test("the bottom edge of an antialiasing mask is the one of the least y", () => 
   const edges = ["layerBottomEdge", "layerLeftEdge"];
   const mask = (platform, more) =>
     drawn(fact(platform + "/" + LAYER + "edgeAntialiasingMask", edges, more)).edgeAntialiasing;
-  assert.equal(mask("iOS"), "top left");
+  // Measured with UIKit (`edges-*`): a layer that is not told to smooth its edges smooths none.
+  assert.equal(mask("iOS"), "none");
+  const allowed = (value, ...more) => drawn(fact("iOS/" + LAYER + "allowsEdgeAntialiasing", value), ...more).edgeAntialiasing;
+  const given = fact("iOS/" + LAYER + "edgeAntialiasingMask", edges);
+  assert.deepEqual([allowed(true, given), allowed(false, given), allowed(true)], ["top left", "none", "top right bottom left"]);
   assert.equal(mask("macOS"), "bottom left");
   assert.equal(mask("macOS", { yAxis: "down" }), "top left");
+});
+
+test("a path casts the shadow of its layer in place of what the layer draws", () => {
+  const cast = (...more) => Object.keys(drawn(fact("iOS/" + LAYER + "shadowOpacity", 0.5), ...more)).sort();
+  assert.deepEqual(cast(), ["filter"]);
+  const path = fact("iOS/" + LAYER + "shadowPath", { data: "M0 0H12L6 8Z", fillType: "evenOdd" });
+  assert.deepEqual(cast(path), ["shadowBlur", "shadowColor", "shadowOutline", "shadowSpread", "shadowX", "shadowY"]);
 });
 
 test("ticks are shares of the range of the slider", () => {
@@ -145,12 +172,23 @@ test("list markers keep their format, and the marker of the list around them", (
   assert.equal(lists(list("{klingon}")), undefined);
 });
 
+test("a list counts from its start number, and a list inside another from the start of that one", () => {
+  for (const type of [U, "macOS/AppKit."]) {
+    const lists = (...values) => drawn(fact(type + "NSParagraphStyle.textLists", values)).listMarkerFormat;
+    const list = (markerFormat, startingItemNumber) => ({ markerFormat, listOptions: [], startingItemNumber });
+    assert.equal(lists(list("{decimal}.", 5)), '"{decimal}." 5');
+    assert.equal(lists(list("{decimal}.", 0)), '"{decimal}."');
+    assert.equal(lists(list("{decimal}.", 2), list("{decimal})", 5)), '"{decimal})" 2');
+    assert.equal(lists(list("{decimal}."), list("{decimal})", 5), list("({decimal})", 9)), '"({decimal})" 5');
+  }
+});
+
 test("the two switches of a layout manager join into one set of marks", () => {
   const shows = (name, value) => fact(U + "NSLayoutManager.shows" + name, value);
   const marks = (...facts) => drawn(...facts).invisibleCharacterMarks;
   assert.equal(
     marks(shows("InvisibleCharacters", true), shows("ControlCharacters", true)),
-    "spaces tabs line-breaks controls",
+    "spaces controls",
   );
   assert.equal(marks(shows("InvisibleCharacters", false)), "none");
 });
@@ -196,7 +234,8 @@ test("a text style carries its leading to the text that takes it", () => {
   const reader = { environment: { contentSize: "large" } };
   const title = tight({ api: "SwiftUICore.Font.title2" });
   const style = drawn(fact(S + "View.font(_:)", title, reader));
-  assert.equal(style.fontLeading, "tight");
+  // 28 points from line to line, of which the font fills 25.91; two less when it is tight.
+  assert.equal(style.fontLeading.value, 0.0899);
   // A font of a given size has one leading (measured with NSFont on macOS 26).
   const fixed = { api: "SwiftUICore.Font.system(size:weight:design:)", args: { size: dp(17) } };
   const plain = drawn(fact(S + "View.font(_:)", tight(fixed)));

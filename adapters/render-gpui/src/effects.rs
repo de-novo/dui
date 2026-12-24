@@ -366,16 +366,9 @@ pub(crate) fn support(
                 Ok(())
             }
         }
-        // The fade layout gives a scroll container, drawn on its CPU group.
-        "scrollEdgeEffect" | "scrollEdgeEffectLength" => {
-            if group_refusal(node, values) {
-                Err(GROUP_REASON)
-            } else {
-                crate::shared::edge_fade::support(values)
-            }
-        }
-        // Drawn by the CPU group raster of `shared::group`.
-        "maskBorder" | "reflection" => {
+        // Drawn by the CPU group raster of `shared::group`; the fade is the one layout gives a
+        // scroll container.
+        "maskBorder" | "reflection" | "scrollEdgeEffect" | "scrollEdgeEffectLength" => {
             if group_refusal(node, values) {
                 Err(GROUP_REASON)
             } else {

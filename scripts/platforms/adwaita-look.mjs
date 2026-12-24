@@ -42,7 +42,7 @@ export function table(measured, known) {
     schemaVersion: known.schemaVersion,
     look: known.look,
     system: `GTK ${measured.system.gtk} with libadwaita ${measured.system.libadwaita}`,
-    base: { fontFamily: '"Adwaita Sans", "Cantarell"' },
+    base: { fontFamily: '"Adwaita Sans", "Cantarell"', pixelSnapping: "text-point", textWidthRounding: "whole" },
     sources: known.sources,
     colors: facts.colors,
     text: { ...known.text, ...textStyles(facts) },

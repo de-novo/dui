@@ -1,0 +1,7 @@
+<resources>
+    <array name="sizes">
+        <item>12sp</item>
+        <item>17sp</item>
+        <item>40sp</item>
+    </array>
+</resources>

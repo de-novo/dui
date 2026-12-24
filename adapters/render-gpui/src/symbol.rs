@@ -34,6 +34,8 @@ pub(crate) struct Look {
     fill: String,
     value_mode: String,
     axes: Vec<(String, f32)>,
+    /// Drawn in the dark appearance of the system.
+    dark: bool,
 }
 
 /// The pixels of a symbol, straight alpha in BGRA order.
@@ -93,6 +95,7 @@ pub(crate) fn look(node: &Value, values: &Values) -> Look {
         fill: keyword("symbolColorRenderingMode", "auto"),
         value_mode: keyword("symbolVariableValueMode", "auto"),
         axes: axes(node),
+        dark: false,
     }
 }
 
@@ -119,6 +122,10 @@ impl Look {
     pub(crate) fn set_ink(&mut self, ink: u32) {
         self.ink = ink;
         "monochrome".clone_into(&mut self.mode);
+    }
+
+    pub(crate) fn set_dark(&mut self, dark: bool) {
+        self.dark = dark;
     }
 
     /// The value of one axis: what the element sets, or its font weight.
@@ -188,6 +195,15 @@ impl Picture {
             }
             #[cfg(target_os = "macos")]
             Self::System(image) => image.extent(),
+        }
+    }
+
+    /// How far the drawing reaches past the left and the right side of its extent.
+    pub(crate) fn overhang(&self) -> (f32, f32) {
+        match self {
+            Self::Outlines(_) => (0.0, 0.0),
+            #[cfg(target_os = "macos")]
+            Self::System(image) => image.overhang(),
         }
     }
 

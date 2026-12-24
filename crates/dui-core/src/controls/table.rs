@@ -107,6 +107,9 @@ pub(super) struct Part {
     pub name: Option<String>,
     /// Overrides the control's source for this part.
     pub source: Option<String>,
+    /// The place among its siblings, for a part that an app can move, such as the wheel of the
+    /// year in a date. Parts without one have the place 0, and equal places keep their order.
+    pub place: Option<Amount>,
     #[serde(default)]
     pub only: Vec<String>,
     /// A text style of the table.

@@ -21,6 +21,7 @@ import { stateScreens, verifyStateScreen, verifyStateBytes } from "./lib/pagesSt
 import { verifyApps } from "./lib/pagesApps.ts";
 import { selectKeepScreenIds, pruneGraphToScreens } from "./lib/pagesGraph.ts";
 import {
+  SCREEN_EXECUTION_MS,
   viewportTimeoutMs,
   pruneSourceModelDoc,
   type ModelScreen,
@@ -267,6 +268,18 @@ function exportRunToArchive(
     );
   }
   return { cells: cells.length, verified };
+}
+
+/** The path, width and reason of each cell an exported archive could not verify. */
+function unverifiedCells(archive: string): string {
+  const { cells } = JSON.parse(fs.readFileSync(path.join(archive, "graph.json"), "utf8")) as {
+    cells: { path: string; width: number; status: string; reason?: string }[];
+  };
+  return JSON.stringify(
+    cells
+      .filter(({ status }) => status !== "verified")
+      .map(({ path, width, reason }) => ({ path, width, reason })),
+  );
 }
 
 function runCommandAsync(
@@ -555,6 +568,8 @@ export async function expandViewports(
         "--scrollbar",
         "overlay",
         "--execute",
+        "--execute-timeout-ms",
+        String(SCREEN_EXECUTION_MS),
       ],
       { env: { ...process.env, HOME: home, DUI_OFFLINE: "1" }, timeoutMs },
     ).finally(() => {
@@ -626,6 +641,8 @@ export async function expandViewports(
             "--scrollbar",
             "overlay",
             "--execute",
+            "--execute-timeout-ms",
+            String(SCREEN_EXECUTION_MS),
           ],
           {
             env: { ...process.env, HOME: home, DUI_OFFLINE: "1" },
@@ -687,7 +704,6 @@ async function main() {
   if (!fs.existsSync(binary)) {
     throw new Error(`dui binary not found at ${duiBin} or ${fallbackBin}; build cargo first`);
   }
-  fs.copyFileSync(path.join(root, "scripts/install"), path.join(root, "site/install"));
   const demoDir = path.join(root, "site", "demo");
   const archiveDir = path.join(demoDir, "archive");
   if (
@@ -832,12 +848,8 @@ async function main() {
     {
       console.log("[pages-demo] capturing dui.sh official site (current + baseline diff)...");
       const currentSiteDir = path.join(tmpHome, "site-current");
-      fs.cpSync(path.join(root, "site"), currentSiteDir, {
-        recursive: true,
-        filter: (src) => !src.endsWith(path.join("site", "demo")),
-      });
-      // The standalone site capture excludes demo/ (which itself contains this
-      // capture). Only HTML pages belong to its graph, never notices or images.
+      fs.cpSync(path.join(root, "site/dist"), currentSiteDir, { recursive: true });
+      // Only HTML pages belong to its graph, never notices or images.
       const scenarios = fs
         .readdirSync(currentSiteDir)
         .filter((file) => file.endsWith(".html") && file !== "index.html")
@@ -870,21 +882,20 @@ async function main() {
       fs.rmSync(path.join(currentSiteDir, "dui.json"));
       await exportModel("dui-site", [currentSiteDir], archiveDir, siteHome);
       if (stats.verified !== stats.cells || stats.cells < 2 * (1 + scenarios.length))
-        throw new Error("Incomplete site capture " + JSON.stringify(stats));
+        throw new Error(
+          `Incomplete site capture ${JSON.stringify(stats)}, unverified: ${unverifiedCells(path.join(archiveDir, "dui-site"))}`,
+        );
       console.log(
         `[pages-demo] exported dui-site: ${stats.cells} cells (${stats.verified} verified)`,
       );
 
-      // Build a baseline variant of site/ (pre-showcase hero + without the project gallery)
+      // Build a baseline variant of the showcase page (pre-showcase hero + without the project gallery)
       // so visitors can interactively toggle Before / After / Render / Pixel Overlay diff.
       const baselineSiteDir = path.join(tmpHome, "site-baseline");
-      fs.cpSync(path.join(root, "site"), baselineSiteDir, {
-        recursive: true,
-        filter: (src) => !src.endsWith(path.join("site", "demo")),
-      });
+      fs.cpSync(path.join(root, "site/dist"), baselineSiteDir, { recursive: true });
       fs.writeFileSync(path.join(baselineSiteDir, "dui.json"), profile);
-      const baseIndexPath = path.join(baselineSiteDir, "index.html");
-      let baseHtml = fs.readFileSync(baseIndexPath, "utf8");
+      const baselinePage = path.join(baselineSiteDir, "showcase.html");
+      let baseHtml = fs.readFileSync(baselinePage, "utf8");
       baseHtml = baseHtml.replace(
         /<section class="section" id="live-oss-showcase">[\s\S]*?<\/section>/,
         "",
@@ -893,7 +904,7 @@ async function main() {
         '<h1 data-i18n="heroTitle">Make the code the single source of truth for development and UI.</h1>',
         "<h1>Deterministic UI review from your real compiler.</h1>",
       );
-      fs.writeFileSync(baseIndexPath, baseHtml);
+      fs.writeFileSync(baselinePage, baseHtml);
 
       const baseHome = path.join(tmpHome, "home-dui-site-baseline");
       fs.mkdirSync(baseHome, { recursive: true });

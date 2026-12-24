@@ -3,7 +3,12 @@
   "look": "android-material",
   "system": "Material Components for Android 1.14.0",
   "extends": "material3",
-  "base": {"glyphAdvanceRounding": "device-pixel", "textWidthRounding": "device-pixel", "letterSpacingEdges": "trim"},
+  "base": {
+    "glyphAdvanceRounding": "device-pixel",
+    "textWidthRounding": "device-pixel",
+    "letterSpacingEdges": "trim",
+    "pixelSnapping": "text-pixel"
+  },
   "sources": {
     "measured": "rules/controls/measured/android-material.v1.json (scripts/platforms/android-host --material: the library's own views, drawn by layoutlib)",
     "drawn": "scripts/platforms/android-material-look/controls.mjs: plain geometry at the places the host shows"
@@ -951,13 +956,21 @@
           {
             "name": "content",
             "type": "labelLarge",
-            "style": {"whiteSpace": "nowrap", "fontExtentPadding": "none"},
+            "style": {
+              "whiteSpace": "nowrap",
+              "fontExtentPadding": "none",
+              "pixelSnapping": "auto"
+            },
             "slot": "content"
           },
           {
             "name": "label",
             "type": "labelLarge",
-            "style": {"whiteSpace": "nowrap", "fontExtentPadding": "none"},
+            "style": {
+              "whiteSpace": "nowrap",
+              "fontExtentPadding": "none",
+              "pixelSnapping": "auto"
+            },
             "slot": "label"
           },
           {
@@ -1550,7 +1563,7 @@
                 "style": {
                   "alignItems": "center",
                   "justifyContent": "center",
-                  "width": "14.285%",
+                  "width": "14.2857%",
                   "height": 48,
                   "fontSize": 16,
                   "fontWeight": 400,
@@ -1576,7 +1589,7 @@
                 "style": {
                   "alignItems": "center",
                   "justifyContent": "center",
-                  "width": "14.285%",
+                  "width": "14.2857%",
                   "height": 48,
                   "fontSize": 16,
                   "fontWeight": 400,
@@ -1619,7 +1632,7 @@
                     "style": {
                       "alignItems": "center",
                       "justifyContent": "center",
-                      "width": "14.285%",
+                      "width": "14.2857%",
                       "height": 48
                     },
                     "when": [
@@ -1630,7 +1643,7 @@
                         "style": {
                           "marginStart": {
                             "times": "firstWeekday",
-                            "percent": 14.285
+                            "percent": 14.2857
                           }
                         }
                       }
@@ -2104,7 +2117,7 @@
                 "style": {
                   "alignItems": "center",
                   "justifyContent": "center",
-                  "width": "14.285%",
+                  "width": "14.2857%",
                   "height": 48,
                   "fontSize": 16,
                   "fontWeight": 400,
@@ -2130,7 +2143,7 @@
                 "style": {
                   "alignItems": "center",
                   "justifyContent": "center",
-                  "width": "14.285%",
+                  "width": "14.2857%",
                   "height": 48,
                   "fontSize": 16,
                   "fontWeight": 400,
@@ -2214,7 +2227,7 @@
                             "style": {
                               "alignItems": "center",
                               "justifyContent": "center",
-                              "width": "14.285%",
+                              "width": "14.2857%",
                               "height": 48
                             },
                             "when": [
@@ -2225,7 +2238,7 @@
                                 "style": {
                                   "marginStart": {
                                     "times": "firstWeekday",
-                                    "percent": 14.285
+                                    "percent": 14.2857
                                   }
                                 }
                               }
@@ -2357,7 +2370,7 @@
                             "style": {
                               "alignItems": "center",
                               "justifyContent": "center",
-                              "width": "14.285%",
+                              "width": "14.2857%",
                               "height": 48
                             },
                             "when": [
@@ -2368,7 +2381,7 @@
                                 "style": {
                                   "marginStart": {
                                     "times": "next-firstWeekday",
-                                    "percent": 14.285
+                                    "percent": 14.2857
                                   }
                                 }
                               }
@@ -4850,7 +4863,8 @@
             "type": "labelMedium",
             "style": {
               "whiteSpace": "nowrap",
-              "color": "$onSurfaceVariant"
+              "color": "$onSurfaceVariant",
+              "textAlign": "center"
             },
             "when": [
               {
@@ -4959,13 +4973,39 @@
             "when": [{"if": ["variant:wavy"], "style": {"top": 3}}]
           },
           {
+            "name": "indicator",
+            "only": [
+              "has:value",
+              "!indeterminate",
+              "variant:wavy",
+              "above:0.1",
+              "!above:0.9",
+              "has:flat"
+            ],
+            "style": {
+              "position": "absolute",
+              "top": 0,
+              "height": 4,
+              "borderRadius": 2,
+              "left": 0,
+              "width": {
+                "times": "value",
+                "percent": 100,
+                "plus": 0
+              },
+              "background": "$primary"
+            },
+            "when": [{"if": ["variant:wavy"], "style": {"top": 3}}]
+          },
+          {
             "name": "wave",
             "only": [
               "has:value",
               "!indeterminate",
               "variant:wavy",
               "above:0.1",
-              "!above:0.9"
+              "!above:0.9",
+              "!has:flat"
             ],
             "style": {
               "position": "absolute",
@@ -5262,7 +5302,27 @@
               "!indeterminate",
               "variant:wavy",
               "above:0.1",
-              "!above:0.9"
+              "!above:0.9",
+              "has:flat"
+            ],
+            "style": {"inset": 0, "color": "$primary"},
+            "arc": {
+              "size": 48,
+              "stroke": 4,
+              "from": 0.0145,
+              "to": {"times": "value", "plus": -0.0145},
+              "round": true
+            }
+          },
+          {
+            "name": "indicator",
+            "only": [
+              "has:value",
+              "!indeterminate",
+              "variant:wavy",
+              "above:0.1",
+              "!above:0.9",
+              "!has:flat"
             ],
             "style": {"inset": 0, "color": "$primary"},
             "arc": {
@@ -9713,13 +9773,19 @@
               {
                 "name": "label",
                 "type": "titleSmall",
-                "style": {"whiteSpace": "nowrap"},
+                "style": {
+                  "whiteSpace": "nowrap",
+                  "textAlign": "center"
+                },
                 "slot": "label"
               },
               {
                 "name": "content",
                 "type": "titleSmall",
-                "style": {"whiteSpace": "nowrap"},
+                "style": {
+                  "whiteSpace": "nowrap",
+                  "textAlign": "center"
+                },
                 "slot": "content"
               },
               {
@@ -9837,7 +9903,8 @@
               "whiteSpace": "nowrap",
               "color": "$onSurfaceVariant",
               "lineHeight": 16,
-              "fontExtentPadding": "none"
+              "fontExtentPadding": "none",
+              "textAlign": "center"
             },
             "when": [
               {

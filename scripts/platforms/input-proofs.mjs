@@ -24,14 +24,16 @@ export function convertWidget(platform, widget) {
   return { ...shortForm(node), ...screen };
 }
 
-/** The widget without the value at `path`, such as `arguments/state/arguments/value`. */
-function without(widget, path) {
+/** The widget without the value at `path`, such as `arguments/state/arguments/value`, or with
+ * another one in its place. */
+function without(widget, path, other) {
   const copy = structuredClone(widget);
   const keys = path.split("/");
   const last = keys.pop();
   const holder = keys.reduce((inner, key) => inner?.[key], copy);
   if (!holder || !Object.hasOwn(holder, last)) return;
-  if (Array.isArray(holder)) holder.splice(Number(last), 1);
+  if (other !== undefined) holder[last] = other;
+  else if (Array.isArray(holder)) holder.splice(Number(last), 1);
   else delete holder[last];
   return copy;
 }
@@ -66,14 +68,18 @@ function wholeProof({ control, slots = {}, symbol, image, content }) {
   return { reason: `the ${look} look of a ${kind} has no place for the ${missing}` };
 }
 
-/** What one place of a case changes: where it shows, and why it proves nothing if so. */
-export function proofOf({ platform, widget, gives }, path) {
+/** What one place of a case changes: where it shows, and why it proves nothing if so. A value
+ * that is the default of its platform changes nothing by itself: the case names another one
+ * (`instead`) that draws something else. */
+export function proofOf({ platform, widget, instead, gives }, path) {
   const reason = openReasons(gives)[0];
   if (reason) return { reason };
   if (path === "") return wholeProof(gives);
-  const rest = without(widget, path);
+  const rest = without(widget, path, instead?.[path]);
   if (!rest) return { reason: `the widget has no ${path}` };
-  const changes = [...differences(gives, convertWidget(platform, rest))];
+  const others = convertWidget(platform, rest);
+  if (instead?.[path] !== undefined && openReasons(others)[0]) return { reason: `the other value stays open: ${openReasons(others)[0]}` };
+  const changes = [...differences(gives, others)];
   if (!changes.length) return { reason: "it changes nothing" };
   const shown = changes.filter(hasPlace);
   if (shown.length) return { where: [...new Set(shown.map(inWords))].join("; ") };
@@ -136,7 +142,7 @@ export function provenInputs() {
 /** A file of cases with each field of a case on its own line. */
 function written({ cases, ...head }) {
   const line = (value) => JSON.stringify(value);
-  const fields = (entry) => ["widget", "proves", "gives"].map((name) => `      "${name}": ${line(entry[name])}`).join(",\n");
+  const fields = (entry) => ["widget", "proves", "instead", "gives"].filter((name) => entry[name] !== undefined).map((name) => `      "${name}": ${line(entry[name])}`).join(",\n");
   const body = cases.map((entry) => `    {\n${fields(entry)}\n    }`).join(",\n");
   return `${line(head).slice(0, -1).replace(/^\{/, "{\n  ")},\n  "cases": [\n${body}\n  ]\n}\n`;
 }

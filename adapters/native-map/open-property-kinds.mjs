@@ -2,6 +2,7 @@
 // change across the box, list markers, lights, and the color matrices of filters.
 import { hex, isColor } from "./native-shapes.mjs";
 import { chainedMaterial, lightFromAngles } from "./open-android-kinds.mjs";
+import { fontLeading } from "./text-style-gaps.mjs";
 import { pathOutline } from "./vector-outline.mjs";
 
 const word = (value) => ({ kind: "keyword", value });
@@ -131,16 +132,20 @@ export function depthTurn(value, unit) {
 }
 
 const EDGES = ["top", "right", "bottom", "left"];
-/** `CALayer.edgeAntialiasingMask`. Its bottom edge is the one of the least y, which is drawn
- * at the top where y grows downwards. */
-export function smoothedEdges(value, unit, { yAxis }) {
-  if (unit !== undefined || !Array.isArray(value)) return;
-  const [low, high] = yAxis === "down" ? ["top", "bottom"] : ["bottom", "top"];
+/** `CALayer.edgeAntialiasingMask` of a layer that `allowsEdgeAntialiasing`; one that does not
+ * smooths none, whatever its mask says, and UIKit's layers do not unless they are told to. Its bottom edge is the one of the least y, which is
+ * drawn at the top where y grows downwards. */
+function layerEdges(entries) {
+  const { allows, mask } = Object.fromEntries(entries.map(({ fact, rule }) => [rule.part, fact]));
+  if (allows && typeof allows.value !== "boolean") return;
+  const sides = mask ? mask.value : ["layerLeftEdge", "layerRightEdge", "layerBottomEdge", "layerTopEdge"];
+  if (!Array.isArray(sides)) return;
+  const phone = (allows ?? mask).platform === "iOS";
+  const [low, high] = phone || mask?.yAxis === "down" ? ["top", "bottom"] : ["bottom", "top"];
   const names = { layerLeftEdge: "left", layerRightEdge: "right", layerBottomEdge: low, layerTopEdge: high };
-  if (!value.every((name) => Object.hasOwn(names, name))) return;
-  const edges = new Set(value.map((name) => names[name]));
-  if (edges.size === EDGES.length) return word("auto");
-  return word(EDGES.filter((edge) => edges.has(edge)).join(" ") || "none");
+  if (!sides.every((name) => Object.hasOwn(names, name))) return;
+  const edges = new Set((allows?.value ?? !phone) ? sides.map((name) => names[name]) : []);
+  return [{ property: "edgeAntialiasing", value: word(EDGES.filter((edge) => edges.has(edge)).join(" ") || "none") }];
 }
 
 const dp = (field, least = -Infinity) => {
@@ -163,7 +168,8 @@ export function styleShadow(value) {
 function invisibleMarks(entries) {
   const { blanks = { value: false }, controls = { value: false } } = partsOf(entries);
   if (typeof blanks.value !== "boolean" || typeof controls.value !== "boolean") return;
-  const marks = [blanks.value && "spaces tabs line-breaks", controls.value && "controls"].filter(Boolean).join(" ");
+  // TextKit draws a space as an open box, and nothing for a tab or a line break.
+  const marks = [blanks.value && "spaces", controls.value && "controls"].filter(Boolean).join(" ");
   return [{ property: "invisibleCharacterMarks", value: word(marks || "none") }];
 }
 
@@ -220,11 +226,20 @@ const COUNTERS = new Set([
   "decimal", "octal", "lower-alpha", "upper-alpha", "lower-latin", "upper-latin", "lower-roman", "upper-roman",
   "lower-hexadecimal", "upper-hexadecimal", "disc", "circle", "square", "box", "check", "diamond", "hyphen",
 ]);
+/** The number the first item of the innermost list has. TextKit takes the start of the list
+ * around it (measured on macOS 26), and counts from 1 when that is not above 0. */
+function firstNumber(lists) {
+  const list = lists.at(-2) ?? lists[0];
+  const start = plain(list?.startingItemNumber ?? list?.args?.startingItemNumber);
+  return Number.isInteger(start) && start > 1 ? start : 1;
+}
+
 /** `NSParagraphStyle.textLists`, outermost first, or one `NSTextList`: the marker of the
  * innermost. Its format writes the number as `{decimal}` and the like (NSTextList.h). */
 export function listMarker(value, unit) {
   if (unit !== undefined || !value) return;
-  const list = Array.isArray(value) ? value.at(-1) : value;
+  const lists = [value].flat();
+  const list = lists.at(-1);
   if (!list) return word("auto");
   const given = plain(list.markerFormat ?? list.args?.markerFormat);
   const options = [plain(list.listOptions ?? list.options ?? list.args?.options) ?? []].flat();
@@ -234,7 +249,9 @@ export function listMarker(value, unit) {
   const format = COUNTERS.has(named) ? `{${named}}` : given;
   const names = [...format.matchAll(/\{([^}]*)\}/g)].map((match) => match[1]);
   if (!names.every((name) => COUNTERS.has(name))) return;
-  return quoted((options.includes("prependEnclosingMarker") ? "{enclosing}" : "") + format);
+  const marker = quoted((options.includes("prependEnclosingMarker") ? "{enclosing}" : "") + format);
+  const first = firstNumber(lists);
+  return first === 1 ? marker : word(`${marker.value} ${first}`);
 }
 
 // --- Lights ---
@@ -299,6 +316,7 @@ export const lightBlend = (value, unit) =>
   unit === undefined && Object.hasOwn(BLENDS, value) ? word(BLENDS[value]) : undefined;
 
 export const OPEN_PROPERTY_GROUPS = {
+  layerEdges: [layerEdges, "The edges that a layer smooths are a list of its four, for a layer that may smooth them"],
   monochrome: [monochrome, "A monochrome effect needs an opaque color, its amount and its bias"],
   threshold: [threshold, "An alpha threshold needs its color and its amount"],
   invisibleMarks: [invisibleMarks, "The marks of invisible characters are switched on or off"],
@@ -307,12 +325,12 @@ export const OPEN_PROPERTY_GROUPS = {
 
 export const OPEN_PROPERTY_KINDS = {
   markPositions,
+  fontLeading,
   hundredths,
   multiplyFilter,
   luminanceFilter,
   matrixFields,
   layerPerspective,
-  smoothedEdges,
   styleShadow,
   depthTurn,
   gridColor,

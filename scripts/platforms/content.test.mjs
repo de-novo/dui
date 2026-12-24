@@ -252,6 +252,21 @@ test("a GTK scale writes its number where the app asks for it", () => {
   assert.deepEqual([scale(left).variant, scale(left).numbers, shown(left)], ["value-left", { value: 0.4 }, ["0.40"]]);
 });
 
+test("a picture shows an icon at the size it was looked up for, an image at its own", () => {
+  const paintable = { type: "GtkIconPaintable", arguments: { "icon-name": "mail-unread-symbolic", size: 48 } };
+  const sizeIn = (type) => tree("gtk", type, { paintable }).style.filter(({ property }) => property === "fontSize").map(({ value }) => value.value);
+  assert.deepEqual([sizeIn("GtkPicture"), sizeIn("GtkImage")], [[48], [16]]);
+});
+
+test("a GTK range grows from its other end when it is inverted", () => {
+  const drawn = (type, given) => tree("gtk", type, { value: 0.4, ...given }).control;
+  for (const type of ["GtkScale", "GtkLevelBar", "GtkCellRendererProgress"]) {
+    assert.equal(drawn(type, { inverted: true }).numbers.inverted, 1, type);
+    assert.equal(drawn(type, { inverted: false }).numbers.inverted, undefined, type);
+  }
+  assert.deepEqual(["horizontal", "vertical"].map((orientation) => drawn("GtkScale", { orientation }).variant), [undefined, "vertical"]);
+});
+
 test("the marks of a GTK scale are numbers of the slider, and their texts its slots", () => {
   const mark = (value, position, label) => ({ type: "mark", arguments: { value, position, label } });
   const read = (...marks) => tree("gtk", "GtkScale", { value: 0.4, marks });
@@ -268,6 +283,9 @@ test("a GTK header names the column its table is sorted by", () => {
   assert.equal(numbers(column("Name"), column("Size", { "sort-order": "descending" })), undefined);
   assert.deepEqual(numbers(column("Name"), column("Size", { "sort-indicator": true })), { ascending: 1 });
   assert.deepEqual(numbers(column("Name", { "sort-indicator": true, "sort-order": "descending" })), { descending: 0 });
+  // The setting of the desktop turns the arrows around.
+  const turned = { "gtk-alternative-sort-arrows": true, columns: [column("Name", { "sort-indicator": true })] };
+  assert.deepEqual(tree("gtk", "GtkTreeView", turned).children[0].control.numbers, { descending: 0 });
 });
 
 test("a GTK stack switcher has a button for each page of its stack", () => {

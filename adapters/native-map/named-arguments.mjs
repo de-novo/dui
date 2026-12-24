@@ -7,11 +7,19 @@ const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key]
 const isText = (value) => typeof value === "string";
 const isNode = (value) => !!value && typeof value === "object" && isText(value.type);
 
-// A rule that only gives an argument another name or form (`namedArguments`).
-export const isNaming = (rule) => Boolean(rule?.as || rule?.wrap || rule?.spread || rule?.joins || rule?.belongs);
+// A rule that only gives an argument another name or form (`namedArguments`). One with `marks`
+// too spreads an object and marks a word.
+export const isNaming = (rule) => Boolean(rule?.as || rule?.wrap || (rule?.spread && !rule.marks) || rule?.joins || rule?.belongs);
 
 // The arguments of an object that means something else by a name than the widget does.
 const renamed = (given, names) => Object.fromEntries(Object.entries(given).map(([name, value]) => [own(names, name) ?? name, value]));
+
+/** The arguments that still count: a builder of the app takes the place of the ones that its
+ * rule names in `insteadOf`, such as those of the usual decoration. */
+function counted(rules, given) {
+  const replaced = Object.entries(given).flatMap(([name, value]) => (isNode(value) && own(rules, name)?.insteadOf) || []);
+  return replaced.length ? Object.fromEntries(Object.entries(given).filter(([name]) => !replaced.includes(name))) : given;
+}
 
 /** The arguments under the names the control table reads: the unlabelled title of a SwiftUI
  * control is its label, and the name of an icon becomes the widget that draws it. */
@@ -21,7 +29,7 @@ export function namedArguments({ platform, type, arguments: given = {}, kind }) 
   const joined = {};
   const inner = [];
   // What the class itself says, such as the text of a page that is loading.
-  for (const [name, value] of Object.entries({ ...exact?.$given, ...given })) {
+  for (const [name, value] of Object.entries({ ...exact?.$given, ...counted(exact, given) })) {
     const rule = own(exact, name) ?? own(any, name);
     // An argument that another one stands for, such as the title of a field with a prompt.
     if (isNaming(rule) && !holds(rule, given)) continue;
