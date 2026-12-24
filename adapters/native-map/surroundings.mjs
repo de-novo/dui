@@ -16,13 +16,16 @@ import { composeRules } from "./compose-places.mjs";
 import { directionRules } from "./own-direction.mjs";
 import { limitRules } from "./parent-limits.mjs";
 import { sixDecimals } from "./rounding.mjs";
+import { edgeRules } from "./edge-texts.mjs";
+import { gtkDesktopRules } from "./gtk-desktop.mjs";
+import { gtkSizeRules } from "./gtk-sizes.mjs";
 import { insetRules } from "./screen-insets.mjs";
 import { pairRules } from "./paired-facts.mjs";
 import { scrollRules } from "./scroll-facts.mjs";
 import { toolbarRules } from "./toolbar-places.mjs";
 import { Missing } from "./missing-fact.mjs";
 
-const OPERATIONS = { ...androidParentRules, ...androidPartRules, ...androidWindowRules, ...barRules, ...callbackRules, ...carouselRules, ...composeRules, ...directionRules, ...insetRules, ...limitRules, ...pairRules, ...scrollRules, ...toolbarRules };
+const OPERATIONS = { ...androidParentRules, ...androidPartRules, ...androidWindowRules, ...barRules, ...callbackRules, ...carouselRules, ...composeRules, ...directionRules, ...edgeRules, ...gtkDesktopRules, ...gtkSizeRules, ...insetRules, ...limitRules, ...pairRules, ...scrollRules, ...toolbarRules };
 const byInput = new Map();
 for (const [platform, { rules: list }] of Object.entries(rules.platforms))
   for (const rule of list) for (const input of rule.inputs) byInput.set(`${platform}/${input}`, rule);
