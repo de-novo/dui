@@ -3,6 +3,7 @@ import { statSync } from 'node:fs';
 import parseDataUrl from 'data-urls';
 import { corsDecision } from '../remote-rules.mjs';
 import { state } from '../host/artifacts.mjs';
+import { servedMode } from '../host/options.mjs';
 import { define } from '../host/sandbox.mjs';
 import { network } from './ledger.mjs';
 import {
@@ -19,9 +20,11 @@ import {
 import { updateAnswer } from './update-requests.mts';
 
 // A static build serves same-origin files. withCredentials does not change
-// that request. Never use a directory, or count a failed read as an answer.
+// that request. Never use a directory, or count a failed read as an answer. A running server
+// is never asked: the page's own request has no destination that says what it loads, and the
+// server may pass it on to a real backend.
 export function localRequestFile(absolute, fact) {
-  if (incompatibleRequestReason(fact)) return null;
+  if (servedMode || incompatibleRequestReason(fact)) return null;
   try {
     const file = resolveLocal(absolute);
     return file && statSync(file).isFile() ? file : null;
