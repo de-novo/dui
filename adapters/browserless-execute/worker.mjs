@@ -13,6 +13,7 @@ import { installMissingAccessorProbes, installMissingBrowserApiProbes } from './
 import { installCrypto, installPlatformGlobals } from './host/platform-globals.mjs';
 import { installNavigatorState } from './host/navigator.mjs';
 import { installPlatformNames } from './host/platform-names.mjs';
+import { installStandardInterfaces } from './host/standard-interfaces.mts';
 import { installFrames } from './host/frames.mjs';
 import { installTimers } from './time/virtual-tasks.mjs';
 import { installFocusFixup } from './time/focus-fixup.mjs';
@@ -85,6 +86,7 @@ installTimeObserver();
 installReferenceRelTokens();
 installLinkResources();
 installPlatformGlobals();
+installStandardInterfaces();
 installBlobStreams();
 installRequestGlobals();
 installViewportGlobals();
