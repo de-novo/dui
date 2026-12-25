@@ -170,6 +170,10 @@ jobs:
       - name: Fetch and build the app
         env:
           APP: ${{ matrix.app }}
+          # The app's own build scripts (esbuild, sharp, …) run here: a pinned commit, built in
+          # a throwaway runner. Current pnpm refuses them unless they are allowed.
+          npm_config_dangerously_allow_all_builds: "true"
+          pnpm_config_dangerously_allow_all_builds: "true"
         run: |
           chmod +x bin/dui
           jq -e --arg app "$APP" '.[] | select(.key == $app)' .github/web-v8-corpus.json > app.json
@@ -197,7 +201,7 @@ jobs:
             if [ "$engine" = v8 ]; then export DUI_JS_ENGINE=v8; else unset DUI_JS_ENGINE; fi
             start=$(date +%s)
             HOME="$PWD/home" /usr/bin/time -v bin/dui expand --all-screens "$(cat model-path)" \
-              --width 1440 --height 900 --execute --out "results/$engine.json" \
+              --width 1440 --height 900 --out "results/$engine.json" --execute \
               > "results/$engine.stdout" 2> "results/$engine.stderr" || echo "exit $?" >> "results/$engine.stderr"
             echo "$engine $(( $(date +%s) - start )) s, peak $(grep 'Maximum resident' results/$engine.stderr | awk '{print int($NF/1024)}') MB" >> results/times.txt
           done
@@ -253,6 +257,7 @@ jobs:
           path: |
             results/times.txt
             results/*.stderr
+            results/*.stdout
             results/node.json
             results/v8.json
           retention-days: 7
