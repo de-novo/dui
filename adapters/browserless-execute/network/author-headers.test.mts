@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { evaluateInDocument, runWorker } from "../test-support/run-worker.mjs";
+import { open, serve } from "../test-support/served-page.mts";
 
 const files = { "icons/flag.svg": "<svg/>" };
 
@@ -15,10 +16,11 @@ test("a file is the answer to a request that only names the types it reads", () 
       request.send();
     });
     const fetched = await fetch("icons/flag.svg", { headers: { "Accept-Language": "ko" } });
-    return [await send("Accept", "application/json, text/plain, */*"), await fetched.text()];`,
+    const accepted = await fetch("icons/flag.svg", { headers: { accept: "image/svg+xml" } });
+    return [await send("Accept", "application/json, text/plain, */*"), await fetched.text(), await accepted.text()];`,
     { files },
   );
-  assert.deepEqual(texts, ["<svg/>", "<svg/>"]);
+  assert.deepEqual(texts, ["<svg/>", "<svg/>", "<svg/>"]);
 });
 
 test("a request for a part of a file, or with a header of the page's own, waits", () => {
@@ -59,8 +61,38 @@ test("Accept never makes a cross-origin request eligible for a file or remote re
       },
     },
   );
-  assert.deepEqual(network.answered.filter((entry) => entry.url === url), []);
+  assert.deepEqual(
+    network.answered.filter((entry) => entry.url === url),
+    [],
+  );
   const pending = network.pending.filter((entry) => entry.url === url);
   assert.deepEqual(pending.map((entry) => entry.type).sort(), ["XMLHttpRequest", "fetch"]);
   for (const entry of pending) assert.match(entry.reason ?? "", /author headers/);
+});
+
+test("Accept cannot send script requests to a running server", async (context) => {
+  const server = await serve(context, {
+    "/": [
+      "text/html",
+      `<!doctype html><script>
+        fetch('/icons/flag.svg', { headers: { Accept: 'image/svg+xml' } });
+        const xhr = new XMLHttpRequest();
+        xhr.open('GET', '/icons/flag.svg');
+        xhr.setRequestHeader('Accept', 'image/svg+xml');
+        xhr.send();
+      </script>`,
+    ],
+    "/icons/flag.svg": ["image/svg+xml", "<svg/>"],
+  });
+  const page = open(context, server.origin, false);
+  await page.ended;
+  assert.ok(!server.asked.includes("/icons/flag.svg"));
+  const { pending } = page.result().network;
+  assert.deepEqual(
+    pending
+      .filter((entry: { url: string }) => entry.url === server.origin + "/icons/flag.svg")
+      .map((entry: { type: string }) => entry.type)
+      .sort(),
+    ["XMLHttpRequest", "fetch"],
+  );
 });
