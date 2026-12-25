@@ -62,19 +62,15 @@ impl Marks {
 
     // The probes show separate labels between Latin letters. Never split a joined
     // emoji or a cursive run to insert a label without evidence for that shaping.
-    pub fn check_joiners(&mut self, text: &str) {
-        if self.ignorables {
-            self.complex_joiners = text.char_indices().any(|(i, ch)| {
-                matches!(ch, '\u{200c}' | '\u{200d}')
-                    && [
-                        text[..i].chars().next_back(),
-                        text[i + ch.len_utf8()..].chars().next(),
-                    ]
-                    .into_iter()
-                    .flatten()
-                    .any(|c| !c.is_ascii())
-            });
-        }
+    pub fn check_joiner(&mut self, text: &str, i: usize, ch: char) {
+        self.complex_joiners = self.ignorables
+            && matches!(ch, '\u{200c}' | '\u{200d}')
+            && [
+                text[..i].chars().next_back(),
+                text[i + ch.len_utf8()..].chars().next(),
+            ]
+            .into_iter()
+            .any(|c| c.is_none_or(|c| !c.is_ascii()));
     }
 
     pub fn mark(self, ch: char, height: f64) -> Option<VisibleMark> {
@@ -109,4 +105,45 @@ fn default_ignorable(ch: char) -> bool {
         0x180b..=0x180f | 0x200b..=0x200f | 0x202a..=0x202e | 0x2060..=0x206f |
         0x3164 | 0xfe00..=0xfe0f | 0xfeff | 0xffa0 | 0xfff0..=0xfff8 |
         0x1bca0..=0x1bca3 | 0x1d173..=0x1d17a | 0xe0000..=0xe0fff)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn measured_columns_follow_natural_height_and_font_size() {
+        let marks = Marks::of(Some("separators ignorables"));
+        // Public layout runs. Widths agree to within two Pango units (1/1024 px each).
+        for (size, height, two, three) in [
+            (11., 13.3096, 7.8252, 10.9649),
+            (18., 21.7793, 12.8057, 17.9414),
+            (18., 20.9531, 12.6709, 17.7880),
+            (48., 58.0781, 34.1484, 47.8467),
+        ] {
+            let width = |ch| marks.mark(ch, height).expect("measured").advance(size);
+            assert!((width('\u{a0}') - two).abs() < 0.002);
+            assert!((width('\u{200b}') - three).abs() < 0.002);
+        }
+    }
+
+    #[test]
+    fn each_measured_label_keeps_its_rows_and_a_missing_label_is_a_gap() {
+        let marks = Marks::of(Some("ignorables"));
+        for (ch, rows) in [
+            ('\u{ad}', ("SHY", "")),
+            ('\u{200b}', ("ZWS", "")),
+            ('\u{200c}', ("ZW", "NJ")),
+            ('\u{200d}', ("ZWJ", "")),
+            ('\u{200e}', ("LRM", "")),
+            ('\u{202a}', ("LRE", "")),
+            ('\u{2060}', ("WJ", "")),
+            ('\u{feff}', ("ZWN", "BS")),
+        ] {
+            assert_eq!(marks.mark(ch, 22.).and_then(VisibleMark::rows), Some(rows));
+        }
+        assert!(marks.unknown('\u{fe0f}'));
+        assert!(!marks.unknown('a'));
+        assert!(!Marks::of(Some("controls")).unknown('\u{200b}'));
+    }
 }

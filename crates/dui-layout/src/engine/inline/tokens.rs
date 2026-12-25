@@ -376,6 +376,24 @@ fn run_leading(
     }
 }
 
+/// Only a stand-alone graphic mark changes the style. A tab keeps its stop.
+fn marked_style(
+    first: &InlineChar,
+    mut width: f64,
+    height: f64,
+) -> (crate::engine::shared_style::SharedStyle, f64) {
+    let mut drawn = first.style.clone();
+    if first.edge.is_none()
+        && let Some(mark) = first.rules.marks.mark(first.ch, height)
+    {
+        if first.tab.is_none() {
+            width = mark.advance(first.style.font.size);
+        }
+        drawn.change(|style| style.font.glyphs.get_or_insert_default().mark = Some(mark));
+    }
+    (drawn, width)
+}
+
 /// Measures characters that are drawn as one segment. `x` is where the segment starts in its
 /// token.
 fn measured_segment(
@@ -405,7 +423,11 @@ fn measured_segment(
         && text
             .chars()
             .all(|ch| matches!(ch, '\n' | '\r' | '\u{2028}' | '\u{2029}'));
-    let run = if first.tab.is_some() || first.edge.is_some() || line_break {
+    let run = if first.tab.is_some()
+        || first.edge.is_some()
+        || line_break
+        || first.rules.marks.mark(first.ch, 0.0).is_some()
+    {
         " "
     } else {
         &text
@@ -430,16 +452,7 @@ fn measured_segment(
     } else {
         (measured.height, measured.ascent)
     };
-    let mut drawn = first.style.clone();
-    let mut width = width;
-    if first.edge.is_none()
-        && let Some(mark) = first.rules.marks.mark(first.ch, natural.0)
-    {
-        if first.tab.is_none() {
-            width = mark.advance(style.font.size);
-        }
-        drawn.change(|style| style.font.glyphs.get_or_insert_default().mark = Some(mark));
-    }
+    let (drawn, width) = marked_style(first, width, natural.0);
     let leading = run_leading(run, first, natural, measurer);
     // Emphasis marks over or under the text may need more room than the leading.
     let marks = first

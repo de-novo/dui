@@ -200,13 +200,12 @@ impl<'a> Collector<'a> {
             Some(_) | None => Default::default(),
         };
         rules.unhyphenated = hyphenation.no_patterns;
-        rules.marks.check_joiners(&content);
         let mut places = hyphenation.places.into_iter().peekable();
         let caps = small_caps::Caps::of(&style, inherited, self.measurer);
         let style = caps.style.unwrap_or(style);
         let small_caps = caps.faked;
         let mut smaller = false;
-        let one = |ch: char, style: &SharedStyle| InlineChar {
+        let one = |ch: char, style: &SharedStyle, rules| InlineChar {
             rules,
             tab: if ch == '\t' { tab.clone() } else { None },
             break_all,
@@ -214,6 +213,7 @@ impl<'a> Collector<'a> {
             ..InlineChar::mark(ch, around.item, style.clone())
         };
         for (at, ch) in content.char_indices() {
+            rules.marks.check_joiner(&content, at, ch);
             if places.next_if_eq(&at).is_some()
                 && let Some(previous) = self.chars.last_mut()
             {
@@ -235,9 +235,9 @@ impl<'a> Collector<'a> {
             smaller = small.is_some();
             match small {
                 Some((capitals, style)) => {
-                    self.chars.extend(capitals.map(|ch| one(ch, style)));
+                    self.chars.extend(capitals.map(|ch| one(ch, style, rules)));
                 }
-                None => self.chars.push(one(ch, &style)),
+                None => self.chars.push(one(ch, &style, rules)),
             }
         }
     }

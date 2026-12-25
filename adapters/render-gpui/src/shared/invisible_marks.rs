@@ -7,7 +7,7 @@ use super::{
     text_runs::styled_runs,
 };
 use dui_layout::{BoxNode, TextLineFragment, invisible_marks::VisibleMark};
-use gpui::{App, Bounds, Corners, Hsla, Window, point, px, size};
+use gpui::{App, Bounds, Hsla, Window, point, px, size};
 
 const PROPERTY: &str = "invisibleCharacterMarks";
 
@@ -33,8 +33,11 @@ struct Cell {
 impl Cell {
     fn rect(&self, x: f32, y: f32, w: f32, h: f32, window: &mut Window) {
         if w > 0. && h > 0. {
-            let rect = Bounds::new(point(px(x), px(y)), size(px(w), px(h)));
-            crate::transform::fill_rect(window, rect, Corners::default(), self.color);
+            // Quad edges snap to device pixels. These strokes are often less than
+            // a pixel wide, so keep the fractional coverage of the whole contour.
+            let points =
+                [(x, y), (x + w, y), (x + w, y + h), (x, y + h)].map(|(x, y)| point(px(x), px(y)));
+            fill_polygons(&[points.to_vec()], self.color, window);
         }
     }
 
@@ -49,7 +52,7 @@ impl Cell {
         } else {
             (right, left, self.center, -1.)
         };
-        let base = tip + direction * (8. * s).min(right - left);
+        let base = tip + direction * (8. * s).min((right - left) * 2. / 3.);
         self.rect(base.min(tail), y - s / 2., (base - tail).abs(), s, window);
         if returns {
             self.rect(tail - s / 2., self.center - 5. * s, s, 8. * s, window);
@@ -95,34 +98,34 @@ impl Cell {
         } else {
             (height - 3. * s) / 4.
         };
-        let mut x = px(left);
+        // Each letter occupies one column with one stroke between adjacent
+        // columns. The label's advance must never change the surrounding text.
+        let column = (width - 3. * s) / rows.0.len() as f32;
         for (index, text) in [rows.0, rows.1].into_iter().enumerate() {
-            if text.is_empty() {
-                continue;
-            }
-            let mut runs = styled_runs(window.text_system(), text, &style, false);
-            for run in &mut runs {
-                run.color = self.color;
-            }
-            let line = window.text_system().shape_line(
-                text.into(),
-                px(style.font.size as f32),
-                &runs,
-                None,
-            );
-            if index == 0 {
-                x += (px(width) - line.width) / 2.;
-            }
             let center = self.center + if index == 0 { -offset } else { offset };
-            let baseline = px(center + (height - 6. * s) / 4.);
-            crate::transform::line(
-                &line,
-                point(x, baseline - line.ascent),
-                line.ascent + line.descent,
-                self.color,
-                window,
-                cx,
-            );
+            let baseline = px(center + (height - 4. * s) / 4.);
+            for (i, ch) in text.char_indices() {
+                let letter = ch.to_string();
+                let mut runs = styled_runs(window.text_system(), &letter, &style, false);
+                for run in &mut runs {
+                    run.color = self.color;
+                }
+                let line = window.text_system().shape_line(
+                    letter.into(),
+                    px(style.font.size as f32),
+                    &runs,
+                    None,
+                );
+                let middle = left + 1.5 * s + (i as f32 + 0.5) * column;
+                crate::transform::line(
+                    &line,
+                    point(px(middle) - line.width / 2., baseline - line.ascent),
+                    line.ascent + line.descent,
+                    self.color,
+                    window,
+                    cx,
+                );
+            }
         }
     }
 }
@@ -160,7 +163,9 @@ pub(super) fn paint(
                 ),
                 size(px(2. * radius), px(2. * radius)),
             );
-            crate::transform::fill_rect(window, rect, Corners::all(px(radius)), color);
+            if let Some(path) = super::marker_symbol::ellipse_path(rect, None) {
+                crate::pen::path(window, path, color);
+            }
         }
         _ => {
             if let Some(rows) = mark.rows() {

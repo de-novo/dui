@@ -231,3 +231,22 @@ fn control_marks_do_not_stand_in_for_ignorables_or_change_shaping() {
         tree.root.unresolved
     );
 }
+
+#[test]
+fn visible_marks_keep_unicode_wrap_opportunities() {
+    let wraps = |ch: char| {
+        let mut root = sized_text_root("root", &format!("a{ch}b"), 16.);
+        root.style.push(declaration(
+            sm::StyleProperty::InvisibleCharacterMarks,
+            keyword("separators ignorables"),
+        ));
+        let tree = layout_test_tree(root);
+        tree.root
+            .text_lines
+            .iter()
+            .any(|l| l.line == 1 && l.text == "b")
+    };
+    assert!(wraps('\u{200b}'));
+    assert!(!wraps('\u{2060}'));
+    assert!(!wraps('\u{a0}'));
+}
