@@ -27,9 +27,9 @@ test("a page without a server ends with its caller", { timeout: 20000 }, async (
     "--import",
     `data:text/javascript,${encodeURIComponent(hold)}`,
     fileURLToPath(new URL("../worker.mjs", import.meta.url)),
-    ...["--html", html, "--root", root, "--state-json", path.join(root, "state.json")],
-    ...["--out", path.join(root, "out.json"), "--document-scripts"],
-  ];
+    `--html ${html} --root ${root} --document-scripts`.split(" "),
+    ["--state-json", path.join(root, "state.json"), "--out", path.join(root, "out.json")],
+  ].flat();
   const start = `require("node:child_process").spawn(process.execPath, ${JSON.stringify(args)},
     { stdio: "ignore" }); setInterval(() => {}, 1000);`;
   const caller = spawn(process.execPath, ["-e", start], { stdio: "ignore" });
