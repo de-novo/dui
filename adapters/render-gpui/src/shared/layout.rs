@@ -23,7 +23,7 @@ pub struct SharedLayout {
     pub probe_missing: usize,
     pub missing_by_probe: BTreeMap<&'static str, usize>,
     /// What the font, line and container units of each element are worth.
-    units: Rc<LengthUnitsById>,
+    pub(crate) units: Rc<LengthUnitsById>,
     /// The page's own fonts, alive while this layout is drawn.
     pub fonts: crate::page_fonts::PageFonts,
     /// The text boxes of each element's drawing, broken into lines.

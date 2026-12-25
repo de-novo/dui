@@ -54,10 +54,11 @@ fn parts() {
             part("nodes", &mut || drop(std::mem::take(&mut context.nodes)));
             part("drawings", &mut || drop(std::mem::take(&mut context.drawings)));
             part("styles", &mut || drop(std::mem::take(&mut context.styles)));
+            part("maps", &mut || { context.opacities.clear(); context.parents.clear(); context.decorations.clear(); });
             let mut context = Some(context);
             part("context rest", &mut || drop(context.take()));
-            let crate::shared::SharedLayout { tree, fonts, .. } = layout.take().unwrap();
-            let (mut tree, mut fonts) = (Some(tree), Some(fonts));
+            let crate::shared::SharedLayout { tree, fonts, units, .. } = layout.take().unwrap();
+            let (mut tree, mut fonts, mut units) = (Some(tree), Some(fonts), Some(units));
             line.push(("layout rest", {
                 let all = all;
                 let done: usize = line[3..].iter().map(|(_, b)| *b).sum();
@@ -69,6 +70,7 @@ fn parts() {
                 line.push((name, h - held()));
             };
             part("page fonts", &mut || drop(fonts.take()));
+            part("units", &mut || drop(units.take()));
             part("tree", &mut || drop(tree.take()));
             if round == 1 {
                 for (name, bytes) in &line {
