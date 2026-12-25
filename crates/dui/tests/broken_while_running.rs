@@ -386,3 +386,42 @@ fn a_page_that_draws_an_error_itself_stays_open_for_the_repair() {
     assert_eq!(server.openings(), openings, "it is the same page");
     assert_eq!(viewer.card(), repaired);
 }
+
+/// How many pages were opened once no more of them follow for a while.
+fn openings_at_rest(server: &Server) -> usize {
+    let started = Instant::now();
+    let (mut openings, mut since) = (server.openings(), Instant::now());
+    while since.elapsed() < Duration::from_secs(3) {
+        assert!(started.elapsed() < PATIENCE, "pages are opened on and on");
+        thread::sleep(Duration::from_millis(50));
+        if server.openings() != openings {
+            (openings, since) = (server.openings(), Instant::now());
+        }
+    }
+    openings
+}
+
+#[test]
+fn a_page_that_logs_the_same_error_at_every_opening_is_opened_again_for_it_once() {
+    let server = Server::default();
+    let viewer = Viewer::open(&server);
+    let first = viewer.until("the page opens", is_current);
+    let notes = |count: u32| {
+        let drawing = part(&format!("<p>{count} notes</p>"));
+        format!("{drawing}\nconsole.error(new Error('no answer'));")
+    };
+    server.give("/part.js", Some(notes(1)));
+    server.save(Some(script("", "import('/part.js')")));
+    let mut last = next(&viewer, "the page with its part shows", &first);
+    let mut openings = vec![openings_at_rest(&server)];
+    for count in 2..=4 {
+        server.give("/part.js", Some(notes(count)));
+        server.update(&format!("/part.js?t={count}"), &notes(count));
+        last = next(&viewer, "the save shows", &last);
+        assert!(viewer.picture(&last).contains(&format!("{count} notes")));
+        openings.push(openings_at_rest(&server));
+        last = viewer.until("the page is at rest", is_current);
+    }
+    assert!(openings[1] > openings[0], "{openings:?}");
+    assert_eq!(openings[1..], [openings[1]; 3], "{openings:?}");
+}
