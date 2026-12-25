@@ -3,4 +3,5 @@
 mod broken_while_running;
 mod build;
 mod developer_server;
+mod order_of_work;
 mod state_that_draws;

@@ -1,12 +1,9 @@
 //! What the card of a followed page says when a save breaks the page while it runs, and that the
 //! repair brings the page back. A small server stands for the developer's.
 
-use super::developer_server::{PAGE, Server, Viewer, is_current, next};
+use super::developer_server::{Server, Viewer, is_current, next};
 use std::{thread, time::Duration};
 
-/// The same page with a link to a second one, which runs the same script.
-const FIRST: &str = r#"<!doctype html><html><head><title>Notes</title></head>
-<body><main></main><a href="about.html">About</a><script type="module" src="/main.js"></script></body></html>"#;
 /// The third line of the script is line 5, column 3 of `main.ts`.
 const MAP: &str = r#"{"version":3,"sources":["main.ts"],"names":[],"mappings":";;AAIE"}"#;
 
@@ -52,40 +49,6 @@ fn an_error_before_anything_is_drawn_stands_over_the_last_picture_until_the_repa
     server.save(Some(script("", "")));
     let repaired = viewer.until("the repair shows", is_current);
     assert!(viewer.picture(&repaired).contains("three notes"));
-}
-
-#[test]
-fn a_shared_script_that_breaks_opens_each_screen_once_and_the_next_fault_has_its_own_words() {
-    let server = Server::default();
-    let viewer = Viewer::over(
-        &server,
-        &[("index.html", FIRST), ("about.html", PAGE)],
-        &script("", ""),
-    );
-    let good = viewer.until_all("the pages open", is_current);
-    assert_eq!(good.len(), 2);
-
-    server.save(Some(script("throw new Error('no notes')", "")));
-    let broken = viewer.until_all("the error shows", |card| card.reason.contains("no notes"));
-    for (name, card) in &broken {
-        assert!(card.reason.contains("main.ts:5"), "{name}: {card:?}");
-        assert_eq!(card.picture, good[name].picture, "the last good picture");
-    }
-    thread::sleep(Duration::from_millis(500));
-    let openings = server.openings();
-    thread::sleep(Duration::from_millis(3000));
-    assert_eq!(server.openings(), openings, "nothing opens them again");
-    assert_eq!(viewer.cards(), broken);
-
-    server.save(None);
-    let refused = viewer.until_all("the refusal shows", |card| card.reason.contains("/main.js"));
-    for (name, card) in &refused {
-        assert!(!card.reason.contains("no notes"), "{name}: {card:?}");
-        assert_eq!(card.picture, good[name].picture, "the last good picture");
-    }
-
-    server.save(Some(script("", "")));
-    viewer.until_all("the repair shows", is_current);
 }
 
 #[test]

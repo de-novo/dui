@@ -2,18 +2,18 @@
 
 use serde_json::Value;
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     fs,
     io::{BufRead as _, BufReader, Read as _, Write as _},
     net::{TcpListener, TcpStream},
     path::Path,
     process::{Child, Command, Stdio},
-    sync::{Arc, Mutex},
+    sync::{Arc, Condvar, Mutex},
     thread,
     time::{Duration, Instant},
 };
 
-pub const PAGE: &str = r#"<!doctype html><html><head><title>Notes</title></head>
+const PAGE: &str = r#"<!doctype html><html><head><title>Notes</title></head>
 <body><main></main><script type="module" src="/main.js"></script></body></html>"#;
 /// How long a slow machine may take for one step.
 const PATIENCE: Duration = Duration::from_secs(60);
@@ -23,6 +23,9 @@ const PATIENCE: Duration = Duration::from_secs(60);
 pub struct Server {
     files: Arc<Mutex<BTreeMap<String, Option<String>>>>,
     streams: Arc<Mutex<Vec<TcpStream>>>,
+    /// What was asked for, in this order.
+    asked: Arc<Mutex<Vec<String>>>,
+    held: Arc<(Mutex<BTreeSet<String>>, Condvar)>,
 }
 
 impl Server {
@@ -55,13 +58,15 @@ impl Server {
             self.streams.lock().expect("streams").push(stream);
             return;
         }
+        self.asked.lock().expect("requests").push(path.clone());
+        self.wait_for_release(&path);
         let file = self.files.lock().expect("files").get(&path).cloned();
         let (status, text) = match file {
             Some(Some(text)) => ("200 OK", text),
             Some(None) => ("500 Broken", "it does not compile".to_owned()),
             None => ("404 Not Found", String::new()),
         };
-        let is_page = path == "/" || path.ends_with(".html");
+        let is_page = text.starts_with("<!doctype html>");
         let kind = if is_page { "html" } else { "javascript" };
         let length = text.len();
         let answer = format!(
@@ -85,6 +90,29 @@ impl Server {
     pub fn give(&self, path: &str, text: Option<String>) {
         let mut files = self.files.lock().expect("files");
         files.insert(path.to_owned(), text);
+    }
+
+    /// Lets everyone who asks for one of `paths` wait for the answer.
+    pub fn hold(&self, paths: &[&str]) {
+        let held = paths.iter().map(|path| (*path).to_owned());
+        self.held.0.lock().expect("held files").extend(held);
+    }
+
+    pub fn release(&self, path: &str) {
+        self.held.0.lock().expect("held files").remove(path);
+        self.held.1.notify_all();
+    }
+
+    fn wait_for_release(&self, path: &str) {
+        let held = self.held.0.lock().expect("held files");
+        let waited = self.held.1.wait_while(held, |held| held.contains(path));
+        drop(waited.expect("held files"));
+    }
+
+    /// How often `path` was asked for.
+    pub fn questions(&self, path: &str) -> usize {
+        let asked = self.asked.lock().expect("requests");
+        asked.iter().filter(|asked| *asked == path).count()
     }
 
     /// Waits until the page that stays open listens: no other one opened for a while.
@@ -135,21 +163,24 @@ pub struct Card {
 impl Viewer {
     /// Opens the page whose script is `script`.
     pub fn open(server: &Server, script: &str) -> Self {
-        Self::over(server, &[("index.html", PAGE)], script)
+        server.give("/", Some(PAGE.to_owned()));
+        server.save(Some(script.to_owned()));
+        Self::over(
+            server,
+            &[("index.html", PAGE), ("main.js", script), ("main.ts", "")],
+        )
     }
 
-    /// Follows a server with these `pages`, of which the first one is shown.
-    pub fn over(server: &Server, pages: &[(&str, &str)], script: &str) -> Self {
+    /// Follows `server` over a run of a project with these `files`.
+    pub fn over(server: &Server, files: &[(&str, &str)]) -> Self {
         let directory = tempfile::tempdir().expect("directory");
         let root = directory.path();
         let project = root.join("project");
-        fs::create_dir_all(&project).expect("project");
-        for (name, text) in pages {
-            fs::write(project.join(name), text).expect("page");
-            server.give(&format!("/{name}"), Some((*text).to_owned()));
+        for (name, text) in files {
+            let file = project.join(name);
+            fs::create_dir_all(file.parent().expect("folder")).expect("project");
+            fs::write(file, text).expect("source");
         }
-        fs::write(project.join("main.js"), script).expect("script");
-        fs::write(project.join("main.ts"), "").expect("source");
         let web = root.join("web");
         fs::create_dir_all(&web).expect("viewer");
         fs::write(web.join("index.html"), "viewer").expect("viewer");
@@ -162,8 +193,6 @@ impl Viewer {
         let mapped: Value = serde_json::from_slice(&mapped.stdout).expect("report of dui map");
         let run = mapped["output"].as_str().expect("run").to_owned();
 
-        server.give("/", Some(pages[0].1.to_owned()));
-        server.save(Some(script.to_owned()));
         let mut process = dui(root)
             .env("DUI_GPUI_WEB_DIR", &web)
             .args(["serve", &run, "--port", "0", "--server", &server.start()])
