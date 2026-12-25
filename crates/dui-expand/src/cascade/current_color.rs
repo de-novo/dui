@@ -12,6 +12,52 @@ use crate::cascade::settled_animation;
 use dui_core::source_model as sm;
 use dui_core::source_model::accepts_style_value;
 
+/// `text` with `color` in place of every `currentcolor`, read as one color. `None` for a text
+/// without that word, or one that is no color even then.
+fn mixed_with(text: &str, color: &sm::StyleValue) -> Option<sm::StyleValue> {
+    let sm::StyleValue::Color { value, css } = color else {
+        return None;
+    };
+    let color = css.as_deref().unwrap_or(value);
+    let lower = text.to_ascii_lowercase();
+    let in_name = |byte: Option<&u8>| {
+        byte.is_some_and(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'))
+    };
+    let mut out = String::new();
+    let mut from = 0;
+    for (at, word) in lower.match_indices("currentcolor") {
+        let end = at + word.len();
+        let before = at.checked_sub(1).and_then(|at| lower.as_bytes().get(at));
+        if in_name(before) || in_name(lower.as_bytes().get(end)) {
+            continue;
+        }
+        out.push_str(&text[from..at]);
+        out.push_str(color);
+        from = end;
+    }
+    if from == 0 {
+        return None;
+    }
+    out.push_str(&text[from..]);
+    dui_css::value::color(&out)
+}
+
+/// The color of a function with `currentcolor` in it, such as `color-mix()` (CSS Color 5 §2),
+/// where that word stands for the color of `start`.
+fn mixed_color(
+    value: &sm::StyleValue,
+    start: Option<usize>,
+    ctx: ElementCascadeCtx<'_>,
+) -> Option<sm::StyleValue> {
+    let sm::StyleValue::Unresolved { text, .. } = value else {
+        return None;
+    };
+    if !text.to_ascii_lowercase().contains("currentcolor") {
+        return None;
+    }
+    mixed_with(text, &color_of(start, ctx)?)
+}
+
 fn current_color_value(ctx: ElementCascadeCtx<'_>) -> Option<sm::StyleValue> {
     // `currentcolor` uses the element's computed color. Walk the local cascade one
     // element at a time so an author `color` declaration on a link (including explicit
@@ -78,6 +124,13 @@ fn current_color_value(ctx: ElementCascadeCtx<'_>) -> Option<sm::StyleValue> {
                     return Some(color)
                         .filter(|color| accepts_style_value(sm::StyleProperty::Color, color));
                 }
+                // A color that no rule could read is accepted too, but may be a mix.
+                value
+                    if let Some(mixed) =
+                        mixed_color(&value, ctx.tree.element(index).parent, ctx) =>
+                {
+                    return Some(mixed);
+                }
                 value if accepts_style_value(sm::StyleProperty::Color, &value) => {
                     return Some(value);
                 }
@@ -97,7 +150,19 @@ fn current_color_value(ctx: ElementCascadeCtx<'_>) -> Option<sm::StyleValue> {
             Decision::Unresolved { .. } => return None,
         }
     }
-    // CSS Color 4 §6.1: the initial color is `CanvasText` in the scheme of the root.
+    initial_color(ctx)
+}
+
+/// The color of an element, or the initial one above the root.
+fn color_of(element: Option<usize>, ctx: ElementCascadeCtx<'_>) -> Option<sm::StyleValue> {
+    match element {
+        Some(element) => current_color_value(ctx.at(element)),
+        None => initial_color(ctx),
+    }
+}
+
+/// CSS Color 4 §6.1: the initial color is `CanvasText` in the scheme of the root.
+fn initial_color(ctx: ElementCascadeCtx<'_>) -> Option<sm::StyleValue> {
     let root = ctx
         .tree
         .by_id
@@ -240,11 +305,19 @@ pub(super) fn resolve_current_color(
             | P::BorderBottomColor
             | P::BorderLeftColor
             | P::DotColor
+            | P::OutlineColor
             | P::ShadowColor
             | P::TextDecorationColor
     ) {
         return decision;
     }
+    // On the color property itself currentcolor is treated as inherit, so the walk starts at
+    // the parent instead of the element.
+    let start = if property == P::Color {
+        ctx.tree.element(ctx.element).parent
+    } else {
+        Some(ctx.element)
+    };
     match decision {
         Decision::Winner {
             value,
@@ -254,20 +327,13 @@ pub(super) fn resolve_current_color(
         } => {
             if matches!(&value, sm::StyleValue::Keyword { value: keyword } if keyword.eq_ignore_ascii_case("currentcolor"))
             {
-                // On the color property itself currentcolor is treated as inherit, so
-                // the walk starts at the parent instead of the element.
-                let start = if property == P::Color {
-                    ctx.tree.element(ctx.element).parent
-                } else {
-                    Some(ctx.element)
-                };
                 let color = if bevelled_side(property, ctx) {
                     Some(sm::StyleValue::Color {
                         value: "#eeeeee".into(),
                         css: None,
                     })
                 } else {
-                    start.and_then(|start| current_color_value(ctx.at(start)))
+                    color_of(start, ctx)
                 };
                 if let Some(color) = color {
                     Decision::Winner {
@@ -288,7 +354,7 @@ pub(super) fn resolve_current_color(
                 }
             } else {
                 Decision::Winner {
-                    value,
+                    value: mixed_color(&value, start, ctx).unwrap_or(value),
                     from,
                     rule_id,
                     declaration_css_property,
@@ -296,5 +362,31 @@ pub(super) fn resolve_current_color(
             }
         }
         decision => decision,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_the_word_itself_stands_for_the_color() {
+        let blue = sm::StyleValue::Color {
+            value: "#0000ff".into(),
+            css: None,
+        };
+        let mixed = |text: &str| match mixed_with(text, &blue)? {
+            sm::StyleValue::Color { value, .. } => Some(value),
+            _ => None,
+        };
+        let mix = "color-mix(in srgb, CurrentColor, currentcolor 50%)";
+        assert_eq!(mixed(mix).as_deref(), Some("#0000ff"));
+        for text in [
+            "color-mix(in srgb, red, blue)",
+            "color-mix(in srgb, x-currentcolor, red)",
+            "color-mix(in srgb, currentcolors, red)",
+        ] {
+            assert_eq!(mixed(text), None, "{text}");
+        }
     }
 }
