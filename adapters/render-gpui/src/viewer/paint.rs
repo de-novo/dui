@@ -17,12 +17,17 @@ use std::time::Duration;
 /// takes longer.
 const BETWEEN_LAYOUTS: Duration = Duration::from_millis(100);
 
+/// What a frame has for work that no picture waits for, so that the viewer stays usable meanwhile.
+const FOR_LATER: Duration = Duration::from_millis(8);
+
 /// What one pass over the map painted.
 #[derive(Default)]
 pub(super) struct Painted {
     pub(super) screens: usize,
     /// Screens in view that have no picture yet, or for which there is no memory.
     pub(super) waiting: usize,
+    /// Screens whose report was made. Only these count into `unresolved` and `unrenderable`.
+    pub(super) reported: usize,
     pub(super) unresolved: usize,
     pub(super) unrenderable: usize,
     /// What the frame has still time for.
@@ -199,10 +204,19 @@ impl Viewer {
             return;
         }
         // A layout takes long, so whoever waits sees each screen before the next one is laid out.
-        if self.next_frame.may_lay_out() {
+        let may_lay_out = self.next_frame.may_lay_out();
+        if may_lay_out {
             self.laying_out = self.archive.next_to_draw().is_some();
             self.lay_out_when_idle(window, cx);
-        } else if self.laying_out {
+        }
+        if !self.laying_out && !self.live_awaited {
+            self.read_next(&rect_at, window, cx);
+        }
+        let reports = !self.laying_out && self.make_reports();
+        // Only when nothing else is to be done, so that nobody waits for it.
+        let leaves = !self.laying_out && !reports && self.tidy();
+        // The end of a layout asks for a frame itself.
+        if self.laying_out && !may_lay_out || reports || leaves {
             // What is asked for while a frame is made does not make another one.
             cx.on_next_frame(window, |_, _, cx| cx.notify());
         }
@@ -234,11 +248,67 @@ impl Viewer {
         .detach();
     }
 
+    /// Reads the model of a screen in view, or of one that a small movement brings into view.
+    fn read_next(
+        &mut self,
+        rect_at: &impl Fn(usize) -> Rect,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let page = window.viewport_size();
+        let around = Rect {
+            origin: point(-page.width * 0.5, -page.height * 0.5),
+            size: size(page.width * 2., page.height * 2.),
+        };
+        let near: Vec<_> = self
+            .visible
+            .iter()
+            .enumerate()
+            .filter(|(position, _)| self.camera.frame(rect_at(*position)).intersects(&around))
+            .map(|(_, &card)| card)
+            .collect();
+        let Some(reading) = self.archive.read_next(&near) else {
+            return;
+        };
+        cx.spawn_in(window, async move |view, cx| {
+            let reading = reading.await;
+            let _ = view.update_in(cx, |view, _, cx| {
+                view.archive.take_in(reading);
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
     fn lay_out_a_part(&mut self, window: &Window) -> Drawing {
         if !self.rest.rests() || self.live_awaited {
             return Drawing::Nothing;
         }
         self.archive.draw_next(&self.env, &window.into(), a_while())
+    }
+
+    /// Frees what drawing a screen left behind. Whether there is more of it.
+    fn tidy(&self) -> bool {
+        let began = web_time::Instant::now();
+        crate::free_left(|| began.elapsed() >= FOR_LATER)
+    }
+
+    /// Goes on with the reports that somebody asked for: of the screen that the inspector shows,
+    /// or of all drawn ones. Whether any is left to make.
+    fn make_reports(&mut self) -> bool {
+        let cards = self.asked_reports();
+        let began = web_time::Instant::now();
+        self.archive
+            .go_on_with_reports(&cards, || began.elapsed() >= FOR_LATER)
+    }
+
+    /// Without a selected element the inspector shows the outermost one, which has issues too.
+    fn asked_reports(&self) -> Vec<usize> {
+        if self.all_reports {
+            return self.visible.clone();
+        }
+        let inspects = self.inspecting() && self.tab == super::InspectorTab::Inspect;
+        self.selected.filter(|_| inspects).into_iter().collect()
     }
 
     pub(super) fn paint(&self, window: &mut Window, cx: &mut App) {
@@ -403,8 +473,11 @@ impl Viewer {
         cx: &mut App,
     ) {
         painted.screens += 1;
-        painted.unresolved += frame.report.unresolved.len();
-        painted.unrenderable += frame.report.unrenderable.len();
+        if let Some(report) = frame.known_report() {
+            painted.reported += 1;
+            painted.unresolved += report.unresolved.len();
+            painted.unrenderable += report.unrenderable.len();
+        }
         window.paint_quad(fill(rect, crate::hsla(frame.background)));
         let zoom = self.camera.zoom;
         let failures = frame.paint_on_map(rect.origin, zoom, &mut painted.pace, window, cx);

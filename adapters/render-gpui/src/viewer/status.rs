@@ -124,6 +124,7 @@ impl Viewer {
             // Screens that do not show their exact picture yet.
             obj.insert("inexact".into(), json!(painted.pace.inexact()));
             obj.insert("waiting".into(), json!(painted.waiting));
+            obj.insert("reported".into(), json!(painted.reported));
             obj.insert("memory".into(), json!(crate::memory::held()));
         }
         status

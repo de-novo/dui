@@ -33,7 +33,8 @@ pub(crate) fn place(root: &mut BoxNode, model: &sm::Node) {
     fn walk(node: &mut BoxNode, page: Matrix4, deep: &BTreeSet<String>) {
         let page = node.transform.as_ref().map_or(page, |own| own.page_depth);
         if deep.contains(&node.id) {
-            node.particle_view = Some(multiply(&page, &translation(node.x, node.y, 0.0)));
+            let view = multiply(&page, &translation(node.x, node.y, 0.0));
+            node.particle_view = Some(Box::new(view));
         }
         // A box without a transform lies in the plane of the one around it.
         let mut flat = page;

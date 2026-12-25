@@ -5,7 +5,7 @@ use dui_core::source_model::{Component, Element, Fragment, Layer, Node, SourceMo
 use dui_layout::turns::turn;
 use serde::{Deserialize, de::value::MapDeserializer};
 use serde_json::{Map, Value};
-use std::{pin::Pin, sync::LazyLock};
+use std::{cell::RefCell, pin::Pin, sync::LazyLock};
 
 type Work<'a, T> = Pin<Box<dyn Future<Output = T> + 'a>>;
 
@@ -58,6 +58,40 @@ pub(crate) fn changed_copy<'a>(
     })
 }
 
+/// Applies `change` to `model` itself, to the same objects as [`changed_copy`] does.
+pub(crate) fn change_in_place<'a>(
+    model: &'a mut Value,
+    whole: fn(&Map<String, Value>) -> bool,
+    change: &'a dyn Fn(&mut Value),
+) -> Work<'a, ()> {
+    Box::pin(async move {
+        if let Value::Array(items) = model {
+            for item in items {
+                change_in_place(item, whole, change).await;
+            }
+            return;
+        }
+        turn().await;
+        let mut trees = Vec::new();
+        if let Value::Object(object) = model
+            && !whole(object)
+        {
+            for name in TREE_FIELDS {
+                if let Some(tree) = object.get_mut(name)
+                    && (tree.is_array() || tree.is_object())
+                {
+                    trees.push((name, tree.take()));
+                }
+            }
+        }
+        change(model);
+        for (name, mut tree) in trees {
+            change_in_place(&mut tree, whole, change).await;
+            model[name] = tree;
+        }
+    })
+}
+
 fn without_trees(object: &Map<String, Value>, instead: &Value) -> Map<String, Value> {
     object
         .iter()
@@ -72,21 +106,53 @@ fn without_trees(object: &Map<String, Value>, instead: &Value) -> Map<String, Va
         .collect()
 }
 
-/// Frees `value`, which may hold a whole model.
-pub(crate) async fn free(value: Value) {
-    let mut left = vec![value];
-    let mut freed = 0;
-    while let Some(value) = left.pop() {
-        match value {
-            Value::Array(items) => left.extend(items),
-            Value::Object(fields) => left.extend(fields.into_iter().map(|(_, value)| value)),
-            Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
-        }
-        freed += 1;
-        if freed % FREED_AT_ONCE == 0 {
-            turn().await;
+thread_local! {
+    /// What is left of the models of cards that are laid out. Freeing a model takes a tenth of the
+    /// time of its layout, and nobody has to wait for that to see the card.
+    static LEFT: RefCell<Vec<Value>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Leaves `value`, which may hold a whole model, to be freed by [`free_left`].
+pub(crate) fn free_later(value: Value) {
+    LEFT.with_borrow_mut(|left| left.push(value));
+}
+
+/// Frees what is left of laid-out models until it is `late`; whether there is more. The next
+/// layout frees the rest, so there is never more than one model left.
+pub fn free_left(mut late: impl FnMut() -> bool) -> bool {
+    while free_some() {
+        if late() {
+            return true;
         }
     }
+    false
+}
+
+/// The same in turns.
+pub(crate) async fn free_all() {
+    while free_some() {
+        turn().await;
+    }
+}
+
+/// Frees a few of the values; whether any is left.
+fn free_some() -> bool {
+    LEFT.with_borrow_mut(|left| {
+        for _ in 0..FREED_AT_ONCE {
+            match left.pop() {
+                Some(Value::Array(items)) => left.extend(items),
+                Some(Value::Object(fields)) => {
+                    left.extend(fields.into_iter().map(|(_, value)| value));
+                }
+                Some(Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_)) => {}
+                None => {
+                    left.shrink_to_fit();
+                    return false;
+                }
+            }
+        }
+        true
+    })
 }
 
 /// Reads `model` as [`SourceModel::deserialize`] does.
@@ -235,7 +301,20 @@ mod tests {
         expected["children"][0]["tag"] = json!("div!");
         expected["children"][1]["tag"] = json!("div!");
         assert_eq!(copy, expected);
+        let mut same = root.clone();
+        finish(change_in_place(&mut same, |_| false, &count));
+        assert_eq!(same, expected);
+        finish(change_in_place(&mut same, |_| true, &|_| {}));
+        assert_eq!(same, expected);
         assert_eq!(finish(changed_copy(&root, |_| true, &|_| {})), root);
-        finish(free(copy));
+    }
+
+    #[test]
+    fn a_model_that_is_left_is_freed_in_parts() {
+        let rows = (0..5_000).map(|row| element(&row.to_string(), json!([])));
+        free_later(rows.collect());
+        assert!(free_left(|| true), "one part is not all of it");
+        finish(free_all());
+        assert!(!free_left(|| true));
     }
 }

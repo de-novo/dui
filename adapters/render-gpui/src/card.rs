@@ -1,16 +1,14 @@
-//! One card: a screen of a model laid out by `dui-layout`, painted by this renderer, and the
-//! report of what it could not draw. Every viewer that shows a model screen, the map viewer
+//! One card: a screen of a model laid out by `dui-layout`, painted by this renderer, and, for
+//! whoever asks, the report of what it could not draw. Every viewer that shows a model screen, the map viewer
 //! on desktop and in the browser, the desktop app and `draw-models`, draws it through here,
 //! so a screen looks the same wherever it is shown.
 
 use crate::{
     RenderEnv, RenderReport, SharedLayout, SharedPaintContext,
     document::own_canvas_background,
-    model_in_turns::free,
+    model_in_turns::{free_all, free_later},
     page_fonts::PageFonts,
-    render_env_for_model,
-    report::report_in_turns,
-    report_layout, resolve_document_color_scheme,
+    render_env_for_model, resolve_document_color_scheme,
     shared::{PlacedCard, Screen, layout_page},
 };
 use dui_layout::turns::{finish, turn};
@@ -19,8 +17,10 @@ use serde_json::Value;
 use std::{borrow::Cow, cell::RefCell, collections::BTreeMap, path::PathBuf, rc::Rc, sync::Arc};
 
 mod moving;
+mod report_on_demand;
 mod unfinished;
 pub use moving::Pace;
+pub use report_on_demand::UnfinishedReport;
 pub use unfinished::Unfinished;
 
 /// The archived files a viewer read itself, by asset name. A card given them reads no other
@@ -37,7 +37,8 @@ pub struct Card {
     pub env: RenderEnv,
     /// The canvas colour behind the screen.
     pub background: u32,
-    pub report: RenderReport,
+    /// What it does not show, once somebody has asked.
+    report: RefCell<Option<Rc<RenderReport>>>,
     /// What it drew last, to draw it again while it moves.
     kept: RefCell<moving::Kept>,
 }
@@ -73,18 +74,35 @@ impl Card {
         files: Option<&ArchiveFiles>,
         text: Rc<WindowTextSystem>,
     ) -> Result<Self, String> {
-        finish(Self::lay_out_in_turns(model, env, files, text))
+        finish(Self::lay_out_in_turns(
+            Cow::Borrowed(model),
+            env,
+            files,
+            text,
+        ))
     }
 
-    /// The same with rests between the steps: see [`Unfinished`].
-    async fn lay_out_in_turns(
-        model: &Value,
+    /// The same for a model that nobody else needs. That spares a copy of it.
+    pub fn lay_out_owned(
+        model: Value,
         env: &RenderEnv,
         files: Option<&ArchiveFiles>,
         text: Rc<WindowTextSystem>,
     ) -> Result<Self, String> {
-        let env = render_env_for_model(model, env);
-        let fonts = PageFonts::load(model, &env);
+        finish(Self::lay_out_in_turns(Cow::Owned(model), env, files, text))
+    }
+
+    /// The same with rests between the steps: see [`Unfinished`].
+    async fn lay_out_in_turns(
+        model: Cow<'_, Value>,
+        env: &RenderEnv,
+        files: Option<&ArchiveFiles>,
+        text: Rc<WindowTextSystem>,
+    ) -> Result<Self, String> {
+        free_all().await;
+        let env = render_env_for_model(&model, env);
+        let background = own_canvas_background(&model, &env);
+        let fonts = PageFonts::load(&model, &env);
         turn().await;
         let page = fonts.page_model_in_turns(model).await;
         turn().await;
@@ -95,7 +113,7 @@ impl Card {
             .await
             .ok_or("the laid-out component has no root to paint")?;
         if let Cow::Owned(page) = page {
-            free(page).await;
+            free_later(page);
         }
         if let Some(files) = files {
             context.archive_only = true;
@@ -106,31 +124,20 @@ impl Card {
             crate::card_images::share(&mut context, folder);
         }
         turn().await;
-        let mut report = report_in_turns(model, &env, layout.settles).await;
-        turn().await;
-        report_layout(&mut report, &layout.tree);
-        turn().await;
-        crate::glyph_smoothing::report_in_shared_window(model, &mut report);
-        turn().await;
-        // Images whose bytes the painter cannot draw are known once the context loaded them.
-        context.report_unloaded_images(&env, &mut report);
-        layout.report_page_fonts(&mut report);
-        turn().await;
         context.embedded = crate::shared::embedded_document::lay_out(
             &context.nodes,
             &layout.tree.root,
             &env,
             files,
             &text,
-            &mut report,
         )?;
         turn().await;
         Ok(Self {
-            background: own_canvas_background(model, &env),
+            background,
             layout,
             context,
             env,
-            report,
+            report: RefCell::default(),
             kept: RefCell::default(),
         })
     }
