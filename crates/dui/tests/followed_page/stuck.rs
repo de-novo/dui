@@ -2,7 +2,7 @@
 //! brings it back.
 
 use super::{
-    developer_server::{PATIENCE, Server, Viewer, is_current, next},
+    developer_server::{Card, PATIENCE, Server, Viewer, is_current, next},
     ended::processes_in,
 };
 use std::{
@@ -30,6 +30,27 @@ fn workers_in(folder: &Path) -> Vec<String> {
     processes
 }
 
+/// Has the page that stays open take in a loop. Another page gave the first picture and is closed
+/// by now, and nobody sees from outside when this one listens, which is late on a busy computer:
+/// the server speaks until the page computes.
+fn hang(server: &Server, viewer: &Viewer) -> Card {
+    server.give("/part.js?2", Some(LOOP.to_owned()));
+    let started = Instant::now();
+    loop {
+        server.tell("/part.js?2");
+        let told = Instant::now();
+        while told.elapsed() < Duration::from_secs(3) {
+            let card = viewer.card();
+            if card.condition == "computing" {
+                return card;
+            }
+            assert!(is_current(&card), "it says that it computes: {card:?}");
+            thread::sleep(Duration::from_millis(50));
+        }
+        assert!(started.elapsed() < PATIENCE, "the page never computes");
+    }
+}
+
 #[test]
 fn a_change_with_an_endless_loop_ends_the_page_until_the_repair() {
     let server = Server::default();
@@ -37,14 +58,10 @@ fn a_change_with_an_endless_loop_ends_the_page_until_the_repair() {
     let viewer = Viewer::open(&server, SCRIPT);
     let good = viewer.until("the page opens", is_current);
     assert!(viewer.picture(&good).contains("four notes"));
-    server.wait_for_the_open_page();
 
     // The page imported this address already, so a query asks for another version.
-    server.give("/part.js?2", Some(LOOP.to_owned()));
+    let computing = hang(&server, &viewer);
     server.give("/part.js", Some(LOOP.to_owned()));
-    server.tell("/part.js?2");
-    let computing = viewer.until("the card says it computes", |card| !is_current(card));
-    assert_eq!(computing.condition, "computing", "{computing:?}");
     assert_eq!(
         computing.picture, good.picture,
         "the last good picture stays"
@@ -83,10 +100,8 @@ fn a_repair_is_not_kept_waiting_by_the_page_that_hangs() {
     server.give("/part.js", Some(text("four notes")));
     let viewer = Viewer::open(&server, SCRIPT);
     let good = viewer.until("the page opens", is_current);
-    server.wait_for_the_open_page();
+    hang(&server, &viewer);
     server.give("/part.js", Some(LOOP.to_owned()));
-    server.give("/part.js?2", Some(LOOP.to_owned()));
-    server.tell("/part.js?2");
     viewer.until("the loop shows", |card| card.condition == "failed");
     // The next page has just begun to compute for as long again.
     thread::sleep(Duration::from_secs(1));
@@ -103,11 +118,7 @@ fn a_repair_ends_the_page_that_computes_since_the_save_before() {
     server.give("/part.js", Some(text("four notes")));
     let viewer = Viewer::open(&server, SCRIPT);
     let good = viewer.until("the page opens", is_current);
-    server.wait_for_the_open_page();
-    server.give("/part.js", Some(LOOP.to_owned()));
-    server.give("/part.js?2", Some(LOOP.to_owned()));
-    server.tell("/part.js?2");
-    thread::sleep(Duration::from_secs(1));
+    hang(&server, &viewer);
     // A server that names files by their version gives the present one at each address.
     server.give("/part.js", Some(text("five notes")));
     server.give("/part.js?2", Some(text("five notes")));
@@ -153,13 +164,8 @@ fn a_page_whose_process_ends_while_it_takes_a_change_in_is_opened_again() {
     server.give("/part.js", Some(text("four notes")));
     let viewer = Viewer::open(&server, SCRIPT);
     let good = viewer.until("the page opens", is_current);
-    server.wait_for_the_open_page();
     // Only this address has the loop: a page that opens afresh has none.
-    server.give("/part.js?2", Some(LOOP.to_owned()));
-    server.tell("/part.js?2");
-    viewer.until("the card says it computes", |card| {
-        card.condition == "computing"
-    });
+    hang(&server, &viewer);
     server.give("/part.js", Some(text("five notes")));
     for process in workers_in(&viewer.temporary()) {
         let number = process.split_whitespace().next().expect("a number");
