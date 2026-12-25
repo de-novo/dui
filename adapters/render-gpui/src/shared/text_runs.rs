@@ -10,7 +10,7 @@ use super::{
 use crate::hsla;
 use dui_layout::TextStyle;
 use gpui::{Font, FontFeatures, GlyphId, Pixels, TextRun, WindowTextSystem, px};
-use std::{borrow::Cow, cell::Cell, rc::Rc, sync::Arc};
+use std::{cell::Cell, rc::Rc, sync::Arc};
 use unicode_segmentation::UnicodeSegmentation;
 
 fn joins_neighboring_glyphs(character: char) -> bool {
@@ -203,20 +203,13 @@ pub(super) fn tracked_width(
     word_spacing: f64,
     shape: Option<dui_layout::GlyphShape>,
 ) -> f64 {
-    let mut width = f64::from(f32::from(width));
-    if let Some(shape) = shape {
-        width = match shape.fixed_advance {
-            Some(advance) => advance * text.graphemes(true).count() as f64,
-            None => width * shape.scale_x,
-        };
-    }
-    if spacing == 0.0 {
-        return (width + dui_layout::word_spacing_advance(text, word_spacing)).max(0.0);
-    }
-    (width
-        + spacing * text.graphemes(true).count() as f64
-        + dui_layout::word_spacing_advance(text, word_spacing))
-    .max(0.0)
+    dui_layout::shaped_text::tracked_width(
+        f64::from(f32::from(width)),
+        text,
+        spacing,
+        word_spacing,
+        shape,
+    )
 }
 
 pub(super) fn scale_fixed_advance(font: &mut dui_layout::TextFont, scale: f64) {
@@ -310,15 +303,7 @@ fn text_run(font: Font, len: usize) -> TextRun {
     }
 }
 
-/// The text of one line without its preserved line breaks. They end a line and draw
-/// nothing, and GPUI's single-line shaper rejects them.
-pub(super) fn line_glyphs(text: &str) -> Cow<'_, str> {
-    if text.contains(['\n', '\r']) {
-        Cow::Owned(text.replace(['\n', '\r'], ""))
-    } else {
-        Cow::Borrowed(text)
-    }
-}
+pub(super) use dui_layout::shaped_text::line_glyphs;
 
 #[cfg(test)]
 mod tests {
