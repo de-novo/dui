@@ -86,6 +86,8 @@ pub struct InputEnvironment {
     /// Proven scroll-indicator facts of the expansion environment. Absent means the
     /// scroll-indicator type itself is unknown.
     pub scrollbar: Option<sm::ScrollbarEnvironment>,
+    /// The operating system a page is told it runs on.
+    pub operating_system: Option<sm::OperatingSystem>,
     /// The safe-area insets of the screen. Absent means zero, a rectangular screen.
     pub safe_area: Option<sm::SafeAreaInsets>,
     /// The selected text of the state ([`crate::text_selection`]).
@@ -100,6 +102,7 @@ impl Default for InputEnvironment {
             resources: BTreeMap::new(),
             font_minimums: None,
             scrollbar: None,
+            operating_system: None,
             safe_area: None,
             text_selection: None,
         }

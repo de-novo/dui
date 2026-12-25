@@ -17,7 +17,7 @@ use super::{
     content_rows,
     document_scope::document_scope,
     facts::layout_facts,
-    fitting_alternative, flex_lines, flex_shares, flexible_rows,
+    fitting_alternative, flex_lines, flex_shares, flexible_rows, float_after_text,
     float_lines::{float_line_constraints, floats_on_lines, update_float_line_contexts},
     float_shape,
     inline::{items::TransformStyles, truncation_line::prepare_inline_truncations},
@@ -379,6 +379,13 @@ async fn settle_float_lines(
         .filter_map(|record| Some((record.model_id.clone(), record.wrap_shape.clone()?)))
         .collect();
     let mut wrap_problems = BTreeMap::new();
+    if builder.records.iter().any(|record| record.float.is_some()) {
+        let first = absolute_root_box(builder, root)?;
+        if float_after_text::apply(builder, &first, &layout_facts(builder))? {
+            builder.compute_layout(root, available)?;
+            turn().await;
+        }
+    }
     for pass in 0..8 {
         let preliminary = absolute_root_box(builder, root)?;
         let preliminary_facts = layout_facts(builder);

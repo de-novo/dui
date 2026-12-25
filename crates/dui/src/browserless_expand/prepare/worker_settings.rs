@@ -99,7 +99,7 @@ pub(super) fn select_environment(
 pub(super) fn add_document_resources(
     worker_state: &mut Value,
     remote: &RemoteDocumentResources,
-    language: Option<&str>,
+    options: &ExecuteOptions,
 ) {
     let Some(environment) = worker_state
         .get_mut("environment")
@@ -113,7 +113,15 @@ pub(super) fn add_document_resources(
             Value::Object(remote.worker.clone()),
         );
     }
-    if let Some(language) = language {
-        environment.insert("language".into(), Value::String(language.to_owned()));
+    add_host_facts(environment, options);
+}
+
+/// The language and the operating system that the page is told.
+fn add_host_facts(environment: &mut Map<String, Value>, options: &ExecuteOptions) {
+    if let Some(language) = &options.language {
+        environment.insert("language".into(), Value::String(language.clone()));
+    }
+    if let Some(system) = options.operating_system {
+        environment.insert("system".into(), crate::os_platform::page_facts(system));
     }
 }

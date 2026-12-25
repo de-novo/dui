@@ -278,6 +278,7 @@ impl Page {
             archive_navigation: true,
             route: work.route.clone(),
             language: expand.values.environment.language.clone(),
+            operating_system: expand.values.environment.operating_system,
             cancellation: Some(Arc::clone(cancel)),
             ..ExecuteOptions::default()
         };

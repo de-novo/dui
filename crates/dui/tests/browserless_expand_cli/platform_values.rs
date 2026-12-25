@@ -98,6 +98,39 @@ document.body.appendChild(root);
 }
 
 #[test]
+fn the_page_is_told_one_operating_system_and_the_result_records_it() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const system = navigator.userAgent.match(/\(([^)]*)\)/)[1];
+root.textContent = [navigator.platform, navigator.userAgentData.platform, system].join('|');
+document.body.appendChild(root);
+"#,
+    );
+    let told = |options: &[&str]| {
+        let out = directory.path().join("system.json");
+        run_expand(directory.path(), &out, &[&["--execute"], options].concat());
+        let text = fs::read_to_string(&out).expect("the result");
+        let model: serde_json::Value = serde_json::from_str(&text).expect("a model");
+        (text, model["environment"]["operatingSystem"].clone())
+    };
+    for (name, facts) in [
+        ("windows", "Win32|Windows|Windows NT 10.0; Win64; x64"),
+        ("linux", "Linux x86_64|Linux|X11; Linux x86_64"),
+        ("macos", "MacIntel|macOS|Macintosh; Intel Mac OS X 10_15_7"),
+    ] {
+        let (text, recorded) = told(&["--operating-system", name]);
+        assert!(text.contains(facts), "{name}");
+        assert_eq!(recorded, name);
+    }
+    // Without the option it is the system of this computer, as with the language.
+    assert_eq!(told(&[]).1, std::env::consts::OS);
+}
+
+#[test]
 fn executed_form_control_state_is_observed_with_provenance() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_fixture(

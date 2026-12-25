@@ -34,6 +34,7 @@ mod fixed;
 mod flex_lines;
 mod flex_shares;
 mod flexible_rows;
+mod float_after_text;
 mod float_image_shape;
 mod float_lines;
 mod float_shape;

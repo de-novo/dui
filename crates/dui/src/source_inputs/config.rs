@@ -167,6 +167,7 @@ fn normalized_state(state: &str, entry: &Section<'_>) -> Checked<Value> {
 fn check_environment(environment: &Section<'_>) -> Checked<()> {
     environment.allow_only(&[
         "language",
+        "operatingSystem",
         "resources",
         "fontMinimums",
         "scrollbar",
@@ -185,6 +186,16 @@ fn check_environment(environment: &Section<'_>) -> Checked<()> {
                 "{path}.language must be a BCP 47 tag or null"
             )));
         }
+    }
+    if let Some(system) = environment.fields.get("operatingSystem")
+        && system
+            .as_str()
+            .and_then(crate::os_platform::named)
+            .is_none()
+    {
+        return Err(invalid(format!(
+            "{path}.operatingSystem must be \"macos\", \"windows\" or \"linux\""
+        )));
     }
     if let Some(minimums) = environment.child("fontMinimums")? {
         check_font_minimums(&minimums)?;

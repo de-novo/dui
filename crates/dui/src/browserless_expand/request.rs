@@ -67,6 +67,8 @@ pub struct ExecuteOptions {
     pub memory_mebibytes: Option<u64>,
     pub report_path: Option<PathBuf>,
     pub language: Option<String>,
+    /// The operating system the page is told it runs on.
+    pub operating_system: Option<dui_core::source_model::OperatingSystem>,
     /// Where a page that stays open leaves the errors that it opened with, for the one after it.
     pub opened_with: Option<PathBuf>,
     pub cancellation: Option<Arc<AtomicBool>>,

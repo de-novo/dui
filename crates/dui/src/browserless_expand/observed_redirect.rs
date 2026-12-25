@@ -167,10 +167,17 @@ fn observed_state_context(
                 target.insert(key.to_owned(), value.clone());
             }
         }
-        if let Some(remote) = source
-            .get("environment")
-            .and_then(Value::as_object)
-            .and_then(|environment| environment.get("remoteResources"))
+        // What dui itself told the page is the same behind the redirect.
+        let told = source.get("environment").and_then(Value::as_object);
+        if let Some(system) = told.and_then(|environment| environment.get("system"))
+            && let Some(environment) = target
+                .entry("environment".to_owned())
+                .or_insert_with(|| json!({}))
+                .as_object_mut()
+        {
+            environment.insert("system".into(), system.clone());
+        }
+        if let Some(remote) = told.and_then(|environment| environment.get("remoteResources"))
             && let Some(environment) = target
                 .entry("environment".to_owned())
                 .or_insert_with(|| json!({}))
