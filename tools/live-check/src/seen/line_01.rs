@@ -17,6 +17,9 @@ pub(super) fn check(check: &mut Check<'_>) -> Result<()> {
         start.elapsed()
     ));
     check.verdict.wrong.extend(problems(&frame, &plan.screens));
+    check.verdict.missing.push(
+        "A ready card and a build warning do not establish visible source content or a meaningful explanation for each missing value.".into(),
+    );
     Ok(())
 }
 

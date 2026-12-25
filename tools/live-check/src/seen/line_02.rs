@@ -16,6 +16,10 @@ pub(super) fn check(check: &mut Check<'_>) -> Result<()> {
     if source.live.iter().any(|c| c.number.is_some()) {
         return Err("a server already supplied a picture before it was started".into());
     }
+    check.verdict.missing.push(format!(
+        "Only the heading on {} is checked for text and computed size. Appearance across all {} routes has not been compared with the running app.",
+        check.plan.shown, plan.screens.len()
+    ));
     let started = Instant::now();
     let _server = Started::late_server(check.plan)?;
     let mut first = None;
