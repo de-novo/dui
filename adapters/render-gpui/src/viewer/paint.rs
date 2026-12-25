@@ -3,9 +3,9 @@
 use super::{
     Rect, Viewer,
     archive::{Card, Drawing, Frame, NO_ROOM, REMOVED, WAITING},
-    caption::{Beside, caption_text, cut},
+    caption::{Beside, caption_text, cut, unstyled_caption},
     edge,
-    live::Seen,
+    live::{LiveNotice, Seen},
     rest::{a_while, idle},
     ui::Palette,
 };
@@ -131,6 +131,22 @@ fn shortened(text: &str, width: f32, measure: impl Fn(&str) -> f32) -> String {
     String::new()
 }
 
+/// A missing build describes the whole source picture. Only the caption may show it.
+struct CardLabels {
+    banner: Option<LiveNotice>,
+    unstyled: bool,
+    strip: Rect,
+}
+
+fn card_labels(message: Option<LiveNotice>, rect: Rect, shell: Rect) -> CardLabels {
+    let unstyled = matches!(message, Some(LiveNotice::Unstyled(_)));
+    CardLabels {
+        banner: message.filter(|_| !unstyled),
+        unstyled,
+        strip: Rect::from_corners(point(shell.left(), rect.bottom()), shell.bottom_right()),
+    }
+}
+
 fn caption(text: &str, rect: Rect, ink: u32, window: &mut Window, cx: &mut App) {
     let line = label_line(text, 12., ink, window);
     let origin = point(rect.center().x - line.width * 0.5, rect.bottom() + px(3.));
@@ -138,14 +154,15 @@ fn caption(text: &str, rect: Rect, ink: u32, window: &mut Window, cx: &mut App) 
 }
 
 /// Lines over the top of a screen whose picture is not what the source says.
-fn notice(lines: &[String], rect: Rect, colors: &Palette, window: &mut Window, cx: &mut App) {
+fn notice(message: &LiveNotice, rect: Rect, colors: &Palette, window: &mut Window, cx: &mut App) {
     const LINE: f32 = 18.;
     const EDGE: f32 = 8.;
     let width = f32::from(rect.size.width) - 2. * EDGE;
-    if lines.is_empty() || width < 80. {
+    if width < 80. {
         return;
     }
-    let height = px(LINE * lines.len() as f32 + EDGE);
+    let lines = std::iter::once(message.title()).chain(message.reason().iter().map(String::as_str));
+    let height = px(LINE * (1 + message.reason().len()) as f32 + EDGE);
     let band = Rect {
         origin: rect.origin,
         size: size(rect.size.width, height),
@@ -156,7 +173,7 @@ fn notice(lines: &[String], rect: Rect, colors: &Palette, window: &mut Window, c
         size: size(px(3.), height),
     };
     window.paint_quad(fill(mark, rgb(colors.removed)));
-    for (row, text) in lines.iter().enumerate() {
+    for (row, text) in lines.enumerate() {
         let text = shortened(text, width, |text| {
             f32::from(label_line(text, 12., colors.text, window).width)
         });
@@ -438,13 +455,19 @@ impl Viewer {
             }
         }
         self.paint_badges(card, rect, &colors, window);
-        window.with_content_mask(Some(ContentMask { bounds: rect }), |window| {
-            notice(&self.live_notice(card), rect, &colors, window, cx);
-        });
-        if let Some(label) = self.screen_label(card, rect) {
-            window.with_content_mask(Some(ContentMask { bounds: shell }), |window| {
-                caption(&label, rect, colors.text, window, cx)
+        let labels = card_labels(self.live.notice(card.id()), rect, shell);
+        if let Some(message) = &labels.banner {
+            window.with_content_mask(Some(ContentMask { bounds: rect }), |window| {
+                notice(message, rect, &colors, window, cx);
             });
+        }
+        if let Some(label) = self.screen_label(card, rect, labels.unstyled) {
+            window.with_content_mask(
+                Some(ContentMask {
+                    bounds: labels.strip,
+                }),
+                |window| caption(&label, rect, colors.text, window, cx),
+            );
         }
     }
 
@@ -558,7 +581,7 @@ impl Viewer {
     }
 
     /// The caption under a screen; none where it would not be readable.
-    fn screen_label(&self, card: &Card, rect: Rect) -> Option<String> {
+    fn screen_label(&self, card: &Card, rect: Rect, unstyled: bool) -> Option<String> {
         let text = match &card.frame {
             Err(err) => missing_label(err),
             Ok(_) => &card.route,
@@ -577,6 +600,9 @@ impl Viewer {
         if max < 3 || self.camera.label_band < 23. || rect.size.width < px(38.) {
             return None;
         }
+        if unstyled {
+            return Some(unstyled_caption(label, max));
+        }
         // A card without a picture shows no data and no other page.
         Some(if card.frame.is_ok() {
             caption_text(label, &Beside::of(card), max)
@@ -588,7 +614,39 @@ impl Viewer {
 
 #[cfg(test)]
 mod tests {
-    use super::shortened;
+    use super::*;
+    use crate::viewer::camera::Camera;
+
+    #[test]
+    fn missing_build_stays_below_the_source_inside_the_card_shell() {
+        let reason = "node_modules/a/very/long/path/index.css needs a build";
+        let message = LiveNotice::Unstyled(vec![reason.to_owned()]);
+        for (width, height) in [(316., 684.), (374., 810.), (88., 190.)] {
+            let camera = Camera {
+                label_band: 32.,
+                pitch: width * 1.32,
+                ..Camera::default()
+            };
+            let rect = Rect {
+                origin: point(px(37.), px(68.)),
+                size: size(px(width), px(height)),
+            };
+            let shell = camera.frame(rect);
+            let labels = card_labels(Some(message.clone()), rect, shell);
+            assert!(labels.banner.is_none() && labels.unstyled);
+            let strip = labels.strip;
+            assert!(strip.top() >= rect.bottom());
+            assert!(strip.bottom() <= shell.bottom());
+            assert!(strip.size.height >= px(19.));
+            let max = (width / 7.) as usize;
+            let text = unstyled_caption("/settings/account", max);
+            assert!(text.contains("build") && text.chars().count() <= max);
+            assert!(!text.contains("node_modules"));
+            if width >= 316. {
+                assert_eq!(text, "/settings/account · No styles · build needed");
+            }
+        }
+    }
 
     #[test]
     fn a_reason_ends_in_an_ellipsis_inside_its_card() {

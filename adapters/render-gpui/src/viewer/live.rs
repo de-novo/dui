@@ -184,16 +184,6 @@ impl LiveView for Viewer {
 }
 
 impl Viewer {
-    pub(super) fn live_notice(&self, card: &Card) -> Vec<String> {
-        let Some(notice) = self.live.notice(card.id()) else {
-            return Vec::new();
-        };
-        let reason = notice.reason().iter().cloned();
-        std::iter::once(notice.title().to_owned())
-            .chain(reason)
-            .collect()
-    }
-
     /// Where the sources have the page of `card`. Its picture can be older than they are.
     pub(super) fn source_of(&self, card: &Card) -> Option<String> {
         let live = self.live.place(card.id()).map(str::to_owned);

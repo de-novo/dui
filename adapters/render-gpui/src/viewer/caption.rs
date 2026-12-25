@@ -83,6 +83,17 @@ fn marks(beside: &Beside<'_>, origins: &[&str]) -> Vec<String> {
     marks
 }
 
+/// The build warning belongs beside the route, even when there is only room for the warning.
+pub(super) fn unstyled_caption(name: &str, max: usize) -> String {
+    const FULL: &str = "No styles · build needed";
+    let reason = if max >= FULL.chars().count() {
+        FULL
+    } else {
+        "No build"
+    };
+    captioned(name, &[reason.to_owned()], max)
+}
+
 /// The least of a name that a caption keeps beside a mark.
 const LEAST_NAME: usize = 3;
 

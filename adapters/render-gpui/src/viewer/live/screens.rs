@@ -413,6 +413,26 @@ mod tests {
     }
 
     #[test]
+    fn a_missing_build_keeps_its_full_reason_until_the_server_picture_arrives() {
+        let mut screens = LiveScreens::default();
+        let reason = "node_modules/styles/index.css needs a build. Start the app's server.";
+        let news = |condition| LiveNews {
+            screen: "home".to_owned(),
+            condition,
+            awaited: false,
+            place: None,
+        };
+        screens.hear(vec![news(LiveCondition::Unstyled(reason.to_owned()))]);
+        let report = screens.report();
+        assert_eq!(report[0]["condition"], "unstyled");
+        assert_eq!(report[0]["reason"], reason);
+        assert!(report[0]["painted"].is_null());
+        screens.hear(vec![news(LiveCondition::Current)]);
+        assert!(screens.notice("home").is_none());
+        assert!(screens.report()[0]["reason"].is_null());
+    }
+
+    #[test]
     fn a_picture_that_cannot_be_read_or_drawn_leaves_the_old_one_and_says_why() {
         let mut screens = LiveScreens::default();
         let current = LiveCondition::Current;

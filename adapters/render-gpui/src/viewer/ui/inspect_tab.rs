@@ -9,6 +9,7 @@ use crate::{
     viewer::{
         Action, Viewer,
         archive::{Card, Choice, Frame, ListControl, MockedData, SourceInputTruncation, location},
+        live::LiveNotice,
         paint::find,
         value_sets::{ListCount, SavedValueSet},
     },
@@ -118,6 +119,10 @@ impl Viewer {
             .gap(px(if self.small(window) { 6. } else { 10. }))
             .p(px(14.))
             .overflow_y_scroll();
+        if let Some(message @ LiveNotice::Unstyled(_)) = self.live.notice(card.id()) {
+            let reasons: Vec<_> = message.reason().iter().map(String::as_str).collect();
+            body = body.children(notes_section(message.title(), &reasons, &p));
+        }
         body = body.children(notes_section("Unverified", &card.unverified(), &p));
         body = body.children(notes_section("Page errors", &card.page_errors(), &p));
         body = body.children(mocked_section(&card.mocked_data(), &p));
