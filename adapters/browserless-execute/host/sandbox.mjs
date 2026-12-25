@@ -3,9 +3,10 @@
 import { JSDOM, requestInterceptor } from 'jsdom';
 import { remoteStylesheetDecision } from '../remote-rules.mjs';
 import {
-  bindWindowForResources, remoteResourceEntry, resolveLocal, resourceEntry, stylesheetFetchOwner,
+  bindWindowForResources, fetchLocal, remoteResourceEntry, resourceEntry, stylesheetFetchOwner,
   stylesheetResponseDecision,
 } from '../network/served-resources.mjs';
+import { parseStyleBlocksWhenRead } from '../style/style-blocks.mts';
 import { installSvgFontSizes } from '../style/svg-font-size.mjs';
 import { fixStyleFacts } from '../style/window-facts/style-facts.mts';
 import { html, readArtifact, servedContentType, state } from './artifacts.mjs';
@@ -15,6 +16,7 @@ import { fixHardware } from './hardware.mjs';
 import { fixRealms } from './realms.mjs';
 
 installSvgFontSizes();
+parseStyleBlocksWhenRead();
 fixRealms();
 fixEventTimes();
 fixHardware();
@@ -25,7 +27,7 @@ fixStyleFacts();
 // a browser makes it, so a refused sheet never enters jsdom's CSSOM and its owner fires
 // `error` rather than `load`.
 const localResourceInterceptor = requestInterceptor(async (request, { element } = {}) => {
-  const file = resolveLocal(request.url);
+  const file = fetchLocal(request.url, false, stylesheetFetchOwner(element) ? 'style' : undefined);
   if (file) {
     let bytes;
     try {

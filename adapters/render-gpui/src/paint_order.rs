@@ -13,7 +13,8 @@
 use crate::RValue;
 use crate::top_layer::{TopLayer, holds_painted};
 use dui_layout::BoxNode;
-use std::collections::BTreeMap;
+use std::cell::RefCell;
+use std::collections::{BTreeMap, HashMap};
 use std::rc::Rc;
 
 type Values = BTreeMap<String, RValue>;
@@ -73,18 +74,18 @@ pub(crate) struct Effect {
 }
 
 /// What the order depends on besides the box tree.
-pub(crate) trait Styles<'a> {
+pub(crate) trait Styles {
     /// The computed style of an element, `None` for boxes without one of their own.
-    fn style(&self, node: &'a BoxNode) -> Option<&'a Values>;
+    fn style(&self, node: &BoxNode) -> Option<&Values>;
     /// The opacity including ancestors, `None` where the box has none of its own.
-    fn opacity(&self, node: &'a BoxNode) -> Option<f32>;
+    fn opacity(&self, node: &BoxNode) -> Option<f32>;
     /// Whether the box clips its descendants or lends them its background.
-    fn affects_descendants(&self, node: &'a BoxNode) -> bool;
+    fn affects_descendants(&self, node: &BoxNode) -> bool;
     /// Whether the box paints its descendants itself, or hides them.
-    fn is_leaf(&self, node: &'a BoxNode) -> bool;
-    fn effect(&self, node: &'a BoxNode) -> Effect;
+    fn is_leaf(&self, node: &BoxNode) -> bool;
+    fn effect(&self, node: &BoxNode) -> Effect;
     /// Whether the box has a drawing of its own over its content.
-    fn draws_over(&self, _: &'a BoxNode) -> bool {
+    fn draws_over(&self, _: &BoxNode) -> bool {
         false
     }
 }
@@ -175,7 +176,7 @@ fn anticipated(values: &Values, positioned: bool, item: bool) -> bool {
     })
 }
 
-fn placement<'a, S: Styles<'a>>(styles: &S, node: &'a BoxNode, item: bool) -> Placement {
+fn placement<S: Styles>(styles: &S, node: &BoxNode, item: bool, leaf: bool) -> Placement {
     let effect = styles.effect(node);
     let Some(values) = styles.style(node) else {
         // An anonymous box: only what layout gives it, such as the place of a copy.
@@ -222,9 +223,83 @@ fn placement<'a, S: Styles<'a>>(styles: &S, node: &'a BoxNode, item: bool) -> Pl
             // are only a wrapper.
             || display == "inline"
                 && node.inline_fragments.is_empty()
-                && (node.children.is_empty() || styles.is_leaf(node)),
+                && (node.children.is_empty() || leaf),
         group: effect.group,
         top_layer,
+    }
+}
+
+/// What the order asks of a box more than once.
+#[derive(Clone, Copy)]
+struct Look {
+    leaf: bool,
+    /// The children are flex or grid items.
+    items: bool,
+    /// The box clips its descendants or lends them its background.
+    clips: bool,
+    /// The box has fill layers or commands of a drawing painted over its content.
+    foreground: bool,
+    holds_painted: bool,
+    top_layer: Option<TopLayer>,
+    opacity: Option<f32>,
+}
+
+/// The boxes of a tree while they are put in order. Each is asked for its style once: the
+/// order visits a box several times, and a style is found by the long name of its element.
+struct Boxes<'s, S> {
+    styles: &'s S,
+    looks: RefCell<HashMap<*const BoxNode, Look>>,
+    /// By box and whether it is laid out as a flex or grid item.
+    placements: RefCell<HashMap<(*const BoxNode, bool), Placement>>,
+}
+
+impl<'s, S: Styles> Boxes<'s, S> {
+    fn new(styles: &'s S) -> Self {
+        Self {
+            styles,
+            looks: RefCell::default(),
+            placements: RefCell::default(),
+        }
+    }
+
+    fn look(&self, node: &BoxNode) -> Look {
+        let key = std::ptr::from_ref(node);
+        if let Some(known) = self.looks.borrow().get(&key) {
+            return *known;
+        }
+        let values = self.styles.style(node);
+        let layers = values.and_then(|values| values.get("foregroundLayers"));
+        let look = Look {
+            leaf: self.styles.is_leaf(node),
+            items: lays_out_items(values),
+            clips: self.styles.affects_descendants(node),
+            foreground: matches!(layers, Some(RValue::FillLayers(_)))
+                || self.styles.draws_over(node),
+            holds_painted: values.is_some_and(holds_painted),
+            top_layer: values.and_then(TopLayer::of),
+            opacity: self.styles.opacity(node),
+        };
+        self.looks.borrow_mut().insert(key, look);
+        look
+    }
+
+    /// The children that a box does not paint itself.
+    fn children<'a>(&self, node: &'a BoxNode) -> &'a [BoxNode] {
+        if self.look(node).leaf {
+            &[]
+        } else {
+            &node.children
+        }
+    }
+
+    fn placement(&self, node: &BoxNode, item: bool) -> Placement {
+        let key = (std::ptr::from_ref(node), item);
+        if let Some(known) = self.placements.borrow().get(&key) {
+            return *known;
+        }
+        let place = placement(self.styles, node, item, self.look(node).leaf);
+        self.placements.borrow_mut().insert(key, place);
+        place
     }
 }
 
@@ -240,14 +315,14 @@ impl<'a> Clips<'a> {
     }
 
     /// The clips for the children of a box, which itself is painted under `own`.
-    fn inside<S: Styles<'a>>(
+    fn inside<S: Styles>(
         &self,
-        styles: &S,
+        boxes: &Boxes<'_, S>,
         of: Painted<'a>,
         place: Placement,
         own: Chain<'a>,
     ) -> Self {
-        let flow = if styles.affects_descendants(of.node) {
+        let flow = if boxes.look(of.node).clips {
             Some(Rc::new(Link { outer: own, of }))
         } else {
             own
@@ -280,14 +355,6 @@ struct Entry<'a> {
     foreground: bool,
 }
 
-/// Whether a box has fill layers or commands of a drawing painted over its content.
-fn has_foreground<'a, S: Styles<'a>>(styles: &S, node: &'a BoxNode) -> bool {
-    let layers = styles
-        .style(node)
-        .and_then(|values| values.get("foregroundLayers"));
-    matches!(layers, Some(RValue::FillLayers(_))) || styles.draws_over(node)
-}
-
 /// The foreground of the box of `entry`, layered like a positioned box without a z-index
 /// that follows the box's descendants in tree order: in the box's own stacking context if it
 /// has one.
@@ -304,31 +371,31 @@ fn foreground<'a>(entry: &Entry<'a>) -> Entry<'a> {
     }
 }
 
-fn entries<'a, S: Styles<'a>>(
-    styles: &S,
+fn entries<'a, S: Styles>(
+    boxes: &Boxes<'_, S>,
     parent: Painted<'a>,
     container: &'a BoxNode,
     inside: &Clips<'a>,
 ) -> Vec<Entry<'a>> {
-    if styles.is_leaf(parent.node) {
-        return Vec::new();
-    }
-    let items = lays_out_items(styles.style(parent.node));
-    parent
-        .node
-        .children
+    let items = boxes.look(parent.node).items;
+    boxes
+        .children(parent.node)
         .iter()
         .map(|node| Entry {
             of: Painted {
                 node,
-                opacity: crate::shared::copy_opacity(node, styles.opacity(node), parent.opacity),
+                opacity: crate::shared::copy_opacity(
+                    node,
+                    boxes.look(node).opacity,
+                    parent.opacity,
+                ),
             },
             container: if node.inline_fragments.is_empty() {
                 node
             } else {
                 container
             },
-            place: placement(styles, node, items),
+            place: boxes.placement(node, items),
             clips: inside.clone(),
             foreground: false,
         })
@@ -336,14 +403,14 @@ fn entries<'a, S: Styles<'a>>(
 }
 
 /// The layered boxes of the context around a box, in tree order.
-fn layered<'a, S: Styles<'a>>(
-    styles: &S,
+fn layered<'a, S: Styles>(
+    boxes: &Boxes<'_, S>,
     parent: Painted<'a>,
     container: &'a BoxNode,
     inside: &Clips<'a>,
     out: &mut Vec<Entry<'a>>,
 ) {
-    for entry in entries(styles, parent, container, inside) {
+    for entry in entries(boxes, parent, container, inside) {
         let place = entry.place;
         if place.top_layer.is_some() {
             continue;
@@ -352,9 +419,9 @@ fn layered<'a, S: Styles<'a>>(
             out.push(entry.clone());
         }
         if !place.context {
-            let clips = inside.inside(styles, entry.of, place, inside.of(place));
-            layered(styles, entry.of, entry.container, &clips, out);
-            if has_foreground(styles, entry.of.node) {
+            let clips = inside.inside(boxes, entry.of, place, inside.of(place));
+            layered(boxes, entry.of, entry.container, &clips, out);
+            if boxes.look(entry.of.node).foreground {
                 out.push(foreground(&entry));
             }
         }
@@ -375,14 +442,14 @@ fn has_table_lines(node: &BoxNode) -> bool {
         .is_some_and(|lines| !lines.is_empty())
 }
 
-fn flow<'a, S: Styles<'a>>(
-    styles: &S,
+fn flow<'a, S: Styles>(
+    boxes: &Boxes<'_, S>,
     parent: Painted<'a>,
     container: &'a BoxNode,
     inside: &Clips<'a>,
     out: &mut Flow<'a>,
 ) {
-    for entry in entries(styles, parent, container, inside) {
+    for entry in entries(boxes, parent, container, inside) {
         let place = entry.place;
         if place.layered {
             continue;
@@ -395,8 +462,8 @@ fn flow<'a, S: Styles<'a>>(
             let Entry { of, container, .. } = entry;
             out.blocks.push(Step::Decoration(of, inside.flow.clone()));
             out.inlines.push(entry);
-            let clips = inside.inside(styles, of, place, inside.flow.clone());
-            flow(styles, of, container, &clips, out);
+            let clips = inside.inside(boxes, of, place, inside.flow.clone());
+            flow(boxes, of, container, &clips, out);
             if has_table_lines(of.node) {
                 out.blocks.push(Step::TableLines(of, inside.flow.clone()));
             }
@@ -406,8 +473,8 @@ fn flow<'a, S: Styles<'a>>(
 
 /// Orders a box and the flow inside it. `negative` are the layered boxes that lie between
 /// its background and its content.
-fn order_flow<'a, S: Styles<'a>>(
-    styles: &S,
+fn order_flow<'a, S: Styles>(
+    boxes: &Boxes<'_, S>,
     entry: &Entry<'a>,
     negative: &[Entry<'a>],
     out: &mut Vec<Step<'a>>,
@@ -420,19 +487,19 @@ fn order_flow<'a, S: Styles<'a>>(
         ..
     } = entry;
     let own = clips.of(*place);
-    let inside = clips.inside(styles, *of, *place, own.clone());
+    let inside = clips.inside(boxes, *of, *place, own.clone());
     out.push(Step::Decoration(*of, own.clone()));
     for entry in negative {
-        order_entry(styles, entry, out);
+        order_entry(boxes, entry, out);
     }
     let mut steps = Flow::default();
-    flow(styles, *of, container, &inside, &mut steps);
+    flow(boxes, *of, container, &inside, &mut steps);
     out.append(&mut steps.blocks);
     if has_table_lines(of.node) {
         out.push(Step::TableLines(*of, own.clone()));
     }
     for step in &steps.floats {
-        order_flow(styles, step, &[], out);
+        order_flow(boxes, step, &[], out);
     }
     out.push(if of.node.inline_fragments.is_empty() {
         Step::Content(*of, own.clone(), inside.flow)
@@ -441,10 +508,10 @@ fn order_flow<'a, S: Styles<'a>>(
     });
     for step in &steps.inlines {
         if step.place.atomic {
-            order_flow(styles, step, &[], out);
+            order_flow(boxes, step, &[], out);
         } else {
             let own = step.clips.flow.clone();
-            let inside = step.clips.inside(styles, step.of, step.place, own.clone());
+            let inside = step.clips.inside(boxes, step.of, step.place, own.clone());
             out.push(Step::Content(step.of, own, inside.flow));
         }
     }
@@ -456,17 +523,17 @@ fn order_flow<'a, S: Styles<'a>>(
     out.push(Step::Outline(*of, own));
 }
 
-fn order_entry<'a, S: Styles<'a>>(styles: &S, entry: &Entry<'a>, out: &mut Vec<Step<'a>>) {
+fn order_entry<'a, S: Styles>(boxes: &Boxes<'_, S>, entry: &Entry<'a>, out: &mut Vec<Step<'a>>) {
     if entry.foreground {
         out.push(Step::Foreground(entry.of, entry.clips.of(entry.place)));
     } else if entry.place.context {
-        order_context(styles, entry, out);
+        order_context(boxes, entry, out);
     } else {
-        order_flow(styles, entry, &[], out);
+        order_flow(boxes, entry, &[], out);
     }
 }
 
-fn order_context<'a, S: Styles<'a>>(styles: &S, entry: &Entry<'a>, out: &mut Vec<Step<'a>>) {
+fn order_context<'a, S: Styles>(boxes: &Boxes<'_, S>, entry: &Entry<'a>, out: &mut Vec<Step<'a>>) {
     let place = entry.place;
     if place.holds_fixed || place.group {
         // Nothing escapes a box that contains fixed descendants, so its clips wrap the group.
@@ -477,14 +544,14 @@ fn order_context<'a, S: Styles<'a>>(styles: &S, entry: &Entry<'a>, out: &mut Vec
             within.clips = Clips::default();
         }
         let mut steps = Vec::new();
-        order_layers(styles, &within, &mut steps);
+        order_layers(boxes, &within, &mut steps);
         out.push(Step::Group(entry.of, around, steps));
     } else {
-        order_layers(styles, entry, out);
+        order_layers(boxes, entry, out);
     }
 }
 
-fn order_layers<'a, S: Styles<'a>>(styles: &S, entry: &Entry<'a>, out: &mut Vec<Step<'a>>) {
+fn order_layers<'a, S: Styles>(boxes: &Boxes<'_, S>, entry: &Entry<'a>, out: &mut Vec<Step<'a>>) {
     let Entry {
         of,
         container,
@@ -492,42 +559,43 @@ fn order_layers<'a, S: Styles<'a>>(styles: &S, entry: &Entry<'a>, out: &mut Vec<
         clips,
         ..
     } = entry;
-    let inside = clips.inside(styles, *of, *place, clips.of(*place));
+    let inside = clips.inside(boxes, *of, *place, clips.of(*place));
     let mut entries = Vec::new();
-    layered(styles, *of, container, &inside, &mut entries);
-    if has_foreground(styles, of.node) {
+    layered(boxes, *of, container, &inside, &mut entries);
+    if boxes.look(of.node).foreground {
         entries.push(foreground(entry));
     }
     entries.sort_by_key(|entry| entry.place.z);
     let split = entries.partition_point(|entry| entry.place.z < 0);
     let (negative, rest) = entries.split_at(split);
-    order_flow(styles, entry, negative, out);
+    order_flow(boxes, entry, negative, out);
     for entry in rest {
-        order_entry(styles, entry, out);
+        order_entry(boxes, entry, out);
     }
-    if styles.style(of.node).is_some_and(holds_painted) {
-        for entry in painted_above(styles, of.node, &inside) {
-            order_context(styles, &entry, out);
+    if boxes.look(of.node).holds_painted {
+        for entry in painted_above(boxes, of.node, &inside) {
+            order_context(boxes, &entry, out);
         }
     }
 }
 
 /// The steps that paint a whole tree. The root is always a stacking context.
-pub(crate) fn order<'a, S: Styles<'a>>(styles: &S, root: &'a BoxNode) -> Vec<Step<'a>> {
+pub(crate) fn order<'a, S: Styles>(styles: &S, root: &'a BoxNode) -> Vec<Step<'a>> {
+    let boxes = &Boxes::new(styles);
     let mut out = Vec::new();
     let entry = Entry {
         of: Painted {
             node: root,
-            opacity: styles.opacity(root).unwrap_or(1.0),
+            opacity: boxes.look(root).opacity.unwrap_or(1.0),
         },
         container: root,
-        place: placement(styles, root, false),
+        place: boxes.placement(root, false),
         clips: Clips::default(),
         foreground: false,
     };
-    order_context(styles, &entry, &mut out);
-    for entry in top_layer(styles, root) {
-        order_context(styles, &entry, &mut out);
+    order_context(boxes, &entry, &mut out);
+    for entry in top_layer(boxes, root) {
+        order_context(boxes, &entry, &mut out);
     }
     out
 }
@@ -535,90 +603,84 @@ pub(crate) fn order<'a, S: Styles<'a>>(styles: &S, root: &'a BoxNode) -> Vec<Ste
 /// The boxes of a tree in the top layer, with nothing of their ancestors around them: first
 /// those that are only painted there, by `zIndex`, then those that opened there, each with its
 /// own ones above it. A root that holds the painted ones has them already.
-fn top_layer<'a, S: Styles<'a>>(styles: &S, root: &'a BoxNode) -> Vec<Entry<'a>> {
-    let mut out = if styles.style(root).is_some_and(holds_painted) {
+fn top_layer<'a, S: Styles>(boxes: &Boxes<'_, S>, root: &'a BoxNode) -> Vec<Entry<'a>> {
+    let mut out = if boxes.look(root).holds_painted {
         Vec::new()
     } else {
-        painted_above(styles, root, &Clips::default())
+        painted_above(boxes, root, &Clips::default())
     };
-    opened_under(styles, root, &mut out);
+    opened_under(boxes, root, &mut out);
     out
 }
 
 /// The boxes that are painted above the content of `node`, by `zIndex`, inside `clips`.
-fn painted_above<'a, S: Styles<'a>>(
-    styles: &S,
+fn painted_above<'a, S: Styles>(
+    boxes: &Boxes<'_, S>,
     node: &'a BoxNode,
     clips: &Clips<'a>,
 ) -> Vec<Entry<'a>> {
     let mut out = Vec::new();
-    painted_under(styles, node, clips, &mut out);
+    painted_under(boxes, node, clips, &mut out);
     out.sort_by_key(|entry| entry.place.z);
     out
 }
 
-fn painted_under<'a, S: Styles<'a>>(
-    styles: &S,
+fn painted_under<'a, S: Styles>(
+    boxes: &Boxes<'_, S>,
     node: &'a BoxNode,
     clips: &Clips<'a>,
     out: &mut Vec<Entry<'a>>,
 ) {
-    for entry in lifted(styles, node, clips) {
-        let child = entry.of.node;
-        let layer = entry.place.top_layer;
-        if layer == Some(TopLayer::Painted) {
-            out.push(entry);
+    for child in boxes.children(node) {
+        let look = boxes.look(child);
+        if look.top_layer == Some(TopLayer::Painted) {
+            out.push(lifted(boxes, child, clips));
         }
-        let own = layer == Some(TopLayer::Opened) || styles.style(child).is_some_and(holds_painted);
-        if !own {
-            painted_under(styles, child, clips, out);
+        if look.top_layer != Some(TopLayer::Opened) && !look.holds_painted {
+            painted_under(boxes, child, clips, out);
         }
     }
 }
 
-fn opened_under<'a, S: Styles<'a>>(styles: &S, node: &'a BoxNode, out: &mut Vec<Entry<'a>>) {
-    for entry in lifted(styles, node, &Clips::default()) {
-        let child = entry.of.node;
-        if entry.place.top_layer == Some(TopLayer::Opened) {
-            out.push(entry);
-            out.extend(top_layer(styles, child));
+fn opened_under<'a, S: Styles>(boxes: &Boxes<'_, S>, node: &'a BoxNode, out: &mut Vec<Entry<'a>>) {
+    for child in boxes.children(node) {
+        if boxes.look(child).top_layer == Some(TopLayer::Opened) {
+            out.push(lifted(boxes, child, &Clips::default()));
+            out.extend(top_layer(boxes, child));
         } else {
-            opened_under(styles, child, out);
+            opened_under(boxes, child, out);
         }
     }
 }
 
-/// The children of a box as they are painted in the top layer.
-fn lifted<'a, S: Styles<'a>>(styles: &S, node: &'a BoxNode, clips: &Clips<'a>) -> Vec<Entry<'a>> {
-    if styles.is_leaf(node) {
-        return Vec::new();
-    }
-    let entry = |child: &'a BoxNode| Entry {
+/// A box as it is painted in the top layer.
+fn lifted<'a, S: Styles>(boxes: &Boxes<'_, S>, node: &'a BoxNode, clips: &Clips<'a>) -> Entry<'a> {
+    Entry {
         // Only the box's own opacity: the groups of its ancestors do not hold it, and the
         // shared styles leave them out of a top-layer box's opacity.
         of: Painted {
-            node: child,
-            opacity: styles.opacity(child).unwrap_or(1.0),
+            node,
+            opacity: boxes.look(node).opacity.unwrap_or(1.0),
         },
-        container: child,
-        place: placement(styles, child, false),
+        container: node,
+        place: boxes.placement(node, false),
         clips: clips.clone(),
         foreground: false,
-    };
-    node.children.iter().map(entry).collect()
+    }
 }
 
 /// The steps inside the group of a box, whose effects and transform the caller applies.
-pub(crate) fn order_inside<'a, S: Styles<'a>>(styles: &S, of: Painted<'a>) -> Vec<Step<'a>> {
+pub(crate) fn order_inside<'a, S: Styles>(styles: &S, of: Painted<'a>) -> Vec<Step<'a>> {
+    let boxes = &Boxes::new(styles);
     let mut out = Vec::new();
     let entry = Entry {
         of,
         container: of.node,
-        place: placement(styles, of.node, false),
+        place: boxes.placement(of.node, false),
         clips: Clips::default(),
         foreground: false,
     };
-    order_layers(styles, &entry, &mut out);
+    order_layers(boxes, &entry, &mut out);
     out
 }
 
@@ -629,21 +691,21 @@ mod tests {
 
     struct Given(BTreeMap<String, Values>);
 
-    impl<'a> Styles<'a> for &'a Given {
-        fn style(&self, node: &'a BoxNode) -> Option<&'a Values> {
+    impl Styles for &Given {
+        fn style(&self, node: &BoxNode) -> Option<&Values> {
             self.0.get(&node.id)
         }
-        fn opacity(&self, _: &'a BoxNode) -> Option<f32> {
+        fn opacity(&self, _: &BoxNode) -> Option<f32> {
             None
         }
-        fn affects_descendants(&self, node: &'a BoxNode) -> bool {
+        fn affects_descendants(&self, node: &BoxNode) -> bool {
             self.style(node)
                 .is_some_and(|values| keyword(values, "overflow") == Some("hidden"))
         }
-        fn is_leaf(&self, _: &'a BoxNode) -> bool {
+        fn is_leaf(&self, _: &BoxNode) -> bool {
             false
         }
-        fn effect(&self, node: &'a BoxNode) -> Effect {
+        fn effect(&self, node: &BoxNode) -> Effect {
             let on = self
                 .style(node)
                 .map_or(node.transform.is_some(), |v| v.contains_key("filter"));

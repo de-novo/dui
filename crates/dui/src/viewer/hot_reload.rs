@@ -1,6 +1,7 @@
 //! Source watching and incremental source-model updates for the embedded viewer. This module
 //! never writes to the immutable run archive and never starts an app host, browser or emulator.
 
+mod build_age;
 mod diff;
 mod extraction;
 mod source_scan;
@@ -11,12 +12,14 @@ mod timing;
 mod type_overlay;
 mod watcher;
 
+pub(super) use build_age::newer_than_pictures;
+
 use super::execution::{ExecutionModel, ExecutionService};
 use dui_core::source_model::SourceModel;
 use serde_json::{Value, json};
 use state::{HotState, Inner};
 use std::{
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::{
         Arc, Condvar, Mutex,
         atomic::{AtomicU64, Ordering},
@@ -24,7 +27,7 @@ use std::{
     thread,
     time::{Duration, Instant, SystemTime},
 };
-use watcher::watch_loop;
+use watcher::{watch_loop, watch_source_root};
 
 const CLIENT_ACTIVITY_GRACE: Duration = Duration::from_secs(2);
 const LONG_POLL: Duration = Duration::from_secs(8);
@@ -38,6 +41,7 @@ fn now_millis() -> u64 {
 #[derive(Clone)]
 pub(crate) struct HotSession {
     inner: Arc<Inner>,
+    project: Arc<Path>,
 }
 
 // Keep the immutable snapshot alive through serialization without converting
@@ -94,10 +98,24 @@ impl HotSession {
             executions: ExecutionService::new(),
         });
         let thread_inner = Arc::clone(&inner);
+        let root = Arc::from(project.as_path());
         thread::spawn(move || {
             watch_loop(thread_inner, project, entries, archive_model, astro_state);
         });
-        Self { inner }
+        Self {
+            inner,
+            project: root,
+        }
+    }
+
+    /// The folder of the application.
+    pub(crate) fn project(&self) -> &Path {
+        &self.project
+    }
+
+    /// The folder whose files may be a part of the application.
+    pub(crate) fn source_root(&self) -> PathBuf {
+        watch_source_root(&self.project)
     }
 
     pub(crate) fn response(

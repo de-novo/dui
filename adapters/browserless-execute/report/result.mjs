@@ -8,6 +8,7 @@ import { countDocumentElements, serializeDocumentTree } from '../document/docume
 import { serializeMediaEvidence } from '../document/media-evidence.mjs';
 import { mountEvidence } from '../document/mount.mjs';
 import { documentRouting } from '../document/routing.mjs';
+import { pageAddress } from '../document/address-reads.mts';
 import { sitePrefix } from '../document/shell-content.mjs';
 import { clipboard, secureContext } from '../dom/clipboard.mjs';
 import { fontFaceEvidence } from '../fonts/font-evidence.mjs';
@@ -16,7 +17,7 @@ import { errors, moduleError, uncaughtErrors } from '../host/errors.mjs';
 import { memoryCheckpoint, memoryEvidence } from '../host/memory.mjs';
 import {
   baseUrl, documentScriptsMode, fixedNow, height, htmlPath, out, projectRoot, root, seed,
-  shellClassicScriptsMode, started, width,
+  servedMode, shellClassicScriptsMode, started, width,
 } from '../host/options.mjs';
 import { missingBrowserApis, window } from '../host/sandbox.mjs';
 import { wallClockNow } from '../host/wall-clock.mjs';
@@ -26,6 +27,9 @@ import { readTimeSnapshot } from '../layout/live-rectangles.mjs';
 import { measurementReads } from '../layout/reads.mjs';
 import { layoutMeasurements } from '../layout/replay.mjs';
 import { network } from '../network/ledger.mjs';
+import { servedInputs } from '../network/served-inputs.mts';
+import { signInReport } from '../run/sign-in.mts';
+import { serverMessage } from '../run/update-client.mts';
 import { documentScriptCounts, documentScriptFailures } from '../scripts/classic-scripts.mjs';
 import { lifecycleEvidence } from '../scripts/lifecycle.mjs';
 import { moduleCache } from '../scripts/module-graph.mjs';
@@ -79,12 +83,7 @@ function documentReport(snapshot, final) {
     tree: snapshot?.tree ?? final.tree,
     html: snapshot?.html ?? window.document.documentElement.outerHTML,
     settledUrl: snapshot?.settledUrl ?? (window.location?.href ?? baseUrl),
-    location: snapshot?.location ?? {
-      href: window.location.href,
-      pathname: window.location.pathname,
-      search: window.location.search,
-      hash: window.location?.hash ?? '',
-    },
+    location: snapshot?.location ?? pageAddress(),
   };
 }
 
@@ -161,6 +160,7 @@ export function executionResult(dialog, progress) {
     modules: [...moduleCache.keys()],
     probe: probeOutput(),
     mount: snapshot?.mount ?? mountEvidence(),
+    signIn: signInReport(),
     storageReads: snapshot?.storageReads ?? runtimeStorageReads,
     html: report.html,
     preferredColorScheme,
@@ -183,12 +183,13 @@ export function executionResult(dialog, progress) {
     memory: memoryEvidence(),
   };
 }
-export async function writeResult(result) {
+export async function writeResult(result, last = true, file = out) {
   await memoryCheckpoint('output');
   result.memory = memoryEvidence();
+  if (servedMode) result.served = { message: serverMessage(), inputs: servedInputs() };
   result.artifactReads = artifactConflict ? null : [...artifactReads.values()];
-  mkdirSync(path.dirname(out), { recursive: true });
-  writeFileSync(out, `${JSON.stringify(result)}\n`);
-  window.close();
+  mkdirSync(path.dirname(file), { recursive: true });
+  writeFileSync(file, `${JSON.stringify(result)}\n`);
+  if (last) window.close();
   console.log(JSON.stringify({ out, settled: result.settled, completedWithoutFatalError: result.completedWithoutFatalError, elements: result.metrics.elementCount, wallMs: result.metrics.wallMs, maxRssBytes: result.metrics.maxRssBytes, moduleError: moduleError?.message, pendingNetwork: result.network.pending.length }));
 }

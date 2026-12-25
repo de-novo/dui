@@ -449,9 +449,8 @@ fn dotted_nested_and_anonymous_layers_follow_cascade_5_order() {
 }
 
 #[test]
-fn nesting_scope_starting_style_container_and_color_functions_preserve_limits() {
-    let css = ".parent{& .child{color:#112233}@media (min-width:768px){color:#223344}}\
-            @scope(:root:not([data-theme=light])) to ([data-theme=light]){.scoped{color:#334455}}\
+fn scope_starting_style_container_and_color_functions_preserve_limits() {
+    let css = "@scope(:root:not([data-theme=light])) to ([data-theme=light]){.scoped{color:#334455}}\
             @starting-style{.dialog{opacity:0}}\
             @container card (width>=400px){.note{display:block}}\
             @supports (color:oklch(from red l c h)){.modern{color:oklch(from red l c h)}}";
@@ -462,7 +461,7 @@ fn nesting_scope_starting_style_container_and_color_functions_preserve_limits() 
         file.tree.root_node()
     ));
     let table = parse_file(&file).model;
-    for expected in ["css-nesting", "@scope", "@starting-style"] {
+    for expected in ["@scope", "@starting-style"] {
         assert!(
             table.match_limits.iter().any(|l| l == expected),
             "missing expected limit {expected:?} in {:?}",
@@ -497,6 +496,40 @@ fn nesting_scope_starting_style_container_and_color_functions_preserve_limits() 
         modern.declarations[0].longhands[0].value,
         m::StyleValue::Unresolved { .. }
     ));
+}
+
+/// CSS Nesting 1: a condition inside a style rule holds declarations of that rule, and what is
+/// written after a nested rule comes after it.
+#[test]
+fn nested_rules_are_the_rules_they_stand_for_in_their_order() {
+    let css = ".a{color:red;&:hover{@media (hover:hover){color:green}}\
+               @layer x{color:navy}\
+               .b &::after{color:blue;&:focus{color:teal}}color:black}.c{color:gray}";
+    let file = crate::parse_stylesheet("dev.css", css.into(), &mut tree_sitter::Parser::new())
+        .expect("css parse");
+    let table = parse_file(&file).model;
+    let rules: Vec<_> = table
+        .rules
+        .iter()
+        .map(|rule| {
+            let text = rule.declarations[0].from.text.trim_end_matches(';');
+            let when = rule.when.len();
+            (rule.selector.as_str(), text, when, rule.layer.as_deref())
+        })
+        .collect();
+    assert_eq!(
+        rules,
+        [
+            (".a", "color:red", 0, None),
+            (".a:hover", "color:green", 1, None),
+            (".a", "color:navy", 0, Some("x")),
+            (".b .a::after", "color:blue", 0, None),
+            (".a", "color:black", 0, None),
+            (".c", "color:gray", 0, None),
+        ]
+    );
+    assert!(table.rules.is_sorted_by_key(|rule| rule.source_order));
+    assert!(table.match_limits.is_empty(), "{:?}", table.match_limits);
 }
 
 #[test]

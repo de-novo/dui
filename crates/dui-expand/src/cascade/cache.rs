@@ -4,6 +4,7 @@ use super::evidence::{
     AnimationLookup, AnimationOverrideEvidence, CandidateRuleIds, Decision,
     ElementCascadeSignature, ElementStateRows, Tri, WritingProof,
 };
+use super::unmodeled::UnmodeledProperty;
 use dui_core::source_model as sm;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -55,7 +56,7 @@ pub(super) fn uniform_shorthand_parts(css_property: &str) -> Option<Rc<Vec<Strin
 pub(super) type RuleStateCache = BTreeMap<(usize, usize, usize), (Tri, Vec<String>)>;
 
 pub(super) type AnimationOverrideCache =
-    BTreeMap<(usize, usize, usize, String, AnimationLookup), Rc<AnimationOverrideEvidence>>;
+    BTreeMap<(usize, usize, usize, usize, AnimationLookup), Rc<AnimationOverrideEvidence>>;
 
 pub(super) type CandidateRuleIndexCache = BTreeMap<(usize, usize), Rc<Vec<Option<usize>>>>;
 
@@ -81,6 +82,8 @@ thread_local! {
     pub(super) static COMPLETION_PROPERTIES_CACHE: RefCell<BTreeMap<usize, Rc<BTreeSet<sm::StyleProperty>>>> =
         const { RefCell::new(BTreeMap::new()) };
     pub(super) static INFERRED_RULE_IDS_CACHE: RefCell<BTreeMap<(usize, String), Rc<CandidateRuleIds>>> =
+        const { RefCell::new(BTreeMap::new()) };
+    pub(super) static UNMODELED_LAYOUT_PROPERTIES_CACHE: RefCell<BTreeMap<usize, Rc<Vec<UnmodeledProperty>>>> =
         const { RefCell::new(BTreeMap::new()) };
     pub(super) static CANDIDATE_RULE_IDS_CACHE: RefCell<BTreeMap<(usize, String), Rc<CandidateRuleIds>>> =
         const { RefCell::new(BTreeMap::new()) };
@@ -130,6 +133,8 @@ pub(super) fn forget_rule_lists_of_other_tables(table_id: usize) {
     COMPLETION_PROPERTIES_CACHE
         .with(|cache| cache.borrow_mut().retain(|table, _| *table == table_id));
     INFERRED_RULE_IDS_CACHE.with(|cache| cache.borrow_mut().retain(|key, _| key.0 == table_id));
+    UNMODELED_LAYOUT_PROPERTIES_CACHE
+        .with(|cache| cache.borrow_mut().retain(|table, _| *table == table_id));
     CANDIDATE_RULE_IDS_CACHE.with(|cache| cache.borrow_mut().retain(|key, _| key.0 == table_id));
     CANDIDATE_RULE_INDEX_CACHE.with(|cache| cache.borrow_mut().retain(|key, _| key.0 == table_id));
 }

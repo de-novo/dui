@@ -8,6 +8,7 @@ use super::{
     },
     marker_image, marker_text,
     output::ListMarkerSymbol,
+    shared_style::SharedStyle,
     text_rules::{self, Share},
     text_style::first_font_layout_metrics,
     zoom::positive_zoom,
@@ -420,13 +421,15 @@ pub(super) fn list_marker_token(
     list_item: &ComputedStyle,
     measurer: &mut dyn TextMeasurer,
 ) -> InlineToken {
+    let owner: std::sync::Arc<str> = marker.owner_id.as_str().into();
+    let style = SharedStyle::from(marker.style.clone());
     let mut chars: Vec<InlineChar> = marker
         .text
         .chars()
         .map(|ch| InlineChar {
-            node_id: Some(marker.owner_id.clone()),
+            node_id: Some(owner.clone()),
             list_marker: true,
-            ..InlineChar::mark(ch, None, marker.style.clone())
+            ..InlineChar::mark(ch, None, style.clone())
         })
         .collect();
     if !marker.outside {

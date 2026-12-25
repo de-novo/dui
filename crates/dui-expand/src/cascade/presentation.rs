@@ -362,8 +362,11 @@ fn svg_presentation_attribute_values(
             && svg_presentation_attribute_applies(&element.tag, attr, property)
             // An invalid value is no declaration at all, so the next one applies. The
             // attribute grammar is not the one of the CSS property (Transforms 1 §8).
-            && (property != "transform"
-                || dui_css::value::svg_transform_attribute_value(raw).is_some())
+            && match property {
+                "transform" => dui_css::value::svg_transform_attribute_value(raw).is_some(),
+                "width" | "height" => !dui_css::value::invalid_svg_size_attribute(raw),
+                _ => true,
+            }
         {
             properties.insert(property, Some(raw.as_str()));
         }

@@ -12,7 +12,7 @@ use super::element_tree::ElementTree;
 use super::evidence::{
     AnimationLookup, AnimationOverrideEvidence, Decision, Tri, WritingProof, unresolved_decision,
 };
-use super::identity::{next_evaluation_scope, tree_cascade_environment_key};
+use super::identity::next_evaluation_scope;
 use super::logical_competitors::{
     logical_competitors, logical_competitors_in, writing_independent_competitors,
 };
@@ -334,6 +334,7 @@ fn with_uncertain_attributes(tree: &ElementTree, element: usize) -> ElementTree 
     ElementTree {
         subject_index: None,
         autofocus: Default::default(),
+        environments: Default::default(),
         elements,
         by_id: tree.by_id.clone(),
         table_identity: tree.table_identity,
@@ -431,7 +432,8 @@ impl ElementCascadeCtx<'_> {
             self.tree.evaluation_scope,
             self.tree.table_identity,
             self.element,
-            tree_cascade_environment_key(self.tree, self.viewport, self.color_scheme),
+            self.tree
+                .environment_number((self.viewport, self.color_scheme)),
             lookup,
         );
         if let Some(cached) =

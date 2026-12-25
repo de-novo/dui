@@ -1,9 +1,9 @@
 // The rules of HTML §9.5 for BroadcastChannel.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { runWorker } from "../test-support/run-worker.mjs";
+import { open, serve } from "../test-support/served-page.mts";
 
-test("a message reaches the other open channels of its name, in the order they were made", () => {
+test("a message reaches the other open channels of its name, in the order they were made", async (context) => {
   const text = `<!doctype html><pre></pre><script>
     const failure = (run) => { try { run(); return 'none'; } catch (error) { return error.name; } };
     const heard = [];
@@ -19,7 +19,7 @@ test("a message reaches the other open channels of its name, in the order they w
     message.value = 2;
     closed.close();
     heard.push('after the call');
-    const uncloned = failure(() => sender.postMessage(() => {}));
+    const uncloned = [sender, other].map((channel) => failure(() => channel.postMessage(() => {})));
     const late = new BroadcastChannel('a');
     late.onmessage = hear('late');
     setTimeout(() => {
@@ -29,10 +29,14 @@ test("a message reaches the other open channels of its name, in the order they w
       ]);
     }, 20);
   </script>`;
-  const { html, missingBrowserApis } = runWorker(text);
+  const server = await serve(context, { "/": ["text/html", text] });
+  const page = open(context, server.origin, false);
+  await page.ended;
+  const { html, missingBrowserApis } = page.result();
   assert.deepEqual(JSON.parse(/<pre>(.*?)<\/pre>/.exec(html)![1]), [
     ["after the call", ["first", { value: 1 }, true], ["second", { value: 1 }, true]],
-    "DataCloneError",
+    // Also where no other channel is open.
+    ["DataCloneError", "DataCloneError"],
     "a",
     "InvalidStateError",
     "TypeError",

@@ -171,7 +171,7 @@ export function ineligibleRemoteRequestReason(fact, urlText) {
 }
 
 export function pendingRemoteRequest(type, url, fact, reason) {
-  network.pending.push({
+  const entry = {
     url,
     type,
     method: fact.method,
@@ -184,5 +184,7 @@ export function pendingRemoteRequest(type, url, fact, reason) {
     ...(fact.graphql ? { graphql: fact.graphql } : {}),
     ...(fact.graphqlBody ? { graphqlBody: fact.graphqlBody } : {}),
     ...(reason ? { reason } : {}),
-  });
+  };
+  network.pending.push(entry);
+  return entry;
 }

@@ -187,7 +187,7 @@ pub(super) fn hold_strut(
         strut.0 > over || strut.1 > under || item.align != super::inline_align::Align::default();
     changes.then(|| InlineChar {
         edge: Some(0.0),
-        node_id: Some(STRUT.to_owned()),
+        node_id: Some(STRUT.into()),
         ..InlineChar::mark(PLACEHOLDER, Some(index), item.style.clone())
     })
 }

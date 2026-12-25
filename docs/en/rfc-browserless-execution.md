@@ -29,7 +29,7 @@ Runtime facts:
 - virtual application timers with a callback bound, plus microtask/task draining;
 - no app server, dev server, browser, emulator, or network;
 - local built files answer same-origin resource requests when their path is inside the copied artifact root;
-- declared resource inputs may answer or fail exactly; every other fetch, XHR, module preload and external script stays pending;
+- declared resource inputs may answer with a status, headers and a body, or fail exactly; every other fetch, XHR, module preload and external script stays pending, and `execution.requests` can let all of them wait or fail (see [Written answers](source-model.md));
 - unknown browser capabilities are inert stubs, not fabricated responses;
 - project-specific hydration data is supplied through an explicit `--bootstrap-js` input, never through a framework conditional in the executor.
 
@@ -312,3 +312,24 @@ Recommendation: keep the global default static for now. Land the measurement and
 ### 13.7 Outcome (decided 2026-12-05)
 
 The maintainer chose **“전환, 정적 먼저 표시 (추천)”**: switch to execution, with the static result shown first. The production rule is therefore not a synchronous default execution and not a per-screen hard-coded allowlist. `dui open` paints the static expansion immediately, runs the existing Node + jsdom sandbox in the background with bounded parallelism, and swaps a card to the executed expansion only when execution succeeds for the current source-model revision. Failure keeps the static expansion with `execution-failed (reason)`; provenance and language source remain visible. Hot reload cancels or discards stale work, `--no-execute` restores the static-only path, and the no-browser/no-emulator default-path rule remains unchanged ([#795](https://github.com/de-novo/dui/issues/795)).
+
+## 14. The page of a running local server (decided 2026-12-25)
+
+When the developer's own dev server runs on a loopback address, the runtime can open its page instead of built files. It follows web standards only and knows no server by name: documents, scripts, modules and the server's own message connections (WebSocket, EventSource) come from that one origin. Public images loaded by elements (including SVG), icons, fonts and stylesheets may still come from other origins under the existing resource policy. Cross-origin `fetch` and `XMLHttpRequest` calls on a served page stay pending or receive declared or derived mock answers, even when an element loaded the same address.
+
+An update that the server announces often needs one more request, for the change itself. Such a request reaches the server only when all of these hold:
+
+1. no declared or mocked answer exists for the address; a declared answer always wins;
+2. it is a `GET` without a body to the origin of the page;
+3. it starts in the task in which the page takes in a message of that server, including its microtasks and the platform work they wait for;
+4. its path is the page's own, or lies directly in a folder from which this document loaded a script.
+
+It carries the headers that the page sets and no cookie. A redirect to another origin is an error. Each request is recorded in the network evidence with the source `local-server` and its address. One risk remains: an application address directly beside the scripts, asked for while an update is applied, also meets rule 4; the evidence makes it visible.
+
+A dev server that renders on the server may itself read a real backend with `GET` when it is asked for an update, exactly as when the developer has the page open in a browser.
+
+A document keeps every module it ever ran, as in a browser, so each applied update stays in memory. When updates have used half of the room that opening the page left below the memory cap, the page is opened afresh at the next two quiet seconds, and at three quarters without waiting. The last picture stays until the new one is there. The new page starts from the same selected state, as after a reload in a browser.
+
+When the server ends the last open connection, the page is reported as lost: its picture may be old. The page's own attempts to connect again are not run, because its waiting times are virtual. The runtime only checks whether the address listens, without a request, and has the page opened afresh when it does. A server that restarts itself after a change of its configuration is covered by this.
+
+A server that ignores such a change says nothing, to a browser or to dui. dui then says what it saw, in one quiet line that is no error: `FILE was saved, the server sent nothing. Restart it if the picture should change.` The line names the newest saved file only, three seconds after the save, and goes away with the next message of the server. When the page loaded that file under an address of its own, the line says so, because the silence is then a sign of trouble; a file inside a served bundle has no such address. Every file of the project counts that git does not ignore, by no list of names. So a change of an installed dependency, or of an ignored settings file such as a local `.env`, is not covered, and a project outside a git repository has no such line.

@@ -6,7 +6,7 @@ use crate::{
     document_inherited_values, drawn_children, effects, expanded_root_font_size, fill_layers,
     glyph_smoothing, group_opacity, inline_svg, model_root, render_env_for_model,
     resolve_style_value, settled, shared, simple_inherited, style_issues, svg_declaration,
-    svg_declarations, symbol, text_limits,
+    svg_declarations, svg_files, symbol, text_limits,
 };
 use serde::Serialize;
 use serde_json::Value;
@@ -38,6 +38,25 @@ impl RenderReport {
             self.unresolved.push(issue);
         }
     }
+
+    /// Where the issues of the next element start.
+    fn mark(&self) -> [usize; 2] {
+        [self.unresolved.len(), self.unrenderable.len()]
+    }
+
+    /// Keeps each issue since `start` once, so that an element counts once for a reason.
+    fn settle_element(&mut self, start: [usize; 2]) {
+        for (issues, start) in [&mut self.unresolved, &mut self.unrenderable]
+            .into_iter()
+            .zip(start)
+        {
+            for issue in issues.split_off(start) {
+                if !issues[start..].contains(&issue) {
+                    issues.push(issue);
+                }
+            }
+        }
+    }
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -65,7 +84,7 @@ pub(crate) fn issue(
 }
 
 pub(crate) fn unsupported(property: &str, reason: &str) -> RenderIssue {
-    issue(property, property, format!("unrenderable: {reason}"), true)
+    issue(property, property, reason, true)
 }
 
 /// True when the value is a CSS initial or an equivalent no-op that GPUI's
@@ -93,8 +112,8 @@ pub(crate) fn simple_style_shows_nothing(
     values: &BTreeMap<String, RValue>,
     property: &str,
 ) -> bool {
-    use dui_core::source_model::{SIMPLE_STYLES, SimpleInitial};
-    let Some(style) = SIMPLE_STYLES.iter().find(|style| style.name == property) else {
+    use dui_core::source_model::SimpleInitial;
+    let Some(style) = crate::computed_style::simple_style(property) else {
         return false;
     };
     let initial = |style: &dui_core::source_model::SimpleStyle| {
@@ -357,6 +376,7 @@ pub(crate) fn collect_report_node(
         node.get("kind").and_then(Value::as_str),
         Some("element" | "layer")
     ) {
+        let start = report.mark();
         // Layout resolves the units of fonts and query containers.
         let units = ElementUnits::Nominal;
         let computed = compute_style_in(node, parent_values, tokens, env, units);
@@ -384,6 +404,7 @@ pub(crate) fn collect_report_node(
         for item in &computed.issues {
             if shared::font_values::layout_resolves(node, &item.property)
                 || shared::marker_image::drawn_by_marker(&item.property)
+                || svg_files::is_outline_attribute(node, &item.property)
             {
                 continue;
             }
@@ -419,6 +440,7 @@ pub(crate) fn collect_report_node(
         }
         // Paint transforms of ancestors reach this element's paint too.
         let outer = shared::enter_transform(&computed.values, env, report);
+        report.settle_element(start);
         let replaced = shared::replaced_element::replaces(node);
         for child in drawn_children(node).filter(|_| !replaced) {
             collect_report_node(in_svg, child, &computed.values, tokens, env, report);
@@ -514,7 +536,8 @@ fn report_style_issue(
     let vector_style = shared::vector_values::INHERITED.contains(&item.property.as_str());
     let repeated = (simple_inherited(&item.property) || vector_style)
         && !(vector_style && in_svg && !in_drawing)
-        && !computed.declared.contains(item.property.as_str());
+        && (!computed.declared.contains(item.property.as_str())
+            || svg_files::is_inherited_copy(node, &item.property));
     if !(repeated
         || shared::paints_property(&computed.values, &item.property)
         || vector_style_handled(vector.unwrap_or(node), &item.property, in_svg, env))
@@ -544,7 +567,11 @@ pub(crate) fn unproven_color_scheme_issue() -> RenderIssue {
 /// What the painter cannot draw, or draws only in part, in `model`.
 pub fn analyze_model(model: &Value, env: &RenderEnv) -> RenderReport {
     let settled = settled::settled(model);
-    let model = settled.as_ref().unwrap_or(model);
+    analyze_settled(settled.as_ref().unwrap_or(model), env)
+}
+
+/// The same for a model that is settled already.
+pub(crate) fn analyze_settled(model: &Value, env: &RenderEnv) -> RenderReport {
     let mut report = RenderReport::default();
     let effective_env = render_env_for_model(model, env);
     let tokens = collect_tokens(model);

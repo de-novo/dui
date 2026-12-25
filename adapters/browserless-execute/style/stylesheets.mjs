@@ -126,7 +126,7 @@ function declaredStylesheetText(href) {
 export function linkedStylesheetEvidence(node, sheet) {
   if (cssomModifiedSheets.has(sheet)) return cssomStylesheetText(sheet);
   const href = node.getAttribute('href') ?? '';
-  const file = href ? resolveLocal(href) : null;
+  const file = href ? resolveLocal(href, false, 'style') : null;
   if (file) {
     const decision = stylesheetResponseDecision(file, new URL(href, baseUrl).href, node.ownerDocument);
     if (decision.outcome === 'refused') {

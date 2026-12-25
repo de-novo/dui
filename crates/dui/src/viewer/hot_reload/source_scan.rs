@@ -123,29 +123,23 @@ pub(super) fn generated_output(path: &str) -> bool {
         .any(|part| matches!(part, ".next" | "build" | "dist" | "out"))
 }
 
+/// Whether a build reads the file as code or styles.
+pub(super) fn compiled_source(path: &str) -> bool {
+    let extension = Path::new(path).extension().and_then(|ext| ext.to_str());
+    !generated_output(path)
+        && matches!(
+            extension,
+            Some("ts" | "tsx" | "jsx" | "astro" | "mdx" | "vue" | "css" | "js" | "mjs" | "cjs")
+        )
+}
+
 pub(super) fn source_edit(
     changed: &[String],
     scan: &BTreeMap<String, (u64, u128)>,
 ) -> Option<u128> {
     changed
         .iter()
-        .filter(|path| {
-            !generated_output(path)
-                && matches!(
-                    Path::new(path).extension().and_then(|ext| ext.to_str()),
-                    Some(
-                        "ts" | "tsx"
-                            | "jsx"
-                            | "astro"
-                            | "mdx"
-                            | "vue"
-                            | "css"
-                            | "js"
-                            | "mjs"
-                            | "cjs"
-                    )
-                )
-        })
+        .filter(|path| compiled_source(path))
         .map(|path| {
             scan.get(path).map(|(_, time)| *time).unwrap_or_else(|| {
                 std::time::SystemTime::now()

@@ -28,7 +28,7 @@ import { installPerformance } from './time/performance.mjs';
 import { installLinkResources, installReferenceRelTokens } from './network/links.mjs';
 import { installRequestGlobals } from './network/request-globals.mjs';
 import { installFetch } from './network/fetch.mjs';
-import { installXhr } from './network/xhr.mjs';
+import { installXhr } from './network/xhr.mts';
 import { installConnections } from './network/connections.mjs';
 import { installStorageReads, seedStorage } from './storage/web-storage.mjs';
 import { installIndexedDb } from './storage/indexed-db.mjs';
@@ -65,7 +65,11 @@ import { installImages } from './images/image-loading.mjs';
 import { installSvgMeasurementBridge } from './svg/svg-geometry.mjs';
 import { installCanvasContexts, installCanvasElements } from './canvas/canvas-elements.mjs';
 import { executionResult, writeResult } from './report/result.mjs';
+import { followServer } from './run/follow.mts';
+import { installNavigation } from './run/navigation.mts';
+import { signIn } from './run/sign-in.mts';
 import { driveRouteProbe, settleDocument, settlingProgress } from './run/settle.mjs';
+import { followMode, servedMode } from './host/options.mjs';
 
 installEventHandlerAttributes();
 installRoutingEvidence();
@@ -134,14 +138,23 @@ installMissingAccessorProbes();
 installMissingBrowserApiProbes();
 installPlatformNames();
 installFrames();
+if (servedMode) installNavigation();
 
 await runDocument(mappedDialog);
 const progress = settlingProgress();
 await settleDocument(progress);
+await signIn(progress);
 await memoryCheckpoint('settled');
 await driveRouteProbe(progress);
 await memoryCheckpoint('probe-complete');
 await hostTaskBoundary();
 await memoryCheckpoint('before-serialization');
-documentScriptObserver?.disconnect();
-await writeResult(executionResult(mappedDialog, progress));
+const result = () => executionResult(mappedDialog, progress);
+if (followMode) {
+  await followServer(progress, (file) => writeResult(result(), false, file));
+} else {
+  documentScriptObserver?.disconnect();
+  await writeResult(result());
+}
+// An open connection to the server keeps the process alive.
+if (servedMode) process.exit(0);

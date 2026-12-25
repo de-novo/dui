@@ -34,6 +34,7 @@ setTimeout(() => {
     )
     .expect("html");
     let job = BrowserlessExecutionJob {
+        served: false,
         artifact_root: build.clone(),
         html,
         module: None,

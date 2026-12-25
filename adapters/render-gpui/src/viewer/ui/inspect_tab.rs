@@ -1,11 +1,14 @@
 //! The states, values and styles of a screen or one of its elements.
 
-use super::{Palette, heading};
+use super::{
+    Palette, heading,
+    issue_lines::{counted, issue_lines},
+};
 use crate::{
     LengthValue, RValue,
     viewer::{
         Action, Viewer,
-        archive::{Card, Choice, Frame, ListControl, SourceInputTruncation, location},
+        archive::{Card, Choice, Frame, ListControl, MockedData, SourceInputTruncation, location},
         paint::find,
         value_sets::{ListCount, SavedValueSet},
     },
@@ -69,6 +72,22 @@ fn truncation_notice(truncation: &SourceInputTruncation) -> String {
     notice
 }
 
+/// Lists the mocked data of a screen with the origin of each value.
+fn mocked_section(data: &[MockedData], p: &Palette) -> Option<Div> {
+    let row = |entry: &MockedData| {
+        p.notice(11., entry.what.clone())
+            .child(div().child(format!("from: {}", entry.from)))
+    };
+    (!data.is_empty()).then(|| {
+        div()
+            .flex()
+            .flex_col()
+            .gap(px(4.))
+            .child(heading("Mock data", p.secondary))
+            .children(data.iter().map(row))
+    })
+}
+
 impl Viewer {
     pub(super) fn inspect_body(
         &self,
@@ -86,6 +105,7 @@ impl Viewer {
             .gap(px(if self.small(window) { 6. } else { 10. }))
             .p(px(14.))
             .overflow_y_scroll();
+        body = body.children(mocked_section(&card.mocked_data(), &p));
         if !card.states.is_empty() {
             body = body
                 .child(heading("Declared states", p.secondary))
@@ -134,8 +154,21 @@ impl Viewer {
                     self.env.width, self.env.height
                 )),
         );
+        if let Some(doubt) = self.live_doubt(card) {
+            body = body.child(p.notice(11., doubt));
+        }
+        let requests = self.live_requests(card);
+        if !requests.is_empty() {
+            body = body
+                .child(heading("Asked from the running server", p.secondary))
+                .children(
+                    counted(requests, "times")
+                        .into_iter()
+                        .map(|url| p.notice(11., url)),
+                );
+        }
         match &card.frame {
-            Err(error) => body.child(error.clone()).child(card.source.clone()),
+            Err(error) => body.child(error.clone()).children(card.source.clone()),
             Ok(frame) => self.node_details(body, card, frame),
         }
     }
@@ -353,14 +386,14 @@ impl Viewer {
             .nodes
             .get(&node.id)
             .and_then(|n| location(&n["location"]))
-            .unwrap_or_else(|| card.source.clone());
+            .or_else(|| card.source.clone());
         body = body
             .child(div().font_weight(FontWeight::BOLD).child(node.id.clone()))
             .child(format!(
                 "x {:.1}    y {:.1}    ·    {:.1} × {:.1}",
                 node.x, node.y, node.width, node.height
             ))
-            .child(div().text_color(rgb(p.secondary)).child(source));
+            .children(source.map(|source| div().text_color(rgb(p.secondary)).child(source)));
         for issue in self.node_issues(frame, &node.unresolved) {
             body = body.child(issue);
         }
@@ -382,33 +415,11 @@ impl Viewer {
 
     /// What layout, the report and the painter could not show.
     fn node_issues(&self, frame: &Frame, unresolved: &[String]) -> Vec<String> {
-        let mut issues: Vec<_> = unresolved
-            .iter()
-            .map(|reason| format!("Unresolved · {reason}"))
-            .collect();
-        let reported = frame
-            .report
-            .unrenderable
-            .iter()
-            .chain(&frame.report.unresolved);
-        issues.extend(reported.map(|issue| {
-            let kind = if issue.unrenderable {
-                "Unrenderable"
-            } else {
-                "Unresolved"
-            };
-            format!("{kind} · {} · {}", issue.property, issue.reason)
-        }));
         let failures = self.paint_failures.borrow();
         let failures = self
             .selected
-            .and_then(|i| failures.get(&(self.generation, i)));
-        issues.extend(
-            failures
-                .into_iter()
-                .flatten()
-                .map(|(property, reason)| format!("Unrenderable · {property} · {reason}")),
-        );
-        issues
+            .and_then(|i| failures.get(&(self.generation, i)))
+            .map_or(&[][..], Vec::as_slice);
+        issue_lines(unresolved, &frame.report, failures)
     }
 }

@@ -15,7 +15,7 @@ pub(crate) struct FontSession<'a> {
     pub(crate) path: &'a Path,
     pub(super) execution_cache: Option<std::path::PathBuf>,
     runtime_fonts: BTreeMap<String, Vec<u8>>,
-    pub(super) advances: BTreeMap<(String, u16, bool, String, String), f64>,
+    pub(super) advances: BTreeMap<(String, u16, String, String), f64>,
     decoded: BTreeMap<String, Arc<FontData>>,
 }
 

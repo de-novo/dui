@@ -1,0 +1,443 @@
+//! What is known about each screen of the run: its picture, whether that is what the server has
+//! now, and what it was made of.
+
+use super::{Cancel, Condition, Frame, Outcome};
+use crate::{
+    restyle::{Restyle, SheetSwaps},
+    served_changes::{Harmless, Recorded, ServedAnswers},
+    served_inputs::{Reach, ServedInput, ServedInputs, lost, reach, refusal},
+    viewer::{execution::ExecutionWork, hot_reload::HotSession},
+};
+use serde_json::{Value, json};
+use std::{collections::BTreeMap, path::PathBuf, sync::Arc};
+
+/// The screens of a run, as its source has them now.
+pub(in crate::viewer) struct ScreenSource {
+    pub(in crate::viewer) session: HotSession,
+    pub(in crate::viewer) archive_root: PathBuf,
+    pub(in crate::viewer) asset_root: PathBuf,
+}
+
+impl ScreenSource {
+    /// In the order of the map.
+    pub(super) fn names(&self) -> Vec<String> {
+        self.session
+            .execution_snapshot()
+            .map(|(_, model, _)| {
+                let screens = &model.source().screens;
+                screens.iter().map(|screen| screen.id.clone()).collect()
+            })
+            .unwrap_or_default()
+    }
+
+    /// The execution of `screen`, against the model that the source has now.
+    pub(super) fn work(&self, screen: &str, frame: &Frame) -> Result<ExecutionWork, String> {
+        let (revision, model, source_edit_ns) = self
+            .session
+            .execution_snapshot()
+            .ok_or("watch-state-poisoned")?;
+        let screens = &model.source().screens;
+        let known = screens
+            .iter()
+            .find(|known| known.id == screen)
+            .ok_or("screen-not-found")?;
+        let mut work = ExecutionWork {
+            background: false,
+            asset_root: self.asset_root.clone(),
+            component: known.component.clone(),
+            route: known.route.clone(),
+            state: None,
+            time: Default::default(),
+            width: frame.width,
+            height: Some(frame.height),
+            revision,
+            source_edit_ns,
+            host_language: crate::os_language::preferred_language(),
+            inputs_hash: None,
+            archive_root: self.archive_root.clone(),
+            model: Arc::clone(&model),
+        };
+        work.fix_inputs()?;
+        Ok(work)
+    }
+}
+
+pub(super) struct Picture {
+    pub(super) number: u64,
+    pub(super) model: Arc<[u8]>,
+    pub(super) times: Value,
+}
+
+/// A page that was loaded once, to be drawn again with other stylesheets.
+pub(super) trait Restylable: Send + Sync {
+    /// Whether a change can reach an element of the page.
+    fn reached_by(&self, restyle: &Restyle) -> bool;
+
+    /// Whether the last picture has another size of something than the page was told: its
+    /// scripts may do something else.
+    fn is_refuted(&self) -> bool;
+
+    fn restyled(&self, swaps: &SheetSwaps) -> Result<(Arc<[u8]>, Value), String>;
+}
+
+/// How a waiting screen gets its next picture.
+pub(super) enum Job {
+    /// Its page runs afresh.
+    Load,
+    /// Only stylesheets changed since its page was loaded.
+    Restyle(Arc<dyn Restylable>, SheetSwaps),
+}
+
+struct Screen {
+    /// When the viewer has to hear about it again.
+    revision: u64,
+    condition: Condition,
+    /// What to say about a file that was saved after the picture, without a word of the server.
+    silence: Option<String>,
+    picture: Option<Picture>,
+    /// What the picture was made of, or the same program at other addresses.
+    inputs: ServedInputs,
+    /// What the last execution loaded, when it gave no picture.
+    failed: Option<ServedInputs>,
+    /// The page that `inputs` were loaded for, and what happened to its stylesheets since.
+    kept: Option<Arc<dyn Restylable>>,
+    swaps: SheetSwaps,
+    /// Those of the changes that the picture does not show yet.
+    waiting: Vec<Arc<Restyle>>,
+    /// The scripts of the page may do something else since a size that they read changed.
+    unconfirmed: bool,
+}
+
+impl Screen {
+    fn new(revision: u64) -> Self {
+        Self {
+            revision,
+            condition: Condition::Loading,
+            silence: None,
+            picture: None,
+            inputs: ServedInputs::default(),
+            failed: None,
+            kept: None,
+            swaps: SheetSwaps::default(),
+            waiting: Vec::new(),
+            unconfirmed: false,
+        }
+    }
+
+    /// Takes in those differences of `answers` that need no execution. With any other
+    /// difference the screen loads afresh, so none is taken in.
+    fn accept(&mut self, answers: &ServedAnswers) {
+        if let Some(failed) = &mut self.failed
+            && let Some((same, restyles)) = harmless(failed, answers)
+            && restyles.is_empty()
+        {
+            failed.extend(same);
+        }
+        let Some((inputs, restyles)) = harmless(&self.inputs, answers) else {
+            return;
+        };
+        if !restyles.is_empty() {
+            let Some(page) = &self.kept else {
+                return;
+            };
+            for restyle in restyles {
+                self.swaps.add(&restyle);
+                if !self.waiting.is_empty() || page.reached_by(&restyle) {
+                    self.waiting.push(restyle);
+                }
+            }
+        }
+        self.inputs.extend(inputs);
+    }
+
+    /// The condition when the server answers `now`; nothing when that says nothing new.
+    fn after(&self, now: &ServedInputs) -> Option<Condition> {
+        let pictured = self.picture.as_ref().map(|_| reach(&self.inputs, now));
+        if pictured == Some(Reach::Same) {
+            return Some(if self.waiting.is_empty() {
+                Condition::Current
+            } else {
+                Condition::Loading
+            });
+        }
+        if let Some(failed) = &self.failed {
+            // An end that names nothing it loaded cannot be compared, so it is tried again.
+            if !failed.is_empty() && reach(failed, now) == Reach::Same {
+                return None;
+            }
+            if pictured.is_none() {
+                return Some(Condition::Loading);
+            }
+        }
+        match pictured? {
+            Reach::Same | Reach::Changed => Some(Condition::Loading),
+            Reach::Refused(url) => Some(Condition::Failed(refusal(&url))),
+        }
+    }
+
+    fn job(&self, now: &ServedInputs) -> Job {
+        match &self.kept {
+            Some(page) if !self.waiting.is_empty() && reach(&self.inputs, now) == Reach::Same => {
+                Job::Restyle(Arc::clone(page), self.swaps.clone())
+            }
+            Some(_) | None => Job::Load,
+        }
+    }
+
+    /// The viewer asks for a picture by the revision in which it heard of it, and has nothing to
+    /// do for one that it shows already.
+    fn show(&mut self, model: Arc<[u8]>, times: Value, revision: u64) {
+        let known = self.picture.as_ref();
+        if known.is_none_or(|picture| picture.model != model) {
+            self.picture = Some(Picture {
+                number: revision,
+                model,
+                times,
+            });
+        }
+        self.condition = Condition::Current;
+    }
+}
+
+/// The digests of the changed answers, when each of them needs no execution, and what they
+/// change in the stylesheets.
+fn harmless(
+    loaded: &ServedInputs,
+    answers: &ServedAnswers,
+) -> Option<(ServedInputs, Vec<Arc<Restyle>>)> {
+    let mut inputs = ServedInputs::new();
+    let mut restyles: Vec<Arc<Restyle>> = Vec::new();
+    for (input, before) in loaded {
+        let Some(now) = answers.now.get(input).filter(|now| *now != before) else {
+            continue;
+        };
+        match answers.harmless(input, before.as_ref()?)? {
+            Harmless::Same => {}
+            Harmless::Restyled(restyle) => {
+                if !restyles.iter().any(|known| Arc::ptr_eq(known, &restyle)) {
+                    restyles.push(restyle);
+                }
+            }
+        }
+        inputs.insert(input.clone(), now.clone());
+    }
+    Some((inputs, restyles))
+}
+
+#[derive(Default)]
+pub(super) struct Screens {
+    order: Vec<String>,
+    known: BTreeMap<String, Screen>,
+}
+
+impl Screens {
+    pub(super) fn new(order: Vec<String>, revision: u64) -> Self {
+        let known = order
+            .iter()
+            .map(|name| (name.clone(), Screen::new(revision)))
+            .collect();
+        Self { order, known }
+    }
+
+    /// Everything that changed after `since`.
+    pub(super) fn report(&self, since: Option<u64>) -> Vec<Value> {
+        self.known
+            .iter()
+            .filter(|(_, screen)| since.is_none_or(|since| screen.revision > since))
+            .map(|(name, screen)| {
+                let (condition, reason) = match (&screen.condition, &screen.silence) {
+                    // Both say already that the picture is old.
+                    (Condition::Loading, _) => ("loading", None),
+                    (Condition::Failed(reason), _) => ("failed", Some(reason)),
+                    (Condition::Current, Some(note)) => ("silent", Some(note)),
+                    (Condition::Current, None) => ("current", None),
+                };
+                json!({
+                    "screen": name,
+                    "condition": condition,
+                    "reason": reason,
+                    "picture": screen.picture.as_ref().map(|picture| json!({
+                        "number": picture.number,
+                        "times": picture.times,
+                    })),
+                })
+            })
+            .collect()
+    }
+
+    pub(super) fn model(&self, number: u64) -> Option<Arc<[u8]>> {
+        let mut pictures = self
+            .known
+            .values()
+            .filter_map(|screen| screen.picture.as_ref());
+        pictures
+            .find(|picture| picture.number == number)
+            .map(|picture| Arc::clone(&picture.model))
+    }
+
+    /// What the picture of `name` was made of.
+    pub(super) fn loaded(&self, name: &str) -> ServedInputs {
+        self.known
+            .get(name)
+            .map(|screen| screen.inputs.clone())
+            .unwrap_or_default()
+    }
+
+    pub(super) fn is_loading(&self, name: &str) -> bool {
+        self.known
+            .get(name)
+            .is_some_and(|screen| screen.condition == Condition::Loading)
+    }
+
+    /// Says what the server is silent about over the named screen, and nothing over the others.
+    pub(super) fn note(&mut self, silence: Option<&(String, String)>, revision: u64) {
+        for (name, screen) in &mut self.known {
+            let note = silence.filter(|(about, _)| about == name);
+            let note = note.map(|(_, note)| note.clone());
+            if screen.silence != note {
+                screen.silence = note;
+                screen.revision = revision;
+            }
+        }
+    }
+
+    pub(super) fn set_condition(&mut self, name: &str, condition: Condition, revision: u64) {
+        if let Some(screen) = self.known.get_mut(name)
+            && screen.condition != condition
+        {
+            screen.condition = condition;
+            screen.revision = revision;
+        }
+    }
+
+    /// Takes the end of an execution. A failure keeps the last good picture. So does a page
+    /// that opened without a script of that picture, which this gives.
+    pub(super) fn finish(
+        &mut self,
+        name: &str,
+        outcome: Outcome,
+        revision: u64,
+    ) -> Option<ServedInput> {
+        let screen = self.known.get_mut(name)?;
+        screen.revision = revision;
+        let lost = lost(&outcome.refused, &screen.inputs).cloned();
+        let picture = match &lost {
+            Some(script) => outcome.picture.and(Err(match &screen.condition {
+                // It says what is wrong with the script.
+                Condition::Failed(reason) => reason.clone(),
+                Condition::Loading | Condition::Current => refusal(&script.url),
+            })),
+            None => outcome.picture,
+        };
+        match picture {
+            Ok((model, times)) => {
+                screen.show(model, times, revision);
+                screen.inputs = outcome.inputs;
+                screen.failed = None;
+                screen.kept = outcome.kept;
+                screen.swaps = SheetSwaps::default();
+                screen.waiting.clear();
+                screen.unconfirmed = false;
+            }
+            Err(reason) => {
+                screen.condition = Condition::Failed(reason);
+                screen.failed = Some(outcome.inputs);
+            }
+        }
+        lost
+    }
+
+    /// Takes the picture that `name` has with other stylesheets. Without one it loads afresh.
+    pub(super) fn restyled(
+        &mut self,
+        name: &str,
+        picture: Result<(Arc<[u8]>, Value), String>,
+        revision: u64,
+    ) {
+        let Some(screen) = self.known.get_mut(name) else {
+            return;
+        };
+        let Some(page) = screen.kept.take() else {
+            return;
+        };
+        if let Ok((model, times)) = picture {
+            screen.revision = revision;
+            screen.show(model, times, revision);
+            screen.waiting.clear();
+            screen.unconfirmed |= page.is_refuted();
+            screen.kept = Some(page);
+        }
+    }
+
+    /// What each address answered when a screen loaded it.
+    pub(super) fn recorded(&self) -> Recorded {
+        let screens = self.known.values();
+        let inputs =
+            screens.flat_map(|screen| screen.inputs.iter().chain(screen.failed.iter().flatten()));
+        let mut recorded = Recorded::new();
+        for (input, answer) in inputs {
+            let answers = recorded.entry(input.clone()).or_default();
+            answers.insert(answer.clone());
+        }
+        recorded
+    }
+
+    /// Nobody knows any more whether the pictures are what the source says.
+    pub(super) fn server_gone(&mut self, revision: u64) {
+        for screen in self.known.values_mut() {
+            if screen.condition == Condition::Current {
+                screen.condition = Condition::Failed("The local server is gone".to_owned());
+                screen.revision = revision;
+            }
+        }
+    }
+
+    /// Marks what the server's answers mean for each screen but `shown`.
+    pub(super) fn compare(&mut self, shown: &str, answers: &ServedAnswers, revision: u64) {
+        for (name, screen) in &mut self.known {
+            if name == shown {
+                continue;
+            }
+            screen.accept(answers);
+            if let Some(condition) = screen.after(&answers.now)
+                && condition != screen.condition
+            {
+                screen.condition = condition;
+                screen.revision = revision;
+            }
+        }
+    }
+
+    pub(super) fn is_any_loading(&self) -> bool {
+        let mut screens = self.known.values();
+        screens.any(|screen| screen.condition == Condition::Loading)
+    }
+
+    /// The screen to draw next when the server answers `now`: of those that wait, one that needs
+    /// no loading, otherwise the nearest one to `shown` in the map. When none waits, one whose
+    /// picture is not confirmed by an execution.
+    pub(super) fn next(
+        &self,
+        shown: &str,
+        now: &ServedInputs,
+        taken: &BTreeMap<String, Cancel>,
+    ) -> Option<(String, Job)> {
+        let place = |name: &str| self.order.iter().position(|other| other == name);
+        let here = place(shown).unwrap_or(0);
+        let nothing_waits = !self.is_any_loading();
+        self.order
+            .iter()
+            .enumerate()
+            .filter(|(_, name)| *name != shown && !taken.contains_key(*name))
+            .filter_map(|(index, name)| Some((index, name, self.known.get(name)?)))
+            .filter(|(_, _, screen)| {
+                screen.condition == Condition::Loading || (nothing_waits && screen.unconfirmed)
+            })
+            .map(|(index, name, screen)| (index, name, screen.job(now)))
+            .min_by_key(|(index, _, job)| (matches!(job, Job::Load), index.abs_diff(here)))
+            .map(|(_, name, job)| (name.clone(), job))
+    }
+}
+
+#[cfg(test)]
+mod tests;

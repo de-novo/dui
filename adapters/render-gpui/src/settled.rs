@@ -1,5 +1,7 @@
 //! The model with its roles and state conditions settled, as the layout reads it.
 
+use dui_core::source_model::SourceModel;
+use serde::Deserialize;
 use serde_json::Value;
 
 /// The settled model, or `None` when it is the given one. Only a model that has a role, a
@@ -8,7 +10,7 @@ pub(crate) fn settled(model: &Value) -> Option<Value> {
     if !open(model) {
         return None;
     }
-    let source = serde_json::from_value(model.clone()).ok()?;
+    let source = SourceModel::deserialize(model).ok()?;
     let shown = dui_core::source_model::settled(&source)?;
     serde_json::to_value(shown).ok()
 }

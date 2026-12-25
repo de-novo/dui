@@ -5,13 +5,18 @@ use super::{
     context::{SharedPaintContext, is_image},
     control_text,
     decorated_box::use_edges,
-    group, media_controls, native_controls,
+    group, media_controls,
+    moved_groups::MovedGroups,
+    native_controls,
     paint_tree::control_native_chrome,
     style_values::{Values, color_value, keyword},
     surface_light,
     text_runs::GlyphCoverage,
 };
-use crate::{RenderEnv, paint_order::Styles};
+use crate::{
+    RenderEnv,
+    paint_order::{Effect, Styles},
+};
 use dui_layout::BoxNode;
 use serde_json::Value;
 use std::{
@@ -19,6 +24,21 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     rc::Rc,
 };
+
+/// The effect of each box, by its id, with the box it was worked out for: a box that was moved
+/// by its transform is another one.
+type Effects = BTreeMap<String, ((*const BoxNode, bool), Effect)>;
+
+/// What a painter found out about the boxes of a tree, for the next painter of the same tree.
+#[derive(Default)]
+pub(super) struct Known {
+    scaled: BTreeMap<String, Rc<Values>>,
+    effects: Effects,
+    raised: BTreeSet<String>,
+    lamps: surface_light::Anchors,
+    groups: group::Memo,
+    moved: MovedGroups,
+}
 
 pub(super) struct SharedPainter<'a> {
     pub(super) scale: f32,
@@ -36,6 +56,12 @@ pub(super) struct SharedPainter<'a> {
     pub(super) lamps: surface_light::Anchors,
     /// What the CPU groups found out about the tree so far.
     pub(super) groups: group::Memo,
+    /// Whether any element has a `zoom`, which most pages do without.
+    zooms: std::cell::OnceCell<bool>,
+    /// The effects of the boxes so far.
+    pub(super) effects: RefCell<Effects>,
+    /// The groups that a transform moved, at their place.
+    pub(super) moved: RefCell<MovedGroups>,
 }
 
 pub(super) fn paints_own_style(node: &BoxNode) -> bool {
@@ -63,7 +89,41 @@ impl<'a> SharedPainter<'a> {
             lamps: RefCell::default(),
             canvas: None,
             groups: group::Memo::default(),
+            zooms: std::cell::OnceCell::new(),
+            effects: RefCell::default(),
+            moved: RefCell::default(),
         }
+    }
+
+    /// Starts with what the painter before found out about the same tree at the same scale.
+    pub(super) fn with_known(self, known: Known) -> Self {
+        Self {
+            scaled: known.scaled.into(),
+            effects: known.effects.into(),
+            raised: known.raised.into(),
+            lamps: known.lamps,
+            groups: known.groups,
+            moved: known.moved.into(),
+            ..self
+        }
+    }
+
+    pub(super) fn into_known(self) -> Known {
+        Known {
+            scaled: self.scaled.into_inner(),
+            effects: self.effects.into_inner(),
+            raised: self.raised.into_inner(),
+            lamps: self.lamps,
+            groups: self.groups,
+            moved: self.moved.into_inner(),
+        }
+    }
+
+    pub(super) fn zooms(&self) -> bool {
+        let styles = &self.context.styles;
+        *self
+            .zooms
+            .get_or_init(|| styles.values().any(|own| own.contains_key("zoom")))
     }
 
     /// Records the root painted over the canvas colour `background`.

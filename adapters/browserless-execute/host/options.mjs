@@ -20,13 +20,16 @@ export const height = num('--height', 920);
 export const fixedNow = Number(opt('--fixed-now') ?? defaultNow);
 export const seed = Number(opt('--seed') ?? defaultSeed);
 export const statePath = opt('--state-json');
-export const entryOverride = opt('--module');
+export const entryOverride = process.argv.includes('--served') ? undefined : opt('--module');
 export const bootstrapPath = opt('--bootstrap-js');
 export const measurementsPath = opt('--measurements');
 export const probeGlobalName = opt('--probe-global');
 export const heapCapBytes = num('--heap-cap-bytes', 0);
 export const documentScriptsMode = process.argv.includes('--document-scripts');
-export const shellClassicScriptsMode = process.argv.includes('--shell-classic-scripts');
+// The page comes from a running local server at the origin of the base URL.
+export const servedMode = process.argv.includes('--served');
+export const followMode = process.argv.includes('--follow');
+export const shellClassicScriptsMode = servedMode || process.argv.includes('--shell-classic-scripts');
 export const projectRoot = opt('--project-root') ? path.resolve(opt('--project-root')) : null;
 if (!htmlPath) {
   console.error('usage: execute-browserless.mjs --html index.html --root DIR [--module assets/x.js] [--state-json state.json] [--bootstrap-js bootstrap.js] --out dom.json');

@@ -7,7 +7,7 @@ use super::{Warp, active, current, mask_rect};
 use crate::warp_raster;
 use crate::warp_raster::{Extent, Layer, Region, Sampling};
 use dui_layout::transform::Homography;
-use gpui::{Bounds, ContentMask, Corners, Pixels, RenderImage, Window, point, px};
+use gpui::{Bounds, Corners, Pixels, RenderImage, Window, point, px};
 use std::borrow::Cow;
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -120,7 +120,7 @@ fn flat_image(
         .then(|| framed(&image, repeats, window))
         .flatten();
     let Some(framed) = framed else {
-        let _ = window.paint_image(bounds, image_bounds, corners, image, 0, false);
+        let _ = crate::pen::image(window, (bounds, image_bounds), corners, image);
         return;
     };
     let texel = gpui::size(width / columns, height / rows);
@@ -133,12 +133,11 @@ fn flat_image(
     };
     if corners == Corners::default() {
         // GPUI cuts a sprite at whole texels, so an image that sticks out is masked.
-        let mask = ContentMask { bounds };
-        window.with_content_mask(Some(mask), |window| {
-            let _ = window.paint_image(image_bounds, outer, corners, framed, 0, false);
+        crate::pen::masked(window, bounds, |window| {
+            let _ = crate::pen::image(window, (image_bounds, outer), corners, framed);
         });
     } else {
-        let _ = window.paint_image(bounds, outer, corners, framed, 0, false);
+        let _ = crate::pen::image(window, (bounds, outer), corners, framed);
     }
 }
 
@@ -429,7 +428,7 @@ pub(super) fn paint_warped<'a>(
             )
         };
         let bounds = Bounds::from_corners(at(x0, y0), at(x1, y1));
-        let _ = window.paint_image(bounds, bounds, Corners::default(), image, 0, false);
+        let _ = crate::pen::image(window, (bounds, bounds), Corners::default(), image);
     }
 }
 

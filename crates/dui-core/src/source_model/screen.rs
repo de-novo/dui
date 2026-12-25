@@ -20,6 +20,11 @@ pub struct Screen {
     /// synthesized component or a rendering instruction.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub layout_chain: Vec<String>,
+    /// The concrete route where the application was when the screen settled, when it is not the
+    /// screen's own. Only an execution of the default state records it: it is what happened once,
+    /// and not a redirect that the source declares.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ends_at: Option<String>,
     pub origin: Origin,
     pub location: Location,
 }

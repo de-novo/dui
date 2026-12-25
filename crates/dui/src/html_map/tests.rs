@@ -1,6 +1,7 @@
 use super::*;
-use std::io::{BufRead, BufReader};
-use std::net::TcpListener;
+use std::io::{BufRead, BufReader, Write as _};
+use std::net::{TcpListener, TcpStream};
+use std::time::Duration;
 
 #[test]
 fn directory_expansion_selects_only_the_owning_sequence() {
@@ -423,11 +424,9 @@ fn a_server_that_keeps_the_connection_open_still_answers() {
         std::thread::sleep(Duration::from_secs(60));
     });
     let started = std::time::Instant::now();
-    let (path, html) = fetch(port, "/").expect("page");
-    assert_eq!(
-        (path.as_str(), html.as_str()),
-        ("/", "<a href=\"/b\">b</a>")
-    );
+    let page = crate::loopback::get(port, "/", "document").expect("page");
+    assert_eq!(page.path, "/");
+    assert_eq!(page.body, b"<a href=\"/b\">b</a>");
     assert!(started.elapsed() < Duration::from_secs(5));
 }
 

@@ -25,9 +25,11 @@ export function installBroadcastChannel(page: Page = window) {
       if (!open.has(this)) {
         throw new page.DOMException("The channel is closed.", "InvalidStateError");
       }
+      // A message that cannot be cloned is an error even when nobody listens.
+      const serialized = cloneMessagePayload(message);
       for (const channel of open) {
         if (channel === this || channel.#name !== this.#name) continue;
-        const data = cloneMessagePayload(message);
+        const data = cloneMessagePayload(serialized);
         const event = new page.MessageEvent("message", { data, origin: page.location.origin });
         enqueuePostedMessage(channel, event, { isCancelled: () => !open.has(channel) });
       }

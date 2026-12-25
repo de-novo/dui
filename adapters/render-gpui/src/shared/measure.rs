@@ -1,7 +1,9 @@
 //! Measures text for the layout with the text system that paints it.
 
 use super::{
-    formula_text, text_font,
+    formula_text,
+    known_fonts::{KnownFonts, Shaped},
+    text_font,
     text_runs::{GlyphCoverage, line_glyphs, styled_runs, tracked_width},
     vertical_metrics, whole_pixels,
 };
@@ -24,6 +26,7 @@ pub(crate) struct GpuiTextMeasurer {
     web: bool,
     /// Device pixels in a CSS pixel.
     device: f32,
+    known: KnownFonts,
 }
 
 impl GpuiTextMeasurer {
@@ -38,19 +41,41 @@ impl GpuiTextMeasurer {
             coverage,
             web,
             device,
+            known: KnownFonts::default(),
         }
     }
 
     /// The width of a piece of text and the room its lines need over and under the baseline
     /// with `line-height: normal`.
-    fn shape(&self, text: &str, style: &TextStyle) -> (f64, f64, f64) {
+    fn shape(&mut self, text: &str, style: &TextStyle) -> (f64, f64, f64) {
+        let shaped = self.known.text(text, &style.font).unwrap_or_else(|| {
+            let before = (self.coverage.total.get(), self.coverage.missing.get());
+            let (width, over, under) = self.shape_anew(text, style);
+            let shaped = Shaped {
+                width,
+                over,
+                under,
+                glyphs: self.coverage.total.replace(before.0) - before.0,
+                missing: self.coverage.missing.replace(before.1) - before.1,
+            };
+            self.known.keep_text(text, &style.font, shaped);
+            shaped
+        });
+        // A repeated text counts each time.
+        let GlyphCoverage { total, missing } = &self.coverage;
+        total.set(total.get() + shaped.glyphs);
+        missing.set(missing.get() + shaped.missing);
+        (shaped.width, shaped.over, shaped.under)
+    }
+
+    fn shape_anew(&self, text: &str, style: &TextStyle) -> (f64, f64, f64) {
         if text.is_empty() {
             return (0.0, 0.0, 0.0);
         }
         let glyphs = line_glyphs(text);
         if glyphs.is_empty() {
             // A line break alone has the font's metrics and no advance.
-            let (_, over, under) = self.shape(" ", style);
+            let (_, over, under) = self.shape_anew(" ", style);
             return (0.0, over, under);
         }
         let text = glyphs.as_ref();
@@ -75,6 +100,46 @@ impl GpuiTextMeasurer {
         let (over, under) =
             text_font::line_extent(&self.text_system, &line, &runs, style, self.web);
         (width, over, under)
+    }
+
+    fn metrics_anew(&self, style: &TextStyle) -> dui_layout::FontMetrics {
+        // The cap height and x-height of the first available font, as the font tables
+        // give them (CSS Values §6.1.1 `cap` and `ex`), and the advances of its `0` and `水`.
+        // A font without the glyph uses 0.5em for `ch` and 1em for `ic`.
+        let size = px(style.font.size.max(0.0) as f32);
+        let first = styled_runs(&self.text_system, "x", style, self.web)
+            .first()
+            .map(|run| self.text_system.resolve_font(&run.font));
+        let metric = |value: Pixels| Some(f64::from(f32::from(value))).filter(|value| *value > 0.0);
+        let em = style.font.size.max(0.0);
+        let advance = |glyph: char, fallback: f64| {
+            first
+                .and_then(|id| self.text_system.advance(id, size, glyph).ok())
+                .and_then(|advance| metric(advance.width))
+                .unwrap_or(fallback)
+        };
+        let zero_advance = Some(advance('0', em * 0.5));
+        let water_advance = Some(advance('水', em));
+        let water_height = first.and_then(|id| match self.text_system.advance(id, size, '水') {
+            Ok(_) => vertical_metrics::upright_advance(&self.text_system, '水', style, self.web),
+            Err(_) => Some(em),
+        });
+        dui_layout::FontMetrics {
+            normal_line_height: Some(text_font::first_line_extent(
+                &self.text_system,
+                style,
+                self.web,
+            ))
+            .map(|(over, under)| over + under)
+            .filter(|height| *height > 0.0),
+            cap_height: first.and_then(|id| metric(self.text_system.cap_height(id, size))),
+            x_height: first.and_then(|id| text_font::x_height(&self.text_system, id, em, self.web)),
+            zero_advance,
+            water_advance,
+            water_height,
+            em_box_descent: text_font::em_box_descent(&self.text_system, style, self.web),
+            glyph_extent: text_font::glyph_extent(&self.text_system, style, self.web),
+        }
     }
 }
 
@@ -152,43 +217,12 @@ impl TextMeasurer for GpuiTextMeasurer {
     }
 
     fn font_metrics(&mut self, style: &TextStyle) -> dui_layout::FontMetrics {
-        // The cap height and x-height of the first available font, as the font tables
-        // give them (CSS Values §6.1.1 `cap` and `ex`), and the advances of its `0` and `水`.
-        // A font without the glyph uses 0.5em for `ch` and 1em for `ic`.
-        let size = px(style.font.size.max(0.0) as f32);
-        let first = styled_runs(&self.text_system, "x", style, self.web)
-            .first()
-            .map(|run| self.text_system.resolve_font(&run.font));
-        let metric = |value: Pixels| Some(f64::from(f32::from(value))).filter(|value| *value > 0.0);
-        let em = style.font.size.max(0.0);
-        let advance = |glyph: char, fallback: f64| {
-            first
-                .and_then(|id| self.text_system.advance(id, size, glyph).ok())
-                .and_then(|advance| metric(advance.width))
-                .unwrap_or(fallback)
-        };
-        let zero_advance = Some(advance('0', em * 0.5));
-        let water_advance = Some(advance('水', em));
-        let water_height = first.and_then(|id| match self.text_system.advance(id, size, '水') {
-            Ok(_) => vertical_metrics::upright_advance(&self.text_system, '水', style, self.web),
-            Err(_) => Some(em),
-        });
-        dui_layout::FontMetrics {
-            normal_line_height: Some(text_font::first_line_extent(
-                &self.text_system,
-                style,
-                self.web,
-            ))
-            .map(|(over, under)| over + under)
-            .filter(|height| *height > 0.0),
-            cap_height: first.and_then(|id| metric(self.text_system.cap_height(id, size))),
-            x_height: first.and_then(|id| text_font::x_height(&self.text_system, id, em, self.web)),
-            zero_advance,
-            water_advance,
-            water_height,
-            em_box_descent: text_font::em_box_descent(&self.text_system, style, self.web),
-            glyph_extent: text_font::glyph_extent(&self.text_system, style, self.web),
+        if let Some(metrics) = self.known.metrics(&style.font) {
+            return metrics;
         }
+        let metrics = self.metrics_anew(style);
+        self.known.keep_metrics(&style.font, metrics);
+        metrics
     }
 
     fn math_constants(&mut self, style: &TextStyle) -> Option<MathConstants> {
