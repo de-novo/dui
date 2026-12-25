@@ -312,7 +312,14 @@ impl Sizing<'_> {
                 .zip(self.ratio)
                 .map(|(height, ratio)| height * ratio)
                 .or(self.natural.map(|(width, _)| width))
-                .or(control.and_then(|control| control.width.as_ref().ok().copied()));
+                .or(control.and_then(|control| {
+                    control
+                        .width
+                        .as_ref()
+                        .ok()
+                        .copied()
+                        .or(control.fallback_width.filter(|_| self.ratio.is_none()))
+                }));
         }
         if sides.height.is_none() {
             sides.height = sides

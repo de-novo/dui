@@ -54,7 +54,7 @@ impl<'a> FontSession<'a> {
         let (data, hit) = self.decode(source.sha256, bytes)?;
         let loaded = Loaded {
             data,
-            plans: Plans::new(),
+            plans: Plans::default(),
             digest: source.sha256.to_owned(),
         };
         Some((loaded, hit))
@@ -91,11 +91,11 @@ impl<'a> FontSession<'a> {
             return Some((Arc::clone(font), true));
         }
         let font = if data.starts_with(b"wOF2") {
-            FontData::Woff2(Tables::parse(&data)?)
+            FontData(Tables::parse(&data)?.into_shaping_data())
         } else if data.starts_with(b"wOFF") {
-            FontData::Sfnt(woff::decode(&data)?)
+            FontData(woff::decode(&data)?)
         } else {
-            FontData::Sfnt(data)
+            FontData(data)
         };
         let fits = |cache: &BTreeMap<String, Arc<FontData>>| {
             cache.len() < MAX_FACES

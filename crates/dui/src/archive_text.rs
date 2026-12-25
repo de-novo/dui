@@ -350,7 +350,6 @@ impl<'a, 's> ArchiveText<'a, 's> {
         }
         if font.family.len() > MAX_RUN_BYTES
             || font.family.contains('\\')
-            || font.letter_spacing != 0.0
             || font.glyphs.is_some()
             || !font.size.is_finite()
             || font.weight.fract() != 0.0
@@ -622,7 +621,14 @@ impl<'a, 's> ArchiveText<'a, 's> {
                 Some(if run.is_empty() {
                     0.0
                 } else {
-                    width.em * font.size
+                    // The wrapping helper already accounts for word spacing.
+                    dui_layout::shaped_text::tracked_width(
+                        width.em * font.size,
+                        run,
+                        font.letter_spacing,
+                        0.0,
+                        None,
+                    )
                 })
             },
             |line| {
@@ -714,6 +720,13 @@ impl TextMeasurer for ArchiveText<'_, '_> {
             }
             FirstAvailableVertical::Unknown(_) => None,
             FirstAvailableVertical::Deterministic => Some(bundled::first(style)),
+        }
+    }
+
+    fn fallback_field_character_widths(&mut self, style: &TextStyle) -> Option<(f64, f64)> {
+        match self.normal_line_height_state(style) {
+            NormalLineHeight::Deterministic => bundled::field_widths(style),
+            NormalLineHeight::Archived(_) | NormalLineHeight::Unknown(_) => None,
         }
     }
 
