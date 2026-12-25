@@ -321,6 +321,35 @@ fn steps(
     name: &str,
 ) -> Result<Card, String> {
     dui_render_gpui::WIP_TEXT.with(|t| t.iter().for_each(|c| c.set(0.0)));
+    dui_render_gpui::free_left(|| false);
+    if name.contains("weigh") {
+        let ms = |began: Instant| began.elapsed().as_secs_f64() * 1e3;
+        let copy = model.clone();
+        let began = Instant::now();
+        let same = copy == *model;
+        eprintln!("COST compare two JSON models: {:.1} ms ({same})", ms(began));
+        let began = Instant::now();
+        drop(copy);
+        eprintln!("COST free a JSON model: {:.1} ms", ms(began));
+        let read = |model: &Value| -> dui_core::source_model::SourceModel {
+            dui_core::source_model::SourceModel::from_document(model).expect("a model")
+        };
+        let began = Instant::now();
+        let typed = read(model);
+        eprintln!("COST read and check a typed model: {:.1} ms", ms(began));
+        let began = Instant::now();
+        let copy = typed.clone();
+        eprintln!("COST copy a typed model: {:.1} ms", ms(began));
+        let began = Instant::now();
+        let same = copy == typed;
+        eprintln!(
+            "COST compare two typed models: {:.1} ms ({same})",
+            ms(began)
+        );
+        let began = Instant::now();
+        drop(copy);
+        eprintln!("COST free a typed model: {:.1} ms", ms(began));
+    }
     let mut unfinished = Unfinished::new(Rc::new(model.clone()), env.clone(), None, text);
     let mut by = BTreeMap::<String, (u32, Duration, Duration)>::new();
     let mut from = String::from("start");
