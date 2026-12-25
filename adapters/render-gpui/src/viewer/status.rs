@@ -79,7 +79,6 @@ impl Viewer {
             "painted": painted.screens,
             "visible": self.visible.len(),
             "edges": self.archive.edges.len(),
-            "reported": painted.reported,
             "unresolved": painted.unresolved,
             "unrenderable": painted.unrenderable,
             "theme": self.env.color_scheme,
@@ -122,6 +121,7 @@ impl Viewer {
             // Screens that do not show their exact picture yet.
             obj.insert("inexact".into(), json!(painted.pace.inexact()));
             obj.insert("waiting".into(), json!(painted.waiting));
+            obj.insert("reported".into(), json!(painted.reported));
             obj.insert("memory".into(), json!(crate::memory::held()));
         }
         status

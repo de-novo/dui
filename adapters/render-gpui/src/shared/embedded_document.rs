@@ -1,7 +1,7 @@
 //! The document inside a frame: a card of its own in the content box of the frame.
 
 use super::{node_table::NodeTable, painter::SharedPainter, style_values::frame};
-use crate::{ArchiveFiles, Card, RenderEnv, RenderReport, card_env};
+use crate::{ArchiveFiles, Card, RenderEnv, RenderReport, SharedPaintContext, card_env};
 use dui_layout::BoxNode;
 use gpui::{App, Bounds, Pixels, Window, WindowTextSystem, point, px, size};
 use serde_json::Value;
