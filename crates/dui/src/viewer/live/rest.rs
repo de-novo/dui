@@ -153,6 +153,8 @@ fn load_next(inner: &Inner, loader: usize, cancel: &AtomicBool, taken: &Taken) -
                 let revision = state.revision;
                 let newer = differs(&state.answers, &outcome.inputs);
                 state.screens.finish(&screen, outcome, revision);
+                // Only the page that stays open hears the server.
+                state.screens.take_echo();
                 // It read something newer than the last look at all screens, or it was the last
                 // one, and the texts that it loaded are not known yet.
                 if newer || !state.screens.is_any_loading() {
