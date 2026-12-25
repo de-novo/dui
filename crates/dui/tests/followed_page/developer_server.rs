@@ -23,6 +23,8 @@ const PATIENCE: Duration = Duration::from_secs(60);
 pub struct Server {
     files: Arc<Mutex<BTreeMap<String, Option<String>>>>,
     streams: Arc<Mutex<Vec<TcpStream>>>,
+    /// How often each path was asked for.
+    pub asked: Arc<Mutex<BTreeMap<String, usize>>>,
 }
 
 impl Server {
@@ -49,6 +51,9 @@ impl Server {
             .is_some_and(|line| line.is_ok_and(|line| !line.is_empty()))
         {}
         let path = request.split(' ').nth(1).unwrap_or("/").to_owned();
+        let mut asked = self.asked.lock().expect("asked");
+        *asked.entry(path.clone()).or_default() += 1;
+        drop(asked);
         if path == "/events" {
             let head = "HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\n\r\n: open\n\n";
             stream.write_all(head.as_bytes()).unwrap_or_default();

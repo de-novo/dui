@@ -310,6 +310,14 @@ impl Screens {
         }
     }
 
+    /// Takes back what is said to be wrong with `name`: a later version of it is being opened.
+    pub(super) fn forget_failure(&mut self, name: &str, revision: u64) {
+        let screen = self.known.get(name);
+        if screen.is_some_and(|screen| matches!(screen.condition, Condition::Failed(_))) {
+            self.set_condition(name, Condition::Loading, revision);
+        }
+    }
+
     /// Takes the end of an execution. A failure keeps the last good picture. So does a page
     /// that opened without a script of that picture, which this gives.
     pub(super) fn finish(
