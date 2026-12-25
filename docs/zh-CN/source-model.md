@@ -1,4 +1,7 @@
 # dui 源码模型
+> 2026-12-25：英文版新增了规则：执行页面时，框架若指向同一应用的界面，则执行该界面并存入 `embeddedDocument`。本译文尚未同步。
+> 2026-12-25：英文版新增了按各属性实测的关键词和长度判定 `@supports` 条件的规则。本翻译尚未同步。
+> 2026-12-25：英文版新增了后续执行何时为最后一次的条件，以及沿用上一次布局的规则（`layoutOfRound`）。本译文尚未同步。
 > 2026-12-25：英文版新增保存后以先前布局答案开始执行的规则（`layoutBridge.startingAnswers`）说明。本译文尚未同步。
 > 2026-12-25：英文版新增了在其他地址结束的画面（`endsAt`）的规则和显示方式。本译文尚未同步。
 > 2026-12-25：英文版新增了由应用自己的登录表单生成会话的规则，以及保存之后重新打开画面的规则。本译文尚未同步。
@@ -285,6 +288,10 @@
 > 也未同步元素附属 declaration 的可选 `important` 布尔值、inline `!important` 的层叠顺序，以及 unreadable stylesheet 规则（#934）。
 > 也未同步执行器在每个应用程序任务之后观察完整 microtask checkpoint、再选择下一个 virtual timer 的 event-loop 顺序规则。
 > 也未同步执行时间状态规则（`executedDocument.time`、`time:` 来源、最多 8 个状态、settle 后 10000 ms 范围、zero-delay continuation 归属，以及 `--execute-time-ms` 和 viewer `time` 选择）。
+>
+> 2026-12-25：英文版新增规则：默认以一个时刻显示已执行的页面（所有工作结束时为最后一次变化之后，否则为稳定时），并新增诊断 `shown-before-the-end` 与 `--execute-time-ms combined`。本译文尚未同步。
+> 2026-12-25：英文版新增 `--execute-time-ms settle`（无需知道时间即可选择已稳定的状态）。本译文尚未同步。
+> 2026-12-25：英文版新增规则：若仅剩时间上限之后的工作，且页面此后静止的时间长于此前任意两次变化的间隔，则以最后一次变化之后的时刻显示。本译文尚未同步。
 > 也未同步 `clipShape` 剪辑形状 union 样式概念（`clip-path` 基本形状与遗留 `clip`）、其值结构说明与各平台映射表（#1566）。
 > 也未同步 `replacedContentFit`/`replacedContentPosition` 替换内容适配与位置 union 样式概念（CSS `object-fit`/`object-position`）、`position` 值结构说明与各平台映射表（#1581）。
 > ⚠️ 本译文可能已过时，请以[英文原文](../en/source-model.md)为准。
@@ -340,6 +347,7 @@
 
 > 本文也未同步 built-CSS `transform-origin` 到 `transformOriginX`/`transformOriginY` 的逐实例级联投影与渲染器语义。
 > 2026-12-25：英文版新增了从 `remoteResources` 取得跨源图片（`data-dui-image-url`）字节的规则，以及嵌套行内尺寸隔离的规则。本译文尚未同步。
+> 2026-12-25：英文版新增了静态构建中不存在的图片请求按失败处理的规则。本译文尚未同步。
 
 > 也未同步 TypeScript 编译器语义叠加的 1024 位置批处理、一次性/常驻服务生命周期、1024 MiB 默认内存上限、健康检查回退，以及类型派生 mock 状态的既有审查优先级。
 > 也未同步带默认 `@namespace` 声明的样式表中选择器 compound 的 `namespace` 字段，以及 HTML 与 SVG user-agent 规则只匹配各自命名空间元素的规则。

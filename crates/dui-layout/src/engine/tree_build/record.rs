@@ -91,6 +91,9 @@ pub(in crate::engine) struct Record {
     pub(in crate::engine) anchor: Option<Box<anchor::AnchorStyle>>,
     /// Rendered in the top layer (`topLayer: auto`), against the viewport.
     pub(in crate::engine) top_layer: bool,
+    /// The contents are laid out apart from the box, so a place that no inset gives counts
+    /// from it.
+    pub(in crate::engine) contents_apart: bool,
     /// Hidden by `placementVisibility`; set by the anchor pass.
     pub(in crate::engine) placement_hidden: bool,
     /// The model id of the default anchor the anchor pass placed the box against.
@@ -181,6 +184,7 @@ impl Record {
             scroll: None,
             anchor: None,
             top_layer: false,
+            contents_apart: false,
             placement_hidden: false,
             placement_anchor: None,
             display: None,

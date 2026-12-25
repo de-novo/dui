@@ -170,10 +170,10 @@ fn execute_is_explicit_deterministic_materializes_images_and_leaves_unknown_pend
     assert!(text.contains("data-dui-provenance"));
     let report: Value =
         serde_json::from_slice(&fs::read(report).expect("execution report")).expect("report json");
-    assert_eq!(
-        report["network"]["pending"].as_array().map(Vec::len),
-        Some(2)
-    );
+    // Only the request to an unknown server waits; the build has no such picture, so it failed.
+    let pending = report["network"]["pending"].as_array().expect("pending");
+    assert_eq!(pending.len(), 1, "{pending:?}");
+    assert!(pending[0].to_string().contains("/api/unanswered"));
     assert_eq!(report["settled"], true);
     assert_eq!(report["completedWithoutFatalError"], true);
 }

@@ -12,8 +12,10 @@ use std::collections::BTreeMap;
 mod alignment_layout;
 mod anchor_placement_layout;
 mod aspect_ratio_layout;
+mod atomic_contributions;
 mod atomic_inline_layout;
 mod atomic_percentage_layout;
+mod atomic_spaces;
 mod box_rules_layout;
 mod box_sizes_layout;
 mod clone_edges_layout;
@@ -32,6 +34,7 @@ mod flexible_rows_layout;
 mod float_image_shape_layout;
 mod float_layout;
 mod float_shape_layout;
+mod float_width_layout;
 mod font_leading_layout;
 mod font_size_layout;
 mod formula_layout;
@@ -121,6 +124,7 @@ pub(super) fn token(item: Option<usize>, width: f64, space: bool) -> InlineToken
         joined_in_parts: false,
         tail: false,
         atomic: None,
+        contribution: None,
         hyphen: None,
         tab: None,
         segments: vec![InlineSegment {

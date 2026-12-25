@@ -102,7 +102,13 @@ fn probe_rectangles(
     Some(Value::Object(result))
 }
 
-type MeasurementFeedback = (Value, std::collections::BTreeMap<String, (f64, f64, f64)>);
+pub(super) struct MeasurementFeedback {
+    /// The boxes and what is not known about them, as an execution takes them.
+    pub(super) answers: Value,
+    pub(super) canvas_sizes: std::collections::BTreeMap<String, (f64, f64, f64)>,
+    /// The layout the answers come from; none for a page that only probes texts.
+    pub(super) layout: Option<PageLayout>,
+}
 
 pub(super) struct MeasurementViewport {
     pub(super) width: f64,
@@ -243,7 +249,11 @@ pub(super) fn measurement_feedback(
     if let Some(texts) = reads["probeTexts"].as_array() {
         let mut measurer = ArchiveText::new(model, fonts);
         let probes = probe_feedback(model, root, reads, texts, &input, &mut measurer);
-        return Ok((probes, Default::default()));
+        return Ok(MeasurementFeedback {
+            answers: probes,
+            canvas_sizes: Default::default(),
+            layout: None,
+        });
     }
     let cascade = model.built_css_cascade.as_ref();
     let execution_time = model
@@ -262,20 +272,21 @@ pub(super) fn measurement_feedback(
         .as_f64()
         .map(|rem| index.transform_animation_elements(cascade, Some(rem)));
     let known = known.filter(|known| known.answers(&input, &index.inline_containment));
-    let layout = match known {
+    let mut layout = match known {
         Some(known) => known,
         None => PageLayout::of(fonts, model, input, index.inline_containment.clone())?,
     };
-    let (tree, facts) = (layout.tree, layout.facts);
-    let mut measurer = ArchiveText::resuming(model, fonts, layout.texts);
+    let texts = std::mem::take(&mut layout.texts);
+    let (tree, facts) = (&layout.tree, &layout.facts);
+    let mut measurer = ArchiveText::resuming(model, fonts, texts);
     let mut xpaths = std::collections::BTreeMap::new();
     collect_execution_xpaths(root, &mut xpaths);
     mark_absent_read_paths(reads, &xpaths);
     let mut elements = std::collections::BTreeMap::new();
     collect_expanded_elements(root, &mut elements);
     let page = LaidOutPage {
-        tree: &tree,
-        facts: &facts,
+        tree,
+        facts,
         elements,
         viewport: &viewport,
     };
@@ -288,8 +299,8 @@ pub(super) fn measurement_feedback(
         dui_layout_reads::measurement_boxes_with_invariance(
             index,
             &dui_layout_reads::MeasurementInputs {
-                tree: &tree,
-                facts: &facts,
+                tree,
+                facts,
                 visuals: &visuals,
                 estimated_advances_only: measurer.estimated_advances_only(),
                 cascade,
@@ -307,7 +318,7 @@ pub(super) fn measurement_feedback(
         add_initial_visuals(&mut boxes, &xpaths, page.visual_rects(&initial));
     }
     let mut canvas_sizes = std::collections::BTreeMap::new();
-    collect_canvas_laid_out_sizes(&tree.root, &xpaths, &facts, &mut canvas_sizes);
+    collect_canvas_laid_out_sizes(&tree.root, &xpaths, facts, &mut canvas_sizes);
     let size_only = boxes
         .values()
         .filter(|entry| entry["sizeOnly"] == true)
@@ -315,18 +326,21 @@ pub(super) fn measurement_feedback(
     let known = boxes.len() - size_only;
     let unresolved_count = unresolved.len();
     limit_measurement_evidence(&mut unresolved, reads);
-    Ok((
-        json!({
-            "version": 2,
-            "viewport": {"width": viewport.width, "height": viewport.height},
-            "boxes": boxes,
-            "invariance": invariance,
-            "fontAdvances": measurer.report(),
-            "unresolved": unresolved,
-            "counts": {"known": known, "sizeOnly": size_only, "unresolved": unresolved_count},
-        }),
+    let answers = json!({
+        "version": 2,
+        "viewport": {"width": viewport.width, "height": viewport.height},
+        "boxes": boxes,
+        "invariance": invariance,
+        "fontAdvances": measurer.report(),
+        "unresolved": unresolved,
+        "counts": {"known": known, "sizeOnly": size_only, "unresolved": unresolved_count},
+    });
+    layout.texts = measurer.into_texts();
+    Ok(MeasurementFeedback {
+        answers,
         canvas_sizes,
-    ))
+        layout: Some(layout),
+    })
 }
 
 /// The custom properties with a non-finite value that a geometry declaration still waits for,

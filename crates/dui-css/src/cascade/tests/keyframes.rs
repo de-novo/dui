@@ -185,3 +185,52 @@ fn keyframe_variable_values_do_not_change_custom_write_targets() {
     );
     assert!(!table.keyframes[1].properties_unknown);
 }
+
+/// A minified sheet leaves out every space that the grammar does not need.
+#[test]
+fn a_minified_rule_says_what_it_animates() {
+    let mut wrong = Vec::new();
+    for (rule, expected) in [
+        ("{0%,50%{opacity:1}51%,to{opacity:0}}", &["opacity"][..]),
+        (
+            "{0%,to{transform:scaleY(1)}50%{transform:scaleY(2)}}",
+            &["transform"],
+        ),
+        ("{from,to{opacity:1}}", &["opacity"]),
+        (
+            "{0%{box-shadow:0 0 0 2px var(--c, #e03131)}to{box-shadow:none}}",
+            &["box-shadow"],
+        ),
+        ("{0%{box-shadow:0 0 0 2px var(--c)}}", &["box-shadow"]),
+        ("{0%{color:var(--c, #e03131)}}", &["color"]),
+        (
+            "{0%{background-position:100% 0}to{background-position:var(--p)}}",
+            &[
+                "background-position",
+                "background-position-x",
+                "background-position-y",
+            ],
+        ),
+    ] {
+        let css = format!("a{{color:red}}@keyframes x{rule}b{{color:red}}");
+        let file = crate::StylesheetFile::parse("bundle.css", css).expect("sheet");
+        let table = parse_file(&file).model;
+        let frames = &table.keyframes[0];
+        if frames.properties != expected || frames.properties_unknown {
+            wrong.push((rule, frames.clone()));
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// CSS Cascade 5 §3.2 and CSS Animations 2 §4: these shorthands also reset properties that they
+/// cannot set, so their longhands are not everything they write.
+#[test]
+fn a_shorthand_with_other_resets_keeps_its_rule_open() {
+    for declaration in ["all:unset", "animation:none"] {
+        let css = format!("@keyframes x{{to{{{declaration}}}}}");
+        let file = crate::StylesheetFile::parse("bundle.css", css).expect("sheet");
+        let frames = parse_file(&file).model.keyframes;
+        assert!(frames[0].properties_unknown, "{declaration}: {frames:#?}");
+    }
+}

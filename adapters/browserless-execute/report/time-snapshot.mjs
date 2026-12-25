@@ -27,11 +27,15 @@ import { runtimeStorageReads } from '../storage/web-storage.mjs';
 import { collectStylesheets } from '../style/stylesheets.mjs';
 import { lastMutationTime } from '../time/clock.mjs';
 import { scriptAnimationCount, scriptEffects } from '../time/script-animations.mjs';
+import { restingChange } from '../time/shown-time.mts';
 import {
-  executionTimeProvenance, executionTimeStateId, requestedSettleState, requestedTimeMs, settleTime,
+  SETTLE_QUIET_MS, executionTimeProvenance, executionTimeStateId, requestedSettleState,
+  offeredStateTimes, requestedShownState, requestedTimeMs, settleTime, TIME_STATE_HORIZON_MS,
 } from '../time/time-states.mjs';
 
 export let selectedTimeSnapshot = null;
+/** The selected snapshot is of a page that rests although later work is due. */
+export let restCaptured = false;
 
 function captureExecutionTimeSnapshot(kind, timeMs) {
   const media = serializeMediaEvidence();
@@ -87,9 +91,34 @@ function captureExecutionTimeSnapshot(kind, timeMs) {
 }
 export async function captureRequestedTimeSnapshot(kind, timeMs) {
   const selected = kind === 'settle'
-    ? requestedSettleState || requestedTimeMs === timeMs
+    ? requestedSettleState || requestedShownState || requestedTimeMs === timeMs
     : kind === 'time' && timeMs === requestedTimeMs;
   if (!selected) return;
   await hostTaskBoundary();
   captureExecutionTimeSnapshot(kind, timeMs);
+}
+/**
+ * Replaces the settled state by the page as it rests, before the first work past the horizon runs.
+ */
+export async function captureRest() {
+  if (!requestedShownState || restCaptured) return;
+  const { times, capped } = offeredStateTimes(Infinity);
+  const timeMs = capped ? undefined : restingChange(times, settleTime, TIME_STATE_HORIZON_MS);
+  if (timeMs === undefined) return;
+  await hostTaskBoundary();
+  captureExecutionTimeSnapshot('time', timeMs);
+  selectedTimeSnapshot.quietMs = SETTLE_QUIET_MS;
+  restCaptured = true;
+}
+/**
+ * Replaces the settled state by the document after its last change, at `timeMs`. The viewport has
+ * been scrolled through by then, so what appears on scrolling is there. No work is left that
+ * could change the page, so it is as quiet as a settled one.
+ */
+export function captureLastChange(timeMs) {
+  captureExecutionTimeSnapshot(timeMs === settleTime ? 'settle' : 'time', timeMs);
+  selectedTimeSnapshot.quietMs = SETTLE_QUIET_MS;
+  // Scripts may have measured an element before a late change. The marks keep its last size from
+  // answering that read. They are no part of the shown page.
+  selectedTimeSnapshot.tree = serializeDocumentTree();
 }
