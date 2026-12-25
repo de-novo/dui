@@ -500,14 +500,7 @@ fn holds_projected_layer(steps: &[Step<'_>]) -> bool {
 impl SharedPainter<'_> {
     /// `values` with every pixel length at the painted scale.
     pub(super) fn scaled_values<'v>(&self, values: &'v Values) -> std::borrow::Cow<'v, Values> {
-        if self.scale == 1.0 {
-            return std::borrow::Cow::Borrowed(values);
-        }
-        let mut scaled = values.clone();
-        for value in scaled.values_mut() {
-            value.scale_pixels(self.scale);
-        }
-        std::borrow::Cow::Owned(scaled)
+        super::style_values::at_scale(values, self.scale)
     }
 
     /// The cache key of a raster drawn at `scale` from `description`.

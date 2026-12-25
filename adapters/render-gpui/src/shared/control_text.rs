@@ -406,11 +406,13 @@ impl SharedPainter<'_> {
         // The cursor keeps the look of the field when a placeholder has one of its own.
         let (cursor, cursor_opacity) = (values, opacity);
         let (mut values, mut opacity) = (values, opacity);
+        let own;
         let (text, color) = match painted(entry, values) {
             Some(Shown::Value(text)) => (text, None),
             Some(Shown::Placeholder(text)) => {
-                let look = self.context.placeholder(&node.id, values);
-                values = look.values;
+                let look = self.context.placeholder(&node.id, values, self.scale);
+                own = look.values;
+                values = &own;
                 opacity *= look.opacity;
                 (text, Some(look.color))
             }
