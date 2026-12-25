@@ -27,8 +27,16 @@ impl BridgeReport {
             .rounds
             .iter()
             .any(|round| round["fontAdvances"]["archivedRuns"].as_u64().unwrap_or(0) > 0);
+        let bundled = self
+            .rounds
+            .iter()
+            .any(|round| round["fontAdvances"]["bundledRuns"].as_u64().unwrap_or(0) > 0);
         let mut bridge = json!({
-            "measurer": if archived_fonts {
+            "measurer": if bundled && archived_fonts {
+                "dui-layout archived and bundled font advances with deterministic fallback"
+            } else if bundled {
+                "dui-layout bundled font advances with deterministic fallback"
+            } else if archived_fonts {
                 "dui-layout archived font advances with deterministic fallback"
             } else {
                 "dui-layout deterministic text measurer"

@@ -10,7 +10,10 @@ default = ["source-edit"]
 source-edit = ["dui-app/source-edit"]
 
 [dependencies]
-rustybuzz.workspace = true
+# The same built-in faces and shaping engine as the web viewer's cosmic-text.
+damascene-fonts-roboto = "=0.1.0"
+harfrust = "=0.5.2"
+ttf-parser = "0.25.1"
 fontdb.workspace = true
 dui-lang-html.workspace = true
 dui-lang-typescript.workspace = true

@@ -39,6 +39,11 @@ impl Mistakes {
         self.echo
     }
 
+    /// Whether the server said something about a file that it refuses still.
+    pub(super) fn stand(&self) -> bool {
+        self.said.iter().any(|said| said.about_refused)
+    }
+
     pub(super) fn knows(&self, message: &str) -> bool {
         self.said.iter().any(|said| said.text == message)
     }

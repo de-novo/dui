@@ -55,9 +55,11 @@ inline.setAttribute('data-metrics', [inline.offsetHeight, inline.offsetWidth].jo
             })
             .unwrap_or_else(|| panic!("missing {api} for textarea[{index}]: {reads:?}"))
     };
+    // Chrome 161, 10px/normal, with the same packaged Roboto Mono. Each
+    // row is 13px (12px with macOS Menlo), plus 18px padding and borders.
     assert_eq!(
         by_api_and_control("offsetHeight", 1)["answer"],
-        66,
+        70,
         "{reads:?}"
     );
     assert_eq!(
@@ -81,19 +83,19 @@ inline.setAttribute('data-metrics', [inline.offsetHeight, inline.offsetWidth].jo
         "{reads:?}"
     );
     let inline_height = by_api_and_control("offsetHeight", 2);
-    assert_eq!(inline_height["answer"], 54, "{reads:?}");
+    assert_eq!(inline_height["answer"], 57, "{reads:?}");
     assert_eq!(inline_height["status"], "known", "{reads:?}");
     let inline_width = by_api_and_control("offsetWidth", 2);
     assert_eq!(inline_width["status"], "unknown", "{reads:?}");
     let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
     let field = find_element_by_class(&root, "control").expect("control");
     assert_eq!(
-        field["props"]["data-metrics"]["value"], "66,NaN,NaN",
+        field["props"]["data-metrics"]["value"], "70,NaN,NaN",
         "{field}"
     );
     let inline = find_element_by_class(&root, "inline-control").expect("inline control");
     assert_eq!(
-        inline["props"]["data-metrics"]["value"], "54,NaN",
+        inline["props"]["data-metrics"]["value"], "57,NaN",
         "{inline}"
     );
     let rounds = report["layoutBridge"]["rounds"]
@@ -165,7 +167,7 @@ field.setAttribute('data-metrics', [field.offsetHeight, field.offsetWidth, field
     };
     let height = by_api_and_xpath("offsetHeight", "textarea[1]");
     assert_eq!(height["status"], "known", "{reads:?}");
-    assert_eq!(height["answer"], 42, "{reads:?}");
+    assert_eq!(height["answer"], 44, "{reads:?}");
     for (api, suffix) in [
         ("offsetWidth", "textarea[1]"),
         ("getBoundingClientRect", "textarea[1]"),
@@ -181,7 +183,7 @@ field.setAttribute('data-metrics', [field.offsetHeight, field.offsetWidth, field
     let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
     let field = find_element_by_class(&root, "control").expect("control");
     assert_eq!(
-        field["props"]["data-metrics"]["value"], "42,NaN,NaN,NaN,NaN",
+        field["props"]["data-metrics"]["value"], "44,NaN,NaN,NaN,NaN",
         "{field}"
     );
     let rounds = report["layoutBridge"]["rounds"]

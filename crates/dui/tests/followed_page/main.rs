@@ -3,6 +3,7 @@
 mod broken_while_running;
 mod build;
 mod developer_server;
+mod echoes;
 mod ended;
 mod just_selected;
 mod order_of_work;
