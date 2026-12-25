@@ -30,8 +30,11 @@ use url::Url;
 const RETRY: Duration = Duration::from_secs(1);
 /// How often a script that the server refuses is asked for, or one that broke the page.
 const REPAIR_CHECK: Duration = Duration::from_millis(250);
-/// How often everything that a broken page loaded is asked for, at most.
+/// How often everything that a broken page loaded is asked for at first, and how often a script that
+/// broke it after a while.
 const WHOLE_CHECK: Duration = Duration::from_secs(2);
+/// How often everything is asked for after a while.
+const LATE_CHECK: Duration = Duration::from_secs(5);
 /// How long to wait for a refused script. The script that names it may be the one that is repaired.
 const REPAIR_WAIT: Duration = Duration::from_secs(10);
 /// How long a page that ended without a word of what it loaded waits, for a change of what is known
@@ -136,10 +139,9 @@ fn wait_for_repair(origin: &Url, script: &ServedInput, cancel: &AtomicBool) {
 struct Ended {
     loaded: ServedInputs,
     /// The scripts that broke it. The repair is most likely in one of them, so they are asked for
-    /// often. A developer's server can have a file for each module, so the others are not.
+    /// more often than the others: a developer's server can have a file for each module.
     broken: Vec<ServedInput>,
-    /// The shortest pause between two rounds over everything.
-    pause: Duration,
+    is_drawn: bool,
 }
 
 impl Ended {
@@ -152,18 +154,29 @@ impl Ended {
             } else {
                 end.failed.clone()
             },
-            pause: if is_drawn { BUILD_CHECK } else { WHOLE_CHECK },
+            is_drawn,
         }
     }
 
-    /// How long to leave the server alone after everything was asked for, which took it `round`.
-    fn pause_after(&self, round: Duration) -> Duration {
-        self.pause.max(round * 4)
+    /// How long to leave the server alone after it was asked for the scripts that broke the page,
+    /// or for everything the page loaded, which took it `round`. The longer an error stands, the
+    /// longer; the next build of a page that is drawn can come at any time.
+    fn pause_after(&self, is_whole: bool, waited: Duration, round: Duration) -> Duration {
+        if !is_whole {
+            return (waited / 20).clamp(REPAIR_CHECK, WHOLE_CHECK);
+        }
+        let pause = if self.is_drawn {
+            BUILD_CHECK
+        } else {
+            (waited / 10).clamp(WHOLE_CHECK, LATE_CHECK)
+        };
+        pause.max(round * 4)
     }
 }
 
-/// Waits until the server has another version of something that the ended `page` loaded. False when
-/// nothing changed in a page that names nothing it loaded.
+/// Waits until the server has another version of something that the ended `page` loaded. A page that
+/// listens to its server stays open and never gets here. False when nothing changed in a page that
+/// names nothing it loaded.
 fn has_changed(inner: &Inner, screen: &str, page: &Ended, cancel: &AtomicBool) -> bool {
     let is_named = !page.loaded.is_empty();
     let known = inner.lock().map(|state| {
@@ -176,15 +189,18 @@ fn has_changed(inner: &Inner, screen: &str, page: &Ended, cancel: &AtomicBool) -
     });
     let known = known.unwrap_or_default();
     let started = Instant::now();
-    let mut all_at = started + page.pause;
+    let mut broken_at = started;
+    let mut all_at = started + page.pause_after(true, Duration::ZERO, Duration::ZERO);
     while !ended(cancel) && (is_named || started.elapsed() < UNNAMED_WAIT) {
         thread::sleep(REPAIR_CHECK);
         let round = Instant::now();
         let is_whole = round >= all_at;
         let wanted: BTreeSet<_> = if is_whole {
             known.keys().cloned().collect()
-        } else {
+        } else if round >= broken_at {
             page.broken.iter().cloned().collect()
+        } else {
+            BTreeSet::new()
         };
         if wanted.is_empty() {
             continue;
@@ -193,8 +209,11 @@ fn has_changed(inner: &Inner, screen: &str, page: &Ended, cancel: &AtomicBool) -
         if now.is_some_and(|now| reach(&known, &now) != Reach::Same) {
             return true;
         }
+        let next = Instant::now() + page.pause_after(is_whole, started.elapsed(), round.elapsed());
         if is_whole {
-            all_at = Instant::now() + page.pause_after(round.elapsed());
+            all_at = next;
+        } else {
+            broken_at = next;
         }
     }
     false
@@ -365,19 +384,31 @@ fn epoch_ms() -> f64 {
 
 #[cfg(test)]
 mod tests {
-    use super::{BUILD_CHECK, Ended};
+    use super::Ended;
     use crate::served_inputs::ServedInputs;
     use std::time::Duration;
 
     #[test]
-    fn a_slow_server_is_asked_for_everything_more_rarely() {
-        let page = Ended {
+    fn the_server_is_asked_more_rarely_the_longer_an_error_stands() {
+        let page = |is_drawn| Ended {
             loaded: ServedInputs::default(),
             broken: Vec::new(),
-            pause: BUILD_CHECK,
+            is_drawn,
         };
-        assert_eq!(page.pause_after(Duration::from_millis(100)), BUILD_CHECK);
-        let slow = page.pause_after(Duration::from_secs(3));
+        let pauses = |is_drawn, is_whole| {
+            [0, 20, 40, 600].map(|waited| {
+                let round = Duration::from_millis(100);
+                let waited = Duration::from_secs(waited);
+                let pause = page(is_drawn).pause_after(is_whole, waited, round);
+                pause.as_millis()
+            })
+        };
+        assert_eq!(pauses(false, false), [250, 1000, 2000, 2000]);
+        assert_eq!(pauses(false, true), [2000, 2000, 4000, 5000]);
+        // The next build can come at any time.
+        assert_eq!(pauses(true, true), [1000; 4]);
+        // A slow server is left alone for longer.
+        let slow = page(false).pause_after(true, Duration::ZERO, Duration::from_secs(3));
         assert_eq!(slow, Duration::from_secs(12));
     }
 }
