@@ -173,7 +173,7 @@ impl Builder<'_> {
         if !text_fit::limits_height(&boxed.style, self.env) {
             boxed.style.unresolved.push(text_fit::HEIGHT.to_owned());
         }
-        choose_line_breaks(&boxed, text_style.font_size, &items, &mut tokens);
+        choose_line_breaks(&boxed, text_style.font.size, &items, &mut tokens);
         let unsupported = unsupported_line_breaks(&boxed.style, &tokens);
         boxed.style.unresolved.extend(unsupported);
         if holds_replaced_of_unknown_size(&items) {
