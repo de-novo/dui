@@ -484,17 +484,17 @@ fn a_line_thickness_from_the_font_is_resolved_by_the_painter() {
             "{shared:?}"
         );
     }
-    // Another unresolved thickness stays one.
-    let model = proven_model(json!([
-        decl("textDecorationLine", keyword_value("underline")),
-        decl(
-            "textDecorationThickness",
-            json!({
-                "kind": "unresolved", "text": "var(--x)", "reason": "unknown variable"
-            })
-        ),
-    ]));
-    assert_eq!(analyze_model(&model, &env()).unresolved.len(), 1);
+    // Unresolved source text is never a declaration, even when it looks like a keyword.
+    for text in ["var(--x)", "from-font", "auto"] {
+        let model = proven_model(json!([
+            decl("textDecorationLine", keyword_value("underline")),
+            decl(
+                "textDecorationThickness",
+                json!({"kind": "unresolved", "text": text, "reason": "unknown input"}),
+            ),
+        ]));
+        assert_eq!(analyze_model(&model, &env()).unresolved.len(), 1);
+    }
 }
 
 #[test]

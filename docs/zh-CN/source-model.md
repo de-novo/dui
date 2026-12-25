@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-26：英文版新增了 `textDecorationThickness` 的 `auto` 和 `from-font` 关键字及无法读取字体度量时的处理规则。本译文尚未同步。
 > 2026-12-26：英文版新增了 Flutter 行高和基线的 `fontMetricsRounding: line-from-bottom` 取整规则及测量用例。本译文尚未同步。
 > 2026-12-25：英文版新增了保存后以上一张画面的容器尺寸开始计算样式的规则（`container-sizes`）。本译文尚未同步。
 > 2026-12-25：英文版新增规则：由运行中的服务器提供的页面，其 `servedRoot` 为该服务器的根地址。本译文尚未同步。

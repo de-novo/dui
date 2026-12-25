@@ -313,7 +313,9 @@ fn legacy_unresolved_decoration_is_not_reparsed_from_text() {
     );
     let node = element("target@0", "span", "card", vec![], vec![old]);
     let root = element("root@0", "section", "shell", vec![node], vec![]);
-    let expanded = expand(&model(root, vec![], vec![]), Some(800.0));
+    let mut source = model(root, vec![], vec![]);
+    source.built_css_cascade = None;
+    let expanded = expand(&source, Some(800.0));
     assert!(matches!(
         style_value(&target(&expanded.model), sm::StyleProperty::TextDecorationThickness),
         Some(sm::StyleValue::Unresolved { refinement: None, text, .. }) if text == "from-font"
@@ -404,4 +406,37 @@ fn explicit_inherited_decoration_thickness_percentage_stays_relative() {
         matches!(style_value(child, sm::StyleProperty::TextDecorationThickness), Some(sm::StyleValue::Length { value, unit }) if *value == 12.5 && *unit == sm::LengthUnit::Percent),
         "a percentage thickness inherits as a relative value rather than freezing against the parent font: {child:#?}"
     );
+}
+
+#[test]
+fn compiled_thickness_keywords_follow_the_winning_declaration() {
+    use crate::support::cases::expand_stylesheet;
+    use sm::StyleProperty::TextDecorationThickness as thickness;
+    let sheet = "
+        main { text-decoration-thickness:from-font }
+        .plain { text-decoration-line:underline }
+        .long { text-decoration:underline; text-decoration-thickness:FROM-FONT }
+        .short { text-decoration-thickness:auto; text-decoration:underline from-font }
+        .reset { text-decoration-thickness:from-font; text-decoration:underline }
+        .none { text-decoration-thickness:from-font; text-decoration:none }
+        .win { text-decoration-thickness:from-font!important; text-decoration:underline }
+        .var { text-decoration-thickness:var(--width,from-font) }
+        .explicit { text-decoration-thickness:inherit }
+        .unset { text-decoration-thickness:unset }
+        .auto { text-decoration-thickness:9px; text-decoration-thickness:auto }
+        .bad { text-decoration-thickness:from-font; text-decoration-thickness:bogus }";
+    let elements = expand_stylesheet(
+        sheet,
+        &[
+            "plain", "long", "short", "reset", "none", "win", "var", "explicit", "unset", "auto",
+            "bad",
+        ],
+    );
+    assert!(style_value(&elements[0], thickness).is_none());
+    for i in [1, 2, 5, 6, 7, 10] {
+        assert_keyword(&elements[i], thickness, "from-font");
+    }
+    for i in [3, 4, 8, 9] {
+        assert_keyword(&elements[i], thickness, "auto");
+    }
 }

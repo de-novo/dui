@@ -57858,17 +57858,15 @@
     },
     {
       "cell": "style.textDecorationThickness=auto",
-      "status": "unsupported",
-      "reason": "placeholder-only",
-      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for textDecorationThickness",
       "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--auto.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=auto"
     },
     {
       "cell": "style.textDecorationThickness=from-font",
-      "status": "unsupported",
-      "reason": "placeholder-only",
-      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for textDecorationThickness",
       "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--from-font.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=from-font"
     },
