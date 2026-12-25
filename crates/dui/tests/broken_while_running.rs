@@ -95,6 +95,7 @@ fn a_page_that_draws_an_error_itself_stays_open_for_the_repair() {
     let drawn = next(&viewer, "the page with its part shows", &first);
     assert!(viewer.picture(&drawn).contains("three notes"));
 
+    server.wait_for_the_open_page();
     let caught = "console.error(new Error('no notes'));";
     let sorry = part("<h1 style=\"height:90px\">sorry</h1>");
     server.update("/part.js?t=1", &format!("{sorry}\n{caught}"));
