@@ -326,9 +326,7 @@ fn an_svg_size_that_is_no_size_is_no_declaration() {
             json!({"compounds":[{"classes":["card"]}]}),
             ([0, 1, 0], None, 1, false),
             "width",
-            vec![
-                json!({"cssProperty":"width","value":{"kind":"length","value":40.0,"unit":"px"}}),
-            ],
+            vec![json!({"cssProperty":"width","value":{"kind":"length","value":40.0,"unit":"px"}})],
             json!(null),
         );
         let mut chart = element("target@0", "svg", class_name, vec![], vec![]);
