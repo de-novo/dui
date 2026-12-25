@@ -31,7 +31,7 @@ pub struct SharedPaintContext {
     pub(super) decorations: BTreeMap<String, Vec<Rc<DecoratingBox>>>,
     /// The model comes from web sources: see [`text_font::is_web`].
     pub(super) web: bool,
-    pub(crate) nodes: BTreeMap<String, Value>,
+    pub(crate) nodes: super::node_table::NodeTable,
     pub(super) drawings: super::drawing_copies::DrawingCopies,
     pub(super) units: Rc<LengthUnitsById>,
     /// The text boxes of each element's drawing, as layout broke them into lines.

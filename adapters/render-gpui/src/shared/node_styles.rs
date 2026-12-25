@@ -5,6 +5,7 @@ use super::{
     context::{SharedPaintContext, is_image},
     controls::{is_control_tag, restyling},
     first_line, media_controls,
+    node_table::without_origins,
     paint_units::ElementUnits,
     placeholder,
     style_values::{Values, color_value, number},
@@ -85,28 +86,24 @@ fn control_node(node: &Value) -> Value {
     kept
 }
 
-/// A node and what is in it, without styles.
+/// A node and what is in it, without styles and without what says where its values come from.
 fn unstyled(node: &Value) -> Value {
     let Value::Object(fields) = node else {
         return node.clone();
     };
-    let fields = fields.iter().filter(|(name, _)| *name != "style");
-    let kept = fields.map(|(name, value)| {
-        let value = match (name.as_str(), value) {
-            ("children", Value::Array(children)) => children.iter().map(unstyled).collect(),
-            ("generatedBoxes", Value::Object(boxes)) => {
-                let boxes = boxes.iter();
-                Value::Object(
-                    boxes
-                        .map(|(side, node)| (side.clone(), unstyled(node)))
-                        .collect(),
-                )
-            }
-            _ => value.clone(),
-        };
-        (name.clone(), value)
-    });
-    Value::Object(kept.collect())
+    let own = fields
+        .iter()
+        .filter(|(name, _)| !matches!(name.as_str(), "style" | "children" | "generatedBoxes"));
+    let mut kept = without_origins(own);
+    if let Some(Value::Array(children)) = fields.get("children") {
+        kept.insert("children".into(), children.iter().map(unstyled).collect());
+    }
+    if let Some(Value::Object(boxes)) = fields.get("generatedBoxes") {
+        let boxes = boxes.iter();
+        let boxes = boxes.map(|(side, node)| (side.clone(), unstyled(node)));
+        kept.insert("generatedBoxes".into(), Value::Object(boxes.collect()));
+    }
+    Value::Object(kept)
 }
 
 fn json_id(node: Option<&Value>) -> Value {
@@ -473,6 +470,7 @@ pub(super) async fn settled_paint_context(
     .await;
     context.styles.settle();
     context.drawings.settle();
+    context.nodes.settle();
     Some(context)
 }
 

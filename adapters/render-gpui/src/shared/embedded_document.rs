@@ -1,6 +1,6 @@
 //! The document inside a frame: a card of its own in the content box of the frame.
 
-use super::{painter::SharedPainter, style_values::frame};
+use super::{node_table::NodeTable, painter::SharedPainter, style_values::frame};
 use crate::{ArchiveFiles, Card, RenderEnv, RenderReport, card_env};
 use dui_layout::BoxNode;
 use gpui::{App, Bounds, Pixels, Window, WindowTextSystem, point, px, size};
@@ -20,7 +20,7 @@ pub(crate) fn document(node: &Value) -> Option<&Value> {
 /// Lays out the documents of the frames of `nodes`, and adds what they cannot draw to
 /// `report`.
 pub(crate) fn lay_out(
-    nodes: &BTreeMap<String, Value>,
+    nodes: &NodeTable,
     root: &BoxNode,
     env: &RenderEnv,
     files: Option<&ArchiveFiles>,
