@@ -38,6 +38,14 @@ pub(super) fn planar(m: &Matrix4) -> bool {
 
 const TOLERANCE: f64 = 1e-9;
 
+/// Whether a matrix leaves every point where it is, but for what rounding makes.
+pub(super) fn changes_nothing(m: &Matrix4) -> bool {
+    let cells = m.iter().flatten().zip(t::IDENTITY.iter().flatten());
+    cells
+        .into_iter()
+        .all(|(cell, own)| (cell - own).abs() <= TOLERANCE)
+}
+
 /// `(horizontal scale, vertical scale, x, y)` when the homography is a translation with a
 /// positive scale along each axis.
 pub(super) fn along_axes(h: &Homography) -> Option<(f64, f64, f64, f64)> {

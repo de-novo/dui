@@ -54,6 +54,24 @@ impl MeasurementSchedule {
         }
     }
 
+    /// The schedule as `describe` wrote it into the measurements of an earlier execution.
+    pub(super) fn resuming(measurements: &Value) -> Self {
+        let paths = |name: &str| {
+            let mut paths = BTreeSet::new();
+            collect_samples(&mut paths, &measurements[name]);
+            paths
+        };
+        Self {
+            rectangles: paths("rectanglePaths"),
+            moved_metrics: paths("movedMetrics"),
+            moved_intersections: paths("movedIntersections"),
+            probe_texts: paths("probeTexts"),
+            probe_paths: paths("probePaths"),
+            read_time: measurements.get("readTime").cloned(),
+            compact_retry: measurements["compactFeedback"] == true,
+        }
+    }
+
     pub(super) fn has_rectangles(&self) -> bool {
         !self.rectangles.is_empty()
     }

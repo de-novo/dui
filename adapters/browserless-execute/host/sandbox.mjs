@@ -6,15 +6,18 @@ import {
   bindWindowForResources, fetchLocal, remoteResourceEntry, resourceEntry, stylesheetFetchOwner,
   stylesheetResponseDecision,
 } from '../network/served-resources.mjs';
+import { parseStyleBlocksWhenRead } from '../style/style-blocks.mts';
 import { installSvgFontSizes } from '../style/svg-font-size.mjs';
 import { fixStyleFacts } from '../style/window-facts/style-facts.mts';
 import { html, readArtifact, servedContentType, state } from './artifacts.mjs';
 import { baseUrl, documentScriptsMode } from './options.mjs';
 import { fixEventTimes } from './event-times.mjs';
 import { fixHardware } from './hardware.mjs';
+import { nameInterface } from './interface-name.mts';
 import { fixRealms } from './realms.mjs';
 
 installSvgFontSizes();
+parseStyleBlocksWhenRead();
 fixRealms();
 fixEventTimes();
 fixHardware();
@@ -77,6 +80,7 @@ export function reportAbsentWindowApi(name) {
 
 /** Defines a global of the document's window, or of another one. */
 export function define(name, value, target = window) {
+  nameInterface(name, value);
   try {
     Object.defineProperty(target, name, { value, configurable: true, writable: true });
   } catch {

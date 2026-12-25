@@ -16,6 +16,7 @@ pub(super) fn bind_document(
     entry: &mut ClientEntry,
     dialog: Option<Value>,
     asset_prefix: Option<&str>,
+    static_files: bool,
 ) -> Result<(), Stop> {
     let Some(fields) = worker_state.as_object_mut() else {
         return Ok(());
@@ -41,6 +42,11 @@ pub(super) fn bind_document(
         fields,
         "_duiAssetPrefix",
         asset_prefix.map(|prefix| json!(prefix)),
+    );
+    replace_field(
+        fields,
+        "_duiStaticFiles",
+        static_files.then_some(Value::Bool(true)),
     );
     Ok(())
 }

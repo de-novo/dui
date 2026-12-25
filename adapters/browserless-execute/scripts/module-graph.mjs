@@ -8,7 +8,7 @@ import {
 } from '../host/artifacts.mjs';
 import { baseUrl, htmlPath, root } from '../host/options.mjs';
 import { context } from '../host/sandbox.mjs';
-import { requestServed, servedAt, servedFile, servedOrigin } from '../network/served-origin.mts';
+import { requestServed, scriptAddresses, servedAt, servedFile, servedOrigin } from '../network/served-origin.mts';
 import { documentBaseUrl } from '../network/served-resources.mjs';
 import { hasImportMap, moduleAddress } from './document-import-map.mts';
 import { answersModule, dataModule, moduleDestination, moduleType } from './module-types.mts';
@@ -155,6 +155,7 @@ export function instantiateModule(specifier, referrerFile = null, role = 'depend
     },
     importModuleDynamically: async (spec, _referencingModule, attributes) => loadDynamicModule(spec, file, attributes),
   });
+  if (servedOrigin) scriptAddresses.add(asWebUrl(file));
   const record = registerModule(file, mod);
   instantiateImports(mod, record.dependencies, file);
   return mod;

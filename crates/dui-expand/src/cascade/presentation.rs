@@ -169,6 +169,16 @@ pub(super) fn svg_presentation_attribute_name(name: &str) -> Option<&'static str
     })
 }
 
+/// Whether an attribute of a page's SVG element looks like a presentation attribute but is not
+/// one. React writes `strokeWidth` in its source as `stroke-width`; in a document the first name
+/// means nothing. Only names with a hyphen differ that way: `gradientTransform` and
+/// `pathLength` are the names of the SVG standard.
+pub fn is_misspelled_svg_presentation_attribute(name: &str) -> bool {
+    svg_presentation_attribute_name(name).is_some_and(|property| {
+        property.contains('-') && property != "path-length" && name != property
+    })
+}
+
 pub(super) fn svg_presentation_attribute_applies(tag: &str, attr: &str, property: &str) -> bool {
     let tag = tag.to_ascii_lowercase();
     let token = svg_attribute_token(attr);
@@ -362,8 +372,11 @@ fn svg_presentation_attribute_values(
             && svg_presentation_attribute_applies(&element.tag, attr, property)
             // An invalid value is no declaration at all, so the next one applies. The
             // attribute grammar is not the one of the CSS property (Transforms 1 §8).
-            && (property != "transform"
-                || dui_css::value::svg_transform_attribute_value(raw).is_some())
+            && match property {
+                "transform" => dui_css::value::svg_transform_attribute_value(raw).is_some(),
+                "width" | "height" => !dui_css::value::invalid_svg_size_attribute(raw),
+                _ => true,
+            }
         {
             properties.insert(property, Some(raw.as_str()));
         }

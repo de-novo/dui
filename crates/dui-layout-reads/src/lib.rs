@@ -30,6 +30,7 @@
 //! advances come from an approximate measurer and decide exactly the overflow such reads
 //! test.
 
+mod ancestry;
 mod animation;
 mod answers;
 mod box_proof;
