@@ -293,7 +293,12 @@ fn with_refused(mut report: Value, refused: Vec<(&'static str, &'static str)>) -
     report
 }
 
-fn measure_tree(tree: &dui_layout::BoxTree, model: &Value, env: &RenderEnv, window: &Window) {
+fn measure_tree(
+    tree: &dui_render_gpui::MeasuredTree,
+    model: &Value,
+    env: &RenderEnv,
+    window: &Window,
+) {
     let ms = |start: Instant| start.elapsed().as_secs_f64() * 1000.0;
     for _ in 0..3 {
         let start = Instant::now();
@@ -308,7 +313,7 @@ fn measure_tree(tree: &dui_layout::BoxTree, model: &Value, env: &RenderEnv, wind
             tree.component
         );
         let start = Instant::now();
-        let read = serde_json::from_slice::<dui_layout::BoxTree>(&bytes);
+        let read = serde_json::from_slice::<dui_render_gpui::MeasuredTree>(&bytes);
         println!(
             "TREE read {:.1} ms {}",
             ms(start),
