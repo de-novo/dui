@@ -15,6 +15,7 @@ mod compare;
 mod ink;
 mod model;
 mod picture;
+mod words;
 
 use serde_json::{Value, json};
 use std::{env, fs, process, time::Duration};
