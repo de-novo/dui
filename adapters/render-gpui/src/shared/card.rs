@@ -3,12 +3,13 @@
 use super::{
     context::SharedPaintContext,
     layout::SharedLayout,
+    moved_groups::Ordered,
     painter::{Known, SharedPainter},
     pixel_snapping,
     projection::project,
     style_values::{Rect, frame, keyword},
 };
-use crate::{RenderEnv, paint_order::Step};
+use crate::RenderEnv;
 use dui_layout::BoxNode;
 use gpui::{App, Pixels, Point, Window};
 use std::collections::BTreeMap;
@@ -195,17 +196,6 @@ impl SharedPaintContext {
         projected
     }
 }
-
-type Steps<'a> = Vec<Step<'a>>;
-
-self_cell::self_cell!(
-    /// The boxes of a screen at one place and scale, with the steps that paint them.
-    struct Ordered {
-        owner: BoxNode,
-        #[covariant]
-        dependent: Steps,
-    }
-);
 
 /// What the painter of a screen reads besides its boxes.
 #[derive(Clone, Copy)]
