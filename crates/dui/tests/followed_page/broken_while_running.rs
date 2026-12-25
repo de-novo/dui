@@ -1,13 +1,11 @@
 //! What the card of a followed page says when a save breaks the page while it runs, and that the
 //! repair brings the page back. A small server stands for the developer's.
 
-use developer_server::{PATIENCE, Server, Viewer, is_current, next};
+use super::developer_server::{PATIENCE, Server, Viewer, is_current, next};
 use std::{
     thread,
     time::{Duration, Instant},
 };
-
-mod developer_server;
 
 /// The third line of the script is line 5, column 3 of `main.ts`.
 const MAP: &str = r#"{"version":3,"sources":["main.ts"],"names":[],"mappings":";;AAIE"}"#;
