@@ -143,12 +143,14 @@ mod tests {
         let own = std::process::id();
         let mut work = Work::opening(Duration::from_secs(60));
         work.begin(own);
-        while tree_usage(own).is_some_and(|it| it.cpu < LONG) {
-            std::hint::black_box((0..1_000_000_u64).fold(0, u64::wrapping_add));
-        }
         assert!(work.look(own).is_none(), "what was before does not count");
+        // As if all that the test process ever computes were this piece of work.
         work.began = Some(Duration::ZERO);
-        let Some(Found::Long(over)) = work.look(own) else {
+        let found = std::iter::repeat_with(|| {
+            std::hint::black_box((0..1_000_000_u64).fold(0, u64::wrapping_add));
+            work.look(own)
+        });
+        let Some(Found::Long(over)) = found.flatten().next() else {
             panic!("not told");
         };
         assert!(work.look(own).is_none(), "told again");
