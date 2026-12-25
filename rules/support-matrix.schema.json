@@ -57,6 +57,28 @@
             },
             "unconverted": {
               "$ref": "#/$defs/inputNames"
+            },
+            "separateRules": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "minProperties": 1,
+                "properties": {
+                  "surroundings": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "surroundingValue": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "drawing": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
             }
           }
         }
@@ -204,6 +226,9 @@
               "$ref": "#/$defs/comparisons"
             }
           }
+        },
+        "concretePlaceholderCells": {
+          "$ref": "#/$defs/inputIds"
         }
       }
     }
@@ -373,6 +398,9 @@
           "additionalProperties": {
             "$ref": "#/$defs/comparisons"
           }
+        },
+        "webResetOnly": {
+          "type": "boolean"
         }
       }
     },
@@ -423,6 +451,12 @@
           "$ref": "#/$defs/count"
         },
         "otherUnsupported": {
+          "$ref": "#/$defs/count"
+        },
+        "unresolved": {
+          "$ref": "#/$defs/count"
+        },
+        "concretePlaceholder": {
           "$ref": "#/$defs/count"
         }
       }
@@ -496,6 +530,27 @@
         },
         "gpuiExamples": {
           "$ref": "#/$defs/examples"
+        },
+        "dedicatedProperties": {
+          "$ref": "#/$defs/count"
+        },
+        "resetOnly": {
+          "$ref": "#/$defs/count"
+        },
+        "noGpuiData": {
+          "$ref": "#/$defs/count"
+        },
+        "noneSupportedGpui": {
+          "$ref": "#/$defs/count"
+        },
+        "separateRuleInputs": {
+          "$ref": "#/$defs/count"
+        },
+        "unconvertedByReason": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/count"
+          }
         }
       }
     }

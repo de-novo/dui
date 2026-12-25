@@ -1,4 +1,5 @@
 //! Assemble measured facts without inferring support from property names.
+mod consumers;
 mod evidence;
 mod markdown;
 mod sources;
