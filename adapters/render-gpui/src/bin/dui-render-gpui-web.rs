@@ -61,13 +61,13 @@ fn write_state(mut state: Value) {
 fn load_fonts(cx: &gpui::App, fallback: Vec<u8>) -> Result<(), String> {
     dui_render_gpui::set_svg_fallback(&fallback);
     cx.text_system()
-        .add_fonts(vec![
-            Cow::Borrowed(damascene_fonts_roboto::ROBOTO_REGULAR),
-            Cow::Borrowed(damascene_fonts_roboto::ROBOTO_MEDIUM),
-            Cow::Borrowed(damascene_fonts_roboto::ROBOTO_BOLD),
-            Cow::Borrowed(damascene_fonts_roboto::ROBOTO_ITALIC),
-            Cow::Owned(fallback),
-        ])
+        .add_fonts(
+            dui_render_gpui::web_faces()
+                .map(Cow::Borrowed)
+                .into_iter()
+                .chain([Cow::Owned(fallback)])
+                .collect(),
+        )
         .map_err(|error| format!("failed to load viewer fonts: {error:#}"))
 }
 
@@ -229,6 +229,24 @@ async fn archive_image(base: &web_sys::Url, name: &str, limit: usize) -> Option<
     }
 }
 
+/// Reads the models of the run at `base`, each when its screen is looked at.
+#[cfg(target_family = "wasm")]
+fn member_reader(base: web_sys::Url) -> dui_render_gpui::viewer::Reader {
+    std::rc::Rc::new(move |files| {
+        let base = base.clone();
+        Box::pin(async move {
+            let mut archive = Archive::read_first(&files, async |name| {
+                download(&resolve_member_url(&base, name)?.href()).await
+            })
+            .await?;
+            archive
+                .load_images(async |name, limit| archive_image(&base, name, limit).await)
+                .await;
+            Ok(archive)
+        })
+    })
+}
+
 #[cfg(target_family = "wasm")]
 async fn load_archive_url(
     url: &web_sys::Url,
@@ -242,14 +260,15 @@ async fn load_archive_url(
         .rsplit('/')
         .next()
         .ok_or("Missing archive filename")?;
-    let mut archive = Archive::load_at(file, viewport, async |name| {
+    let read = async |name: &str| {
         if name == file {
             download(&url.href()).await
         } else {
             download(&resolve_member_url(url, name)?.href()).await
         }
-    })
-    .await?;
+    };
+    let mut archive =
+        Archive::load_in_turns(file, viewport, read, member_reader(url.clone())).await?;
 
     archive
         .load_images(async |name, limit| archive_image(url, name, limit).await)

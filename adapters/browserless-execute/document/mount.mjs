@@ -83,6 +83,8 @@ function recordMountMutations(records) {
 
 /** Texts in an element of the shell mount an application as elements do, as far as they say something. */
 function addedTexts() {
+  // One that comes back is recorded again.
+  for (const node of shellTexts) if (!node.isConnected) shellTexts.delete(node);
   const texts = [...shellTexts].filter((node) =>
     isInShell(node) && !NON_MARKUP_BODY_TAGS.has(node.parentElement.localName) &&
     node.nodeValue.trim() !== '');

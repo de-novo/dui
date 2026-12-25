@@ -131,5 +131,7 @@ pub(super) fn build(
         .orthogonal
         .upright
         .insert(shell.id.clone(), Upright { tree, facts });
-    Some(builder.build_element(&stand_in, inherited, parent))
+    Some(crate::turns::finish(
+        builder.build_element(&stand_in, inherited, parent),
+    ))
 }
