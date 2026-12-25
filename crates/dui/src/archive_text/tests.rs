@@ -1,4 +1,5 @@
 mod font_files;
+mod small_caps;
 
 use super::{
     ArchiveText, MAX_RUN_BYTES,
