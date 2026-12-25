@@ -5,6 +5,7 @@ import { xpath } from '../dom/xpath.mjs';
 import { insideRoot } from '../host/artifacts.mjs';
 import { documentScriptsMode, htmlPath, servedMode } from '../host/options.mjs';
 import { window } from '../host/sandbox.mjs';
+import { servedAt } from '../network/served-origin.mts';
 import { artifactFrames } from './frames.mts';
 import { lookupOriginal } from './source-maps.mjs';
 import { writtenPlace } from './written-places.mts';
@@ -111,11 +112,20 @@ function markerEvidence(element) {
   }
   return null;
 }
+/**
+ * A place in a script of a server, named by its address there. The file it was put in for this
+ * run has another name in the next one, and the same page has to say the same twice.
+ */
+function placeOnServer(place) {
+  const served = place && servedAt(place.file);
+  return served ? { ...place, file: new URL(served.url).pathname } : place;
+}
 export function provenanceFor(element) {
   const marker = markerEvidence(element);
   const created = elementProvenance.get(element);
-  const generated = created?.generated ?? null;
-  const original = generated ? lookupOriginal(generated.file, generated.line, generated.column) : null;
+  const place = created?.generated ?? null;
+  const original = place ? lookupOriginal(place.file, place.line, place.column) : null;
+  const generated = placeOnServer(place);
   if (shellElements.has(element)) {
     if (marker) {
       return {
