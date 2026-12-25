@@ -689,6 +689,8 @@ Whether a screen asks a backend is known after one run of it. The evidence of th
 - **Which state.** The answers of the backend come first. An answer whose shape the source proves belongs to the default state itself. Then come `@empty` and `@error`, when the screen offers them. `@loading` is never chosen. When none of them draws, the card keeps the default state and its reason.
 - **What it says.** The `shownState` of the screen has the `name` of the state and the `reason` why the default one is not shown, such as `it draws nothing while it waits for POST http://localhost:4000/graphql`. The evidence of the default state has the same reason in `drawsNothing`.
 - **A state that is asked for** by its name is shown as it is, `default` included.
+- **A page that broke** shows its error. An error that nothing caught is a reason of its own, and another state would hide it.
+- **A screen of a running server** follows the same rule. After each change that its page takes in, dui opens the default state again, because it may draw something by now. The last picture stays until the next one is there.
 
 The answers that a screen was drawn with and that no backend gave are listed in `mockValues` of the expanded model as `execution.resources.<key>`, with their provenance. The evidence has the same list in `mockedAnswers`.
 

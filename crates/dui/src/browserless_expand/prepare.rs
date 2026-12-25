@@ -54,12 +54,14 @@ mod second_run;
 mod server_forward;
 mod session_search;
 mod session_values;
+mod shown_opening;
 mod stop;
 mod worker_settings;
 
-pub use follow::{ServedStep, served_model};
-pub use kept::{KeptDocument, load_served_model};
+pub use follow::ServedStep;
+pub use kept::KeptDocument;
 pub(super) use kept_answers::StartingAnswers;
+pub use shown_opening::{load_served_model, served_model};
 
 pub fn prepare_model<'a>(
     model: &'a SourceModel,
@@ -344,15 +346,7 @@ fn failed_probe(
     {
         return Stop::Failure(error);
     }
-    // A screen can draw nothing at all until its first request is answered.
-    if let Some(states) = failure
-        .output
-        .as_ref()
-        .and_then(|output| offered_states(request.state, &Value::Null, output))
-    {
-        failure.evidence.get_or_insert_with(|| json!({}))[REQUEST_STATES] = states;
-    }
-    note_unmounted_page(&mut failure);
+    note_unmounted_page(&mut failure, request.state);
     Stop::Fallback {
         reason: failure.reason,
         evidence: failure.evidence,
