@@ -61,7 +61,11 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
                 let outcome = page.outcome(step);
                 if let Some((end, _)) = &outcome {
                     let is_drawn = end.picture.is_ok();
-                    let pause = if is_drawn { BUILD_CHECK } else { REPAIR_CHECKS[1] };
+                    let pause = if is_drawn {
+                        BUILD_CHECK
+                    } else {
+                        REPAIR_CHECKS[1]
+                    };
                     last = Some((end.inputs.clone(), pause));
                 }
                 let goes_on = inner.change(cancel, |state| {
@@ -93,8 +97,13 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
                 inner.change(cancel, |state| state.last_word = Some(Instant::now()));
                 say(Condition::Loading);
             }
-            // The picture is right while a fresh page opens.
-            Ok(FollowEnd::Renewed) => {}
+            // The picture is right while a fresh page opens, but not what was wrong before.
+            Ok(FollowEnd::Renewed) => {
+                inner.change(cancel, |state| {
+                    let revision = state.revision;
+                    state.screens.forget_failure(screen, revision);
+                });
+            }
             Ok(FollowEnd::Closed) => match last {
                 // The card has the reason already, or the picture of a page that nothing keeps
                 // open: a server of built files tells it nothing.

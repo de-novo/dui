@@ -13,7 +13,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-const PAGE: &str = r#"<!doctype html><html><head><title>Notes</title></head>
+pub const PAGE: &str = r#"<!doctype html><html><head><title>Notes</title></head>
 <body><main></main><script type="module" src="/main.js"></script></body></html>"#;
 /// How long a slow machine may take for one step.
 const PATIENCE: Duration = Duration::from_secs(60);
@@ -61,7 +61,8 @@ impl Server {
             Some(None) => ("500 Broken", "it does not compile".to_owned()),
             None => ("404 Not Found", String::new()),
         };
-        let kind = if path == "/" { "html" } else { "javascript" };
+        let is_page = path == "/" || path.ends_with(".html");
+        let kind = if is_page { "html" } else { "javascript" };
         let length = text.len();
         let answer = format!(
             "HTTP/1.1 {status}\r\ncontent-type: text/{kind}\r\ncontent-length: {length}\r\nconnection: close\r\n\r\n{text}"
@@ -134,11 +135,19 @@ pub struct Card {
 impl Viewer {
     /// Opens the page whose script is `script`.
     pub fn open(server: &Server, script: &str) -> Self {
+        Self::over(server, &[("index.html", PAGE)], script)
+    }
+
+    /// Follows a server with these `pages`, of which the first one is shown.
+    pub fn over(server: &Server, pages: &[(&str, &str)], script: &str) -> Self {
         let directory = tempfile::tempdir().expect("directory");
         let root = directory.path();
         let project = root.join("project");
         fs::create_dir_all(&project).expect("project");
-        fs::write(project.join("index.html"), PAGE).expect("page");
+        for (name, text) in pages {
+            fs::write(project.join(name), text).expect("page");
+            server.give(&format!("/{name}"), Some((*text).to_owned()));
+        }
         fs::write(project.join("main.js"), script).expect("script");
         fs::write(project.join("main.ts"), "").expect("source");
         let web = root.join("web");
@@ -153,8 +162,7 @@ impl Viewer {
         let mapped: Value = serde_json::from_slice(&mapped.stdout).expect("report of dui map");
         let run = mapped["output"].as_str().expect("run").to_owned();
 
-        let page = ("/".to_owned(), Some(PAGE.to_owned()));
-        server.files.lock().expect("files").extend([page]);
+        server.give("/", Some(pages[0].1.to_owned()));
         server.save(Some(script.to_owned()));
         let mut process = dui(root)
             .env("DUI_GPUI_WEB_DIR", &web)
@@ -189,15 +197,32 @@ impl Viewer {
         serde_json::from_str(body).unwrap_or_else(|error| panic!("{path}: {error}: {answer}"))
     }
 
+    /// The card that is shown.
     pub fn card(&self) -> Card {
+        self.cards().remove("route:/").expect("the first screen")
+    }
+
+    /// All cards, while the first one is shown.
+    pub fn cards(&self) -> BTreeMap<String, Card> {
         let run = &self.run;
         let query = format!("/api/live?run={run}&screen=route:/&width=400&height=300");
-        let screen = &self.get(&query)["screens"][0];
-        let text = |name: &str| screen[name].as_str().unwrap_or_default().to_owned();
-        Card {
-            condition: text("condition"),
-            reason: text("reason"),
-            picture: screen["picture"]["number"].as_u64(),
+        let answer = self.get(&query);
+        let screens = answer["screens"].as_array().expect("screens");
+        let name = |screen: &Value| screen["screen"].as_str().unwrap_or_default().to_owned();
+        let cards = screens.iter().map(|screen| (name(screen), card(screen)));
+        cards.collect()
+    }
+
+    /// The cards, as soon as each of them is what `wanted` describes.
+    pub fn until_all(&self, what: &str, wanted: impl Fn(&Card) -> bool) -> BTreeMap<String, Card> {
+        let started = Instant::now();
+        loop {
+            let cards = self.cards();
+            if cards.values().all(&wanted) {
+                return cards;
+            }
+            assert!(started.elapsed() < PATIENCE, "{what}: {cards:?}");
+            thread::sleep(Duration::from_millis(50));
         }
     }
 
@@ -226,6 +251,15 @@ fn dui(root: &Path) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_dui"));
     command.env("HOME", root.join("home")).stderr(Stdio::null());
     command
+}
+
+fn card(screen: &Value) -> Card {
+    let text = |name: &str| screen[name].as_str().unwrap_or_default().to_owned();
+    Card {
+        condition: text("condition"),
+        reason: text("reason"),
+        picture: screen["picture"]["number"].as_u64(),
+    }
 }
 
 /// The next picture after `last`.

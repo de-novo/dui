@@ -115,6 +115,27 @@ fn a_page_that_opens_without_a_script_of_the_picture_takes_no_place() {
 }
 
 #[test]
+fn a_page_that_opens_afresh_does_not_repeat_what_was_wrong_before() {
+    let mut screens = screens();
+    let threw = outcome(Err("Error: no notes (b.ts:5)"), &[("/b", Some("2"))]);
+    screens.finish("b", threw, 5);
+    screens.forget_failure("b", 6);
+    assert_eq!(condition(&screens, "b"), Condition::Loading);
+    // The next version of the script does not compile.
+    let mut opened = outcome(Ok(()), &[("/b?t=5", None)]);
+    opened.refused = opened.inputs.keys().cloned().collect();
+    screens.finish("b", opened, 7);
+    let Condition::Failed(reason) = condition(&screens, "b") else {
+        panic!("the page did not open");
+    };
+    assert!(!reason.contains("no notes"), "{reason}");
+    assert!(screens.model(3).is_some(), "the last good picture stays");
+    // A picture that is right stays so.
+    screens.forget_failure("a", 8);
+    assert_eq!(condition(&screens, "a"), Condition::Current);
+}
+
+#[test]
 fn a_server_that_is_gone_makes_every_picture_old_until_it_is_back() {
     let mut screens = screens();
     screens.server_gone(5);
