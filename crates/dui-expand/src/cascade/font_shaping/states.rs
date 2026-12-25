@@ -2,7 +2,7 @@
 
 use super::evidence::{FONT_SHAPING_INPUT_PROPERTIES, FontInlineEvidence};
 use crate::cascade::animation_override::css_animation_may_override;
-use crate::cascade::cache::INFERRED_RULE_IDS_CACHE;
+use crate::cascade::cache::RuleQuestion;
 use crate::cascade::candidates::Candidates;
 use crate::cascade::contribution::contribution;
 use crate::cascade::custom_properties::{Substitution, substitute_vars};
@@ -12,7 +12,7 @@ use crate::cascade::evidence::{CandidateRuleIds, Decision, Tri};
 use crate::cascade::identity::intern_candidate_rule_ids;
 use crate::cascade::inherit::initial::inherited_initial_source;
 use crate::cascade::media::style_condition_state;
-use crate::cascade::rule_lookup::singleton;
+use crate::cascade::rule_lookup::{kept_rule_ids, singleton};
 use crate::cascade::shadow::declaration_value_without_importance;
 use crate::cascade::substituted_value::css_token_stream_empty;
 use crate::cascade::user_agent::{
@@ -127,25 +127,19 @@ fn font_input_candidate_rule_ids(
     table_id: usize,
     css_property: &str,
 ) -> Rc<CandidateRuleIds> {
-    let key = (table_id, format!("font-input:{css_property}"));
-    if let Some(cached) = INFERRED_RULE_IDS_CACHE.with(|cache| cache.borrow().get(&key).cloned()) {
-        return cached;
-    }
-    let properties = singleton(css_property);
-    let ids = table
-        .rules
-        .iter()
-        .filter(|rule| !dui_css::rule_targets_pseudo_element(rule))
-        .filter(|rule| contribution(rule, &properties, None).is_some())
-        .map(|rule| rule.id.clone())
-        .collect::<BTreeSet<_>>()
-        .into_iter()
-        .collect();
-    let ids = intern_candidate_rule_ids(table_id, ids);
-    INFERRED_RULE_IDS_CACHE.with(|cache| {
-        cache.borrow_mut().insert(key, ids.clone());
-    });
-    ids
+    kept_rule_ids(RuleQuestion::FontInput, table_id, css_property, || {
+        let properties = singleton(css_property);
+        let ids = table
+            .rules
+            .iter()
+            .filter(|rule| !dui_css::rule_targets_pseudo_element(rule))
+            .filter(|rule| contribution(rule, &properties, None).is_some())
+            .map(|rule| rule.id.clone())
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .collect();
+        intern_candidate_rule_ids(table_id, ids)
+    })
 }
 
 fn parse_font_input_value(css_property: &str, raw: &str) -> sm::StyleValue {

@@ -5,7 +5,7 @@ use super::animation_values::{
     animation_shorthand_reset_longhand, animation_timing_declaration_property,
     animation_winner_full_rank, inline_animation_full_rank, substituted_animation_value,
 };
-use super::cache::{INFERRED_RULE_IDS_CACHE, uniform_shorthand_parts};
+use super::cache::{RuleQuestion, uniform_shorthand_parts};
 use super::candidates::Candidates;
 use super::element_ctx::{CascadePass, ElementCascadeCtx};
 use super::evidence::{CandidateRuleIds, Decision};
@@ -13,7 +13,7 @@ use super::identity::intern_candidate_rule_ids;
 use super::logical_competitors::logical_competitors;
 use super::property_names::canonical_animation_property;
 use super::property_names::model_properties_for_css_property;
-use super::rule_lookup::singleton_cached;
+use super::rule_lookup::{kept_rule_ids, singleton_cached};
 use super::value_text::custom_declaration_raw_text;
 use dui_core::source_model as sm;
 use std::collections::{BTreeMap, BTreeSet};
@@ -104,33 +104,27 @@ pub(super) fn unmodeled_candidate_rule_ids(
     table_id: usize,
     css_property: &str,
 ) -> Rc<CandidateRuleIds> {
-    let key = (table_id, format!("unmodeled:{css_property}"));
-    if let Some(cached) = INFERRED_RULE_IDS_CACHE.with(|cache| cache.borrow().get(&key).cloned()) {
-        return cached;
-    }
-    let ids: Vec<String> = table
-        .rules
-        .iter()
-        .filter(|rule| !dui_css::rule_targets_pseudo_element(rule))
-        .filter(|rule| {
-            rule.declarations.iter().any(|declaration| {
-                declaration.from.syntax != sm::StyleSyntax::UserAgent
-                    && declaration
-                        .longhands
-                        .iter()
-                        .chain(declaration.omitted_longhand_resets.iter())
-                        .any(|longhand| longhand.css_property == css_property)
+    kept_rule_ids(RuleQuestion::Unmodeled, table_id, css_property, || {
+        let ids: Vec<String> = table
+            .rules
+            .iter()
+            .filter(|rule| !dui_css::rule_targets_pseudo_element(rule))
+            .filter(|rule| {
+                rule.declarations.iter().any(|declaration| {
+                    declaration.from.syntax != sm::StyleSyntax::UserAgent
+                        && declaration
+                            .longhands
+                            .iter()
+                            .chain(declaration.omitted_longhand_resets.iter())
+                            .any(|longhand| longhand.css_property == css_property)
+                })
             })
-        })
-        .map(|rule| rule.id.clone())
-        .collect::<BTreeSet<_>>()
-        .into_iter()
-        .collect();
-    let ids = intern_candidate_rule_ids(table_id, ids);
-    INFERRED_RULE_IDS_CACHE.with(|cache| {
-        cache.borrow_mut().insert(key, ids.clone());
-    });
-    ids
+            .map(|rule| rule.id.clone())
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .collect();
+        intern_candidate_rule_ids(table_id, ids)
+    })
 }
 
 /// What the cascade says about properties without a model field, by element id.
