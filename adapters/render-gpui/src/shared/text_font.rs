@@ -104,15 +104,7 @@ pub(super) fn matched_weight(
     let bundled =
         crate::installed_fonts::web_fonts() && family == super::font_families::platform_sans();
     let matched = if bundled {
-        static FACES: std::sync::LazyLock<[(u16, bool); 4]> = std::sync::LazyLock::new(|| {
-            crate::web_faces().map(|data| {
-                let face = ttf_parser::Face::parse(data, 0).expect("bundled face");
-                (face.weight().to_number(), face.is_italic())
-            })
-        });
-        let i = dui_layout::font_matching::static_face(&*FACES, weight.into(), italic)
-            .expect("bundled faces");
-        f32::from(FACES[i].0)
+        bundled_face(weight, italic).1
     } else {
         lighter_family(family, weight).unwrap_or_else(|| {
             face_weight(weight, |weight| {
@@ -122,6 +114,18 @@ pub(super) fn matched_weight(
     };
     WEIGHTS.with(|known| known.borrow_mut().insert(key, matched));
     matched.into()
+}
+
+pub(super) fn bundled_face(weight: f32, italic: bool) -> (usize, f32) {
+    static FACES: std::sync::LazyLock<[(u16, bool); 4]> = std::sync::LazyLock::new(|| {
+        crate::web_faces().map(|data| {
+            let face = ttf_parser::Face::parse(data, 0).expect("bundled face");
+            (face.weight().to_number(), face.is_italic())
+        })
+    });
+    let i = dui_layout::font_matching::static_face(&*FACES, weight.into(), italic)
+        .expect("bundled faces");
+    (i, f32::from(FACES[i].0))
 }
 
 /// The vertical metrics of one font at one size, in pixels.
