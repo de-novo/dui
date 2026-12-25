@@ -1,6 +1,6 @@
 //! Keeps parsed files and what was derived from them between extractions.
 
-use crate::syntax::File;
+use crate::syntax::{File, KnownDeclarations};
 use dui_core::source_model::{
     BuiltCssCandidateSet, Component, Diagnostic, DocumentStyle, Edge, FetchRead, ItemSchema,
     SessionRead, SessionWrite, Slot, Token,
@@ -87,6 +87,7 @@ pub(crate) struct FileFacts {
 pub struct ParseCache {
     pub(super) member: Option<PathBuf>,
     pub(super) files: BTreeMap<String, CachedFile>,
+    pub(super) known_declarations: KnownDeclarations,
     pub(crate) rendered: BTreeMap<String, RenderedFile>,
     pub(crate) fonts: Option<CachedFontIntake>,
     pub(crate) built_sheet: Option<CachedBuiltSheet>,

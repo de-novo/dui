@@ -6,7 +6,7 @@ use super::{
     children, field, first,
     json_modules::read_json_module,
     module_paths::{installed_javascript_extension, path_in_node_modules, relative, request_text},
-    package_exports::{ExportSearch, PackageModules},
+    package_exports::{ExportSearch, KnownDeclarations, PackageModules},
     resolution::{Importer, ResolveOutcome},
 };
 use crate::{
@@ -195,6 +195,8 @@ pub(crate) struct ImportScanner<'a> {
     aliases: BTreeMap<PathBuf, Arc<[Alias]>>,
     packages: WorkspacePackages,
     package_modules: PackageModules,
+    /// What earlier extractions found out about installed packages.
+    pub(crate) known_declarations: KnownDeclarations,
     declared_workspace: Option<BTreeMap<String, Option<PathBuf>>>,
 }
 
@@ -204,6 +206,7 @@ impl<'a> ImportScanner<'a> {
         built_css: &'a [String],
         has_built_css: bool,
         packages: WorkspacePackages,
+        known_declarations: KnownDeclarations,
     ) -> Self {
         Self {
             root,
@@ -212,6 +215,7 @@ impl<'a> ImportScanner<'a> {
             aliases: BTreeMap::new(),
             packages,
             package_modules: PackageModules::default(),
+            known_declarations,
             declared_workspace: None,
         }
     }
@@ -386,6 +390,7 @@ impl<'s> FileScan<'s, '_> {
                     self.importer,
                     &mut self.project.packages,
                     &mut self.project.package_modules,
+                    &mut self.project.known_declarations,
                 )
                 .declaration_of(module, &name)
             })
