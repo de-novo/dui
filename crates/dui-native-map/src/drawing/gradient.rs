@@ -56,7 +56,19 @@ pub(super) fn axis(
     context: &KindContext<'_>,
     mask: bool,
 ) -> Option<sm::StyleValue> {
-    let g: Gradient = read(value?)?;
+    convert(
+        read(value?)?,
+        option(context, "coordinates") == Some("alignment"),
+        mask,
+    )
+}
+
+pub(super) fn aligned(v: &serde_json::Value) -> Option<serde_json::Value> {
+    let gradient = serde_json::from_value(v.clone()).ok()?;
+    serde_json::to_value(convert(gradient, true, false)?).ok()
+}
+
+fn convert(g: Gradient, alignment: bool, mask: bool) -> Option<sm::StyleValue> {
     let count = g.colors.len();
     if count < 2 || g.tile_mode != "clamp" {
         return None;
@@ -68,7 +80,7 @@ pub(super) fn axis(
     {
         return None;
     }
-    let (angle, from, to) = g.line(option(context, "coordinates") == Some("alignment"))?;
+    let (angle, from, to) = g.line(alignment)?;
     let even = g.stops.is_none() && from == 0. && to == 1.;
     let mut stops = Vec::with_capacity(count);
     for (k, mut rgba) in g.colors.into_iter().enumerate() {

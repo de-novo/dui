@@ -5,9 +5,8 @@ import registry from "../../rules/input/native.v1.json" with { type: "json" };
 import { convertShape, hasOnly, SHAPE_KINDS } from "./native-shapes.mjs";
 import { convertKind, NATIVE_GROUPS, NATIVE_KINDS } from "./native-kinds.mjs";
 import { SET_GROUPS } from "./native-sets.mjs";
-import { FOREGROUND_GROUPS } from "./foreground-layers.mjs";
+import { groups as drawingGroups, composeForeground } from "./drawing.mts";
 import { ANCHORED_GROUPS } from "./anchored-boxes.mjs";
-import { DECORATION_GROUPS } from "./decoration-image.mjs";
 import { OPEN_FLUTTER_GROUPS } from "./open-flutter-kinds.mjs";
 import { AUTO_LAYOUT_GROUPS } from "./auto-layout.mjs";
 import { RELATIVE_GROUPS } from "./relative-layout.mjs";
@@ -154,6 +153,7 @@ function convertValue(kind, value, unit, values, options = {}) {
       return;
     return { kind: "dashPattern", dashes: value.map((n) => ({ value: n, unit })) };
   }
+  if (kind === "composeForeground") return composeForeground(convertAndroid, value, unit);
   if (SHAPE_KINDS.has(kind)) return convertShape(kind, value, unit, options);
   if (NATIVE_KINDS.has(kind)) return convertKind(kind, value, unit, options);
   if (ANDROID_KINDS.has(kind)) return convertAndroid(kind, value, unit, options);
@@ -654,7 +654,7 @@ function groupedAxes(entries, sourceForGroup) {
 }
 
 // Groups whose parts are separate properties and whose combiner returns the styles alone.
-const PROPERTY_GROUPS = { ...NATIVE_GROUPS, ...SET_GROUPS, ...ANDROID_GROUPS, ...FOREGROUND_GROUPS, ...ANCHORED_GROUPS, ...OPEN_PROPERTY_GROUPS, ...RELATIVE_GROUPS, ...AUTO_LAYOUT_GROUPS, ...OPEN_FLUTTER_GROUPS, ...DECORATION_GROUPS };
+const PROPERTY_GROUPS = { ...NATIVE_GROUPS, ...SET_GROUPS, ...ANDROID_GROUPS, ...ANCHORED_GROUPS, ...OPEN_PROPERTY_GROUPS, ...RELATIVE_GROUPS, ...AUTO_LAYOUT_GROUPS, ...OPEN_FLUTTER_GROUPS, ...drawingGroups((...args) => convertAndroid(...args)) };
 const GROUPS = {
   fontAxisSet: [groupedAxes, "A font variation axis is invalid"],
   androidShadow: [groupedShadow, "Incomplete, ambiguous or invalid native text shadow"],
