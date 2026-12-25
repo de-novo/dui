@@ -340,6 +340,7 @@
 
 > 本文也未同步 built-CSS `transform-origin` 到 `transformOriginX`/`transformOriginY` 的逐实例级联投影与渲染器语义。
 > 2026-12-25：英文版新增了从 `remoteResources` 取得跨源图片（`data-dui-image-url`）字节的规则，以及嵌套行内尺寸隔离的规则。本译文尚未同步。
+> 2026-12-25：英文版新增了静态构建中不存在的图片请求按失败处理的规则。本译文尚未同步。
 
 > 也未同步 TypeScript 编译器语义叠加的 1024 位置批处理、一次性/常驻服务生命周期、1024 MiB 默认内存上限、健康检查回退，以及类型派生 mock 状态的既有审查优先级。
 > 也未同步带默认 `@namespace` 声明的样式表中选择器 compound 的 `namespace` 字段，以及 HTML 与 SVG user-agent 规则只匹配各自命名空间元素的规则。

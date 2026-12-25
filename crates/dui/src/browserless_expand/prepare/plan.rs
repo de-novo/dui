@@ -313,6 +313,13 @@ impl<'r> RoutedRequest<'r> {
         })
     }
 
+    /// Whether the files of the build are all that answers on the address of the page. A build
+    /// with a server of its own records what each route gets from it, and a running server is
+    /// followed.
+    fn serves_only_files(&self) -> bool {
+        !self.options.served && !self.execution.contains_key("routeShells")
+    }
+
     fn render_on_server(&self) -> Result<Option<ServerDocument>, Unplanned> {
         let Some((route, server)) = &self.shell.server else {
             return Ok(None);
@@ -353,11 +360,13 @@ impl<'r> RoutedRequest<'r> {
         } = *self.request;
         let asset_prefix = self.options.asset_prefix.as_deref();
         let (_state_name, mut state) = worker_state(inputs, selected);
+        let static_files = self.serves_only_files() && opened.entry.static_scripts.is_none();
         bind_document(
             &mut state,
             &mut opened.entry,
             opened.dialog.take(),
             asset_prefix,
+            static_files,
         )?;
         let media = expand_options
             .and_then(|options| options.viewport)
