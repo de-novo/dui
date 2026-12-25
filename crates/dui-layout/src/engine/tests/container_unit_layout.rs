@@ -450,6 +450,43 @@ fn a_width_across_the_line_does_not_count_the_contents() {
     assert!(!case(vec![unknown], vec![full()]).0);
 }
 
+/// A limit that is a part of the containing block is as sure as the width of that block.
+#[test]
+fn a_percentage_limit_is_proven_with_its_containing_block() {
+    use sm::StyleProperty as P;
+    let percent = |value| length(value, sm::LengthUnit::Percent);
+    let limited = |container: Vec<sm::StyleDeclaration>, limits: Vec<sm::StyleDeclaration>| {
+        let mut query = element("query", "div", vec![]);
+        query
+            .style
+            .push(declaration(P::ContainerType, keyword("inline-size")));
+        let mut item = element("item", "main", vec![sm::Node::Element(query)]);
+        item.style.extend([
+            declaration(P::FlexBasis, percent(0.)),
+            declaration(P::Grow, sm::StyleValue::Number { value: 1. }),
+            declaration(P::MinWidth, px(0.)),
+        ]);
+        item.style.extend(limits);
+        let mut row = element("row", "div", vec![sm::Node::Element(item)]);
+        row.style.push(declaration(P::Display, keyword("flex")));
+        row.style.extend(container);
+        let mut root = element("root", "div", vec![sm::Node::Element(row)]);
+        root.style.push(declaration(P::Width, px(300.)));
+        let (tree, facts) = layout_test_tree_facts(root);
+        (
+            facts["query"].inline_size_input_proven,
+            box_by_id(&tree, "query").width,
+        )
+    };
+    let half = || vec![declaration(P::MaxWidth, percent(50.))];
+    let full = || vec![declaration(P::Width, percent(100.))];
+    assert_eq!(limited(full(), half()), (true, 150.));
+    assert_eq!(limited(vec![], half()), (true, 150.));
+    // This row is as wide as its contents.
+    let shrinks = || vec![declaration(P::Position, keyword("absolute"))];
+    assert!(!limited(shrinks(), half()).0);
+}
+
 #[test]
 fn classic_scrollbar_gutters_keep_container_units_unproven() {
     use sm::StyleProperty as P;
