@@ -13,8 +13,13 @@
 //! 255 levels off. Letters of straight lines are 3 to 6 levels off, letters of curves about 10,
 //! because Chrome bends the edges of the line a little otherwise.
 //!
-//! GPUI blends the glyphs it draws by their bare coverage, which is near the darkest curve, and
-//! on macOS thickens those of lighter text ([`thickened_by_gpui`]). Such text is drawn here.
+//! `-webkit-font-smoothing: antialiased` turns the curves off: Chrome then blends the bare
+//! coverage of the true outline, the same for every color (measured 2026-12-25). Without it the
+//! text also gets heavier by the font smoothing of Core Graphics, 6 to 13 % more ink.
+//!
+//! GPUI blends the glyphs it draws by the coverage Core Graphics gives, which on macOS is
+//! thickened even where no smoothing is asked for ([`thickened_by_gpui`]). Such text is drawn
+//! here.
 
 /// The strength at every sixteenth of coverage, from the darkest quarter to the lightest.
 const CURVES: [[f32; 17]; 4] = [
@@ -77,7 +82,7 @@ fn channels(color: u32) -> [f32; 3] {
 
 /// Whether GPUI thickens the glyphs of text in the color `0xRRGGBBAA`. On macOS it has Core
 /// Graphics smooth all but the darkest text, by one of four strengths that grow with the
-/// luminance. Chrome never does: it draws the plain coverage with its curves.
+/// luminance. Chrome draws the coverage with its curves instead.
 pub(crate) fn thickened_by_gpui(color: u32) -> bool {
     cfg!(target_os = "macos") && 4.0 * luminance(channels(color)) + 0.5 >= 1.0
 }

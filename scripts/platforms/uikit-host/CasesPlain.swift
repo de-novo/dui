@@ -23,9 +23,16 @@ private let linkSpecs: [Spec] = [
 ]
 
 private func lineProbes(_ view: UIView) -> [String: Probe] { ["line": .fill(view.bounds.insetBy(dx: -2, dy: -2), background: around)] }
+private func dividerOn(_ name: String, _ ground: Color, _ hex: String) -> Spec {
+  Spec(kind: "divider", variant: nil, example: "on-\(name)", source: "SwiftUI.Divider", ownProbes: lineProbes, background: hex,
+       make: { hosted(Divider().frame(width: 60).background(ground)) })
+}
 private let dividerSpecs: [Spec] = [
   Spec(kind: "divider", variant: nil, source: "SwiftUI.Divider", ownProbes: lineProbes, make: { hosted(Divider().frame(width: 60)) }),
   Spec(kind: "divider", variant: "vertical", source: "SwiftUI.Divider", ownProbes: lineProbes, make: { hosted(HStack { Divider() }.frame(height: 20).fixedSize()) }),
+  // Two grounds tell how much the line lets through.
+  dividerOn("black", .black, "#000000"),
+  dividerOn("white", .white, "#ffffff"),
 ]
 
 private func secret(_ style: UITextField.BorderStyle, text: String? = "Text") -> UIView {

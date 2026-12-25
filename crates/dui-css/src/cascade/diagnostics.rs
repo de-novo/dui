@@ -1,7 +1,9 @@
 //! Diagnostics for declarations a browser drops while parsing.
 
-use crate::source::Stylesheet;
+use crate::source::{Stylesheet, with_plain_tokens};
+use crate::syntax::unread_declarations;
 use dui_core::source_model as m;
+use std::ops::Range;
 use tree_sitter::Node as Ast;
 
 /// Diagnostic code for a declaration dropped at parse time because its value is proven
@@ -27,6 +29,26 @@ pub fn invalid_css_declaration_diagnostic(
         ),
         location: None,
     }
+}
+
+/// One diagnostic for each text a browser drops from a block because it is no declaration.
+pub(super) fn unread_declaration_diagnostics<S: Stylesheet + ?Sized>(
+    file: &S,
+) -> Vec<m::Diagnostic> {
+    let unread = unread_declarations(&with_plain_tokens(file.src()));
+    let diagnostic = |range: Range<usize>| {
+        let text = file.src()[range.clone()].to_owned();
+        let location = file.loc_of(range);
+        m::Diagnostic {
+            code: INVALID_CSS_DECLARATION_CODE.into(),
+            message: format!(
+                "{}:{}:{}: {text} is no declaration; a browser drops it",
+                location.file, location.line, location.column
+            ),
+            location: None,
+        }
+    };
+    unread.into_iter().map(diagnostic).collect()
 }
 
 pub(super) fn parse_drop_diagnostic<S: Stylesheet + ?Sized>(

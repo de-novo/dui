@@ -4,21 +4,22 @@
 //! effect to an existing property or turns out to change nothing, in which case the
 //! declaration stays on the element as evidence without a paint or layout effect.
 
+use super::page_initial::PageInitials;
 use dui_core::source_model as sm;
 use sm::{StyleProperty as P, StyleValue as V};
 
-pub(crate) fn apply(node: &mut sm::Node) {
+pub(super) fn apply(node: &mut sm::Node, initials: &PageInitials) {
     if let sm::Node::Element(element) = node {
-        map_element(element);
+        map_element(element, initials);
     }
     for child in node.children_mut() {
-        apply(child);
+        apply(child, initials);
     }
 }
 
 /// The value a declaration gives one property, also when the declaration is a shorthand of
 /// it. `None` when the shorthand does not split.
-fn longhand_value(css_property: &str, text: &str) -> Option<String> {
+pub(super) fn longhand_value(css_property: &str, text: &str) -> Option<String> {
     let value = super::line_clamp::declaration_text(text);
     let name = text
         .split_once(':')
@@ -58,7 +59,7 @@ pub(super) fn inline_motion_path(element: &sm::Element) -> Option<bool> {
 }
 
 /// One CSS winner that states several simple styles becomes those styles.
-fn split_winners(element: &mut sm::Element) {
+fn split_winners(element: &mut sm::Element, initials: &PageInitials) {
     for index in (0..element.unmodeled_style.len()).rev() {
         let Some(entry) = element.unmodeled_style.get(index) else {
             continue;
@@ -90,10 +91,18 @@ fn split_winners(element: &mut sm::Element) {
         } else {
             value.to_ascii_lowercase()
         };
-        let Some(parts) = dui_css::simple::split(css_property, &value)
-            .or_else(|| dui_css::motion::split(css_property, &value))
-        else {
-            continue;
+        // `font: inherit` on a control says nothing that the element would not take from its
+        // parent anyway, so no style is left to state.
+        let parts = if dui_css::simple::keeps_the_parents_value(css_property, &value) {
+            Vec::new()
+        } else {
+            let value = initials.value(css_property, &value);
+            let Some(parts) = dui_css::simple::split(css_property, value)
+                .or_else(|| dui_css::motion::split(css_property, value))
+            else {
+                continue;
+            };
+            parts
         };
         let entry = element.unmodeled_style.remove(index);
         let reason = format!("unmodeled property {}", entry.css_property);
@@ -120,8 +129,8 @@ fn split_winners(element: &mut sm::Element) {
     }
 }
 
-fn map_element(element: &mut sm::Element) {
-    split_winners(element);
+fn map_element(element: &mut sm::Element, initials: &PageInitials) {
+    split_winners(element, initials);
     let mut settled = Vec::new();
     for entry in &element.unmodeled_style {
         if !matches!(

@@ -18,6 +18,7 @@ import { divider, expander, groupBox, image, label, messageBar, page, sidebar, s
 import { calendar, palette } from "./pickers.mjs";
 import { shortcutLabel, shortcutsColumn, shortcutsGroup, shortcutsRow, shortcutsSection, shortcutsWindow } from "../gtk-look/shortcuts.mjs";
 import { mark } from "../gtk-look/shared.mjs";
+import { appWindow, tooltip } from "../gtk-look/window.mjs";
 import { EDGE, SHADOW, flat, graded } from "./boxes.mjs";
 import { gauge, progress, scrollbar, slider, spinner } from "./ranges.mjs";
 
@@ -54,12 +55,15 @@ function keysWindow(facts) {
   return shortcutsWindow(facts, {
     ...windowParts(facts),
     find: { name: "find", style: { ...plain.style, minWidth: 0, width, paddingX: 0 }, when: away(plain.when), parts: [mark("search", "search")] },
+    sections: { type: "body", style: { border: EDGE, borderRadius: facts.radius("menu-button"), borderColor: "$line", boxShadow: SHADOW, ...graded("raised") }, when: away(plain.when) },
     page: { type: "body", style: { border: EDGE, borderColor: "$line", boxShadow: SHADOW, ...graded("raised") }, on: { ...flat("$on"), boxShadow: "none" }, away: dimmed },
   });
 }
 
 const LINK = "$link";
 export const CONTROLS = {
+  tooltip: (facts) => tooltip(facts, "#000000cc"),
+  window: (facts) => appWindow(facts, { ...windowParts(facts), bare: true }),
   "about-credit": (facts) => aboutCredit(facts, LINK),
   "about-dialog": (facts) => aboutDialog(facts, { ...windowParts(facts), edge: "$line", ink: "$viewText", link: LINK }),
   "app-picker": (facts) => appPicker(facts, { edge: facts.paint("app-picker-all", "edge", "$line"), ink: "$viewText" }),

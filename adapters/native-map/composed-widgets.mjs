@@ -10,8 +10,8 @@ const isTurned = ({ side }, given) => side !== undefined && String(given[side.ar
 /** The arguments of a widget with the control it builds in the place of `into`. `takes` move
  * to that control, `shares` stay on the widget as well, and with `keeps` everything else moves.
  * `with` is what the widget itself says to that control, and `declares` the size it gives it.
- * The content of `beside` goes to the other side. */
-export function composedArguments({ platform, type, arguments: given = {} }) {
+ * The content of `beside` goes to the other side. `facts` are the style facts of that control. */
+export function composedArguments({ platform, type, arguments: given = {} }, facts = []) {
   const rule = composedRule(platform, type);
   if (!rule) return given;
   const { part, with: usual, declares, takes = [], shares = [], keeps, side, beside } = rule;
@@ -20,5 +20,5 @@ export function composedArguments({ platform, type, arguments: given = {} }) {
   const own = pick(given, (name) => !moves(name) && name !== side?.argument && name !== beside);
   const moved = pick(given, (name) => moves(name) || shares.includes(name));
   const other = given[beside] === undefined ? {} : { [places[1]]: given[beside] };
-  return { ...own, ...other, [places[0]]: { type: part, arguments: { ...usual, ...moved }, ...(declares && { declares }) } };
+  return { ...own, ...other, [places[0]]: { type: part, arguments: { ...usual, ...moved }, ...(declares && { declares }), ...(facts.length && { facts }) } };
 }

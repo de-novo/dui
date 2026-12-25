@@ -17,6 +17,8 @@ private struct TableCase {
   var rowSize: NSTableView.RowSizeStyle? = nil
   /// The rows are as high as what stands in them, the second one with a text in two lines.
   var fitted = false
+  /// The group rows stay at the top while the rows under them scroll.
+  var floats = false
 }
 
 private let columnWidth: CGFloat = 80
@@ -72,7 +74,7 @@ private func table(_ one: TableCase) -> NSTableView {
   table.delegate = source
   table.allowsMultipleSelection = true
   // A group row that floats covers the rows under it.
-  table.floatsGroupRows = false
+  table.floatsGroupRows = one.floats
   table.usesAlternatingRowBackgroundColors = one.striped
   table.gridStyleMask = one.grid
   if let size = one.rowSize { table.rowSizeStyle = size }
@@ -122,6 +124,9 @@ func tableParts(_ scroll: NSScrollView) -> Facts {
     }
     if let font = table.tableColumns[0].headerCell.font { facts["titleFont"] = describe(font) }
   }
+  let floating = (0..<table.numberOfRows).filter { table.rowView(atRow: $0, makeIfNecessary: false)?.isFloating == true }
+  if !floating.isEmpty { facts["floating"] = floating }
+  if let outline = table as? NSOutlineView { facts.merge(outlineParts(outline, in: scroll)) { $1 } }
   if table.numberOfRows > 1, let field = (table.view(atColumn: 0, row: 1, makeIfNecessary: true) as? NSTableCellView)?.textField, let font = field.font {
     facts["font"] = describe(font)
   }
@@ -167,6 +172,12 @@ private func tableProbes(_ one: TableCase) -> (NSView) -> [String: Probe] {
     if let group = one.groups.first {
       probes["groupLine"] = .extent(end, row(group).maxY - 0.5)
       probes["groupInk"] = .mark(row(group).insetBy(dx: 5, dy: 4), background: nil)
+      if one.floats {
+        // It stands at the edge of the rows, wherever its own place is, with a line of two halves.
+        let below = row(group).height + (table.headerView?.frame.height ?? 0)
+        probes["floatEdge"] = .color(end, below - 0.75)
+        probes["floatEdgeBelow"] = .color(end, below - 0.25)
+      }
     }
     return probes
   }
@@ -187,7 +198,7 @@ private func given(_ one: TableCase) -> Facts {
       let isGroup = one.groups.contains(at)
       let size = one.rowSize.flatMap { rowSizes[$0] }
       return [
-        "kind": "table-row", "size": size ?? "", "state": one.selected.contains(at) ? ["selected"] : [], "numbers": isGroup ? ["group": 1] : [:],
+        "kind": "table-row", "size": size ?? "", "state": one.selected.contains(at) ? ["selected"] : [], "numbers": isGroup ? (one.floats ? ["group": 1, "floating": 1] : ["group": 1]) : [:],
         "slots": ["content": cells(row, isGroup: isGroup, hasBlock: one.fitted && at == 1)],
       ] as Facts
     }
@@ -220,6 +231,7 @@ private let tableCases: [TableCase] = styles.flatMap { style in
   TableCase(name: "small-rows", rowSize: .small), TableCase(name: "medium-rows", rowSize: .medium), TableCase(name: "large-rows", rowSize: .large),
   TableCase(name: "grid-rows", style: .plain, grid: [.solidHorizontalGridLineMask]), TableCase(name: "grid-columns", style: .plain, grid: [.solidVerticalGridLineMask]),
   TableCase(name: "fitted", fitted: true), TableCase(name: "fitted", style: .plain, fitted: true),
+  TableCase(name: "group-floats", groups: [0], floats: true), TableCase(name: "group-floats", style: .plain, groups: [0], floats: true),
   TableCase(name: "striped-chosen", selected: [1], focused: true, striped: true),
 ]
 

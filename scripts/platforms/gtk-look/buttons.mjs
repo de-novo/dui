@@ -1,5 +1,5 @@
 // Buttons: a filled box whose color is a share of the text color, with a bold label.
-import { DISABLED, FLAT_DISABLED, icon, look, mark, ringInside, ringOutside, text } from "./shared.mjs";
+import { DISABLED, FLAT_DISABLED, icon, look, mark, ringInside, ringOutside, selectedText, text } from "./shared.mjs";
 
 /// The colors of a button of one kind of case (`button`, `toggle-button`, …) by state.
 function fills(facts, base, token = "text") {
@@ -87,15 +87,40 @@ export function menuButton(facts) {
 export function dropDown(facts) {
   const [entry, button] = [facts.node("drop-down-list-combo-entry", "entry"), facts.node("drop-down-list-combo-entry", "button")];
   // The two boxes share one point, which is as dark as both together.
-  const joint = { name: "joint", only: ["has:entry"], style: { position: "absolute", top: 0, bottom: 0, left: button.x, width: entry.width - button.x, background: facts.share("text-field", "fill") } };
+  const joint = { name: "joint", only: ["has:entry", "!has:editor"], style: { position: "absolute", top: 0, bottom: 0, left: button.x, width: entry.width - button.x, background: facts.share("text-field", "fill") } };
   const [label, arrow] = [facts.label("drop-down-list").frame, facts.node("drop-down-list", "arrow")];
   return look({
     name: "button",
     type: "bold",
     style: { ...boxOf(facts, "drop-down-list"), justifyContent: "spaceBetween", gap: arrow.x - label.x - label.width },
-    when: [...fills(facts, "drop-down-list"), focused(facts), disabled, ...comboBox(facts)],
-    parts: [joint, cellIcon, { ...text("text"), when: [namedCell] }, text("content"), text("placeholder"), mark("arrow", "down")],
+    when: [...fills(facts, "drop-down-list"), focused(facts), disabled, ...comboBox(facts), { if: EDITOR, style: { ...inPlace(facts), background: "#00000000", boxShadow: "none" } }],
+    parts: [joint, ...editor(facts), cellIcon, { ...text("text"), only: [NOT_EDITOR], when: [namedCell] }, selectedText(EDITOR), text("content"), text("placeholder"), { ...mark("arrow", "down"), when: [aboveBox] }],
   });
+}
+
+/// The entry with a button in place of a cell that the user edits (`editor`). The entry has
+/// square corners. `edge` is that of the box.
+export const EDITOR = ["has:entry", "has:editor"];
+export const NOT_EDITOR = "!has:entry or !has:editor";
+export const aboveBox = { if: EDITOR, style: { position: "relative" } };
+export function inPlace(facts, edge = 0) {
+  const [entry, word] = ["entry", "text"].map((name) => facts.node("tree-edited-combo-entry", name));
+  return { paddingStart: word.x - entry.x - edge };
+}
+export function besideEntry(facts, edge = 0) {
+  const { width } = facts.node("tree-edited-combo-entry", "button");
+  const corner = facts.radius("drop-down-list");
+  return { position: "absolute", top: -edge, bottom: -edge, right: -edge, width, borderTopRightRadius: corner, borderBottomRightRadius: corner };
+}
+
+/// The two boxes of the editor. They share one point, over which the ring of the entry goes.
+function editor(facts) {
+  const [box, entry] = ["combobox", "entry"].map((name) => facts.node("tree-edited-combo-entry", name));
+  const right = box.x + box.width - entry.x - entry.width;
+  return [
+    { name: "side", only: EDITOR, style: { ...besideEntry(facts), background: facts.share("drop-down-list", "fill") } },
+    { name: "entry", only: EDITOR, style: { position: "absolute", top: 0, bottom: 0, left: 0, right, background: "$view", ...ringInside("$accentText/0.5") } },
+  ];
 }
 
 /// A combo box shows its row in a cell, which has its own padding. One with an entry is an entry
@@ -108,6 +133,7 @@ export function comboBox(facts, edge = 0) {
   const [cell, word] = [facts.node("drop-down-list-combo", "cellview"), facts.node("drop-down-list-combo-entry", "text")];
   return [
     { if: ["has:cell"], style: { paddingStart: cell.x + CELL - edge } },
+    { if: ["has:editor"], style: { width: "fill" } },
     { if: ["has:entry"], type: "body", style: { paddingStart: word.x - edge } },
     { if: ["slot:icon"], style: { paddingStart: cell.x - edge, gap: 0 } },
   ];

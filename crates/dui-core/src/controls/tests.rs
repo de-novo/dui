@@ -1,5 +1,5 @@
 use super::{
-    table::{Amount, Part},
+    table::{Amount, Linear, Part},
     *,
 };
 use crate::source_model::{
@@ -10,10 +10,15 @@ use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod app_values;
+mod calendar_parts;
+mod compose_parts;
 mod drawings;
+mod edge_parts;
 mod moves;
+mod parts;
 mod selected_text;
 mod theme_colors;
+mod toolbar_insets;
 
 const LOOKS: [&str; 13] = [
     "material3",
@@ -166,9 +171,12 @@ fn words(part: &Part, prefix: &str, found: &mut BTreeSet<String>, slots: &mut BT
 /// The numbers that `part` hands on to the controls it is made of, and the one that turns it.
 fn handed_on(part: &Part, found: &mut BTreeSet<String>) {
     let amounts = part.control.iter().flat_map(|used| used.numbers.values());
-    found.extend(amounts.filter_map(|amount| match amount {
-        Amount::Linear(linear) => linear.times.clone(),
-        Amount::Fixed(_) => None,
+    found.extend(amounts.flat_map(|amount| match amount {
+        Amount::Linear(Linear {
+            times: Some(factors),
+            ..
+        }) => factors.names().to_vec(),
+        Amount::Linear(_) | Amount::Fixed(_) => Vec::new(),
     }));
     let turned = part
         .style

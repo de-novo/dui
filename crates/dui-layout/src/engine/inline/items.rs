@@ -61,6 +61,8 @@ pub(in crate::engine) struct InlineItem {
     pub(in crate::engine) anchor_names: Vec<String>,
     pub(in crate::engine) display: String,
     pub(in crate::engine) position: Option<String>,
+    /// How far `position: relative` moves the box from its place on the line.
+    pub(in crate::engine) relative: (f64, f64),
     pub(in crate::engine) horizontal_start: f64,
     pub(in crate::engine) horizontal_end: f64,
     pub(in crate::engine) vertical_start: f64,

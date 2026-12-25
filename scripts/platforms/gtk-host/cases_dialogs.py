@@ -222,11 +222,29 @@ GROUPS = [heading("Default App"), app("Alpha", "selected"), heading("Recommended
 
 
 # The faces that the list shows from its place on, which is one row down at the chosen one.
-FACES = ("Regular", "Medium", "SemiBold", "Bold", "ExtraBold", "Black", "Thin Italic")
+# The faces of the font in the order of the list, with the weight that each word stands for.
+FACES = {"Regular": 400, "Medium": 500, "SemiBold": 600, "Bold": 700, "ExtraBold": 800, "Black": 900, "Thin Italic": 100}
+
+
+def named(style, weight):
+    """The row of a face, whose name stands in that face."""
+    slant = {"slant": "italic"} if style.endswith("Italic") else {}
+    return {**text(f"Adwaita Sans {style}"), "face": {"family": "Adwaita Sans", "weight": weight, **slant}}
+
+
+def at_rest(widget):
+    """Leaves out the mark of a scrolled place, which GTK shows only while a list moves."""
+    child = widget.get_first_child()
+    while child:
+        if isinstance(child, Gtk.ScrolledWindow):
+            child.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.EXTERNAL)
+        at_rest(child)
+        child = child.get_next_sibling()
 
 
 def fonts(states):
     widget = Gtk.FontChooserWidget(font="Adwaita Sans 11", preview_text="Text")
+    at_rest(widget)
     return dress(widget, states)
 
 
@@ -234,6 +252,18 @@ def flat(cell):
     """A row of a list, which has no arrow and no room for one."""
     return piece("tree-item", cell, numbers={"flat": 1})
 
+
+# A row without a picture keeps its place free.
+NO_PICTURE = "#00000000"
+
+
+def opened(name, *below, state="expanded", color="#00a000"):
+    """A row of a tree with its picture, and the rows below it."""
+    return piece("tree-item", {"block": {"width": 16, "height": 16, "color": color}, "slot": "icon"}, text(name, "title"), *below, states=[state] if state else [], **({"slot": "content"} if color == NO_PICTURE else {"numbers": {"children": 1}}))
+
+
+# An editor lies over its cell, and GTK draws the cell below it as well.
+EDITOR = "the editor is laid out anew while it opens, and two runs differ"
 
 # The pulses of a spinner cell until it looks the same again.
 TURN = 12
@@ -272,10 +302,13 @@ DIALOGS = [
       for at, bounce in ((0, 0), (1, 1 / 12), (3, 3 / 12), (10, 10 / 12), (30, 6 / 12))],
     *[Spec("tree", "Gtk.CellRendererAccel:accel-mode", shortcuts(mode), name=f"accel-{name}",
            content=[flat(text(words, "cells")) for words in ("Ctrl+A", "F5")], width=WIDTH, height=60) for name, mode in known(Gtk.CellRendererAccelMode, MODES).items()],
-    Spec("tree", "Gtk.CellRendererPixbuf:pixbuf-expander-open, pixbuf-expander-closed", folders, name="expander-pictures", width=WIDTH, height=90),
-    *[Spec("tree", "Gtk.CellRendererCombo:has-entry", combo_cell(has_entry), name="edited-combo-entry" if has_entry else "edited-combo", width=WIDTH, height=80) for has_entry in (False, True)],
+    Spec("tree", "Gtk.CellRendererPixbuf:pixbuf-expander-open, pixbuf-expander-closed", folders, name="expander-pictures",
+         content=[opened("Open", opened("Child", state=None, color=NO_PICTURE)), opened("Closed", state=None)], width=WIDTH, height=90),
+    *[Spec("tree", "Gtk.CellRendererCombo:has-entry", combo_cell(has_entry), name="edited-combo-entry" if has_entry else "edited-combo", limit=EDITOR,
+           content=[flat(piece("drop-down-list", text("One", "text"), slot="cells", states=["focused"] if has_entry else [], numbers={"editor": 1, "entry" if has_entry else "cell": 1})), flat(text("Two", "cells"))], width=WIDTH, height=80) for has_entry in (False, True)],
     *[Spec("tree", "Gtk.CellRendererSpin:digits", cell(Gtk.CellRendererSpin, "text", str, "1.5", before=edited, editable=True, digits=digits,
-                                                         adjustment=Gtk.Adjustment(value=1.5, lower=0, upper=10, step_increment=0.5)), name=f"edited-spin-{digits}", width=WIDTH, height=60) for digits in (0, 2)],
+                                                         adjustment=Gtk.Adjustment(value=1.5, lower=0, upper=10, step_increment=0.5)), name=f"edited-spin-{digits}", limit=EDITOR,
+           content=[flat(piece("number-field", text(words, "text"), slot="cells", states=["focused"], numbers={"cell": 1}))], width=WIDTH, height=60) for digits, words in ((0, "2"), (2, "1.50"))],
     # The applications that can open a file.
     Spec("app-picker", "Gtk.AppChooserDialog", chooser(), variant="dialog", stage="window", content=asking(*FOCUSED)),
     Spec("app-picker", "Gtk.AppChooserDialog:heading", chooser("Heading"), variant="dialog", name="heading", stage="window", content=asking(*FOCUSED, title="Heading")),
@@ -289,5 +322,5 @@ DIALOGS = [
          content=[{"block": 16, "slot": "icon"}, text("Alpha", "text")]),
     # The families of a font map.
     Spec("font-picker", "Gtk.FontChooserWidget", fonts, width=480, height=400, numbers={"chosen": 0, "size": 11, "scrolled": 1, "every-font": 1},
-         content=[*(text(f"Adwaita Sans {face}") for face in FACES), text("Text", "text"), text("11", "size")]),
+         content=[*(named(*face) for face in FACES.items()), text("Text", "text"), text("11", "size")]),
 ]

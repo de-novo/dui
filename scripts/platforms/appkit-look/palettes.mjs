@@ -90,7 +90,7 @@ export function menuSwatch(facts) {
             { name: "check", source: "measured", only: ["checked"], glyph: "palette-check", style: { ...drawn, color: "#ffffff" } },
           ],
         },
-        { name: "icon", source: "measured", only: PICTURE, style: { width: picture.width, height: picture.height, shrink: 0 }, when: [{ if: ["disabled"], style: { opacity: 0.4 } }], slot: "icon" },
+        { name: "icon", source: "measured", only: PICTURE, style: { width: picture.width, height: picture.height, shrink: 0, alignItems: "center", justifyContent: "center" }, when: [{ if: ["disabled"], style: { opacity: 0.4 } }], fills: [picture.width, picture.height], slot: "icon" },
       ],
     },
   };

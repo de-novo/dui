@@ -20,8 +20,14 @@
 // glyphs with their own antialiasing. What no rasterizer makes counts all the same
 // (picture-extents.mjs): a box behind the text that ends elsewhere or has another color, and a
 // text whose ink is over a point wider or narrower. A case is equal with at most --pixels (8) other pixels,
-// near with at most --near percent (2) of the control's area, and different otherwise. A case
-// whose host picture has a capture limit is reported as limited, with the reason. A case with
+// near with at most --near percent (2) of the control's area, and different otherwise. More rules
+// make that worse (picture-rules.mts). A square of 4 x 4 points outside the texts whose every pixel
+// differs, a text with another number of lines, and one that is not found near its place are
+// different. Such a square whose color is more than 9 steps of 255 off to one side is a faint fill,
+// and its picture at most near. A picture whose look does not describe the variant is limited,
+// because it is right by chance. A case
+// whose host picture has a capture limit is reported as limited, with the reason. One whose
+// texts are in San Francisco needs a Mac (picture-machines.mjs). A case with
 // a `gap` shows a known difference: it counts as what it is, is listed with its reason, and
 // fails the run once it is equal, because the list is then out of date.
 // A text must be there on both sides (picture-texts.mjs): a picture without one of its texts,
@@ -44,12 +50,18 @@ import fs from "node:fs";
 import path from "node:path";
 import { adapterRoot, drawInDui, option, repoRoot, run } from "./chrome-models.mjs";
 import { contentNodes, declare, givenStyle, location, px, sizeName, textNode } from "./picture-content.mjs";
+import { needsMac, reportTotal } from "./picture-machines.mjs";
 import { extentsIn, reportWider } from "./picture-extents.mjs";
 import { exactMarks, gapsGone, marks, reportGaps, reportSkipped, windowEnd } from "./picture-diff.mjs";
 import { androidEnvironment, androidTree, factEnvironment, factSelection, factTree } from "./style-cases.mjs";
-import { isAnotherText, movedTexts, reportMoved } from "./picture-shifts.mjs";
+import { compareHeights } from "./picture-heights.mts";
+import { casesLeftOut, reportLeftOut } from "./picture-left-out.mts";
+import { reportStrict, strictVerdict } from "./picture-rules.mts";
+import { isAnotherText, lostTexts, movedTexts, reportMoved } from "./picture-shifts.mjs";
+import { faintFill, solidDifference } from "./picture-solids.mts";
 import { compareWords, waysToWrite } from "./picture-words.mjs";
-import { colorAt, compareTexts, spread, textFrames, textPlaces } from "./picture-texts.mjs";
+import { compareTexts, textFrames, textPlaces } from "./picture-texts.mjs";
+import { colorAt, spread } from "./pixels.mts";
 import { readPng } from "./png.mjs";
 import { cellUses, hostFindings, isProof, proofsPath, rewrittenModel, sameValueTries, triedPictures, valueWords, withoutCell, writeHostProofs } from "./platform-proofs.mjs";
 import { tintAt } from "../../../adapters/native-map/app-tint.mjs";
@@ -59,6 +71,12 @@ import { controlOf, lookTables } from "../../../scripts/platforms/look-tables.mj
 import { tableOfMac } from "../../../scripts/platforms/uikit-look.mjs";
 import { SHAPED_BY_PHONE, limitOfMac, limitOfPhone, reasonOfMac } from "../../../scripts/platforms/uikit-look/phone.mjs";
 import { fonts as composeFonts } from "../../../scripts/platforms/compose-controls.mjs";
+
+/// The kinds of SwiftUI that take no content.
+const HOLDS_NOTHING = ["divider"];
+/// A hosted SwiftUI case without `slots` holds plain blocks and symbols, to measure where the parts
+/// go; a model holds no such content.
+const hasKnownContent = (one) => Boolean(one.slots) || HOLDS_NOTHING.includes(one.kind) || !one.source.startsWith("SwiftUI.");
 
 const HOSTS = {
   appkit: {
@@ -84,9 +102,8 @@ const HOSTS = {
     pictures: "target/uikit-host/pictures",
     margin: 8,
     windowColor: "systemBackground",
-    // A hosted SwiftUI case without `slots` holds plain blocks and symbols, to measure where
-    // the parts go; a model holds no such content. Some kinds have another shape on an iPhone.
-    compared: (one) => !SHAPED_BY_PHONE.includes(one.kind) && (Boolean(one.slots) || !one.source.startsWith("SwiftUI.")),
+    // Some kinds have another shape on an iPhone.
+    compared: (one) => !SHAPED_BY_PHONE.includes(one.kind) && hasKnownContent(one),
     // A control with more than its own box, such as the list under a search bar, sizes itself.
     framesRoom: (one) => one.given?.inset !== undefined,
     limit: limitOfMac,
@@ -157,6 +174,7 @@ const HOSTS = {
     windowColor: (one) => (one.look === "cupertino" ? "systemBackground" : "surface"),
     // Flutter's material widgets draw in the flutter look, which extends material3.
     look: (one) => (one.look === "material3" ? "flutter" : one.look),
+    inSanFrancisco: (one) => one.look === "cupertino",
     compared: () => true,
     // A material widget sizes itself in the loose constraints of a column, and its frame
     // holds the minimum interactive size around it: the frame is the room it stands in, not
@@ -177,6 +195,8 @@ const HOSTS = {
   // Desktop Compose draws Material 3 with Skia on the JVM; see scripts/platforms/compose-host.
   compose: {
     sameFaces: true,
+    // Whose converter reads a case that names a composable with what the app gave it.
+    toolkit: "Compose",
     measured: "rules/controls/measured/compose.v1.json",
     pictures: "target/compose-host/pictures",
     margin: 8,
@@ -291,7 +311,7 @@ HOSTS["uikit-phone"] = {
   pictures: "target/uikit-phone/pictures",
   look: () => "uikit",
   scale: 3,
-  compared: (one) => (Boolean(one.slots) || !one.source.startsWith("SwiftUI.")) && !reasonOfMac(one),
+  compared: (one) => hasKnownContent(one) && !reasonOfMac(one),
   ownLook: undefined,
   limit: limitOfPhone,
   // macOS thickens glyphs for its own screens; an iPhone does not.
@@ -361,7 +381,7 @@ const scale = Number(option("--scale", host.scale ?? 1));
 const measured = host.values ? valueCases(host.values, read(host.measured)) : read(host.measured);
 if (host.limit) for (const [id, one] of Object.entries(measured.cases)) one.captureLimit ??= host.limit(id, one);
 const tables = lookTables();
-const drawn = (one) => Boolean(host.tree || host.values || controlOf(tables, lookOf(one), one.kind));
+const drawn = (one) => Boolean(one.tree || host.tree || host.values || controlOf(tables, lookOf(one), one.kind));
 const bareModelOf = host.values ? valueModel(host.values, host.margin, windowOf) : model;
 /// The model of a case, its controls in the colors of the app and the system around them.
 function modelOf(id, one, ...rest) {
@@ -420,7 +440,7 @@ function controlNode(one, scene) {
   // A size the app gave the control, as a container gives one, stays the app's layout.
   else if (one.given) element.style = givenStyle(one.given);
   // The color the application chose in the control, and the one it put behind it.
-  for (const property of ["accentColor", "background"]) if (one.given?.[property]) element.style = [...(element.style ?? []), declare(property, { kind: "color", value: one.given[property] })];
+  for (const property of ["accentColor", "background", "color"]) if (one.given?.[property]) element.style = [...(element.style ?? []), declare(property, { kind: "color", value: one.given[property] })];
   // The font of the system in a size of the app's own.
   if (one.given?.fontSize) element.style = [...(element.style ?? []), declare("fontFamily", { kind: "keyword", value: "system-ui" }), declare("fontSize", px(one.given.fontSize))];
   if (one.given?.lineHeight) element.style.push(declare("lineHeight", px(one.given.lineHeight)));
@@ -445,7 +465,7 @@ const sizedAs = ({ width, height }) => [declare("width", px(width)), declare("he
 /// A model of one case in one scene: the window background with the control at the margin.
 function model(id, one, scene, width, height) {
   const dark = scene.startsWith("dark");
-  const element = host.tree?.(one, dark ? "dark" : "light") ?? controlNode(one, scene);
+  const element = (host.tree ?? (one.tree && factTree(host.toolkit)))?.(one, dark ? "dark" : "light") ?? controlNode(one, scene);
   const inset = px(one.given?.inset ?? 0);
   const room = host.framesRoom?.(one)
     ? {
@@ -550,30 +570,43 @@ function raise(node, factor) {
   for (const child of node.children ?? []) raise(child, factor);
 }
 
+/// The icon font among the fonts of a host, as a file next to the models that draw with it. A
+/// symbol of an application names the family only, and no system has that font installed.
+const ICON_FONT = { family: "MaterialIcons", file: "MaterialIcons-Regular.otf", asset: "asset-material-icons.otf" };
+
+function withIconFont(node) {
+  const glyph = node.symbol?.glyph;
+  if (glyph?.families.includes(ICON_FONT.family)) glyph.asset ??= ICON_FONT.asset;
+  for (const child of node.children ?? []) withIconFont(child);
+}
+
 const rootOf = (job) => JSON.parse(fs.readFileSync(job.expanded, "utf8")).components[0].root;
 
 /// What the comparison of one case says. A text that is missing or has another color decides
 /// before the pixels around it do.
-function verdictOf(job, { pixels, texts, words }, { most, near }) {
+function verdictOf(job, { pixels, texts, words, ...found }, { most, near }) {
   const { width, height } = job.case.geometry.frame;
+  if (needsMac(host, job.case)) return "needsMac";
   if (job.case.captureLimit) return "limited";
   if (pixels < 0) return "error";
   if (texts.missing.length) return "textMissing";
   if (words.wrong.length) return "textWrong";
   if (texts.recolored.length) return "textColor";
-  if (pixels <= most) return "equal";
-  return pixels <= near * width * height * scale ** 2 ? "near" : "different";
+  const few = pixels <= near * width * height * scale ** 2 ? "near" : "different";
+  return strictVerdict(pixels <= most ? "equal" : few, found);
 }
 
 /// A case that is there for the pixels an edge covers is compared pixel for pixel.
 // A case may ask for a smaller difference of color than the run, for something faint.
 const marksOf = (one) => (a, b) => (one.exact ? exactMarks : marks)(a, b, one.limit ?? limit);
 
+/// A line of text of the render report, in the pixels of the picture.
+const inPixels = (line) => ({ ...line, x: line.x * scale, y: line.y * scale, width: line.width * scale, height: line.height * scale });
+
 /// The texts of a case at whose places dui shows another word than the host. The words that the
 /// host records decide, and the shapes of the glyphs where it records none.
 function otherWords(job, places, painted, [dui, platform]) {
-  const inPixels = (line) => ({ ...line, x: line.x * scale, y: line.y * scale, width: line.width * scale, height: line.height * scale });
-  const said = (some) => compareWords(some, painted.map(inPixels), waysToWrite(rootOf(job)));
+  const said = (some) => compareWords(some, painted, waysToWrite(rootOf(job)));
   const { wrong, unread } = said(places.filter(({ isSaid }) => isSaid));
   // The other places have the texts of the app in their order, which the shapes confirm.
   const guessed = places.filter(({ isSaid }) => !isSaid);
@@ -595,6 +628,7 @@ function compare(job, limit) {
   const excused = rects.filter(({ wider }) => !wider);
   const boxes = new Set(rects.flatMap(({ box }) => box));
   for (const at of boxes) mark[at] = 1;
+  const isText = (x, y) => !boxes.has(y * dui.width + x) && excused.some((rect) => x >= rect.left && x < rect.right && y >= rect.top && y < rect.bottom);
   const pastWindow = windowEnd(platform, job.case.geometry.frame, scale);
   let [pixels, text, skipped] = [0, 0, 0];
   mark.forEach((set, at) => {
@@ -604,28 +638,36 @@ function compare(job, limit) {
       skipped += 1;
       return;
     }
-    if (!boxes.has(at) && excused.some((rect) => x >= rect.left && x < rect.right && y >= rect.top && y < rect.bottom)) text += 1;
+    if (isText(x, y)) text += 1;
     else pixels += 1;
   });
   const faint = faintEdges(job, dui, platform, limit);
   const texts = compareTexts(job.case, rootOf(job), [dui, platform], { margin: marginOf(job.case), scale, limit });
   const places = textPlaces(job.case, marginOf(job.case), scale);
-  const words = otherWords(job, places, report.texts, [dui, platform]);
+  const painted = report.texts.map(inPixels);
+  const words = otherWords(job, places, painted, [dui, platform]);
+  const heights = compareHeights(places, painted, [dui, platform]);
+  const isLeftOut = (x, y) => pastWindow(x, y) || isText(x, y);
+  const [solid, fill] = [solidDifference(mark, dui.width, scale, isLeftOut), faintFill(dui, platform, scale, isLeftOut)];
+  const lost = lostTexts(places, [dui, platform], scale);
   const moved = movedTexts(places, [dui, platform], scale);
   // The places begin with the frames of the rects.
   const resized = rects.flatMap(({ wider }, at) => (wider ? [{ text: places[at].text, wider }] : []));
-  return { pixels, text, skipped, texts, words, moved, resized, faint, unrenderable: (report.unrenderable ?? []).map((issue) => issue.property) };
+  return { pixels, text, skipped, texts, words, heights, solid, lost, faintFill: fill, moved, resized, faint, unrenderable: (report.unrenderable ?? []).map((issue) => issue.property) };
 }
 
 const filters = option("--filter")?.split(",").filter(Boolean);
+const pictureOf = (id, scene) => path.join(repoRoot, host.pictures, `${id}-${scene}@${scale}x.png`);
+const chosen = Object.entries(measured.cases).filter(([id]) => !filters || filters.some((part) => id.includes(part)));
+const scenesOf = (id) => SCENES.filter((scene) => fs.existsSync(pictureOf(id, scene)));
+const leftOut = casesLeftOut(chosen, { isDrawn: drawn, isCompared: host.compared, scenesOf });
 const jobs = [];
 fs.rmSync(out, { recursive: true, force: true });
 for (const dir of ["models", "expanded", "dui"]) fs.mkdirSync(path.join(out, dir), { recursive: true });
-for (const [id, one] of Object.entries(measured.cases)) {
-  if (!drawn(one) || !host.compared(one) || (filters && !filters.some((part) => id.includes(part)))) continue;
-  for (const scene of SCENES) {
-    const picture = path.join(repoRoot, host.pictures, `${id}-${scene}@${scale}x.png`);
-    if (!fs.existsSync(picture)) continue;
+for (const [id, one] of chosen) {
+  if (!drawn(one) || !host.compared(one)) continue;
+  for (const scene of scenesOf(id)) {
+    const picture = pictureOf(id, scene);
     const { width, height } = readPng(picture);
     const name = `${id}-${scene}`;
     const file = path.join(out, "models", `${name}.json`);
@@ -637,6 +679,9 @@ for (const [id, one] of Object.entries(measured.cases)) {
 // `--at` holds for the files after it.
 jobs.sort((a, b) => (a.case.moment ?? -1) - (b.case.moment ?? -1));
 if (!jobs.length) throw new Error(`no pictures of the ${look} host; run its script first`);
+// The faces the host's own pictures draw with, when it names them (DUI_DRAW_FONTS).
+const fonts = host.fonts?.();
+if (fonts) process.env.DUI_DRAW_FONTS = fonts;
 // The tables as they are on disk, so that a changed look needs no build.
 /// The tables of the looks, with the one that a host has in place of its own.
 function looksOf() {
@@ -657,10 +702,16 @@ async function expandAll(entries) {
     const share = entries.slice(at * FILES_OF_ONE_RUN, (at + 1) * FILES_OF_ONE_RUN);
     return run(path.join(repoRoot, "target/debug/examples/expand_controls"), looks.concat(share.flatMap((one) => [...(one.case.moment === undefined ? [] : ["--at", String(one.case.moment)]), one.model, one.expanded])));
   }));
-  if (!host.raised) return;
+  const iconFont = fonts && path.join(fonts, ICON_FONT.file);
+  const hasIcons = iconFont && fs.existsSync(iconFont);
+  if (!host.raised && !hasIcons) return;
   for (const { expanded: file } of entries) {
     const expanded = JSON.parse(fs.readFileSync(file, "utf8"));
-    raise(expanded.components[0].root, host.raised);
+    if (host.raised) raise(expanded.components[0].root, host.raised);
+    if (hasIcons) {
+      withIconFont(expanded.components[0].root);
+      fs.copyFileSync(iconFont, path.join(path.dirname(file), ICON_FONT.asset));
+    }
     fs.writeFileSync(file, JSON.stringify(expanded));
   }
 }
@@ -668,9 +719,6 @@ await expandAll(jobs);
 const list = path.join(out, "dui.tsv");
 const screenOf = (job) => host.screen?.(job.case) ?? { width: Math.ceil(job.width / scale), height: Math.ceil(job.height / scale) };
 fs.writeFileSync(list, jobs.map((job) => [job.expanded, job.dui, screenOf(job).width, screenOf(job).height, scale, host.screenScale ?? scale].join("\t")).join("\n"));
-// The faces the host's own pictures draw with, when it names them (DUI_DRAW_FONTS).
-const fonts = host.fonts?.();
-if (fonts) process.env.DUI_DRAW_FONTS = fonts;
 await drawInDui(list, { plainGlyphs: host.plainGlyphs });
 
 const limit = Number(option("--color", "24"));
@@ -680,28 +728,30 @@ const rows = jobs.map((job) => {
   const shown = rootOf(job).children[0];
   const open = (shown.control ?? shown.children?.[0]?.control)?.open ?? [];
   const found = compare(job, limit);
-  return { id: job.id, scene: job.scene, kind: job.case.kind, verdict: verdictOf(job, found, { most, near }), ...found, open, captureLimit: job.case.captureLimit, gap: job.case.gap };
+  return { id: job.id, scene: job.scene, kind: job.case.kind, verdict: verdictOf(job, { ...found, open }, { most, near }), ...found, open, captureLimit: job.case.captureLimit, gap: job.case.gap };
 });
 const kinds = {};
 for (const row of rows) {
-  const entry = (kinds[row.kind] ??= { equal: 0, near: 0, different: 0, textMissing: 0, textWrong: 0, textColor: 0, limited: 0, error: 0, unchecked: 0, text: 0, faint: 0, faintMissing: 0 });
+  const entry = (kinds[row.kind] ??= { equal: 0, near: 0, different: 0, textMissing: 0, textWrong: 0, textColor: 0, limited: 0, needsMac: 0, error: 0, unchecked: 0, heights: 0, text: 0, faint: 0, faintMissing: 0 });
   entry[row.verdict] += 1;
   entry.text += row.text > 0 ? 1 : 0;
   entry.unchecked += row.texts?.unchecked ?? 0;
+  entry.heights += row.heights?.unchecked.length ?? 0;
   entry.faint += row.faint?.checked ?? 0;
   entry.faintMissing += row.faint?.missing.length ?? 0;
 }
 for (const [kind, count] of Object.entries(kinds).sort(([a], [b]) => a.localeCompare(b))) {
-  const more = [count.textMissing && `${count.textMissing} with a missing text`, count.textWrong && `${count.textWrong} with another text`, count.textColor && `${count.textColor} with a text in another color`, count.limited && `${count.limited} limited`, count.error && `${count.error} errors`].filter(Boolean);
+  const more = [count.textMissing && `${count.textMissing} with a missing text`, count.textWrong && `${count.textWrong} with another text`, count.textColor && `${count.textColor} with a text in another color`, count.limited && `${count.limited} limited`, count.needsMac && `${count.needsMac} need a Mac`, count.error && `${count.error} errors`].filter(Boolean);
   const faint = count.faint ? `; faint edges ${count.faint - count.faintMissing}/${count.faint}` : "";
   const unchecked = count.unchecked ? `; ${count.unchecked} texts without a recorded place` : "";
-  console.log(`${kind}: ${count.equal} equal, ${count.near} near, ${count.different} different${more.map((one) => `, ${one}`).join("")}; text differs in ${count.text}${faint}${unchecked}`);
+  const heights = count.heights ? `; ${count.heights} texts whose height is not checked` : "";
+  console.log(`${kind}: ${count.equal} equal, ${count.near} near, ${count.different} different${more.map((one) => `, ${one}`).join("")}; text differs in ${count.text}${faint}${unchecked}${heights}`);
 }
-const total = rows.reduce((sum, row) => ({ ...sum, [row.verdict]: (sum[row.verdict] ?? 0) + 1 }), {});
-for (const line of [...reportMoved(rows, look), ...reportWider(rows, look)]) console.log(line);
+for (const line of [...reportMoved(rows, look), ...reportWider(rows, look), ...reportStrict(rows, look)]) console.log(line);
 for (const line of reportSkipped(rows)) console.log(line);
 for (const line of reportGaps(rows)) console.log(line);
-console.log(`${rows.length} pictures: ${JSON.stringify(total)}`);
+for (const line of reportLeftOut(leftOut, look)) console.log(line);
+for (const line of reportTotal(rows)) console.log(line);
 const json = option("--json");
 if (json) fs.writeFileSync(json, JSON.stringify(rows, null, 1));
 if (gapsGone(rows)) process.exitCode = 1;

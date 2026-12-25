@@ -2,6 +2,7 @@
 // and dark, a shade of a swatch, a color of the system. The caller gives them as
 // `{ api, args }`, as every named value of an SDK.
 import { androidChoices } from "./android-choices.mjs";
+import { appleChoices } from "./apple-styles.mjs";
 import { composeChoices } from "./compose-choices.mjs";
 import { flutterChoices } from "./flutter-choices.mjs";
 import { changeRules } from "./content-rules.mjs";
@@ -16,6 +17,7 @@ const differs = (one, other) => JSON.stringify(one) !== JSON.stringify(other);
 
 const CHOICES = {
   ...androidChoices,
+  ...appleChoices,
   ...composeChoices,
   ...flutterChoices,
 
@@ -64,7 +66,8 @@ export function withChosen(facts, valuesOf, readerOf) {
     if (!isNode(node)) return node;
     const [group, name] = typeof node.api === "string" ? [node.api.slice(0, node.api.lastIndexOf(".")), node.api.split(".").at(-1)] : [];
     const rule = valuesOf(platform)?.[node.api] ?? valuesOf(platform)?.[group];
-    if (rule) return pick(CHOICES[rule.by]({ rule, name, api: node.api, args: node.args ?? {}, path: fact.path, fact, around: readerOf(platform) }), fact);
+    // `only` names the members of a type that the rule is for.
+    if (rule && (!rule.only || Object.hasOwn(rule.only, name))) return pick(CHOICES[rule.by]({ rule, name, api: node.api, args: node.args ?? {}, path: fact.path, fact, around: readerOf(platform) }), fact);
     const picked = Object.fromEntries(Object.entries(node).map(([key, item]) => [key, pick(item, fact)]));
     // A length that a name stood for takes the place of the name.
     return typeof node.value?.api === "string" && isLength(picked.value) ? picked.value : picked;

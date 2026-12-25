@@ -1,6 +1,6 @@
 //! Rows know their neighbours, and take from their table what holds for all of them.
 use super::*;
-use crate::source_model::{ControlState, Element, Node, StyleProperty as P};
+use crate::source_model::{ControlState, Element, Node, StyleProperty as P, StyleValue};
 use serde_json::{Value, json};
 
 fn location() -> Value {
@@ -55,6 +55,23 @@ fn a_row_knows_the_chosen_ones_beside_it_and_whether_it_is_odd() {
         .collect();
     let rest = (false, false);
     assert_eq!(found, [(true, false), (true, true), (false, false), rest]);
+}
+
+#[test]
+fn a_number_reaches_a_control_inside_a_plain_view() {
+    let cell = json!({ "kind": "element", "id": "cell", "tag": "Cell", "location": location(),
+        "children": [row("label", json!([]))] });
+    let (mut element, looks) = table(&[cell], json!({}), json!(["number:lines", "selected"]));
+    super::hands::hand_down(&mut element, &looks).expect("a number to hand down");
+    let Some(Node::Element(cell)) = element.children.first() else {
+        panic!("the cell is an element");
+    };
+    let Some(Node::Element(label)) = cell.children.first() else {
+        panic!("the label is an element");
+    };
+    let label = label.control.as_ref().expect("a control");
+    assert_eq!(label.numbers.get("lines"), Some(&1.0));
+    assert!(label.state.is_empty());
 }
 
 #[test]
@@ -177,6 +194,20 @@ fn a_place_knows_the_numbers_of_the_control_in_it() {
 }
 
 #[test]
+fn a_length_grows_with_two_numbers_multiplied() {
+    let left = json!({ "times": ["depth", "step"], "plus": 3 });
+    let root = json!({ "style": { "left": left } });
+    let (mut element, looks) = table(&[], root, json!([]));
+    let control = element.control.as_mut().expect("a table");
+    control.numbers.insert("depth".to_owned(), 2.0);
+    control.numbers.insert("step".to_owned(), 13.0);
+    let missing = super::draw::control(&mut element, &looks, ColorScheme::Light, &mut Vec::new());
+    assert_eq!(missing, Ok(None));
+    let drawn = serde_json::to_string(&element).expect("a table");
+    assert!(drawn.contains("\"value\":29"));
+}
+
+#[test]
 fn a_look_can_ask_for_a_style_that_the_app_gives_itself() {
     let root = json!({ "when": [
         { "if": ["!styled:fontSize|fontFamily"], "style": { "lineHeight": 12 } }
@@ -194,6 +225,48 @@ fn a_look_can_ask_for_a_style_that_the_app_gives_itself() {
         "from": { "syntax": "inline", "text": "font", "location": location() } }]);
     assert!(line(json!([])));
     assert!(!line(own));
+}
+
+#[test]
+fn a_picture_fills_the_box_of_a_part_in_its_proportions() {
+    let picture = |id: &str, style: Value| json!({ "kind": "element", "id": id, "tag": "Image", "location": location(), "style": style });
+    let side = |property: &str, value: f64| {
+        json!({ "property": property, "value": { "kind": "length", "value": value, "unit": "px" },
+                "from": { "syntax": "inline", "text": "a", "location": location() } })
+    };
+    let pictures = [
+        picture("wide", json!([side("width", 32.0), side("height", 16.0)])),
+        picture("small", json!([side("width", 8.0), side("height", 12.0)])),
+        picture("unknown", json!([side("width", 8.0)])),
+    ];
+    let root = json!({ "parts": [{ "name": "icon", "slot": "content", "fills": [24, 24] }] });
+    let (mut element, looks) = table(&pictures, root, json!([]));
+    let missing = super::draw::control(&mut element, &looks, ColorScheme::Light, &mut Vec::new());
+    assert_eq!(missing, Ok(None));
+    let Some(Node::Element(icon)) = element.children.first() else {
+        panic!("no part");
+    };
+    let size = |node: &Node| {
+        let Node::Element(picture) = node else {
+            return Vec::new();
+        };
+        let length = |side: P| {
+            let mut found = picture.style.iter().filter(|one| one.property == side);
+            match (found.next().map(|one| &one.value), found.next()) {
+                (Some(StyleValue::Length { value, .. }), None) => Some(*value),
+                _ => None,
+            }
+        };
+        vec![length(P::Width), length(P::Height)]
+    };
+    let found: Vec<_> = icon.children.iter().map(size).collect();
+    let sizes = [[24.0, 12.0], [16.0, 24.0], [24.0, 24.0]];
+    assert_eq!(found, sizes.map(|one| one.map(Some).to_vec()));
+    assert!(
+        icon.children
+            .last()
+            .is_some_and(|node| has(node, P::ReplacedContentFit))
+    );
 }
 
 fn colored(mut one: Value, property: &str, color: &str) -> Value {

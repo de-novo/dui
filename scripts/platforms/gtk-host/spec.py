@@ -38,6 +38,9 @@ class Spec:
     target: Callable[[Gtk.Widget], Gtk.Widget] = lambda widget: widget
     # The widget inside the made one that the control's look describes.
     subject: Callable[[Gtk.Widget], Gtk.Widget] = lambda widget: widget
+    # Shows what the made widget opens over itself, and gives the widget of that surface. The
+    # picture is of that one, and `subject` looks inside it.
+    opens: Optional[Callable[[Gtk.Widget], Gtk.Widget]] = None
     # Whether each picture needs a process of its own, because the widget keeps what another
     # one of its class was given.
     alone: bool = False

@@ -12151,7 +12151,8 @@
         {
           "property": "outlineOffset",
           "kind": "signedDp",
-          "factor": -0.5
+          "factor": -0.5,
+          "plus": -1
         }
       ]
     },
@@ -32355,6 +32356,11 @@
       ]
     },
     {
+      "input": "macOS/AppKit.Foundation.AttributeScopes.superscript",
+      "property": "verticalAlign",
+      "kind": "scriptSteps"
+    },
+    {
       "input": "macOS/AppKit.NSAppearanceCustomization.appearance",
       "property": "colorScheme",
       "kind": "keyword",
@@ -32375,6 +32381,11 @@
         "darkAqua": "dark",
         "vibrantDark": "dark"
       }
+    },
+    {
+      "input": "macOS/AppKit.NSAttributedString.Key.superscript",
+      "property": "verticalAlign",
+      "kind": "scriptSteps"
     },
     {
       "input": "macOS/AppKit.NSBox.borderColor",

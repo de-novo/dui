@@ -370,12 +370,15 @@ fn split_longhands_give_every_part_or_none() {
     for (css, raw) in [
         ("font-size-adjust", "-1"),
         ("font-size-adjust", "ex-height"),
+        ("font-size-adjust", "inherit"),
+        ("font-size-adjust", "unset"),
         ("text-fit", "per-line"),
         ("text-fit", "none 50%"),
         ("text-fit", "grow -50%"),
         ("initial-letter", "2 1.5"),
         ("overflow-clip-margin", "4px 5px"),
         ("text-decoration-inset", "inherit"),
+        ("font-size-adjust", "unset"),
         ("perspective-origin", "var(--x)"),
     ] {
         assert_eq!(split(css, raw), None, "{css}: {raw}");

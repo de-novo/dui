@@ -276,3 +276,62 @@ fn crowded_items_take_the_other_size_from_the_one_they_get() {
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
+
+/// The same limits on a picture, which finds its own width in a block.
+#[test]
+fn a_limited_width_of_a_picture_gives_its_height() {
+    let percent = |value| length(value, sm::LengthUnit::Percent);
+    let edges = [
+        P::PaddingTop,
+        P::PaddingEnd,
+        P::PaddingBottom,
+        P::PaddingStart,
+    ];
+    let mut padded: Vec<_> = edges.map(|edge| (edge, px(10.))).into();
+    padded.extend([
+        (P::Width, px(200.)),
+        (P::MaxWidth, px(100.)),
+        (P::BoxSizing, keyword("content-box")),
+    ]);
+    let cases = [
+        (
+            vec![(P::Width, percent(100.)), (P::MaxWidth, px(100.))],
+            [100., 50.],
+        ),
+        (
+            vec![(P::Width, px(50.)), (P::MinWidth, px(100.))],
+            [100., 50.],
+        ),
+        (padded, [120., 70.]),
+    ];
+    for (style, expected) in cases {
+        for holder in HOLDERS {
+            // A grid keeps the height of the width without its least size, 25 and not
+            // Chrome's 50. A flex row takes the ratio of a padded content box as that of the
+            // whole box, 60 and not Chrome's 70.
+            let grown = style.iter().any(|(name, _)| *name == P::MinWidth);
+            let edged = style.iter().any(|(name, _)| *name == P::PaddingTop);
+            let apart = holder.1 == "grid" && grown || holder.0 != "flow" && edged;
+            if holder.0 == "stretching row" || apart {
+                continue;
+            }
+            let mut picture = displayed(element("item", "img", Vec::new()), "block");
+            for (side, value) in [("intrinsicWidth", 400), ("intrinsicHeight", 300)] {
+                let value = serde_json::json!(value);
+                let value = sm::Expr::Literal { value };
+                picture.props.insert(side.to_owned(), value);
+            }
+            picture.style.push(declaration(P::AspectRatio, ratio(2.).1));
+            let declared = style
+                .iter()
+                .map(|(name, value)| declaration(*name, value.clone()));
+            picture.style.extend(declared);
+            let actual = held(holder, [300., 200.], vec![sm::Node::Element(picture)]);
+            assert!(
+                (0..2).all(|axis| (actual[axis] - expected[axis]).abs() < 0.1),
+                "{}: {actual:?}, not {expected:?}",
+                holder.0
+            );
+        }
+    }
+}

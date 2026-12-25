@@ -1858,7 +1858,19 @@
      "light": [ 255, 204, 0, 255 ]
     },
     "SwiftUICore.ShapeStyle.background": {
-     "dark": [ 46, 46, 46, 255 ],
+     "dark": [ 30, 30, 30, 255 ],
+     "light": [ 255, 255, 255, 255 ]
+    },
+    "SwiftUICore.ShapeStyle.background.quaternary": {
+     "dark": [ 54, 54, 54, 255 ],
+     "light": [ 249, 249, 249, 255 ]
+    },
+    "SwiftUICore.ShapeStyle.background.secondary": {
+     "dark": [ 39, 39, 39, 255 ],
+     "light": [ 249, 249, 249, 255 ]
+    },
+    "SwiftUICore.ShapeStyle.background.tertiary": {
+     "dark": [ 47, 47, 47, 255 ],
      "light": [ 255, 255, 255, 255 ]
     }
    },

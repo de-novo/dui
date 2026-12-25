@@ -2,10 +2,10 @@
 
 use super::canvas_drawing;
 use super::evidence_props::{
-    EXECUTED_ASSET_PREFIX_PROP, EXECUTED_IMAGE_PATH_PROP, RUNTIME_INLINE_STYLE_PROP,
-    execution_canvas_evidence, execution_image_evidence, insert_control_state_props,
-    insert_popover_state_props, insert_scroll_state_props, literal, reserved_popover_prop,
-    reserved_scroll_prop,
+    EXECUTED_ASSET_PREFIX_PROP, EXECUTED_IMAGE_PATH_PROP, EXECUTED_IMAGE_URL_PROP,
+    RUNTIME_INLINE_STYLE_PROP, execution_canvas_evidence, execution_image_evidence,
+    insert_control_state_props, insert_popover_state_props, insert_scroll_state_props, literal,
+    reserved_popover_prop, reserved_scroll_prop,
 };
 use serde_json::{Map, Number, Value, json};
 use std::{
@@ -280,7 +280,15 @@ fn insert_image_props(props: &mut Map<String, Value>, image: &Value, base_url: &
     };
     if let Some(path) = served_path {
         insert_text(props, EXECUTED_IMAGE_PATH_PROP, &path);
+    } else if status == Some("loaded")
+        && let Some(url) = text("url").filter(|url| is_http(url))
+    {
+        insert_text(props, EXECUTED_IMAGE_URL_PROP, url);
     }
+}
+
+fn is_http(url: &str) -> bool {
+    url::Url::parse(url).is_ok_and(|url| matches!(url.scheme(), "http" | "https"))
 }
 
 fn whole_or_float(value: f64) -> Number {

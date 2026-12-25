@@ -8,6 +8,18 @@
 //
 // It reads the models of that run (macOS only: Core Text measures the words). A control that fills
 // its place, whose toolkit answers no width or height, has none to compare.
+//
+// To add another toolkit:
+//   1. Its host records what the toolkit answers when it is asked for a size and given no frame, as
+//      `geometry.fittingSize` of the case. It is not `geometry.frame`: that is the place the case gave
+//      the control, and to compare with it finds nothing. A side it does not answer is 0 or left out.
+//      Only the AppKit host does this so far; that of UIKit records `intrinsicContentSize`, those of
+//      Flutter, Compose, GTK and Android only the frame.
+//   2. Here the measured file, whose name is fixed below, comes from an option such as `--host`, and
+//      the models from a run of compare-platform-pictures.mjs with that host.
+//   3. The words have to be measured with the faces of that host. `--measurer coretext` knows those of
+//      Apple alone. With other faces every control with a text differs, and that says nothing.
+//   4. NEAR is the rounding of the toolkit: a point here, a pixel of its density on Android.
 import { execFile } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";

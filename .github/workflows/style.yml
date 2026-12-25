@@ -55,10 +55,10 @@ jobs:
       - name: Test the scripts
         run: node --test scripts/*.test.m?s scripts/lib/*.test.mts adapters/route-inventory/*.test.mts
       - name: Test the browserless runtime
-        run: node --test adapters/browserless-execute/*.test.mjs
+        run: node --test 'adapters/browserless-execute/**/*.test.m[jt]s'
       - run: python3 -B scripts/platforms/test_catalog.py
       - name: Test the converters of the platforms
-        run: node --test scripts/platforms/*.test.mjs adapters/native-map/*.test.mjs adapters/render-gpui/scripts/*.test.mjs
+        run: node --test scripts/platforms/*.test.mjs adapters/native-map/*.test.mjs adapters/render-gpui/scripts/*.test.m?s
       - run: node scripts/support-matrix.mts --check
       - name: Check the GPUI column and its documents against the picture verdicts
         run: |
