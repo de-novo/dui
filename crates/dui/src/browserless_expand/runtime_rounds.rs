@@ -117,7 +117,8 @@ fn observe_boot_routing_mode(context: &ProbeContext) -> Option<String> {
 
 const RUNTIME_RESOURCE_MAX_ROUNDS: usize = 3;
 
-fn context_with_runtime_resource_intake(
+/// `context` with what was read for it.
+pub(super) fn context_with_runtime_resource_intake(
     context: &ProbeContext,
     intake: crate::remote_resources::RemoteDocumentResources,
 ) -> ProbeContext {
