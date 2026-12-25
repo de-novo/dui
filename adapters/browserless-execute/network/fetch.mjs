@@ -8,7 +8,7 @@ import { define, window } from '../host/sandbox.mjs';
 import { isWrittenAnswer } from './declared-answer.mts';
 import { network } from './ledger.mjs';
 import {
-  credentialedRequest, fetchRequestFacts, incompatibleRequestReason, ineligibleRemoteRequestReason,
+  credentialedRequest, fetchRequestFacts, graphqlEvidenceFor, incompatibleRequestReason, ineligibleRemoteRequestReason,
   pendingRemoteRequest,
 } from './request-facts.mjs';
 import {
@@ -81,7 +81,7 @@ function inlineFetch(absolute, input, init, facts) {
   network.answered.push({ ...record, bytes: data.body.byteLength });
   return withResponseUrl(response, absolute, 'basic');
 }
-function answerFetch(absolute, fact, input, init) {
+function answerFetch(absolute, fact, input, init, redirects = 0) {
   if (absolute.startsWith('data:')) return inlineFetch(absolute, input, init, fact);
   const declared = answerDeclaredResource(absolute, fact);
   if (declared.response) {
@@ -95,10 +95,22 @@ function answerFetch(absolute, fact, input, init) {
   const waiting = (reason) =>
     waitForAnswer(pendingRemoteRequest('fetch', absolute, fact, reason), requestSignal(input, init));
   if (declared.waits) return waiting('the state holds the written answer back');
-  const update = declared.unknown ? null : updateAnswer(absolute, fact, init?.headers ?? input?.headers);
+  const update = declared.unknown ? null : updateAnswer(absolute, fact, init?.headers ?? input?.headers, redirects);
   if (update) {
-    return update.then((response) => {
+    return update.then(async (response) => {
       network.answered.push({ url: absolute, type: 'fetch', source: 'local-server', status: response.status });
+      if ('location' in response) {
+        const next = response.location;
+        // The request is still the same bodyless GET. Only the address can change its query.
+        const facts = { ...fact };
+        delete facts.graphql;
+        delete facts.graphqlBody;
+        Object.assign(facts, graphqlEvidenceFor(fact.method, next));
+        const request = { headers: response.headers, signal: requestSignal(input, init) };
+        const result = await answerFetch(next, facts, request, undefined, redirects + 1);
+        Object.defineProperty(result, 'redirected', { value: true });
+        return result;
+      }
       return withResponseUrl(response, response.url, 'basic');
     });
   }
@@ -120,7 +132,7 @@ function answerFetch(absolute, fact, input, init) {
     network.failed.push({ url: absolute, type: 'fetch', source: 'remote-resource', reason });
     throw networkError();
   }
-  const remote = remoteResourceEntry(absolute);
+  const remote = servedMode ? undefined : remoteResourceEntry(absolute);
   if (remote) {
     const decision = corsDecision(remote, absolute, {
       initiator: 'fetch',
@@ -142,7 +154,7 @@ function answerFetch(absolute, fact, input, init) {
     }
     return unanswered(decision.reason);
   }
-  // The shell reads a public address after this run and executes again with what it found.
+  // Only built pages can replay a public response for a script request.
   return waiting('no recorded remote response');
 }
 async function controlledFetch(input, init = {}) {
