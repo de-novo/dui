@@ -50,6 +50,8 @@ fn screen_of(component: &m::Component) -> m::Screen {
         route: None,
         component: component.id.clone(),
         layout_chain: Vec::new(),
+        ends_at: None,
+        shown_state: None,
         origin: m::Origin::Syntax,
         location: component.location.clone(),
     }

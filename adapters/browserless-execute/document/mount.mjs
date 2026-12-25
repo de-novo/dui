@@ -2,9 +2,9 @@
 import { xpath } from '../dom/xpath.mjs';
 import { window } from '../host/sandbox.mjs';
 import { provenanceFor, shellElements } from '../provenance/elements.mjs';
-import { initialContentEmpty } from './runtime-additions.mjs';
 import {
-  NON_MARKUP_BODY_TAGS, bodyElementCount, initialBodyElements, initialMeaningfulBodyElements,
+  NON_MARKUP_BODY_TAGS, bodyElementCount, initialBodyElements, initialContentEmpty,
+  initialMeaningfulBodyElements,
   initialMeaningfulChildSet, initialMeaningfulChildren, initialShellMarkupNodeSet,
   initialShellMarkupNodes, removedInitialMeaningfulChildren, removedInitialShellMarkupNodes,
   scriptOnlyContainers, shellExecutableInlineScripts, shellHasInitialMarkup, shellInlineScriptData,

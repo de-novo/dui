@@ -16,8 +16,22 @@ pub(crate) struct SampleKey {
 }
 
 impl SampleKey {
-    pub(crate) fn name(&self) -> String {
-        format!("{}.{}", self.store, self.key)
+    /// The key when the app's own source still reads it and says nothing about its content.
+    pub(crate) fn read_by(model: &SourceModel, store: &str, key: &str) -> Option<Self> {
+        let read = model.session_reads.iter().find_map(|own| {
+            (own.key.as_deref() == Some(key) && store_name(own.mechanism) == Some(store)).then(
+                || ObservedStorageRead {
+                    mechanism: own.mechanism,
+                    key: key.to_owned(),
+                    value_type: None,
+                },
+            )
+        })?;
+        sample_keys(model, &[read]).pop()
+    }
+
+    pub(crate) fn is_read_by(&self, read: &ObservedStorageRead) -> bool {
+        store_name(read.mechanism) == Some(self.store) && read.key == self.key
     }
 }
 
@@ -90,7 +104,10 @@ mod tests {
         let reads = ["lib.cache", "account", "account", "unknown"].map(observed);
         let keys = sample_keys(&model, &reads);
         assert_eq!(keys.len(), 1);
-        assert_eq!(keys[0].name(), "storage.account");
+        assert_eq!(
+            (keys[0].store, keys[0].key.as_str()),
+            ("storage", "account")
+        );
         assert_eq!(keys[0].read_at, "src/auth.ts:7");
     }
 }

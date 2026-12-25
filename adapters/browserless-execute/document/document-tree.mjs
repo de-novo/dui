@@ -6,13 +6,9 @@ import { window } from '../host/sandbox.mjs';
 import { dimensionWrites, writesByStyle } from '../layout/dimension-writes.mjs';
 import { capturingReadTime, unresolvedMeasurementElements } from '../layout/reads.mjs';
 import { snapshotScroll } from '../layout/scroll-state.mjs';
-import { provenanceFor, shippedPaths } from '../provenance/elements.mjs';
+import { elementProvenance, provenanceFor, shippedPaths } from '../provenance/elements.mjs';
 import { scriptEffectNames } from '../time/script-animations.mjs';
 import { formControlState } from './form-controls.mjs';
-import { vectorReplacement } from './icon-slots.mjs';
-import {
-  runtimeAccessibilityNode, runtimeDocumentOwner, runtimeOnlyLeaf, runtimeResourceHint,
-} from './runtime-additions.mjs';
 import { resetShadowNodeBudget, serializationTimeState, shadowBoundary } from './shadow-trees.mjs';
 
 export function countDocumentElements() {
@@ -85,18 +81,13 @@ export function serializeDocumentTree(exactTimeState = false) {
   return serializeNode(window.document.documentElement, false, exactTimeState);
 }
 
+// An element that a script added has no source of its own in the document. Its place is the nearest
+// element around it that the document shipped with, and it is marked as added.
 function documentElementProvenance(node) {
-  if (documentScriptsMode && !shippedPaths.has(node)) {
-    const replaced = vectorReplacement(node);
-    if (replaced) return { label: 'runtime-created', confidence: 'low', runtimeOnly: true,
-      mechanism: 'createElementNS', replaced };
-    const specific = runtimeOnlyLeaf(node) || runtimeResourceHint(node) || runtimeAccessibilityNode(node);
-    const addition = specific ? undefined : runtimeDocumentOwner(node);
-    if (addition || specific) {
-      return { label: 'runtime-created', confidence: 'low', runtimeOnly: true,
-        mechanism: addition?.mechanism ?? 'createElement', runtimeOwner: addition?.owner,
-        runtimeAnnotation: addition?.annotation };
-    }
-  }
-  return provenanceFor(node);
+  if (!documentScriptsMode || shippedPaths.has(node)) return provenanceFor(node);
+  let owner = node.parentElement;
+  while (owner && !shippedPaths.has(owner)) owner = owner.parentElement;
+  return { label: 'runtime-created', confidence: 'low', runtimeOnly: true,
+    mechanism: elementProvenance.get(node)?.mechanism ?? 'markup',
+    runtimeOwner: owner ? shippedPaths.get(owner) : undefined };
 }

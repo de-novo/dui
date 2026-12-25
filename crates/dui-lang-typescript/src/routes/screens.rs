@@ -57,6 +57,8 @@ pub(super) fn screen(address: Address, component: String, location: m::Location)
         route_template,
         component,
         layout_chain: Vec::new(),
+        ends_at: None,
+        shown_state: None,
         origin: m::Origin::Syntax,
         location,
     }

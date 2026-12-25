@@ -4,16 +4,17 @@
 
 use super::{
     super::{
+        page_errors::{has_failed, page_error_first},
         probe::{converted_output, execution_job},
         probe_context::{ProbeContext, ProbeFailure},
         request::{ExecutionPreparation, PrepareModelRequest},
         runtime_fonts,
     },
-    BridgeStop, ExecutedRun, LayoutBridge, PreparedExpansion, document_files, execute_first,
+    BridgeStop, ExecutedRun, LayoutBridge, PreparedExpansion, document_files,
     first_run::{FirstRun, RecoveredReads},
     layout_bridge::KnownGeometry,
+    opening,
     plan::{ExecutionPlan, plan_execution},
-    sample_session::choose_run,
     stop::Stop,
 };
 use crate::served_inputs::{ServedFacts, ServedInputs, lost, refusal};
@@ -48,20 +49,18 @@ pub fn served_model(
     let plan = plan_execution(model, request).map_err(reason_of)?;
     let started = Instant::now();
     // This run also answers the page's own requests: remote styles, fonts and mocked data.
-    let first = execute_first(model, request, &plan, &plan.context);
-    let run = match choose_run(model, request, &plan, first) {
+    let FirstRun {
+        mut active,
+        output,
+        model: executed,
+        recovered,
+    } = match opening::open(model, request, &plan) {
         Ok(chosen) => chosen.run,
         Err(failure) => {
             take(failed(model, failure));
             return Ok(FollowEnd::Closed);
         }
     };
-    let FirstRun {
-        mut active,
-        output,
-        model: executed,
-        recovered,
-    } = run;
     active.known_stylesheets = Some(Arc::default());
     let document = ServedDocument {
         model,
@@ -77,6 +76,7 @@ pub fn served_model(
         return Ok(FollowEnd::Stopped);
     }
     let mut opened = Some(document_text(&output));
+    let opened_well = !has_failed(&output);
     // The page that stays open is told the same sizes as the one that was drawn.
     let folder = tempfile::tempdir().map_err(|error| error.to_string())?;
     let given = document.given(folder.path())?;
@@ -92,8 +92,11 @@ pub fn served_model(
                 take(ServedStep::Unchanged)
             }
             FollowStep::Settled(result) => {
+                // A page that failed takes in the repair only while it stays open. What it draws
+                // until then has other sizes.
+                let waits_for_repair = opened_well && has_failed(&result.output);
                 let goes_on = take(document.changed(result));
-                refuted = document.known().refuted.is_some();
+                refuted = document.known().refuted.is_some() && !waits_for_repair;
                 goes_on && !refuted
             }
             FollowStep::Unchanged => take(ServedStep::Unchanged),
@@ -244,7 +247,8 @@ fn document_text(output: &Value) -> (Value, ServedInputs) {
 /// The step of an execution that gave no document.
 pub(super) fn failed<'a>(model: &'a SourceModel, failure: ProbeFailure) -> ServedStep<'a> {
     let output = failure.output.unwrap_or_default();
-    refused(model, failure.reason, failure.evidence, &output)
+    let reason = page_error_first(failure.reason, &output);
+    refused(model, reason, failure.evidence, &output)
 }
 
 fn refused<'a>(

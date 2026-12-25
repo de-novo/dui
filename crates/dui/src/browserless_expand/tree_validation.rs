@@ -131,6 +131,15 @@ pub(super) fn validate_executed_tree(
     )))
 }
 
+/// Requires what every executed page has to show, for a page that no screen of the model is.
+pub(super) fn validate_page_without_screen(execution: &Value) -> Result<(), String> {
+    validate_shadow_boundaries(execution)?;
+    validate_client_mount(execution)
+}
+
+/// Starts the reason of a run whose client drew nothing.
+pub(super) const MOUNT_UNPROVEN: &str = "execution-mount-unproven";
+
 /// Requires proof that the client mounted, or that the server markup it kept has its boot data.
 fn validate_client_mount(execution: &Value) -> Result<(), String> {
     if !execution_completed_without_fatal_error(execution) {
@@ -152,10 +161,9 @@ fn validate_client_mount(execution: &Value) -> Result<(), String> {
             );
         }
     } else if mount["clientMounted"].as_bool() != Some(true) {
-        return Err(
-            "execution-mount-unproven: the client produced no mounted body element or text mutation"
-                .to_owned(),
-        );
+        return Err(format!(
+            "{MOUNT_UNPROVEN}: the client produced no mounted body element or text mutation"
+        ));
     }
     Ok(())
 }

@@ -43,7 +43,6 @@ import { installGeometryInterfaces } from './canvas/geometry-interfaces.mjs';
 import { installCanvasInterfaces } from './canvas/canvas-objects.mjs';
 import { installScriptObserver } from './scripts/classic-scripts.mjs';
 import { timerCode } from './scripts/timer-code.mjs';
-import { indexInitialContent, installParsedMarkupOwnership } from './document/runtime-additions.mjs';
 import { indexInitialChildren } from './document/shell-content.mjs';
 import { installRoutingEvidence } from './document/routing.mjs';
 import {
@@ -67,6 +66,7 @@ import { installCanvasContexts, installCanvasElements } from './canvas/canvas-el
 import { executionResult, writeResult } from './report/result.mjs';
 import { followServer } from './run/follow.mts';
 import { installNavigation } from './run/navigation.mts';
+import { signIn } from './run/sign-in.mts';
 import { driveRouteProbe, settleDocument, settlingProgress } from './run/settle.mjs';
 import { followMode, servedMode } from './host/options.mjs';
 
@@ -126,8 +126,6 @@ installFontLoading();
 installIndexedDb();
 installScriptObserver();
 installWindowErrorHandlers();
-indexInitialContent();
-installParsedMarkupOwnership();
 indexInitialChildren();
 installDocumentMutationObserver();
 installShadowRootObservation();
@@ -142,6 +140,7 @@ if (servedMode) installNavigation();
 await runDocument(mappedDialog);
 const progress = settlingProgress();
 await settleDocument(progress);
+await signIn(progress);
 await memoryCheckpoint('settled');
 await driveRouteProbe(progress);
 await memoryCheckpoint('probe-complete');

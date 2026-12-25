@@ -14,6 +14,7 @@ mod mock_values;
 mod mocked;
 mod node_facts;
 mod overlay;
+mod page_errors;
 mod projection;
 mod reading;
 mod run;
@@ -97,6 +98,14 @@ impl Archive {
                 self.cards[from].overlays.push(overlay);
             }
         }
+    }
+
+    /// The screens that the application left for another screen of the map, with that screen.
+    pub(super) fn ends(&self) -> Vec<(usize, usize)> {
+        let at = |route: &str| self.cards.iter().position(|card| card.route == route);
+        let ends = self.cards.iter().enumerate();
+        ends.filter_map(|(from, card)| Some((from, at(card.ends_at()?)?)))
+            .collect()
     }
 
     /// Draws the one screen `id` as `executed` has it; the position of its card.

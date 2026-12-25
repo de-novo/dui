@@ -6,6 +6,7 @@ import { window } from "../host/sandbox.mjs";
 import { noteUpdateClient } from "../run/update-client.mts";
 import { EventStreamParser, type StreamEvent } from "./event-stream.mts";
 import { network } from "./ledger.mjs";
+import { signInAttempt } from "./sign-in-attempt.mts";
 import { servedOrigin } from "./served-origin.mts";
 import { takingServerMessage } from "./update-requests.mts";
 
@@ -105,7 +106,7 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
       super();
       const target = new URL(String(url), window.document.baseURI);
       target.protocol = target.protocol.replace("http", "ws");
-      if (!sameHost(target)) return new PendingWebSocket(url);
+      if (!sameHost(target) || signInAttempt.running) return new PendingWebSocket(url);
       target.hostname = new URL(servedOrigin!).hostname;
       connections.opened += 1;
       noteUpdateClient();
@@ -161,6 +162,10 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
       return this.#socket.protocol;
     }
     send(data: string) {
+      if (signInAttempt.running) {
+        network.pending.push({ url: this.url, type: "WebSocket" });
+        return;
+      }
       this.#socket.send(data);
     }
     close(code?: number, reason?: string) {
@@ -190,7 +195,7 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
       }
       const target = new URL(String(url), window.document.baseURI);
       this.url = target.href;
-      if (!sameHost(target)) return new PendingEventSource(url);
+      if (!sameHost(target) || signInAttempt.running) return new PendingEventSource(url);
       connections.opened += 1;
       noteUpdateClient();
       network.answered.push({ url: target.href, type: "EventSource", source: "local-server" });

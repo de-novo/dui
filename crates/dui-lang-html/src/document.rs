@@ -190,6 +190,8 @@ fn dialog_overlay(
         route: Some(overlay_route),
         component: component_id,
         layout_chain: Vec::new(),
+        ends_at: None,
+        shown_state: None,
         origin: m::Origin::Syntax,
         location: location.clone(),
     };
@@ -256,6 +258,8 @@ pub(super) fn extract_document(
         route: Some(route.clone()),
         component: component_id.clone(),
         layout_chain: Vec::new(),
+        ends_at: None,
+        shown_state: None,
         origin: m::Origin::Syntax,
         location: dom.nodes[root_index].location.clone(),
     }];

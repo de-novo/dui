@@ -39,10 +39,10 @@ pub struct MockedData {
 impl Card {
     /// The mocked data behind what the card draws now.
     pub fn mocked_data(&self) -> Vec<MockedData> {
-        let model = self
-            .executed_state()
-            .map_or(&self.metadata, |state| &state.metadata);
-        let values = model["mockValues"].as_array().into_iter().flatten();
+        let values = self.drawn_metadata()["mockValues"]
+            .as_array()
+            .into_iter()
+            .flatten();
         let mut found: Vec<MockedData> = values.filter_map(|value| self.mocked(value)).collect();
         if let Some(state) = self.states.get(self.active_state)
             && state.is_mock
@@ -51,6 +51,12 @@ impl Card {
                 what: format!("state {}", state.label),
                 from: origin(from),
             }));
+        }
+        if let Some(shown) = self.shown_state() {
+            found.push(MockedData {
+                what: format!("state {}", shown.name),
+                from: format!("shown instead of the default state: {}", shown.reason),
+            });
         }
         found.dedup();
         found
@@ -95,21 +101,16 @@ impl Card {
     }
 }
 
-/// What a card that gives its model up still needs to name its mocked data.
-pub(super) fn only_origins(metadata: &Value) -> Value {
+/// The mocked values without what they hold, enough to name the data and its origin.
+pub(super) fn only_origins(metadata: &Value) -> Vec<Value> {
     let values = metadata["mockValues"].as_array().into_iter().flatten();
-    let origins: Vec<Value> = values
+    values
         .map(|value| {
             let kept = ["slot", "expression", "provenance"];
             let fields = kept.map(|name| (name.to_owned(), value[name].clone()));
             Value::Object(fields.into_iter().collect())
         })
-        .collect();
-    if origins.is_empty() {
-        Value::Null
-    } else {
-        serde_json::json!({ "mockValues": origins })
-    }
+        .collect()
 }
 
 fn origin(provenance: &str) -> String {
@@ -177,6 +178,21 @@ mod tests {
         assert_eq!(mark(json!([stored])), Some(DataMark::OwnSignIn));
         assert_eq!(mark(json!([stored, answer])), Some(DataMark::Mocked));
         assert_eq!(mark(json!([])), None);
+    }
+
+    #[test]
+    fn a_state_shown_instead_of_the_default_says_why() {
+        let mut model: Value = serde_json::from_str(&interactive_fixture_json()).expect("fixture");
+        let reason = "it draws nothing while it waits for GET /me";
+        model["screens"][0]["shownState"] = json!({"name": "default@error", "reason": reason});
+        let mut archive = Archive::read(&model.to_string()).expect("model");
+        let card = archive.cards.swap_remove(0);
+        let expected = MockedData {
+            what: "state default@error".into(),
+            from: format!("shown instead of the default state: {reason}"),
+        };
+        assert_eq!(card.mocked_data(), [expected]);
+        assert_eq!(card.data_mark(), Some(DataMark::Mocked));
     }
 
     #[test]

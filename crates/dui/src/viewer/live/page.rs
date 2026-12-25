@@ -7,7 +7,7 @@ use crate::{
         PreparedExpansion, ServedStep,
     },
     restyle::{Restyle, SheetSwaps},
-    served_inputs::{ServedInput, ServedInputs, ask},
+    served_inputs::{Reach, ServedInput, ServedInputs, ask, digest, reach},
     served_page::ServedPage,
     viewer::{
         executed_card::{executed_card, expansion_request},
@@ -32,6 +32,9 @@ const RETRY: Duration = Duration::from_secs(1);
 const REPAIR_CHECKS: [Duration; 2] = [Duration::from_millis(250), Duration::from_secs(1)];
 /// How long. The script that names it may be the one that is repaired.
 const REPAIR_WAIT: Duration = Duration::from_secs(10);
+/// How long a page that ended without a word of what it loaded waits, for a change of what is known
+/// of the server. A busy machine can be the reason for such an end.
+const UNNAMED_WAIT: Duration = Duration::from_secs(30);
 
 /// Follows the page of `screen` until `cancel`, over reloads and restarts of the server.
 pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
@@ -45,10 +48,18 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
     while !ended(cancel) {
         let mut opened = false;
         let mut lost = None;
+        // What the page loaded that opened without a picture.
+        let mut failed = None;
         let end = inner.source.work(screen, &inner.frame).and_then(|work| {
             let page = Page::open(origin, work, cancel)?;
             browserless_expand::served_model(page.model(), &page.request(), &mut |step| {
                 let outcome = page.outcome(step);
+                if !opened {
+                    let end = outcome.as_ref().map(|(end, _)| end);
+                    failed = end
+                        .filter(|end| end.picture.is_err())
+                        .map(|end| end.inputs.clone());
+                }
                 let goes_on = inner.change(cancel, |state| {
                     let revision = state.revision;
                     if let Some((outcome, sheets)) = outcome {
@@ -78,10 +89,20 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
             }
             // The picture is right while a fresh page opens.
             Ok(FollowEnd::Renewed) => {}
-            Ok(FollowEnd::Closed) => {
-                say(Condition::Failed("the page ended".to_owned()));
-                thread::sleep(RETRY);
-            }
+            Ok(FollowEnd::Closed) => match failed {
+                // The card has the reason already.
+                Some(loaded) => {
+                    if has_changed(inner, screen, &loaded, cancel) {
+                        // What comes next is about the new version, also when that is refused.
+                        inner.change(cancel, |state| state.server_spoke());
+                        say(Condition::Loading);
+                    }
+                }
+                None => {
+                    say(Condition::Failed("the page ended".to_owned()));
+                    thread::sleep(RETRY);
+                }
+            },
             Err(reason) => {
                 say(Condition::Failed(reason));
                 thread::sleep(RETRY);
@@ -102,6 +123,31 @@ fn wait_for_repair(origin: &Url, script: &ServedInput, cancel: &AtomicBool) {
             return;
         }
     }
+}
+
+/// Waits until the server has another version of something that the failed page `loaded`: the same
+/// scripts would fail again. False when nothing changed.
+fn has_changed(inner: &Inner, screen: &str, loaded: &ServedInputs, cancel: &AtomicBool) -> bool {
+    let is_named = !loaded.is_empty();
+    let known = inner.lock().map(|state| {
+        let pictured = state.screens.loaded(screen);
+        let mut known = [loaded, &pictured, &state.answers].into_iter();
+        known
+            .find(|inputs| !inputs.is_empty())
+            .cloned()
+            .unwrap_or_default()
+    });
+    let known = known.unwrap_or_default();
+    let started = Instant::now();
+    while !ended(cancel) && (is_named || started.elapsed() < UNNAMED_WAIT) {
+        thread::sleep(REPAIR_CHECK);
+        let wanted = known.keys().cloned().collect();
+        let now = ask(&inner.common.origin, wanted, |_, body| digest(&body));
+        if now.is_some_and(|now| reach(&known, &now) != Reach::Same) {
+            return true;
+        }
+    }
+    false
 }
 
 /// Loads the page of `screen` once.
@@ -171,6 +217,7 @@ impl Page {
         let (inputs, expand) = expansion_request(&work)?;
         let served = ServedPage::open(origin, work.route.as_deref().unwrap_or("/"))?;
         let mut execute = ExecuteOptions {
+            archive_navigation: true,
             route: work.route.clone(),
             language: expand.values.environment.language.clone(),
             cancellation: Some(Arc::clone(cancel)),
