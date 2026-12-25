@@ -609,7 +609,7 @@ simple_styles! {
         SimpleValue::Keywords(&["normal", "fill", "contain", "cover", "fit-width", "fit-height",
         "none", "scale-down"]);
     OpacityCompositing, "opacityCompositing", false, false, SimpleInitial::Keyword("group"),
-        SimpleValue::Keywords(&["group", "per-draw", "shadow-apart"]);
+        SimpleValue::Keywords(&["group", "bounded-group", "per-draw", "shadow-apart"]);
     ScrollEdgeEffect, "scrollEdgeEffect", false, false, SimpleInitial::Keyword("none"),
         SimpleValue::Keywords(&["none", "soft", "hard"]);
     ScrollEdgeEffectLength, "scrollEdgeEffectLength", false, false,

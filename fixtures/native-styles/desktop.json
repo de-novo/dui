@@ -835,7 +835,7 @@
    "unresolved": 0
   },
   {
-   "name": "a Qt layer composites opacity as one image",
+   "name": "a Qt layer fades a single image bounded by the item",
    "facts": [
     {
      "input": "Qt/Item.layer.enabled",
@@ -858,7 +858,41 @@
      "property": "opacityCompositing",
      "value": {
       "kind": "keyword",
-      "value": "group"
+      "value": "bounded-group"
+     }
+    },
+    {
+     "property": "opacity",
+     "value": {
+      "kind": "number",
+      "value": 0.5
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "disabling a Qt layer restores per-draw opacity",
+   "facts": [
+    {
+     "input": "Qt/Item.opacity",
+     "value": 0.5
+    },
+    {
+     "input": "Qt/Item.layer.enabled",
+     "value": true
+    },
+    {
+     "input": "Qt/Item.layer.enabled",
+     "value": false
+    }
+   ],
+   "style": [
+    {
+     "property": "opacityCompositing",
+     "value": {
+      "kind": "keyword",
+      "value": "per-draw"
      }
     },
     {

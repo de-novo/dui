@@ -20495,7 +20495,7 @@
           "property": "opacityCompositing",
           "kind": "keyword",
           "values": {
-            "true": "group"
+            "true": "bounded-group"
           },
           "partial": true
         }
