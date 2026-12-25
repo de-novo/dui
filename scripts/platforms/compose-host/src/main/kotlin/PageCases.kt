@@ -63,7 +63,7 @@ private fun carousel(width: Int) = Spec(
     },
 )
 
-/** A carousel at rest at an item. `lengths`: those that adapters/native-map/keylines.mjs gives the
+/** A carousel at rest at an item. `lengths`: those that crates/dui-native-map/src/content/widgets/keylines.rs gives the
  *  items on show, which the picture proves or not. Without a shape of the app the items are cut straight. */
 private class Row(val source: String, val form: String, val at: Int, val lengths: List<Double>, val make: @Composable (CarouselState, Modifier, @Composable CarouselItemScope.(Int) -> Unit) -> Unit)
 

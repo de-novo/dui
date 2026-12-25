@@ -20,7 +20,7 @@ const lastName = (value) => (typeof value === "string" ? value.split(".").at(-1)
 const isEntry = (page, { type, same = [] }) => page.type === type || same.includes(page.type);
 
 /** A page that names its entry without the boxes that its modifiers made around it
- * (widget-changes.mjs), and the pages of a group likewise. `boxes` keeps, for each page, what
+ * (modifiers.rs), and the pages of a group likewise. `boxes` keeps, for each page, what
  * puts those boxes around another node. */
 function unwrapped(page, rule, boxes) {
   if (page.type === "modified" && page.arguments?.[rule.entry] === undefined) {
