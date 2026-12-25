@@ -18,7 +18,7 @@ use std::{
         mpsc,
     },
     thread,
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 const SERVER_GONE: &str = "The local server is gone";
@@ -163,19 +163,19 @@ pub(crate) fn follow(
     let folder = directory.path().to_owned();
     let watch = Arc::clone(&worker.watch);
     thread::spawn(move || read_facts(lines, &folder, &watch, &sender));
-    let mut renewed = false;
     while let Ok(fact) = facts.recv() {
-        let mut said = Said::default();
-        said.add(fact);
-        // Whoever draws is slower than a developer who saves many times: only the last counts.
-        while let Ok(newer) = facts.try_recv() {
-            // The worker's last word. What it said before is still right.
-            if matches!(newer, Fact::Renewed) {
-                renewed = true;
-                break;
-            }
-            said.add(newer);
-        }
+        let started = Instant::now();
+        let (said, renewed) = gather(
+            fact,
+            || started.elapsed(),
+            |wait| {
+                if wait.is_zero() {
+                    facts.try_recv().ok()
+                } else {
+                    facts.recv_timeout(wait).ok()
+                }
+            },
+        );
         let last = match said.last {
             Some(Fact::Unchanged) => Some(FollowStep::Unchanged),
             Some(Fact::Reload) => return Ok(FollowEnd::Reload),
@@ -210,6 +210,45 @@ pub(crate) fn follow(
     }
     Ok(FollowEnd::Closed)
 }
+
+/// A single update goes straight through. When a whole update queued up while we drew,
+/// the worker can already be applying the next one. Take the result of that work with it.
+/// The worker reports each settled document in full, including style, state and time.
+fn gather(
+    first: Fact,
+    elapsed: impl Fn() -> Duration,
+    mut next: impl FnMut(Duration) -> Option<Fact>,
+) -> (Said, bool) {
+    // As in the worker, allow a local server this long to send the next part of an update.
+    const QUIET: Duration = Duration::from_millis(150);
+    let mut queued = matches!(first, Fact::Heard);
+    let mut said = Said::default();
+    said.add(first);
+    loop {
+        let changed =
+            matches!(&said.last, Some(Fact::Settled { fact, .. }) if fact["follow"] == "changed");
+        let wait = if queued && changed && said.computing.is_none() {
+            // Do not wait past the point where the worker reports long-running work.
+            // Still drain the queue then. Stopping mid-queue can send an obsolete picture.
+            let left = stuck::LONG.saturating_sub(elapsed());
+            if said.heard { left } else { left.min(QUIET) }
+        } else {
+            Duration::ZERO
+        };
+        let Some(newer) = next(wait) else {
+            return (said, false);
+        };
+        // The worker's last word. What it said before is still right.
+        if matches!(newer, Fact::Renewed) {
+            return (said, true);
+        }
+        queued |= matches!(newer, Fact::Heard);
+        said.add(newer);
+    }
+}
+
+#[cfg(test)]
+mod burst;
 
 /// What counts of the facts that came while somebody was drawing.
 #[derive(Default)]
