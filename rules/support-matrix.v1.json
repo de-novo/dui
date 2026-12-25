@@ -56387,14 +56387,21 @@
       "gpuiExamples": {
         "chrome": 0,
         "concretePlaceholder": 0,
-        "nativeHost": 0,
-        "noOfficialProof": 37,
+        "nativeHost": 25,
+        "noOfficialProof": 12,
         "otherUnsupported": 0,
         "placeholder": 1,
         "unattributed": 0,
         "unresolved": 1
       },
-      "hostComparisons": {},
+      "hostComparisons": {
+        "Android": {
+          "direct": 1,
+          "equivalent": 24,
+          "noVisibleEffect": 0,
+          "unequal": 0
+        }
+      },
       "inherited": false,
       "property": "initialScrollOffsetX",
       "renderers": {
@@ -56403,7 +56410,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 25,
           "total": 38
         },
         "gtk": {
@@ -56450,14 +56457,21 @@
       "gpuiExamples": {
         "chrome": 0,
         "concretePlaceholder": 0,
-        "nativeHost": 0,
-        "noOfficialProof": 37,
+        "nativeHost": 25,
+        "noOfficialProof": 12,
         "otherUnsupported": 0,
         "placeholder": 1,
         "unattributed": 0,
         "unresolved": 1
       },
-      "hostComparisons": {},
+      "hostComparisons": {
+        "Android": {
+          "direct": 1,
+          "equivalent": 24,
+          "noVisibleEffect": 0,
+          "unequal": 0
+        }
+      },
       "inherited": false,
       "property": "initialScrollOffsetY",
       "renderers": {
@@ -56466,7 +56480,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 25,
           "total": 38
         },
         "gtk": {
@@ -80018,14 +80032,20 @@
       "gpuiExamples": {
         "chrome": 0,
         "concretePlaceholder": 0,
-        "nativeHost": 0,
-        "noOfficialProof": 6,
+        "nativeHost": 3,
+        "noOfficialProof": 4,
         "otherUnsupported": 0,
         "placeholder": 1,
         "unattributed": 0,
         "unresolved": 1
       },
       "hostComparisons": {
+        "Flutter": {
+          "direct": 1,
+          "equivalent": 2,
+          "noVisibleEffect": 1,
+          "unequal": 0
+        },
         "GTK": {
           "direct": 0,
           "equivalent": 0,
@@ -80041,8 +80061,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 7
+          "supported": 3,
+          "total": 8
         },
         "gtk": {
           "supported": 0,
@@ -80062,10 +80082,179 @@
         },
         "web": {
           "supported": 0,
-          "total": 7
+          "total": 8
         }
       },
       "sourceInputs": {
+        "Flutter": [
+          "Flutter/cupertino.CupertinoDialogAction.textStyle",
+          "Flutter/cupertino.CupertinoSearchTextField.placeholderStyle",
+          "Flutter/cupertino.CupertinoSearchTextField.style",
+          "Flutter/cupertino.CupertinoTextField.placeholderStyle",
+          "Flutter/cupertino.CupertinoTextField.style",
+          "Flutter/cupertino.CupertinoTextThemeData.actionSmallTextStyle",
+          "Flutter/cupertino.CupertinoTextThemeData.actionTextStyle",
+          "Flutter/cupertino.CupertinoTextThemeData.dateTimePickerTextStyle",
+          "Flutter/cupertino.CupertinoTextThemeData.navActionTextStyle",
+          "Flutter/cupertino.CupertinoTextThemeData.navLargeTitleTextStyle",
+          "Flutter/cupertino.CupertinoTextThemeData.navTitleTextStyle",
+          "Flutter/cupertino.CupertinoTextThemeData.pickerTextStyle",
+          "Flutter/cupertino.CupertinoTextThemeData.tabLabelTextStyle",
+          "Flutter/cupertino.CupertinoTextThemeData.textStyle",
+          "Flutter/dart:ui.PlatformDispatcher.lineHeightScaleFactorOverride",
+          "Flutter/material.ActionChip.labelStyle",
+          "Flutter/material.AlertDialog.contentTextStyle",
+          "Flutter/material.AlertDialog.titleTextStyle",
+          "Flutter/material.AppBar.titleTextStyle",
+          "Flutter/material.AppBar.toolbarTextStyle",
+          "Flutter/material.AppBarTheme.titleTextStyle",
+          "Flutter/material.AppBarTheme.toolbarTextStyle",
+          "Flutter/material.AppBarThemeData.titleTextStyle",
+          "Flutter/material.AppBarThemeData.toolbarTextStyle",
+          "Flutter/material.Badge.textStyle",
+          "Flutter/material.BadgeThemeData.textStyle",
+          "Flutter/material.BottomNavigationBar.selectedLabelStyle",
+          "Flutter/material.BottomNavigationBar.unselectedLabelStyle",
+          "Flutter/material.BottomNavigationBarThemeData.selectedLabelStyle",
+          "Flutter/material.BottomNavigationBarThemeData.unselectedLabelStyle",
+          "Flutter/material.ButtonStyle.textStyle",
+          "Flutter/material.Chip.labelStyle",
+          "Flutter/material.ChipAttributes.labelStyle",
+          "Flutter/material.ChipThemeData.labelStyle",
+          "Flutter/material.ChipThemeData.secondaryLabelStyle",
+          "Flutter/material.ChoiceChip.labelStyle",
+          "Flutter/material.DataTable.dataTextStyle",
+          "Flutter/material.DataTable.headingTextStyle",
+          "Flutter/material.DataTableThemeData.dataTextStyle",
+          "Flutter/material.DataTableThemeData.headingTextStyle",
+          "Flutter/material.DatePickerThemeData.dayStyle",
+          "Flutter/material.DatePickerThemeData.headerHeadlineStyle",
+          "Flutter/material.DatePickerThemeData.headerHelpStyle",
+          "Flutter/material.DatePickerThemeData.rangePickerHeaderHeadlineStyle",
+          "Flutter/material.DatePickerThemeData.rangePickerHeaderHelpStyle",
+          "Flutter/material.DatePickerThemeData.toggleButtonTextStyle",
+          "Flutter/material.DatePickerThemeData.weekdayStyle",
+          "Flutter/material.DatePickerThemeData.yearStyle",
+          "Flutter/material.DialogTheme.contentTextStyle",
+          "Flutter/material.DialogTheme.titleTextStyle",
+          "Flutter/material.DialogThemeData.contentTextStyle",
+          "Flutter/material.DialogThemeData.titleTextStyle",
+          "Flutter/material.DropdownButton.style",
+          "Flutter/material.DropdownMenu.textStyle",
+          "Flutter/material.DropdownMenuThemeData.textStyle",
+          "Flutter/material.FilterChip.labelStyle",
+          "Flutter/material.FloatingActionButton.extendedTextStyle",
+          "Flutter/material.FloatingActionButtonThemeData.extendedTextStyle",
+          "Flutter/material.InputChip.labelStyle",
+          "Flutter/material.InputDecoration.counterStyle",
+          "Flutter/material.InputDecoration.errorStyle",
+          "Flutter/material.InputDecoration.floatingLabelStyle",
+          "Flutter/material.InputDecoration.helperStyle",
+          "Flutter/material.InputDecoration.hintStyle",
+          "Flutter/material.InputDecoration.labelStyle",
+          "Flutter/material.InputDecoration.prefixStyle",
+          "Flutter/material.InputDecoration.suffixStyle",
+          "Flutter/material.InputDecorationTheme.counterStyle",
+          "Flutter/material.InputDecorationTheme.errorStyle",
+          "Flutter/material.InputDecorationTheme.floatingLabelStyle",
+          "Flutter/material.InputDecorationTheme.helperStyle",
+          "Flutter/material.InputDecorationTheme.hintStyle",
+          "Flutter/material.InputDecorationTheme.labelStyle",
+          "Flutter/material.InputDecorationTheme.prefixStyle",
+          "Flutter/material.InputDecorationTheme.suffixStyle",
+          "Flutter/material.InputDecorationThemeData.counterStyle",
+          "Flutter/material.InputDecorationThemeData.errorStyle",
+          "Flutter/material.InputDecorationThemeData.floatingLabelStyle",
+          "Flutter/material.InputDecorationThemeData.helperStyle",
+          "Flutter/material.InputDecorationThemeData.hintStyle",
+          "Flutter/material.InputDecorationThemeData.labelStyle",
+          "Flutter/material.InputDecorationThemeData.prefixStyle",
+          "Flutter/material.InputDecorationThemeData.suffixStyle",
+          "Flutter/material.InputDecorator.baseStyle",
+          "Flutter/material.ListTile.leadingAndTrailingTextStyle",
+          "Flutter/material.ListTile.subtitleTextStyle",
+          "Flutter/material.ListTile.titleTextStyle",
+          "Flutter/material.ListTileThemeData.leadingAndTrailingTextStyle",
+          "Flutter/material.ListTileThemeData.subtitleTextStyle",
+          "Flutter/material.ListTileThemeData.titleTextStyle",
+          "Flutter/material.Material.textStyle",
+          "Flutter/material.MaterialBanner.contentTextStyle",
+          "Flutter/material.MaterialBannerThemeData.contentTextStyle",
+          "Flutter/material.NavigationBar.labelTextStyle",
+          "Flutter/material.NavigationBarThemeData.labelTextStyle",
+          "Flutter/material.NavigationDrawerThemeData.labelTextStyle",
+          "Flutter/material.NavigationRail.selectedLabelTextStyle",
+          "Flutter/material.NavigationRail.unselectedLabelTextStyle",
+          "Flutter/material.NavigationRailThemeData.selectedLabelTextStyle",
+          "Flutter/material.NavigationRailThemeData.unselectedLabelTextStyle",
+          "Flutter/material.PopupMenuItem.labelTextStyle",
+          "Flutter/material.PopupMenuItem.textStyle",
+          "Flutter/material.PopupMenuThemeData.labelTextStyle",
+          "Flutter/material.PopupMenuThemeData.textStyle",
+          "Flutter/material.RawChip.labelStyle",
+          "Flutter/material.RawMaterialButton.textStyle",
+          "Flutter/material.SearchAnchor.headerHintStyle",
+          "Flutter/material.SearchAnchor.headerTextStyle",
+          "Flutter/material.SearchBar.hintStyle",
+          "Flutter/material.SearchBar.textStyle",
+          "Flutter/material.SearchBarThemeData.hintStyle",
+          "Flutter/material.SearchBarThemeData.textStyle",
+          "Flutter/material.SearchDelegate.searchFieldStyle",
+          "Flutter/material.SearchViewThemeData.headerHintStyle",
+          "Flutter/material.SearchViewThemeData.headerTextStyle",
+          "Flutter/material.SelectableText.style",
+          "Flutter/material.SimpleDialog.contentTextStyle",
+          "Flutter/material.SimpleDialog.titleTextStyle",
+          "Flutter/material.SliderThemeData.valueIndicatorTextStyle",
+          "Flutter/material.SliverAppBar.titleTextStyle",
+          "Flutter/material.SliverAppBar.toolbarTextStyle",
+          "Flutter/material.SnackBarThemeData.contentTextStyle",
+          "Flutter/material.StepStyle.indexStyle",
+          "Flutter/material.TabBar.labelStyle",
+          "Flutter/material.TabBar.unselectedLabelStyle",
+          "Flutter/material.TabBarTheme.labelStyle",
+          "Flutter/material.TabBarTheme.unselectedLabelStyle",
+          "Flutter/material.TabBarThemeData.labelStyle",
+          "Flutter/material.TabBarThemeData.unselectedLabelStyle",
+          "Flutter/material.TextField.style",
+          "Flutter/material.TextTheme.bodyLarge",
+          "Flutter/material.TextTheme.bodyMedium",
+          "Flutter/material.TextTheme.bodySmall",
+          "Flutter/material.TextTheme.displayLarge",
+          "Flutter/material.TextTheme.displayMedium",
+          "Flutter/material.TextTheme.displaySmall",
+          "Flutter/material.TextTheme.headlineLarge",
+          "Flutter/material.TextTheme.headlineMedium",
+          "Flutter/material.TextTheme.headlineSmall",
+          "Flutter/material.TextTheme.labelLarge",
+          "Flutter/material.TextTheme.labelMedium",
+          "Flutter/material.TextTheme.labelSmall",
+          "Flutter/material.TextTheme.titleLarge",
+          "Flutter/material.TextTheme.titleMedium",
+          "Flutter/material.TextTheme.titleSmall",
+          "Flutter/material.TimePickerThemeData.dayPeriodTextStyle",
+          "Flutter/material.TimePickerThemeData.dialTextStyle",
+          "Flutter/material.TimePickerThemeData.helpTextStyle",
+          "Flutter/material.TimePickerThemeData.hourMinuteTextStyle",
+          "Flutter/material.TimePickerThemeData.timeSelectorSeparatorTextStyle",
+          "Flutter/material.ToggleButtons.textStyle",
+          "Flutter/material.ToggleButtonsThemeData.textStyle",
+          "Flutter/material.Tooltip.textStyle",
+          "Flutter/material.TooltipThemeData.textStyle",
+          "Flutter/painting.InlineSpan.style",
+          "Flutter/painting.TextStyle.height",
+          "Flutter/rendering.RenderErrorBox.textStyle",
+          "Flutter/widgets.AnimatedDefaultTextStyle.style",
+          "Flutter/widgets.Banner.textStyle",
+          "Flutter/widgets.BannerPainter.textStyle",
+          "Flutter/widgets.DefaultTextStyle.style",
+          "Flutter/widgets.DefaultTextStyleTransition.style",
+          "Flutter/widgets.EditableText.style",
+          "Flutter/widgets.MediaQueryData.lineHeightScaleFactorOverride",
+          "Flutter/widgets.SpellCheckConfiguration.misspelledTextStyle",
+          "Flutter/widgets.Text.style",
+          "Flutter/widgets.WidgetsApp.textStyle"
+        ],
         "GTK": [
           "GTK/Settings.gtk-hint-font-metrics"
         ]
@@ -82244,17 +82433,17 @@
       "style.textDecorationThickness=from-font"
     ],
     "gpuiChromeTestable": {
-      "noWebForm": 1324,
+      "noWebForm": 1272,
       "placeholder": 565,
       "referenceCannotDraw": 51,
-      "supported": 6964,
-      "total": 6964
+      "supported": 7017,
+      "total": 7017
     },
     "gpuiExamples": {
       "chrome": 5789,
       "concretePlaceholder": 12,
-      "nativeHost": 1175,
-      "noOfficialProof": 1375,
+      "nativeHost": 1228,
+      "noOfficialProof": 1323,
       "otherUnsupported": 0,
       "placeholder": 565,
       "unattributed": 0,
@@ -82263,8 +82452,8 @@
     "hostComparisons": {
       "byPlatform": {
         "Android": {
-          "direct": 35,
-          "equivalent": 217,
+          "direct": 37,
+          "equivalent": 265,
           "noVisibleEffect": 3,
           "unequal": 0
         },
@@ -82275,9 +82464,9 @@
           "unequal": 0
         },
         "Flutter": {
-          "direct": 29,
-          "equivalent": 310,
-          "noVisibleEffect": 9,
+          "direct": 30,
+          "equivalent": 312,
+          "noVisibleEffect": 10,
           "unequal": 0
         },
         "GTK": {
@@ -82300,14 +82489,14 @@
         }
       },
       "distinctCells": {
-        "direct": 183,
-        "equivalent": 992,
-        "noVisibleEffect": 42,
+        "direct": 186,
+        "equivalent": 1042,
+        "noVisibleEffect": 43,
         "unequal": 6
       },
       "raw": {
-        "direct": 267,
-        "equivalent": 1486,
+        "direct": 271,
+        "equivalent": 1538,
         "noVisibleEffect": 84,
         "unequal": 16
       },
@@ -82315,15 +82504,15 @@
     },
     "inputConverterRegistryEntries": 19,
     "modelProperties": 553,
-    "modelPropertiesWithoutRendererSupport": 65,
+    "modelPropertiesWithoutRendererSupport": 62,
     "renderers": {
       "android": {
         "supported": 211,
         "total": 1623
       },
       "gpui": {
-        "supported": 6964,
-        "total": 8904
+        "supported": 7017,
+        "total": 8905
       },
       "gtk": {
         "supported": 448,
@@ -82343,7 +82532,7 @@
       },
       "web": {
         "supported": 5791,
-        "total": 8904
+        "total": 8905
       }
     },
     "sourcePlatforms": {
@@ -82354,8 +82543,8 @@
         "gpuiExamples": {
           "chrome": 2109,
           "concretePlaceholder": 1,
-          "nativeHost": 270,
-          "noOfficialProof": 298,
+          "nativeHost": 320,
+          "noOfficialProof": 248,
           "otherUnsupported": 0,
           "placeholder": 164,
           "unattributed": 0,
@@ -82365,8 +82554,8 @@
         "mappedProperties": 163,
         "noGpuiData": 0,
         "noWrites": 8,
-        "noneSupportedGpui": 5,
-        "partialGpui": 42,
+        "noneSupportedGpui": 3,
+        "partialGpui": 44,
         "registered": 519,
         "resetOnly": 0,
         "separateRuleInputs": 80,
@@ -82380,7 +82569,7 @@
           "resource": 6,
           "surroundings": 80
         },
-        "withoutGpuiExample": 5
+        "withoutGpuiExample": 3
       },
       "Compose": {
         "aliases": 563,
@@ -82422,23 +82611,23 @@
       "Flutter": {
         "aliases": 2240,
         "bundles": 218,
-        "dedicatedProperties": 194,
+        "dedicatedProperties": 195,
         "gpuiExamples": {
           "chrome": 2664,
           "concretePlaceholder": 12,
-          "nativeHost": 262,
-          "noOfficialProof": 351,
+          "nativeHost": 315,
+          "noOfficialProof": 305,
           "otherUnsupported": 0,
-          "placeholder": 206,
+          "placeholder": 207,
           "unattributed": 0,
-          "unresolved": 194
+          "unresolved": 195
         },
         "linked": 2557,
-        "mappedProperties": 194,
+        "mappedProperties": 195,
         "noGpuiData": 0,
         "noWrites": 49,
-        "noneSupportedGpui": 8,
-        "partialGpui": 53,
+        "noneSupportedGpui": 6,
+        "partialGpui": 56,
         "registered": 2824,
         "resetOnly": 0,
         "separateRuleInputs": 218,
@@ -82451,7 +82640,7 @@
           "resource": 1,
           "surroundings": 291
         },
-        "withoutGpuiExample": 8
+        "withoutGpuiExample": 6
       },
       "GPUI": {
         "aliases": 0,
@@ -82488,8 +82677,8 @@
         "gpuiExamples": {
           "chrome": 1736,
           "concretePlaceholder": 4,
-          "nativeHost": 36,
-          "noOfficialProof": 59,
+          "nativeHost": 39,
+          "noOfficialProof": 57,
           "otherUnsupported": 0,
           "placeholder": 121,
           "unattributed": 0,
@@ -82499,8 +82688,8 @@
         "mappedProperties": 117,
         "noGpuiData": 0,
         "noWrites": 0,
-        "noneSupportedGpui": 5,
-        "partialGpui": 20,
+        "noneSupportedGpui": 4,
+        "partialGpui": 21,
         "registered": 307,
         "resetOnly": 0,
         "separateRuleInputs": 113,
@@ -82515,7 +82704,7 @@
           "shorthand": 17,
           "surroundings": 113
         },
-        "withoutGpuiExample": 5
+        "withoutGpuiExample": 4
       },
       "Qt": {
         "aliases": 0,

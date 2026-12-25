@@ -31019,21 +31019,27 @@
     },
     {
       "cell": "style.initialScrollOffsetX=length:px",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_x",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_x (dark) with 27 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetX=length:rem",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_x",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_x (dark) with 27 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetX=length:em",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_x",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_x (dark) with 27 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetX=length:ch",
@@ -31103,123 +31109,163 @@
     },
     {
       "cell": "style.initialScrollOffsetX=length:pt",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_x",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_x (dark) with 27 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetX=length:dp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_x",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): dui's picture of layout.scroll_initial_x (dark) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.initialScrollOffsetX=length:vw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_x",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_x (dark) with 27 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetX=length:vh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_x",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_x (dark) with 27 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetX=length:svw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_x",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_x (dark) with 27 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetX=length:svh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_x",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_x (dark) with 27 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetX=length:lvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_x",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_x (dark) with 27 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetX=length:lvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_x",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_x (dark) with 27 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetX=length:dvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_x",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_x (dark) with 27 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetX=length:dvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_x",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_x (dark) with 27 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetX=length:vmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_x",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_x (dark) with 27 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetX=length:vmax",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_x",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_x (dark) with 27 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetX=length:cqw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_x",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_x (dark) with 27 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetX=length:cqh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_x",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_x (dark) with 27 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetX=length:cqi",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_x",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_x (dark) with 27 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetX=length:cqb",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_x",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_x (dark) with 27 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetX=length:cqmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_x",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_x (dark) with 27 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetX=length:cqmax",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_x",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_x (dark) with 27 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetX=length:sp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_x",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_x (dark) with 27 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetX=clamp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_x",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_x (dark) with 27 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetX=auto",
@@ -31229,15 +31275,19 @@
     },
     {
       "cell": "style.initialScrollOffsetX=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_x",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_x (dark) with 27 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetX=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_x",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_x (dark) with 27 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetX=unresolved",
@@ -31247,21 +31297,27 @@
     },
     {
       "cell": "style.initialScrollOffsetY=length:px",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_y",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_y (dark) with 41 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetY=length:rem",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_y",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_y (dark) with 41 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetY=length:em",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_y",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_y (dark) with 41 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetY=length:ch",
@@ -31331,123 +31387,163 @@
     },
     {
       "cell": "style.initialScrollOffsetY=length:pt",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_y",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_y (dark) with 41 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetY=length:dp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_y",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): dui's picture of layout.scroll_initial_y (dark) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.initialScrollOffsetY=length:vw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_y",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_y (dark) with 41 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetY=length:vh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_y",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_y (dark) with 41 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetY=length:svw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_y",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_y (dark) with 41 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetY=length:svh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_y",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_y (dark) with 41 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetY=length:lvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_y",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_y (dark) with 41 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetY=length:lvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_y",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_y (dark) with 41 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetY=length:dvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_y",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_y (dark) with 41 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetY=length:dvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_y",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_y (dark) with 41 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetY=length:vmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_y",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_y (dark) with 41 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetY=length:vmax",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_y",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_y (dark) with 41 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetY=length:cqw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_y",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_y (dark) with 41 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetY=length:cqh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_y",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_y (dark) with 41 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetY=length:cqi",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_y",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_y (dark) with 41 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetY=length:cqb",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_y",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_y (dark) with 41 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetY=length:cqmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_y",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_y (dark) with 41 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetY=length:cqmax",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_y",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_y (dark) with 41 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetY=length:sp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_y",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_y (dark) with 41 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetY=clamp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_y",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_y (dark) with 41 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetY=auto",
@@ -31457,15 +31553,19 @@
     },
     {
       "cell": "style.initialScrollOffsetY=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_y",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_y (dark) with 41 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetY=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_y",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_y (dark) with 41 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetY=unresolved",
