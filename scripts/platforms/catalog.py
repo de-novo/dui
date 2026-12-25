@@ -114,7 +114,7 @@ def web_inputs():
 
 
 def properties(binding):
-    """The model properties one registry entry can write, in registry order."""
+    """Explicit destinations in registry order, then the remaining matrix routes."""
     names = []
     for write in [*binding.get("writes", [binding]), *filter(None, [binding.get("list")])]:
         # A write whose property another input chooses, such as an extent along the scroll axis.
@@ -125,13 +125,35 @@ def properties(binding):
                 names.append(name)
         # Properties that a group of parts sets besides the first one.
         names += write.get("also", [])
-    return list(dict.fromkeys(names))
+    return list(dict.fromkeys([*names, *binding.get("matrixProperties", [])]))
+
+
+def linked_bindings(bindings, rows):
+    """Use the Rust matrix for conditional, mirrored and spelling-specific writes."""
+    routes = {name: [] for name in bindings}
+    for row in rows:
+        for platform, inputs in row["sourceInputs"].items():
+            if platform != "Web":
+                for name in inputs:
+                    routes[name].append(row["property"])
+    for name, binding in bindings.items():
+        missing = set(properties(binding)) - set(routes[name])
+        if missing:
+            raise ValueError(f"Stale native support matrix for {name}: {sorted(missing)}")
+    # Two aliases of the same definition may have different directAlso destinations.
+    return {name: dict(binding, matrixProperties=routes[name]) for name, binding in bindings.items()}
 
 
 INPUT_FILES = sorted((ROOT / "rules/input/native-inputs").glob("*.json"))
 
 
 VALUE_FILES = sorted((ROOT / "rules/input/native-values").glob("*.json"))
+
+
+def sdk_values():
+    # Font traits and metrics are measurements, not API names. Still hash both files.
+    measurements = {"apple-font-traits.v1.json", "apple-system-font.v1.json"}
+    return native_values([json.loads(f.read_text()) for f in VALUE_FILES if f.name not in measurements])
 
 
 def through_families(name, families, known):
@@ -301,31 +323,29 @@ def write_crosswalk(output, rows, concepts, bindings, families=()):
                                      for p in platforms], *cells])
 
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("snapshots", type=Path)
-    parser.add_argument("output", type=Path)
-    args = parser.parse_args()
+def generate(snapshots, output):
     sources = json.loads((HERE / "sources.json").read_text())
     registry = json.loads((ROOT / "rules/input/native.v1.json").read_text())
     inputs = [json.loads(f.read_text()) for f in INPUT_FILES]
     bindings, assessed = native_inputs(registry, inputs)
+    matrix = json.loads((ROOT / "rules/support-matrix.v1.json").read_text())
+    bindings = linked_bindings(bindings, matrix["modelProperties"])
     families = shared_types(inputs)
-    values = native_values([json.loads(f.read_text()) for f in VALUE_FILES])
-    rows, hashes = build(args.snapshots, sources, bindings, assessed, values, families)
+    values = sdk_values()
+    rows, hashes = build(snapshots, sources, bindings, assessed, values, families)
     missing = (bindings.keys() | assessed.keys()) - {r[0] + "/" + canonical(r[0], r[2]) for r in rows}
     missing -= generic_inputs(registry, inputs)
+    # Keep diagnostic files out of the normal output when the SDK index is incomplete.
     if missing:
-        raise ValueError("Bindings missing from SDK snapshots: " + str(sorted(missing)))
-    matrix = json.loads((ROOT / "rules/support-matrix.v1.json").read_text())
+        output = output / "incomplete"
+    output.mkdir(parents=True, exist_ok=True)
     concepts = {row["property"]: row for row in matrix["modelProperties"]}
-    args.output.mkdir(parents=True, exist_ok=True)
-    write_crosswalk(args.output, rows, concepts, bindings, families)
-    with (args.output / "catalog.csv").open("w", newline="", encoding="utf-8-sig") as file:
+    write_crosswalk(output, rows, concepts, bindings, families)
+    with (output / "catalog.csv").open("w", newline="", encoding="utf-8-sig") as file:
         writer = csv.writer(file)
         writer.writerow(["platform", "kind", "path", "identity", "source", "inputMapping"])
         writer.writerows(rows)
-    with (args.output / "bindings.csv").open("w", newline="", encoding="utf-8-sig") as file:
+    with (output / "bindings.csv").open("w", newline="", encoding="utf-8-sig") as file:
         writer = csv.writer(file)
         platforms = sorted({p for row in concepts.values() for p in row["renderers"]})
         writer.writerow(["input", "valueKind", "property", "affectsGeometry", *platforms])
@@ -344,7 +364,18 @@ if __name__ == "__main__":
                  "rules/browser-chromium-support.v1.json", "crates/dui-css/rules/css-property-values.v1.json"):
         sources[file] = "repo:" + file
         hashes[file] = hashlib.sha256((ROOT / file).read_bytes()).hexdigest()
-    (args.output / "sources.json").write_text(json.dumps({
+    (output / "sources.json").write_text(json.dumps({
         name: {"source": sources[name], "sha256": digest} for name, digest in hashes.items()
     }, indent=2, sort_keys=True) + "\n")
+    if missing:
+        (output / "missing.txt").write_text("".join(name + "\n" for name in sorted(missing)))
+        raise ValueError("Bindings missing from SDK snapshots: " + str(sorted(missing)))
     print(len(rows), "records,", len(bindings), "native bindings,", len(assessed), "assessed gaps")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("snapshots", type=Path)
+    parser.add_argument("output", type=Path)
+    args = parser.parse_args()
+    generate(args.snapshots, args.output)
