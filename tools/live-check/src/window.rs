@@ -144,32 +144,35 @@ impl Window {
             }
             thread::sleep(Duration::from_millis(100));
         }
-        // Filter to the family of cards, choose the requested one and fit them together.
-        chrome.evaluate(&tab,&format!("(()=>{{const f=document.querySelector('#find'); f.value={}; f.dispatchEvent(new Event('input'))}})()",json!(route)))?;
-        let mut last = Value::Null;
-        let mut moved = false;
-        loop {
-            let status = ready(&mut chrome, &tab)?;
-            if status["selection"]["route"] == route {
-                break;
-            }
-            if start.elapsed() > Duration::from_secs(120) {
-                return Err(
-                    format!("could not select {route}, got {}", status["selection"]).into(),
-                );
-            }
-            if status["filter"] == route && (!moved || status["selected"] != last) {
-                last = status["selected"].clone();
-                if !moved {
-                    key(&mut chrome, &tab, "Enter", "Enter", 13)?;
-                    chrome.evaluate(&tab, "document.querySelector('textarea').focus()")?;
+        // Source inventory and discovery must work on the initial map without input.
+        if plan.cold.as_ref().and_then(|cold| cold.started).is_none() {
+            // Filter to the family of cards, choose the requested one and fit them together.
+            chrome.evaluate(&tab,&format!("(()=>{{const f=document.querySelector('#find'); f.value={}; f.dispatchEvent(new Event('input'))}})()",json!(route)))?;
+            let mut last = Value::Null;
+            let mut moved = false;
+            loop {
+                let status = ready(&mut chrome, &tab)?;
+                if status["selection"]["route"] == route {
+                    break;
                 }
-                key(&mut chrome, &tab, "ArrowRight", "ArrowRight", 39)?;
-                moved = true;
+                if start.elapsed() > Duration::from_secs(120) {
+                    return Err(
+                        format!("could not select {route}, got {}", status["selection"]).into(),
+                    );
+                }
+                if status["filter"] == route && (!moved || status["selected"] != last) {
+                    last = status["selected"].clone();
+                    if !moved {
+                        key(&mut chrome, &tab, "Enter", "Enter", 13)?;
+                        chrome.evaluate(&tab, "document.querySelector('textarea').focus()")?;
+                    }
+                    key(&mut chrome, &tab, "ArrowRight", "ArrowRight", 39)?;
+                    moved = true;
+                }
+                thread::sleep(Duration::from_millis(50));
             }
-            thread::sleep(Duration::from_millis(50));
+            key(&mut chrome, &tab, "m", "KeyM", 77)?;
         }
-        key(&mut chrome, &tab, "m", "KeyM", 77)?;
         chrome.call(Some(&tab), "DOM.enable", json!({}))?;
         chrome.call(Some(&tab), "DOM.getDocument", json!({"depth":1}))?;
         let status = ready(&mut chrome, &tab)?;

@@ -33,6 +33,20 @@ pub struct Plan {
     /// Changes of a stylesheet, and another dui to compare the pictures after them with.
     pub fresh: Option<Fresh>,
     pub seen: Option<Seen>,
+    /// Only plans that exercise startup need a known source inventory.
+    pub cold: Option<Cold>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Cold {
+    pub screens: Vec<String>,
+    pub text: String,
+    pub heading_px: f64,
+    /// A single output directory under the disposable copy.
+    pub build: String,
+    #[serde(skip)]
+    pub started: Option<std::time::Instant>,
 }
 
 /// The viewer measurement is opt-in. Existing delivery-only plans need no Chrome.

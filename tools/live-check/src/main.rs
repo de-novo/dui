@@ -53,7 +53,8 @@ const USAGE: &str = "usage: dui-live-check PLAN.json [--dui DUI --app FOLDER] [-
 fn run() -> Result<bool, Box<dyn Error>> {
     let mut arguments = env::args().skip(1);
     let plan = arguments.next().ok_or(USAGE)?;
-    let mut plan: Plan = serde_json::from_slice(&fs::read(plan)?)?;
+    let bytes = fs::read(plan)?;
+    let mut plan: Plan = serde_json::from_slice(&bytes)?;
     let (mut dui, mut app) = (None, None);
     let mut seen = false;
     let mut lines: Vec<u32> = Vec::new();
@@ -65,6 +66,26 @@ fn run() -> Result<bool, Box<dyn Error>> {
             line => lines.push(line.parse().map_err(|_| USAGE)?),
         }
     }
+    let mut cold_passed = true;
+    if seen && let (Some(dui), Some(app)) = (&dui, &app) {
+        let (cold, rest) = sessions(&lines);
+        if !cold.is_empty() {
+            let cold_run = || -> Result<bool, Box<dyn Error>> {
+                let mut copy: Plan = serde_json::from_slice(&bytes)?;
+                let _session = Started::cold(Path::new(dui), Path::new(app), &mut copy)?;
+                let mut live = Live::new(&copy.viewer, &copy)?;
+                seen::run(&copy, &mut live, &cold)
+            };
+            cold_passed = cold_run().unwrap_or_else(|error| {
+                eprintln!("cold checks {cold:?} could not start: {error}");
+                false
+            });
+            if rest.is_empty() {
+                return Ok(cold_passed);
+            }
+            lines = rest;
+        }
+    }
     let _started = match (dui, app) {
         (Some(dui), Some(app)) => Some(set_up(&dui, &app, &mut plan, seen)?),
         (None, None) => None,
@@ -72,7 +93,7 @@ fn run() -> Result<bool, Box<dyn Error>> {
     };
     let mut live = Live::new(&plan.viewer, &plan)?;
     if seen {
-        return seen::run(&plan, &mut live, &lines);
+        return Ok(seen::run(&plan, &mut live, &lines)? && cold_passed);
     }
     println!("{}", load());
     checks::all_drawn(&mut live)?;
@@ -94,6 +115,17 @@ fn run() -> Result<bool, Box<dyn Error>> {
     println!("{}", load());
     println!("{}", counted(&passed));
     Ok(passed.values().all(|passes| *passes))
+}
+
+/// Cold checks run before the independent session that has a map and --server.
+fn sessions(lines: &[u32]) -> (Vec<u32>, Vec<u32>) {
+    if lines.is_empty() {
+        return (vec![1, 2], (3..=18).collect());
+    }
+    lines
+        .iter()
+        .copied()
+        .partition(|line| matches!(line, 1 | 2))
 }
 
 fn set_up(dui: &str, app: &str, plan: &mut Plan, seen: bool) -> Result<Started, Box<dyn Error>> {
@@ -133,6 +165,18 @@ fn counted(passed: &BTreeMap<u32, bool>) -> String {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn existing_plans_and_warm_invocations_need_no_cold_configuration() {
+        let mut value: serde_json::Value =
+            serde_json::from_str(include_str!("../plans/shadcn-admin.json")).expect("plan");
+        value.as_object_mut().expect("plan").remove("cold");
+        let plan: super::Plan = serde_json::from_value(value).expect("old plan");
+        assert!(plan.cold.is_none());
+        assert_eq!(super::sessions(&[7, 3, 17]), (vec![], vec![7, 3, 17]));
+        assert_eq!(super::sessions(&[1, 7, 2, 9]), (vec![1, 2], vec![7, 9]));
+        assert_eq!(super::sessions(&[]).1, (3..=18).collect::<Vec<_>>());
+    }
+
     #[test]
     fn a_line_counts_once_and_the_own_criterion_does_not() {
         let passed = [(0, false), (3, true), (7, false)].into_iter().collect();

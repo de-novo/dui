@@ -38,6 +38,66 @@ impl Drop for Started {
 }
 
 impl Started {
+    fn empty(name: &str) -> io::Result<Self> {
+        let folder = env::temp_dir().join(format!("dui-{name}-{}", process::id()));
+        fs::create_dir(&folder)?;
+        Ok(Self {
+            groups: Vec::new(),
+            folder: folder.canonicalize()?,
+        })
+    }
+
+    /// No map, no build and no developer server. Only the verifier opens a browser.
+    pub fn cold(dui: &Path, app: &Path, plan: &mut Plan) -> Result<Self, Box<dyn Error>> {
+        let cold = plan.cold.as_mut().ok_or("plan has no cold expectations")?;
+        let mut started = Self::empty("cold")?;
+        let copy = started.folder.join("app");
+        copy_folder(&app.canonicalize()?, &copy)?;
+        // A plan may never remove a path outside the copy, even via a symlink.
+        let name = Path::new(&cold.build);
+        if name.file_name() != Some(name.as_os_str()) || name == Path::new(".git") {
+            return Err("expected a single build directory name".into());
+        }
+        let build = copy.join(name);
+        if build.try_exists()? {
+            fs::remove_dir_all(build)?;
+        }
+        let [port, ..] = free_ports()?;
+        let home = format!("HOME={}", started.home("home")?.display());
+        let dui = dui.canonicalize()?.display().to_string();
+        let args = [
+            "env",
+            &home,
+            &dui,
+            "open",
+            "--no-open",
+            "--port",
+            &port.to_string(),
+        ]
+        .map(str::to_owned);
+        cold.started = Some(Instant::now());
+        started.run(&args, &copy, "dui", port)?;
+        plan.viewer = format!("http://127.0.0.1:{port}");
+        plan.app = copy;
+        Ok(started)
+    }
+
+    /// The test starts the developer's server only after the map has painted.
+    pub fn late_server(plan: &Plan) -> Result<Self, Box<dyn Error>> {
+        if plan.cold.as_ref().and_then(|cold| cold.started).is_none() {
+            return Err("no disposable cold session".into());
+        }
+        let mut started = Self::empty("late-server")?;
+        let [port, ..] = free_ports()?;
+        let server: Vec<_> = plan
+            .server
+            .iter()
+            .map(|word| word.replace("{port}", &port.to_string()))
+            .collect();
+        started.run(&server, &plan.app, "server", port)?;
+        Ok(started)
+    }
+
     /// Copies `app`, starts everything, and writes the addresses into the plan.
     pub fn new(
         dui: &Path,
@@ -45,12 +105,7 @@ impl Started {
         plan: &mut Plan,
         seen: bool,
     ) -> Result<Self, Box<dyn Error>> {
-        let folder = env::temp_dir().join(format!("dui-live-check-{}", process::id()));
-        fs::create_dir(&folder)?;
-        let mut started = Self {
-            groups: Vec::new(),
-            folder: folder.canonicalize()?,
-        };
+        let mut started = Self::empty("live-check")?;
         let dui = dui.canonicalize()?;
         let copy = started.folder.join("app");
         copy_folder(app, &copy)?;
