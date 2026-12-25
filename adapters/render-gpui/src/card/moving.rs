@@ -165,11 +165,7 @@ impl Picture {
 /// the size of an intersection is calculated anew and is rarely the same number.
 fn holds(outer: Bounds<Pixels>, inner: Bounds<Pixels>) -> bool {
     let outer = outer.dilate(px(0.01));
-    inner.is_empty()
-        || inner.left() >= outer.left()
-            && inner.top() >= outer.top()
-            && inner.right() <= outer.right()
-            && inner.bottom() <= outer.bottom()
+    inner.is_empty() || inner.intersect(&outer) == inner
 }
 
 impl Kept {
