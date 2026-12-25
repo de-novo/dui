@@ -15,6 +15,7 @@ Options:
   --no-browser  Alias for --no-open
   --no-open     Print the URL without launching a browser (the default for dui serve)
   --no-execute  Keep source-model cards static; do not start background browserless execution
+                Cannot be combined with --server
   -h, --help    Print this help
 ";
 
@@ -59,6 +60,7 @@ AUTH
 VIEW
   dui open [RUN_DIR...] [OPTIONS]         Open the screen-map viewer in a browser
       --viewer gpui|canvas                 Select the local viewer (DUI_VIEWER)
+      --server ORIGIN                      Follow a local server. Incompatible with --no-execute
       --port PORT | --no-open | --no-execute
                                            Bind port / skip browser / keep cards static
   dui serve [RUN_DIR...] [OPTIONS]        Same as `dui open --no-open`

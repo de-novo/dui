@@ -417,6 +417,7 @@ impl<'a> RuntimeIntake<'a> {
 /// left for the executor to report as pending with its reason.
 pub fn read_runtime_resources(
     execution_output: &Value,
+    served: bool,
     base_url: &str,
     worker_state: &Value,
     prior_records: &[sm::RemoteResource],
@@ -436,6 +437,16 @@ pub fn read_runtime_resources(
         .flatten()
     {
         if let Some((url, kind)) = eligible_runtime_request(entry, &base, declared) {
+            // On a served page only elements may load public assets. A script asking
+            // for the same URL still needs a declared or derived answer.
+            if served
+                && matches!(
+                    kind,
+                    sm::RemoteResourceKind::Fetch | sm::RemoteResourceKind::XmlHttpRequest
+                )
+            {
+                continue;
+            }
             wanted.entry(url.to_string()).or_default().insert(kind);
         }
     }
