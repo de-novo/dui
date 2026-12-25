@@ -14,7 +14,6 @@ pub mod cascade;
 pub mod clip;
 pub mod color_syntax;
 mod colorspace;
-pub mod combine;
 pub mod content;
 pub mod corner_radius;
 pub mod css_text;
@@ -60,13 +59,9 @@ pub use candidate::{intern_candidate_set, temporary_candidate_set_id};
 pub use cascade::{
     CascadeTable, INVALID_CSS_DECLARATION_CODE, IndependentStylesheet, container_name_idents,
     container_shorthand_parts, css_property, expand_declaration,
-    invalid_css_declaration_diagnostic, parse_concatenated_file, parse_file,
-    parse_independent_files, parse_selector, rule_targets_pseudo_element,
-    selector_subject_is_pseudo_element, split_declarations, split_selector_list, typed_value,
-};
-pub use combine::{
-    BuiltCssSegment, CombinedCssSource, StylesheetSource, combine_sources,
-    finish_concatenated_cascade, line_starts, remap_location, segment_for,
+    invalid_css_declaration_diagnostic, parse_file, parse_independent_files, parse_selector,
+    rule_targets_pseudo_element, selector_subject_is_pseudo_element, split_declarations,
+    split_selector_list, typed_value,
 };
 pub use declaration::{
     FONT_SHAPING_PENDING_REASON, declaration, font_shaping_inline_properties, grid_preview,

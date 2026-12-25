@@ -1,6 +1,7 @@
 // Bars at the edges of a page, tabs and the drawer.
 import { barGround, beforeActions, barShadow, buttonInCut, cutFor, cutGlyph } from "../android-material-look/bar-cut.mjs";
 import { withOwnView } from "../android-material-look/menu-actions.mjs";
+import { withInsets } from "../android-material-look/toolbar-insets.mjs";
 import { ON_SURFACE, OWN_VIEW, extend, icon, layers, part, recolored, rule, text } from "./shared.mjs";
 
 /// Columns of one width, whatever they hold.
@@ -26,14 +27,11 @@ const ACCENTED = [["variant:primary"], ["variant:primary-surface", "!scheme:dark
 const accented = (style, ...states) => ACCENTED.map((when) => rule([...when, ...states], style));
 
 /// Bars have no color of their own; what stands around them gives it.
-export const navigationBar = ({ newer, facts }) =>
-  extend(newer["navigation-bar"], ({ root }) => {
-    const [bar, alone, led] = [
-      facts.size("navigation-bar"),
-      facts.label("navigation-bar").frame.x,
-      facts.label("navigation-bar-leading").frame.x,
-    ];
-    const back = facts.view("navigation-bar-leading", "AppCompatImageButton");
+export function navigationBar({ newer, facts }) {
+  const alone = facts.label("navigation-bar").frame.x;
+  const back = facts.view("navigation-bar-leading", "AppCompatImageButton");
+  const base = extend(newer["navigation-bar"], ({ root }) => {
+    const bar = facts.size("navigation-bar");
     root.style = {
       alignItems: "center",
       minHeight: bar.height,
@@ -61,7 +59,6 @@ export const navigationBar = ({ newer, facts }) =>
     const titles = part(root, "titles");
     titles.style.paddingStart = alone;
     titles.when = [
-      rule(["slot:leading"], { paddingStart: led - back.width }),
       rule(["variant:centered"], { alignItems: "center" }),
     ];
     withOwnView(root);
@@ -77,6 +74,9 @@ export const navigationBar = ({ newer, facts }) =>
     actions.style.color = "$textSecondary";
     (actions.when ??= []).push(...accented({ color: "$onPrimary" }));
   });
+  const navigation = facts.label("navigation-bar-leading").frame.x;
+  return withInsets(base, { titles: "titles", property: "paddingStart", lead: back.width, navigation });
+}
 
 export const tabBar = ({ facts }) => ({
   root: {

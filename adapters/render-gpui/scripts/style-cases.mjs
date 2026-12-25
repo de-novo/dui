@@ -6,6 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { appResources } from "../../../scripts/platforms/android-app.mjs";
 import { androidLayout } from "../../../scripts/platforms/android.mjs";
+import { controlTree } from "../../../adapters/native-map/controls.mjs";
 import { convertElement } from "../../../scripts/platforms/convert.mjs";
 import { repoRoot } from "./chrome-models.mjs";
 import { location, textNode } from "./picture-content.mjs";
@@ -187,5 +188,25 @@ export function factSelection({ tree }) {
 export const factEnvironment = ({ tree }) =>
   pieces(tree).some(({ scrollbar }) => scrollbar) ? { language: "en-US", languageSource: "state", scrollbar: { type: "classic" } } : undefined;
 
+/// A control that an app gave a style, whose `type` and arguments the converter reads.
+function widgetTree(platform, tree) {
+  const whole = (fact) => ({ platform, direction: "ltr", ...fact, from: { syntax: "inline", text: fact.path, location } });
+  // A widget in an argument of another has its facts as well.
+  const read = (value) => {
+    if (Array.isArray(value)) return value.map(read);
+    if (!value || typeof value !== "object") return value;
+    return Object.fromEntries(Object.entries(value).map(([name, one]) => [name, name === "facts" ? one.map(whole) : read(one)]));
+  };
+  return controlTree({ platform: platform.toLowerCase(), type: tree.type, arguments: read(tree.arguments), facts: tree.facts.map(whole), location, id: "case" }, convertElement);
+}
+
+/// Every control of the tree in the scheme the host drew it in.
+function inScheme(node, scheme) {
+  if (node.control) node.control.scheme ??= scheme;
+  for (const child of node.children ?? []) inScheme(child, scheme);
+  return node;
+}
+
 /// The model of a case whose `tree` holds the widgets and what they were given.
-export const factTree = (platform) => (one) => factNode(one.tree, platform, "case");
+export const factTree = (platform) => (one, scheme) =>
+  one.tree.type ? inScheme(widgetTree(platform, one.tree), scheme) : factNode(one.tree, platform, "case");

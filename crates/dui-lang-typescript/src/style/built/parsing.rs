@@ -242,6 +242,29 @@ mod tests {
     }
 
     #[test]
+    fn drops_what_is_no_declaration_and_names_it() {
+        for (css, dropped) in [
+            (".icon{background-image:url(../media/icon-a.svg);)}", ")"),
+            (".a{color:red;)}", ")"),
+            (".card{color:#123456;broken}", "broken"),
+            (
+                ".a{--color-Organic Search:red}",
+                "--color-Organic Search:red",
+            ),
+        ] {
+            assert_recovers(&[css]);
+            let (_, _, diagnostics) = parse_built(css);
+            let named = format!(": {dropped} is no declaration; a browser drops it");
+            assert!(
+                diagnostics.iter().any(|one| {
+                    one.code == "invalid-css-declaration" && one.message.ends_with(&named)
+                }),
+                "{css}: {diagnostics:?}"
+            );
+        }
+    }
+
+    #[test]
     fn recovers_named_container_queries() {
         assert_recovers(&[
             "@container status (width>=88px){.note{display:block}}.card{color:#123456}",
@@ -291,10 +314,8 @@ mod tests {
             "@font-face{src:url(../media/font.woff2)format(\"woff2\"}",
             "@font-face{src:url(../media/font.woff2)format(\"woff2\";font-weight:400}",
             ".icon{background-image:url(../media/icon-a.svg))}",
-            ".icon{background-image:url(../media/icon-a.svg);)}",
             ".icon{background-image:url (../media/icon-a.svg)}",
             ".a{color:red)format(\"woff2\")}",
-            ".a{color:red;)}",
             ".a{color:foo(../media/icon.svg)}",
             ".a{background-image:url(\"../media/icon.svg\"}",
             ".a{background-image:url(\"../media/icon.svg\") )}",
@@ -449,7 +470,6 @@ mod tests {
             ".card{color:#123456",
             ".card{color:}",
             "@container status (width>=88px){.note{color:}}",
-            ".card{color:#123456;broken}",
         ]);
         for css in [
             "@import \"./missing.css\";@container status (width>=88px){.note{display:block}}",
