@@ -46,10 +46,18 @@ function isMade(value: unknown): value is Made {
   return typeof value === "object" && value !== null && "_debugOwner" in value;
 }
 
+/** By the stack that React keeps: the elements in a component share the one of the component. */
+const calls = new WeakMap<object, Place | null>();
+
 function calledFrom(stack: Made["_debugStack"]): Place | null {
-  const text = typeof stack === "string" ? stack : stack?.stack;
+  const isKept = typeof stack === "object" && stack !== null;
+  const known = isKept ? calls.get(stack) : undefined;
+  if (known !== undefined) return known;
+  const text = isKept ? stack.stack : stack;
   // The first frame is the function that JSX calls.
-  return placeOfFrames(artifactFrames(text).slice(1));
+  const found = placeOfFrames(artifactFrames(text).slice(1));
+  if (isKept) calls.set(stack, found);
+  return found;
 }
 
 /** The first of `frames` that lies in the project's own source, as the developer wrote it. */
@@ -64,10 +72,22 @@ export function placeOfFrames(frames: Frame[]): Place | null {
 
 /** The place, when it is one in a file of the project and not of a library it uses. */
 function place(file: unknown, line: unknown, column: unknown): Place | null {
-  if (!projectRoot || typeof file !== "string" || !Number.isInteger(line)) return null;
-  const absolute = path.resolve(projectRoot, file);
-  const relative = path.relative(projectRoot, absolute).split(path.sep);
-  if (relative[0] === ".." || relative.includes("node_modules")) return null;
+  if (typeof file !== "string" || !Number.isInteger(line)) return null;
+  const own = projectFile(file);
   const known = Number.isInteger(column) ? Number(column) : 1;
-  return { file: absolute, line: Number(line), column: known };
+  return own ? { file: own, line: Number(line), column: known } : null;
+}
+
+const projectFiles = new Map<string, string | null>();
+
+function projectFile(file: string): string | null {
+  if (!projectRoot) return null;
+  let own = projectFiles.get(file);
+  if (own === undefined) {
+    const absolute = path.resolve(projectRoot, file);
+    const relative = path.relative(projectRoot, absolute).split(path.sep);
+    own = relative[0] === ".." || relative.includes("node_modules") ? null : absolute;
+    projectFiles.set(file, own);
+  }
+  return own;
 }

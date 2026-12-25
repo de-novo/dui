@@ -27,7 +27,7 @@ test("an element is where the developer wrote it, or the component of a library 
   const server = await serve(context, {
     "/": [
       "text/html",
-      '<!doctype html><p id="own"></p><p id="library"></p><p id="svelte"></p><script type="module" src="/src/App.tsx"></script>',
+      '<!doctype html><p id="own"></p><p id="sibling"></p><p id="library"></p><p id="svelte"></p><script type="module" src="/src/App.tsx"></script>',
     ],
     "/src/App.tsx": [
       "text/javascript",
@@ -39,6 +39,7 @@ document.body.append(...[...document.querySelectorAll('p')].map((p) => {
 }));
 const own = { _debugStack: App(), _debugOwner: null };
 at("own", { __reactFiber$1: own });
+at("sibling", { __reactFiber$1: { ...own } });
 at("library", { __reactFiber$1: { _debugStack: "Error\\n at lib.js:1:1", _debugOwner: own } });
 at("svelte", { __svelte_meta: { loc: { file: "src/App.svelte", line: 3, column: 4 } } });
 //# sourceMappingURL=data:application/json;base64,${Buffer.from(JSON.stringify(map)).toString("base64")}`,
@@ -50,6 +51,7 @@ at("svelte", { __svelte_meta: { loc: { file: "src/App.svelte", line: 3, column: 
   const original = (id: string) => find(tree, id)?.provenance?.original;
   const file = path.join(project, "src/App.tsx");
   assert.deepEqual(original("own"), { file, line: 5, column: 3 });
+  assert.deepEqual(original("sibling"), original("own"));
   assert.deepEqual(original("library"), { file, line: 5, column: 3 });
   assert.deepEqual(original("svelte"), {
     file: path.join(project, "src/App.svelte"),
