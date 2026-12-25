@@ -84,9 +84,13 @@ impl Styled<'_> {
 
     pub(super) fn edges(&self) -> Edges {
         let side = |property| self.signed(property).unwrap_or(0.0);
+        // A side without a width or line of its own has the ones of the whole border, as in
+        // block layout (`border: 1px solid` of `merror` in the user agent sheet).
         let border = |width, line| {
-            let drawn = !matches!(self.word(line), None | Some("none" | "hidden"));
-            if drawn { side(width) } else { 0.0 }
+            let line = self.word(line).or_else(|| self.word(P::BorderStyle));
+            let drawn = !matches!(line, None | Some("none" | "hidden"));
+            let width = self.signed(width).or_else(|| self.signed(P::BorderWidth));
+            if drawn { width.unwrap_or(0.0) } else { 0.0 }
         };
         let padding = self.sides(P::PaddingStart, P::PaddingEnd);
         let margin = self.sides(P::MarginStart, P::MarginEnd);
