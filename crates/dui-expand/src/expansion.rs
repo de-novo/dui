@@ -208,6 +208,7 @@ pub(crate) fn expand_model_inner(
     before_observer_delivery: bool,
     marks: &Marks,
 ) -> Result<ExpandedModel, ExpandError> {
+    let lap = std::time::Instant::now();
     let mut scoped;
     let model = if model
         .document_style
@@ -232,9 +233,13 @@ pub(crate) fn expand_model_inner(
             options.component
         )));
     };
+    dui_core::load_parts::note("x own copy of the model", lap);
+    let lap = std::time::Instant::now();
     let mut expander = Expander::new(model, options);
     let expanded = expand_target(&mut expander, model, options, &target.location);
     let mut root = single_root(&mut expander, expanded, target.location.clone());
+    dui_core::load_parts::note("x tree", lap);
+    let lap = std::time::Instant::now();
     let ancestry = document_ancestry::apply_document_ancestry_proofs(
         &mut root,
         model,
@@ -256,6 +261,8 @@ pub(crate) fn expand_model_inner(
     marks.put(&mut root);
     html_content::complete(&mut root);
     html_content::mark_focus(&mut root);
+    dui_core::load_parts::note("x ids and facts", lap);
+    let lap = std::time::Instant::now();
     expander.report.built_css_cascade = cascade::decide_built_css_cascade(
         &mut root,
         model,
@@ -272,6 +279,8 @@ pub(crate) fn expand_model_inner(
             proven_container_inline_sizes: &options.proven_container_inline_sizes,
         },
     );
+    dui_core::load_parts::note("x cascade", lap);
+    let lap = std::time::Instant::now();
     simplify_proven_equality_conditions(&mut root);
     drop_empty_unresolved_values(&mut root);
     cascade::detach_generated_boxes(&mut root);
@@ -323,7 +332,11 @@ pub(crate) fn expand_model_inner(
         &id_map,
     )?;
     published::record_inputs(&mut output, &mut expander, &options.values);
-    sm::validate(&output).map_err(|errors| {
+    dui_core::load_parts::note("x after the cascade", lap);
+    let lap = std::time::Instant::now();
+    let valid = sm::validate(&output);
+    dui_core::load_parts::note("x validate", lap);
+    valid.map_err(|errors| {
         let first: Vec<_> = errors.iter().take(6).map(ToString::to_string).collect();
         error(first.join("; "))
     })?;

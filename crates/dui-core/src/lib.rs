@@ -88,6 +88,14 @@ mod tests {
     }
 }
 pub mod discovery;
+#[allow(
+    missing_docs,
+    clippy::all,
+    clippy::pedantic,
+    clippy::disallowed_methods,
+    clippy::disallowed_types
+)]
+pub mod load_parts;
 
 pub mod mock;
 pub mod tabular;

@@ -161,6 +161,7 @@ pub(super) fn converted_output(
         model_of_output(context, model, component, &output, &proof_url)
             .is_ok_and(|converted| draws_nothing(&converted, &page))
     };
+    let since = std::time::Instant::now();
     let validated = match proof_component {
         None => validate_page_without_screen(&output, &is_empty).map(|()| None),
         Some(proof_component) => validate_executed_tree(
@@ -177,6 +178,7 @@ pub(super) fn converted_output(
             },
         ),
     };
+    crate::load_parts::note("r validate", since);
     let route_provenance = match validated {
         Ok(provenance) => provenance,
         Err(reason) => {
@@ -229,14 +231,16 @@ fn model_of_output(
     output: &Value,
     proof_url: &str,
 ) -> Result<SourceModel, String> {
-    let mut converted = model_with_executed_root(
-        model,
-        component,
-        output,
-        Some(&context.project_root),
-        proof_url,
-        context.static_document,
-    )
+    let mut converted = crate::load_parts::time("r tree to model", || {
+        model_with_executed_root(
+            model,
+            component,
+            output,
+            Some(&context.project_root),
+            proof_url,
+            context.static_document,
+        )
+    })
     .map_err(|error| format!("execution-output-invalid: {error}"))?;
     if let (Some(asked), Some(end)) = (context.asked_route(), output["metrics"]["endsAt"].as_str())
     {

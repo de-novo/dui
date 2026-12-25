@@ -113,7 +113,8 @@ impl LayoutBridge<'_> {
             .pointer("/metrics/cpuMs")
             .cloned()
             .unwrap_or(Value::Null);
-        let mut reads = measurement_read_evidence(&run.output);
+        let mut reads =
+            crate::load_parts::time("e reads", || measurement_read_evidence(&run.output));
         let input = RoundInput {
             model: &run.model,
             model_path: self.model_path,
@@ -296,13 +297,23 @@ impl LayoutBridge<'_> {
         expansion: RoundExpansion,
         run: &mut ExecutedRun,
     ) -> Result<ExpandedModel, (u8, Value)> {
+        let since = Instant::now();
         let late = forget_late_changes(&run.output, &mut run.model);
         let input = RoundInput {
             model: &run.model,
             model_path: self.model_path,
             options: &self.options,
         };
-        expansion.publish(&input, late)
+        let published = expansion.publish(&input, late);
+        crate::load_parts::note(
+            if late {
+                "p expanded again"
+            } else {
+                "p as it is"
+            },
+            since,
+        );
+        published
     }
 
     /// Requests or measures the rectangle of one read. True when the next run can use it.

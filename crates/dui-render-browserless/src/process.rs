@@ -155,5 +155,8 @@ pub(crate) fn worker_output(
             metadata.len()
         )));
     }
-    Ok((serde_json::from_slice(&fs::read(path)?)?, stderr))
+    let lap = std::time::Instant::now();
+    let value = serde_json::from_slice(&fs::read(path)?)?;
+    dui_core::load_parts::note("r report parsed", lap);
+    Ok((value, stderr))
 }

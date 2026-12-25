@@ -132,13 +132,16 @@ pub(super) fn model_with_executed_root(
     }
     // Hash the same wire representation as before decoding the untrusted root.
     // Other screens and the compiled cascade never need a JSON round trip.
-    let execution_bytes = serde_json::to_vec(&root).map_err(|error| error.to_string())?;
+    let execution_bytes = crate::load_parts::time("r t hash bytes", || serde_json::to_vec(&root))
+        .map_err(|error| error.to_string())?;
     if dialog_binding.is_some() {
         mark_modal_dialog(&mut root);
     }
-    let root = serde_json::from_value(root)
+    let root = crate::load_parts::time("r t decode", || serde_json::from_value(root))
         .map_err(|error| format!("executed DOM does not form a valid schema-v1 model: {error}"))?;
-    let mut converted = model.with_component_root(selected, root);
+    let mut converted = crate::load_parts::time("r t model copy", || {
+        model.with_component_root(selected, root)
+    });
     if dialog_binding.is_some() {
         converted.diagnostics.push(sm::Diagnostic {
             code: "dialog-presentation-unverified".into(),
@@ -149,7 +152,10 @@ pub(super) fn model_with_executed_root(
     converted.files.extend(files.added());
     converted.files.sort_by(|a, b| a.path.cmp(&b.path));
     append_file_if_missing(&mut converted.files, &execution_bytes);
-    dui_expand::select_page_styles(&mut converted, &selected.id).map_err(|e| e.to_string())?;
+    crate::load_parts::time("r t page styles", || {
+        dui_expand::select_page_styles(&mut converted, &selected.id)
+    })
+    .map_err(|e| e.to_string())?;
     if is_whole_static_document && every_shipped_sheet_is_disabled(execution) {
         drop_disabled_sheet_evidence(&mut converted, component);
     }

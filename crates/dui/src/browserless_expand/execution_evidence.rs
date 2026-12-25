@@ -75,10 +75,13 @@ pub(super) fn bind_executed_styles(
     let remote = context.state["environment"]["remoteResources"]
         .as_object()
         .unwrap_or(&empty_remote);
+    let since = std::time::Instant::now();
     let cascade = match &context.known_stylesheets {
         Some(known) => known.read(output, remote),
         None => runtime_stylesheet_cascade(output, remote),
     };
+    crate::load_parts::note("r sheets read", since);
+    let since = std::time::Instant::now();
     apply_runtime_stylesheet_cascade(
         converted,
         output,
@@ -88,6 +91,8 @@ pub(super) fn bind_executed_styles(
         f64::from(context.width),
         Some(f64::from(context.height)),
     );
+    crate::load_parts::note("r sheets applied", since);
+    let since = std::time::Instant::now();
     remote_fonts::bind(
         converted,
         output,
@@ -102,6 +107,7 @@ pub(super) fn bind_executed_styles(
         context.remote_records.as_ref(),
         &context.project_root,
     );
+    crate::load_parts::note("r fonts bound", since);
     crate::script_effects::bind(converted, output);
     converted.executed_document =
         executed_document(output, &context.base_url, &context.artifact_root).map(|mut document| {

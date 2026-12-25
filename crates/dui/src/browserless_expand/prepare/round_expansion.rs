@@ -59,7 +59,11 @@ impl RoundExpansion {
         // Only component props can change during image measurement. Keep
         // the public tree separate without copying the CSS or other metadata.
         // Pending observers always re-expand before publishing.
-        let published = (!pending_observer).then(|| fixed_point.expanded.model.components.clone());
+        let published = (!pending_observer).then(|| {
+            crate::load_parts::time("e copy of the tree", || {
+                fixed_point.expanded.model.components.clone()
+            })
+        });
         fixed_point.times.time(Step::Images, || {
             crate::expand_image_assets::annotate_intrinsic_dimensions(
                 &mut fixed_point.expanded.model,

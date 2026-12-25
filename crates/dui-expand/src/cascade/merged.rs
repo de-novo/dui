@@ -79,7 +79,10 @@ pub(super) fn decide_with_merged_table(
         && applicable_unknown_sheets(&table, viewport, color_scheme).is_empty()
         && generated::extend_table(&mut table, root);
     let table = &table;
+    let lap = std::time::Instant::now();
     let mut tree = decision_tree(root, source_model, table, generates_boxes, &options);
+    dui_core::load_parts::note("c tree and boxes", lap);
+    let lap = std::time::Instant::now();
     if generates_boxes {
         generated::resolve_content(root, table, &tree, viewport, color_scheme);
     }
@@ -91,9 +94,17 @@ pub(super) fn decide_with_merged_table(
         color_scheme,
         settled_execution,
     };
+    dui_core::load_parts::note("c states", lap);
+    let lap = std::time::Instant::now();
     let mut log = apply_rules(root, pass);
+    dui_core::load_parts::note("c rules", lap);
+    let lap = std::time::Instant::now();
     let mut unmodeled = collect_unmodeled(root, pass);
+    dui_core::load_parts::note("c unmodeled", lap);
+    let lap = std::time::Instant::now();
     apply_inheritance(root, source_model, pass, &options, &mut unmodeled);
+    dui_core::load_parts::note("c inheritance", lap);
+    let lap = std::time::Instant::now();
     let mut report = BuiltCssCascadeReport::default();
     apply_unmodeled_decisions(
         root,
@@ -149,6 +160,7 @@ pub(super) fn decide_with_merged_table(
     if generates_boxes {
         generated::restore_rule_ids(&mut report);
     }
+    dui_core::load_parts::note("c rest", lap);
     // Only cross-round proof and what holds for the same tree can be reused after this pass.
     clear_custom_value_cache(tree.table_identity, true, Some(tree.evaluation_scope));
     report
