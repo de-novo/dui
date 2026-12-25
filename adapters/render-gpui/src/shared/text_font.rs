@@ -389,8 +389,10 @@ pub(super) fn field_character_widths(
         return advance('0').map(|width| (width, width));
     }
     let average = advance('x')?;
-    let ascent = own_metrics(system, &run.font, style).ascent.round();
-    Some((average.max(average.round()), ascent))
+    let ascent = own_metrics(system, &run.font, style).ascent;
+    Some(dui_layout::shaped_text::field_character_widths(
+        average, ascent,
+    ))
 }
 
 pub(super) use dui_layout::shaped_text::glyph_size;
