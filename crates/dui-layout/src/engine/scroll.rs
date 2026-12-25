@@ -939,7 +939,7 @@ fn write(
     if moves.recorded[index] {
         node.scroll_offset = moves.offsets[index].nonzero();
         node.scroll_shift = shift.nonzero();
-        node.scroll_indicators = moves.indicators[index];
+        node.scroll_indicators = moves.indicators[index].map(Box::new);
         node.edge_fade = moves.fades[index];
         node.scroll_edge_lines = std::mem::take(&mut moves.edge_lines[index]);
     } else {
@@ -986,7 +986,7 @@ fn project(node: &mut BoxNode) {
         for ellipsis in node
             .inline_ellipses
             .iter_mut()
-            .chain(&mut node.block_ellipsis)
+            .chain(node.block_ellipsis.as_deref_mut())
         {
             ellipsis.x -= offset.x;
             ellipsis.y -= offset.y;

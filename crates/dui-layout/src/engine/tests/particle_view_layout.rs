@@ -24,13 +24,13 @@ fn particles_with_depth_know_how_their_box_is_seen() {
             .style
             .push(declaration(P::PerspectiveDistance, px(500.0)));
         let tree = layout_test_tree(around);
-        box_by_id(&tree, "own").particle_view
+        box_by_id(&tree, "own").particle_view.clone()
     };
     let flat = json!({"x": 240, "y": 200, "shape": "point", "cells": []});
     assert_eq!(page(flat.clone()), None);
     let mut near = flat;
     near["z"] = json!(100);
-    let [x, .., w] = page(near).expect("view");
+    let [x, .., w] = *page(near).expect("view");
     let at = |row: [f64; 4]| row[0] * 240.0 + row[1] * 200.0 + row[2] * 100.0 + row[3];
     assert!((at(x) / at(w) - 250.0).abs() < 1e-9);
 }

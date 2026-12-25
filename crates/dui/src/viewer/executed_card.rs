@@ -56,6 +56,7 @@ pub(super) fn expansion_request(
             environment.language.as_deref(),
         );
     }
+    environment.scrollbar = environment.scrollbar.or(work.host_scrollbar);
     let options = dui_expand::ExpandOptions {
         component: work.component.clone(),
         values,
@@ -128,13 +129,19 @@ pub(super) fn executed_card(
     }
     let images =
         expand_image_assets::materialize_expanded_model_into(&mut model, model_path, asset_root);
-    if failure.is_none() && model.pointer("/executedDocument/remoteResources").is_some() {
-        crate::expand_font_assets::materialize_font_assets_with_runtime(
-            &model,
-            model_path,
-            Some(&asset_root.join("expanded.json")),
-            &runtime_fonts,
-        );
+    if failure.is_none() {
+        // A page inside a frame names its own fonts.
+        for page in crate::expanded_json::models_of(&model) {
+            if page.pointer("/executedDocument/remoteResources").is_none() {
+                continue;
+            }
+            crate::expand_font_assets::materialize_font_assets_with_runtime(
+                page,
+                model_path,
+                Some(&asset_root.join("expanded.json")),
+                &runtime_fonts,
+            );
+        }
     }
     Ok(ExecutedCard {
         model,

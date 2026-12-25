@@ -3,14 +3,18 @@
 use crate::{
     browserless_expand::{ExecuteOptions, ExecuteTimeSelection, valid_asset_prefix},
     cli::options::{Arguments, Failure},
-    motion_frame,
+    motion_frame, os_scrollbar,
     ports::failure,
 };
 use dui_core::source_model::{
     ColorScheme, MediaContrast, MediaForcedColors, MediaHover, MediaPointer, MediaReducedMotion,
+    ScrollbarEnvironment,
 };
 use dui_expand::{MediaEnvironment, ResourceAvailability};
-use std::{ffi::OsString, path::Path};
+use std::{
+    ffi::OsString,
+    path::{Path, PathBuf},
+};
 
 #[derive(Default)]
 pub(super) struct ExpandArguments<'a> {
@@ -27,6 +31,7 @@ pub(super) struct ExpandArguments<'a> {
     pub(super) omit_expansion_report: bool,
     pub(super) omit_static_fallback: bool,
     pub(super) language: Option<String>,
+    pub(super) scrollbar: Option<ScrollbarEnvironment>,
     pub(super) resources: Vec<(String, ResourceAvailability)>,
     pub(super) execute: ExecuteOptions,
     /// The origin of a running local server that serves the application.
@@ -52,7 +57,7 @@ impl<'a> ExpandArguments<'a> {
             if parsed.model.is_some() {
                 return Err(failure(
                     2,
-                    "expected expand MODEL (--component ID | --screen ID) [--inputs FILE] [--state NAME] [--width PX] [--height PX] [--font-size PX] [--media-env NAME=VALUE] [--language TAG] [--resource-availability RESOURCE=STATE] [--out FILE [--omit-expansion-report]] [--cascade-report FILE] [--at-time MS[,MS…] [--from-state NAME] [--start ANIMATION=MS] [--progress ANIMATION=FRACTION]] [--execute …]",
+                    "expected expand MODEL (--component ID | --screen ID) [--inputs FILE] [--state NAME] [--width PX] [--height PX] [--font-size PX] [--media-env NAME=VALUE] [--language TAG] [--scrollbar overlay|classic] [--resource-availability RESOURCE=STATE] [--out FILE [--omit-expansion-report]] [--cascade-report FILE] [--at-time MS[,MS…] [--from-state NAME] [--start ANIMATION=MS] [--progress ANIMATION=FRACTION]] [--execute …]",
                 ));
             }
             parsed.model = Some(Path::new(argument));
@@ -91,6 +96,11 @@ impl<'a> ExpandArguments<'a> {
                     return Err(failure(2, "--language must be a BCP 47 tag"));
                 }
                 self.language = Some(language.to_owned());
+            }
+            "--scrollbar" => {
+                let kind = os_scrollbar::named(arguments.text(option)?);
+                let expected = || failure(2, "expected --scrollbar overlay|classic");
+                self.scrollbar = Some(kind.ok_or_else(expected)?);
             }
             "--resource-availability" => self
                 .resources
@@ -133,6 +143,11 @@ impl<'a> ExpandArguments<'a> {
     }
 }
 
+/// The worker runs in another folder, so a path that it reads has to be complete.
+fn full_path(path: &Path) -> Result<PathBuf, Failure> {
+    std::path::absolute(path).map_err(|error| failure(2, &format!("{}: {error}", path.display())))
+}
+
 /// Reads one option of the browserless execution. Returns false for another argument.
 fn read_execution_option(
     option: &str,
@@ -141,7 +156,7 @@ fn read_execution_option(
 ) -> Result<bool, Failure> {
     match option {
         "--execute" => execute.enabled = true,
-        "--execute-root" => execute.artifact_root = Some(arguments.path(option)?.to_path_buf()),
+        "--execute-root" => execute.artifact_root = Some(full_path(arguments.path(option)?)?),
         "--execute-asset-prefix" | "--execute-site-prefix" => {
             let prefix = arguments.text("--execute-asset-prefix or --execute-site-prefix")?;
             if execute.asset_prefix.is_some() || !valid_asset_prefix(prefix) {
@@ -153,18 +168,18 @@ fn read_execution_option(
             execute.asset_prefix = Some(prefix.to_owned());
             execute.site_prefix = option == "--execute-site-prefix";
         }
-        "--execute-html" => execute.html = Some(arguments.path(option)?.to_path_buf()),
+        "--execute-html" => execute.html = Some(full_path(arguments.path(option)?)?),
         "--execute-module" => execute.module = Some(arguments.text(option)?.to_owned()),
         "--execute-virtual-clock" => execute.virtual_clock = true,
         // Compatibility no-op: enabled execution always records bounded canvas frames.
         "--execute-canvas-frame" => {}
         "--execute-bootstrap-js" => {
-            execute.bootstrap_js = Some(arguments.path(option)?.to_path_buf());
+            execute.bootstrap_js = Some(full_path(arguments.path(option)?)?);
         }
         "--execute-base-url" => execute.base_url = Some(arguments.text(option)?.to_owned()),
         "--execute-route" => execute.route = Some(arguments.text(option)?.to_owned()),
         "--execute-time-ms" => {
-            execute.execute_time = ExecuteTimeSelection::TimeMs(arguments.number(option)?);
+            execute.execute_time = execute_time(arguments.text(option)?)?;
         }
         "--execute-timeout-ms" => execute.timeout_ms = Some(arguments.number(option)?),
         "--execute-memory-mb" => execute.memory_mebibytes = Some(arguments.number(option)?),
@@ -172,6 +187,11 @@ fn read_execution_option(
         _ => return Ok(false),
     }
     Ok(true)
+}
+
+fn execute_time(value: &str) -> Result<ExecuteTimeSelection, Failure> {
+    ExecuteTimeSelection::from_text(value)
+        .ok_or_else(|| failure(2, "expected --execute-time-ms N|settle|combined"))
 }
 
 fn resource_availability(value: &str) -> Result<(String, ResourceAvailability), Failure> {

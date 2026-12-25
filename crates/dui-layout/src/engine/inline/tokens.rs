@@ -35,22 +35,7 @@ pub(super) fn fit_replaced_tokens(
         let Some(replaced) = token.replaced else {
             continue;
         };
-        let content = |fraction: f64| {
-            let px = fraction * containing;
-            if replaced.border_box {
-                (px - replaced.horizontal_extras).max(0.0)
-            } else {
-                px
-            }
-        };
-        let mut width = replaced.percent_width.map_or(replaced.width, content);
-        if let Some(fraction) = replaced.percent_max_width {
-            width = width.min(content(fraction));
-        }
-        let height = match replaced.ratio {
-            Some(ratio) if replaced.height_auto => width / ratio,
-            _ => replaced.height,
-        };
+        let (width, height) = replaced.size_in(containing);
         let outer_width = width + replaced.horizontal_extras;
         let outer_height = height + replaced.vertical_extras;
         let (margin_top, margin_bottom) = replaced.margins;
@@ -214,6 +199,7 @@ fn split_break_word_token(token: &InlineToken, width: f64) -> Option<Vec<InlineT
                 joined_in_parts: token.joined_in_parts && chunk_index == 0,
                 tail: false,
                 atomic: None,
+                contribution: None,
                 // Only the end of the word keeps its soft hyphen.
                 hyphen: (chunk_index == last_chunk)
                     .then(|| token.hyphen.clone())
@@ -504,6 +490,7 @@ pub(in crate::engine) fn measured_token(
         joined_in_parts: false,
         tail: false,
         atomic: None,
+        contribution: None,
         hyphen: None,
         tab: if space && chars.len() == 1 {
             chars[0].tab.clone()

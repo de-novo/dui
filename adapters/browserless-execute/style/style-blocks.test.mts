@@ -77,7 +77,12 @@ test("rules that a script inserted go with the next text, as without the wait", 
 
 test("a listener hears of every version, and one that came later of the last", async () => {
   const { window, style, text } = page();
-  const task = () => new Promise<void>((done) => window.setTimeout(done, 20));
+  // Many short turns instead of one long one: on a busy computer a single timer can end before
+  // the events that were there first.
+  const task = async () => {
+    for (let turn = 0; turn < 20; turn++)
+      await new Promise<void>((done) => window.setTimeout(done, 2));
+  };
   await task();
   let heard = 0;
   text.data = "p{color:red}";

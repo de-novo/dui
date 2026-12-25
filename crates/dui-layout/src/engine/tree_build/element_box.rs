@@ -20,7 +20,10 @@ use crate::{
         list_marker_shape,
         percentages::length_evidence::mark_percentage_length_expressions,
         reasons::push_unresolved_once,
-        replaced::{lengths::REPLACED_SIZE_UNKNOWN, natural_size::replaced_intrinsic},
+        replaced::{
+            lengths::REPLACED_SIZE_UNKNOWN,
+            natural_size::{has_only_a_ratio, replaced_intrinsic},
+        },
         style_values::{keyword, physical_float_side},
         table, text_rules,
         text_style::font_environment,
@@ -186,8 +189,12 @@ impl Builder<'_> {
     ) -> Option<IntrinsicSize> {
         if !controls::sized(element, style) {
             let zoom = positive_zoom(self.env.zoom);
-            return replaced_intrinsic(element, style, self.env)
-                .map(|(width, height)| IntrinsicSize::full(width * zoom, height * zoom));
+            return replaced_intrinsic(element, style, self.env).map(|(width, height)| {
+                IntrinsicSize {
+                    only_ratio: has_only_a_ratio(element),
+                    ..IntrinsicSize::full(width * zoom, height * zoom)
+                }
+            });
         }
         // A control has no intrinsic aspect ratio. Evaluate
         // only the automatic axes: a definite CSS size never needs the intrinsic
@@ -227,6 +234,8 @@ impl Builder<'_> {
         Some(IntrinsicSize {
             width: shared_width.or_else(|| proven(width_auto, "width", control.width)),
             height: proven(height_auto, "height", control.height),
+            only_ratio: false,
+            proportional: controls::kind_of(element) == Some(crate::controls::InputKind::Image),
         })
     }
 }

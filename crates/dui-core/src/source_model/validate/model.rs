@@ -192,6 +192,14 @@ impl<'a> Check<'a> {
                 "must start with / and be another route than the screen's own",
             );
         }
+        if let Some(shown) = &screen.shown_state
+            && (shown.name.is_empty() || shown.reason.is_empty())
+        {
+            self.error(
+                format!("{pointer}/shownState"),
+                "must have a name and a reason",
+            );
+        }
         if !self.components.contains_key(screen.component.as_str()) {
             self.error(
                 format!("{pointer}/component"),

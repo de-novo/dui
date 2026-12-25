@@ -236,6 +236,7 @@ pub(super) fn measurement_context<'a>(
     let mut ctx = Context {
         elements: index.elements,
         children: index.children,
+        ancestry: Default::default(),
         boxes: BTreeMap::new(),
         box_parents: BTreeMap::new(),
         text_fits: Default::default(),

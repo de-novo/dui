@@ -287,11 +287,16 @@ impl PlacedCard {
 
 #[cfg(test)]
 mod tests {
-    use crate::{RValue::Keyword, shared::context::SharedPaintContext};
+    use crate::shared::context::SharedPaintContext;
     use dui_layout::BoxNode;
     use gpui::{Bounds, point, px, size};
     use serde_json::{Value, json};
     use std::collections::BTreeMap;
+
+    fn overflow_x(mode: &str) -> std::sync::Arc<BTreeMap<String, crate::RValue>> {
+        let mode = crate::RValue::Keyword(mode.into());
+        std::sync::Arc::new(BTreeMap::from([("overflowX".into(), mode)]))
+    }
 
     #[test]
     fn horizontal_input_requires_proven_overflow_and_clamps_without_moving_the_port() {
@@ -303,11 +308,7 @@ mod tests {
         let at = point(px(50.), px(40.));
         for mode in ["hidden", "clip", "visible", "auto", "scroll"] {
             let mut context = SharedPaintContext::default();
-            context
-                .styles
-                .entry("port".into())
-                .or_default()
-                .insert("overflowX".into(), Keyword(mode.into()));
+            context.styles.insert("port".into(), overflow_x(mode));
             assert!(!context.scroll_horizontal(&root, point(px(0.), px(0.)), -100.));
             if !matches!(mode, "auto" | "scroll") {
                 assert!(!context.scroll_horizontal(&root, at, -100.));
@@ -355,10 +356,7 @@ mod tests {
         .expect("scrolled port");
         let mut ctx = SharedPaintContext::default();
         for id in ["port", "inner"] {
-            ctx.styles
-                .entry(id.into())
-                .or_default()
-                .insert("overflowX".into(), Keyword("auto".into()));
+            ctx.styles.insert(id.into(), overflow_x("auto"));
         }
         let at = |x: f32| point(px(x), px(20.));
         assert_eq!(ctx.scrolled_root(&root).children[0].x, -300.);
@@ -402,10 +400,7 @@ mod tests {
         };
         let context = || {
             let mut context = SharedPaintContext::default();
-            context.styles.insert(
-                "port".into(),
-                BTreeMap::from([("overflowX".into(), crate::RValue::Keyword("auto".into()))]),
-            );
+            context.styles.insert("port".into(), overflow_x("auto"));
             context
         };
         let at = |x: f32, y: f32| point(px(x), px(y));
@@ -461,10 +456,7 @@ mod tests {
         .expect("nested ports");
         let mut ctx = SharedPaintContext::default();
         for id in ["outer", "inner"] {
-            ctx.styles
-                .entry(id.into())
-                .or_default()
-                .insert("overflowX".into(), Keyword("auto".into()));
+            ctx.styles.insert(id.into(), overflow_x("auto"));
         }
         let other = ctx.clone();
         let card = Bounds {

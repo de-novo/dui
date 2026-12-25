@@ -8,7 +8,10 @@ use gpui::{Bounds, size};
 use serde_json::{Value, json};
 
 /// One box of a test scene: id, parent, x, y, width, height, border width and styles.
+mod colour_glyphs;
+mod fields;
 mod glass;
+mod pictures;
 mod raised_shadow;
 mod turned;
 
@@ -18,24 +21,33 @@ pub(in crate::shared) type Spec<'a> = (&'a str, Option<&'a str>, [f64; 5], Value
 pub(super) struct Blocks;
 
 impl Glyphs for Blocks {
-    fn coverage(
+    fn line(
         &mut self,
         fragment: &dui_layout::TextLineFragment,
         _: &str,
         (scale, _): (f32, f32),
-    ) -> Option<(image::GrayImage, i32, i32, f32)> {
+    ) -> Option<(LineInk, f32)> {
         let width = (fragment.width as f32 * scale).round() as u32;
         let height = (fragment.height as f32 * scale).round() as u32;
-        Some((
-            image::GrayImage::from_pixel(width, height, image::Luma([255])),
-            0,
-            0,
-            0.0,
-        ))
+        let ink = LineInk {
+            mask: image::GrayImage::from_pixel(width, height, image::Luma([255])),
+            left: 0,
+            top: 0,
+            pictures: Vec::new(),
+        };
+        Some((ink, 0.0))
+    }
+
+    fn field(&self, _: &SharedPainter<'_>, _: &BoxNode) -> Option<SetText> {
+        None
+    }
+
+    fn canvas(&self, _: &SharedPainter<'_>, _: &BoxNode, _: Rect) -> Option<(Image, Rect)> {
+        None
     }
 }
 
-/// Test keys in a spec's styles: `#text` makes a text run, `#tag` sets the tag,
+/// Test keys in a spec's styles: `#text` makes a text run, `#tag` sets the tag, `#props` the props,
 /// `#lines` lists text lines `[owner, x, y, width, height]` relative to the box,
 /// `#inline` lists inline box fragments, `#area` is the decoration area, and `#nobox` leaves the node out of layout.
 fn test_key<'v>(styles: &'v Value, key: &str) -> Option<&'v Value> {
@@ -62,7 +74,8 @@ fn model_node(specs: &[Spec<'_>], id: &str) -> Value {
     let tag = test_key(styles, "#tag")
         .and_then(Value::as_str)
         .unwrap_or("div");
-    json!({"kind":"element","id":id,"tag":tag,"style":style,"children":children})
+    let props = test_key(styles, "#props").cloned().unwrap_or(json!({}));
+    json!({"kind":"element","id":id,"tag":tag,"props":props,"style":style,"children":children})
 }
 
 fn fragment(owner: Option<&str>, [x, y, width, height]: [f64; 4]) -> Value {

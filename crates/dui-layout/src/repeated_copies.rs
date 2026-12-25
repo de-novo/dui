@@ -244,10 +244,10 @@ pub(crate) fn apply(node: &mut BoxNode, replicators: &BTreeMap<String, Replicato
         for original in &originals {
             let mut copy = original.clone();
             let local = around(&page, -copy.x, -copy.y, 0.0);
-            copy.placed_transform = Some(match copy.placed_transform {
-                Some(placed) => multiply(&local, &placed),
+            copy.placed_transform = Some(Box::new(match &copy.placed_transform {
+                Some(placed) => multiply(&local, placed),
                 None => local,
-            });
+            }));
             tint_all(&mut copy, replicator.tint(k));
             node.children.push(copy);
         }

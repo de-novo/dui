@@ -172,6 +172,7 @@ fn add_screens(model: &mut sm::SourceModel, screens: Vec<FlatScreen>) -> (usize,
             component,
             layout_chain: screen.chain,
             ends_at: None,
+            shown_state: None,
             origin: sm::Origin::Syntax,
             location: screen.location,
         });

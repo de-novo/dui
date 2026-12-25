@@ -709,3 +709,24 @@ fn missing_family_and_unknown_coverage_do_not_allow_skipping_a_face() {
     }
     assert!(fonts.advances.is_empty());
 }
+
+#[test]
+fn empty_content_contributes_no_line_even_with_an_explicit_line_height() {
+    let dir = tempfile::tempdir().expect("dir");
+    let path = dir.path().join("model.json");
+    let (raw, mut style) = fixture(dir.path());
+    let model = serde_json::from_value(raw).expect("model");
+    let mut session = FontSession::new(&path);
+    let mut measurer = ArchiveText::new(&model, &mut session);
+    for height in [None, Some(24.)] {
+        style.line_height = height;
+        for width in [None, Some(0.), Some(100.)] {
+            assert_eq!(
+                measurer.measure("", &style, width),
+                dui_layout::TextMeasure::default()
+            );
+        }
+    }
+    assert_eq!(measurer.report()["estimatedRuns"], 0);
+    assert_eq!(measurer.measure("a", &style, None).height, 24.);
+}

@@ -306,8 +306,12 @@ impl<'a> Check<'a> {
                 }
             }
             FillImageReference::External { url } => {
-                if !(url.starts_with("https://") || url.starts_with("http://")) {
-                    self.error(format!("{pointer}/url"), "must be an HTTP URL");
+                let known = ["https://", "http://", "data:image/"];
+                if !known.iter().any(|start| url.starts_with(start)) {
+                    self.error(
+                        format!("{pointer}/url"),
+                        "must be an HTTP URL or a data: URL of an image",
+                    );
                 }
             }
         }
