@@ -73,7 +73,8 @@ fn draw(
                 CardModel::Painted(painted) => painted,
                 CardModel::Unrenderable(reason) => return Err(reason.to_string()),
             };
-            let report = serde_json::to_value(&painted.card.report).map_err(|e| e.to_string());
+            let report = serde_json::to_value(painted.card.known_report().as_deref())
+                .map_err(|e| e.to_string());
             let view = view
                 .downcast::<Sheet>()
                 .map_err(|_| "the window has another view".to_owned())?;

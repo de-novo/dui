@@ -339,7 +339,7 @@ pub fn card_for_screen(
     };
     match Card::lay_out(&model, &env, None, text) {
         Ok(card) => {
-            let report = &card.report;
+            let report = card.report(&model);
             let unverified = chosen
                 .notes
                 .into_iter()

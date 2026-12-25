@@ -46,7 +46,10 @@ fn rect(rect: Option<IndicatorRect>) -> (f64, f64, f64, f64) {
 #[test]
 fn classic_tracks_and_thumbs_follow_the_content() {
     let tree = scroller(200.0, Vec::new());
-    let shown = box_by_id(&tree, "s").scroll_indicators.expect("indicators");
+    let shown = box_by_id(&tree, "s")
+        .scroll_indicators
+        .as_deref()
+        .expect("indicators");
     let vertical = shown.vertical.expect("vertical");
     let horizontal = shown.horizontal.expect("horizontal");
     assert_eq!(rect(Some(vertical.track)), (185.0, 0.0, 15.0, 85.0));
@@ -59,7 +62,10 @@ fn classic_tracks_and_thumbs_follow_the_content() {
 #[test]
 fn thin_bars_and_insets() {
     let tree = scroller(120.0, vec![(P::ScrollbarWidth, keyword("thin"))]);
-    let shown = box_by_id(&tree, "s").scroll_indicators.expect("indicators");
+    let shown = box_by_id(&tree, "s")
+        .scroll_indicators
+        .as_deref()
+        .expect("indicators");
     assert_eq!(rect(shown.vertical.and_then(|bar| bar.thumb)).0, 112.0);
     let tree = scroller(
         200.0,
@@ -68,7 +74,10 @@ fn thin_bars_and_insets() {
             (P::ScrollbarInsetEnd, px(2.0)),
         ],
     );
-    let shown = box_by_id(&tree, "s").scroll_indicators.expect("indicators");
+    let shown = box_by_id(&tree, "s")
+        .scroll_indicators
+        .as_deref()
+        .expect("indicators");
     assert_eq!(
         rect(shown.vertical.map(|bar| bar.track)),
         (183.0, 10.0, 15.0, 75.0)
@@ -100,7 +109,7 @@ fn a_bar_at_the_start_moves_the_content_over() {
     let s = box_by_id(&tree, "s");
     let content = box_by_id(&tree, "content");
     assert_eq!((content.x - s.x, content.y - s.y), (15.0, 15.0));
-    let shown = s.scroll_indicators.expect("indicators");
+    let shown = s.scroll_indicators.as_deref().expect("indicators");
     assert_eq!(
         rect(shown.vertical.map(|bar| bar.track)),
         (0.0, 15.0, 15.0, 85.0)
@@ -119,7 +128,7 @@ fn a_bar_with_a_thickness_of_its_own_takes_that_room() {
     let tree = scroller(200.0, vec![(P::ScrollbarThickness, px(6.0))]);
     let s = box_by_id(&tree, "s");
     assert_eq!((s.scrollbar.right, s.scrollbar.bottom), (6.0, 6.0));
-    let shown = s.scroll_indicators.expect("indicators");
+    let shown = s.scroll_indicators.as_deref().expect("indicators");
     let vertical = shown.vertical.expect("vertical");
     assert_eq!(rect(Some(vertical.track)), (194.0, 0.0, 6.0, 94.0));
     assert_eq!(rect(vertical.thumb), (194.0, 0.0, 6.0, 29.45));
@@ -164,7 +173,10 @@ fn an_edge_line_shows_that_content_goes_on() {
 fn content_that_runs_to_the_left_scrolls_from_its_right_end() {
     let rtl = vec![(P::WritingDirection, keyword("rtl"))];
     let tree = scroller(200.0, rtl);
-    let shown = box_by_id(&tree, "s").scroll_indicators.expect("indicators");
+    let shown = box_by_id(&tree, "s")
+        .scroll_indicators
+        .as_deref()
+        .expect("indicators");
     // The mirror of the left-to-right thumb in a track that starts after the left bar.
     let thumb = rect(shown.horizontal.and_then(|bar| bar.thumb));
     assert_eq!(thumb, (117.44, 89.0, 79.56, 8.0));

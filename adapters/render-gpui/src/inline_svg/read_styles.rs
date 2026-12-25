@@ -1,11 +1,13 @@
 //! The styles that the text of a drawing depends on. An executed page gives every element all of
 //! its computed styles; a copy of a drawing needs only these.
 
+use crate::is_inherited;
 use dui_core::source_model as sm;
 use serde::{
     Deserialize,
     de::value::{Error, StrDeserializer},
 };
+use std::{cell::RefCell, collections::HashMap};
 
 /// The styles that the writer asks for by their name, beside those that become an attribute of
 /// their element.
@@ -38,6 +40,28 @@ const READ_BY_NAME: [&str; 24] = [
 
 /// Whether the text of a drawing depends on a style of its element `tag`.
 pub(crate) fn reads_style(tag: &str, property: &str) -> bool {
+    thread_local! {
+        /// The answers so far, by tag and property: a page asks for each style of each shape.
+        static KNOWN: RefCell<HashMap<String, HashMap<String, bool>>> = RefCell::default();
+    }
+    KNOWN.with_borrow_mut(|known| {
+        if let Some(reads) = known.get(tag).and_then(|tag| tag.get(property)) {
+            return *reads;
+        }
+        let reads = is_read(tag, property);
+        let of_tag = known.entry(tag.to_owned()).or_default();
+        of_tag.insert(property.to_owned(), reads);
+        reads
+    })
+}
+
+/// Whether the text of a drawing depends on a style of its element `tag` or, by inheritance, of
+/// what is in it.
+pub(crate) fn needs_style(tag: &str, property: &str) -> bool {
+    is_inherited(property) || reads_style(tag, property)
+}
+
+fn is_read(tag: &str, property: &str) -> bool {
     if READ_BY_NAME.contains(&property) {
         return true;
     }
