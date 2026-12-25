@@ -80,6 +80,7 @@ pub(crate) mod marker_image;
 mod marker_symbol;
 mod measure;
 mod media_controls;
+mod moved_groups;
 mod native_controls;
 mod native_paint;
 mod node_styles;
