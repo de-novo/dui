@@ -98,6 +98,7 @@ fn run(
     let (inputs, expand_options) = expansion_request(work)?;
     let page = ServedPage::open(origin, work.route.as_deref().unwrap_or("/"))?;
     let mut execute = ExecuteOptions {
+        archive_navigation: true,
         route: work.route.clone(),
         language: expand_options.values.environment.language.clone(),
         cancellation: Some(Arc::clone(cancel)),

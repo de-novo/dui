@@ -15,7 +15,7 @@ use super::{
     first_run::execute_first,
     kept,
     plan::ExecutionPlan,
-    session_search::{Chosen, Search, Session},
+    session_search::{Chosen, Search, Session, shows_sign_in},
 };
 use crate::session_state::SampleKey;
 use dui_core::source_model::SourceModel;
@@ -39,6 +39,8 @@ enum Shown {
     SignedIn { form: String },
     /// The screen that the application goes to without a session.
     SignedOut,
+    /// Another page, where the application goes from this address.
+    Elsewhere { route: String },
 }
 
 #[derive(Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -61,7 +63,12 @@ impl Opening {
             },
             Session::Own { form } => Shown::SignedIn { form: form.clone() },
             Session::None if chosen.offered.is_some() => Shown::SignedOut,
-            Session::None => Shown::Screen,
+            Session::None => match chosen.run.output["metrics"]["archiveDestination"].as_str() {
+                Some(route) if !shows_sign_in(&chosen.run.output) => Shown::Elsewhere {
+                    route: route.to_owned(),
+                },
+                _ => Shown::Screen,
+            },
         };
         Self {
             behind_hash: is_behind_hash(&chosen.run.active) && !is_behind_hash(&plan.context),
@@ -102,6 +109,7 @@ impl Opening {
             }
             Shown::SignedIn { form } => search.signed_in(form).ok()?,
             Shown::SignedOut => search.signed_out()?,
+            Shown::Elsewhere { route } => search.forwarded_to(route)?,
         };
         let output = &chosen.run.output;
         (asks_for_keys(output, chosen.session.sample_keys())

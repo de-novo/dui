@@ -33,7 +33,7 @@ pub(crate) struct App {
 }
 
 impl App {
-    fn new(script: &str) -> Self {
+    pub(crate) fn new(script: &str) -> Self {
         let routes = [("/admin", "Admin"), ("/login", "Login")];
         Self::with(script, &routes, json!({"default":{}}))
     }
@@ -52,7 +52,7 @@ impl App {
         app
     }
 
-    fn root(&self) -> &Path {
+    pub(crate) fn root(&self) -> &Path {
         self.directory.path()
     }
 

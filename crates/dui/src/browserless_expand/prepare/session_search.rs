@@ -118,12 +118,15 @@ pub(super) fn choose_run(
         }
     });
     let Some(opened) = opened else {
-        return first.map(Chosen::plain).map_err(|mut failure| {
-            if let Some(asked) = asked {
-                failure.reason = format!("{}; {asked}", failure.reason);
+        return match first {
+            Ok(run) => Ok(Chosen::plain(search.behind_its_form(run))),
+            Err(mut failure) => {
+                if let Some(asked) = asked {
+                    failure.reason = format!("{}; {asked}", failure.reason);
+                }
+                Err(failure)
             }
-            failure
-        });
+        };
     };
     if plan.shows_sample_session {
         return Ok(opened);
@@ -188,6 +191,29 @@ impl<'a> Search<'a> {
         let run = self.signed_out_run()?;
         (!run.output["metrics"]["archiveDestination"].is_null())
             .then(|| self.offering(run, Session::None))
+    }
+
+    /// `run`, with the keys that its screen needs when it ended at a sign-in form instead.
+    fn behind_its_form(&self, mut run: FirstRun) -> FirstRun {
+        if !run.output["metrics"]["archiveDestination"].is_null() && shows_sign_in(&run.output) {
+            let keys = needed_session_keys(self.model, &run.output);
+            if !keys.is_empty() {
+                run.output["metrics"]["needsSession"] = json!(keys);
+            }
+        }
+        run
+    }
+
+    /// The page at `route`, where the application went from this address before.
+    pub(super) fn forwarded_to(&self, route: &str) -> Option<Chosen> {
+        // One screen that is asked for alone is never answered with another page.
+        let run = self
+            .plan
+            .context
+            .archive_navigation
+            .then(|| self.signed_out_run())??;
+        (run.output["metrics"]["archiveDestination"] == route && !shows_sign_in(&run.output))
+            .then(|| Chosen::plain(run))
     }
 
     /// The screen after signing in with the form that the run with `output` ended at, or what the
@@ -340,6 +366,11 @@ impl<'a> Search<'a> {
         };
         execute_first(self.model, self.request, self.plan, &context).ok()
     }
+}
+
+/// Whether a run ended at a form that asks who the user is.
+pub(super) fn shows_sign_in(output: &Value) -> bool {
+    output["signIn"].is_object()
 }
 
 fn samples_of(keys: &[SampleKey], sample: &str) -> Vec<SessionValue> {

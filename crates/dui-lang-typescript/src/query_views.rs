@@ -398,6 +398,7 @@ fn add_screen(model: &mut m::SourceModel, route: String, component: String, loca
         route: Some(route),
         component,
         layout_chain: Vec::new(),
+        ends_at: None,
         origin: m::Origin::Syntax,
         location,
     });

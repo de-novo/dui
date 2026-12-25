@@ -4,11 +4,13 @@ use super::{
     evidence_values::record_evidence,
     executed_model::model_with_executed_root,
     execution_evidence::{add_server_evidence, bind_executed_styles},
-    navigation::archive_navigation_target,
+    navigation::navigation_destination,
     probe_context::{ProbeContext, ProbeFailure},
-    routes::RedirectExpectation,
+    routes::{RedirectExpectation, screen_matches_route, settled_route_from_execution},
     session_evidence::{attach_session_evidence, confirmed_fixture},
-    tree_validation::{ExecutedTreeValidation, validate_executed_tree},
+    tree_validation::{
+        ExecutedTreeValidation, validate_executed_tree, validate_page_without_screen,
+    },
 };
 use dui_core::source_model::{self as sm, SourceModel};
 use dui_ports::BrowserlessExecutionJob;
@@ -140,29 +142,35 @@ pub(super) fn converted_output(
     // A default-state navigation is evidence for this request only. Never
     // promote it to an unconditional redirect or synthesize a signed-in state.
     // Validate the actual returned tree against the unique destination screen.
-    let navigation = archive_navigation_target(model, component, context, &output);
-    let (proof_component, proof_url) = navigation.as_ref().map_or_else(
-        || (component, context.proof_url()),
-        |(screen, url)| (screen.component.as_str(), url.clone()),
-    );
-    let validated = validate_executed_tree(
-        model,
-        proof_component,
-        &output,
-        Some(&context.project_root),
-        &proof_url,
-        ExecutedTreeValidation {
-            static_document: context.static_document,
-            allow_static_module_scripts: context.static_document_module_scripts,
-            route_shell: context.route_shell,
-        },
-    );
+    let destination = navigation_destination(model, component, context, &output);
+    let proof_url = destination
+        .as_ref()
+        .map_or_else(|| context.proof_url(), |there| there.url.clone());
+    let proof_component = match &destination {
+        Some(there) => there.screen.map(|screen| screen.component.as_str()),
+        None => Some(context.opened_component(component)),
+    };
+    let validated = match proof_component {
+        None => validate_page_without_screen(&output).map(|()| None),
+        Some(proof_component) => validate_executed_tree(
+            model,
+            proof_component,
+            &output,
+            Some(&context.project_root),
+            &proof_url,
+            ExecutedTreeValidation {
+                static_document: context.static_document,
+                allow_static_module_scripts: context.static_document_module_scripts,
+                route_shell: context.route_shell,
+            },
+        ),
+    };
     let route_provenance = match validated {
         Ok(provenance) => provenance,
         Err(reason) => return Err(ProbeFailure::with_output(reason, output, None)),
     };
-    if let Some((screen, _)) = navigation {
-        output["metrics"]["archiveDestination"] = json!(screen.route);
+    if let Some(there) = &destination {
+        output["metrics"]["archiveDestination"] = json!(there.route);
     }
     if let Some(evidence) = &context.session_evidence {
         if evidence["redirectRecovery"] == true
@@ -202,9 +210,34 @@ pub(super) fn converted_output(
             return Err(ProbeFailure::with_output(reason, output, None));
         }
     };
+    if destination.is_some() || context.forwarded.is_some() {
+        record_end(&mut converted, component, context, &mut output);
+    }
     bind_executed_styles(&mut converted, &output, context);
     report_unavailable_resources(&mut converted, &context.remote_unavailable);
     Ok((output, converted))
+}
+
+/// Says on the screen that was asked for where its execution ended.
+fn record_end(
+    model: &mut SourceModel,
+    component: &str,
+    context: &ProbeContext,
+    output: &mut Value,
+) {
+    let (Some(asked), Some(end)) = (context.asked_route(), settled_route_from_execution(output))
+    else {
+        return;
+    };
+    if asked == end {
+        return;
+    }
+    output["metrics"]["endsAt"] = json!(end);
+    for screen in &mut model.screens {
+        if screen.component == component && screen_matches_route(screen, &asked) {
+            screen.ends_at = Some(end.clone());
+        }
+    }
 }
 
 pub(super) fn execution_job(
