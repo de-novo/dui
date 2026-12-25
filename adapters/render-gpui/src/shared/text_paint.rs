@@ -91,6 +91,7 @@ impl<'b> TextInk<'b> {
     fn of(backgrounds: &'b [crate::glyph_paint::TextBackground], pass: TextPass<'b>) -> Self {
         Self {
             color: pass.selected.and_then(|style| color_value(style, "color")),
+            fade: None,
             backgrounds,
             pass,
         }
