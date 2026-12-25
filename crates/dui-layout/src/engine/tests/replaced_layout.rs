@@ -988,3 +988,150 @@ fn percentage_width_replaced_child_of_definite_atomic_inline_resolves_against_it
     assert!(image_box.unresolved.is_empty(), "{image_box:?}");
     assert!(avatar_box.unresolved.is_empty(), "{avatar_box:?}");
 }
+
+/// A drawing with a view box of 200 x 100 and no size of its own, with `styles`.
+fn drawing_with_a_ratio(
+    styles: &[(sm::StyleProperty, sm::StyleValue)],
+    empty: bool,
+) -> sm::Element {
+    let mut shape = element("shape", "rect", Vec::new());
+    string_prop(&mut shape, "width", "200");
+    string_prop(&mut shape, "height", "100");
+    let shapes = vec![sm::Node::Element(shape)];
+    let shapes = if empty { Vec::new() } else { shapes };
+    let mut drawing = displayed(element("drawing", "svg", shapes), "block");
+    string_prop(&mut drawing, "viewBox", "0 0 200 100");
+    let styles = styles.iter().cloned();
+    let styles = styles.map(|(property, value)| declaration(property, value));
+    drawing.style.extend(styles);
+    drawing
+}
+
+/// CSS 2.2 §10.3.2: with a ratio and no natural size, the width is that of a box which is not
+/// replaced. The sizes are those of Chrome 161.
+#[test]
+fn a_drawing_with_only_a_ratio_takes_the_room_it_has() {
+    use sm::StyleProperty as P;
+    let margins = [(P::MarginStart, px(10.0)), (P::MarginEnd, px(10.0))];
+    let inset = [
+        (P::Position, keyword("absolute")),
+        (P::Left, px(10.0)),
+        (P::Right, px(20.0)),
+    ];
+    let room =
+        |display: &str, width: f64| vec![(P::Display, keyword(display)), (P::Width, px(width))];
+    let with = |mut room: Vec<_>, more: &[(P, sm::StyleValue)]| {
+        room.extend_from_slice(more);
+        room
+    };
+    let column = [(P::Direction, keyword("column"))];
+    let centered = [
+        (P::AlignItems, keyword("center")),
+        (P::JustifyContent, keyword("center")),
+    ];
+    let items_centered = [
+        (P::AlignItems, keyword("center")),
+        (P::JustifyItems, keyword("center")),
+    ];
+    let cases: Vec<(&str, Vec<_>, Vec<_>, (f64, f64))> = vec![
+        ("small block", room("block", 20.0), vec![], (20.0, 10.0)),
+        ("large block", room("block", 800.0), vec![], (800.0, 400.0)),
+        (
+            "margins",
+            room("block", 800.0),
+            margins.to_vec(),
+            (780.0, 390.0),
+        ),
+        (
+            "most width",
+            room("block", 800.0),
+            vec![(P::MaxWidth, px(100.0))],
+            (100.0, 50.0),
+        ),
+        (
+            "given height",
+            room("block", 800.0),
+            vec![(P::Height, px(40.0))],
+            (80.0, 40.0),
+        ),
+        (
+            "absolute",
+            with(room("block", 800.0), &[(P::Position, keyword("relative"))]),
+            vec![(P::Position, keyword("absolute"))],
+            (800.0, 400.0),
+        ),
+        (
+            "insets",
+            with(room("block", 800.0), &[(P::Position, keyword("relative"))]),
+            inset.to_vec(),
+            (770.0, 385.0),
+        ),
+        ("row", room("flex", 800.0), vec![], (800.0, 400.0)),
+        (
+            "small row",
+            with(room("flex", 20.0), &centered),
+            vec![],
+            (20.0, 10.0),
+        ),
+        (
+            "row with margins",
+            room("flex", 800.0),
+            margins.to_vec(),
+            (780.0, 390.0),
+        ),
+        (
+            "row of a height",
+            with(room("flex", 800.0), &[(P::Height, px(40.0))]),
+            vec![],
+            (80.0, 40.0),
+        ),
+        (
+            "column",
+            with(room("flex", 800.0), &column),
+            vec![],
+            (800.0, 400.0),
+        ),
+        (
+            "small column",
+            with(room("flex", 20.0), &column),
+            vec![],
+            (20.0, 10.0),
+        ),
+        ("grid", room("grid", 800.0), vec![], (800.0, 400.0)),
+        (
+            "small grid",
+            with(room("grid", 20.0), &items_centered),
+            vec![],
+            (20.0, 10.0),
+        ),
+        (
+            "shrinking",
+            vec![(P::Width, keyword("max-content"))],
+            vec![],
+            (0.0, 0.0),
+        ),
+    ];
+    let mut wrong = Vec::new();
+    let cases = cases
+        .into_iter()
+        .flat_map(|case| [(case.clone(), true), (case, false)]);
+    for ((name, room, styles, expected), empty) in cases {
+        let mut parent = element(
+            "room",
+            "div",
+            vec![sm::Node::Element(drawing_with_a_ratio(&styles, empty))],
+        );
+        let room = room.into_iter();
+        parent
+            .style
+            .extend(room.map(|(property, value)| declaration(property, value)));
+        let root = element("root", "div", vec![sm::Node::Element(parent)]);
+        let tree = layout_test_tree(root);
+        let drawing = box_by_id(&tree, "drawing");
+        let size = (drawing.width, drawing.height);
+        if (size.0 - expected.0).abs() > 0.01 || (size.1 - expected.1).abs() > 0.01 {
+            wrong.push((name, empty, size, expected));
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:?}");
+}
