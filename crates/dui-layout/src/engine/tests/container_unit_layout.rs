@@ -296,16 +296,10 @@ fn percentage_query_width_through_stretched_fractional_grid_item() {
             "{property:?}"
         );
     }
-    for property in [P::MinWidth, P::MaxWidth] {
-        assert!(
-            !case(
-                false,
-                vec![],
-                vec![],
-                vec![declaration(property, length(50., sm::LengthUnit::Percent))]
-            )
-            .0
-        );
+    // The item is 150 wide whatever it holds, so that a part of it is a definite limit.
+    for (property, width) in [(P::MinWidth, 150.), (P::MaxWidth, 75.)] {
+        let limit = vec![declaration(property, length(50., sm::LengthUnit::Percent))];
+        assert_eq!(case(false, vec![], vec![], limit), (true, width));
     }
 }
 
