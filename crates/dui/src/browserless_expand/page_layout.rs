@@ -84,6 +84,7 @@ mod tests {
                 known,
             )
             .expect("answers")
+            .answers
         };
         let new = answers(None);
         let input = |width| LayoutInput {

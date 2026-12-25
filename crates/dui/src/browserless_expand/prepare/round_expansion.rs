@@ -16,6 +16,16 @@ pub(super) struct RoundInput<'a> {
     pub(super) options: &'a ExpandOptions,
 }
 
+/// Whether an observer of the page still waits for its first entry.
+///
+/// A pending callback cannot have changed the attributes used to calculate its own first entry.
+/// Such a page is measured as it is, and only the final round is expanded with the public
+/// observer uncertainty guard.
+pub(super) fn has_pending_observer(reads: &Value) -> bool {
+    let mut rows = reads["reads"].as_array().into_iter().flatten();
+    rows.any(|read| read["api"] == "IntersectionObserver" && read["status"] == "unknown")
+}
+
 /// One round's expansion, kept apart from the component props that image measurement changes.
 pub(super) struct RoundExpansion {
     pub(super) fixed_point: ContainerFixedPointExpansion,
@@ -31,14 +41,7 @@ impl RoundExpansion {
         reads: &Value,
         containers: &BTreeMap<String, f64>,
     ) -> Result<Self, ExpandError> {
-        // A pending callback cannot have changed the attributes used to
-        // calculate its own first entry. Measure this snapshot, then expand
-        // only the final round with the public observer uncertainty guard.
-        let pending_observer = reads["reads"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .any(|read| read["api"] == "IntersectionObserver" && read["status"] == "unknown");
+        let pending_observer = has_pending_observer(reads);
         let mut fixed_point = expand_container_query_fixed_point_with(
             fonts,
             input.model,
@@ -66,6 +69,11 @@ impl RoundExpansion {
             fixed_point,
             published,
         })
+    }
+
+    /// Whether it was made for a page whose observers wait like this.
+    pub(super) fn was_made_for(&self, pending_observer: bool) -> bool {
+        self.published.is_none() == pending_observer
     }
 
     pub(super) fn publish(self, input: &RoundInput<'_>) -> Result<ExpandedModel, (u8, Value)> {

@@ -38,6 +38,7 @@ mod first_run;
 mod follow;
 mod kept;
 mod kept_answers;
+mod last_layout;
 mod layout_bridge;
 mod live_replies;
 mod measurement_schedule;

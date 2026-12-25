@@ -17,8 +17,9 @@ use super::{
         bridge_report::{MAX_ROUNDS, round_evidence},
         first_run::ExecutedRun,
         kept_answers::KeptAnswers,
+        last_layout::LastLayout,
         measurement_schedule::MeasuredRound,
-        round_expansion::{RoundExpansion, RoundInput},
+        round_expansion::{RoundExpansion, RoundInput, has_pending_observer},
     },
     GivenMeasurements, LayoutBridge,
 };
@@ -31,6 +32,7 @@ pub(super) enum RoundEnd {
     Finished(Option<Box<ExpandedModel>>),
     Replay {
         feedback: Value,
+        expansion: Box<RoundExpansion>,
         /// Paths a live rectangle reply may answer.
         reply_paths: BTreeSet<String>,
     },
@@ -40,6 +42,8 @@ pub(super) enum RoundEnd {
 struct LaidOut {
     executor_cpu_ms: Value,
     expansion: RoundExpansion,
+    /// The round whose styles and layout these are, when this one came to the same page.
+    taken_from: Option<u32>,
     reads: Value,
     lookups: Value,
     feedback: Value,
@@ -110,7 +114,14 @@ impl LayoutBridge<'_> {
             model_path: self.model_path,
             options: &self.options,
         };
-        let expansion = RoundExpansion::of(&mut self.fonts, &input, &reads, &self.known.containers);
+        let same_page = self.last.take().and_then(|last| {
+            last.of_same_page(&run.model, &self.loaded_fonts, has_pending_observer(&reads))
+        });
+        let taken_from = same_page.as_ref().map(|(round, _)| *round);
+        let expansion = match same_page {
+            Some((_, expansion)) => Ok(expansion),
+            None => RoundExpansion::of(&mut self.fonts, &input, &reads, &self.known.containers),
+        };
         let mut expansion = match expansion {
             Ok(expansion) => expansion,
             Err(error) => {
@@ -138,7 +149,7 @@ impl LayoutBridge<'_> {
             Some(&expanded.report.built_css_cascade),
             known,
         );
-        let (feedback, canvas_sizes) = match measured {
+        let measured = match measured {
             Ok(measured) => measured,
             Err(error) => {
                 let expanded = expansion.publish(&input)?;
@@ -146,13 +157,16 @@ impl LayoutBridge<'_> {
                 return Ok(Layout::Missing(Some(Box::new(expanded))));
             }
         };
-        self.canvas_sizes = canvas_sizes;
+        self.canvas_sizes = measured.canvas_sizes;
+        expansion.fixed_point.layout = measured.layout;
+        let feedback = measured.answers;
         let boxes = feedback_boxes(&feedback);
         let lookups = measurement_box_lookups(&run.output);
         Ok(Layout::Made(Box::new(LaidOut {
             refuted: refuted_answer(self.known.given.as_ref(), &reads, &lookups, &boxes),
             executor_cpu_ms,
             expansion,
+            taken_from,
             reads,
             lookups,
             feedback,
@@ -194,6 +208,7 @@ impl LayoutBridge<'_> {
         let LaidOut {
             executor_cpu_ms,
             expansion,
+            taken_from,
             reads,
             lookups,
             mut feedback,
@@ -205,6 +220,7 @@ impl LayoutBridge<'_> {
                 "round": round,
                 "measurementInputRound": self.given.round,
                 "executorCpuMs": executor_cpu_ms,
+                "layoutOfRound": taken_from,
                 "measurementReads": reads,
             }),
             &feedback,
@@ -245,6 +261,7 @@ impl LayoutBridge<'_> {
         };
         Ok(RoundEnd::Replay {
             feedback,
+            expansion: Box::new(expansion),
             reply_paths,
         })
     }
