@@ -2,6 +2,7 @@
 
 use super::vars::resolved_value_text;
 use dui_core::source_model as m;
+use dui_core::source_model::calculation::{self, LENGTH_LIMIT, NUMBER_LIMIT, result_within};
 use std::collections::BTreeMap;
 
 pub fn length_operand<'a>(
@@ -21,6 +22,24 @@ pub enum CalcValue {
     Length(m::Length),
 }
 
+impl CalcValue {
+    /// The result of the outermost function, which is always finite. The limit counts in
+    /// pixels, so an infinite length in another unit has no plain value.
+    fn within_limits(self) -> Option<Self> {
+        match self {
+            Self::Number(value) => Some(Self::Number(result_within(value, NUMBER_LIMIT))),
+            Self::Length(length) => {
+                (length.unit == m::LengthUnit::Px || !length.value.is_infinite()).then(|| {
+                    Self::Length(m::Length {
+                        value: result_within(length.value, LENGTH_LIMIT),
+                        ..length
+                    })
+                })
+            }
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum CalcToken {
     Operand(String),
@@ -29,6 +48,14 @@ pub enum CalcToken {
     Open,
     Close,
     Comma,
+}
+
+/// The length of the constant that `text` starts with, such as `infinity`.
+fn constant_length(text: &str) -> Option<usize> {
+    let sign = usize::from(text.starts_with('-'));
+    let name = |c: char| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '(');
+    let end = (text[sign..].find(|c| !name(c))).map_or(text.len(), |end| end + sign);
+    calculation::constant(&text[..end].to_ascii_lowercase()).map(|_| end)
 }
 
 pub fn calc_tokens(inner: &str) -> Option<Vec<CalcToken>> {
@@ -64,11 +91,25 @@ pub fn calc_tokens(inner: &str) -> Option<Vec<CalcToken>> {
                     tokens.last(),
                     None | Some(CalcToken::Operator(_) | CalcToken::Open | CalcToken::Comma)
                 );
+            if let Some(length) = constant_length(&inner[i..]).filter(|_| c == '-') {
+                tokens.push(CalcToken::Operand(
+                    inner[i..i + length].to_ascii_lowercase(),
+                ));
+                i += length;
+                continue;
+            }
             if !unary_sign {
                 tokens.push(CalcToken::Operator(c));
                 i += 1;
                 continue;
             }
+        }
+        if let Some(length) = constant_length(&inner[i..]) {
+            tokens.push(CalcToken::Operand(
+                inner[i..i + length].to_ascii_lowercase(),
+            ));
+            i += length;
+            continue;
         }
         if c.is_ascii_alphabetic() {
             let start = i;
@@ -138,12 +179,12 @@ fn calc_function_value(function: &str, args: Vec<CalcValue>) -> Option<CalcValue
                     return None;
                 };
                 result = match function {
-                    "min" => result.min(value),
-                    "max" => result.max(value),
+                    "min" => calculation::least(result, value),
+                    "max" => calculation::greatest(result, value),
                     _ => return None,
                 };
             }
-            result.is_finite().then_some(CalcValue::Number(result))
+            Some(CalcValue::Number(result))
         }
         CalcValue::Length(mut result) => {
             for value in iter {
@@ -154,15 +195,12 @@ fn calc_function_value(function: &str, args: Vec<CalcValue>) -> Option<CalcValue
                     return None;
                 }
                 result.value = match function {
-                    "min" => result.value.min(value.value),
-                    "max" => result.value.max(value.value),
+                    "min" => calculation::least(result.value, value.value),
+                    "max" => calculation::greatest(result.value, value.value),
                     _ => return None,
                 };
             }
-            result
-                .value
-                .is_finite()
-                .then_some(CalcValue::Length(result))
+            Some(CalcValue::Length(result))
         }
     }
 }
@@ -185,15 +223,12 @@ fn calc_clamp_value(mut args: Vec<CalcValue>) -> Option<CalcValue> {
             {
                 return None;
             }
-            preferred.value = preferred.value.clamp(min.value, max.value);
-            preferred
-                .value
-                .is_finite()
-                .then_some(CalcValue::Length(preferred))
+            preferred.value = calculation::between(min.value, preferred.value, max.value);
+            Some(CalcValue::Length(preferred))
         }
         (CalcValue::Number(min), CalcValue::Number(preferred), CalcValue::Number(max)) => {
-            let value = preferred.clamp(min, max);
-            value.is_finite().then_some(CalcValue::Number(value))
+            let value = calculation::between(min, preferred, max);
+            Some(CalcValue::Number(value))
         }
         _ => None,
     }
@@ -271,13 +306,11 @@ impl CalcParser<'_> {
             CalcToken::Operand(raw) => {
                 let raw = raw.clone();
                 self.index += 1;
-                if let Some(length) = crate::value::numeric_length(&raw) {
-                    return Some(CalcValue::Length(length));
-                }
-                raw.parse::<f64>()
-                    .ok()
-                    .filter(|n| n.is_finite())
+                // A zero without a unit is a number here, not a length (§10.8).
+                calculation::constant(&raw)
+                    .or_else(|| raw.parse::<f64>().ok().filter(|n| n.is_finite()))
                     .map(CalcValue::Number)
+                    .or_else(|| crate::value::numeric_length(&raw).map(CalcValue::Length))
             }
             CalcToken::Open => {
                 self.index += 1;
@@ -315,7 +348,7 @@ pub fn calc_add(left: CalcValue, right: CalcValue, operator: char) -> Option<Cal
                 '-' => left -= right,
                 _ => return None,
             }
-            left.is_finite().then_some(CalcValue::Number(left))
+            Some(CalcValue::Number(left))
         }
         (CalcValue::Length(mut left), CalcValue::Length(mut right)) => {
             if !convert_length_unit(&mut left, &mut right) {
@@ -326,7 +359,7 @@ pub fn calc_add(left: CalcValue, right: CalcValue, operator: char) -> Option<Cal
                 '-' => left.value -= right.value,
                 _ => return None,
             }
-            left.value.is_finite().then_some(CalcValue::Length(left))
+            Some(CalcValue::Length(left))
         }
         _ => None,
     }
@@ -338,26 +371,20 @@ pub fn calc_multiply_or_divide(
     operator: char,
 ) -> Option<CalcValue> {
     match (left, right, operator) {
-        (CalcValue::Number(left), CalcValue::Number(right), '*') => (left * right)
-            .is_finite()
-            .then_some(CalcValue::Number(left * right)),
-        (CalcValue::Number(left), CalcValue::Number(right), '/') if right != 0. => (left / right)
-            .is_finite()
-            .then_some(CalcValue::Number(left / right)),
+        (CalcValue::Number(left), CalcValue::Number(right), '*') => {
+            Some(CalcValue::Number(left * right))
+        }
+        (CalcValue::Number(left), CalcValue::Number(right), '/') => {
+            Some(CalcValue::Number(left / right))
+        }
         (CalcValue::Length(mut length), CalcValue::Number(number), '*')
         | (CalcValue::Number(number), CalcValue::Length(mut length), '*') => {
             length.value *= number;
-            length
-                .value
-                .is_finite()
-                .then_some(CalcValue::Length(length))
+            Some(CalcValue::Length(length))
         }
-        (CalcValue::Length(mut length), CalcValue::Number(number), '/') if number != 0. => {
+        (CalcValue::Length(mut length), CalcValue::Number(number), '/') => {
             length.value /= number;
-            length
-                .value
-                .is_finite()
-                .then_some(CalcValue::Length(length))
+            Some(CalcValue::Length(length))
         }
         _ => None,
     }
@@ -378,7 +405,7 @@ pub fn calc_value<'a>(
             index: 0,
         };
         let value = parser.expression()?;
-        return (parser.index == tokens.len()).then_some(value);
+        return (value.within_limits()).filter(|_| parser.index == tokens.len());
     }
     if let Some(length) = crate::value::numeric_length(raw) {
         return Some(CalcValue::Length(length));
