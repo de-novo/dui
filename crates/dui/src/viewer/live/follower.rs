@@ -5,7 +5,7 @@ use super::{
     kept::Restylable,
     missed::missed_answers,
     page::PageStep,
-    repair::{Ended, is_overtaken},
+    repair::{Ended, is_overtaken, newer_than_pictured},
 };
 use crate::{
     served_changes::ServedChanges,
@@ -84,9 +84,14 @@ impl<'a> Follower<'a> {
             PageStep::Settled(outcome, sheets) => self.settled(outcome, sheets),
             PageStep::Computing { inputs, over } => {
                 let screen = self.screen;
+                let newer = newer_than_pictured(self.inner, screen, inputs);
+                // A page that opens may take its time over what the picture shows already.
+                if newer.is_empty() && !ended(self.at_rest) {
+                    return true;
+                }
                 self.change(|state| state.screens.set_computing(Some(screen), state.revision));
                 let computes = || !ended(self.cancel) && !ended(&over);
-                self.found.is_overtaken = is_overtaken(self.inner, self.screen, &inputs, &computes);
+                self.found.is_overtaken = is_overtaken(self.inner, screen, newer, &computes);
                 !self.found.is_overtaken
             }
             PageStep::Opened(facts) => {

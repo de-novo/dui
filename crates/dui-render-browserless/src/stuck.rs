@@ -13,7 +13,8 @@ use std::{
     time::Duration,
 };
 
-/// From when on a piece of work is long. The developer may have saved again by then.
+/// From when on a piece of work is long, and how much later it is told again: the developer may have
+/// saved by then, and a page that opens may have loaded more.
 const LONG: Duration = Duration::from_secs(2);
 
 /// The report of a page that was ended for `reason`; nothing when the end can have another cause
@@ -47,16 +48,18 @@ pub(crate) struct Work {
     budget: ProcessBudget,
     /// The processor time of the worker when the page began; nothing while it waits.
     began: Option<Duration>,
-    /// Set when the present piece of work is over; nothing when that is told already.
+    /// Set when the present piece of work is over.
     over: Arc<AtomicBool>,
-    is_told: bool,
+    /// How much of it is told already.
+    told: Duration,
 }
 
 /// What a look at a page that computes finds.
 pub(crate) enum Found {
     /// It must end, for this reason.
     Excess(String),
-    /// A word of the server started more than a moment of work. The flag is set when it is over.
+    /// The opening of the page, or a word of the server, is more than a moment of work. The flag is
+    /// set when it is over.
     Long(Arc<AtomicBool>),
 }
 
@@ -67,8 +70,7 @@ impl Work {
             budget: ProcessBudget::cpu(budget),
             began: Some(Duration::ZERO),
             over: Arc::default(),
-            // A page that opens has nothing to lose, and may take its time.
-            is_told: true,
+            told: Duration::ZERO,
         }
     }
 
@@ -76,7 +78,7 @@ impl Work {
         self.end();
         self.began = tree_usage(worker).map(|usage| usage.cpu);
         self.over = Arc::default();
-        self.is_told = false;
+        self.told = Duration::ZERO;
     }
 
     pub(crate) fn end(&mut self) {
@@ -91,10 +93,10 @@ impl Work {
         if let Some(hit) = exceeded(&usage, self.budget, Duration::ZERO) {
             return Some(Found::Excess(hit.to_string()));
         }
-        if self.is_told || usage.cpu < LONG {
+        if usage.cpu < self.told + LONG {
             return None;
         }
-        self.is_told = true;
+        self.told = usage.cpu;
         Some(Found::Long(Arc::clone(&self.over)))
     }
 }
@@ -139,7 +141,7 @@ mod tests {
     }
 
     #[test]
-    fn a_long_piece_of_work_is_told_once_and_until_it_is_over() {
+    fn a_long_piece_of_work_is_told_until_it_is_over() {
         let own = std::process::id();
         let mut work = Work::opening(Duration::from_secs(60));
         work.begin(own);
@@ -153,7 +155,7 @@ mod tests {
         let Some(Found::Long(over)) = found.flatten().next() else {
             panic!("not told");
         };
-        assert!(work.look(own).is_none(), "told again");
+        assert!(work.look(own).is_none(), "told again at once");
         assert!(!over.load(Ordering::SeqCst));
         work.end();
         assert!(over.load(Ordering::SeqCst));
