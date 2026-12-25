@@ -28,23 +28,58 @@ struct Binding {
 #[derive(Deserialize)]
 struct Write {
     property: Option<String>,
-    #[serde(default)]
-    also: Vec<String>,
+    also: Option<Vec<String>>,
+    mirrored: Option<Value>,
     by: Option<Selector>,
 }
 
 #[derive(Deserialize)]
 struct Selector {
-    cases: Map<String, Option<Case>>,
+    cases: Map<String, Option<Write>>,
 }
 
-#[derive(Deserialize)]
-struct Case {
-    property: Option<String>,
+// Only an explicit mirrored write permits the opposite side. These are
+// the same pairs used by inputWrites in adapters/native-map/style-facts.mjs.
+fn opposite(property: &str) -> Result<String> {
+    for (side, other) in [
+        ("Left", "Right"),
+        ("Right", "Left"),
+        ("left", "right"),
+        ("right", "left"),
+    ] {
+        if property.contains(side) {
+            return Ok(property.replacen(side, other, 1));
+        }
+    }
+    for (side, other) in [("Start", "End"), ("End", "Start")] {
+        if let Some(prefix) = property.strip_suffix(side) {
+            return Ok(format!("{prefix}{other}"));
+        }
+    }
+    Err(format!("unknown mirrored property {property}").into())
+}
+
+impl Write {
+    fn destinations(&self, form: &Write, names: &mut Set<String>) -> Result {
+        if let Some(name) = form.property.as_ref().or(self.property.as_ref()) {
+            names.insert(name.clone());
+            if let Some(value) = form.mirrored.as_ref().or(self.mirrored.as_ref()) {
+                if value == true || value == "swapped" {
+                    names.insert(opposite(name)?);
+                } else if value != false {
+                    return Err(format!("unknown mirrored flag for {name}").into());
+                }
+            }
+        }
+        if let Some(also) = form.also.as_ref().or(self.also.as_ref()) {
+            names.extend(also.iter().cloned());
+        }
+        Ok(())
+    }
 }
 
 impl Binding {
-    fn properties(&self) -> Set<String> {
+    fn properties(&self) -> Result<Set<String>> {
         let mut names = Set::new();
         let writes = self
             .writes
@@ -54,14 +89,13 @@ impl Binding {
             if let Some(by) = &write.by {
                 // A null case skips this write. An empty object inherits it.
                 for case in by.cases.values().flatten() {
-                    names.extend(case.property.as_ref().or(write.property.as_ref()).cloned());
+                    write.destinations(case, &mut names)?;
                 }
             } else {
-                names.extend(write.property.iter().cloned());
+                write.destinations(write, &mut names)?;
             }
-            names.extend(write.also.iter().cloned());
         }
-        names
+        Ok(names)
     }
 }
 
@@ -156,7 +190,7 @@ impl Catalog {
         let mut catalog = Self::default();
         let mut definitions = Map::new();
         for entry in registry.entries {
-            let properties = entry.properties();
+            let properties = entry.properties()?;
             catalog.binding(&entry.input, &properties, None)?;
             definitions.insert(entry.input, properties);
         }
@@ -278,7 +312,8 @@ impl Catalog {
         matrix["summary"]["sourcePlatforms"] = json!(self.sources);
         matrix["summary"]["gpuiExamples"] = json!(totals);
         matrix["summary"]["hostComparisons"] = json!({
-            "variants":evidence.variants, "raw":evidence.raw, "byPlatform":evidence.platforms
+            "variants":evidence.variants, "raw":evidence.raw,
+            "distinctCells":evidence.distinct_cells, "byPlatform":evidence.platforms
         });
         Ok(())
     }
@@ -352,6 +387,29 @@ mod tests {
                 "aliases":{"Compose/alias":"Android/simple"},"bundles":{"Compose/box":"Object"},
                 "noWrites":["Android/inert"],"unconverted":{"Compose/gap":"context"}
             })
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn only_explicit_mirroring_adds_the_opposite_side() -> Result {
+        let binding: Binding = serde_json::from_value(json!({
+            "input":"Android/edges","writes":[
+                {"property":"left"},
+                {"property":"borderTopLeftRadius","mirrored":"swapped"},
+                {"by":{"cases":{"a":{"property":"marginStart","mirrored":true},"b":null}}},
+                {"property":"ignored","also":["other"],"by":{"cases":{"off":null}}}
+            ]
+        }))?;
+        assert_eq!(
+            json!(binding.properties()?),
+            json!([
+                "borderTopLeftRadius",
+                "borderTopRightRadius",
+                "left",
+                "marginEnd",
+                "marginStart"
+            ])
         );
         Ok(())
     }

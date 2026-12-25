@@ -108,6 +108,7 @@ pub(super) struct Evidence {
     pub comparisons: Map<String, Map<String, Comparisons>>,
     pub platforms: Map<String, Comparisons>,
     pub raw: Comparisons,
+    pub distinct_cells: Comparisons,
     pub variants: usize,
 }
 
@@ -164,7 +165,10 @@ impl Evidence {
             let entry = best.entry((platform(&host.host)?, cell)).or_insert(finding);
             *entry = (*entry).max(finding);
         }
+        let mut distinct = Map::new();
         for ((source, cell), finding) in best {
+            let overall = distinct.entry(cell).or_insert(finding);
+            *overall = (*overall).max(finding);
             let (key, _) = cell["style.".len()..]
                 .split_once('=')
                 .ok_or("missing value")?;
@@ -180,6 +184,9 @@ impl Evidence {
                 .entry(source.into())
                 .or_default()
                 .record(finding);
+        }
+        for finding in distinct.into_values() {
+            evidence.distinct_cells.record(finding);
         }
         Ok(evidence)
     }
@@ -212,6 +219,10 @@ mod tests {
         )?;
         assert_eq!(evidence.examples["scrollEdgeLine"].supported(), 1);
         assert_eq!(evidence.raw.equivalent, 3);
+        assert_eq!(evidence.distinct_cells.direct, 1);
+        assert_eq!(evidence.distinct_cells.equivalent, 0);
+        assert_eq!(evidence.distinct_cells.unequal, 1);
+        assert_eq!(evidence.distinct_cells.no_visible_effect, 0);
         assert_eq!(evidence.platforms["Android"].direct, 1);
         assert_eq!(evidence.platforms["Android"].equivalent, 0);
         assert_eq!(evidence.platforms["iOS"].equivalent, 1);

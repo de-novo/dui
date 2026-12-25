@@ -184,7 +184,8 @@
           "required": [
             "variants",
             "raw",
-            "byPlatform"
+            "byPlatform",
+            "distinctCells"
           ],
           "properties": {
             "variants": {
@@ -198,6 +199,9 @@
               "additionalProperties": {
                 "$ref": "#/$defs/comparisons"
               }
+            },
+            "distinctCells": {
+              "$ref": "#/$defs/comparisons"
             }
           }
         }

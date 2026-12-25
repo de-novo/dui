@@ -52,7 +52,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 
 ## Table 1: model style properties
 
-Each `Input` column counts distinct IDs with a declared route to this property. A dash means no route. The Web column uses effective CSS mappings only. Native routes follow single properties, compound writes, non-null selector cases, additional destinations and list forms. Multiple routes from one ID count once per property. Renderer fractions beside these columns count model value examples.
+Each `Input` column counts distinct IDs with a declared route to this property. A dash means no route. The Web column uses effective CSS mappings only. Native routes follow single properties, compound writes, non-null selector cases, explicitly mirrored sides, additional destinations and list forms. Multiple routes from one ID count once per property. Renderer fractions beside these columns count model value examples.
 
 In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProperties` by `sourceInputs` and sort by `gpuiExamples.noOfficialProof` to find gaps. Compare `hostComparisons` separately. Look up aliases, bundle types, entries without writes and unconverted reasons under `inputConverters.native`. Per-source totals are in `summary.sourcePlatforms`.
 
