@@ -46004,7 +46004,14 @@
         "unattributed": 0,
         "unresolved": 1
       },
-      "hostComparisons": {},
+      "hostComparisons": {
+        "iOS": {
+          "direct": 0,
+          "equivalent": 0,
+          "noVisibleEffect": 1,
+          "unequal": 0
+        }
+      },
       "inherited": true,
       "property": "glyphSmoothing",
       "renderers": {
@@ -61093,6 +61100,12 @@
           "equivalent": 0,
           "noVisibleEffect": 0,
           "unequal": 0
+        },
+        "iOS": {
+          "direct": 1,
+          "equivalent": 0,
+          "noVisibleEffect": 0,
+          "unequal": 0
         }
       },
       "inherited": true,
@@ -65167,14 +65180,21 @@
       "gpuiExamples": {
         "chrome": 0,
         "concretePlaceholder": 0,
-        "nativeHost": 0,
-        "noOfficialProof": 5,
+        "nativeHost": 4,
+        "noOfficialProof": 1,
         "otherUnsupported": 0,
         "placeholder": 1,
         "unattributed": 0,
         "unresolved": 1
       },
-      "hostComparisons": {},
+      "hostComparisons": {
+        "iOS": {
+          "direct": 2,
+          "equivalent": 2,
+          "noVisibleEffect": 0,
+          "unequal": 0
+        }
+      },
       "inherited": true,
       "property": "overlongLineAlign",
       "renderers": {
@@ -65183,7 +65203,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 4,
           "total": 6
         },
         "gtk": {
@@ -65513,8 +65533,8 @@
         "iOS": {
           "direct": 1,
           "equivalent": 2,
-          "noVisibleEffect": 0,
-          "unequal": 1
+          "noVisibleEffect": 1,
+          "unequal": 0
         }
       },
       "inherited": true,
@@ -65858,8 +65878,8 @@
       "gpuiExamples": {
         "chrome": 0,
         "concretePlaceholder": 0,
-        "nativeHost": 5,
-        "noOfficialProof": 2,
+        "nativeHost": 4,
+        "noOfficialProof": 3,
         "otherUnsupported": 0,
         "placeholder": 1,
         "unattributed": 0,
@@ -65867,10 +65887,10 @@
       },
       "hostComparisons": {
         "iOS": {
-          "direct": 3,
+          "direct": 2,
           "equivalent": 2,
           "noVisibleEffect": 1,
-          "unequal": 0
+          "unequal": 1
         }
       },
       "inherited": true,
@@ -65881,7 +65901,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 5,
+          "supported": 4,
           "total": 8
         },
         "gtk": {
@@ -66220,8 +66240,8 @@
         "iOS": {
           "direct": 3,
           "equivalent": 2,
-          "noVisibleEffect": 0,
-          "unequal": 2
+          "noVisibleEffect": 2,
+          "unequal": 0
         }
       },
       "inherited": true,
@@ -70830,8 +70850,8 @@
         "iOS": {
           "direct": 1,
           "equivalent": 2,
-          "noVisibleEffect": 0,
-          "unequal": 1
+          "noVisibleEffect": 1,
+          "unequal": 0
         }
       },
       "inherited": true,
@@ -76566,6 +76586,12 @@
           "equivalent": 2,
           "noVisibleEffect": 1,
           "unequal": 0
+        },
+        "iOS": {
+          "direct": 0,
+          "equivalent": 0,
+          "noVisibleEffect": 1,
+          "unequal": 0
         }
       },
       "inherited": true,
@@ -80051,6 +80077,12 @@
           "equivalent": 0,
           "noVisibleEffect": 2,
           "unequal": 0
+        },
+        "iOS": {
+          "direct": 0,
+          "equivalent": 0,
+          "noVisibleEffect": 1,
+          "unequal": 0
         }
       },
       "inherited": true,
@@ -80503,14 +80535,21 @@
       "gpuiExamples": {
         "chrome": 0,
         "concretePlaceholder": 0,
-        "nativeHost": 0,
-        "noOfficialProof": 4,
+        "nativeHost": 3,
+        "noOfficialProof": 1,
         "otherUnsupported": 0,
         "placeholder": 1,
         "unattributed": 0,
         "unresolved": 1
       },
-      "hostComparisons": {},
+      "hostComparisons": {
+        "iOS": {
+          "direct": 1,
+          "equivalent": 2,
+          "noVisibleEffect": 0,
+          "unequal": 0
+        }
+      },
       "inherited": true,
       "property": "fontAscentOverride",
       "renderers": {
@@ -80519,7 +80558,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 3,
           "total": 5
         },
         "gtk": {
@@ -80543,7 +80582,22 @@
           "total": 5
         }
       },
-      "sourceInputs": {},
+      "sourceInputs": {
+        "iOS": [
+          "iOS/SwiftUICore.AttributeScopes.SwiftUIAttributes.font",
+          "iOS/SwiftUICore.EnvironmentValues.font",
+          "iOS/SwiftUICore.View.font(_:)",
+          "iOS/UIKit.NSAttributedString.Key.font",
+          "iOS/UIKit.UIBarButtonItem.Badge.font",
+          "iOS/UIKit.UICellAccessory.LabelOptions.font",
+          "iOS/UIKit.UIContentUnavailableConfiguration.TextProperties.font",
+          "iOS/UIKit.UILabel.font",
+          "iOS/UIKit.UIListContentConfiguration.TextProperties.font",
+          "iOS/UIKit.UISimpleTextPrintFormatter.font",
+          "iOS/UIKit.UITextField.font",
+          "iOS/UIKit.UITextView.font"
+        ]
+      },
       "viewerCssProperty": null,
       "webResetOnly": false
     },
@@ -80558,14 +80612,21 @@
       "gpuiExamples": {
         "chrome": 0,
         "concretePlaceholder": 0,
-        "nativeHost": 0,
-        "noOfficialProof": 4,
+        "nativeHost": 3,
+        "noOfficialProof": 1,
         "otherUnsupported": 0,
         "placeholder": 1,
         "unattributed": 0,
         "unresolved": 1
       },
-      "hostComparisons": {},
+      "hostComparisons": {
+        "iOS": {
+          "direct": 1,
+          "equivalent": 2,
+          "noVisibleEffect": 0,
+          "unequal": 0
+        }
+      },
       "inherited": true,
       "property": "fontDescentOverride",
       "renderers": {
@@ -80574,7 +80635,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 3,
           "total": 5
         },
         "gtk": {
@@ -80598,7 +80659,22 @@
           "total": 5
         }
       },
-      "sourceInputs": {},
+      "sourceInputs": {
+        "iOS": [
+          "iOS/SwiftUICore.AttributeScopes.SwiftUIAttributes.font",
+          "iOS/SwiftUICore.EnvironmentValues.font",
+          "iOS/SwiftUICore.View.font(_:)",
+          "iOS/UIKit.NSAttributedString.Key.font",
+          "iOS/UIKit.UIBarButtonItem.Badge.font",
+          "iOS/UIKit.UICellAccessory.LabelOptions.font",
+          "iOS/UIKit.UIContentUnavailableConfiguration.TextProperties.font",
+          "iOS/UIKit.UILabel.font",
+          "iOS/UIKit.UIListContentConfiguration.TextProperties.font",
+          "iOS/UIKit.UISimpleTextPrintFormatter.font",
+          "iOS/UIKit.UITextField.font",
+          "iOS/UIKit.UITextView.font"
+        ]
+      },
       "viewerCssProperty": null,
       "webResetOnly": false
     },
@@ -80620,7 +80696,14 @@
         "unattributed": 0,
         "unresolved": 1
       },
-      "hostComparisons": {},
+      "hostComparisons": {
+        "iOS": {
+          "direct": 0,
+          "equivalent": 0,
+          "noVisibleEffect": 1,
+          "unequal": 0
+        }
+      },
       "inherited": true,
       "property": "fontTracking",
       "renderers": {
@@ -82433,17 +82516,17 @@
       "style.textDecorationThickness=from-font"
     ],
     "gpuiChromeTestable": {
-      "noWebForm": 1272,
+      "noWebForm": 1263,
       "placeholder": 565,
       "referenceCannotDraw": 51,
-      "supported": 7017,
-      "total": 7017
+      "supported": 7026,
+      "total": 7026
     },
     "gpuiExamples": {
       "chrome": 5789,
       "concretePlaceholder": 12,
-      "nativeHost": 1228,
-      "noOfficialProof": 1323,
+      "nativeHost": 1237,
+      "noOfficialProof": 1314,
       "otherUnsupported": 0,
       "placeholder": 565,
       "unattributed": 0,
@@ -82476,10 +82559,10 @@
           "unequal": 2
         },
         "iOS": {
-          "direct": 93,
-          "equivalent": 459,
-          "noVisibleEffect": 11,
-          "unequal": 5
+          "direct": 97,
+          "equivalent": 465,
+          "noVisibleEffect": 19,
+          "unequal": 2
         },
         "macOS": {
           "direct": 5,
@@ -82489,29 +82572,29 @@
         }
       },
       "distinctCells": {
-        "direct": 186,
-        "equivalent": 1042,
-        "noVisibleEffect": 43,
-        "unequal": 6
+        "direct": 189,
+        "equivalent": 1048,
+        "noVisibleEffect": 49,
+        "unequal": 4
       },
       "raw": {
-        "direct": 271,
-        "equivalent": 1538,
-        "noVisibleEffect": 84,
-        "unequal": 16
+        "direct": 284,
+        "equivalent": 1554,
+        "noVisibleEffect": 92,
+        "unequal": 8
       },
       "variants": 18
     },
     "inputConverterRegistryEntries": 19,
     "modelProperties": 553,
-    "modelPropertiesWithoutRendererSupport": 62,
+    "modelPropertiesWithoutRendererSupport": 59,
     "renderers": {
       "android": {
         "supported": 211,
         "total": 1623
       },
       "gpui": {
-        "supported": 7017,
+        "supported": 7026,
         "total": 8905
       },
       "gtk": {
@@ -82825,23 +82908,23 @@
       "iOS": {
         "aliases": 440,
         "bundles": 102,
-        "dedicatedProperties": 239,
+        "dedicatedProperties": 241,
         "gpuiExamples": {
           "chrome": 2630,
           "concretePlaceholder": 4,
-          "nativeHost": 662,
-          "noOfficialProof": 468,
+          "nativeHost": 671,
+          "noOfficialProof": 467,
           "otherUnsupported": 0,
-          "placeholder": 243,
+          "placeholder": 245,
           "unattributed": 0,
-          "unresolved": 239
+          "unresolved": 241
         },
         "linked": 909,
-        "mappedProperties": 239,
+        "mappedProperties": 241,
         "noGpuiData": 0,
         "noWrites": 1,
-        "noneSupportedGpui": 18,
-        "partialGpui": 78,
+        "noneSupportedGpui": 17,
+        "partialGpui": 81,
         "registered": 1012,
         "resetOnly": 0,
         "separateRuleInputs": 35,
@@ -82860,7 +82943,7 @@
           "shorthand": 1,
           "surroundings": 22
         },
-        "withoutGpuiExample": 18
+        "withoutGpuiExample": 17
       },
       "macOS": {
         "aliases": 290,
@@ -82869,8 +82952,8 @@
         "gpuiExamples": {
           "chrome": 1706,
           "concretePlaceholder": 2,
-          "nativeHost": 382,
-          "noOfficialProof": 258,
+          "nativeHost": 385,
+          "noOfficialProof": 255,
           "otherUnsupported": 0,
           "placeholder": 160,
           "unattributed": 0,
@@ -82880,8 +82963,8 @@
         "mappedProperties": 158,
         "noGpuiData": 0,
         "noWrites": 2,
-        "noneSupportedGpui": 10,
-        "partialGpui": 38,
+        "noneSupportedGpui": 9,
+        "partialGpui": 39,
         "registered": 473,
         "resetOnly": 0,
         "separateRuleInputs": 33,
@@ -82896,7 +82979,7 @@
           "resource": 7,
           "surroundings": 26
         },
-        "withoutGpuiExample": 10
+        "withoutGpuiExample": 9
       }
     },
     "unmappedChromeProperties": 134

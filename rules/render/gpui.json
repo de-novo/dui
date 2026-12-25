@@ -21109,7 +21109,7 @@
       "cell": "style.glyphSmoothing=grayscale",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; iphone-values host: no visible effect in control-progress-track (light)"
     },
     {
       "cell": "style.glyphSmoothing=subpixel",
@@ -39596,24 +39596,24 @@
       "status": "supported",
       "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
       "fixture": "rules/controls/measured/appkit-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --filter text-not-tightened",
-      "detail": "Drawn by scripts/platforms/appkit-value-host, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of text-not-tightened (light) is equal to the host's, and drawing it without the value changes it"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --filter text-before-space",
+      "detail": "Drawn by scripts/platforms/appkit-value-host, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of text-before-space (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.truncationPosition=inherit",
       "status": "supported",
       "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
       "fixture": "rules/controls/measured/appkit-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --filter text-not-tightened",
-      "detail": "Drawn by scripts/platforms/appkit-value-host, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-not-tightened (light) with end-filled, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --filter text-before-space",
+      "detail": "Drawn by scripts/platforms/appkit-value-host, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-before-space (light) with end-filled, whose picture is equal to the host's"
     },
     {
       "cell": "style.truncationPosition=token",
       "status": "supported",
       "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
       "fixture": "rules/controls/measured/appkit-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --filter text-not-tightened",
-      "detail": "Drawn by scripts/platforms/appkit-value-host, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-not-tightened (light) with end-filled, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --filter text-before-space",
+      "detail": "Drawn by scripts/platforms/appkit-value-host, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-before-space (light) with end-filled, whose picture is equal to the host's"
     },
     {
       "cell": "style.truncationPosition=unresolved",
@@ -39623,9 +39623,11 @@
     },
     {
       "cell": "style.overlongLineAlign=left",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-clipped-paragraph-rtl",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of text-clipped-paragraph-rtl (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.overlongLineAlign=start",
@@ -39635,21 +39637,27 @@
     },
     {
       "cell": "style.overlongLineAlign=aligned",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-clipped-last-center",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of text-clipped-last-center (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.overlongLineAlign=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-clipped-paragraph-rtl",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-clipped-paragraph-rtl (light) with left, whose picture is equal to the host's"
     },
     {
       "cell": "style.overlongLineAlign=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-clipped-paragraph-rtl",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-clipped-paragraph-rtl (light) with left, whose picture is equal to the host's"
     },
     {
       "cell": "style.overlongLineAlign=unresolved",
@@ -40000,7 +40008,7 @@
       "cell": "style.truncationTightening=none",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; iphone-values host: used only where the pictures are not equal: constraint-baseline (light); uikit-values host: no visible effect in constraint-baseline (light)"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; iphone-values host: no visible effect in text-clipped-center (light); uikit-values host: no visible effect in constraint-baseline (light)"
     },
     {
       "cell": "style.truncationTightening=allow",
@@ -40477,11 +40485,9 @@
     },
     {
       "cell": "style.symbolRenderingMode=hierarchical",
-      "status": "supported",
-      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
-      "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter symbol-hierarchical",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of symbol-hierarchical (light) is equal to the host's, and drawing it without the value changes it"
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; iphone-values host: used only where the pictures are not equal: symbol-hierarchical (light); uikit-values host: used only where the pictures are not equal: symbol-hierarchical (light)"
     },
     {
       "cell": "style.symbolRenderingMode=palette",
@@ -40504,16 +40510,16 @@
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter symbol-hierarchical",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven symbol-hierarchical (light) with hierarchical, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter symbol-palette",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven symbol-palette (light) with palette, whose picture is equal to the host's"
     },
     {
       "cell": "style.symbolRenderingMode=token",
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter symbol-hierarchical",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven symbol-hierarchical (light) with hierarchical, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter symbol-palette",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven symbol-palette (light) with palette, whose picture is equal to the host's"
     },
     {
       "cell": "style.symbolRenderingMode=unresolved",
@@ -40630,54 +40636,54 @@
     {
       "cell": "style.controlSize=small",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
-      "fixture": "rules/controls/measured/uikit-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter control-size-around",
-      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of control-size-around (light) is equal to the host's, and drawing it without the value changes it"
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter control-size-around",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of control-size-around (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.controlSize=large",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
-      "fixture": "rules/controls/measured/uikit-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter control-size-around",
-      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of control-size-around (light) is equal to the host's, and drawing it without the value changes it"
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter control-size-around",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of control-size-around (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.controlSize=regular",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; iphone-values host: used only where the pictures are not equal: control-size-regular (light); uikit-values host: no visible effect in control-size-regular (light)"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; iphone-values host: no visible effect in control-size-regular (light); uikit-values host: no visible effect in control-size-regular (light)"
     },
     {
       "cell": "style.controlSize=mini",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
-      "fixture": "rules/controls/measured/uikit-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter control-size-mini",
-      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of control-size-mini (light) is equal to the host's, and drawing it without the value changes it"
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter control-size-mini",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of control-size-mini (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.controlSize=extra-large",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; iphone-values host: used only where the pictures are not equal: control-size-extra-large (light); uikit-values host: no visible effect in control-size-extra-large (light)"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; iphone-values host: no visible effect in control-size-extra-large (light); uikit-values host: no visible effect in control-size-extra-large (light)"
     },
     {
       "cell": "style.controlSize=inherit",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
-      "fixture": "rules/controls/measured/uikit-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter control-size-around",
-      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven control-size-around (light) with small, whose picture is equal to the host's"
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter control-size-around",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven control-size-around (light) with small, whose picture is equal to the host's"
     },
     {
       "cell": "style.controlSize=token",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
-      "fixture": "rules/controls/measured/uikit-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter control-size-around",
-      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven control-size-around (light) with small, whose picture is equal to the host's"
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter control-size-around",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven control-size-around (light) with small, whose picture is equal to the host's"
     },
     {
       "cell": "style.controlSize=unresolved",
@@ -41622,24 +41628,24 @@
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter space-ranks",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of space-ranks (light) is equal to the host's, and drawing it without the value changes it"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter space-first",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of space-first (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.spacePriority=inherit",
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter space-ranks",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven space-ranks (light) with number, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter space-first",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven space-first (light) with number, whose picture is equal to the host's"
     },
     {
       "cell": "style.spacePriority=token",
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter space-ranks",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven space-ranks (light) with number, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter space-first",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven space-first (light) with number, whose picture is equal to the host's"
     },
     {
       "cell": "style.spacePriority=unresolved",
@@ -47385,10 +47391,10 @@
     {
       "cell": "style.invisibleCharacterMarks=spaces",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
-      "fixture": "rules/controls/measured/uikit-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter text-marks-invisible",
-      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of text-marks-invisible (light) is equal to the host's, and drawing it without the value changes it"
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-marks-invisible",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of text-marks-invisible (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.invisibleCharacterMarks=tabs",
@@ -47406,23 +47412,23 @@
       "cell": "style.invisibleCharacterMarks=controls",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; gtk-styles host: used only where the pictures are not equal: style-marks_ignorables (dark); iphone-values host: used only where the pictures are not equal: text-marks-control (light); uikit-values host: no visible effect in text-marks-control (light)"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; gtk-styles host: used only where the pictures are not equal: style-marks_ignorables (dark); iphone-values host: no visible effect in text-marks-control (light); uikit-values host: no visible effect in text-marks-control (light)"
     },
     {
       "cell": "style.invisibleCharacterMarks=inherit",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
-      "fixture": "rules/controls/measured/uikit-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter text-marks-invisible",
-      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-marks-invisible (light) with spaces, whose picture is equal to the host's"
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-marks-invisible",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-marks-invisible (light) with spaces, whose picture is equal to the host's"
     },
     {
       "cell": "style.invisibleCharacterMarks=token",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
-      "fixture": "rules/controls/measured/uikit-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter text-marks-invisible",
-      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-marks-invisible (light) with spaces, whose picture is equal to the host's"
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-marks-invisible",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-marks-invisible (light) with spaces, whose picture is equal to the host's"
     },
     {
       "cell": "style.invisibleCharacterMarks=unresolved",
@@ -47951,10 +47957,10 @@
     {
       "cell": "style.textDecorationSkipSpaces=all",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
-      "fixture": "rules/controls/measured/uikit-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter text-underlined-words",
-      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of text-underlined-words (light) is equal to the host's, and drawing it without the value changes it"
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-underlined-words",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of text-underlined-words (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.textDecorationSkipSpaces=start end",
@@ -47965,18 +47971,18 @@
     {
       "cell": "style.textDecorationSkipSpaces=inherit",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
-      "fixture": "rules/controls/measured/uikit-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter text-underlined-words",
-      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-underlined-words (light) with all, whose picture is equal to the host's"
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-underlined-words",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-underlined-words (light) with all, whose picture is equal to the host's"
     },
     {
       "cell": "style.textDecorationSkipSpaces=token",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
-      "fixture": "rules/controls/measured/uikit-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter text-underlined-words",
-      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-underlined-words (light) with all, whose picture is equal to the host's"
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-underlined-words",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-underlined-words (light) with all, whose picture is equal to the host's"
     },
     {
       "cell": "style.textDecorationSkipSpaces=unresolved",
@@ -55410,24 +55416,24 @@
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-style-tight",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-style-tight (light) with -0.9766 dp, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with 0.5859 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=length:rem",
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-style-tight",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-style-tight (light) with -0.9766 dp, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with 0.5859 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=length:em",
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-style-tight",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-style-tight (light) with -0.9766 dp, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with 0.5859 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=length:ch",
@@ -55494,168 +55500,168 @@
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-style-tight",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-style-tight (light) with -0.9766 dp, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with 0.5859 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=length:dp",
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-style-tight",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of text-style-tight (light) is equal to the host's, and drawing it without the value changes it"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of redacted-unmarked (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.fontLeading=length:vw",
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-style-tight",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-style-tight (light) with -0.9766 dp, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with 0.5859 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=length:vh",
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-style-tight",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-style-tight (light) with -0.9766 dp, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with 0.5859 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=length:svw",
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-style-tight",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-style-tight (light) with -0.9766 dp, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with 0.5859 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=length:svh",
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-style-tight",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-style-tight (light) with -0.9766 dp, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with 0.5859 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=length:lvw",
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-style-tight",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-style-tight (light) with -0.9766 dp, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with 0.5859 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=length:lvh",
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-style-tight",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-style-tight (light) with -0.9766 dp, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with 0.5859 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=length:dvw",
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-style-tight",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-style-tight (light) with -0.9766 dp, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with 0.5859 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=length:dvh",
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-style-tight",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-style-tight (light) with -0.9766 dp, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with 0.5859 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=length:vmin",
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-style-tight",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-style-tight (light) with -0.9766 dp, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with 0.5859 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=length:vmax",
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-style-tight",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-style-tight (light) with -0.9766 dp, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with 0.5859 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=length:cqw",
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-style-tight",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-style-tight (light) with -0.9766 dp, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with 0.5859 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=length:cqh",
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-style-tight",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-style-tight (light) with -0.9766 dp, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with 0.5859 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=length:cqi",
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-style-tight",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-style-tight (light) with -0.9766 dp, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with 0.5859 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=length:cqb",
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-style-tight",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-style-tight (light) with -0.9766 dp, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with 0.5859 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=length:cqmin",
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-style-tight",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-style-tight (light) with -0.9766 dp, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with 0.5859 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=length:cqmax",
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-style-tight",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-style-tight (light) with -0.9766 dp, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with 0.5859 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=length:sp",
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-style-tight",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-style-tight (light) with -0.9766 dp, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with 0.5859 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=clamp",
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-style-tight",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-style-tight (light) with -0.9766 dp, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with 0.5859 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=none",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
-      "fixture": "rules/controls/measured/uikit-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter constraint-baseline",
-      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of constraint-baseline (light) is equal to the host's, and drawing it without the value changes it"
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-clipped-last-rtl",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of text-clipped-last-rtl (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.fontLeading=auto",
@@ -55694,16 +55700,16 @@
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-style-tight",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-style-tight (light) with -0.9766 dp, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with 0.5859 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=token",
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-style-tight",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-style-tight (light) with -0.9766 dp, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with 0.5859 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=unresolved",
@@ -56173,7 +56179,7 @@
       "cell": "style.glyphPlacement=row-under",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; iphone-values host: no visible effect in constraint-edges (light)"
     },
     {
       "cell": "style.glyphPlacement=inherit",
@@ -59636,10 +59642,10 @@
     {
       "cell": "style.textScale=secondary",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
-      "fixture": "rules/controls/measured/uikit-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter text-scale-secondary",
-      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of text-scale-secondary (light) is equal to the host's, and drawing it without the value changes it"
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-scale-secondary",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of text-scale-secondary (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.textScale=inherit",
@@ -61394,7 +61400,7 @@
       "cell": "style.fontMetricsRounding=none",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; gtk-styles host: no visible effect in style-advances_exact (dark)"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; gtk-styles host: no visible effect in style-advances_exact (dark); iphone-values host: no visible effect in constraint-edges (light)"
     },
     {
       "cell": "style.fontMetricsRounding=auto",
@@ -61796,9 +61802,11 @@
     },
     {
       "cell": "style.fontAscentOverride=number",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of redacted-unmarked (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.fontAscentOverride=normal",
@@ -61808,15 +61816,19 @@
     },
     {
       "cell": "style.fontAscentOverride=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with number, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontAscentOverride=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with number, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontAscentOverride=unresolved",
@@ -61826,9 +61838,11 @@
     },
     {
       "cell": "style.fontDescentOverride=number",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of redacted-unmarked (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.fontDescentOverride=normal",
@@ -61838,15 +61852,19 @@
     },
     {
       "cell": "style.fontDescentOverride=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with number, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontDescentOverride=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with number, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontDescentOverride=unresolved",
@@ -61864,7 +61882,7 @@
       "cell": "style.fontTracking=auto",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; iphone-values host: no visible effect in control-progress-track (light); uikit-values host: no visible effect in control-progress-track (light)"
     },
     {
       "cell": "style.fontTracking=inherit",
