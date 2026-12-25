@@ -8,8 +8,8 @@ use super::{
     },
     dialog,
     document_proof::{
-        document_root_proof, execution_completed_without_fatal_error, static_document_root_proof,
-        validate_static_document_execution,
+        document_root_proof, execution_completed_without_fatal_error, is_served,
+        static_document_root_proof, validate_static_document_execution,
     },
     routes::{bound_screens_for_url, settled_route_from_execution, settled_url_matches_route},
     shadow_evidence::validate_shadow_boundaries,
@@ -176,7 +176,7 @@ fn validate_client_mount(
         .filter(|mount| mount.is_object())
         .ok_or_else(|| "execution-output-invalid: missing client mount evidence".to_owned())?;
     if kept_server_markup(mount) {
-        if mount["inlineScriptDataCount"].as_u64() == Some(0) {
+        if mount["inlineScriptDataCount"].as_u64() == Some(0) && !is_served(execution) {
             return Err(
                 "execution-input-missing: the server-rendered shell has no serialized boot-data contract"
                     .to_owned(),
