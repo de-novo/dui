@@ -118,6 +118,11 @@ impl Viewer {
             let active = self.selected.and_then(|i| self.active_value_set(i));
             obj.insert("activeValueSet".into(), json!(active));
             obj.insert("live".into(), self.live_report());
+            obj.insert("inView".into(), json!(painted.in_view));
+            obj.insert(
+                "pendingCard".into(),
+                json!(painted.pending_card.map(|i| &self.archive.cards[i].route)),
+            );
             // Screens that do not show their exact picture yet.
             obj.insert("inexact".into(), json!(painted.pace.inexact()));
             obj.insert("waiting".into(), json!(painted.waiting));

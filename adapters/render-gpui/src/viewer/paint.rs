@@ -23,6 +23,10 @@ const FOR_LATER: Duration = Duration::from_millis(8);
 #[derive(Default)]
 pub(super) struct Painted {
     pub(super) screens: usize,
+    /// Unlike the filter results, these cards intersect the window.
+    pub(super) in_view: usize,
+    /// First card still missing a picture, including one needed for the next move.
+    pub(super) pending_card: Option<usize>,
     /// Screens in view that have no picture yet, or for which there is no memory.
     pub(super) waiting: usize,
     /// Screens whose report was made. Only these count into `unresolved` and `unrenderable`.
@@ -301,12 +305,16 @@ impl Viewer {
                 if let Some(rect) = *rect
                     && self.in_view(rect, window)
                 {
+                    painted.in_view += 1;
                     self.paint_screen(i, rect, &mut painted, window, cx);
+                    if self.archive.cards[i].frame.is_err() || painted.pace.inexact() > 0 {
+                        painted.pending_card.get_or_insert(i);
+                    }
                 }
             }
             // A screen that waits to be seen needs the memory more.
             if painted.waiting == 0 && self.archive.has_room_to_spare() {
-                self.prepare_to_move(&rects, &mut painted.pace, window, cx);
+                self.prepare_to_move(&rects, &mut painted, window, cx);
             }
         });
         let pace = &painted.pace;
@@ -321,15 +329,18 @@ impl Viewer {
     fn prepare_to_move(
         &self,
         rects: &[Option<Rect>],
-        pace: &mut crate::Pace,
+        painted: &mut Painted,
         window: &mut Window,
         cx: &mut App,
     ) {
-        for (card, rect) in self.archive.cards.iter().zip(rects) {
+        for (i, (card, rect)) in self.archive.cards.iter().zip(rects).enumerate() {
             if let (Some(rect), Ok(frame)) = (*rect, &card.frame)
                 && self.in_view(rect, window)
             {
-                frame.prepare_to_move(rect, pace, window, cx);
+                frame.prepare_to_move(rect, &mut painted.pace, window, cx);
+                if painted.pace.needs_frame() {
+                    painted.pending_card.get_or_insert(i);
+                }
             }
         }
     }
