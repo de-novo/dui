@@ -251,6 +251,37 @@ fn inline_background_longhands_compose_with_the_stylesheet_layers() {
         "background: linear-gradient(red, red); background-blend-mode: normal",
     );
     assert_eq!(explicit[0].blend_mode, Some(sm::FillBlendMode::Normal));
+    // An inline image keeps the size, place and repetition of the stylesheet, except what
+    // the block declares, and the `background` shorthand resets them (CSS Backgrounds 3 §2.10).
+    let placed = || {
+        vec![
+            built_css_rule("r1", 1, "background-size", "cover"),
+            built_css_rule("r2", 2, "background-repeat", "no-repeat"),
+            built_css_rule("r3", 3, "background-position", "50% 100%"),
+        ]
+    };
+    let once = Some(sm::FillRepeat {
+        x: sm::FillRepeatMode::NoRepeat,
+        y: sm::FillRepeatMode::NoRepeat,
+    });
+    let photo = layers(placed(), "background-image: url(a.png)");
+    assert_eq!(photo[0].size, Some(sm::FillSize::Cover), "{photo:#?}");
+    assert_eq!(photo[0].repeat, once, "{photo:#?}");
+    let place = photo[0].position.as_ref().expect("position");
+    assert_eq!((place.x.alignment, place.y.alignment), (0.5, 1.0));
+    let sized = layers(
+        placed(),
+        "background-image: url(a.png); background-size: contain",
+    );
+    assert_eq!(sized[0].size, Some(sm::FillSize::Contain), "{sized:#?}");
+    assert_eq!(sized[0].repeat, once, "{sized:#?}");
+    let reset = layers(placed(), "background: url(a.png)");
+    assert_eq!(reset[0].size, Some(sm::FillSize::Auto), "{reset:#?}");
+    // Without a rule the initial values stand.
+    let unrelated = built_css_rule("r1", 1, "background-attachment", "scroll");
+    let alone = layers(vec![unrelated], "background-image: url(a.png)");
+    assert_eq!(alone[0].size, Some(sm::FillSize::Auto), "{alone:#?}");
+    assert_eq!(alone[0].clip, Some(sm::FillBox::BorderBox), "{alone:#?}");
 }
 
 #[test]
