@@ -36,7 +36,12 @@ Each of the 32 individual controls on the two GPUI sheets has the same RGBA pixe
 
 The stock comparison went from 32 to 64 equal pictures out of 64. In all 32 corrected pictures the last column of ink now agrees with the archived host at the diagnostic threshold. Neither side painted outside the label. End and clip stayed byte-identical to the base. Omitting the position changed 863–2,771 pixels for start and 483–1,542 for middle. Explicit end matches the default, so omission of that position proves nothing. Omitting the marker changed 120–369 pixels for end.
 
-Across the two complete 1× runs only 16 of 2,872 comparison records changed, all from different to equal. The unchanged comparator excludes the two scroll-view cases without a look on each host. The current column can record proof for the authored `start` and `middle` values. The new flush keywords still need column regeneration before they can receive separate verdicts.
+Across the two complete 1× runs only 16 of 2,872 comparison records changed, all from different to equal. The unchanged comparator excludes the two scroll-view cases without a look on each host. The integrated comparison used `288422806d9b92465dae5f4c510780dcd9aa5ba5` with the overlap and fractional line height fixes. The [host verdicts](../../../adapters/render-gpui/fixtures/platform-verdicts.json) record both stages. Omitting `start` or `middle` before expanding the control changes its picture. Removing `start-flush` or `middle-flush` from the expanded part also changes the picture. This proves the original positions through the GTK controls and the flush positions through their text parts. It does not prove that compact spacing alone matches GTK.
+
+| 1× archive | Equal | Near | Different | Text color | Limited | Omission and equivalence draws |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| gtk | 1,300 | 68 | 46 | 2 | 20 | 70 |
+| gtk-default | 1,257 | 84 | 47 | 28 | 20 | 74 |
 
 ## Reproduce
 
