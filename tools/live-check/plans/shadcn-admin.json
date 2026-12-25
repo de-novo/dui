@@ -1,0 +1,78 @@
+{
+  "server": [
+    "node_modules/.bin/vite",
+    "--port",
+    "{port}",
+    "--strictPort"
+  ],
+  "width": 390,
+  "height": 844,
+  "shown": "route:/settings",
+  "text": {
+    "file": "src/features/settings/profile/index.tsx",
+    "find": "title='Profile'",
+    "replace": "title='{}'",
+    "values": [
+      "Profile {n}"
+    ]
+  },
+  "color": {
+    "file": "src/features/settings/index.tsx",
+    "find": "text-2xl font-bold tracking-tight",
+    "replace": "text-2xl font-bold tracking-tight text-[{}]",
+    "values": [
+      "#aa11{n}"
+    ]
+  },
+  "shared": {
+    "file": "src/features/settings/index.tsx",
+    "find": "Manage your account settings and set e-mail preferences.",
+    "replace": "{}",
+    "values": [
+      "Shared by five screens."
+    ],
+    "screens": [
+      "route:/settings",
+      "route:/settings/account",
+      "route:/settings/appearance",
+      "route:/settings/display",
+      "route:/settings/notifications"
+    ]
+  },
+  "reload": {
+    "file": "src/main.tsx",
+    "find": "          <FontProvider>\n",
+    "replace": "          <p>{}</p>\n          <FontProvider>\n",
+    "values": [
+      "Loaded again"
+    ]
+  },
+  "fresh": {
+    "styles": [
+      {
+        "file": "src/styles/index.css",
+        "find": "/* styles.css */",
+        "replace": "{}",
+        "values": [
+          ".text-muted-foreground { color: #123456; }"
+        ]
+      },
+      {
+        "file": "src/styles/index.css",
+        "find": ".CollapsibleContent {",
+        "replace": "{}\n.CollapsibleContent {",
+        "values": [
+          "h1 { font-size: 31px; }"
+        ]
+      },
+      {
+        "file": "src/styles/theme.css",
+        "find": "--radius: 0.625rem;",
+        "replace": "--radius: {};",
+        "values": [
+          "1.5rem"
+        ]
+      }
+    ]
+  }
+}
