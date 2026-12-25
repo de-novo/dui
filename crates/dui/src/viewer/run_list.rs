@@ -52,7 +52,7 @@ fn can_open_live(state: &ViewerState, project: Option<&Path>, root: &Path) -> bo
 }
 
 /// The saved runs of dui's own home: the indexed ones first, then what is only on disk.
-fn saved_run_dirs(home: &Path) -> Vec<PathBuf> {
+pub fn saved_run_dirs(home: &Path) -> Vec<PathBuf> {
     let mut paths = Vec::new();
     if let Ok((store, _)) = SqliteStore::open(home)
         && let Ok(summaries) = store.list_runs(&RunFilter::default())
@@ -122,6 +122,8 @@ fn archive_entry(state: &ViewerState, projects: Option<&Path>, root: PathBuf) ->
         "branch": text("branch"),
         "version": text("id").or(folder).unwrap_or(""),
         "liveAvailable": project_path.is_some(),
+        // This server can read the fonts of the computer (`/api/glyph-fonts`).
+        "glyphFonts": true,
         "responsiveAvailable": can_open_live(state, project_path.as_deref(), &root),
     });
     let mut report_time = None;
@@ -157,11 +159,20 @@ pub(super) fn list_archives(state: &ViewerState) -> Vec<ArchiveEntry> {
         .filter(|path| seen.insert(path.clone()))
         .map(|root| archive_entry(state, projects.as_deref(), root))
         .collect();
-    // The server given to `dui open` runs the project of its first run.
-    if state.live.is_some()
-        && let Some(first) = entries.first_mut()
-    {
-        first.run["followsServer"] = json!(true);
+    // The server given to `dui open` runs the project of its first run. Without one, each run
+    // whose project is here hears when its sources are newer than its pictures. Both need the
+    // model of the run; one of captures alone has none.
+    let followed = if state.live.is_some() {
+        1
+    } else {
+        entries.len()
+    };
+    for entry in entries.iter_mut().take(followed) {
+        let has_project = entry.run["liveAvailable"] == true;
+        let has_model = entry.root.join("source-model.json").is_file();
+        if has_model && (state.live.is_some() || has_project) {
+            entry.run["followsServer"] = json!(true);
+        }
     }
     entries
 }

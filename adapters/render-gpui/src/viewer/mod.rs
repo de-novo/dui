@@ -6,6 +6,7 @@ mod edge;
 pub mod evidence;
 #[path = "../../fixtures/map.rs"]
 mod fixture;
+mod glyph_fonts;
 mod images;
 mod launch;
 pub mod live;
@@ -13,14 +14,16 @@ mod load;
 pub mod manifest;
 mod page_font_files;
 mod paint;
+mod rest;
 mod status;
 mod ui;
 pub mod value_sets;
 pub use fixture::demo;
+pub use glyph_fonts::GlyphFonts;
 pub use launch::{LaunchOptions, is_safe_key};
 
 use crate::RenderEnv;
-pub use archive::{Archive, ChoiceKind, ListControl, SourceInputs, StateRequest};
+pub use archive::{Archive, ChoiceKind, ListControl, SourceInputs, StateRequest, Surface};
 use camera::{Camera, Pos, Rect};
 pub use evidence::{CommentList, DiffReport};
 use gpui::{prelude::*, *};
@@ -92,6 +95,7 @@ pub fn builtin_showcase() -> Vec<ProjectBundle> {
             comments: None,
             writable_comments: false,
             follows_server: false,
+            glyph_fonts: false,
         },
         archive: Archive::read(&demo()),
         loaded: true,
@@ -131,6 +135,7 @@ pub fn builtin_showcase() -> Vec<ProjectBundle> {
             comments: Some("showcase/workspace/comments.json".into()),
             writable_comments: false,
             follows_server: false,
+            glyph_fonts: false,
         },
         archive: workspace_archive,
         loaded: true,
@@ -165,6 +170,7 @@ pub fn builtin_showcase() -> Vec<ProjectBundle> {
             comments: Some("showcase/dispatch/comments.json".into()),
             writable_comments: false,
             follows_server: false,
+            glyph_fonts: false,
         },
         archive: dispatch_archive,
         loaded: true,
@@ -234,13 +240,18 @@ pub struct Viewer {
     tab: InspectorTab,
     comment_source: Option<String>,
     drag: Option<(Pos, Pos)>,
+    rest: rest::Rest,
     filter: String,
     searching: bool,
     status: fn(Value),
+    /// Whether the last frame left no picture of a screen in the making.
+    pictures_ready: std::cell::Cell<bool>,
+    /// Whether screens in view wait for their layout, as of the last one that was drawn.
+    laying_out: bool,
     /// What the renderer could not draw on each card the last time it was painted, by
     /// archive generation and card.
     paint_failures: std::cell::RefCell<BTreeMap<(u64, usize), Vec<crate::raster::Failure>>>,
-    live: live::LivePictures,
+    live: live::LiveScreens,
 }
 
 impl Viewer {
@@ -266,6 +277,7 @@ impl Viewer {
                 comments: None,
                 writable_comments: false,
                 follows_server: false,
+                glyph_fonts: false,
             },
             archive: input,
             loaded: true,
@@ -295,6 +307,7 @@ impl Viewer {
                     comments: None,
                     writable_comments: false,
                     follows_server: false,
+                    glyph_fonts: false,
                 },
                 archive: Err("No projects in manifest".into()),
                 loaded: true,
@@ -345,11 +358,14 @@ impl Viewer {
             tab: InspectorTab::Inspect,
             comment_source: None,
             drag: None,
+            rest: rest::Rest::default(),
             filter: String::new(),
             searching: false,
             status,
+            pictures_ready: std::cell::Cell::new(true),
+            laying_out: false,
             paint_failures: Default::default(),
-            live: live::LivePictures::new(),
+            live: live::LiveScreens::default(),
         }
     }
 

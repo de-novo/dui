@@ -147,6 +147,23 @@ mod tests {
     }
 
     #[test]
+    fn an_endless_radius_is_limited_by_the_box() {
+        let zero = json!({"kind": "number", "value": 0});
+        let endless = json!({"kind": "product", "factors": [
+            {"kind": "invert", "value": zero},
+            {"kind": "dimension", "value": 1, "unit": "px"}]});
+        let of = |expression: Value| json!({"kind": "lengthExpression", "expression": expression});
+        let limit = dui_core::source_model::calculation::LENGTH_LIMIT as f32;
+        assert_eq!(
+            read(&of(endless.clone()), &env(), 10.0),
+            Some(RValue::Length(LengthValue::Px(limit)))
+        );
+        let half = json!({"kind": "dimension", "value": 50, "unit": "percent"});
+        let least = of(json!({"kind": "min", "values": [endless, half]}));
+        assert_eq!(against(&least, 60.0), Some(30.0));
+    }
+
+    #[test]
     fn a_painted_calculation_keeps_its_share_of_the_box() {
         let least = json!({"kind": "lengthExpression", "expression": {"kind": "min", "values": [
             {"kind": "dimension", "value": 50, "unit": "percent"},

@@ -1,8 +1,9 @@
 //! Owns the time, determinism and style evidence recorded for an executed document.
 
 use super::{
-    probe_context::ProbeContext, remote_fonts, runtime_fonts,
-    runtime_stylesheets::apply_runtime_stylesheet_cascade,
+    probe_context::ProbeContext,
+    remote_fonts, runtime_fonts,
+    runtime_stylesheets::{apply_runtime_stylesheet_cascade, runtime_stylesheet_cascade},
 };
 use dui_core::source_model::{self as sm, SourceModel};
 use serde_json::{Map, Value, json};
@@ -74,12 +75,16 @@ pub(super) fn bind_executed_styles(
     let remote = context.state["environment"]["remoteResources"]
         .as_object()
         .unwrap_or(&empty_remote);
+    let cascade = match &context.known_stylesheets {
+        Some(known) => known.read(output, remote),
+        None => runtime_stylesheet_cascade(output, remote),
+    };
     apply_runtime_stylesheet_cascade(
         converted,
         output,
         &context.project_root,
         &context.html,
-        remote,
+        cascade,
         f64::from(context.width),
         Some(f64::from(context.height)),
     );

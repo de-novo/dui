@@ -575,9 +575,14 @@ for (const card of document.querySelectorAll('.card')) {{
         "{report}"
     );
     assert_eq!(
-        last["containerQueryRounds"].as_u64(),
+        rounds[0]["containerQueryRounds"].as_u64(),
         Some(2),
         "independent sibling containers must converge in two rounds, not one round per container: {report}"
+    );
+    assert_eq!(
+        last["containerQueryRounds"].as_u64(),
+        Some(1),
+        "sizes proven for the run before are only proven again: {report}"
     );
     let sizes = last["containerInlineSizes"].as_object().expect("sizes");
     assert_eq!(sizes.len(), 8, "every sibling container proven: {report}");

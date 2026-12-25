@@ -8,6 +8,7 @@
 mod tokens;
 mod types;
 
+use dui_core::source_model::calculation::constant;
 use dui_core::source_model::{LengthExpressionNode as Node, LengthUnit, RoundStrategy};
 use tokens::{Token, tokenize};
 use types::expression_type;
@@ -289,20 +290,9 @@ impl Parser<'_> {
                 value: *value,
                 unit: LengthUnit::Percent,
             }),
-            Some(Token::Ident(ident)) => match ident.as_str() {
-                "pi" => Ok(Node::Number {
-                    value: std::f64::consts::PI,
-                }),
-                "e" => Ok(Node::Number {
-                    value: std::f64::consts::E,
-                }),
-                "infinity" | "-infinity" | "nan" => Err(MathError::new(
-                    "CSS math constants infinity and NaN are not representable in finite schema numbers",
-                )),
-                _ => Err(MathError::new(format!(
-                    "CSS math keyword `{ident}` is unsupported"
-                ))),
-            },
+            Some(Token::Ident(ident)) => constant(ident).map(Node::number).ok_or_else(|| {
+                MathError::new(format!("CSS math keyword `{ident}` is unsupported"))
+            }),
             Some(Token::Function(function)) => {
                 let function = function.clone();
                 self.function(&function)

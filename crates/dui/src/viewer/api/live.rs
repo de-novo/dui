@@ -1,24 +1,28 @@
 //! `/api/live`: the screens of a run as the developer's running server has them.
 
+use super::built;
 use crate::viewer::{
     http::{JSON, NO_STORE, Request, Response},
-    live::{Frame, LiveServer, ScreenSource},
+    live::{Frame, LiveServer, ScreenSource, TooManySizes},
     run_list::find_run,
     sessions::start_hot_session,
     state::{SharedState, lock},
 };
 
 pub(super) fn answer(request: &Request, state: &SharedState) -> Result<Response, Response> {
-    let live = server(request, state)?;
+    request.require_same_origin()?;
+    request.require_get()?;
+    let Some(live) = lock(state)?.live.clone() else {
+        return built::answer(request, state);
+    };
     let (frame, screen) = view(request)?;
-    if live.draws(&frame) {
-        live.show(&screen);
-    } else {
+    if !live.show(&frame, &screen) {
         let source = source(&frame, state)?;
-        live.draw(frame, source, &screen);
+        live.draw(frame.clone(), source, &screen)
+            .map_err(|TooManySizes| Response::error(503, "too-many-window-sizes"))?;
     }
     let since = request.query.get("since").and_then(|n| n.parse().ok());
-    live.wait(since)
+    live.wait(&frame, since)
         .map(|body| Response::json(200, &body))
         .ok_or_else(|| Response::error(500, "live-state-unavailable"))
 }

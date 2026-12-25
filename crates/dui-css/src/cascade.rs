@@ -2,6 +2,7 @@
 //! decides the per-instance cascade.
 
 mod block;
+mod change;
 mod container;
 mod diagnostics;
 mod ident;
@@ -22,6 +23,7 @@ mod typed_value;
 mod unresolved;
 mod walk;
 
+pub use change::{CascadeChange, ElementNames, SheetRules};
 pub use container::condition::container_condition;
 pub use container::names::{container_name_idents, container_shorthand_parts};
 pub use diagnostics::{INVALID_CSS_DECLARATION_CODE, invalid_css_declaration_diagnostic};
@@ -38,9 +40,7 @@ pub use shorthand::background::{
 };
 pub use shorthand::expand::expand_declaration;
 pub use shorthand::list_style::parse_list_style;
-pub use stylesheet::{
-    IndependentStylesheet, parse_concatenated_file, parse_file, parse_independent_files,
-};
+pub use stylesheet::{IndependentStylesheet, parse_file, parse_independent_files};
 pub use table::CascadeTable;
 pub use text::split_declarations;
 pub use typed_value::typed_value;

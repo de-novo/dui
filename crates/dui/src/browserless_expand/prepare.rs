@@ -29,7 +29,9 @@ use sha2::{Digest, Sha256};
 use std::borrow::Cow;
 use stop::Stop;
 
+mod answers;
 mod built_document;
+mod cache_file;
 mod client_entry;
 mod first_run;
 mod follow;
@@ -50,6 +52,7 @@ mod stop;
 mod worker_settings;
 
 pub use follow::{ServedStep, served_model};
+pub use kept::{KeptDocument, load_served_model};
 
 pub fn prepare_model<'a>(
     model: &'a SourceModel,

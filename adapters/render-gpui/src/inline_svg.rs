@@ -14,6 +14,7 @@ pub(crate) mod linear_light;
 pub(crate) mod object_box;
 pub(crate) mod offset;
 pub(crate) mod page_references;
+pub(crate) mod read_styles;
 mod stroke_alignment;
 pub(crate) mod stroke_apart;
 mod stroke_wave;

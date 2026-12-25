@@ -58,6 +58,7 @@ pub(super) fn measured_tree(table_identity: usize) -> ElementTree {
     ElementTree {
         subject_index: None,
         autofocus: Default::default(),
+        environments: Default::default(),
         elements: vec![ElementRecord {
             tag: "div".into(),
             opaque_component: false,

@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { insideRoot, readArtifact } from '../host/artifacts.mjs';
 import { projectRoot } from '../host/options.mjs';
+import { servedAt } from '../network/served-origin.mts';
 
 const sourceMapCache = new Map();
 const BASE64_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
@@ -69,7 +70,21 @@ function decodeMappings(mappings) {
   }
   return lines;
 }
-function normalizeMappedSource(sourceRoot, source, mapFile) {
+// ECMA-426 resolves a source against the address of its map. A server that serves the project by
+// the paths of its files, as development servers do, so names the file.
+function servedSource(sourceRoot, source, address) {
+  if (!address || !projectRoot) return null;
+  try {
+    const { pathname } = new URL(`${sourceRoot ?? ''}${source}`, address);
+    const file = path.join(projectRoot, decodeURIComponent(pathname));
+    return existsSync(file) ? file : null;
+  } catch {
+    return null;
+  }
+}
+function normalizeMappedSource(sourceRoot, source, mapFile, address) {
+  const served = servedSource(sourceRoot, source, address);
+  if (served) return served;
   let text = String(source ?? '');
   const rootText = String(sourceRoot ?? '');
   if (/^[a-z][a-z0-9+.-]*:\/\//i.test(text)) {
@@ -136,7 +151,7 @@ function loadSourceMap(file) {
       if (typeof map.mappings === 'string' && Array.isArray(map.sources)) {
         decoded = {
           lines: decodeMappings(map.mappings),
-          sources: map.sources.map((sourceName) => normalizeMappedSource(map.sourceRoot ?? '', sourceName, mapFile)),
+          sources: map.sources.map((sourceName) => normalizeMappedSource(map.sourceRoot ?? '', sourceName, mapFile, servedAt(key)?.url)),
         };
       }
     }

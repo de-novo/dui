@@ -45,7 +45,7 @@ pub(super) fn paint_fill(
         } else if let Some(circular) = circular_radii(rect, radii) {
             crate::transform::fill_rect(window, rect, circular, ink);
         } else if let Some(path) = rounded_rectangle_path(rect, radii) {
-            window.paint_path(path, ink);
+            crate::pen::path(window, path, ink);
         }
     }
     if let Some(crate::RValue::FillLayers(layers)) = values.get("fillLayers") {

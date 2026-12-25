@@ -6,39 +6,98 @@
 //! at 1x of what it laid out for a screen at 2x. The report goes to `OUT.png.json`: what is not
 //! drawn, every line of text with the place where it is painted (`texts`), and what the looks
 //! of the controls leave open, such as a mark that stands in for artwork of the toolkit (`open`).
+//! With `DUI_DRAW_MAP` each model is painted as a card on a map that moved and came to rest,
+//! in as many frames as it takes: the pictures must be the same.
 //! With `DUI_DRAW_BOXES` set the report also has the place of every element (`boxes`).
 //! With `DUI_DRAW_FRAMES=N` each model is painted `N` times more and the times are printed.
 
+#[cfg(test)]
+mod tests;
+
 use dui_core::source_model::SourceModel;
 use dui_render_gpui::{
-    Card, RenderEnv, begin_frame, card_env, flatten_layout_evidence, know_font_files,
+    Card, Pace, RenderEnv, begin_frame, card_env, flatten_layout_evidence, know_font_files,
     painted_texts, register_text_system, weight_faces,
 };
 use gpui::prelude::*;
-use gpui::{ContentMask, HeadlessAppContext, Window, WindowHandle, canvas, div, px, size};
+use gpui::{
+    Bounds, ContentMask, HeadlessAppContext, PlatformTextSystem, Window, WindowHandle, canvas, div,
+    point, px, size,
+};
 use serde_json::{Value, json};
-use std::{cell::RefCell, collections::BTreeMap, env, fs, path::Path, process, rc::Rc, sync::Arc};
+use std::{
+    cell::{Cell, RefCell},
+    collections::BTreeMap,
+    env, fs,
+    path::{Path, PathBuf},
+    process,
+    rc::Rc,
+    sync::Arc,
+};
 
 /// What the painter refused, as a property and a reason.
 type Refused = Rc<RefCell<Vec<(&'static str, &'static str)>>>;
 
-#[derive(Default)]
+/// The most frames a card on a map may take to get ready.
+const FRAMES: usize = 10_000;
+
+/// Where a card is shown: as far from the corner of the window as this, in pixels, and
+/// how many of them there are to a CSS pixel.
+#[derive(Clone, Copy)]
+struct Camera {
+    away: f32,
+    zoom: f32,
+}
+
+const HOME: Camera = Camera {
+    away: 0.0,
+    zoom: 1.0,
+};
+
+/// Whether the last frame of a map left something to paint.
+type Unready = Rc<Cell<bool>>;
+
 struct Sheet {
     card: Option<Rc<Card>>,
+    camera: Camera,
+    /// Whether the card is one on a map, which paints in many frames.
+    map: Option<Unready>,
     refused: Refused,
+}
+
+impl Default for Sheet {
+    fn default() -> Self {
+        Self {
+            card: None,
+            camera: HOME,
+            map: None,
+            refused: Refused::default(),
+        }
+    }
 }
 
 impl Render for Sheet {
     fn render(&mut self, window: &mut Window, _: &mut gpui::Context<Self>) -> impl IntoElement {
         begin_frame(window);
-        let refused = self.refused.clone();
+        let (refused, map, camera) = (self.refused.clone(), self.map.clone(), self.camera);
         let paint = self.card.clone().map(|card| {
             canvas(
                 |_, _, _| (),
                 move |bounds, _, window, cx| {
                     let mask = Some(ContentMask { bounds });
                     *refused.borrow_mut() = window.with_content_mask(mask, |window| {
-                        card.paint(bounds.origin, 1.0, window, cx)
+                        let origin = bounds.origin + point(px(camera.away), px(camera.away));
+                        let Some(unready) = map else {
+                            return card.paint(origin, camera.zoom, window, cx);
+                        };
+                        let mut pace = Pace::default();
+                        let refused = card.paint_on_map(origin, camera.zoom, &mut pace, window, cx);
+                        let side = |length: f32| px(length * camera.zoom);
+                        let size = size(side(card.env.width), side(card.env.height));
+                        let frame = Bounds { origin, size };
+                        card.prepare_to_move(frame, &mut pace, window, cx);
+                        unready.set(pace.needs_frame());
+                        refused
                     });
                 },
             )
@@ -59,6 +118,56 @@ fn valid_model(text: &str) -> Result<Value, String> {
         return Err(format!("invalid model: {first}"));
     }
     serde_json::from_str(text).map_err(|error| error.to_string())
+}
+
+/// Draws one frame of a map with the card at the place of `camera`. Gives whether something is
+/// left to paint.
+fn frame_on_map(
+    cx: &mut HeadlessAppContext,
+    window: WindowHandle<Sheet>,
+    camera: Camera,
+) -> Result<bool, String> {
+    let unready = Unready::default();
+    let map = unready.clone();
+    cx.update_window(window.into(), |view, window, cx| {
+        let view = view.downcast::<Sheet>().map_err(|_| "another view")?;
+        view.update(cx, |sheet, _| {
+            (sheet.camera, sheet.map) = (camera, Some(map));
+        });
+        window.refresh();
+        window.draw(cx).clear(cx);
+        Ok(unready.get())
+    })
+    .map_err(|error| error.to_string())?
+    .map_err(str::to_owned)
+}
+
+/// Draws the card on a map until nothing is left to paint.
+fn settle(
+    cx: &mut HeadlessAppContext,
+    window: WindowHandle<Sheet>,
+    place: Camera,
+) -> Result<(), String> {
+    for _ in 0..FRAMES {
+        if !frame_on_map(cx, window, place)? {
+            return Ok(());
+        }
+    }
+    Err("the card on the map does not get ready".to_owned())
+}
+
+/// Paints the card of the window on a map that moves first and then rests at `place`.
+fn rest_on_map(
+    cx: &mut HeadlessAppContext,
+    window: WindowHandle<Sheet>,
+    place: Camera,
+) -> Result<(), String> {
+    let small = Camera {
+        away: 7.0,
+        zoom: 0.8,
+    };
+    settle(cx, window, small)?;
+    settle(cx, window, place)
 }
 
 /// What the looks of the controls in a model leave open (`control.open`), each with its element.
@@ -84,35 +193,14 @@ fn draw(
     window: WindowHandle<Sheet>,
     model: &str,
     out: &str,
-    (width, height, screen): (f32, f32, f32),
+    extent: (f32, f32, f32),
 ) -> Result<Value, String> {
     let asset_dir = Path::new(model).parent().map(Path::to_owned);
-    let text = fs::read_to_string(model).map_err(|error| error.to_string())?;
-    let model = valid_model(&text)?;
-    let env = RenderEnv {
-        device_scale: screen,
-        ..card_env(&model, width, height, asset_dir)
-    };
-    let refused = Refused::default();
-    let (report, texts, boxes) = cx
-        .update_window(window.into(), |view, window, cx| {
-            let card = Card::lay_out(&model, &env, None, window.text_system().clone())?;
-            let boxes = std::env::var_os("DUI_DRAW_BOXES")
-                .map(|_| flatten_layout_evidence(&card.layout.tree, Some(&card.context)));
-            let report = (card.report.clone(), painted_texts(&card.layout.tree), boxes);
-            let view = view
-                .downcast::<Sheet>()
-                .map_err(|_| "the window has another view".to_owned())?;
-            view.update(cx, |sheet, cx| {
-                sheet.card = Some(Rc::new(card));
-                sheet.refused = refused.clone();
-                cx.notify();
-            });
-            window.refresh();
-            window.draw(cx).clear(cx);
-            Ok::<_, String>(report)
-        })
-        .map_err(|error| error.to_string())??;
+    let model = fs::read_to_string(model)
+        .map_err(|error| error.to_string())
+        .and_then(|text| valid_model(&text))?;
+    let on_map = env::var_os("DUI_DRAW_MAP").is_some();
+    let (report, refused) = show(cx, window, (&model, asset_dir), extent, (HOME, on_map))?;
     if let Some(frames) = env::var("DUI_DRAW_FRAMES")
         .ok()
         .and_then(|n| n.parse().ok())
@@ -123,20 +211,62 @@ fn draw(
         .capture_screenshot(window.into())
         .map_err(|error| error.to_string())?;
     picture.save(out).map_err(|error| error.to_string())?;
+    Ok(with_refused(report, refused.take()))
+}
+
+/// Shows `model` in the window at the place of `camera`. Returns its report and what the painter refuses.
+fn show(
+    cx: &mut HeadlessAppContext,
+    window: WindowHandle<Sheet>,
+    (model, asset_dir): (&Value, Option<PathBuf>),
+    (width, height, screen): (f32, f32, f32),
+    (camera, on_map): (Camera, bool),
+) -> Result<(Value, Refused), String> {
+    let env = RenderEnv {
+        device_scale: screen,
+        ..card_env(model, width, height, asset_dir)
+    };
+    let refused = Refused::default();
+    let (report, texts, boxes) = cx
+        .update_window(window.into(), |view, window, cx| {
+            let card = Card::lay_out(model, &env, None, window.text_system().clone())?;
+            let boxes = env::var_os("DUI_DRAW_BOXES")
+                .map(|_| flatten_layout_evidence(&card.layout.tree, Some(&card.context)));
+            let report = (card.report.clone(), painted_texts(&card.layout.tree), boxes);
+            let view = view
+                .downcast::<Sheet>()
+                .map_err(|_| "the window has another view".to_owned())?;
+            view.update(cx, |sheet, cx| {
+                sheet.card = Some(Rc::new(card));
+                sheet.refused = refused.clone();
+                sheet.camera = camera;
+                sheet.map = on_map.then(Unready::default);
+                cx.notify();
+            });
+            window.refresh();
+            window.draw(cx).clear(cx);
+            Ok::<_, String>(report)
+        })
+        .map_err(|error| error.to_string())??;
+    if on_map {
+        rest_on_map(cx, window, camera)?;
+    }
     let mut report = serde_json::to_value(&report).map_err(|error| error.to_string())?;
     report["texts"] = json!(texts);
     if let Some(boxes) = boxes {
         report["boxes"] = json!(boxes);
     }
-    let source = serde_json::from_str(&text).map_err(|error| error.to_string())?;
-    report["open"] = json!(open_points(&source));
-    let refused = refused.take();
+    report["open"] = json!(open_points(model));
+    Ok((report, refused))
+}
+
+fn with_refused(mut report: Value, refused: Vec<(&'static str, &'static str)>) -> Value {
     if let Some(list) = report["unrenderable"].as_array_mut() {
         list.extend(refused.into_iter().map(|(property, reason)| {
             json!({ "property": property, "text": "", "reason": reason, "unrenderable": true })
         }));
     }
-    Ok(report)
+    report
 }
 
 /// Prints how long the CPU works on a frame of a card that was already painted once: the
@@ -202,6 +332,13 @@ fn add_fonts(fonts: &dyn gpui::PlatformTextSystem, dir: &Path) {
     }
 }
 
+fn headless(fonts: Arc<dyn PlatformTextSystem>) -> HeadlessAppContext {
+    let renderer = gpui_platform::current_headless_renderer;
+    let mut cx = HeadlessAppContext::with_platform(fonts.clone(), Arc::new(()), renderer);
+    cx.update(|cx| register_text_system(cx, fonts));
+    cx
+}
+
 fn main() {
     let list = env::args().nth(1).unwrap_or_else(|| {
         eprintln!("usage: draw-models LIST");
@@ -215,12 +352,7 @@ fn main() {
     if let Ok(dir) = env::var("DUI_DRAW_FONTS") {
         add_fonts(fonts.as_ref(), Path::new(&dir));
     }
-    let mut cx = HeadlessAppContext::with_platform(
-        fonts.clone(),
-        Arc::new(()),
-        gpui_platform::current_headless_renderer,
-    );
-    cx.update(|cx| register_text_system(cx, fonts));
+    let mut cx = headless(fonts);
     let mut windows: BTreeMap<(u32, u32, u32), WindowHandle<Sheet>> = BTreeMap::new();
     for line in list.lines() {
         let fields: Vec<_> = line.split('\t').collect();

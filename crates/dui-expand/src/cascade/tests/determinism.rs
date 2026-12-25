@@ -645,3 +645,26 @@ fn screens_with_the_same_sheets_share_the_rule_lists() {
     let other_sheets = lists(&expansion_model(2));
     assert!(other_sheets.keys().all(|key| !first.contains_key(key)));
 }
+
+#[test]
+fn an_evaluation_numbers_its_environments() {
+    let tree = measured_tree(0);
+    let viewport = |width| {
+        Some(Viewport {
+            width,
+            height: None,
+            initial_font_size: 16.0,
+            color_scheme: None,
+            media: Default::default(),
+        })
+    };
+    let numbers = [
+        (viewport(1280.0), None),
+        (viewport(1280.0), Some(sm::ColorScheme::Dark)),
+        (viewport(390.0), None),
+        (None, None),
+        (viewport(1280.0), None),
+    ]
+    .map(|environment| tree.environment_number(environment));
+    assert_eq!(numbers, [0, 1, 2, 3, 0]);
+}

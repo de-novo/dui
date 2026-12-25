@@ -40,6 +40,7 @@ impl Archive {
                 metadata: other.metadata,
                 images: other.images,
                 component: other.component,
+                kept: other.kept,
             });
         }
         self.other_viewports.insert(size, models);
@@ -69,6 +70,7 @@ impl Archive {
             std::mem::swap(&mut card.images, &mut model.images);
             std::mem::swap(&mut card.metadata, &mut model.metadata);
             std::mem::swap(&mut card.component, &mut model.component);
+            std::mem::swap(&mut card.kept, &mut model.kept);
             card.overlays.clear();
         }
         self.link_declared_overlays();

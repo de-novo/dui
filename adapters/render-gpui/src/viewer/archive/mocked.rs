@@ -95,6 +95,23 @@ impl Card {
     }
 }
 
+/// What a card that gives its model up still needs to name its mocked data.
+pub(super) fn only_origins(metadata: &Value) -> Value {
+    let values = metadata["mockValues"].as_array().into_iter().flatten();
+    let origins: Vec<Value> = values
+        .map(|value| {
+            let kept = ["slot", "expression", "provenance"];
+            let fields = kept.map(|name| (name.to_owned(), value[name].clone()));
+            Value::Object(fields.into_iter().collect())
+        })
+        .collect();
+    if origins.is_empty() {
+        Value::Null
+    } else {
+        serde_json::json!({ "mockValues": origins })
+    }
+}
+
 fn origin(provenance: &str) -> String {
     provenance
         .strip_prefix(MOCK)
@@ -172,6 +189,23 @@ mod tests {
             .map(|data| data.what)
             .collect();
         assert_eq!(what, ["orders"]);
+    }
+
+    #[test]
+    fn a_drawn_card_that_gave_its_model_up_still_names_its_mocked_data() {
+        let mut model: Value = serde_json::from_str(&interactive_fixture_json()).expect("fixture");
+        model["mockValues"] = json!([
+            {"slot": "slot:orders", "value": 1, "provenance": "mock: type number"},
+            {"expression": "execution.storage.account", "value": "{}", "provenance": "mock: a"},
+        ]);
+        let sent = dui_core::source_model::share_styles(model).to_string();
+        let mut archive = Archive::read(&sent).expect("model");
+        let card = &mut archive.cards[0];
+        let (data, mark) = (card.mocked_data(), card.data_mark());
+        assert_eq!(data.len(), 2);
+        card.put_model_away();
+        assert!(card.component["root"].is_null());
+        assert_eq!((card.mocked_data(), card.data_mark()), (data, mark));
     }
 
     #[test]

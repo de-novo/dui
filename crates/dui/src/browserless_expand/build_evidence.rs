@@ -158,6 +158,19 @@ impl Evidence {
         true
     }
 
+    /// Notes only what this execution read: a running server may answer another one otherwise.
+    pub fn record_alone(&self, executed: &ExecutedFiles<'_>, payload: Option<Value>) -> bool {
+        let mut reads = Hashes::new();
+        if Self::append(executed, payload, &mut reads).is_none() {
+            return false;
+        }
+        let Ok(mut guard) = self.reads.lock() else {
+            return false;
+        };
+        *guard = Some(reads);
+        true
+    }
+
     fn append(
         executed: &ExecutedFiles<'_>,
         payload: Option<Value>,

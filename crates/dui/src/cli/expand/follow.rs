@@ -38,7 +38,7 @@ pub(super) fn follow(
         .out
         .ok_or_else(|| failure(2, "--follow requires --out"))?;
     let mut number = 0;
-    let end = browserless_expand::served_model(model, request, true, &mut |step| {
+    let end = browserless_expand::served_model(model, request, &mut |step| {
         let ServedStep::Settled(mut prepared, times) = step else {
             return true;
         };

@@ -66,18 +66,20 @@ function head(paint, text, place, { only, height, titles, dates }) {
 }
 
 /// The names of the numbers of a month: its days, the chosen one, the end of a range, the column
-/// its first day is in, the present day and the days that the app does not allow.
-const numbersOf = (prefix) => ({ today: `${prefix}today`, closed: `${prefix}closed`, days: `${prefix}days`, index: `${prefix}index`, end: `${prefix}range-end`, first: `${prefix}firstWeekday` });
+/// its first day is in, the present day and the days that the app does not allow. The parts of
+/// its days, the mark and the bar behind it, have names of their own too: an app that dresses
+/// a day by its state must not reach the same day of the other month.
+const numbersOf = (prefix) => ({ mark: `${prefix}number`, bar: `${prefix}bar`, today: `${prefix}today`, closed: `${prefix}closed`, days: `${prefix}days`, index: `${prefix}index`, end: `${prefix}range-end`, first: `${prefix}firstWeekday` });
 
 /// The bar of a range in the cell of a day: whole inside the range, half at its ends, and at
 /// both ends of a week up to the edge of the calendar. The room beside a week is half of what
 /// is between two days.
-function bar(color, cell, { index, end, first }) {
+function bar(color, cell, { bar: name, index, end, first }) {
   const top = (cell - MARK) / 2;
   const beside = middle(cell / 2);
   const outside = { kind: "lengthExpression", expression: { kind: "sum", terms: beside.expression.terms.map((term) => ({ ...term, value: term.unit === "percent" ? -term.value : term.value })) } };
   return {
-    name: "bar",
+    name,
     only: [`has:${end}`, `!before:${index}`, `!after:${end}`],
     style: { position: "absolute", top, height: MARK, left: 0, right: 0, background: color },
     when: [
@@ -92,7 +94,7 @@ function bar(color, cell, { index, end, first }) {
 /// The names of the days of a week and the days of a month in seven columns, which share the
 /// width as `Arrangement.SpaceEvenly` does. `names` are those of the numbers of the month.
 function columns(paint, text, height, names = numbersOf("")) {
-  const { days: count, index, end, first, today, closed } = names;
+  const { mark, days: count, index, end, first, today, closed } = names;
   const { type, style } = text("W");
   const cell = { ...CENTRED, width: `${COLUMN}%`, height };
   const weekday = (more) => ({ name: "weekday", type, style: { ...cell, ...style, color: paint("weekday") }, ...more });
@@ -114,7 +116,7 @@ function columns(paint, text, height, names = numbersOf("")) {
     parts: [
       bar(paint("rangeContainer"), height, names),
       {
-        name: "number",
+        name: mark,
         type,
         style: { ...CENTRED, ...style, square: MARK, borderRadius: MARK / 2, color: paint("day") },
         when: paints,

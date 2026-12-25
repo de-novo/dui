@@ -1,5 +1,6 @@
 //! The models of a screen at another viewport or in an executed state.
 
+use super::kept_model::KeptModel;
 use crate::viewer::images::Images;
 use serde_json::Value;
 use std::{collections::BTreeMap, rc::Rc};
@@ -10,6 +11,7 @@ pub(super) struct ViewportCard {
     pub(super) metadata: Rc<Value>,
     pub(super) images: Images,
     pub(super) component: Rc<Value>,
+    pub(super) kept: Option<Rc<KeptModel>>,
 }
 
 /// Names the model file of one executed state and what the file must contain.
