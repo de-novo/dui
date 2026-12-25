@@ -118,8 +118,8 @@ fn stays_within(elements: usize) {
     };
     without_room(&archive, &(0..IN_VIEW).collect::<Vec<_>>());
     for card in &archive.cards[IN_VIEW..] {
-        let reason = card.frame.as_ref().expect_err("nobody sees it");
-        assert_eq!(reason, "Waiting to be drawn");
+        let reason = card.frame.as_ref().err().map(String::as_str);
+        assert_eq!(reason, Some("Waiting to be drawn"), "nobody sees it");
     }
 
     // The map moves: other screens are in view now, and one of them is selected.
