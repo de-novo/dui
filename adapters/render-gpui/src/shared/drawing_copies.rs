@@ -10,7 +10,7 @@ use std::{
 };
 
 #[derive(Clone, Default)]
-pub(super) struct DrawingCopies {
+pub(crate) struct DrawingCopies {
     texts: BTreeMap<String, Arc<str>>,
     /// The different texts so far. Empty when all are collected.
     known: BTreeSet<Arc<str>>,
