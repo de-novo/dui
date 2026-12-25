@@ -18,7 +18,7 @@ const PARTS: [&str; 2] = ["/main.js", "/part.js"];
 fn script(before: &str, after: &str) -> String {
     let map: String = MAP.bytes().map(|byte| format!("%{byte:02x}")).collect();
     format!(
-        "new EventSource('/events').onmessage = ({{ data }}) =>
+        "const events = new EventSource('/events'); events.onmessage = ({{ data }}) =>
   data === 'saved' ? location.reload() : import(data);
 {before};
 const note = document.createElement('p');
@@ -205,21 +205,35 @@ fn openings_at_rest(server: &Server) -> usize {
 #[test]
 fn a_page_that_logs_the_same_error_at_every_opening_is_opened_again_for_it_once() {
     let server = Server::default();
-    let viewer = Viewer::open(&server, &script("", ""));
-    let first = viewer.until("the page opens", is_current);
+    // Only the page that stays open handles the event. Every save replaces the
+    // contents of main, so only a fresh opening can put this text back.
+    let listening = "events.onopen = () => document.querySelector('main').append('listening at ' + location.pathname);";
+    let viewer = Viewer::open(&server, &script(listening, ""));
+    let opened = || {
+        viewer.until("the page listens", |card| {
+            is_current(card) && viewer.picture(card).contains("listening at /")
+        })
+    };
+    let first = opened();
     let notes = |count: u32| {
         let drawing = part(&format!("<p>{count} notes</p>"));
         format!("{drawing}\nconsole.error(new Error('no answer'));")
     };
     server.give("/part.js", Some(notes(1)));
-    server.save(Some(script("", "import('/part.js')")));
-    let mut last = next(&viewer, "the page with its part shows", &first);
+    server.save(Some(script(listening, "import('/part.js')")));
+    next(&viewer, "the page with its part shows", &first);
+    let mut last = opened();
+    assert!(viewer.picture(&last).contains("1 notes"));
     let mut openings = vec![openings_at_rest(&server)];
     for count in 2..=4 {
         server.give("/part.js", Some(notes(count)));
         server.update(&format!("/part.js?t={count}"), &notes(count));
         last = next(&viewer, "the save shows", &last);
         assert!(viewer.picture(&last).contains(&format!("{count} notes")));
+        if count == 2 {
+            let fresh = opened();
+            assert!(viewer.picture(&fresh).contains("2 notes"));
+        }
         openings.push(openings_at_rest(&server));
         last = viewer.until("the page is at rest", is_current);
     }
