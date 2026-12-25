@@ -195,6 +195,16 @@ fn proven_first_face_wraps_by_advances_and_reuses_em_widths() {
     assert_eq!((a.width, a.height), (15., 12.));
     assert_eq!(m.measure("aa bb", &style, Some(14.)).height, 24.);
     assert_eq!(m.measure("aaaaaaaa", &style, Some(10.)).width, 24.);
+    // Spacing changes every tentative line, not the cached glyph advances.
+    style.font.letter_spacing = 0.5;
+    assert_eq!(m.measure("aa bb", &style, None).width, 17.5);
+    assert_eq!(m.measure("aa bb", &style, Some(16.)).height, 24.);
+    style.font.word_spacing = 1.;
+    assert_eq!(m.measure("aa bb", &style, None).width, 18.5);
+    style.font.letter_spacing = -0.5;
+    assert_eq!(m.measure("aa bb", &style, None).width, 13.5);
+    style.font.letter_spacing = 0.;
+    style.font.word_spacing = 0.;
     let count = m.found.cache.len();
     style.font.size = 20.;
     assert_eq!(m.measure("aaaaaaaa", &style, None).width, 48.);
@@ -232,6 +242,10 @@ fn archived_face_metrics_drive_normal_line_height_with_browser_rounding() {
 
     style.font.size = 13.333;
     assert_eq!(m.font_metrics(&style).normal_line_height, Some(15.0));
+    assert_eq!(m.found.first_faces.len(), 1);
+    style.font.family = "Unavailable".to_owned();
+    assert_eq!(m.font_metrics(&style), super::bundled::metrics(&style));
+    assert_eq!(m.found.first_faces.len(), 2);
 }
 
 #[test]
@@ -374,7 +388,7 @@ fn unproven_archived_face_normal_line_height_stays_unknown() {
 }
 
 #[test]
-fn unarchived_family_keeps_deterministic_normal_line_height() {
+fn unarchived_family_uses_the_web_viewers_bundled_faces() {
     let dir = tempfile::tempdir().expect("dir");
     let path = dir.path().join("model.json");
     let raw = json!({"schemaVersion":1,"extractor":{"name":"test","version":"0"},"files":[],
@@ -385,10 +399,35 @@ fn unarchived_family_keeps_deterministic_normal_line_height() {
     let mut style = fixture(dir.path()).1;
     style.line_height = None;
 
-    assert_eq!(m.font_metrics(&style).normal_line_height, Some(12.0));
+    style.font.size = 16.;
+    assert_eq!(m.font_metrics(&style).normal_line_height, Some(19.0));
     assert_eq!(m.normal_line_height_unknown_reason(&style), None);
-    assert_eq!(m.first_available_font_metrics(&style), None);
-    assert_eq!(m.shaped_font_metrics("aa", &style), None);
+    assert!(m.first_available_font_metrics(&style).is_some());
+    assert_eq!(m.shaped_font_metrics("aa", &style), Some((15., 4.)));
+    assert_eq!(
+        m.measure("", &style, None),
+        dui_layout::TextMeasure::default()
+    );
+    // Chrome for Testing 161.0.8219.4, Canvas measureText after loading the same four
+    // files as FontFaces. These include kerning, spacing and the 600 weight tie.
+    for (size, weight, text, expected) in [
+        (16., 400., "iiii", 15.5625),
+        (16., 400., "WWWW", 56.78125),
+        (16., 400., "AV", 19.9453125),
+        (16., 400., "a b", 21.65625),
+        (14., 500., "Settings", 51.802734375),
+        (14., 600., "Settings", 52.3974609375),
+    ] {
+        style.font.size = size;
+        style.font.weight = weight;
+        assert!(
+            (m.measure(text, &style, None).width - expected).abs() < 0.01,
+            "{text} {weight}"
+        );
+    }
+    assert_eq!(m.report()["bundledRuns"], 6);
+    assert_eq!(m.report()["archivedRuns"], 0);
+    assert!(!m.estimated_advances_only());
 }
 
 #[test]
@@ -729,4 +768,125 @@ fn empty_content_contributes_no_line_even_with_an_explicit_line_height() {
     }
     assert_eq!(measurer.report()["estimatedRuns"], 0);
     assert_eq!(measurer.measure("a", &style, None).height, 24.);
+}
+
+#[test]
+fn a_skipped_generic_does_not_hide_the_archived_face() {
+    let dir = tempfile::tempdir().expect("dir");
+    let path = dir.path().join("model.json");
+    let (model, mut style) = fixture(dir.path());
+    let model = serde_json::from_value(model).expect("model");
+    let mut session = FontSession::new(&path);
+    let mut m = ArchiveText::new(&model, &mut session);
+    style.font.family = "ui-sans-serif, Example, system-ui".into();
+    assert_eq!(m.measure("aa", &style, None).width, 6.);
+    // The fixture's 0 advances by 300 of 1000 units. A 0.5ch margin
+    // therefore occupies 1.5px at 10px, irrespective of letter widths elsewhere.
+    assert_eq!(m.font_metrics(&style).zero_advance, Some(3.));
+    assert_eq!(m.report()["archivedRuns"], 1);
+    style.font.family = "ui-monospace, SFMono-Regular, Menlo, monospace".into();
+    style.font.weight = 500.;
+    let _ = m.measure("K", &style, None);
+    let _ = m.measure("⌘", &style, None);
+    assert_eq!(m.report()["bundledRuns"], 2);
+    assert_eq!(m.report()["estimatedRuns"], 0);
+}
+
+#[test]
+fn a_symbol_outside_the_archived_face_uses_the_packaged_glyph() {
+    let dir = tempfile::tempdir().expect("dir");
+    let path = dir.path().join("model.json");
+    let (mut raw, mut style) = fixture(dir.path());
+    raw["documentStyle"]["fontFaces"][0]["unicodeRange"] = json!("U+0000-007F");
+    let model = serde_json::from_value(raw).expect("model");
+    let mut session = FontSession::new(&path);
+    let mut m = ArchiveText::new(&model, &mut session);
+    style.font.size = 16.;
+    assert_eq!(m.measure("➔", &style, None).width, 15.6875);
+    assert_eq!(
+        m.report()["bundledByReason"]["system font not archived, drawn with Droid Sans Fallback"],
+        1
+    );
+    // A whole run that mixes the two faces cannot be given to either alone.
+    assert!(m.local("a➔", &style, None).is_err());
+}
+
+#[test]
+fn unavailable_monospace_uses_equal_columns_across_weight_and_slant() {
+    let dir = tempfile::tempdir().expect("dir");
+    let path = dir.path().join("model.json");
+    let (model, mut style) = fixture(dir.path());
+    let model = serde_json::from_value(model).expect("model");
+    let mut session = FontSession::new(&path);
+    let mut m = ArchiveText::new(&model, &mut session);
+    style.font.family = "ui-monospace, SFMono-Regular, Menlo, monospace".into();
+    style.font.size = 16.;
+    // Chrome 161 measures the variable upright file at 1229 units per 2048 em.
+    for (weight, italic) in [(400., false), (700., false), (400., true)] {
+        style.font.weight = weight;
+        style.font.italic = italic;
+        for text in ["i", "W", "1"] {
+            assert_eq!(m.measure(text, &style, None).width, 9.6015625);
+        }
+    }
+    assert_eq!(
+        m.report()["bundledByReason"]["system font not archived, drawn with Roboto Mono"],
+        9
+    );
+}
+
+#[test]
+fn pair_variations_are_relative_to_the_pair_set() {
+    use super::font_data::{FontData, Plans, Shaping};
+    use ttf_parser::{RawFace, Tag};
+
+    // Reuse the fixture's single variation region. At weight 900 every advance
+    // grows by 100 units. The pair references the same delta for its spacing.
+    let variable = RawFace::parse(
+        include_bytes!("../../tests/fixtures/font-shaping/1583-variable.ttf"),
+        0,
+    )
+    .expect("variable face");
+    let fvar = variable.table(Tag::from_bytes(b"fvar")).expect("axis");
+    let hvar = variable.table(Tag::from_bytes(b"HVAR")).expect("advances");
+    let store = u32::from_be_bytes(hvar[4..8].try_into().expect("store offset"));
+    let mut gdef = vec![0, 1, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 18];
+    gdef.extend(&hvar[store as usize..]);
+
+    // DFLT applies one kern lookup. Both characters in the synthetic font
+    // use glyph 1. PairPos format 1 gives it a -20 adjustment and a device
+    // offset of 8, measured from the count at the start of the pair set.
+    let gpos: Vec<_> = [
+        &[1u16, 0, 10, 30, 44][..],                     // Header
+        &[1, 0x4446, 0x4c54, 8, 4, 0, 0, 0xffff, 1, 0], // DFLT
+        &[1, 0x6b65, 0x726e, 8, 0, 1, 0],               // kern
+        &[1, 4, 2, 0, 1, 8],                            // Lookup list
+        &[1, 26, 0x44, 0, 1, 12],                       // PairPos
+        &[1, 1, (-20i16) as u16, 8],                    // Pair set
+        &[0, 0, 0x8000],                                // Variation index
+        &[1, 1, 1],                                     // Coverage
+    ]
+    .into_iter()
+    .flatten()
+    .flat_map(|v| v.to_be_bytes())
+    .collect();
+    let bytes = sfnt_with_tables(
+        ascii_cmap(),
+        300,
+        905,
+        -212,
+        33,
+        "Probe",
+        &[
+            (b"fvar", fvar.to_vec()),
+            (b"HVAR", hvar.to_vec()),
+            (b"GDEF", gdef),
+            (b"GPOS", gpos),
+        ],
+    );
+    let data = FontData(bytes);
+    let shaping = Shaping::new(&Default::default());
+    let mut plans = Plans::default();
+    assert_eq!(data.advance("aa", 400, &shaping, &mut plans), Some(0.58));
+    assert_eq!(data.advance("aa", 900, &shaping, &mut plans), Some(0.88));
 }

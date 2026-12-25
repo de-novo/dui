@@ -3,6 +3,7 @@
 > 2026-12-25：英文版新增了规则：内联背景图片未写明的尺寸、位置和重复方式取自样式表。本译文尚未同步。
 > 2026-12-25：英文版新增了图形内文字颜色的继承记录，以及声明为 `currentcolor` 的填充和描边的 `provenance`（`current-color`）规则。本译文尚未同步。
 > 2026-12-25：英文版新增规则：页面通过 `error` 和 `unhandledrejection` 事件得知自身的错误；事件被页面取消的错误列入 `loggedErrors`。本译文尚未同步。
+> 2026-12-25 路径读取和几何运算已移至 `crates/dui-native-map/src/drawing/path.rs` 和 `crates/dui-native-map/src/drawing/geometry.rs`。
 > 2026-12-25 圆角超椭圆的指数表位于 `rules/superellipse.v1.json`。
 > 2026-12-25：英文版新增了规则：执行页面时，框架若指向同一应用的界面，则执行该界面并存入 `embeddedDocument`。本译文尚未同步。
 > 2026-12-25：英文版新增了按各属性实测的关键词和长度判定 `@supports` 条件的规则。本翻译尚未同步。

@@ -4,9 +4,7 @@
 // while one element's declarations have a fixed order: margin, background and outline, then
 // padding, with clip, opacity and transform around all of it. This module rewrites the
 // chains that the fixed order can express and leaves the rest unresolved with the reason.
-import { layerOf, withLayerCuts } from "./layer-cuts.mjs";
-import { withLayerShadows } from "./layer-shadows.mjs";
-import { clipInside, filterInside } from "./moved-clips.mjs";
+import { layerOf, withLayers, clipInside, filterInside } from "./drawing.mts";
 import { ruleFor } from "./style-facts.mjs";
 
 const PAINTS = new Set(["background", "fillLayers", "boxShadow", "elevation", "outlineWidth"]);
@@ -121,7 +119,7 @@ const PLACED =
 
 // Returns the rewritten results and the facts that `padding` and size order still read.
 export function arrangeModifiers(results, facts) {
-  results = withSettledEffects(withLayerShadows(withLayerCuts(appended(results))));
+  results = withSettledEffects(withLayers(appended(results)));
   const chain = results.filter((r) => r.style && !r.placeholder && outer(r));
   if (!chain.length) return { results, facts };
   const replaced = new Map();

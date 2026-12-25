@@ -81,9 +81,7 @@ impl GpuiTextMeasurer {
         let text = glyphs.as_ref();
         let size = text_font::glyph_size(style, self.web);
         let runs = styled_runs(&self.text_system, text, style, self.web);
-        let mut line =
-            self.text_system
-                .shape_line(SharedString::from(text.to_owned()), px(size), &runs, None);
+        let mut line = super::web_line::shape(&self.text_system, text, size, &runs);
         if let Some(unit) = style.font.glyphs.and_then(|glyphs| glyphs.whole_advances) {
             let units = (self.device.recip(), 1.0);
             *line = whole_pixels::advances(&line, text, &self.text_system, unit, units).into();
@@ -141,32 +139,6 @@ impl GpuiTextMeasurer {
             glyph_extent: text_font::glyph_extent(&self.text_system, style, self.web),
         }
     }
-}
-
-fn normalized_text(text: &str, white_space: &str) -> String {
-    if white_space.starts_with("pre") {
-        return text.to_owned();
-    }
-    let mut output = String::new();
-    let mut pending_space = false;
-    for character in text.chars() {
-        if matches!(character, ' ' | '\t' | '\r' | '\n' | '\x0c') {
-            pending_space = true;
-        } else {
-            if pending_space && !output.is_empty() {
-                output.push(' ');
-            }
-            pending_space = false;
-            output.push(character);
-        }
-    }
-    if pending_space && !output.is_empty() {
-        output.push(' ');
-    }
-    if text.starts_with([' ', '\t', '\r', '\n', '\x0c']) && !output.starts_with(' ') {
-        output.insert(0, ' ');
-    }
-    output
 }
 
 impl TextMeasurer for GpuiTextMeasurer {
@@ -262,94 +234,8 @@ impl TextMeasurer for GpuiTextMeasurer {
         style: &TextStyle,
         available_width: Option<f64>,
     ) -> TextMeasure {
-        if text.is_empty() {
-            return TextMeasure {
-                width: 0.0,
-                height: 0.0,
-                ascent: 0.0,
-            };
-        }
-        let size = style.font.size.max(0.0);
-        let line_height_of = |ascent: f64, descent: f64| -> f64 {
-            match style.line_height {
-                None => {
-                    let normal = ascent + descent;
-                    if normal > 0.0 {
-                        normal
-                    } else {
-                        (size * 1.2).max(size)
-                    }
-                }
-                Some(explicit) => explicit.max(0.0),
-            }
-        };
-        let preserve = style.white_space.starts_with("pre");
-        let nowrap = style.white_space == "nowrap" || style.white_space == "pre";
-        let normalized = normalized_text(text, &style.white_space);
-
-        if nowrap || available_width.is_none() {
-            if preserve && normalized.contains('\n') {
-                let mut max_width = 0.0f64;
-                let mut first_ascent = 0.0f64;
-                let mut height = 0.0f64;
-                for line in normalized.split('\n') {
-                    let (width, ascent, descent) = self.shape(line, style);
-                    max_width = max_width.max(width);
-                    if first_ascent == 0.0 {
-                        first_ascent = ascent;
-                    }
-                    height += line_height_of(ascent, descent);
-                }
-                return TextMeasure {
-                    width: max_width,
-                    height,
-                    ascent: first_ascent,
-                };
-            }
-            let (width, ascent, descent) = self.shape(&normalized, style);
-            return TextMeasure {
-                width,
-                height: line_height_of(ascent, descent),
-                ascent,
-            };
-        }
-
-        let limit = available_width.unwrap_or(f64::INFINITY);
-        let mut lines: Vec<String> = Vec::new();
-        for hard_line in normalized.split('\n') {
-            let mut current = String::new();
-            for word in hard_line.split(' ').filter(|word| !word.is_empty()) {
-                let candidate = if current.is_empty() {
-                    word.to_owned()
-                } else {
-                    format!("{current} {word}")
-                };
-                let (width, _, _) = self.shape(&candidate, style);
-                if !current.is_empty() && width > limit {
-                    lines.push(std::mem::take(&mut current));
-                    current = word.to_owned();
-                } else {
-                    current = candidate;
-                }
-            }
-            lines.push(current);
-        }
-        if lines.is_empty() {
-            lines.push(String::new());
-        }
-        let mut max_width = 0.0f64;
-        let mut first_ascent = size * 0.8;
-        let mut height = 0.0f64;
-        for line in &lines {
-            let (width, ascent, descent) = self.shape(line, style);
-            max_width = max_width.max(width);
-            first_ascent = ascent;
-            height += line_height_of(ascent, descent);
-        }
-        TextMeasure {
-            width: max_width,
-            height,
-            ascent: first_ascent,
-        }
+        dui_layout::shaped_text::measure(text, style, available_width, |line| {
+            self.shape(line, style)
+        })
     }
 }

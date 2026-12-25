@@ -1,7 +1,7 @@
 //! Executes the page that the server has for a screen, once or as long as the screen is shown.
 
 use super::{
-    Condition, Inner, LiveState, Openness, Outcome, ended,
+    Condition, Inner, Openness, Outcome, ended,
     follower::{Follower, Found},
     kept::Restylable,
     repair::{Ended, has_changed, unless_repaired, wait_for_repair},
@@ -76,7 +76,8 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
         let end = unless_repaired(inner, screen, before.as_ref(), cancel, run);
         is_kept_right = false;
         // A page that ended takes nothing in any more.
-        inner.change(cancel, LiveState::page_ended);
+        let mut took_in = false;
+        inner.change(cancel, |state| took_in = state.page_ended());
         let Some((found, end)) = end else {
             continue;
         };
@@ -85,8 +86,9 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
             continue;
         }
         if found.is_overtaken {
-            inner.change(cancel, |state| state.server_spoke());
+            // In this order the old picture is at no time called current.
             say(Condition::Loading);
+            inner.change(cancel, |state| state.server_spoke());
             continue;
         }
         if let Some(newly_missed) = found.missed {
@@ -109,7 +111,10 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
                     state.screens.forget_failure(screen, revision);
                 });
             }
-            Ok(FollowEnd::Closed) => after_the_end(inner, screen, found.last, cancel),
+            Ok(FollowEnd::Closed) => {
+                let last = found.last.filter(|_| !took_in);
+                after_the_end(inner, screen, last, cancel);
+            }
             // A new page may do better, but not twice with the same files.
             Ok(FollowEnd::Stuck) => {
                 let same = |page: &Ended| before.is_some_and(|it| it.loaded == page.loaded);
@@ -182,7 +187,7 @@ fn after_the_end(inner: &Inner, screen: &str, last: Option<Ended>, cancel: &Atom
         }
         None => {
             // Its process ended by itself. An error of the page has an outcome.
-            let reason = "the process that runs the page ended before its first picture";
+            let reason = "the process that runs the page ended before the page was at rest";
             let reason = Condition::Failed(format!("{reason}; it is started again"));
             say(inner, screen, reason, cancel);
             thread::sleep(RETRY);

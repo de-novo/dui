@@ -1,6 +1,7 @@
 //! Compare the raw layout trees, before scroll, transforms and paint-only reporting.
 //! For each expanded screen put MODEL<TAB>WIDTH<TAB>HEIGHT<TAB>TREE in DUI_LAYOUT_LIST
 //! (a file of absolute paths, a distinct scratch TREE per line). Run in this order:
+//! export RUST_MIN_STACK=536870912 # debug layout of deeply nested pages
 //! cargo test --manifest-path adapters/render-gpui/Cargo.toml --lib web_layouts -- --ignored
 //! cargo test --release -p dui --bin dui compare_layouts -- --ignored --nocapture
 use super::*;

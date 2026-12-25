@@ -554,3 +554,36 @@ fn input_without_field_sizing_stays_on_the_unknown_size_path() {
         "{node:?}"
     );
 }
+
+#[test]
+fn substitute_field_metrics_size_the_box_without_proving_the_system_width() {
+    #[derive(Default)]
+    struct Substitute(DeterministicTextMeasurer);
+    impl TextMeasurer for Substitute {
+        fn inner(&mut self) -> Option<&mut dyn TextMeasurer> {
+            Some(&mut self.0)
+        }
+        fn measure(&mut self, text: &str, style: &TextStyle, limit: Option<f64>) -> TextMeasure {
+            self.0.measure(text, style, limit)
+        }
+        fn fallback_field_character_widths(&mut self, _: &TextStyle) -> Option<(f64, f64)> {
+            Some((7., 10.))
+        }
+    }
+    for display in ["block", "inline-block"] {
+        for (tag, expected) in [("input", 143.), ("textarea", 156.)] {
+            let field = native_text_control("field", tag, display);
+            let root = element("root", "div", vec![sm::Node::Element(field)]);
+            let tree = layout_test_tree_with_measurer(root, &mut Substitute::default());
+            let node = box_by_id(&tree, "field");
+            assert_eq!(node.width, expected, "{display} {tag}");
+            assert!(
+                [node, &tree.root].iter().any(|b| b
+                    .unresolved
+                    .iter()
+                    .any(|r| r.contains(CONTROL_AVERAGE_CHAR_WIDTH_UNPROVEN))),
+                "{display} {tag}"
+            );
+        }
+    }
+}

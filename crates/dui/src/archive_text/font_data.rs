@@ -1,13 +1,16 @@
 //! Decoded font tables of one archived face: shaping instance, advances and vertical metrics.
 
 use super::face_choice::Reason;
-use dui_built_css::woff2::Tables;
 use dui_core::source_model as sm;
 use dui_layout::TextFont;
-use rustybuzz::ttf_parser::{Face, PlatformId, RawFaceTables, Tag, cmap::Format};
 use std::collections::BTreeMap;
+use ttf_parser::{Face, PlatformId, Tag, cmap::Format};
 
-pub(super) type Plans = BTreeMap<(u16, rustybuzz::Script, String), rustybuzz::ShapePlan>;
+#[derive(Default)]
+pub(super) struct Plans {
+    data: Option<harfrust::ShaperData>,
+    plans: BTreeMap<(u16, harfrust::Script, String), harfrust::ShapePlan>,
+}
 
 /// Resolved shaping inputs of one text style: the union feature map and the
 /// variation axis requests of the source model, canonically ordered. `key` is the
@@ -52,13 +55,13 @@ impl Shaping {
         }
     }
 
-    fn rustybuzz_features(&self) -> Vec<rustybuzz::Feature> {
+    fn features(&self) -> Vec<harfrust::Feature> {
         self.features
             .iter()
             .filter_map(|setting| {
                 let bytes: &[u8; 4] = setting.tag.as_bytes().try_into().ok()?;
-                Some(rustybuzz::Feature::new(
-                    Tag::from_bytes(bytes),
+                Some(harfrust::Feature::new(
+                    harfrust::Tag::new(bytes),
                     setting.value,
                     ..,
                 ))
@@ -67,10 +70,7 @@ impl Shaping {
     }
 }
 
-pub(super) enum FontData {
-    Sfnt(Vec<u8>),
-    Woff2(Tables),
-}
+pub(super) struct FontData(pub(super) Vec<u8>);
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct VerticalMetrics {
@@ -220,35 +220,11 @@ fn web_font_metrics(face: &Face<'_>) -> VerticalMetrics {
 
 impl FontData {
     pub(super) fn size(&self) -> usize {
-        match self {
-            Self::Sfnt(bytes) => bytes.len(),
-            Self::Woff2(t) => t.decoded_len(),
-        }
+        self.0.len()
     }
 
     pub(super) fn face(&self) -> Option<Face<'_>> {
-        match self {
-            Self::Sfnt(data) => Face::parse(data, 0).ok(),
-            Self::Woff2(t) => Face::from_raw_tables(RawFaceTables {
-                head: t.get(b"head")?,
-                hhea: t.get(b"hhea")?,
-                maxp: t.get(b"maxp")?,
-                hmtx: t.get(b"hmtx"),
-                cmap: t.get(b"cmap"),
-                os2: t.get(b"OS/2"),
-                kern: t.get(b"kern"),
-                gdef: t.get(b"GDEF"),
-                gpos: t.get(b"GPOS"),
-                gsub: t.get(b"GSUB"),
-                fvar: t.get(b"fvar"),
-                avar: t.get(b"avar"),
-                hvar: t.get(b"HVAR"),
-                mvar: t.get(b"MVAR"),
-                name: t.get(b"name"),
-                ..Default::default()
-            })
-            .ok(),
-        }
+        Face::parse(&self.0, 0).ok()
     }
 
     /// Whether the face has a glyph for `ch`, read only from a cmap whose coverage is decided by
@@ -269,40 +245,36 @@ impl FontData {
     }
 
     fn raw_table(&self, wanted: &[u8; 4]) -> Option<&[u8]> {
-        match self {
-            Self::Sfnt(data) => {
-                let be16 = |offset: usize| -> Option<u16> {
-                    Some(u16::from_be_bytes([
-                        *data.get(offset)?,
-                        *data.get(offset + 1)?,
-                    ]))
-                };
-                let be32 = |offset: usize| -> Option<u32> {
-                    Some(u32::from_be_bytes([
-                        *data.get(offset)?,
-                        *data.get(offset + 1)?,
-                        *data.get(offset + 2)?,
-                        *data.get(offset + 3)?,
-                    ]))
-                };
-                let base = if data.first_chunk::<4>() == Some(b"ttcf") {
-                    usize::try_from(be32(12)?).ok()?
-                } else {
-                    0
-                };
-                let count = usize::from(be16(base + 4)?);
-                for index in 0..count {
-                    let record = base + 12 + index.checked_mul(16)?;
-                    if data.get(record..record + 4)? == wanted {
-                        let start = usize::try_from(be32(record + 8)?).ok()?;
-                        let len = usize::try_from(be32(record + 12)?).ok()?;
-                        return data.get(start..start.checked_add(len)?);
-                    }
-                }
-                None
+        let data = &self.0;
+        let be16 = |offset: usize| -> Option<u16> {
+            Some(u16::from_be_bytes([
+                *data.get(offset)?,
+                *data.get(offset + 1)?,
+            ]))
+        };
+        let be32 = |offset: usize| -> Option<u32> {
+            Some(u32::from_be_bytes([
+                *data.get(offset)?,
+                *data.get(offset + 1)?,
+                *data.get(offset + 2)?,
+                *data.get(offset + 3)?,
+            ]))
+        };
+        let base = if data.first_chunk::<4>() == Some(b"ttcf") {
+            usize::try_from(be32(12)?).ok()?
+        } else {
+            0
+        };
+        let count = usize::from(be16(base + 4)?);
+        for index in 0..count {
+            let record = base + 12 + index.checked_mul(16)?;
+            if data.get(record..record + 4)? == wanted {
+                let start = usize::try_from(be32(record + 8)?).ok()?;
+                let len = usize::try_from(be32(record + 12)?).ok()?;
+                return data.get(start..start.checked_add(len)?);
             }
-            Self::Woff2(tables) => tables.get(wanted),
         }
+        None
     }
 
     fn uses_non_system_metrics_backend(&self) -> bool {
@@ -351,6 +323,12 @@ impl FontData {
             face.set_variation(tag, value)?;
         }
         Some(face)
+    }
+
+    pub(super) fn zero_advance(&self, weight: u16, axes: &[sm::FontVariationAxis]) -> Option<f64> {
+        let face = self.face_for_shaping(weight, axes)?;
+        let advance = face.glyph_hor_advance(face.glyph_index('0')?)?;
+        (advance > 0).then(|| f64::from(advance) / f64::from(face.units_per_em()))
     }
 
     pub(super) fn vertical_metrics(
@@ -408,11 +386,25 @@ impl FontData {
         let face = self.face_for_shaping(weight, &shaping.axes)?;
         face.tables().hmtx?;
         let units = f64::from(face.units_per_em());
-        let mut buf = rustybuzz::UnicodeBuffer::new();
+        let mut buf = harfrust::UnicodeBuffer::new();
         buf.push_str(text);
         buf.guess_segment_properties();
-        let face = rustybuzz::Face::from_face(face);
-        let features = shaping.rustybuzz_features();
+        // Use the same shaper as cosmic-text. In particular a PairPos format 1
+        // device offset starts at the pair set, including its two-byte count.
+        // Use the coordinates we already resolved for the face's metrics.
+        let font = harfrust::FontRef::from_index(&self.0, 0).ok()?;
+        let instance = harfrust::ShaperInstance::from_coords(
+            &font,
+            face.variation_coordinates()
+                .iter()
+                .map(|c| harfrust::NormalizedCoord::from_bits(c.get())),
+        );
+        let data = plans
+            .data
+            .get_or_insert_with(|| harfrust::ShaperData::new(&font));
+        let shaper = data.shaper(&font).instance(Some(&instance)).build();
+        let plans = &mut plans.plans;
+        let features = shaping.features();
         // Supported runs are left-to-right without language overrides. Feature
         // overrides come from the resolved union feature map; absent features keep
         // the shaper defaults exactly like the browser's HarfBuzz shaping.
@@ -420,17 +412,17 @@ impl FontData {
         let key = (weight, buf.script(), shaping.key.clone());
         let shaped = if plans.len() < 16 || plans.contains_key(&key) {
             let plan = plans.entry(key).or_insert_with(|| {
-                rustybuzz::ShapePlan::new(
-                    &face,
+                harfrust::ShapePlan::new(
+                    &shaper,
                     buf.direction(),
                     Some(buf.script()),
                     None,
                     &features,
                 )
             });
-            rustybuzz::shape_with_plan(&face, plan, buf)
+            shaper.shape_with_plan(plan, buf, &features)
         } else {
-            rustybuzz::shape(&face, &features, buf)
+            shaper.shape(buf, &features)
         };
         if shaped.is_empty() || shaped.glyph_infos().iter().any(|info| info.glyph_id == 0) {
             return None;

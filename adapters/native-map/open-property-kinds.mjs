@@ -3,7 +3,7 @@
 import { hex, isColor } from "./native-shapes.mjs";
 import { chainedMaterial, lightFromAngles } from "./open-android-kinds.mjs";
 import { fontLeading } from "./text-style-gaps.mjs";
-import { pathOutline } from "./vector-outline.mjs";
+import { pathOutline, byteMatrix } from "./drawing.mts";
 
 const word = (value) => ({ kind: "keyword", value });
 const quoted = (text) => word(JSON.stringify(text));
@@ -88,11 +88,7 @@ function threshold(entries) {
   return filterResult(filters({ kind: "alphaThreshold", min: least, max: 1, color: hex(ink.value) }));
 }
 
-/** Compose `ColorFilter.colorMatrix`: 20 numbers whose last column counts in 0…255. */
-export function byteMatrix(value, unit) {
-  if (unit !== undefined || !Array.isArray(value) || value.length !== 20 || !value.every(Number.isFinite)) return;
-  return matrix(value.map((n, at) => tidy(at % 5 === 4 ? n / 255 : n)));
-}
+export { byteMatrix };
 
 /** `CALayer.backgroundFilters`: the model holds a blur of the backdrop, so one
  * `CIGaussianBlur` converts and any other chain stays open. */

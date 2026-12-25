@@ -130,6 +130,7 @@ pub(crate) mod vector_values;
 mod vertical_forms;
 mod vertical_metrics;
 mod warped_fill;
+mod web_line;
 mod whole_pixels;
 
 pub(crate) use background::background_area;

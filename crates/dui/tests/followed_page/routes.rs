@@ -40,10 +40,15 @@ document.querySelector('#root').innerHTML =
 
 /// The viewer over the project, whose screens load `/part.js` from `server`.
 pub fn open(server: &Server) -> Viewer {
+    open_with(server, MAIN)
+}
+
+/// The same with `main` as what the server makes of the first script.
+pub fn open_with(server: &Server, main: &str) -> Viewer {
     for page in ["/"].iter().chain(&OTHERS) {
         server.give(page, Some(PAGE.to_owned()));
     }
-    server.give("/src/main.tsx", Some(MAIN.to_owned()));
+    server.give("/src/main.tsx", Some(main.to_owned()));
     Viewer::over(
         server,
         &[

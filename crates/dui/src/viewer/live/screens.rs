@@ -90,6 +90,8 @@ struct Screen {
     condition: Condition,
     /// What to say about a file that was saved after the picture, without a word of the server.
     silence: Option<Note>,
+    /// Its page took something in and is not at rest for long already.
+    computes: bool,
     picture: Option<Picture>,
     /// What the picture was made of, or the same program at other addresses.
     inputs: ServedInputs,
@@ -112,6 +114,7 @@ impl Screen {
             revision,
             condition: Condition::Loading,
             silence: None,
+            computes: false,
             picture: None,
             inputs: ServedInputs::default(),
             failed: None,
@@ -264,6 +267,7 @@ impl Screens {
                     // Both say already that the picture is old.
                     (Condition::Loading, _) => ("loading", None),
                     (Condition::Failed(reason), _) => ("failed", Some(reason)),
+                    (Condition::Current, _) if screen.computes => ("computing", None),
                     (Condition::Current, Some(Note::Opening(note))) => ("opening", Some(note)),
                     (Condition::Current, Some(Note::Silent(note))) => ("silent", Some(note)),
                     (Condition::Current, None) => ("current", None),
@@ -334,6 +338,17 @@ impl Screens {
             let note = note.map(|(_, note)| note.clone());
             if screen.silence != note {
                 screen.silence = note;
+                screen.revision = revision;
+            }
+        }
+    }
+
+    /// Says over the named screen that its page still computes, and nothing over the others.
+    pub(super) fn set_computing(&mut self, name: Option<&str>, revision: u64) {
+        for (known, screen) in &mut self.known {
+            let computes = name == Some(known.as_str());
+            if screen.computes != computes {
+                screen.computes = computes;
                 screen.revision = revision;
             }
         }
@@ -448,6 +463,11 @@ impl Screens {
                 screen.revision = revision;
             }
         }
+    }
+
+    /// Whether the server can say again now what it said before.
+    pub(super) fn can_echo(&self) -> bool {
+        self.mistakes.stand()
     }
 
     /// Whether what ended last was only what the server had said before. Asked once for each end.
