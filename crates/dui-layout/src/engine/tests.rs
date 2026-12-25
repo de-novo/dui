@@ -16,6 +16,7 @@ mod atomic_contributions;
 mod atomic_inline_layout;
 mod atomic_percentage_layout;
 mod atomic_spaces;
+mod balanced_lines_layout;
 mod box_rules_layout;
 mod box_sizes_layout;
 mod clone_edges_layout;
@@ -148,7 +149,7 @@ pub(super) fn token(item: Option<usize>, width: f64, space: bool) -> InlineToken
         space,
         preserved_space: false,
         pretty: false,
-        balance: false,
+        balance: None,
         fit: None,
         exclusion: None,
         overhang: Default::default(),

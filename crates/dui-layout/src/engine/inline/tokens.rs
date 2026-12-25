@@ -211,7 +211,7 @@ fn split_break_word_token(token: &InlineToken, width: f64) -> Option<Vec<InlineT
                 space: false,
                 preserved_space: false,
                 pretty: false,
-                balance: false,
+                balance: None,
                 fit: token.fit.clone().filter(|_| chunk_index == 0),
                 overhang: Default::default(),
                 exclusion: token.exclusion.clone().filter(|_| chunk_index == 0),
@@ -505,7 +505,7 @@ pub(in crate::engine) fn measured_token(
             .fold(normal_line_height, f64::max),
         hard_break: chars.iter().any(|part| part.ch == '\n' || part.ch == '\r'),
         pretty: false,
-        balance: false,
+        balance: None,
         fit: None,
         exclusion: None,
         overhang: Default::default(),
@@ -533,7 +533,7 @@ pub(in crate::engine) fn measured_token(
 /// may end before. Places of out-of-flow boxes inside the unit belong to it.
 ///
 /// `phrases` keeps the phrases of the text whole.
-pub(super) fn unit_end(tokens: &[InlineToken], start: usize, phrases: bool) -> usize {
+pub(in crate::engine) fn unit_end(tokens: &[InlineToken], start: usize, phrases: bool) -> usize {
     let mut end = start + 1;
     for (index, token) in tokens.iter().enumerate().skip(start + 1) {
         if token.stays() {
@@ -555,7 +555,7 @@ pub(super) fn unit_end(tokens: &[InlineToken], start: usize, phrases: bool) -> u
 }
 
 /// The advance of `tokens` set after each other from `x`.
-pub(super) fn advance_from(tokens: &[InlineToken], x: f64) -> f64 {
+pub(in crate::engine) fn advance_from(tokens: &[InlineToken], x: f64) -> f64 {
     tokens
         .iter()
         .fold(0.0, |width, token| width + token.width_at(x + width))
