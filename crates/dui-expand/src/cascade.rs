@@ -116,7 +116,7 @@ pub(crate) use property_names::{
     model_properties_for_css_property, model_property_for_css_property, style_css_property,
 };
 pub use report::{BuiltCssCascadeReport, BuiltCssUndecidedContainerRule};
-pub(crate) use style_evidence::web_document_input;
+pub(crate) use style_evidence::{TIME_DEPENDENT_PROP, mark_time_dependent, web_document_input};
 pub(crate) use unmodeled::is_handled_css_property;
 pub(crate) use writing_pass::horizontal_ltr_target;
 
@@ -127,8 +127,7 @@ use dui_core::source_model as sm;
 use merged::{MergedTableCascadeOptions, decide_with_merged_table};
 use std::collections::BTreeMap;
 use style_evidence::{
-    mark_style_evidence_missing, mark_time_dependent, screen_style_evidence_missing,
-    screen_stylesheet_evidence_missing,
+    mark_style_evidence_missing, screen_style_evidence_missing, screen_stylesheet_evidence_missing,
 };
 use unknown_sheets::applicable_unknown_sheets;
 

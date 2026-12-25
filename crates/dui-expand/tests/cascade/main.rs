@@ -16,6 +16,7 @@ mod grid;
 mod has;
 mod inheritance;
 mod inline_declarations;
+mod late_changes;
 mod list_marker;
 mod logical;
 mod mask;

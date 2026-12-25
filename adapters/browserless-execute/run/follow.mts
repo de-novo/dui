@@ -6,6 +6,7 @@ import { wallClockNow } from "../host/wall-clock.mjs";
 import { endOpening, forgetPastReads } from "../layout/past-reads.mts";
 import {
   connections,
+  serverAnswers,
   serverLost,
   serverSpoke,
   takeServerEvents,
@@ -22,6 +23,9 @@ import { repairOfOpening } from "./opened-broken.mts";
 import { needsRenewal } from "./renewal.mts";
 import { settleDocument } from "./settle.mjs";
 import { serverMessage } from "./update-client.mts";
+
+// A page and its server that go on answering each other get their picture all the same.
+const MAX_ANSWERS = 8;
 
 type Write = (file: string) => Promise<void>;
 
@@ -47,6 +51,18 @@ export async function followServer(progress: object, write: Write) {
     await write(file);
     say({ result: file, ...facts, reportMs: wallClockNow() - started });
   };
+  /** Takes in what the server sent, and says how many events that were. */
+  const takeChange = async () => {
+    settleAgain();
+    allowAnimationsAgain();
+    noteStyleInputChange();
+    const open = connections.open;
+    const events = await takeServerEvents();
+    // What the server said before that reached nobody here.
+    if (connections.open > open) say({ follow: "listens" });
+    if (!serverLost()) await settleDocument(progress);
+    return events;
+  };
   forgetReload();
   const elsewhere = nextDocument();
   if (elsewhere) return say({ follow: "reload", ...elsewhere });
@@ -68,22 +84,21 @@ export async function followServer(progress: object, write: Write) {
     const started = wallClockNow();
     const { waitedMs, requests, scripts } = servedStatistics;
     const failed = failures();
-    settleAgain();
-    allowAnimationsAgain();
-    noteStyleInputChange();
     changed = false;
     const style = scrollStyleRevision;
     const controls = controlStateRevision;
-    const open = connections.open;
-    const events = await takeServerEvents();
-    // What the server said before that reached nobody here.
-    if (connections.open > open) say({ follow: "listens" });
+    let events = await takeChange();
+    // A page that cannot take an update in alone tells the server so, and stands half changed until
+    // the server sends the rest. No picture is made of that.
+    for (let answers = 0; answers < MAX_ANSWERS; answers++) {
+      if (serverLost() || nextDocument() || !(await serverAnswers())) break;
+      events += await takeChange();
+    }
     if (serverLost()) {
       say({ follow: "lost", events, connections });
       await serverReturned();
       return say({ follow: "reload" });
     }
-    await settleDocument(progress);
     const facts = {
       events,
       requests: servedStatistics.requests - requests,
