@@ -29,7 +29,7 @@ import { layoutMeasurements } from '../layout/replay.mjs';
 import { network } from '../network/ledger.mjs';
 import { servedInputs } from '../network/served-inputs.mts';
 import { signInReport } from '../run/sign-in.mts';
-import { serverMessage } from '../run/update-client.mts';
+import { serverMessage, unprovenMessage } from '../run/update-client.mts';
 import { documentScriptCounts, documentScriptFailures } from '../scripts/classic-scripts.mjs';
 import { lifecycleEvidence } from '../scripts/lifecycle.mjs';
 import { moduleCache } from '../scripts/module-graph.mjs';
@@ -191,7 +191,7 @@ export function executionResult(dialog, progress) {
 export async function writeResult(result, last = true, file = out) {
   await memoryCheckpoint('output');
   result.memory = memoryEvidence();
-  if (servedMode) result.served = { message: serverMessage(), inputs: servedInputs(), failedScripts: failedScripts() };
+  if (servedMode) result.served = { message: serverMessage(), unprovenMessage: unprovenMessage(), inputs: servedInputs(), failedScripts: failedScripts() };
   result.artifactReads = artifactConflict ? null : [...artifactReads.values()];
   mkdirSync(path.dirname(file), { recursive: true });
   writeFileSync(file, `${JSON.stringify(result)}\n`);

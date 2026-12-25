@@ -4,6 +4,7 @@ import http from "node:http";
 import { setDefaultAutoSelectFamilyAttemptTimeout } from "node:net";
 import { servedMode } from "../host/options.mjs";
 import { window } from "../host/sandbox.mjs";
+import { noteServerWords } from "../run/server-words.mts";
 import { noteUpdateClient } from "../run/update-client.mts";
 import { EventStreamParser, type StreamEvent } from "./event-stream.mts";
 import { network } from "./ledger.mjs";
@@ -132,6 +133,7 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
       this.#socket.addEventListener("message", ({ data }) =>
         deliver(() => {
           connections.messages += 1;
+          noteServerWords(data);
           this.dispatchEvent(
             new window.MessageEvent("message", {
               data: this.#received(data),
@@ -249,6 +251,7 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
     #received({ type, data, lastEventId }: StreamEvent, origin: string) {
       if (this.readyState === 2) return;
       connections.messages += 1;
+      noteServerWords(data);
       this.dispatchEvent(new window.MessageEvent(type, { data, origin, lastEventId }));
     }
     // The stream ended: the browser connects again after the reconnection time.

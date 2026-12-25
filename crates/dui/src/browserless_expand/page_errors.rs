@@ -41,6 +41,23 @@ pub(super) fn page_errors_diagnostics(output: &Value) -> impl Iterator<Item = Di
     raised.into_iter().chain(logged)
 }
 
+/// The note that something covers the page which can be the server's own message to the developer.
+/// Nothing proves whose it is, so it is drawn.
+pub(super) fn unproven_message_diagnostic(output: &Value) -> Option<Diagnostic> {
+    const SHOWN: usize = 200;
+    let text = output["served"]["unprovenMessage"].as_str()?;
+    let words = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    let start: String = words.chars().take(SHOWN).collect();
+    let rest = if start == words { "" } else { "…" };
+    Some(Diagnostic {
+        code: "server-message-unproven".to_owned(),
+        message: format!(
+            "The text over the page can be a message of the development server or a part of the application: “{start}{rest}”"
+        ),
+        location: None,
+    })
+}
+
 /// Why a run ended without the asked page. An error on the way is the likely cause, so it is told
 /// together with what is missing.
 pub(super) fn with_page_error(reason: String, output: &Value) -> String {
@@ -87,7 +104,10 @@ pub(super) fn message(error: &Value) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{has_failed, page_error_first, page_errors_diagnostics, threw, with_page_error};
+    use super::{
+        has_failed, page_error_first, page_errors_diagnostics, threw, unproven_message_diagnostic,
+        with_page_error,
+    };
     use serde_json::json;
 
     #[test]
@@ -96,6 +116,19 @@ mod tests {
         assert!(threw(&json!({"errors": [{"message": "a"}]})));
         let silent = json!({"moduleError": null, "errors": [], "loggedErrors": [{"message": "a"}]});
         assert!(!threw(&silent));
+    }
+
+    #[test]
+    fn a_text_that_can_be_the_servers_is_quoted_in_short() {
+        assert!(unproven_message_diagnostic(&json!({"served": {"message": "a"}})).is_none());
+        let note = |text: &str| {
+            let output = json!({"served": {"unprovenMessage": text}});
+            unproven_message_diagnostic(&output)
+                .expect("a note")
+                .message
+        };
+        assert!(note("Confirm\n order").ends_with("“Confirm order”"));
+        assert!(note(&"é".repeat(201)).ends_with("é…”"));
     }
 
     #[test]
