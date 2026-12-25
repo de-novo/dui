@@ -1,11 +1,12 @@
 //! Paints the symbols of list markers.
 
 use super::borders::fill_polygons;
+use crate::pen::PathBuilder;
 use dui_layout::BoxNode;
 use gpui::{Bounds, Corners, Hsla, Pixels, Window, point, px, size};
 
-fn ellipse_path(rect: Bounds<Pixels>, stroke: Option<Pixels>) -> Option<gpui::Path> {
-    let mut builder = stroke.map_or_else(gpui::PathBuilder::fill, gpui::PathBuilder::stroke);
+fn ellipse_path(rect: Bounds<Pixels>, stroke: Option<Pixels>) -> Option<crate::pen::Path> {
+    let mut builder = stroke.map_or_else(PathBuilder::fill, PathBuilder::stroke);
     let left = f32::from(rect.origin.x);
     let top = f32::from(rect.origin.y);
     let width = f32::from(rect.size.width);
@@ -16,14 +17,8 @@ fn ellipse_path(rect: Bounds<Pixels>, stroke: Option<Pixels>) -> Option<gpui::Pa
     let center_x = left + width / 2.0;
     let radius = point(px(width / 2.0), px(height / 2.0));
     builder.move_to(point(px(center_x), px(top)));
-    builder.arc_to(
-        radius,
-        px(0.0),
-        true,
-        true,
-        point(px(center_x), px(top + height)),
-    );
-    builder.arc_to(radius, px(0.0), true, true, point(px(center_x), px(top)));
+    builder.arc_to(radius, true, true, point(px(center_x), px(top + height)));
+    builder.arc_to(radius, true, true, point(px(center_x), px(top)));
     builder.close();
     crate::transform::path(builder, rect)
 }
@@ -49,7 +44,7 @@ pub(super) fn paint_marker_symbol(
         "square" => crate::transform::fill_rect(window, rect, Corners::default(), ink),
         "disc" => {
             if let Some(path) = ellipse_path(rect, None) {
-                window.paint_path(path, ink);
+                crate::pen::path(window, path, ink);
             }
         }
         "circle" => {
@@ -61,7 +56,7 @@ pub(super) fn paint_marker_symbol(
                 size: size(px(inset_width), px(inset_height)),
             };
             if let Some(path) = ellipse_path(inset, Some(stroke)) {
-                window.paint_path(path, ink);
+                crate::pen::path(window, path, ink);
             }
         }
         "disclosure-open" | "disclosure-closed" => {

@@ -2,6 +2,7 @@
 import { statSync } from 'node:fs';
 import idlUtils from 'jsdom/lib/generated/idl/utils.js';
 import { asciiLowercase, spaceSeparatedTokens } from '../dom/token-lists.mjs';
+import { servedMode } from '../host/options.mjs';
 import { window } from '../host/sandbox.mjs';
 import { scheduleVirtual } from '../time/virtual-tasks.mjs';
 import { network } from './ledger.mjs';
@@ -32,6 +33,10 @@ export function installReferenceRelTokens() {
   };
 }
 
+// Fetch Standard destinations that load a part of the page itself. A link without one of them
+// may name data, which a running server could take from a real backend, so it is never asked.
+const SERVED_DESTINATIONS = new Set(["script", "style", "image", "font", "worker", "json"]);
+
 // Preload and prefetch links that name a file in the served build load from it. The
 // load event is asynchronous, as in a browser, so listeners attached immediately after
 // append still observe it. Any other target fires neither event and stays pending in the
@@ -49,7 +54,8 @@ export function installLinkResources() {
         if (!kind) continue;
         const href = node.getAttribute("href");
         if (!href) continue;
-        const file = resolveLocal(href);
+        const destination = kind === "modulepreload" ? "script" : asciiLowercase(node.getAttribute("as") ?? "");
+        const file = servedMode && !SERVED_DESTINATIONS.has(destination) ? null : resolveLocal(href, false, destination);
         let isFile = false;
         try { isFile = Boolean(file) && statSync(file).isFile(); } catch { isFile = false; }
         let url = href;

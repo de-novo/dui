@@ -166,20 +166,62 @@ impl Vector {
     }
 
     /// The part `[left, top, columns, rows]` of an inline drawing on `whole` pixels, `unit` of
-    /// which are one CSS px. It is a part of the page, so without a `viewBox` it keeps its
-    /// size in a larger box.
-    pub(crate) fn drawing(
+    /// which are one CSS px. It is a part of the page, so without a `viewBox` it keeps its size
+    /// in a larger box.
+    pub(crate) fn begin(
         &self,
         whole: (u32, u32),
         [left, top, columns, rows]: [u32; 4],
         unit: f32,
-    ) -> Option<Arc<gpui::RenderImage>> {
+    ) -> Option<Sheet> {
         let transform = match self.view {
             Some(_) => self.fitted(whole.0, whole.1),
             None => Transform::from_scale(unit, unit),
         };
         let transform = transform.post_translate(-(left as f32), -(top as f32));
-        sprite(columns, rows, self.draw(columns, rows, transform)?)
+        self.sheet((columns, rows), transform)
+    }
+
+    fn sheet(&self, (columns, rows): (u32, u32), transform: Transform) -> Option<Sheet> {
+        let moved = (self.baselines.as_ref()).and_then(|text| text.tree(transform));
+        Some(Sheet {
+            pixmap: Pixmap::new(columns.max(LEAST_SIDE), rows.max(LEAST_SIDE))?,
+            size: (columns, rows),
+            transform,
+            moved,
+            drawn: 0,
+        })
+    }
+
+    /// The pixels of a part of a drawing, drawn by the library in one go.
+    #[cfg(test)]
+    pub(crate) fn at_once(&self, whole: (u32, u32), tile: [u32; 4], unit: f32) -> Vec<u8> {
+        let mut sheet = self.begin(whole, tile, unit).expect("a canvas");
+        let tree = sheet.moved.as_ref().unwrap_or(&self.tree);
+        resvg::render(tree, sheet.transform, &mut sheet.pixmap.as_mut());
+        sheet.pixels()
+    }
+
+    /// Draws on until all is drawn, or until `late` between two elements. Returns whether all
+    /// is drawn.
+    pub(crate) fn go_on(&self, sheet: &mut Sheet, late: impl Fn() -> bool) -> bool {
+        let tree = sheet.moved.as_ref().unwrap_or(&self.tree);
+        let canvas = &mut sheet.pixmap.as_mut();
+        let mut parts = Vec::new();
+        elements(tree.root(), sheet.transform, &mut parts);
+        let pixels = sheet.size.0 as f32 * sheet.size.1 as f32;
+        if work(tree.root(), sheet.transform, pixels) <= SMALL {
+            resvg::render(tree, sheet.transform, canvas);
+            return true;
+        }
+        for (element, transform) in parts.iter().skip(sheet.drawn) {
+            resvg::render_node(element, *transform, canvas);
+            sheet.drawn += 1;
+            if sheet.drawn < parts.len() && late() {
+                return false;
+            }
+        }
+        true
     }
 
     /// The image at `columns` by `rows` pixels as an atlas sprite.
@@ -208,17 +250,28 @@ impl Vector {
     }
 
     fn draw(&self, columns: u32, rows: u32, transform: Transform) -> Option<Vec<u8>> {
-        let mut pixmap = Pixmap::new(columns.max(LEAST_SIDE), rows.max(LEAST_SIDE))?;
-        let moved = self
-            .baselines
-            .as_ref()
-            .and_then(|text| text.tree(transform));
-        resvg::render(
-            moved.as_ref().unwrap_or(&self.tree),
-            transform,
-            &mut pixmap.as_mut(),
-        );
-        let mut data = cut(pixmap, columns, rows);
+        let mut sheet = self.sheet((columns, rows), transform)?;
+        self.go_on(&mut sheet, || false);
+        Some(sheet.pixels())
+    }
+}
+
+/// A canvas that a vector image is drawn on, one element after the other.
+pub(crate) struct Sheet {
+    pixmap: Pixmap,
+    size: (u32, u32),
+    transform: Transform,
+    /// The drawing with its text moved, when it has some.
+    moved: Option<usvg::Tree>,
+    /// How many elements are drawn.
+    drawn: usize,
+}
+
+impl Sheet {
+    /// The pixels as straight-alpha BGRA bytes.
+    fn pixels(self) -> Vec<u8> {
+        let (columns, rows) = self.size;
+        let mut data = cut(self.pixmap, columns, rows);
         for pixel in data.as_chunks_mut::<4>().0 {
             let alpha = u32::from(pixel[3]);
             if alpha > 0 && alpha < 255 {
@@ -228,9 +281,71 @@ impl Vector {
             }
             pixel.swap(0, 2);
         }
-        Some(data)
+        data
+    }
+
+    /// The pixels as an atlas sprite.
+    pub(crate) fn sprite(self) -> Option<Arc<gpui::RenderImage>> {
+        let (columns, rows) = self.size;
+        sprite(columns, rows, self.pixels())
     }
 }
+
+/// The elements of a group in the order they are drawn, each with the transform to give
+/// [`resvg::render_node`] so that it stands where it does in the whole image, but for the last
+/// bits of the numbers: less than a thousandth of a pixel.
+fn elements<'a>(
+    group: &'a usvg::Group,
+    transform: Transform,
+    out: &mut Vec<(&'a usvg::Node, Transform)>,
+) {
+    for node in group.children() {
+        if let usvg::Node::Group(inner) = node
+            && !inner.should_isolate()
+        {
+            elements(inner, transform.pre_concat(inner.transform()), out);
+            continue;
+        }
+        // A line without a stroke has no box and shows nothing.
+        if let Some(corner) = node.abs_layer_bounding_box() {
+            out.push((node, transform.pre_translate(corner.x(), corner.y())));
+        }
+    }
+}
+
+/// About how many pixels are written to draw a group on a canvas of `pixels`: those in the
+/// box of each element, and again for each layer, mask, clip and filter over them.
+fn work(group: &usvg::Group, transform: Transform, pixels: f32) -> f32 {
+    let scale = transform.sx * transform.sy - transform.kx * transform.ky;
+    let mut sum = 0.0;
+    for node in group.children() {
+        let area = node.abs_layer_bounding_box().map_or(0.0, |area| {
+            (area.width() * area.height() * scale.abs()).max(1.0)
+        });
+        let usvg::Node::Group(inner) = node else {
+            sum += area.min(pixels);
+            continue;
+        };
+        sum += work(inner, transform, pixels);
+        if inner.should_isolate() {
+            let filters: usize = (inner.filters().iter())
+                .map(|filter| filter.primitives().len())
+                .sum();
+            let mask = inner.mask();
+            let layers = 1 + filters + usize::from(mask.is_some());
+            let layers = layers + usize::from(inner.clip_path().is_some());
+            sum += area.min(LAYER * pixels) * layers as f32;
+            sum += mask.map_or(0.0, |mask| work(mask.root(), transform, pixels));
+        }
+    }
+    sum
+}
+
+/// The largest layer that resvg makes, in canvases: five on each side.
+const LAYER: f32 = 25.0;
+
+/// The [`work`] up to which a drawing is drawn at once: some milliseconds.
+const SMALL: f32 = 1_048_576.0;
 
 /// The least side of the canvas a drawing is rasterized on: tiny-skia 0.12 leaves out every
 /// stroke thinner than a pixel on a canvas of one or two pixels.
@@ -252,6 +367,7 @@ fn cut(pixmap: Pixmap, columns: u32, rows: u32) -> Vec<u8> {
     data
 }
 
+/// An atlas sprite of straight-alpha BGRA bytes.
 fn sprite(columns: u32, rows: u32, pixels: Vec<u8>) -> Option<Arc<gpui::RenderImage>> {
     Some(crate::render_image(image::RgbaImage::from_raw(
         columns, rows, pixels,

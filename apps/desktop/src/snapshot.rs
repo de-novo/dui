@@ -14,9 +14,11 @@ use std::{
     cell::RefCell,
     fs::{self, File},
     io::BufWriter,
-    path::Path,
+    path::{Path, PathBuf},
     rc::Rc,
     sync::Arc,
+    thread,
+    time::{Duration, Instant},
 };
 
 /// The desktop's app setup without a window on the screen.
@@ -128,6 +130,75 @@ pub fn open_offscreen(
     Ok((handle, view))
 }
 
+const RENDERER: &str = if cfg!(target_os = "macos") {
+    "metal"
+} else {
+    "wgpu"
+};
+
+/// How long the followed server may take for a picture.
+const PATIENCE: Duration = Duration::from_secs(120);
+/// How often the window is asked for a new picture.
+const LOOK: Duration = Duration::from_millis(20);
+
+/// Runs the window until the server said something newer than `shown` about its screen: a
+/// picture, or why the last one does not show. The headless clock stands still by itself, so it goes on with the real one.
+fn next_picture(
+    cx: &mut HeadlessAppContext,
+    handle: AnyWindowHandle,
+    view: &Entity<DuiDesktopView>,
+    shown: Option<(u64, bool)>,
+) -> Result<Option<(u64, bool)>, String> {
+    let deadline = Instant::now() + PATIENCE;
+    while Instant::now() < deadline {
+        // A frame loads the models that say which screen to ask for.
+        cx.update_window(handle, |_, window, cx| window.render_frame(cx))
+            .map_err(|e| format!("render offscreen frame: {e}"))?;
+        cx.run_until_parked();
+        let settled = cx.read_entity(view, |view, _| view.settled_picture());
+        if settled.is_some() && settled != shown {
+            return Ok(settled);
+        }
+        thread::sleep(LOOK);
+        cx.advance_clock(LOOK);
+    }
+    let error = cx.read_entity(view, |view, _| view.error());
+    Err(error.unwrap_or_else(|| "the followed server gave no new picture".to_owned()))
+}
+
+/// `out` for the first picture, then `out` with the picture's place before the extension.
+fn numbered(out: &Path, place: usize) -> PathBuf {
+    if place == 1 {
+        return out.to_owned();
+    }
+    let stem = out.file_stem().unwrap_or_default().to_string_lossy();
+    out.with_file_name(format!("{stem}-{place}.png"))
+}
+
+fn draw_window(
+    cx: &mut HeadlessAppContext,
+    handle: AnyWindowHandle,
+    out: &Path,
+) -> Result<Value, String> {
+    let elements = cx
+        .update_window(handle, |_, window, cx| {
+            window.render_frame(cx);
+            collect_elements(window)
+        })
+        .map_err(|e| format!("render offscreen frame: {e}"))?;
+    let img = cx
+        .capture_screenshot(handle)
+        .map_err(|e| format!("capture desktop screenshot: {e}"))?;
+    let (width, height) = img.dimensions();
+    write_rgba_png(out, width, height, &img.into_raw())?;
+    Ok(json!({
+        "snapshot": out.display().to_string(),
+        "pixelWidth": width,
+        "pixelHeight": height,
+        "elements": elements,
+    }))
+}
+
 pub fn run_snapshot(opts: LaunchOptions, out: &Path) -> Result<Value, String> {
     if let Err(err) = gpui_kit::platform::current_headless_renderer() {
         return Err(format!("offscreen renderer unavailable: {err}"));
@@ -135,30 +206,34 @@ pub fn run_snapshot(opts: LaunchOptions, out: &Path) -> Result<Value, String> {
     let mut cx = headless_app();
     cx.update(|app| Theme::change(tokens::theme_mode(opts.dark), None, app));
     let dui_home = opts.dui_home.display().to_string();
+    let (live, wanted) = (opts.live.is_some(), opts.snapshot_pictures);
+    if live {
+        // The answers of the server come from other threads.
+        cx.allow_parking();
+    }
     let (handle, view) = open_offscreen(&mut cx, opts)?;
 
-    let elements = cx
-        .update_window(handle, |_, window, cx| {
-            window.render_frame(cx);
-            collect_elements(window)
-        })
-        .map_err(|e| format!("render offscreen frame: {e}"))?;
+    let mut shown = None;
+    let mut pictures = Vec::new();
+    if live {
+        for place in 1..=wanted {
+            shown = next_picture(&mut cx, handle, &view, shown)?;
+            let mut picture = draw_window(&mut cx, handle, &numbered(out, place))?;
+            picture["live"] = cx.read_entity(&view, |view, _| view.live_report());
+            pictures.push(picture);
+        }
+    } else {
+        pictures.push(draw_window(&mut cx, handle, out)?);
+    }
     let summary = cx.read_entity(&view, |view, _| view.summary());
 
-    let img = cx
-        .capture_screenshot(handle)
-        .map_err(|e| format!("capture desktop screenshot: {e}"))?;
-    let (pixel_w, pixel_h) = img.dimensions();
-    write_rgba_png(out, pixel_w, pixel_h, &img.into_raw())?;
-
-    Ok(json!({
-        "ok": true,
-        "duiHome": dui_home,
-        "snapshot": out.display().to_string(),
-        "pixelWidth": pixel_w,
-        "pixelHeight": pixel_h,
-        "summary": summary,
-        "elements": elements,
-        "renderer": if cfg!(target_os = "macos") { "metal" } else { "wgpu" },
-    }))
+    let mut report = pictures.first().cloned().unwrap_or_default();
+    report["ok"] = json!(true);
+    report["duiHome"] = json!(dui_home);
+    report["summary"] = json!(summary);
+    report["renderer"] = json!(RENDERER);
+    if live {
+        report["pictures"] = json!(pictures);
+    }
+    Ok(report)
 }

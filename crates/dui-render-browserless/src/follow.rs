@@ -1,0 +1,242 @@
+//! A served document that stays open: the worker applies what the server sends, and every
+//! settled change comes back as one more result.
+
+use crate::client::{worker_command, worker_directory};
+use dui_ports::{BrowserlessExecutionJob, BrowserlessExecutionOutput, FollowEnd, FollowStep};
+use serde_json::Value;
+use std::{
+    error::Error,
+    fs,
+    io::{BufRead as _, BufReader},
+    path::{Path, PathBuf},
+    process::{Child, ChildStdout, Stdio},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
+        mpsc,
+    },
+    thread,
+    time::Duration,
+};
+
+const SERVER_GONE: &str = "The local server is gone";
+const CANCELLATION_CHECK: Duration = Duration::from_millis(50);
+
+/// The worker ends with its follower, whatever ends that, and when it is cancelled while the
+/// follower waits for the server.
+struct Worker {
+    child: Arc<Mutex<Child>>,
+    ended: Arc<AtomicBool>,
+}
+
+impl Worker {
+    fn new(child: Child, cancellation: Option<Arc<AtomicBool>>) -> Self {
+        let worker = Self {
+            child: Arc::new(Mutex::new(child)),
+            ended: Arc::default(),
+        };
+        if let Some(cancelled) = cancellation {
+            let (child, ended) = (Arc::clone(&worker.child), Arc::clone(&worker.ended));
+            thread::spawn(move || {
+                while !ended.load(Ordering::SeqCst) {
+                    if cancelled.load(Ordering::SeqCst) {
+                        return stop(&child);
+                    }
+                    thread::sleep(CANCELLATION_CHECK);
+                }
+            });
+        }
+        worker
+    }
+}
+
+impl Drop for Worker {
+    fn drop(&mut self) {
+        self.ended.store(true, Ordering::SeqCst);
+        stop(&self.child);
+    }
+}
+
+fn stop(child: &Mutex<Child>) {
+    if let Ok(mut child) = child.lock() {
+        let _ = child.kill();
+        let _ = child.wait();
+    }
+}
+
+pub(crate) fn follow(
+    node: &Path,
+    job: &BrowserlessExecutionJob,
+    take: &mut dyn FnMut(FollowStep) -> bool,
+) -> Result<FollowEnd, Box<dyn Error>> {
+    let directory = worker_directory(job)?;
+    let mut command = worker_command(node, job, directory.path());
+    // The worker ends when this pipe closes, also when dui is killed and drops nothing.
+    command
+        .arg("--follow")
+        .stdin(Stdio::piped())
+        .stderr(Stdio::null());
+    let mut child = command.spawn()?;
+    let lines = child.stdout.take();
+    let _worker = Worker::new(child, job.cancellation.clone());
+    let Some(lines) = lines else {
+        return Ok(FollowEnd::Closed);
+    };
+    let folder = directory.path().to_owned();
+    let (sender, facts) = mpsc::channel();
+    thread::spawn(move || read_facts(lines, &folder, &sender));
+    let mut renewed = false;
+    while let Ok(mut fact) = facts.recv() {
+        // Whoever draws is slower than a developer who saves many times: only the last counts.
+        while let Ok(newer) = facts.try_recv() {
+            // The worker's last word. What it said before is still right.
+            if matches!(newer, Fact::Renewed) {
+                renewed = true;
+                break;
+            }
+            fact = fact.or_newer(newer);
+        }
+        let step = match fact {
+            Fact::Unchanged => FollowStep::Unchanged,
+            Fact::Reload => return Ok(FollowEnd::Reload),
+            Fact::Broken { reason } => FollowStep::Broken { reason },
+            Fact::Settled { file, fact } => FollowStep::Settled(settled(&file, fact)?),
+            Fact::Renewed => return Ok(FollowEnd::Renewed),
+        };
+        if !take(step) {
+            return Ok(FollowEnd::Stopped);
+        }
+        if renewed {
+            return Ok(FollowEnd::Renewed);
+        }
+    }
+    Ok(FollowEnd::Closed)
+}
+
+/// What the worker says on a line of its own.
+enum Fact {
+    Settled { file: PathBuf, fact: Value },
+    Broken { reason: String },
+    Unchanged,
+    Reload,
+    Renewed,
+}
+
+impl Fact {
+    /// The application writes to the same stream; only a JSON object that names a step of the
+    /// follower, and a result in the worker's private folder, is a fact.
+    fn read(line: &str, folder: &Path) -> Option<Self> {
+        let fact: Value = serde_json::from_str(line).ok()?;
+        match fact["follow"].as_str()? {
+            "reload" if fact["because"] == "memory" => Some(Self::Renewed),
+            "reload" => Some(Self::Reload),
+            "unchanged" => Some(Self::Unchanged),
+            // The worker waits until the server is back, and asks for a reload then.
+            "lost" => Some(Self::Broken {
+                reason: SERVER_GONE.to_owned(),
+            }),
+            "broken" => Some(Self::Broken {
+                reason: fact["reason"].as_str()?.to_owned(),
+            }),
+            "opened" | "changed" => {
+                let file = PathBuf::from(fact["result"].as_str()?);
+                (file.parent() == Some(folder)).then_some(Self::Settled { file, fact })
+            }
+            _ => None,
+        }
+    }
+
+    /// What counts of this fact and the next one.
+    fn or_newer(self, newer: Self) -> Self {
+        match (&self, &newer) {
+            (_, Self::Unchanged) => self,
+            (
+                Self::Settled { file, .. },
+                Self::Settled { .. } | Self::Broken { .. } | Self::Reload | Self::Renewed,
+            ) => {
+                // Nobody will read this one.
+                let _ = fs::remove_file(file);
+                newer
+            }
+            (Self::Broken { .. } | Self::Unchanged | Self::Reload | Self::Renewed, _) => newer,
+        }
+    }
+}
+
+fn read_facts(lines: ChildStdout, folder: &Path, facts: &mpsc::Sender<Fact>) {
+    for line in BufReader::new(lines).lines() {
+        let Ok(line) = line else { return };
+        if let Some(fact) = Fact::read(&line, folder)
+            && facts.send(fact).is_err()
+        {
+            return;
+        }
+    }
+}
+
+fn settled(file: &Path, fact: Value) -> Result<BrowserlessExecutionOutput, Box<dyn Error>> {
+    let mut output: Value = serde_json::from_slice(&fs::read(file)?)?;
+    fs::remove_file(file)?;
+    output["metrics"]["follow"] = fact;
+    Ok(BrowserlessExecutionOutput {
+        output,
+        stderr: String::new(),
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_the_worker_s_own_lines_are_facts() {
+        let folder = Path::new("/private/worker");
+        let read = |line: &str| Fact::read(line, folder);
+        assert!(matches!(
+            read(r#"{"follow":"changed","result":"/private/worker/out.1"}"#),
+            Some(Fact::Settled { file, .. }) if file == Path::new("/private/worker/out.1")
+        ));
+        assert!(matches!(read(r#"{"follow":"reload"}"#), Some(Fact::Reload)));
+        assert!(matches!(
+            read(r#"{"follow":"reload","because":"memory"}"#),
+            Some(Fact::Renewed)
+        ));
+        assert!(matches!(
+            read(r#"{"follow":"broken","reason":"a.ts:1:2"}"#),
+            Some(Fact::Broken { reason }) if reason == "a.ts:1:2"
+        ));
+        assert!(matches!(
+            read(r#"{"follow":"lost","connections":0}"#),
+            Some(Fact::Broken { reason }) if reason == SERVER_GONE
+        ));
+        assert!(matches!(
+            read(r#"{"follow":"unchanged"}"#),
+            Some(Fact::Unchanged)
+        ));
+        for line in [
+            "saved",
+            r#"{"follow":"changed","result":"/etc/passwd"}"#,
+            r#"{"result":"/private/worker/out.1"}"#,
+        ] {
+            assert!(read(line).is_none(), "{line}");
+        }
+    }
+
+    #[test]
+    fn a_word_without_a_change_does_not_hide_the_result_before_it() {
+        let folder = tempfile::tempdir().expect("folder");
+        let settled = |name: &str| {
+            let file = folder.path().join(name);
+            fs::write(&file, "{}").expect("result");
+            Fact::Settled {
+                file,
+                fact: Value::Null,
+            }
+        };
+        let fact = settled("0").or_newer(Fact::Unchanged);
+        assert!(matches!(&fact, Fact::Settled { file, .. } if file.exists()));
+        let newer = fact.or_newer(settled("1"));
+        assert!(matches!(&newer, Fact::Settled { file, .. } if file.ends_with("1")));
+        assert!(!folder.path().join("0").exists(), "nobody reads it");
+    }
+}

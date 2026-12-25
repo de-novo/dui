@@ -68,6 +68,7 @@ mod image_view_box;
 mod images;
 mod inline_drawing;
 mod invisible_marks;
+mod known_fonts;
 mod layout;
 mod layout_placed;
 mod light_shadow;
@@ -79,6 +80,7 @@ pub(crate) mod marker_image;
 mod marker_symbol;
 mod measure;
 mod media_controls;
+mod moved_groups;
 mod native_controls;
 mod native_paint;
 mod node_styles;
@@ -126,7 +128,7 @@ mod warped_fill;
 mod whole_pixels;
 
 pub(crate) use background::background_area;
-pub(crate) use card::paint_card;
+pub(crate) use card::{PlacedCard, Screen};
 pub(crate) use clips::with_clip;
 pub use context::SharedPaintContext;
 pub(crate) use font_families::{generic_family, svg_font_family};
@@ -136,6 +138,7 @@ pub(crate) use glyph_ink::LARGEST_GLYPH;
 pub(crate) use group::draws_material;
 pub(crate) use image_paint::rounded_image;
 pub(crate) use images::Images;
+pub(crate) use layout::layout_page;
 pub use layout::{
     LayoutEvidenceBox, SharedLayout, flatten_boxes, flatten_layout_evidence, layout_shared,
 };

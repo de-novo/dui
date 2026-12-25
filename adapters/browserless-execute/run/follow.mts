@@ -1,0 +1,86 @@
+// Keeps the settled document of a running local server open: the page's own update client gets
+// what the server sends, applies it, and every settled change is written as a new result.
+import { out } from "../host/options.mjs";
+import { window } from "../host/sandbox.mjs";
+import { wallClockNow } from "../host/wall-clock.mjs";
+import {
+  connections,
+  serverLost,
+  serverSpoke,
+  takeServerEvents,
+} from "../network/live-connections.mts";
+import { serverReturned } from "../network/lost-server.mts";
+import { servedStatistics } from "../network/served-origin.mts";
+import { controlStateRevision, scrollStyleRevision } from "../style/cssom-writes.mjs";
+import { noteStyleInputChange } from "../time/clock.mjs";
+import { settleAgain } from "../time/time-states.mjs";
+import { forgetReload, nextDocument } from "./navigation.mts";
+import { needsRenewal } from "./renewal.mts";
+import { settleDocument } from "./settle.mjs";
+import { serverMessage } from "./update-client.mts";
+
+type Write = (file: string) => Promise<void>;
+
+export async function followServer(progress: object, write: Write) {
+  let changed = false;
+  let number = 0;
+  const observer = new window.MutationObserver(() => {
+    changed = true;
+  });
+  observer.observe(window.document, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    characterData: true,
+  });
+  const say = (fact: object) => process.stdout.write(`${JSON.stringify(fact)}\n`);
+  // A message of the server covers the page: what is below it is not what the source says.
+  const publish = async (facts: object) => {
+    const reason = serverMessage();
+    if (reason !== null) return say({ ...facts, follow: "broken", reason });
+    const file = `${out}.${number++}`;
+    const started = wallClockNow();
+    await write(file);
+    say({ result: file, ...facts, reportMs: wallClockNow() - started });
+  };
+  forgetReload();
+  const elsewhere = nextDocument();
+  if (elsewhere) return say({ follow: "reload", ...elsewhere });
+  await publish({
+    follow: "opened",
+    requests: servedStatistics.requests,
+    fetchMs: servedStatistics.waitedMs,
+  });
+  for (;;) {
+    // The caller keeps the picture: the new page shows the same.
+    if (await needsRenewal(serverSpoke)) return say({ follow: "reload", because: "memory" });
+    await serverSpoke();
+    const started = wallClockNow();
+    const { waitedMs, requests } = servedStatistics;
+    settleAgain();
+    noteStyleInputChange();
+    changed = false;
+    const style = scrollStyleRevision;
+    const controls = controlStateRevision;
+    const events = await takeServerEvents();
+    if (serverLost()) {
+      say({ follow: "lost", events, connections });
+      await serverReturned();
+      return say({ follow: "reload" });
+    }
+    await settleDocument(progress);
+    const facts = {
+      events,
+      requests: servedStatistics.requests - requests,
+      connections,
+      receivedAt: started,
+      applyMs: wallClockNow() - started,
+      fetchMs: servedStatistics.waitedMs - waitedMs,
+    };
+    const next = nextDocument();
+    if (next) return say({ follow: "reload", ...next, ...facts });
+    if (changed || style !== scrollStyleRevision || controls !== controlStateRevision) {
+      await publish({ follow: "changed", ...facts });
+    } else say({ follow: "unchanged", ...facts });
+  }
+}

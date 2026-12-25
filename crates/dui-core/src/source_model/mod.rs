@@ -16,6 +16,7 @@ mod simple;
 pub mod animation;
 mod box_path;
 mod built_css;
+pub mod calculation;
 mod clip_shape;
 mod component;
 mod condition;
@@ -56,6 +57,7 @@ mod role;
 mod screen;
 mod settled;
 mod shadow;
+mod shared_styles;
 mod slot;
 mod source;
 mod stylesheet;
@@ -169,12 +171,13 @@ pub use reader::{ReaderCapabilities, ReaderFeature};
 pub use ripple::{Ripple, RippleGlitter};
 pub use role::{ElementRole, ElementRoleProvenance};
 pub use screen::Screen;
-pub use settled::{role_tag, settled};
+pub use settled::{role_tag, settled, settles};
 pub use shadow::{
     ShadowAssignedNode, ShadowAssignedNodeKind, ShadowRootMode, ShadowRootOmission,
     ShadowRootProjection, ShadowSlot, ShadowSlotAssignment, ShadowStyleSheet, ShadowStyleSheetKind,
     ShadowStyleSheetStatus,
 };
+pub use shared_styles::{share_styles, shares_styles, unshare_styles, unshared_text};
 pub use simple::{
     PLACEMENT_AREA, PLACEMENT_TACTICS, SIMPLE_STYLES, SNAP_ALIGNMENTS, ShapeKind, SimpleInitial,
     SimpleStyle, SimpleValue, WILL_CHANGE, element_reference_id, layout_pending,

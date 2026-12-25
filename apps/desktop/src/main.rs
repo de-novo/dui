@@ -1,6 +1,7 @@
 mod draw_cards;
 mod i18n;
 mod layout;
+mod live;
 mod model_card;
 mod options;
 mod screen_graph;

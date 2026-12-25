@@ -39,7 +39,7 @@ pub(crate) fn style_issues(values: &Values, env: &RenderEnv) -> Vec<RenderIssue>
     text(values, &mut used, &mut issues);
     borders(values, &mut used, &mut issues);
     paint(values, env, &mut used, &mut issues);
-    rest(values, &used, &mut issues);
+    rest(values, env, &used, &mut issues);
     issues
 }
 
@@ -385,7 +385,12 @@ fn paint(
 }
 
 /// The properties with a fixed reason, then every value the rules above do not know.
-fn rest(values: &Values, used: &BTreeSet<&'static str>, issues: &mut Vec<RenderIssue>) {
+fn rest(
+    values: &Values,
+    env: &RenderEnv,
+    used: &BTreeSet<&'static str>,
+    issues: &mut Vec<RenderIssue>,
+) {
     let mut used = used.clone();
     let decoration_line = match values.get("textDecorationLine") {
         Some(RValue::Keyword(keyword)) => Some(keyword.as_str()),
@@ -452,7 +457,10 @@ fn rest(values: &Values, used: &BTreeSet<&'static str>, issues: &mut Vec<RenderI
 
     for (property, value) in values {
         if !used.contains(property.as_str()) {
-            if css_paint_noop(property, value) || simple_style_shows_nothing(values, property) {
+            if css_paint_noop(property, value)
+                || simple_style_shows_nothing(values, property)
+                || text_limits::keeps_text_size(property, value, env)
+            {
                 continue;
             }
             let reason = text_limits::reason(property)

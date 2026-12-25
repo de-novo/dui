@@ -1,4 +1,8 @@
 # dui 소스 모델
+> 2026-12-25: 영어판에 다른 주소에서 끝나는 화면(`endsAt`)의 규칙과 표시가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-25: 영어판에 앱 자신의 로그인 폼으로 세션을 얻는 규칙과 저장한 뒤 화면을 다시 여는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-25: 영어판에 적어 둔 응답의 필드(`status`, `headers` 등), 응답 없는 요청의 규칙, 화면의 불러오는 중·오류·빈 상태(`execution.requests`, `<state>@loading` 등)가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-25: 영어판에서 내용을 알 수 없는 저장소 키에 임의 문자열을 넣지 않고 `needsSession`으로 알리며, 로그인이 필요한 화면을 샘플 세션으로 보여 주는 `<state>@session` 상태를 더하도록 바뀌었다. 이 번역본은 아직 동기화되지 않았다.
 > 2026-12-25: 영어판의 `highlight`에 빈 입력칸의 안내 글을 꾸미는 값 `placeholder`(CSS `::placeholder`)가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판 룩 표의 부품에 슬롯의 그림을 비율대로 상자에 맞추는 `fills`, 여러 수의 곱을 따르는 `times` 목록, 일반 뷰 안의 컨트롤에도 전해지는 `hands`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판의 플랫폼 컨트롤 절에 앱이 컨트롤의 한 부분(슬라이더의 손잡이, 칩의 이름표 등)에 주는 스타일 `parts`와 부분 이름의 표, 우선순위, 룩 조건 `part:`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
@@ -288,6 +292,7 @@
 > 2026-12-24: 영어판에 `fontMetricsRounding`과 `glyphAdvanceRounding: whole`이 추가되고 `tabStops`, `caretAspectRatio`, `textBackgroundHeight` 설명이 갱신되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 `glyphPlacement: free`, `glyphPlacement: row-under`와 `flexShareRounding`이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-25: 영어판에서 프로젝트에 GraphQL 스키마가 둘 이상 있어도 응답 형태가 같으면 받아들이도록 규칙이 바뀌었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-25: 영어판의 `lengthExpression` 설명에 상수 `infinity`, `-infinity`, `NaN`, `pi`, `e`와 결과의 한계가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 또한 실행 경로가 `Content-Type`이 없거나 비어 있거나 `application/x-unknown-content-type`인 원격 스타일시트와 원격 `@import`를 알 수 없는 시트로 유지하는 규칙은 아직 동기화되지 않았습니다 (#993).
 > 또한 runtime storage/cookie read 관찰값 시딩, 3라운드 제한, 해시 라우팅 행동 증거와 `execution-routing-unresolved` 규칙은 아직 동기화되지 않았습니다.
 > 또한 최상위 `fetchReads` 컴파일러 사실, 실행 요청을 먼저 관찰한 뒤 타입화된 응답을 만드는 규칙, 타입이 없는 요청을 pending/unresolved로 유지하는 규칙은 아직 동기화되지 않았습니다.
@@ -433,7 +438,7 @@ TSX 추출기는 `workspace:` 프로토콜로 선언한 의존성의 설치된 �
 
 `measurementReads.nonFiniteDimensions`는 사용자 정의 속성에 `NaNpx` 또는 `Infinityrem` 같은 치수를 쓴 `setProperty` 호출을 최대 32개 기록합니다. 문자열 검사에서 인용부호나 이스케이프가 있거나 너무 긴 입력은 제외하며 CSS 유효성을 판정하지 않습니다. 각 항목에는 `property`, 호출 시점까지의 읽기 횟수(`afterRead`), 직전의 유한하지 않은 응답 번호(`precedingNonFiniteRead`, 1부터 시작하며 없으면 `null`), 선택 시점에 인라인 선언과 연결할 수 있는 경우 `snapshotXpath`가 있습니다. 추가로 일치한 횟수는 `truncated`에 기록합니다. 순서만으로는 어떤 읽기가 쓰기를 유발했는지 또는 해당 값이 캐스케이드에서 이겼는지 증명할 수 없습니다. 이전 시점을 선택하면 이후의 쓰기, 관찰, 응답은 제외합니다.
 
-4회차가 끝나도 수렴하지 않으면 `layoutBridge.stopReason`은 `round-limit`입니다. 이때만 `layoutBridge.limitEvidence`에 피드백 상자가 달라졌는지(`boxesChanged`), 보존된 입력과 출력의 조회 건수(`inputLookupCount`, `outputLookupCount`), 처음 달라진 조회 위치(`firstChangedLookup`, 1부터 시작하며 같으면 `null`)를 기록합니다. 한쪽이 다른 쪽의 앞부분과 같으면 짧은 쪽이 끝난 다음 위치를 표시합니다. 상자 조회 순번은 앱이 값을 읽은 순번과 다를 수 있습니다. 모든 응답이 유한한 값이어도 수렴이 보장되지는 않습니다.
+4회차가 끝나도 수렴하지 않으면 `layoutBridge.stopReason`은 `round-limit`입니다. 이때만 `layoutBridge.limitEvidence`에 피드백 상자가 달라졌는지(`boxesChanged`), 보존된 입력과 출력의 조회 건수(`inputLookupCount`, `outputLookupCount`), 처음 달라진 조회 위치(`firstChangedLookup`, 1부터 시작하며 같으면 `null`)를 기록합니다. 한쪽이 다른 쪽의 앞부분과 같으면 짧은 쪽이 끝난 다음 위치를 표시합니다. 상자 조회 순번은 앱이 값을 읽은 순번과 다를 수 있습니다. `refutedAnswer`는 페이지가 물은 크기 중 마지막 레이아웃과 답이 어긋난 첫 번째 질문을 두 값과 함께 적으며, 없으면 `null`입니다. 모든 응답이 유한한 값이어도 수렴이 보장되지는 않습니다.
 
 연결된 동일 요소의 사각형을 같은 API와 경로로 다시 읽으면 이전 회차의 다음 조회 순서를 유지하면서 완전한 응답을 재사용할 수 있습니다. 보고서에는 두 읽기를 모두 남기고 `repeatOf`에 1부터 시작하는 원래 읽기 번호를 기록합니다. DOM, 스타일시트 변경 이력과 URL이 그대로이고 스크롤 이동이 없어야 하며 쓰기 전 요청과 그 이전 읽기는 제외합니다. 다음 조회 전에 변경이 발생하면 이전 순서를 이어 가지 않습니다. 크기만 확인된 상자, 숨겨진 상자와 인라인 상자는 재사용 대상에서 제외합니다. 순서가 어긋나면 거부된 반복 읽기, 분리된 요소, 소유 요소가 바뀐 경로의 응답을 경로만으로 복원하지 않습니다.
 

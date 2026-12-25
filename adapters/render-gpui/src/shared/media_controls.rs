@@ -219,6 +219,7 @@ impl SharedPainter<'_> {
                 y: f64::from(f32::from(at((0.0, middle + BASELINE)).y)) - setting.baseline(),
                 right_to_left: false,
                 color: Some(colors.time),
+                fade: None,
             };
             self.paint_control_line(of, &setting, &line, pen.window, cx);
         }

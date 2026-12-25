@@ -17,6 +17,7 @@ use super::{
 use crate::{
     RenderEnv, hsla,
     paint_order::{Chain, Effect, Painted, Step, Styles},
+    turns,
 };
 use dui_layout::{BoxNode, BoxTree, TextLineFragment};
 use gpui::{App, IntoElement, Styled, Window, fill};
@@ -49,26 +50,26 @@ pub(super) fn collect_raised(steps: &[Step], out: &mut BTreeSet<String>) {
     }
 }
 
-impl<'a> Styles<'a> for SharedPainter<'a> {
-    fn style(&self, node: &'a BoxNode) -> Option<&'a Values> {
+impl Styles for SharedPainter<'_> {
+    fn style(&self, node: &BoxNode) -> Option<&Values> {
         // A text run lists the values it inherits; none of them places a box.
         paints_own_style(node)
             .then(|| self.context.styles.get(&node.id))
             .flatten()
     }
 
-    fn opacity(&self, node: &'a BoxNode) -> Option<f32> {
+    fn opacity(&self, node: &BoxNode) -> Option<f32> {
         self.context.opacities.get(&node.id).copied()
     }
 
-    fn affects_descendants(&self, node: &'a BoxNode) -> bool {
+    fn affects_descendants(&self, node: &BoxNode) -> bool {
         self.style(node).is_some_and(|values| {
             keyword(values, "backgroundClip") == Some("text")
                 || overflow_clip(node, values, frame(node)).is_some()
         })
     }
 
-    fn is_leaf(&self, node: &'a BoxNode) -> bool {
+    fn is_leaf(&self, node: &BoxNode) -> bool {
         // An SVG image already includes its entire subtree, including text runs.
         self.is_image(node)
             || self
@@ -81,18 +82,27 @@ impl<'a> Styles<'a> for SharedPainter<'a> {
                 .is_some_and(|values| keyword(values, "contentVisibility") == Some("hidden"))
     }
 
-    fn draws_over(&self, node: &'a BoxNode) -> bool {
+    fn draws_over(&self, node: &BoxNode) -> bool {
         self.drawing_around(node).is_some()
             || !node.scroll_edge_lines.is_empty()
             || node.scroll_indicators.is_some()
             || self.style(node).is_some_and(surface_light::lit)
     }
 
-    fn effect(&self, node: &'a BoxNode) -> Effect {
+    fn effect(&self, node: &BoxNode) -> Effect {
+        if let Some((known, effect)) = self.effects.borrow().get(&node.id)
+            && *known == (std::ptr::from_ref(node), node.transform.is_some())
+        {
+            return *effect;
+        }
         let mut effect = self.base_effect(node);
         // A stacking context with blend modes inside, and a backdrop root with backdrop
         // filters inside, are drawn as CPU groups.
         effect.group |= group::pending_effect(self, node).is_some();
+        let known = (std::ptr::from_ref(node), node.transform.is_some());
+        self.effects
+            .borrow_mut()
+            .insert(node.id.clone(), (known, effect));
         effect
     }
 }
@@ -131,97 +141,116 @@ impl SharedPainter<'_> {
 }
 
 impl<'a> SharedPainter<'a> {
-    pub(super) fn paint_tree(&self, root: &'a BoxNode, window: &mut Window, cx: &mut App) {
+    /// The steps that paint a tree, after a look at what they need to know of all of it.
+    pub(super) fn order_tree<'n>(&self, root: &'n BoxNode) -> Vec<Step<'n>> {
         self.find_light_anchors(root);
         self.find_glass(root);
         let steps = crate::paint_order::order(self, root);
         collect_raised(&steps, &mut self.raised.borrow_mut());
-        self.paint_steps(&steps, window, cx);
-        // Blend modes and backdrop filters whose backdrop is the page.
-        self.paint_page(root, &steps, window, cx);
-        self.paint_selection_handles(root, window);
+        steps
+    }
+
+    /// Paints the steps of [`Self::order_tree`].
+    pub(super) fn paint_tree(
+        &self,
+        root: &'a BoxNode,
+        steps: &[Step<'a>],
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        self.paint_steps(steps, window, cx);
+        turns::step(|| {
+            // Blend modes and backdrop filters whose backdrop is the page.
+            self.paint_page(root, steps, window, cx);
+            self.paint_selection_handles(root, window);
+        });
     }
 
     fn paint_steps(&self, steps: &[Step<'a>], window: &mut Window, cx: &mut App) {
-        for step in steps {
+        turns::walk(steps.len(), |at| {
+            let step = &steps[at];
+            if let Step::Group(of, clips, steps) = step {
+                if of.opacity > 0.0 {
+                    self.paint_clipped((step, clips), window, cx, &mut |window, cx| {
+                        self.paint_planes(of, steps, window, cx)
+                    });
+                }
             // A pass over one plane of a 3D scene leaves out what lies on the others.
-            if !matches!(step, Step::Group(..)) && !crate::transform::in_plane() {
-                continue;
+            } else if crate::transform::in_plane() {
+                turns::step(|| self.paint_step(step, window, cx));
             }
-            match step {
-                Step::Decoration(of, clips) => {
-                    if self.decorates(of) {
-                        self.paint_clipped((step, clips), window, cx, &mut |window, cx| {
-                            self.paint_decoration(of, window);
-                            self.paint_particles(of, window, cx);
-                            self.paint_drawing_side(of, Part::Under, window, cx);
-                        });
-                    }
-                }
-                Step::TableLines(of, clips) => {
-                    if of.opacity > 0.0 {
-                        self.paint_clipped((step, clips), window, cx, &mut |window, _| {
-                            self.paint_table_lines(of, window)
-                        });
-                    }
-                }
-                Step::Content(of, clips, inside) => {
-                    if of.opacity <= 0.0 {
-                        continue;
-                    }
-                    if self.is_image(of.node) {
-                        self.paint_clipped((step, clips), window, cx, &mut |window, cx| {
-                            self.paint_image(of, window, cx)
-                        });
-                    }
-                    if self.has_content(of.node) {
-                        self.paint_clipped((step, inside), window, cx, &mut |window, cx| {
-                            self.paint_content(of, window, cx)
-                        });
-                    }
-                }
-                Step::Raised(of, container, clips) => {
-                    if of.opacity > 0.0 {
-                        self.paint_clipped((step, clips), window, cx, &mut |window, cx| {
-                            self.paint_inline_box(of.node, of.opacity, window, cx);
-                            self.paint_inline_boxes(of.node, of.opacity, window, cx);
-                            self.paint_lines(container, Some(&of.node.id), of.opacity, window, cx);
-                        });
-                    }
-                }
-                Step::Outline(of, clips) => {
-                    if of.opacity > 0.0 {
-                        self.paint_handle_in(of, clips, window);
-                    }
-                    if of.opacity > 0.0
-                        && self
-                            .style(of.node)
-                            .is_some_and(|values| values.contains_key("outlineStyle"))
-                    {
-                        self.paint_clipped((step, clips), window, cx, &mut |window, _| {
-                            self.paint_outline(of, window)
-                        });
-                    }
-                }
-                Step::Foreground(of, clips) => {
-                    if of.opacity > 0.0 {
-                        self.paint_clipped((step, clips), window, cx, &mut |window, cx| {
-                            self.paint_foreground(of, window);
-                            self.paint_drawing_side(of, Part::Over, window, cx);
-                            self.paint_light(of, window);
-                            self.paint_scroll_edge_lines(of.node, of.opacity, window);
-                            self.paint_scroll_indicators(of, window);
-                        });
-                    }
-                }
-                Step::Group(of, clips, steps) => {
-                    if of.opacity > 0.0 {
-                        self.paint_clipped((step, clips), window, cx, &mut |window, cx| {
-                            self.paint_planes(of, steps, window, cx)
-                        });
-                    }
+        });
+    }
+
+    fn paint_step(&self, step: &Step<'a>, window: &mut Window, cx: &mut App) {
+        match step {
+            Step::Decoration(of, clips) => {
+                if self.decorates(of) {
+                    self.paint_clipped((step, clips), window, cx, &mut |window, cx| {
+                        self.paint_decoration(of, window);
+                        self.paint_particles(of, window, cx);
+                        self.paint_drawing_side(of, Part::Under, window, cx);
+                    });
                 }
             }
+            Step::TableLines(of, clips) => {
+                if of.opacity > 0.0 {
+                    self.paint_clipped((step, clips), window, cx, &mut |window, _| {
+                        self.paint_table_lines(of, window)
+                    });
+                }
+            }
+            Step::Content(of, clips, inside) => {
+                if of.opacity <= 0.0 {
+                    return;
+                }
+                if self.is_image(of.node) {
+                    self.paint_clipped((step, clips), window, cx, &mut |window, cx| {
+                        self.paint_image(of, window, cx)
+                    });
+                }
+                if self.has_content(of.node) {
+                    self.paint_clipped((step, inside), window, cx, &mut |window, cx| {
+                        self.paint_content(of, window, cx)
+                    });
+                }
+            }
+            Step::Raised(of, container, clips) => {
+                if of.opacity > 0.0 {
+                    self.paint_clipped((step, clips), window, cx, &mut |window, cx| {
+                        self.paint_inline_box(of.node, of.opacity, window, cx);
+                        self.paint_inline_boxes(of.node, of.opacity, window, cx);
+                        self.paint_lines(container, Some(&of.node.id), of.opacity, window, cx);
+                    });
+                }
+            }
+            Step::Outline(of, clips) => {
+                if of.opacity > 0.0 {
+                    self.paint_handle_in(of, clips, window);
+                }
+                if of.opacity > 0.0
+                    && self
+                        .style(of.node)
+                        .is_some_and(|values| values.contains_key("outlineStyle"))
+                {
+                    self.paint_clipped((step, clips), window, cx, &mut |window, _| {
+                        self.paint_outline(of, window)
+                    });
+                }
+            }
+            Step::Foreground(of, clips) => {
+                if of.opacity > 0.0 {
+                    self.paint_clipped((step, clips), window, cx, &mut |window, cx| {
+                        self.paint_foreground(of, window);
+                        self.paint_drawing_side(of, Part::Over, window, cx);
+                        self.paint_light(of, window);
+                        self.paint_scroll_edge_lines(of.node, of.opacity, window);
+                        self.paint_scroll_indicators(of, window);
+                    });
+                }
+            }
+            // Painted by `paint_steps`, step by step.
+            Step::Group(..) => {}
         }
     }
 
@@ -279,11 +308,11 @@ impl<'a> SharedPainter<'a> {
         let Some(order) = crate::transform::depth_order(of.node) else {
             return self.paint_transformed(of, steps, window, cx);
         };
-        for index in 0..order.len() {
+        turns::walk(order.len(), |index| {
             crate::transform::with_plane(of.node, order, index, || {
                 self.paint_transformed(of, steps, window, cx);
             });
-        }
+        });
     }
 
     fn paint_transformed(
@@ -312,19 +341,11 @@ impl<'a> SharedPainter<'a> {
                 self.scale,
                 window,
                 cx,
-                |target, scale, window, cx| {
-                    if std::ptr::eq(target, node) {
-                        return self.paint_group(of, steps, window, cx);
-                    }
-                    // The boxes moved, so the steps of the old ones no longer apply.
-                    let painter = SharedPainter::new(self.context, self.env, self.coverage, scale);
-                    let of = Painted {
-                        node: target,
-                        opacity: of.opacity,
-                    };
-                    let steps = crate::paint_order::order_inside(&painter, of);
-                    collect_raised(&steps, &mut painter.raised.borrow_mut());
-                    painter.paint_group(&of, &steps, window, cx);
+                |moved, window, cx| match moved {
+                    Some(to) => self.with_moved(of, to, |painter, of, steps| {
+                        painter.paint_group(of, steps, window, cx);
+                    }),
+                    None => self.paint_group(of, steps, window, cx),
                 },
             );
         });
@@ -474,9 +495,9 @@ pub fn render_shared_tree(
         move |bounds, _, window, cx| {
             crate::raster::release(window);
             window.paint_quad(fill(bounds, hsla(background)));
-            SharedPainter::new(&styles, &env, &coverage, 1.0)
-                .with_canvas(&root.id, background)
-                .paint_tree(&root, window, cx);
+            let painter =
+                SharedPainter::new(&styles, &env, &coverage, 1.0).with_canvas(&root.id, background);
+            painter.paint_tree(&root, &painter.order_tree(&root), window, cx);
             crate::raster::forward(cx);
         },
     );

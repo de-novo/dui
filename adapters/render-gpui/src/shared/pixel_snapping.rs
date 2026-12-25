@@ -247,6 +247,19 @@ fn inside_text(own: Option<&Values>, line: &TextLineFragment, device: f64) -> f6
     aligned + f64::from(indent)
 }
 
+/// The place and length in a zoomed card of a side that is hardly less than a device pixel long:
+/// the whole pixel that its middle is on. Both its edges can be nearest to the same edge of a
+/// pixel, and a line of the page would vanish at some places of the card and not at others.
+fn whole_hairline(at: f64, length: f64, device: f64) -> Option<(f64, f64)> {
+    let pixels = length * device;
+    (0.5..1.0).contains(&pixels).then(|| {
+        (
+            ((at + length / 2.0) * device).floor() / device,
+            1.0 / device,
+        )
+    })
+}
+
 /// Snap the marked boxes of a projected tree, `device` pixels to a point. `zoomed` when the
 /// card is not drawn at its natural size.
 pub(super) fn apply(
@@ -266,6 +279,14 @@ fn settle(
 ) {
     if zoomed && node.pixel_snapping == PixelSnapping::None {
         node.pixel_snapping = PixelSnapping::Auto;
+    }
+    if zoomed {
+        if let Some(across) = whole_hairline(node.x, node.width, device) {
+            (node.x, node.width) = across;
+        }
+        if let Some(down) = whole_hairline(node.y, node.height, device) {
+            (node.y, node.height) = down;
+        }
     }
     let own = styles.get(&node.id);
     let half_down = node.pixel_snapping == PixelSnapping::RoundHalfDown;
@@ -470,6 +491,22 @@ mod tests {
             start(&[("textAlign", crate::RValue::Keyword("center".into()))]),
             15.26,
         );
+    }
+
+    /// The divider under the heading of a settings page, one pixel high, at a zoom of 96%.
+    #[test]
+    fn a_line_of_one_pixel_stays_in_a_zoomed_card() {
+        for at in [0.0, 10.5, 10.52, 10.9, 178.53] {
+            let mut line = node(PixelSnapping::Auto);
+            (line.y, line.height) = (at, 0.96);
+            apply(&mut line, &BTreeMap::new(), 1.0, true);
+            let rows = (line.y + line.height).round() - line.y.round();
+            assert_eq!(rows, 1.0, "at {at}");
+        }
+        let mut faint = node(PixelSnapping::Auto);
+        faint.height = 0.2;
+        apply(&mut faint, &BTreeMap::new(), 1.0, true);
+        assert_eq!(faint.height, 0.2);
     }
 
     #[test]

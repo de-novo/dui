@@ -15,7 +15,7 @@ use gpui_kit::{
 };
 
 /// The height of a screen that has none of its own yet, per width.
-const SCREEN_ASPECT: f32 = 0.625;
+pub(super) const SCREEN_ASPECT: f32 = 0.625;
 /// Room below the screen for its status badge, so the badge never covers content.
 const BADGE_ROOM: f32 = 36.0;
 

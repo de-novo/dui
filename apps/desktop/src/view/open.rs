@@ -103,6 +103,7 @@ impl DuiDesktopView {
             canvas_diff_enabled: opts.canvas_diff,
             run_models: BTreeMap::new(),
             model_cards: BTreeMap::new(),
+            live: None,
             card_text: window.text_system().clone(),
             card_scale: window.scale_factor(),
             show_capture_evidence: opts.capture_evidence,
@@ -117,6 +118,9 @@ impl DuiDesktopView {
         this.sync_cell_to_width();
         if this.view_mode == ViewMode::Diff || this.canvas_diff_enabled {
             this.ensure_diff_loaded();
+        }
+        if let Some(port) = opts.live {
+            Self::follow_server(port, window, cx);
         }
         this
     }

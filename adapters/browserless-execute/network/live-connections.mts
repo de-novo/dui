@@ -1,0 +1,270 @@
+// WebSocket and EventSource of a page of a running local server, to that one origin only. A
+// message waits in line until the document takes it: the page never runs in the middle of a drain.
+import http from "node:http";
+import { servedMode } from "../host/options.mjs";
+import { window } from "../host/sandbox.mjs";
+import { noteUpdateClient } from "../run/update-client.mts";
+import { EventStreamParser, type StreamEvent } from "./event-stream.mts";
+import { network } from "./ledger.mjs";
+import { signInAttempt } from "./sign-in-attempt.mts";
+import { servedOrigin } from "./served-origin.mts";
+import { takingServerEvent } from "./update-requests.mts";
+
+// How long a browser waits before it connects to a stream again, unless the stream says it.
+const RECONNECTION_MS = 3000;
+
+type Delivery = () => void;
+const waiting: { delivery: Delivery; message: boolean }[] = [];
+let wake: (() => void) | null = null;
+/** How many connections to the server the page has opened. */
+export const connections = { opened: 0, open: 0, messages: 0 };
+let lost = false;
+/** Whether the server, not the page, ended the last open connection. */
+export function serverLost(): boolean {
+  return lost && connections.open === 0;
+}
+/** An open connection ended. */
+function ended(byPage: boolean) {
+  connections.open -= 1;
+  if (!byPage) lost = true;
+}
+
+function deliver(delivery: Delivery, message = false) {
+  waiting.push({ delivery, message });
+  wake?.();
+}
+/** Resolves when the server sent something. */
+export function serverSpoke(): Promise<void> {
+  if (waiting.length) return Promise.resolve();
+  return new Promise((resolve) => {
+    wake = () => {
+      wake = null;
+      resolve();
+    };
+  });
+}
+/** Runs what the server sent so far, in order. Returns how many events that were. */
+export async function takeServerEvents(): Promise<number> {
+  const taken = waiting.splice(0);
+  for (const { delivery, message } of taken) await takingServerEvent(delivery, message);
+  return taken.length;
+}
+
+function handlerAttributes(type: any, names: string[]) {
+  for (const name of names) {
+    const handlers = new WeakMap<object, unknown>();
+    Object.defineProperty(type.prototype, `on${name}`, {
+      configurable: true,
+      enumerable: true,
+      get() {
+        return handlers.get(this) ?? null;
+      },
+      set(value) {
+        if (!handlers.has(this)) {
+          this.addEventListener(name, (event: Event) => {
+            const handler = handlers.get(this);
+            if (typeof handler === "function") handler.call(this, event);
+          });
+        }
+        handlers.set(this, typeof value === "function" ? value : null);
+      },
+    });
+  }
+}
+// Bytes from the host belong to another realm: `data instanceof ArrayBuffer` has to hold in the page.
+function pageBytes(data: ArrayBuffer): Uint8Array<ArrayBuffer> {
+  const bytes = new window.Uint8Array(data.byteLength);
+  bytes.set(new Uint8Array(data));
+  return bytes;
+}
+function sameHost(url: URL) {
+  const own = new URL(servedOrigin!);
+  const names = new Set(["127.0.0.1", "localhost", "[::1]"]);
+  return (
+    url.port === own.port &&
+    (url.hostname === own.hostname || (names.has(url.hostname) && names.has(own.hostname)))
+  );
+}
+
+export function liveConnections(PendingWebSocket: any, PendingEventSource: any) {
+  if (!servedMode) return null;
+  class LiveWebSocket extends window.EventTarget {
+    static CONNECTING = 0;
+    static OPEN = 1;
+    static CLOSING = 2;
+    static CLOSED = 3;
+    readyState = 0;
+    binaryType = "blob";
+    #socket!: WebSocket;
+    /** Among the open connections. */
+    #counted = false;
+    /** Who ended the connection first: a page often closes what has failed already. */
+    #endedBy: "page" | "server" | null = null;
+    constructor(url: string, protocols?: string | string[]) {
+      super();
+      const target = new URL(String(url), window.document.baseURI);
+      target.protocol = target.protocol.replace("http", "ws");
+      if (!sameHost(target) || signInAttempt.running) return new PendingWebSocket(url);
+      target.hostname = new URL(servedOrigin!).hostname;
+      connections.opened += 1;
+      noteUpdateClient();
+      network.answered.push({ url: target.href, type: "WebSocket", source: "local-server" });
+      this.#socket = new (globalThis as any).WebSocket(target.href, {
+        protocols: protocols ?? [],
+        headers: { origin: servedOrigin },
+      });
+      this.#socket.binaryType = "arraybuffer";
+      this.#socket.addEventListener("open", () =>
+        deliver(() => {
+          this.readyState = 1;
+          this.#counted = true;
+          connections.open += 1;
+          this.dispatchEvent(new window.Event("open"));
+        }),
+      );
+      this.#socket.addEventListener("message", ({ data }) =>
+        deliver(() => {
+          connections.messages += 1;
+          this.dispatchEvent(
+            new window.MessageEvent("message", {
+              data: this.#received(data),
+              origin: target.origin,
+            }),
+          );
+        }, true),
+      );
+      this.#socket.addEventListener("error", () => {
+        this.#endedBy ??= "server";
+        deliver(() => this.dispatchEvent(new window.Event("error")));
+      });
+      this.#socket.addEventListener("close", ({ code, reason, wasClean }) => {
+        this.#endedBy ??= "server";
+        deliver(() => {
+          if (this.#counted) ended(this.#endedBy === "page");
+          this.#counted = false;
+          this.readyState = 3;
+          this.dispatchEvent(new window.CloseEvent("close", { code, reason, wasClean }));
+        });
+      });
+    }
+    /** The payload as an object of the page: text, or bytes in the form `binaryType` asks for. */
+    #received(data: unknown) {
+      if (typeof data === "string") return data;
+      const bytes = pageBytes(data as ArrayBuffer);
+      return this.binaryType === "arraybuffer" ? bytes.buffer : new window.Blob([bytes]);
+    }
+    get url() {
+      return this.#socket.url;
+    }
+    get protocol() {
+      return this.#socket.protocol;
+    }
+    send(data: string) {
+      if (signInAttempt.running) {
+        network.pending.push({ url: this.url, type: "WebSocket" });
+        return;
+      }
+      this.#socket.send(data);
+    }
+    close(code?: number, reason?: string) {
+      this.#endedBy ??= "page";
+      this.readyState = 2;
+      this.#socket.close(code, reason);
+    }
+  }
+  for (const [name, value] of Object.entries({ CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3 })) {
+    Object.defineProperty(LiveWebSocket.prototype, name, { value });
+  }
+  handlerAttributes(LiveWebSocket, ["open", "message", "error", "close"]);
+
+  class LiveEventSource extends window.EventTarget {
+    static CONNECTING = 0;
+    static OPEN = 1;
+    static CLOSED = 2;
+    readyState = 0;
+    withCredentials = false;
+    url: string;
+    #parser = new EventStreamParser();
+    #request: http.ClientRequest | null = null;
+    constructor(url: string) {
+      super();
+      if (!URL.canParse(String(url), window.document.baseURI)) {
+        throw new window.DOMException(`"${url}" is no address`, "SyntaxError");
+      }
+      const target = new URL(String(url), window.document.baseURI);
+      this.url = target.href;
+      if (!sameHost(target) || signInAttempt.running) return new PendingEventSource(url);
+      connections.opened += 1;
+      noteUpdateClient();
+      network.answered.push({ url: target.href, type: "EventSource", source: "local-server" });
+      this.#connect(target);
+    }
+    #connect(target: URL) {
+      const id = this.#parser.lastEventId;
+      const headers = {
+        accept: "text/event-stream",
+        "cache-control": "no-store",
+        ...(id ? { "last-event-id": encodeURIComponent(id) } : {}),
+      };
+      const lostStream = () => {
+        if (this.readyState !== 2) deliver(() => this.#lost(target));
+      };
+      this.#request = http.get(target, { headers }, (response) => {
+        const type = (response.headers["content-type"] ?? "").split(";")[0].trim().toLowerCase();
+        if (response.statusCode !== 200 || type !== "text/event-stream") {
+          response.destroy();
+          deliver(() => this.#fail());
+          return;
+        }
+        deliver(() => this.#opened());
+        response.setEncoding("utf8");
+        response.on("data", (part: string) => {
+          for (const event of this.#parser.push(part))
+            deliver(() => this.#received(event, target.origin), true);
+        });
+        response.on("close", lostStream);
+      });
+      this.#request.on("error", () => {
+        if (this.readyState === 0) lostStream();
+      });
+    }
+    #opened() {
+      if (this.readyState === 2) return;
+      this.readyState = 1;
+      connections.open += 1;
+      this.dispatchEvent(new window.Event("open"));
+    }
+    #received({ type, data, lastEventId }: StreamEvent, origin: string) {
+      if (this.readyState === 2) return;
+      connections.messages += 1;
+      this.dispatchEvent(new window.MessageEvent(type, { data, origin, lastEventId }));
+    }
+    // The stream ended: the browser connects again after the reconnection time.
+    #lost(target: URL) {
+      if (this.readyState === 2) return;
+      if (this.readyState === 1) ended(false);
+      this.readyState = 0;
+      this.#parser.reset();
+      setTimeout(() => {
+        if (this.readyState === 0) this.#connect(target);
+      }, this.#parser.reconnectionTime ?? RECONNECTION_MS).unref();
+      this.dispatchEvent(new window.Event("error"));
+    }
+    // An answer that is no event stream ends it for good.
+    #fail() {
+      if (this.readyState === 2) return;
+      this.readyState = 2;
+      this.dispatchEvent(new window.Event("error"));
+    }
+    close() {
+      if (this.readyState === 1) ended(true);
+      this.readyState = 2;
+      this.#request?.destroy();
+    }
+  }
+  for (const [name, value] of Object.entries({ CONNECTING: 0, OPEN: 1, CLOSED: 2 })) {
+    Object.defineProperty(LiveEventSource.prototype, name, { value });
+  }
+  handlerAttributes(LiveEventSource, ["open", "message", "error"]);
+  return { WebSocket: LiveWebSocket, EventSource: LiveEventSource };
+}

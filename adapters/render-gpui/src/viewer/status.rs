@@ -12,10 +12,7 @@ use serde_json::{Value, json};
 impl Viewer {
     fn selection(&self) -> Option<serde_json::Value> {
         let card = &self.archive.cards[self.selected?];
-        let mut source = self
-            .comment_source
-            .clone()
-            .unwrap_or_else(|| card.source.clone());
+        let mut source = self.comment_source.clone().or_else(|| card.source.clone());
         let mut text = String::new();
         if let Ok(frame) = &card.frame {
             let root = &frame.layout.tree.root;
@@ -31,7 +28,7 @@ impl Viewer {
                     .get(&node.id)
                     .and_then(|n| super::archive::location(&n["location"]))
             {
-                source = loc;
+                source = Some(loc);
             }
             for fragment in node.text_lines.iter().filter(|f| !f.list_marker) {
                 text.push_str(&fragment.text);
@@ -120,6 +117,11 @@ impl Viewer {
             obj.insert("savedValueSets".into(), json!(sets));
             let active = self.selected.and_then(|i| self.active_value_set(i));
             obj.insert("activeValueSet".into(), json!(active));
+            obj.insert("live".into(), self.live_report());
+            // Screens that do not show their exact picture yet.
+            obj.insert("inexact".into(), json!(painted.pace.inexact()));
+            obj.insert("waiting".into(), json!(painted.waiting));
+            obj.insert("memory".into(), json!(crate::memory::held()));
         }
         status
     }

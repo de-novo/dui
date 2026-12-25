@@ -2,7 +2,11 @@
 
 use super::{
     build_evidence,
-    routes::{RedirectExpectation, observed_routing_mode_from_output, url_with_route},
+    routes::{
+        RedirectExpectation, normalize_route_path, observed_routing_mode_from_output,
+        route_from_url, url_with_route,
+    },
+    runtime_stylesheets::KnownStylesheets,
     selected_state::merge_objects,
 };
 use dui_core::source_model::{self as sm};
@@ -35,6 +39,7 @@ pub(super) struct ProbeContext {
     pub(super) static_document_module_scripts: bool,
     pub(super) route_shell: bool,
     pub(super) shell_classic_scripts: bool,
+    pub(super) served: bool,
     pub(super) timeout: Duration,
     pub(super) memory_cap_bytes: u64,
     pub(super) cancellation: Option<Arc<AtomicBool>>,
@@ -50,6 +55,18 @@ pub(super) struct ProbeContext {
     pub(super) server_output: Option<Arc<Value>>,
     /// Set when the requested route is a declared redirect source (#915).
     pub(super) redirect: Option<RedirectExpectation>,
+    /// Set for a document that stays open.
+    pub(super) known_stylesheets: Option<Arc<KnownStylesheets>>,
+    /// Set when the built server sends the request for the screen on to another one.
+    pub(super) forwarded: Option<Forwarded>,
+}
+
+/// What was asked for before the server sent the request on to the address that is executed.
+#[derive(Clone, Debug)]
+pub(super) struct Forwarded {
+    pub(super) asked_route: String,
+    /// The component of the screen at the address that is executed.
+    pub(super) component: String,
 }
 
 impl ProbeContext {
@@ -59,6 +76,21 @@ impl ProbeContext {
             html: &self.html,
             bootstrap_js: self.bootstrap_js.as_deref(),
         }
+    }
+
+    /// The component of the screen at the executed address, when `component` was asked for.
+    pub(super) fn opened_component<'a>(&'a self, component: &'a str) -> &'a str {
+        self.forwarded
+            .as_ref()
+            .map_or(component, |forwarded| &forwarded.component)
+    }
+
+    /// The route that was asked for.
+    pub(super) fn asked_route(&self) -> Option<String> {
+        self.forwarded
+            .as_ref()
+            .map(|forwarded| normalize_route_path(&forwarded.asked_route))
+            .or_else(|| route_from_url(&self.base_url))
     }
 
     /// The URL the executed document must settle at: the request itself, or the declared

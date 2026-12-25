@@ -104,6 +104,7 @@ pub(crate) fn execute_browserless_probe_with_state(
         module,
         project_root,
         base_url: "https://dui.local/".into(),
+        served: false,
         width: 1440,
         height: 920,
         state,

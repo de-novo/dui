@@ -2,6 +2,7 @@
 
 use super::length::{LengthReference, container_unit, length_unit_compounds_on_inheritance};
 use dui_core::source_model as sm;
+use dui_core::source_model::calculation;
 use sm::LengthExpressionNode as Node;
 
 const TYPE_MISMATCH: &str =
@@ -30,12 +31,9 @@ impl MathValue {
         if min.length_power != self.length_power || min.length_power != max.length_power {
             return Err(TYPE_MISMATCH.into());
         }
-        Ok(if self.value <= min.value {
-            min
-        } else if self.value >= max.value {
-            max
-        } else {
-            self
+        Ok(Self {
+            value: calculation::between(min.value, self.value, max.value),
+            ..self
         })
     }
 }
@@ -73,8 +71,8 @@ fn math_value(
             }))
         }
         Node::Sum { terms } => same_type(terms, |total, term| total + term),
-        Node::Min { values } => same_type(values, f64::min),
-        Node::Max { values } => same_type(values, f64::max),
+        Node::Min { values } => same_type(values, calculation::least),
+        Node::Max { values } => same_type(values, calculation::greatest),
         Node::Product { factors } => fold(factors, operand, |total, factor| {
             Ok(MathValue {
                 value: total.value * factor.value,
@@ -151,7 +149,10 @@ fn spacing_px(expression: &Node, lengths: &LengthReference) -> Result<Option<f64
                 .into(),
         );
     }
-    Ok(Some(value.value))
+    Ok(Some(calculation::result_within(
+        value.value,
+        calculation::LENGTH_LIMIT,
+    )))
 }
 
 /// CSS Values 4 §10.12 clamps a top-level calculation to the property's range at

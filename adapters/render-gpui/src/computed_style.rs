@@ -5,9 +5,13 @@ use crate::{
     LengthValue, RValue, RenderEnv, RenderIssue, calculation, dark_page, decoration, issue,
     orient_paint_images, parse_color, px_length_value, shared, text_shadow, unsupported,
 };
+use dui_core::source_model::{SIMPLE_STYLES, SimpleStyle};
 use serde_json::Value;
 use shared::paint_units::ElementUnits;
-use std::collections::{BTreeMap, BTreeSet};
+use std::{
+    collections::{BTreeMap, BTreeSet, HashMap, HashSet},
+    sync::LazyLock,
+};
 
 #[derive(Clone, Debug, Default)]
 pub(crate) struct ComputedStyle {
@@ -286,7 +290,7 @@ pub(crate) fn resolve_style_value(
                     "unsupported clamp operand".to_owned(),
                 ));
             };
-            Ok(RValue::Length(LengthValue::Px(preferred.clamp(min, max))))
+            Ok(RValue::Length(LengthValue::Px(preferred.min(max).max(min))))
         }
         "number" => value
             .get("value")
@@ -555,15 +559,26 @@ pub(crate) const INHERITED_PROPERTIES: &[&str] = &[
 
 /// Whether a child without its own value uses its parent's.
 pub(crate) fn is_inherited(property: &str) -> bool {
-    INHERITED_PROPERTIES.contains(&property)
-        || shared::vector_values::INHERITED.contains(&property)
-        || simple_inherited(property)
+    // Every inherited value of every element of a page asks this.
+    static INHERITED: LazyLock<HashSet<&str>> = LazyLock::new(|| {
+        let simple = SIMPLE_STYLES.iter().filter(|row| row.inherited);
+        let own = INHERITED_PROPERTIES.iter().copied();
+        own.chain(shared::vector_values::INHERITED)
+            .chain(simple.map(|row| row.name))
+            .collect()
+    });
+    INHERITED.contains(property)
 }
 
 pub(crate) fn simple_inherited(property: &str) -> bool {
-    dui_core::source_model::SIMPLE_STYLES
-        .iter()
-        .any(|row| row.inherited && row.name == property)
+    simple_style(property).is_some_and(|row| row.inherited)
+}
+
+/// The row of a simple style by the name of its property.
+pub(crate) fn simple_style(property: &str) -> Option<&'static SimpleStyle> {
+    static ROWS: LazyLock<HashMap<&str, &SimpleStyle>> =
+        LazyLock::new(|| SIMPLE_STYLES.iter().map(|row| (row.name, row)).collect());
+    ROWS.get(property).copied()
 }
 
 pub(crate) fn document_inherited_values(

@@ -9,7 +9,7 @@ use super::{
 };
 use crate::hsla;
 use dui_layout::TextStyle;
-use gpui::{Font, FontFeatures, Pixels, TextRun, WindowTextSystem, px};
+use gpui::{Font, FontFeatures, GlyphId, Pixels, TextRun, WindowTextSystem, px};
 use std::{borrow::Cow, cell::Cell, rc::Rc, sync::Arc};
 use unicode_segmentation::UnicodeSegmentation;
 
@@ -291,7 +291,7 @@ impl GlyphCoverage {
         for run in &line.runs {
             for glyph in &run.glyphs {
                 self.total.set(self.total.get() + 1);
-                if format!("{:?}", glyph.id).ends_with("(0)") {
+                if glyph.id == GlyphId(0) {
                     self.missing.set(self.missing.get() + 1);
                 }
             }

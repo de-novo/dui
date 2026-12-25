@@ -356,7 +356,10 @@ impl Builder<'_> {
         let placed = LinePlacement::of(style, display, inline_align);
         let font_size = specified_font_size_of(style, self.env, self.env.root_font_size);
         let max_lines = line_clamp_lines(style, own_display);
-        let clamp_untokenized = max_lines.is_some() && inline_tokens.is_empty() && !text.is_empty();
+        let clamp_untokenized = max_lines.is_some()
+            && inline_tokens.is_empty()
+            && !text.is_empty()
+            && !self.undisplayed;
         let strut = self.leaf_strut(
             style,
             &text_style,

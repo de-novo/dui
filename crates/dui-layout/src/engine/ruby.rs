@@ -312,7 +312,8 @@ pub(super) fn enclose(
         part.glyph.pair_end = part.ch == END && part.edge.is_some();
         // The pair is one piece of its line.
         if part.style.white_space == "normal" {
-            part.style.white_space = "nowrap".to_owned();
+            part.style
+                .change(|style| style.white_space = "nowrap".to_owned());
         }
     }
 }

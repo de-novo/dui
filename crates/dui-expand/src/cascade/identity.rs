@@ -6,7 +6,6 @@ use super::cache::{
     EVALUATION_SCOPE_NEXT_ID, SELECTOR_NODE_INTERNS, SELECTOR_NODE_NEXT_ID, SIGNATURE_INTERNS,
     SIGNATURE_NEXT_ID, STATE_REASONS, TABLE_CONTENT_IDS, TABLE_NEXT_ID,
 };
-use super::element_tree::ElementTree;
 use super::evidence::{
     CandidateRuleIds, ElementCascadeSignature, ElementStateRows, SelectorDirectionality,
 };
@@ -267,18 +266,4 @@ pub(super) fn cascade_environment_key(
         .collect::<Vec<_>>()
         .join(",");
     format!("{viewport:?}:{color_scheme:?}:{scrollbar:?}:{sizes}")
-}
-
-pub(super) fn tree_cascade_environment_key(
-    tree: &ElementTree,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
-) -> String {
-    let sizes = tree
-        .container_inline_sizes
-        .iter()
-        .map(|(index, width)| format!("{index}={}", width.to_bits()))
-        .collect::<Vec<_>>()
-        .join(",");
-    format!("{viewport:?}:{color_scheme:?}:{:?}:{sizes}", tree.scrollbar)
 }

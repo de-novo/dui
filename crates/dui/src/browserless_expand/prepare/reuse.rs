@@ -36,6 +36,10 @@ impl CacheSlot {
         plan: &ExecutionPlan,
         request: &PrepareModelRequest<'_>,
     ) -> Option<Self> {
+        // What a running server answers next is not known from files.
+        if context.served {
+            return None;
+        }
         let (key, key_hash) = execution_cache_key(
             context,
             &plan.context.base_url,

@@ -23,6 +23,10 @@ use std::{
     time::Duration,
 };
 
+/// What a page asks for while it runs, and what the selected state says about it.
+/// Every runtime reads the rules from here, so two runtimes cannot disagree.
+pub use dui_core::page_requests;
+
 pub type Reply = Result<Value, (u8, Value)>;
 
 pub fn failure(code: u8, reason: &str) -> (u8, Value) {
@@ -225,6 +229,9 @@ pub struct BrowserlessExecutionJob {
     /// Execute same-origin classic scripts referenced by the built HTML shell.
     /// This is evidence from the emitted document, not a synthesized bootstrap.
     pub shell_classic_scripts: bool,
+    /// The page and its resources come from the running local server at the origin of
+    /// `base_url`; `artifact_root` is a scratch folder that keeps what the server answered.
+    pub served: bool,
     /// CPU-time work budget of the worker process tree. The wall clock bounds only a worker
     /// that stops progressing, at a fixed multiple of this budget, so machine load does not
     /// change whether an execution completes.
@@ -247,6 +254,30 @@ pub struct BrowserlessExecutionJob {
 pub struct BrowserlessExecutionOutput {
     pub output: Value,
     pub stderr: String,
+}
+
+/// What a followed document came to after a change of the server.
+#[derive(Clone, Debug)]
+pub enum FollowStep {
+    /// The page took the change and is at rest again.
+    Settled(BrowserlessExecutionOutput),
+    /// The server said something that changed nothing in the page.
+    Unchanged,
+    /// The server says over the page why it cannot show the source.
+    Broken { reason: String },
+}
+
+/// Why a followed document ended.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum FollowEnd {
+    /// The caller has enough.
+    Stopped,
+    /// The page asked for a full reload: this document cannot take the change.
+    Reload,
+    /// The document is still right, but its old modules fill the memory: open a fresh one.
+    Renewed,
+    /// The worker ended by itself.
+    Closed,
 }
 
 /// Input contract for one explicit in-process server render of built output. The build
@@ -292,6 +323,7 @@ impl Default for BrowserlessExecutionJob {
             probe_global: None,
             document_scripts: false,
             shell_classic_scripts: false,
+            served: false,
             timeout: Duration::from_secs(10),
             wall_backstop: None,
             memory_cap_bytes: 384 * 1024 * 1024,
@@ -331,6 +363,18 @@ pub trait Renderer {
         _measure: Option<&mut ResizeMeasurement<'_>>,
     ) -> Result<BrowserlessExecutionOutput, Box<dyn std::error::Error>> {
         self.execute_browserless(job)
+    }
+
+    /// Keep the served document of `job` open: `take` gets its settled result, and then a new
+    /// step after each change that the server sent. While `take` works, changes gather and only
+    /// the last one is given. Ends when `take` answers false or the page asks for a full reload.
+    fn follow_browserless(
+        &mut self,
+        job: &BrowserlessExecutionJob,
+        take: &mut dyn FnMut(FollowStep) -> bool,
+    ) -> Result<FollowEnd, Box<dyn std::error::Error>> {
+        let _ = (job, take);
+        Err("this renderer does not follow a served document".into())
     }
 
     /// Invoke a built server request handler in process without a browser, server process,
