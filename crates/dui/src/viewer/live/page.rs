@@ -50,17 +50,16 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
     while !ended(cancel) {
         let mut opened = false;
         let mut lost = None;
-        // What the page loaded that opened without a picture, and the scripts that broke it.
+        // What the page loaded that ended without a picture, and the scripts that broke it.
         let mut failed = None;
         let end = inner.source.work(screen, &inner.frame).and_then(|work| {
             let page = Page::open(origin, work, cancel)?;
             browserless_expand::served_model(page.model(), &page.request(), &mut |step| {
                 let outcome = page.outcome(step);
-                if !opened {
-                    let end = outcome.as_ref().map(|(end, _)| end);
-                    failed = end
-                        .filter(|end| end.picture.is_err())
-                        .map(|end| (end.inputs.clone(), end.failed.clone()));
+                if let Some((end, _)) = &outcome {
+                    // A save can break the page between its first picture and the one that stays.
+                    let is_broken = end.picture.is_err();
+                    failed = is_broken.then(|| (end.inputs.clone(), end.failed.clone()));
                 }
                 let goes_on = inner.change(cancel, |state| {
                     let revision = state.revision;
