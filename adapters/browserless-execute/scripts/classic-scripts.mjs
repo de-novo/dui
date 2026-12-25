@@ -10,6 +10,7 @@ import {
 } from '../host/options.mjs';
 import { context, window } from '../host/sandbox.mjs';
 import { network } from '../network/ledger.mjs';
+import { scriptAddresses, servedAt } from '../network/served-origin.mts';
 import { fetchLocal } from '../network/served-resources.mjs';
 import { runAsCurrentScript } from './current-script.mts';
 import { isImportMap, takeImportMap } from './document-import-map.mts';
@@ -78,6 +79,8 @@ export function executeExternalClassicScript(script, initialUrl, recorded, defer
       ? { url: url.href, type: 'script', source: 'recorded-script', sha256: recorded.sha256 }
       : { url: url.href, type: 'script', source: 'local-file', file });
     runWithCurrentScript(script, source ?? readArtifact(file, 'utf8'), file, !!recorded);
+    const served = servedAt(file);
+    if (served) scriptAddresses.add(served.url);
     if (deferred) documentScriptCounts.deferred += 1;
     documentScriptCounts.external += 1;
   } catch (error) {
