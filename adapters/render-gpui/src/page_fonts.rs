@@ -17,7 +17,11 @@ pub(crate) use registry::{formula_face, prepared_face, prepared_file};
 pub(crate) use resolve::{Choice, Request, choose, is_alias, is_hidden};
 pub(crate) use system_font::{untracked as untracked_font, varied as varied_system_font};
 
-use crate::{RenderEnv, RenderIssue};
+use crate::{
+    RenderEnv, RenderIssue,
+    model_in_turns::{change_in_place, changed_copy},
+};
+use dui_layout::turns::finish;
 use registry::Page;
 use serde_json::Value;
 use std::{borrow::Cow, rc::Rc, sync::Arc};
@@ -38,14 +42,22 @@ impl PageFonts {
 
     /// `model` with the page's family names replaced by their aliases.
     pub fn page_model<'a>(&self, model: &'a Value) -> Cow<'a, Value> {
-        match &self.0 {
-            Some(page) => {
-                let mut renamed = model.clone();
-                aliases::rewrite(&mut renamed, page);
-                Cow::Owned(renamed)
+        finish(self.page_model_in_turns(Cow::Borrowed(model)))
+    }
+
+    /// The same with rests between the nodes. A model that nobody else needs is not copied.
+    pub(crate) async fn page_model_in_turns<'a>(&self, model: Cow<'a, Value>) -> Cow<'a, Value> {
+        let Some(page) = &self.0 else {
+            return model;
+        };
+        let rename = |part: &mut Value| aliases::rewrite(part, page);
+        Cow::Owned(match model {
+            Cow::Borrowed(model) => changed_copy(model, aliases::is_whole, &rename).await,
+            Cow::Owned(mut model) => {
+                change_in_place(&mut model, aliases::is_whole, &rename).await;
+                model
             }
-            None => Cow::Borrowed(model),
-        }
+        })
     }
 
     /// One issue for each face that did not load and each rule that takes no part, by family

@@ -348,7 +348,7 @@ impl Probe<'_> {
         let zoom = positive_zoom(env.zoom);
         let local_zoom = local_zoom_factor(&style.values).0;
         let inherited_zoom = positive_zoom(zoom / positive_zoom(local_zoom));
-        layout_impl(
+        crate::turns::finish(layout_impl(
             &inline_subtree_model(element.clone(), overrides),
             &inline_subtree_input(env, inherited_zoom),
             measurer,
@@ -365,7 +365,7 @@ impl Probe<'_> {
                 },
                 line_marks: true,
             },
-        )
+        ))
     }
 
     fn auto_width(&self) -> bool {

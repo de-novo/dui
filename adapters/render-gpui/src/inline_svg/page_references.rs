@@ -5,8 +5,11 @@
 //! rasterized on its own; it therefore carries copies of the elements it names elsewhere.
 
 use serde_json::Value;
-use std::collections::{BTreeMap, BTreeSet};
-use std::sync::Arc;
+use std::{
+    cell::OnceCell,
+    collections::{BTreeMap, BTreeSet},
+    sync::Arc,
+};
 
 /// Copies of the elements that drawings use from others, by the model id of the drawing.
 #[derive(Clone, Debug, Default)]
@@ -49,8 +52,11 @@ struct Target<'a> {
 
 #[derive(Default)]
 struct Page<'a> {
-    first: BTreeMap<String, Target<'a>>,
+    root: Option<&'a Value>,
     drawings: Vec<&'a Value>,
+    /// The first element with each id. Most pages have no drawing that asks for one, and it takes
+    /// a look at every style of the page.
+    first: OnceCell<BTreeMap<String, Target<'a>>>,
 }
 
 /// What a drawing names outside itself.
@@ -63,30 +69,24 @@ struct Elsewhere<'a> {
 
 impl<'a> Page<'a> {
     fn of(root: &'a Value) -> Self {
-        let mut page = Self::default();
-        page.index(root, None, false);
-        page
+        let mut drawings = Vec::new();
+        drawings_in(root, &mut drawings);
+        Self {
+            root: Some(root),
+            drawings,
+            first: OnceCell::new(),
+        }
     }
 
-    fn index(&mut self, node: &'a Value, drawing: Option<usize>, hidden: bool) {
-        let drawing = match drawing {
-            None if node["kind"] == "element" && node["tag"] == "svg" => {
-                self.drawings.push(node);
-                Some(self.drawings.len() - 1)
+    fn target(&self, id: &str) -> Option<Target<'a>> {
+        let first = self.first.get_or_init(|| {
+            let mut index = Index::default();
+            if let Some(root) = self.root {
+                index.add(root, None, false);
             }
-            other => other,
-        };
-        let hidden = hidden || not_displayed(node);
-        if let Some(id) = dom_id(node) {
-            self.first.entry(id).or_insert(Target {
-                element: node,
-                drawing,
-                hidden,
-            });
-        }
-        for child in crate::drawn_children(node) {
-            self.index(child, drawing, hidden);
-        }
+            index.first
+        });
+        first.get(id).copied()
     }
 
     /// Follows the references of one drawing, also those inside the elements it brings in.
@@ -97,11 +97,14 @@ impl<'a> Page<'a> {
         };
         let mut open = BTreeSet::new();
         references_in(drawing, &mut open);
+        if open.is_empty() {
+            return found;
+        }
         let mut own = BTreeSet::new();
         ids_in(drawing, &mut own);
         let mut seen = BTreeSet::new();
         while let Some(id) = open.pop_first() {
-            let Some(target) = self.first.get(&id).copied() else {
+            let Some(target) = self.target(&id) else {
                 continue;
             };
             if target.drawing == Some(index) || !seen.insert(id.clone()) {
@@ -116,6 +119,52 @@ impl<'a> Page<'a> {
             }
         }
         found
+    }
+}
+
+/// Finds the first element with each id.
+#[derive(Default)]
+struct Index<'a> {
+    first: BTreeMap<String, Target<'a>>,
+    /// How many drawings there were so far, in the order of [`drawings_in`].
+    drawings: usize,
+}
+
+impl<'a> Index<'a> {
+    fn add(&mut self, node: &'a Value, drawing: Option<usize>, hidden: bool) {
+        let drawing = match drawing {
+            None if is_drawing(node) => {
+                self.drawings += 1;
+                Some(self.drawings - 1)
+            }
+            other => other,
+        };
+        let hidden = hidden || not_displayed(node);
+        if let Some(id) = dom_id(node) {
+            self.first.entry(id).or_insert(Target {
+                element: node,
+                drawing,
+                hidden,
+            });
+        }
+        for child in crate::drawn_children(node) {
+            self.add(child, drawing, hidden);
+        }
+    }
+}
+
+fn is_drawing(node: &Value) -> bool {
+    node["kind"] == "element" && node["tag"] == "svg"
+}
+
+/// The drawings of the page. One inside another belongs to that.
+fn drawings_in<'a>(node: &'a Value, out: &mut Vec<&'a Value>) {
+    if is_drawing(node) {
+        out.push(node);
+        return;
+    }
+    for child in crate::drawn_children(node) {
+        drawings_in(child, out);
     }
 }
 

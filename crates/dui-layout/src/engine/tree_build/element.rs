@@ -37,7 +37,7 @@ enum Contents {
 }
 
 impl Builder<'_> {
-    pub(in crate::engine) fn build_element(
+    pub(in crate::engine) async fn build_element(
         &mut self,
         element: &sm::Element,
         inherited: &ComputedStyle,
@@ -52,7 +52,7 @@ impl Builder<'_> {
         let context = self.child_item_context;
         let undisplayed = self.undisplayed;
         self.undisplayed |= display(element, &style) == "none";
-        let mut nodes = self.build_styled_element(element, style, parent);
+        let mut nodes = self.build_styled_element(element, style, parent).await;
         self.undisplayed = undisplayed;
         if let (Some(size), [node]) = (interactive, nodes.as_slice()) {
             nodes = vec![self.wrap_interactive_area(*node, size, context, parent)];
@@ -61,7 +61,7 @@ impl Builder<'_> {
         nodes
     }
 
-    fn build_styled_element(
+    async fn build_styled_element(
         &mut self,
         element: &sm::Element,
         mut style: ComputedStyle,
@@ -80,7 +80,7 @@ impl Builder<'_> {
             return Vec::new();
         }
         let part = role.map(|role| table::Part::of(element, &style, self.env, role, self.measurer));
-        if let Some(children) = self.build_flattened(element, &style) {
+        if let Some(children) = self.build_flattened(element, &style).await {
             return children;
         }
         let contents = self.contents(element, &style, role);
@@ -101,14 +101,14 @@ impl Builder<'_> {
         };
         vec![match contents {
             Contents::Leaf { inline } => self.build_inline_leaf(boxed, inline),
-            Contents::FullLine => self.build_container(boxed, true),
-            Contents::Boxes => self.build_container(boxed, false),
+            Contents::FullLine => self.build_container(boxed, true).await,
+            Contents::Boxes => self.build_container(boxed, false).await,
         }]
     }
 
     /// Builds only the children of an element with `display: contents`, where they can stand
     /// on their own.
-    fn build_flattened(
+    async fn build_flattened(
         &mut self,
         element: &sm::Element,
         style: &ComputedStyle,
@@ -121,13 +121,13 @@ impl Builder<'_> {
             .visual_children()
             .iter()
             .all(|child| contents_child_hoists_as_independent_box(child, style, self.env));
-        (parent_item_context || independent_children).then(|| {
-            element
-                .visual_children()
-                .iter()
-                .flat_map(|child| self.build_node(child, style, None))
-                .collect()
-        })
+        if !parent_item_context && !independent_children {
+            return None;
+        }
+        Some(
+            self.build_nodes(element.visual_children(), style, None)
+                .await,
+        )
     }
 
     fn contents(

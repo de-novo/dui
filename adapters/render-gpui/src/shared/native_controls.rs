@@ -7,7 +7,7 @@
 
 use super::{
     clips::with_clip,
-    controls::{CONTROL_BOX_PROPERTIES, control_part_color},
+    controls::{control_part_color, restyling},
     painter::SharedPainter,
     style_values::{Rect, Values, frame, keyword, with_opacity},
     tick_marks,
@@ -179,20 +179,6 @@ pub(super) fn has_parts(node: &Value) -> bool {
     )
 }
 
-/// Whether an author style of the box of a control takes its native look away. A shadow is
-/// drawn around the native look.
-fn restyled(node: &Value) -> bool {
-    node.get("style")
-        .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-        .filter(|declaration| {
-            declaration.pointer("/from/syntax").and_then(Value::as_str) != Some("userAgent")
-        })
-        .filter_map(|declaration| declaration.get("property").and_then(Value::as_str))
-        .any(|property| property != "boxShadow" && CONTROL_BOX_PROPERTIES.contains(&property))
-}
-
 /// Whether a control keeps its native look. A check box, a radio button and a slider keep it
 /// with any box style; `appearance: none` takes it from every control.
 pub(super) fn native(node: &Value, values: &Values) -> bool {
@@ -206,7 +192,9 @@ pub(super) fn native(node: &Value, values: &Values) -> bool {
         Kind::Input(InputKind::Checkbox | InputKind::Radio | InputKind::Range) => true,
         // A file control is a button and a text, without a box of its own.
         Kind::Input(InputKind::File | InputKind::Image | InputKind::Hidden) => false,
-        Kind::List | Kind::Field | Kind::Button | Kind::Menu | Kind::Input(_) => !restyled(node),
+        Kind::List | Kind::Field | Kind::Button | Kind::Menu | Kind::Input(_) => {
+            restyling(node).is_none()
+        }
     }
 }
 
