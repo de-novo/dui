@@ -58,7 +58,7 @@ fn search(project: &Path) -> ServerSearch {
 fn find(search: &ServerSearch, all: &[Listener]) -> Option<u32> {
     let (listener, origin) = search.0.find(all)?;
     let live = search.0.servers.add(origin);
-    search.0.known.lock().expect("known").server = Some((listener.address, live));
+    search.0.known.lock().expect("known").server = Some((super::identity(&listener), live));
     Some(listener.process)
 }
 
@@ -68,7 +68,7 @@ fn the_server_that_answers_the_screens_with_documents_is_found() {
     let project = folder.path().canonicalize().expect("folder");
     let elsewhere = tempfile::tempdir().expect("folder");
     let elsewhere = elsewhere.path().canonicalize().expect("folder");
-    let (app, _) = serve(&["/", "/users", "/tasks"]);
+    let (app, unrelated) = serve(&["/", "/users", "/tasks"]);
     let (stories, _) = serve(&["/"]);
     let (data, questions) = serve(&[]);
     let search = search(&project);
@@ -78,6 +78,7 @@ fn the_server_that_answers_the_screens_with_documents_is_found() {
         listener(700_003, &elsewhere, app),
     ];
     assert_eq!(find(&search, &others), None);
+    assert_eq!(unrelated.load(Ordering::SeqCst), 0);
     let asked = questions.load(Ordering::SeqCst);
     // One that gave no document is not asked at each look.
     assert_eq!(find(&search, &others), None);
@@ -105,9 +106,9 @@ fn a_server_is_kept_while_it_listens_and_replaced_by_the_next_one() {
         process: 700_003,
         ..first
     };
-    assert_eq!(find(&search, &[again, second.clone()]), None);
+    assert_eq!(find(&search, &[again]), Some(700_003));
     assert_eq!(find(&search, &[]), None);
-    assert!(search.0.known.lock().expect("known").server.is_some());
+    assert!(search.0.known.lock().expect("known").server.is_none());
     assert_eq!(find(&search, &[second]), Some(700_002));
 }
 
@@ -131,7 +132,9 @@ fn only_processes_of_the_project_that_are_not_of_dui_are_asked() {
     let mut viewer = listener(6, &project, 6);
     viewer.program = "dui".to_owned();
     let mut all = vec![at_root, sibling, own, started, viewer];
-    assert_eq!(named(&all), [1]);
+    assert!(named(&all).is_empty());
     all.push(below);
-    assert_eq!(named(&all), [2]);
+    assert!(named(&all).is_empty());
+    all.push(listener(7, &project, 7));
+    assert_eq!(named(&all), [7]);
 }

@@ -62,6 +62,7 @@ pub(super) struct Shown {
 pub(crate) struct LiveServer {
     views: Arc<Mutex<Views<Drawn>>>,
     common: Arc<Common>,
+    disconnected: Arc<AtomicBool>,
 }
 
 /// What the sizes share.
@@ -179,11 +180,20 @@ impl LiveServer {
     pub(super) fn nth(origin: Url, number: u64) -> Self {
         Self {
             views: Arc::default(),
+            disconnected: Arc::default(),
             common: Arc::new(Common {
                 origin,
                 revision: AtomicU64::new(number << 32),
                 sizes: AtomicUsize::new(0),
             }),
+        }
+    }
+
+    /// Stop following a discovered listener as soon as its ownership is lost.
+    pub(super) fn disconnect(&self) {
+        self.disconnected.store(true, Ordering::SeqCst);
+        if let Ok(mut views) = self.views.lock() {
+            *views = Views::default();
         }
     }
 
@@ -211,6 +221,9 @@ impl LiveServer {
         let Ok(mut views) = self.views.lock() else {
             return Ok(());
         };
+        if self.disconnected.load(Ordering::SeqCst) {
+            return Ok(());
+        }
         // Another request may have started the same.
         if self.show_in(&mut views, shown) {
             return Ok(());

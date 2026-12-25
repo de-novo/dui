@@ -17,7 +17,7 @@ use std::{
     thread,
     time::{Duration, Instant},
 };
-use url::Url;
+use url::{Position, Url};
 
 /// How often the listening processes are looked at.
 const LOOK: Duration = Duration::from_secs(2);
@@ -52,7 +52,7 @@ struct Inner {
 
 #[derive(Default)]
 struct Known {
-    server: Option<(String, LiveServer)>,
+    server: Option<((u32, String), LiveServer)>,
     /// When the last look ended.
     looked: Option<Instant>,
     is_looking: bool,
@@ -77,7 +77,7 @@ impl ServerSearch {
     }
 
     /// The server that is known now. Looks again beside it when the last look is some time ago.
-    /// One that ended stays until there is another: its last pictures say that it is gone.
+    /// A new process at the same address must prove ownership and answer again.
     pub(super) fn server(&self) -> Option<LiveServer> {
         let mut known = self.0.known.lock().ok()?;
         if !known.is_looking && known.looked.is_none_or(|looked| looked.elapsed() >= LOOK) {
@@ -101,7 +101,7 @@ fn asked(routes: &[String]) -> Vec<String> {
 
 impl Inner {
     fn look(&self) {
-        let found = loopback::listeners().ok().and_then(|all| self.find(&all));
+        let found = self.find(&loopback::listeners().unwrap_or_default());
         let Ok(mut known) = self.known.lock() else {
             return;
         };
@@ -110,7 +110,7 @@ impl Inner {
                 "dui: the screens come from {origin} now ({}, process {}); --server names another one",
                 listener.program, listener.process
             );
-            known.server = Some((listener.address, self.servers.add(origin)));
+            known.server = Some((identity(&listener), self.servers.add(origin)));
         }
         known.looked = Some(Instant::now());
         known.is_looking = false;
@@ -120,15 +120,18 @@ impl Inner {
     fn find(&self, all: &[Listener]) -> Option<(Listener, Url)> {
         let candidates = candidates(&self.project, all);
         let asked = {
-            let known = self.known.lock().ok()?;
+            let mut known = self.known.lock().ok()?;
             let is_known = |listener: &&Listener| {
                 known
                     .server
                     .as_ref()
-                    .is_some_and(|(at, _)| *at == listener.address)
+                    .is_some_and(|(at, _)| *at == identity(listener))
             };
             if candidates.iter().any(is_known) {
                 return None;
+            }
+            if let Some((_, live)) = known.server.take() {
+                live.disconnect();
             }
             let now = Instant::now();
             let is_due = |listener: &&Listener| {
@@ -162,7 +165,14 @@ impl Inner {
             return 0;
         };
         let is_document = |route: &&String| {
-            loopback::get_within(server, route, "document", ANSWER)
+            let Ok(url) = origin.join(route) else {
+                return false;
+            };
+            if url.origin() != origin.origin() {
+                return false;
+            }
+            let target = &url[Position::BeforePath..Position::AfterQuery];
+            loopback::get_within(server, target, "document", ANSWER)
                 .is_ok_and(|answer| answer.kind == "text/html")
         };
         self.routes.iter().filter(is_document).count()
@@ -192,25 +202,17 @@ fn identity(listener: &Listener) -> (u32, String) {
     (listener.process, listener.address.clone())
 }
 
-/// The processes that work for `project`. A tool that serves the packages of a repository can
-/// work at its root; those are asked only when none works in the project itself.
+/// The working folder must match the canonical project exactly. A repository
+/// root or a nested project can belong to an unrelated service.
 fn candidates<'l>(project: &Path, all: &'l [Listener]) -> Vec<&'l Listener> {
     let own = std::process::id();
-    let is_own = |listener: &&Listener| {
-        listener.process == own || listener.parent == own || listener.program == "dui"
-    };
-    let others = || all.iter().filter(move |listener| !is_own(listener));
-    let inside: Vec<_> = others()
-        .filter(|listener| listener.folder.starts_with(project))
-        .collect();
-    if !inside.is_empty() {
-        return inside;
-    }
-    let root = project
-        .ancestors()
-        .find(|folder| folder.join(".git").exists());
-    others()
-        .filter(|listener| root == Some(listener.folder.as_path()))
+    all.iter()
+        .filter(|listener| {
+            listener.process != own
+                && listener.parent != own
+                && listener.program != "dui"
+                && listener.folder == project
+        })
         .collect()
 }
 

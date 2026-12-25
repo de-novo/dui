@@ -134,7 +134,7 @@ fn archive_entry(state: &ViewerState, projects: Option<&Path>, root: PathBuf) ->
     });
     let saved = meta.as_ref().and_then(|m| m["timestampMs"].as_u64());
     let mut report_time = None;
-    if let Some(meta) = meta.filter(|m| m["projectId"].is_string()) {
+    if meta.is_some_and(|m| m["projectId"].is_string()) {
         run["comments"] = json!(format!("{key}/comments.json"));
         // Static Pages manifests never carry this flag, so the GPUI viewer
         // only offers comment writes and live polling on this server.
@@ -211,10 +211,22 @@ pub fn newest_run_of(home: &Path, project: &Path) -> Option<NewestRun> {
 pub(super) fn project_of_latest(state: &ViewerState, key: &str) -> Option<PathBuf> {
     let entries = list_archives(state);
     let entry = entries.iter().find(|entry| entry.run["key"] == key)?;
-    let project = entry.project.as_ref()?;
-    let is_newer =
-        |other: &ArchiveEntry| other.project.as_ref() == Some(project) && other.saved > entry.saved;
-    (!entries.iter().any(is_newer)).then(|| project.clone())
+    // An archive can name any folder. Only the project the developer opened here
+    // can authorize local requests, even when another project has a newer saved run.
+    let project = entry.project.as_ref()?.canonicalize().ok()?;
+    if state.live_project.as_ref() != Some(&project) {
+        return None;
+    }
+    let is_newer = |other: &ArchiveEntry| {
+        other.saved > entry.saved
+            && other
+                .project
+                .as_ref()
+                .and_then(|p| p.canonicalize().ok())
+                .as_ref()
+                == Some(&project)
+    };
+    (!entries.iter().any(is_newer)).then_some(project)
 }
 
 // Keep the requested order, using the preceding saved report in each

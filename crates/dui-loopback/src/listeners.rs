@@ -30,7 +30,6 @@ struct Process {
 enum Host {
     V4,
     V6,
-    Every,
 }
 
 type Processes = BTreeMap<u32, Process>;
@@ -43,26 +42,27 @@ pub fn listeners() -> io::Result<Vec<Listener>> {
 }
 
 fn listed(processes: &Processes, folders: &BTreeMap<u32, PathBuf>) -> Vec<Listener> {
-    let mut owners: BTreeMap<u16, BTreeMap<u32, Host>> = BTreeMap::new();
+    // Pin the exact loopback family. A different process may own the other
+    // family or share a socket. Skip addresses with ambiguous ownership.
+    let mut owners = BTreeMap::new();
     for (id, process) in processes {
         for (host, port) in &process.addresses {
-            owners.entry(*port).or_default().insert(*id, *host);
+            let ip = match host {
+                Host::V4 => "127.0.0.1",
+                Host::V6 => "[::1]",
+            };
+            let owner = owners.entry((*port, ip)).or_insert(Some(*id));
+            if *owner != Some(*id) {
+                *owner = None;
+            }
         }
     }
     let mut found = Vec::new();
-    for (port, owners) in &owners {
-        for (id, host) in owners {
-            let (Some(process), Some(folder)) = (processes.get(id), folders.get(id)) else {
-                continue;
-            };
-            // Two servers can share a port, one at each address of `localhost`.
-            let host = match host {
-                Host::V4 if owners.len() > 1 => "127.0.0.1",
-                Host::V6 if owners.len() > 1 => "[::1]",
-                Host::V4 | Host::V6 | Host::Every => "localhost",
-            };
+    for ((port, host), id) in owners {
+        let Some(id) = id else { continue };
+        if let (Some(process), Some(folder)) = (processes.get(&id), folders.get(&id)) {
             found.push(Listener {
-                process: *id,
+                process: id,
                 parent: process.parent,
                 program: process.program.clone(),
                 folder: folder.clone(),
@@ -79,7 +79,7 @@ mod system {
     use std::{collections::BTreeMap, io, path::PathBuf, process::Command};
 
     pub(super) fn read() -> io::Result<(Processes, BTreeMap<u32, PathBuf>)> {
-        let processes = lsof::processes(&ask(&["-iTCP", "-sTCP:LISTEN", "-FpRcn"])?);
+        let processes = lsof::processes(&ask(&["-iTCP", "-sTCP:LISTEN", "-FpRctn"])?);
         if processes.is_empty() {
             return Ok((processes, BTreeMap::new()));
         }
@@ -107,6 +107,7 @@ mod lsof {
     pub(super) fn processes(text: &str) -> Processes {
         let mut processes = Processes::new();
         let mut current = None;
+        let mut family = None;
         for (field, value) in fields(text) {
             if field == 'p' {
                 current = value.parse::<u32>().ok();
@@ -118,7 +119,15 @@ mod lsof {
             match field {
                 'R' => process.parent = value.parse().unwrap_or_default(),
                 'c' => value.clone_into(&mut process.program),
-                'n' => process.addresses.extend(address(value)),
+                'f' => family = None,
+                't' => {
+                    family = match value {
+                        "IPv4" => Some(Host::V4),
+                        "IPv6" => Some(Host::V6),
+                        _ => None,
+                    }
+                }
+                'n' => process.addresses.extend(address(value, family)),
                 _ => {}
             }
         }
@@ -148,10 +157,10 @@ mod lsof {
     }
 
     /// Nothing for an address of another network than this computer's own.
-    fn address(name: &str) -> Option<(Host, u16)> {
+    fn address(name: &str, family: Option<Host>) -> Option<(Host, u16)> {
         let (host, port) = name.rsplit_once(':')?;
         let host = match host {
-            "*" => Host::Every,
+            "*" => family?,
             "127.0.0.1" => Host::V4,
             "[::1]" => Host::V6,
             _ => return None,
@@ -232,7 +241,8 @@ mod table {
             let (address, port) = fields.get(1)?.split_once(':')?;
             // Each group of four bytes is printed as a number of the computer's own byte order.
             let host = match address {
-                "00000000" | "00000000000000000000000000000000" => Host::Every,
+                "00000000" => Host::V4,
+                "00000000000000000000000000000000" => Host::V6,
                 "0100007F" | "7F000001" => Host::V4,
                 "00000000000000000000000001000000" | "00000000000000000000000000000001" => Host::V6,
                 _ => return None,
@@ -299,7 +309,7 @@ mod tests {
     fn two_servers_that_share_a_port_keep_their_own_addresses() {
         let processes = lsof::processes(
             "p7\nR1\ncnode\nf12\nn127.0.0.1:3000\nf13\nn172.30.1.67:3000\n\
-             p8\nR7\ncbun\nf4\nn[::1]:3000\nf5\nn*:4000\nf6\nn*:4000\n",
+             p8\nR7\ncbun\nf4\nn[::1]:3000\nf5\ntIPv4\nn*:4000\nf6\ntIPv4\nn*:4000\n",
         );
         let folders = lsof::folders("p7\nfcwd\nn/work/one app\np8\nfcwd\nn/work/two\n");
         let listener = |process, parent, program: &str, folder: &str, address: &str| Listener {
@@ -314,7 +324,7 @@ mod tests {
             [
                 listener(7, 1, "node", "/work/one app", "127.0.0.1:3000"),
                 listener(8, 7, "bun", "/work/two", "[::1]:3000"),
-                listener(8, 7, "bun", "/work/two", "localhost:4000"),
+                listener(8, 7, "bun", "/work/two", "127.0.0.1:4000"),
             ]
         );
     }
