@@ -13,7 +13,7 @@ use crate::{
         controls::ControlIntrinsic,
         inline::{
             edges::inline_box_extras,
-            items::{InlineItem, ReplacedInline},
+            items::{InlineItem, PixelLimits, ReplacedInline},
         },
         inline_align,
         model_text::{literal_expr, number_prop},
@@ -180,6 +180,10 @@ pub(super) fn replaced_inline_size(
         height_auto: sides.height_auto,
         percent_width: sides.percent_width,
         percent_max_width: limits.percent_max_width,
+        limits: PixelLimits {
+            width: (limits.min_width, limits.max_width),
+            height: (limits.min_height, limits.max_height),
+        },
         border_box: sizing.border_box(),
         horizontal_extras: if used.width_axis_unproven {
             0.0
@@ -490,22 +494,7 @@ pub(super) fn definite_atomic_replaced_size(
     let border_width = container.border_box_width?;
     let containing =
         (border_width - container.horizontal_start - container.horizontal_end).max(0.0);
-    let content = |fraction: f64| {
-        let px = fraction * containing;
-        if replaced.border_box {
-            (px - replaced.horizontal_extras).max(0.0)
-        } else {
-            px
-        }
-    };
-    let mut width = replaced.percent_width.map_or(replaced.width, content);
-    if let Some(fraction) = replaced.percent_max_width {
-        width = width.min(content(fraction));
-    }
-    let height = match replaced.ratio {
-        Some(ratio) if replaced.height_auto => width / ratio,
-        _ => replaced.height,
-    };
+    let (width, height) = replaced.size_in(containing);
     replaced.width = width;
     replaced.height = height;
     replaced.percent_width = None;

@@ -7,6 +7,7 @@ use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
 mod animation_reads;
+mod inline_blocks;
 mod scrollbar_reads;
 mod zoom_reads;
 

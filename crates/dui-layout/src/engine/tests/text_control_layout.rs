@@ -272,6 +272,31 @@ fn native_control_height_is_intrinsic_while_width_stays_unproven() {
     }
 }
 
+/// A control has no aspect ratio, so one that grows along its row or is as wide as its parent
+/// keeps its height.
+#[test]
+fn a_control_that_gets_wider_keeps_its_height() {
+    let height = |grow: Option<f64>| {
+        let mut select = select_fixture("choice");
+        if let Some(value) = grow {
+            select.style.push(declaration(
+                sm::StyleProperty::Grow,
+                sm::StyleValue::Number { value },
+            ));
+        }
+        let mut root = element("root", "div", vec![sm::Node::Element(select)]);
+        root.style.extend([
+            declaration(sm::StyleProperty::Display, keyword("flex")),
+            declaration(sm::StyleProperty::Direction, keyword("row")),
+            declaration(sm::StyleProperty::Width, px(900.0)),
+        ]);
+        let choice = box_by_id(&layout_test_tree(root), "choice").clone();
+        assert_eq!(choice.width > 800.0, grow.is_some(), "{choice:?}");
+        choice.height
+    };
+    assert_eq!(height(Some(1.0)), height(None));
+}
+
 /// CSS Sizing 3 §5.2.1: a share of a width that follows the contents is automatic, so the
 /// parent is as wide as the control itself, and the control then fills it.
 #[test]
