@@ -381,7 +381,8 @@ pub(in crate::engine) struct InlineToken {
     pub(in crate::engine) space: bool,
     pub(in crate::engine) preserved_space: bool,
     pub(in crate::engine) pretty: bool,
-    pub(in crate::engine) balance: bool,
+    /// What another line costs when the lines of the block are balanced; see `balance`.
+    pub(in crate::engine) balance: Option<f64>,
     /// How the text of the block is fitted to its lines. Only the first token has it.
     pub(in crate::engine) fit: Option<std::sync::Arc<text_fit::Plan>>,
     /// The ink outside the word that counts for the width of its line.
