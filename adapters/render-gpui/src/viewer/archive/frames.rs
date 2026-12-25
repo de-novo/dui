@@ -3,7 +3,7 @@
 //! screen without one is drawn when it comes into view.
 
 use super::Archive;
-use crate::{RenderEnv, memory};
+use crate::{RenderEnv, memory, model_in_turns::free_left};
 use gpui::{Window, WindowTextSystem};
 use std::rc::Rc;
 
@@ -144,6 +144,7 @@ impl Archive {
         if !self.cards[index].has_model() {
             return;
         }
+        free_left(|| false);
         // The most important screen is drawn also when all others gave their pictures up.
         if !self.make_room(index) && self.frames.rank(index) != 0 {
             let card = &mut self.cards[index];
@@ -175,7 +176,9 @@ impl Archive {
     }
 
     fn has_room(&self) -> bool {
-        memory::held() <= self.frames.limit
+        let fits = || memory::held() <= self.frames.limit;
+        // What is left of a model must not cost a screen its picture.
+        fits() || !free_left(|| false) && fits()
     }
 
     /// Gives pictures up until there is room to draw `card`; false when only more important

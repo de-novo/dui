@@ -6,7 +6,7 @@
 
 use dui_core::source_model::share_styles;
 use dui_render_gpui::{
-    RenderEnv,
+    RenderEnv, free_left,
     memory::{Counted, held},
     viewer::{Archive, Surface},
 };
@@ -136,6 +136,8 @@ fn stays_within(elements: usize) {
         archive
             .draw_anew(&names[screen], picture, &env, &surface)
             .expect("the screen of the run");
+        // As the viewer does in its next frames.
+        assert!(!free_left(|| false));
     };
     take(&mut archive, 0);
     let empty = held();

@@ -15,8 +15,8 @@ use std::time::Duration;
 /// takes longer.
 const BETWEEN_LAYOUTS: Duration = Duration::from_millis(100);
 
-/// What a frame has for making reports, so that the viewer stays usable meanwhile.
-const FOR_REPORTS: Duration = Duration::from_millis(8);
+/// What a frame has for work that no picture waits for, so that the viewer stays usable meanwhile.
+const FOR_LATER: Duration = Duration::from_millis(8);
 
 /// What one pass over the map painted.
 #[derive(Default)]
@@ -207,7 +207,9 @@ impl Viewer {
             self.read_next(&rect_at, window, cx);
         }
         let reports = rests && !self.laying_out && self.make_reports();
-        if rests && self.laying_out || reports {
+        // Only when nothing else is to be done, so that nobody waits for it.
+        let leaves = rests && !self.laying_out && !reports && self.tidy();
+        if rests && self.laying_out || reports || leaves {
             // What is asked for while a frame is made does not make another one.
             cx.on_next_frame(window, |_, _, cx| cx.notify());
         }
@@ -245,13 +247,19 @@ impl Viewer {
         .detach();
     }
 
+    /// Frees what drawing a screen left behind. Whether there is more of it.
+    fn tidy(&self) -> bool {
+        let began = web_time::Instant::now();
+        crate::free_left(|| began.elapsed() >= FOR_LATER)
+    }
+
     /// Goes on with the reports that somebody asked for: of the screen that the inspector shows,
     /// or of all drawn ones. Whether any is left to make.
     fn make_reports(&mut self) -> bool {
         let cards = self.asked_reports();
         let began = web_time::Instant::now();
         self.archive
-            .go_on_with_reports(&cards, || began.elapsed() >= FOR_REPORTS)
+            .go_on_with_reports(&cards, || began.elapsed() >= FOR_LATER)
     }
 
     /// Without a selected element the inspector shows the outermost one, which has issues too.

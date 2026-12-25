@@ -26,6 +26,12 @@ impl<T> Default for Alike<T> {
 }
 
 impl<T: PartialEq> Alike<T> {
+    /// The copy of `value` that some card holds.
+    pub(super) fn get(&self, key: u64, value: &T) -> Option<Arc<T>> {
+        let mut held = self.known.get(&key)?.iter().filter_map(Weak::upgrade);
+        held.find(|known| **known == *value)
+    }
+
     /// The one copy of `value`, whose number is `key`.
     pub(super) fn share(&mut self, key: u64, value: T) -> Arc<T> {
         if self.known.len() >= self.full {
@@ -65,6 +71,12 @@ mod tests {
         );
         assert!(Arc::ptr_eq(&a, &c));
         assert_eq!((*a, *b), ("a", "b"));
+        assert!(
+            alike
+                .get(1, &"b")
+                .is_some_and(|known| Arc::ptr_eq(&known, &b))
+        );
+        assert!(alike.get(1, &"c").is_none() && alike.get(2, &"a").is_none());
     }
 
     #[test]
