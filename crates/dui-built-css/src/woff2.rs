@@ -57,7 +57,7 @@ impl Tables {
             .ranges
             .into_iter()
             .filter_map(|(tag, range)| Some((tag, range?)));
-        for (record, (tag, range)) in bytes[12..].chunks_exact_mut(16).zip(entries) {
+        for (record, (tag, range)) in bytes[12..].as_chunks_mut::<16>().0.iter_mut().zip(entries) {
             record[..4].copy_from_slice(&tag);
             record[8..12].copy_from_slice(&((start + range.start) as u32).to_be_bytes());
             record[12..].copy_from_slice(&(range.len() as u32).to_be_bytes());
