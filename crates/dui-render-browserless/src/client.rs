@@ -161,6 +161,9 @@ pub(crate) fn execute(
             (command.spawn()?, Duration::ZERO, None)
         }
     };
+    // The next page finds a worker waiting: it starts as soon as this page has its worker, so that it
+    // has loaded when a page that follows at once needs it.
+    waiting::prepare(node, job);
     let ran = run_bounded_process(
         child,
         // The budget counts from the page: what a waiting worker used before is added to it.
@@ -170,8 +173,6 @@ pub(crate) fn execute(
         job.cancellation.as_ref(),
         measure,
     );
-    // The next page finds a worker waiting; it starts after this one settled.
-    waiting::prepare(node, job);
     let (output, cpu) = ran?;
     let cpu = cpu.saturating_sub(waited);
     let (mut value, stderr) = worker_output(
