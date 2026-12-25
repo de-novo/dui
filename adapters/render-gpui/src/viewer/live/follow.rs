@@ -32,6 +32,9 @@ pub trait LiveView: Sized + 'static {
     /// The screens and links that the app has by now, before what is said about them.
     fn follow_map(&mut self, _map: &Value, _window: &mut Window, _cx: &mut Context<Self>) {}
 
+    /// Which server the pictures come from. None as long as none runs the app.
+    fn hear_server(&mut self, _origin: Option<&str>, _cx: &mut Context<Self>) {}
+
     /// Shows what the server said. Whoever saves a file waits for it, so this takes no time.
     fn hear_live(&mut self, news: Vec<LiveNews>, cx: &mut Context<Self>);
 
@@ -231,7 +234,10 @@ impl<V: LiveView, S: LiveSource<Picture = V::Picture>> Run<V, S> {
                     .update_in(cx, |view, window, cx| view.follow_map(map, window, cx));
             }
             let news = self.heard.borrow_mut().take(&answer);
-            let _ = self.view.update(cx, |view, cx| view.hear_live(news, cx));
+            let _ = self.view.update(cx, |view, cx| {
+                view.hear_server(answer["server"].as_str(), cx);
+                view.hear_live(news, cx);
+            });
             self.load_next(cx);
         }
     }

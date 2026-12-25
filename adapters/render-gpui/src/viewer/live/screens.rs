@@ -78,6 +78,8 @@ pub enum LiveNotice {
     NotShown(Vec<String>),
     /// Nothing runs the app, and something of it is newer than the picture.
     Unbuilt(Vec<String>),
+    /// The styles of the app come from a build, and there is none.
+    Unstyled(Vec<String>),
 }
 
 impl LiveNotice {
@@ -91,6 +93,7 @@ impl LiveNotice {
             Self::Old(_) => "Old: last change not shown",
             Self::NotShown(_) => "Not shown by the server",
             Self::Unbuilt(_) => "Maybe old: source is newer",
+            Self::Unstyled(_) => "No styles: app is not built",
         }
     }
 
@@ -101,7 +104,8 @@ impl LiveNotice {
             | Self::Silent(reason)
             | Self::Old(reason)
             | Self::NotShown(reason)
-            | Self::Unbuilt(reason) => reason,
+            | Self::Unbuilt(reason)
+            | Self::Unstyled(reason) => reason,
         }
     }
 }
@@ -206,7 +210,9 @@ impl LiveScreens {
                 return None;
             }
             LiveCondition::Current | LiveCondition::Silent(_) => true,
-            LiveCondition::Failed(_) | LiveCondition::Unbuilt(_) => false,
+            LiveCondition::Failed(_) | LiveCondition::Unbuilt(_) | LiveCondition::Unstyled(_) => {
+                false
+            }
         };
         live.number.map(|number| (number, current))
     }
@@ -254,9 +260,10 @@ impl LiveScreen {
                 let refused = self.refused.clone().map(LiveCondition::Failed);
                 refused.unwrap_or_else(|| self.said.clone())
             }
-            LiveCondition::Loading | LiveCondition::Failed(_) | LiveCondition::Unbuilt(_) => {
-                self.said.clone()
-            }
+            LiveCondition::Loading
+            | LiveCondition::Failed(_)
+            | LiveCondition::Unbuilt(_)
+            | LiveCondition::Unstyled(_) => self.said.clone(),
         }
     }
 
@@ -289,7 +296,8 @@ impl LiveScreen {
             LiveCondition::Failed(reason)
             | LiveCondition::Opening(reason)
             | LiveCondition::Silent(reason)
-            | LiveCondition::Unbuilt(reason) => Some(reason),
+            | LiveCondition::Unbuilt(reason)
+            | LiveCondition::Unstyled(reason) => Some(reason),
             LiveCondition::Loading | LiveCondition::Computing | LiveCondition::Current => None,
         };
         let mut report = json!({
@@ -322,6 +330,7 @@ impl LiveScreen {
             LiveCondition::Failed(reason) if any => Some(LiveNotice::Old(lines(&reason))),
             LiveCondition::Failed(reason) => Some(LiveNotice::NotShown(lines(&reason))),
             LiveCondition::Unbuilt(reason) => Some(LiveNotice::Unbuilt(lines(&reason))),
+            LiveCondition::Unstyled(reason) => Some(LiveNotice::Unstyled(lines(&reason))),
         }
     }
 }
@@ -347,6 +356,7 @@ mod tests {
             LiveNotice::Old(Vec::new()),
             LiveNotice::NotShown(Vec::new()),
             LiveNotice::Unbuilt(Vec::new()),
+            LiveNotice::Unstyled(Vec::new()),
         ];
         for title in notices.map(|notice| notice.title()) {
             assert!(title.len() <= 28, "{title}");
@@ -392,6 +402,11 @@ mod tests {
             Some(LiveNotice::Unbuilt(vec![
                 "a.css was saved after the last build".to_owned()
             ]))
+        );
+        let unstyled = LiveCondition::Unstyled("a.css needs a build".to_owned());
+        assert_eq!(
+            picture(unstyled, None).notice(),
+            Some(LiveNotice::Unstyled(vec!["a.css needs a build".to_owned()]))
         );
         assert_eq!(picture(LiveCondition::Loading, None).notice(), None);
         assert_eq!(picture(LiveCondition::Current, Some(4)).notice(), None);

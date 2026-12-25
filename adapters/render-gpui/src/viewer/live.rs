@@ -54,6 +54,8 @@ pub enum LiveCondition {
     Failed(String),
     /// Nothing runs the app, and its sources or its build are newer than the picture.
     Unbuilt(String),
+    /// The app has no build and no server, which its styles come from.
+    Unstyled(String),
 }
 
 impl LiveCondition {
@@ -67,6 +69,7 @@ impl LiveCondition {
             "silent" => Some(Self::Silent(reason())),
             "failed" => Some(Self::Failed(reason())),
             "unbuilt" => Some(Self::Unbuilt(reason())),
+            "unstyled" => Some(Self::Unstyled(reason())),
             _ => None,
         }
     }
@@ -80,6 +83,7 @@ impl LiveCondition {
             Self::Silent(_) => "silent",
             Self::Failed(_) => "failed",
             Self::Unbuilt(_) => "unbuilt",
+            Self::Unstyled(_) => "unstyled",
         }
     }
 }
@@ -112,6 +116,13 @@ impl LiveView for Viewer {
     fn follow_map(&mut self, map: &Value, window: &mut Window, cx: &mut Context<Self>) {
         self.take_map(map, window);
         cx.notify();
+    }
+
+    fn hear_server(&mut self, origin: Option<&str>, cx: &mut Context<Self>) {
+        if self.live_server.as_deref() != origin {
+            self.live_server = origin.map(str::to_owned);
+            cx.notify();
+        }
     }
 
     fn hear_live(&mut self, news: Vec<LiveNews>, cx: &mut Context<Self>) {

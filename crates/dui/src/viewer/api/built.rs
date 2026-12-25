@@ -12,6 +12,7 @@ use crate::viewer::{
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{
+    collections::BTreeSet,
     fs, thread,
     time::{Duration, Instant, UNIX_EPOCH},
 };
@@ -74,22 +75,70 @@ fn revision(reason: Option<&str>) -> u64 {
 }
 
 /// What to say of each screen of a model. Which sources a screen is made of is not asked, so
-/// each of them may be old.
-fn conditions(model: &[u8], reason: Option<&str>) -> Option<Vec<Value>> {
+/// each of them may be old, and each of them may miss a style that only a build has.
+fn conditions(model: &[u8], newer: Option<&str>) -> Option<Vec<Value>> {
     #[derive(Deserialize)]
     struct Model {
         screens: Vec<Screen>,
+        #[serde(default)]
+        diagnostics: Vec<Diagnostic>,
     }
     #[derive(Deserialize)]
     struct Screen {
         id: String,
     }
     let model: Model = serde_json::from_slice(model).ok()?;
-    let condition = |screen: Screen| match reason {
-        Some(reason) => json!({"screen": screen.id, "condition": "unbuilt", "reason": reason}),
-        None => json!({"screen": screen.id, "condition": "current"}),
+    let unstyled = unstyled(&model.diagnostics);
+    let (condition, reason) = match (unstyled, newer) {
+        (Some(unstyled), newer) => {
+            let reasons: Vec<_> = [Some(unstyled.as_str()), newer]
+                .into_iter()
+                .flatten()
+                .collect();
+            ("unstyled", Some(reasons.join("\n")))
+        }
+        (None, Some(newer)) => ("unbuilt", Some(newer.to_owned())),
+        (None, None) => ("current", None),
     };
-    Some(model.screens.into_iter().map(condition).collect())
+    let said = |screen: Screen| {
+        let mut said = json!({"screen": screen.id, "condition": condition});
+        if let Some(reason) = &reason {
+            said["reason"] = json!(reason);
+        }
+        said
+    };
+    Some(model.screens.into_iter().map(said).collect())
+}
+
+#[derive(Deserialize)]
+struct Diagnostic {
+    code: String,
+    location: Option<Location>,
+}
+
+#[derive(Deserialize)]
+struct Location {
+    file: String,
+}
+
+/// The stylesheets that only a build turns into CSS, when the run was made without one.
+fn unstyled(diagnostics: &[Diagnostic]) -> Option<String> {
+    let sheets: BTreeSet<_> = diagnostics
+        .iter()
+        .filter(|diagnostic| diagnostic.code == "stylesheet-needs-build")
+        .map(|diagnostic| match &diagnostic.location {
+            Some(location) => location.file.as_str(),
+            None => "a stylesheet",
+        })
+        .collect();
+    let first = sheets.first()?;
+    let more = match sheets.len() {
+        1 => String::new(),
+        count => format!(" and {} more", count - 1),
+    };
+    Some(format!(
+        "{first}{more} needs a build. Start the app's server, or build the app and open it again."
+    ))
 }
 
 #[cfg(test)]
@@ -153,6 +202,23 @@ mod tests {
             second["screens"][1],
             json!({"screen": "/about", "condition": "unbuilt", "reason": reason})
         );
+    }
+
+    #[test]
+    fn a_run_whose_styles_need_a_build_says_so_on_every_screen() {
+        let sheet = |file: &str| json!({"code": "stylesheet-needs-build", "message": "", "location": {"file": file}});
+        let model = json!({
+            "screens": [{"id": "/"}, {"id": "/about"}],
+            "diagnostics": [{"code": "other", "message": ""}, sheet("b.css"), sheet("a.css")],
+        });
+        let said = |newer| super::conditions(model.to_string().as_bytes(), newer).expect("model");
+        let need = "a.css and 1 more needs a build. Start the app's server, or build the app and open it again.";
+        let first =
+            |reason: &str| json!({"screen": "/", "condition": "unstyled", "reason": reason});
+        assert_eq!(said(None)[0], first(need));
+        assert_eq!(said(None).len(), 2);
+        let newer = "c.tsx was saved after the picture was made";
+        assert_eq!(said(Some(newer))[0], first(&format!("{need}\n{newer}")));
     }
 
     #[test]

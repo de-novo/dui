@@ -388,6 +388,7 @@ impl Inner {
         }
         Some(json!({
             "status": "ok",
+            "server": self.common.origin.origin().ascii_serialization(),
             "revision": state.revision,
             "shown": state.shown,
             "screens": state.screens.report(since),

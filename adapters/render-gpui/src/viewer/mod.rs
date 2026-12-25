@@ -265,6 +265,8 @@ pub struct Viewer {
     live: live::LiveScreens,
     /// Whether the server's picture of a screen in view is on its way.
     live_awaited: bool,
+    /// The origin of the running server that the pictures come from.
+    live_server: Option<String>,
 }
 
 impl Viewer {
@@ -383,6 +385,7 @@ impl Viewer {
             paint_failures: Default::default(),
             live: live::LiveScreens::default(),
             live_awaited: false,
+            live_server: None,
         }
     }
 
@@ -867,6 +870,7 @@ impl Viewer {
         }
         self.active_project = index;
         self.live.clear();
+        self.live_server = None;
         self.loading_project = None;
         self.filter.clear();
         self.searching = false;

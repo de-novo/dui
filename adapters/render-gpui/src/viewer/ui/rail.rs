@@ -156,6 +156,9 @@ impl Viewer {
     /// What the wide rail says about the open project.
     fn rail_facts(&self) -> Vec<String> {
         let mut facts = vec![format!("{} screens", self.shown().count())];
+        if let Some(server) = &self.live_server {
+            facts.push(format!("From {server}"));
+        }
         if let Some(diff) = &self.archive.diff {
             facts.push(format!(
                 "{} changed · {} added",

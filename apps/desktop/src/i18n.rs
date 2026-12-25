@@ -109,6 +109,7 @@ impl UiLang {
             (Self::Ko, LiveNotice::Old(_)) => "이전 화면: 변경 반영 안 됨",
             (Self::Ko, LiveNotice::NotShown(_)) => "서버에 없는 화면",
             (Self::Ko, LiveNotice::Unbuilt(_)) => "이전일 수도: 새 소스 있음",
+            (Self::Ko, LiveNotice::Unstyled(_)) => "스타일 없음: 빌드 필요",
             (Self::ZhCn, LiveNotice::Loading) => "旧画面：正在加载更改",
             (Self::ZhCn, LiveNotice::Opening(_)) => "此界面仍在打开",
             (Self::ZhCn, LiveNotice::Computing) => "仍在计算，可能是旧画面",
@@ -116,6 +117,7 @@ impl UiLang {
             (Self::ZhCn, LiveNotice::Old(_)) => "旧画面：最后更改未显示",
             (Self::ZhCn, LiveNotice::NotShown(_)) => "服务器未显示此界面",
             (Self::ZhCn, LiveNotice::Unbuilt(_)) => "可能是旧画面：有更新的源码",
+            (Self::ZhCn, LiveNotice::Unstyled(_)) => "没有样式：应用尚未构建",
         }
     }
 
@@ -451,6 +453,7 @@ mod tests {
             LiveNotice::Old(Vec::new()),
             LiveNotice::NotShown(Vec::new()),
             LiveNotice::Unbuilt(Vec::new()),
+            LiveNotice::Unstyled(Vec::new()),
         ];
         for language in [UiLang::En, UiLang::Ko, UiLang::ZhCn] {
             for notice in &notices {
