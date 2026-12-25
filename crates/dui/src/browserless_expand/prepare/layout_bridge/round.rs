@@ -12,6 +12,7 @@ use super::{
                 replay_limit_evidence,
             },
             runtime_fonts,
+            step_times::Step,
         },
         answers::refuted_answer,
         bridge_report::{MAX_ROUNDS, round_evidence},
@@ -25,7 +26,7 @@ use super::{
 use dui_core::source_model::SourceModel;
 use dui_expand::ExpandedModel;
 use serde_json::{Value, json};
-use std::collections::BTreeSet;
+use std::{collections::BTreeSet, time::Instant};
 
 pub(super) enum RoundEnd {
     Finished(Option<Box<ExpandedModel>>),
@@ -119,10 +120,17 @@ impl LayoutBridge<'_> {
                 return Ok(Layout::Missing(None));
             }
         };
+        self.times
+            .take_in(std::mem::take(&mut expansion.fixed_point.times));
         self.known
             .containers
             .clone_from(&expansion.fixed_point.proven_container_inline_sizes);
         let known = expansion.fixed_point.layout.take();
+        let step = match known {
+            Some(_) => Step::Reads,
+            None => Step::ReadsWithLayout,
+        };
+        let since = Instant::now();
         let expanded = &expansion.fixed_point.expanded;
         let measured = measurement_feedback(
             &mut self.fonts,
@@ -138,6 +146,7 @@ impl LayoutBridge<'_> {
             Some(&expanded.report.built_css_cascade),
             known,
         );
+        self.times.add(step, since);
         let (feedback, canvas_sizes) = match measured {
             Ok(measured) => measured,
             Err(error) => {
@@ -250,15 +259,18 @@ impl LayoutBridge<'_> {
     }
 
     fn finish(
-        &self,
+        &mut self,
         expansion: RoundExpansion,
         model: &SourceModel,
     ) -> Result<RoundEnd, (u8, Value)> {
-        let expanded = expansion.publish(&RoundInput {
+        let input = RoundInput {
             model,
             model_path: self.model_path,
             options: &self.options,
-        })?;
+        };
+        let expanded = self
+            .times
+            .time(Step::Publish, || expansion.publish(&input))?;
         Ok(RoundEnd::Finished(Some(Box::new(expanded))))
     }
 

@@ -76,6 +76,7 @@ mod shipped_identity;
 mod shown_state;
 mod static_document;
 mod static_evidence;
+mod step_times;
 #[cfg(test)]
 mod test_support;
 mod tree_validation;
