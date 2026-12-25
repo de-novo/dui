@@ -9,10 +9,7 @@ use std::{
     net::{TcpListener, TcpStream},
     path::Path,
     process::{Child, Command, Stdio},
-    sync::{
-        Arc, Mutex,
-        atomic::{AtomicUsize, Ordering},
-    },
+    sync::{Arc, Mutex},
     thread,
     time::{Duration, Instant},
 };
@@ -45,8 +42,6 @@ document.querySelector('main').append(note);
 struct Server {
     files: Arc<Mutex<BTreeMap<String, Option<String>>>>,
     streams: Arc<Mutex<Vec<TcpStream>>>,
-    /// How often the page itself was asked for.
-    openings: Arc<AtomicUsize>,
 }
 
 impl Server {
@@ -79,9 +74,6 @@ impl Server {
             self.streams.lock().expect("streams").push(stream);
             return;
         }
-        if path == "/" {
-            self.openings.fetch_add(1, Ordering::SeqCst);
-        }
         let file = self.files.lock().expect("files").get(&path).cloned();
         let (status, text) = match file {
             Some(Some(text)) => ("200 OK", text),
@@ -111,6 +103,11 @@ impl Server {
     fn give(&self, path: &str, text: Option<String>) {
         let mut files = self.files.lock().expect("files");
         files.insert(path.to_owned(), text);
+    }
+
+    /// How many pages were opened: each of them listens once.
+    fn openings(&self) -> usize {
+        self.streams.lock().expect("streams").len()
     }
 
     fn tell(&self, word: &str) {
@@ -329,13 +326,13 @@ fn a_page_that_draws_an_error_itself_stays_open_for_the_repair() {
     assert!(picture.contains("sorry"));
     assert!(picture.contains("The first: Error: no notes"));
 
-    let openings = server.openings.load(Ordering::SeqCst);
+    let openings = server.openings();
     server.update("/part.js?t=2", &good);
     let repaired = next(&viewer, "the repair shows", &broken);
     let picture = viewer.picture(&repaired);
     assert!(picture.contains("three notes"));
     assert!(!picture.contains("no notes"));
     thread::sleep(Duration::from_millis(1500));
-    assert_eq!(server.openings.load(Ordering::SeqCst), openings);
-    assert_eq!(viewer.card(), repaired, "it is the same page");
+    assert_eq!(server.openings(), openings, "it is the same page");
+    assert_eq!(viewer.card(), repaired);
 }
