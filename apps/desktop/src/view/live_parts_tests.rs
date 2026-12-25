@@ -150,13 +150,13 @@ fn answer(revision: u64, condition: &str, number: u64) -> Value {
 fn followed(later: Value) -> Vec<String> {
     let server = Server::default();
     server.say(answer(1, "current", 1));
-    let cx = shown(&server, Some(later));
+    let (cx, _opening) = shown(&server, Some(later));
     cx.run_until_parked();
     server.log.take()
 }
 
-/// Opens a view that follows `server`.
-fn shown(server: &Server, later: Option<Value>) -> HeadlessAppContext {
+/// Opens a view that follows `server`, for as long as the second value lives.
+fn shown(server: &Server, later: Option<Value>) -> (HeadlessAppContext, impl Sized) {
     let runs = json!([{"key": "k", "version": "run-1", "followsServer": true}]);
     let mut runs = ProjectManifest::from_value(&runs).expect("runs").projects;
     let view = Slow {
@@ -171,7 +171,7 @@ fn shown(server: &Server, later: Option<Value>) -> HeadlessAppContext {
     };
     let mut cx = snapshot::undrawn_app();
     let source = server.clone();
-    let _opening = cx.update(|cx| {
+    let opening = cx.update(|cx| {
         cx.open_window(WindowOptions::default(), |window, cx| {
             cx.new(|cx| {
                 live::follow(source, window, cx);
@@ -179,7 +179,7 @@ fn shown(server: &Server, later: Option<Value>) -> HeadlessAppContext {
             })
         })
     });
-    cx
+    (cx, opening)
 }
 
 #[test]
@@ -187,7 +187,7 @@ fn a_picture_whose_download_failed_is_asked_for_again() {
     let server = Server::default();
     server.lost.set(2);
     server.say(answer(1, "current", 1));
-    let cx = shown(&server, None);
+    let (cx, _opening) = shown(&server, None);
     // Nothing new is said meanwhile, so nobody else would ask for it.
     for _ in 0..5 {
         cx.run_until_parked();

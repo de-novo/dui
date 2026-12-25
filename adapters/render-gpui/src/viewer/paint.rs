@@ -318,7 +318,8 @@ impl Viewer {
             rects[id] = Some(rect_at(pos));
         }
         let mut painted = Painted::default();
-        if self.laying_out && self.rest.rests() {
+        // A saved picture that is on its way does not wait for such a long frame.
+        if self.laying_out && !self.live_awaited && self.rest.rests() {
             painted.pace = crate::Pace::with_time(BETWEEN_LAYOUTS);
         }
         let canvas = Rect {

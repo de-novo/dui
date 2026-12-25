@@ -108,24 +108,30 @@ fn stays_within(elements: usize) {
     assert!(is_full(), "{} of {limit}: {first:?}", held());
     assert!(held() <= bound, "{} of {bound}", held());
     assert_eq!(first, (0..first.len()).collect::<Vec<_>>());
-    // A screen in view waits for more room, one that is not in view only for its turn.
-    for (number, card) in archive.cards.iter().enumerate() {
-        if let Err(reason) = &card.frame {
-            let said = if number < IN_VIEW {
-                "Not drawn: the screens in view"
-            } else {
-                "Waiting to be drawn"
-            };
-            assert!(reason.starts_with(said), "{number}: {reason}");
+    let without_room = |archive: &Archive, in_view: &[usize]| {
+        for &card in in_view {
+            if let Err(reason) = &archive.cards[card].frame {
+                let said = "Not drawn: the screens in view";
+                assert!(reason.starts_with(said), "{card}: {reason}");
+            }
         }
+    };
+    without_room(&archive, &(0..IN_VIEW).collect::<Vec<_>>());
+    for card in &archive.cards[IN_VIEW..] {
+        let reason = card.frame.as_ref().expect_err("nobody sees it");
+        assert_eq!(reason, "Waiting to be drawn");
     }
 
     // The map moves: other screens are in view now, and one of them is selected.
-    archive.show([75].into_iter().chain(60..75).collect());
+    let in_view: Vec<_> = [75].into_iter().chain(60..75).collect();
+    archive.show(in_view.clone());
     while archive.draw_next(&env, &surface, || false) != Drawing::Nothing {}
     let second = drawn(&archive);
     assert!(second.contains(&75) && second.contains(&60), "{second:?}");
     assert!(is_full(), "{} of {limit}: {second:?}", held());
+    // They waited for their turn, and now there is no room for them.
+    assert!(in_view.iter().any(|card| !second.contains(card)));
+    without_room(&archive, &in_view);
 
     let most = MOST.load(Relaxed);
     println!("limit {limit}, most {most}");
