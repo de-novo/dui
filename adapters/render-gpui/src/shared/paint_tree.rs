@@ -341,19 +341,11 @@ impl<'a> SharedPainter<'a> {
                 self.scale,
                 window,
                 cx,
-                |target, scale, window, cx| {
-                    if std::ptr::eq(target, node) {
-                        return self.paint_group(of, steps, window, cx);
-                    }
-                    // The boxes moved, so the steps of the old ones no longer apply.
-                    let painter = SharedPainter::new(self.context, self.env, self.coverage, scale);
-                    let of = Painted {
-                        node: target,
-                        opacity: of.opacity,
-                    };
-                    let steps = crate::paint_order::order_inside(&painter, of);
-                    collect_raised(&steps, &mut painter.raised.borrow_mut());
-                    painter.paint_group(&of, &steps, window, cx);
+                |moved, window, cx| match moved {
+                    Some(to) => self.with_moved(of, to, |painter, of, steps| {
+                        painter.paint_group(of, steps, window, cx);
+                    }),
+                    None => self.paint_group(of, steps, window, cx),
                 },
             );
         });
