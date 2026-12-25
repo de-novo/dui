@@ -3,23 +3,46 @@ use crate::loopback::Listener;
 use std::{
     fs,
     io::{Read as _, Write as _},
-    net::{Ipv4Addr, TcpListener},
+    net::{Ipv4Addr, TcpListener, TcpStream},
     path::Path,
     sync::{
         Arc,
-        atomic::{AtomicUsize, Ordering},
+        atomic::{AtomicBool, AtomicUsize, Ordering},
     },
     thread,
 };
 
+struct Fixture {
+    port: u16,
+    questions: Arc<AtomicUsize>,
+    done: Arc<AtomicBool>,
+    thread: Option<thread::JoinHandle<()>>,
+}
+
+impl Drop for Fixture {
+    fn drop(&mut self) {
+        self.done.store(true, Ordering::SeqCst);
+        // Wake accept so the test never leaves a listener behind.
+        let _ = TcpStream::connect((Ipv4Addr::LOCALHOST, self.port));
+        if let Some(thread) = self.thread.take() {
+            let _ = thread.join();
+        }
+    }
+}
+
 /// A server that answers `documents` with HTML, and all else with data. Counts the questions.
-fn serve(documents: &'static [&'static str]) -> (u16, Arc<AtomicUsize>) {
+fn serve(documents: &'static [&'static str]) -> Fixture {
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).expect("bind");
     let port = listener.local_addr().expect("address").port();
     let questions = Arc::new(AtomicUsize::new(0));
     let count = Arc::clone(&questions);
-    thread::spawn(move || {
+    let done = Arc::new(AtomicBool::new(false));
+    let stop = Arc::clone(&done);
+    let worker = thread::spawn(move || {
         for mut stream in listener.incoming().flatten() {
+            if stop.load(Ordering::SeqCst) {
+                break;
+            }
             count.fetch_add(1, Ordering::SeqCst);
             let mut request = [0; 2048];
             let length = stream.read(&mut request).unwrap_or(0);
@@ -36,7 +59,12 @@ fn serve(documents: &'static [&'static str]) -> (u16, Arc<AtomicUsize>) {
             );
         }
     });
-    (port, questions)
+    Fixture {
+        port,
+        questions,
+        done,
+        thread: Some(worker),
+    }
 }
 
 fn listener(process: u32, folder: &Path, port: u16) -> Listener {
@@ -68,24 +96,24 @@ fn the_server_that_answers_the_screens_with_documents_is_found() {
     let project = folder.path().canonicalize().expect("folder");
     let elsewhere = tempfile::tempdir().expect("folder");
     let elsewhere = elsewhere.path().canonicalize().expect("folder");
-    let (app, unrelated) = serve(&["/", "/users", "/tasks"]);
-    let (stories, _) = serve(&["/"]);
-    let (data, questions) = serve(&[]);
+    let app = serve(&["/", "/users", "/tasks"]);
+    let stories = serve(&["/"]);
+    let data = serve(&[]);
     let search = search(&project);
     let others = [
-        listener(700_001, &project, stories),
-        listener(700_002, &project, data),
-        listener(700_003, &elsewhere, app),
+        listener(700_001, &project, stories.port),
+        listener(700_002, &project, data.port),
+        listener(700_003, &elsewhere, app.port),
     ];
     assert_eq!(find(&search, &others), None);
-    assert_eq!(unrelated.load(Ordering::SeqCst), 0);
-    let asked = questions.load(Ordering::SeqCst);
+    assert_eq!(app.questions.load(Ordering::SeqCst), 0);
+    let asked = data.questions.load(Ordering::SeqCst);
     // One that gave no document is not asked at each look.
     assert_eq!(find(&search, &others), None);
-    assert_eq!(questions.load(Ordering::SeqCst), asked);
+    assert_eq!(data.questions.load(Ordering::SeqCst), asked);
 
     let mut all = others.to_vec();
-    all.push(listener(700_004, &project, app));
+    all.push(listener(700_004, &project, app.port));
     assert_eq!(find(&search, &all), Some(700_004));
 }
 
@@ -93,10 +121,10 @@ fn the_server_that_answers_the_screens_with_documents_is_found() {
 fn a_server_is_kept_while_it_listens_and_replaced_by_the_next_one() {
     let folder = tempfile::tempdir().expect("folder");
     let project = folder.path().canonicalize().expect("folder");
-    let ((first, _), (second, _)) = (serve(&["/users"]), serve(&["/users", "/tasks"]));
+    let (one, two) = (serve(&["/users"]), serve(&["/users", "/tasks"]));
     let [first, second] = [
-        listener(700_001, &project, first),
-        listener(700_002, &project, second),
+        listener(700_001, &project, one.port),
+        listener(700_002, &project, two.port),
     ];
     let search = search(&project);
     assert_eq!(find(&search, std::slice::from_ref(&first)), Some(700_001));
@@ -137,4 +165,23 @@ fn only_processes_of_the_project_that_are_not_of_dui_are_asked() {
     assert!(named(&all).is_empty());
     all.push(listener(7, &project, 7));
     assert_eq!(named(&all), [7]);
+}
+
+#[test]
+fn discovery_does_not_send_another_origin_or_raw_request_text() {
+    let project = tempfile::tempdir().expect("project");
+    let project = project.path().canonicalize().expect("folder");
+    let app = serve(&["/with%20space"]);
+    let routes = [
+        "//example.invalid/path",
+        "https://example.invalid/",
+        "/with space#section",
+    ]
+    .map(str::to_owned);
+    let search = ServerSearch::new(&project, &routes, Servers::default());
+    assert_eq!(
+        find(&search, &[listener(700_001, &project, app.port)]),
+        Some(700_001)
+    );
+    assert_eq!(app.questions.load(Ordering::SeqCst), 1);
 }

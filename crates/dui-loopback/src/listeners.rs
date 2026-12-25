@@ -330,6 +330,15 @@ mod tests {
     }
 
     #[test]
+    fn an_ambiguous_owner_or_address_family_does_not_authorize_a_request() {
+        let processes =
+            lsof::processes("p7\nf12\nn127.0.0.1:3000\nf13\nn*:4000\np8\nf14\nn127.0.0.1:3000\n");
+        // The second process has no visible working directory.
+        let folders = lsof::folders("p7\nfcwd\nn/work/one\n");
+        assert!(listed(&processes, &folders).is_empty());
+    }
+
+    #[test]
     fn the_proc_tables_name_the_listening_sockets_only() {
         let text = "  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode\n\
             0: 0100007F:1435 00000000:0000 0A 00000000:00000000 00:00000000 00000000  1000        0 901 1 0\n\
