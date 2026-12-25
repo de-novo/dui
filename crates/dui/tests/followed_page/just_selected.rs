@@ -65,9 +65,19 @@ fn a_screen_that_has_its_picture_needs_one_page_to_follow_the_server() {
     assert!(viewer.picture(&saved).contains("four notes"));
 }
 
+/// How wide the page says that its text is.
+fn width(picture: &str) -> Option<f64> {
+    let number = picture.split(" of ").nth(1)?.split('"').next()?;
+    number.parse().ok()
+}
+
 /// Saves after the page that stays open loaded the old file and before it listens. The server
-/// tells nobody: no page was there to hear it.
-fn save_before_the_page_listens(script: impl Fn(&str) -> String) {
+/// tells nobody: no page was there to hear it. The picture at the end is what `is_right` says of
+/// the one before and that one.
+fn save_before_the_page_listens(
+    script: impl Fn(&str) -> String,
+    is_right: impl Fn(&str, &str) -> bool,
+) {
     let server = Server::default();
     let mut before = 0;
     let (viewer, pictured) = after_the_map(&server, &script("three notes"), |viewer| {
@@ -75,24 +85,31 @@ fn save_before_the_page_listens(script: impl Fn(&str) -> String) {
         before = server.questions(PART);
         viewer.select("route:/a");
     });
+    let old = viewer.picture(&pictured);
     wait_until_nobody_asks_for(&server, PART, before);
     server.give(PART, Some(script("fourteen notes")));
     server.release(EVENTS);
-    let saved = next(&viewer, "the save shows", &pictured);
-    assert!(viewer.picture(&saved).contains("fourteen notes"));
+    let shows = |card: &Card| {
+        let now = viewer.picture(card);
+        is_current(card) && now.contains("fourteen notes") && is_right(&old, &now)
+    };
+    viewer.until("the save shows", shows);
     server.wait_for_the_open_page();
-    let last = viewer.until("the page stays", is_current);
-    assert!(viewer.picture(&last).contains("fourteen notes"));
+    assert!(shows(&viewer.card()), "it stays");
 }
 
 #[test]
 fn a_save_before_the_selected_page_listens_is_in_the_picture() {
-    save_before_the_page_listens(part);
+    save_before_the_page_listens(part, |_, _| true);
 }
 
 #[test]
 fn a_save_before_the_page_listens_is_in_the_picture_when_it_refutes_the_kept_answers() {
-    save_before_the_page_listens(measured);
+    // The page is told the width of the old text first, and opens once more for the new one.
+    save_before_the_page_listens(measured, |old, now| {
+        let widths = [old, now].map(|picture| width(picture).expect("a width"));
+        widths[1] > widths[0]
+    });
 }
 
 #[test]

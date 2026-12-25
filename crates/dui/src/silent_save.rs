@@ -24,12 +24,22 @@ pub(crate) struct SaveWatch {
     save: Option<Save>,
 }
 
+/// A saved file that the page did not hear of.
+#[derive(Debug, PartialEq)]
+pub(crate) enum Unheard {
+    /// The page is not open yet, so nobody could tell it.
+    Opening(String),
+    /// The page is open, and the server says nothing.
+    Silent(String),
+}
+
 /// The newest save without an answer.
 struct Save {
     file: String,
     /// The file was still the old one at this time.
     after: Instant,
-    noticed: Instant,
+    /// Since when an answer can be expected.
+    waits: Instant,
 }
 
 impl SaveWatch {
@@ -44,20 +54,30 @@ impl SaveWatch {
         })
     }
 
-    /// The file that the server is silent about, given when it said its last word.
-    pub(crate) fn look(&mut self, now: Instant, last_word: Option<Instant>) -> Option<&str> {
+    /// The file that the page did not hear of, given when the server said its last word and
+    /// whether the page is still being opened.
+    pub(crate) fn look(
+        &mut self,
+        now: Instant,
+        last_word: Option<Instant>,
+        is_opening: bool,
+    ) -> Option<Unheard> {
         if let Some(file) = self.files.newest_save(&self.root) {
             self.save = Some(Save {
                 file,
                 after: self.looked,
-                noticed: now,
+                waits: now,
             });
         }
         self.looked = now;
         self.save
             .take_if(|save| last_word.is_some_and(|word| word >= save.after));
-        let save = self.save.as_ref()?;
-        (now.duration_since(save.noticed) >= PATIENCE).then_some(save.file.as_str())
+        let save = self.save.as_mut()?;
+        if is_opening {
+            save.waits = now;
+            return Some(Unheard::Opening(save.file.clone()));
+        }
+        (now.duration_since(save.waits) >= PATIENCE).then(|| Unheard::Silent(save.file.clone()))
     }
 
     /// One line about `file`, for a page of the application in `project` that loaded `urls`.
@@ -221,16 +241,34 @@ mod tests {
         let start = Instant::now();
         let mut watch = watch(folder.path(), start);
         let early = Some(start - SECOND);
-        assert_eq!(watch.look(start + SECOND, early), None);
+        assert_eq!(watch.look(start + SECOND, early, false), None);
         save(folder.path(), "app/tool.config", "22");
-        assert_eq!(watch.look(start + SECOND * 2, early), None);
-        assert_eq!(watch.look(start + SECOND * 4, early), None);
-        let silent = Some("app/tool.config");
-        assert_eq!(watch.look(start + SECOND * 5, early), silent);
-        assert_eq!(watch.look(start + SECOND * 60, early), silent);
+        assert_eq!(watch.look(start + SECOND * 2, early, false), None);
+        assert_eq!(watch.look(start + SECOND * 4, early, false), None);
+        let silent = || Some(Unheard::Silent("app/tool.config".to_owned()));
+        assert_eq!(watch.look(start + SECOND * 5, early, false), silent());
+        assert_eq!(watch.look(start + SECOND * 60, early, false), silent());
         let word = Some(start + SECOND * 60);
-        assert_eq!(watch.look(start + SECOND * 61, word), None);
-        assert_eq!(watch.look(start + SECOND * 90, word), None);
+        assert_eq!(watch.look(start + SECOND * 61, word, false), None);
+        assert_eq!(watch.look(start + SECOND * 90, word, false), None);
+    }
+
+    #[test]
+    fn a_server_is_not_blamed_for_a_save_before_the_page_was_open() {
+        let folder = repository();
+        let start = Instant::now();
+        let mut watch = watch(folder.path(), start);
+        save(folder.path(), "app/tool.config", "22");
+        let file = || "app/tool.config".to_owned();
+        for second in [1, 2, 60] {
+            let now = start + SECOND * second;
+            let unheard = watch.look(now, None, true);
+            assert_eq!(unheard, Some(Unheard::Opening(file())));
+        }
+        // The page is open, and the server has its time to answer.
+        assert_eq!(watch.look(start + SECOND * 62, None, false), None);
+        let silent = watch.look(start + SECOND * 63, None, false);
+        assert_eq!(silent, Some(Unheard::Silent(file())));
     }
 
     #[test]
@@ -240,8 +278,8 @@ mod tests {
         let mut watch = watch(folder.path(), start);
         save(folder.path(), "app/tool.config", "22");
         let word = Some(start + SECOND / 2);
-        assert_eq!(watch.look(start + SECOND, word), None);
-        assert_eq!(watch.look(start + SECOND * 30, word), None);
+        assert_eq!(watch.look(start + SECOND, word, false), None);
+        assert_eq!(watch.look(start + SECOND * 30, word, false), None);
     }
 
     #[test]
@@ -252,14 +290,14 @@ mod tests {
         save(folder.path(), "installed/c.js", "22");
         save(folder.path(), "app/.dui/state.json", "22");
         fs::remove_file(folder.path().join("package/src/b.ts")).expect("removed");
-        watch.look(start + SECOND, None);
-        assert_eq!(watch.look(start + SECOND * 9, None), None);
+        watch.look(start + SECOND, None, false);
+        assert_eq!(watch.look(start + SECOND * 9, None, false), None);
         save(folder.path(), "app/tool.config", "22");
-        watch.look(start + SECOND * 10, None);
+        watch.look(start + SECOND * 10, None, false);
         save(folder.path(), "app/new.config", "1");
-        watch.look(start + SECOND * 11, None);
-        let named = watch.look(start + SECOND * 20, None);
-        assert_eq!(named, Some("app/new.config"));
+        watch.look(start + SECOND * 11, None, false);
+        let named = watch.look(start + SECOND * 20, None, false);
+        assert_eq!(named, Some(Unheard::Silent("app/new.config".to_owned())));
     }
 
     #[test]

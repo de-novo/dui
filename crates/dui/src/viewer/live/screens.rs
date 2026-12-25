@@ -4,7 +4,10 @@
 mod mistakes;
 
 use self::mistakes::Mistakes;
-use super::{Cancel, Condition, Frame, Outcome};
+use super::{
+    Cancel, Condition, Frame, Outcome,
+    kept::{Job, Restylable},
+};
 use crate::{
     restyle::{Restyle, SheetSwaps},
     served_changes::{Harmless, Recorded, ServedAnswers},
@@ -71,24 +74,13 @@ pub(super) struct Picture {
     pub(super) times: Value,
 }
 
-/// A page that was loaded once, to be drawn again with other stylesheets.
-pub(super) trait Restylable: Send + Sync {
-    /// Whether a change can reach an element of the page.
-    fn reached_by(&self, restyle: &Restyle) -> bool;
-
-    /// Whether the last picture has another size of something than the page was told: its
-    /// scripts may do something else.
-    fn is_refuted(&self) -> bool;
-
-    fn restyled(&self, swaps: &SheetSwaps) -> Result<(Arc<[u8]>, Value), String>;
-}
-
-/// How a waiting screen gets its next picture.
-pub(super) enum Job {
-    /// Its page runs afresh.
-    Load,
-    /// Only stylesheets changed since its page was loaded.
-    Restyle(Arc<dyn Restylable>, SheetSwaps),
+/// What to say about a saved file that the page of a screen did not hear of.
+#[derive(Clone, Debug, PartialEq)]
+pub(super) enum Note {
+    /// The page is not open yet.
+    Opening(String),
+    /// The page is open, and the server sent it nothing.
+    Silent(String),
 }
 
 struct Screen {
@@ -96,7 +88,7 @@ struct Screen {
     revision: u64,
     condition: Condition,
     /// What to say about a file that was saved after the picture, without a word of the server.
-    silence: Option<String>,
+    silence: Option<Note>,
     picture: Option<Picture>,
     /// What the picture was made of, or the same program at other addresses.
     inputs: ServedInputs,
@@ -271,7 +263,8 @@ impl Screens {
                     // Both say already that the picture is old.
                     (Condition::Loading, _) => ("loading", None),
                     (Condition::Failed(reason), _) => ("failed", Some(reason)),
-                    (Condition::Current, Some(note)) => ("silent", Some(note)),
+                    (Condition::Current, Some(Note::Opening(note))) => ("opening", Some(note)),
+                    (Condition::Current, Some(Note::Silent(note))) => ("silent", Some(note)),
                     (Condition::Current, None) => ("current", None),
                 };
                 json!({
@@ -311,8 +304,30 @@ impl Screens {
             .is_some_and(|screen| screen.condition == Condition::Loading)
     }
 
-    /// Says what the server is silent about over the named screen, and nothing over the others.
-    pub(super) fn note(&mut self, silence: Option<&(String, String)>, revision: u64) {
+    /// The kept page of `name`, unless a page that opens like it can come to something else, and
+    /// whether the picture is what it came to.
+    pub(super) fn kept(&self, name: &str) -> Option<(Arc<dyn Restylable>, bool)> {
+        let screen = self.known.get(name)?;
+        let is_right = screen.picture.is_some()
+            && !screen.unconfirmed
+            && !matches!(screen.condition, Condition::Failed(_));
+        let page = screen.kept.as_ref().filter(|_| is_right)?;
+        let is_drawn = screen.swaps.is_empty();
+        (!page.is_refuted()).then(|| (Arc::clone(page), is_drawn))
+    }
+
+    /// A page that was opened just now came to the picture of `name`.
+    pub(super) fn confirm(&mut self, name: &str, revision: u64) {
+        let screen = self.known.get(name);
+        if screen.is_some_and(|screen| {
+            screen.condition == Condition::Loading && screen.picture.is_some()
+        }) {
+            self.set_condition(name, Condition::Current, revision);
+        }
+    }
+
+    /// Says what the page did not hear of over the named screen, and nothing over the others.
+    pub(super) fn note(&mut self, silence: Option<&(String, Note)>, revision: u64) {
         for (name, screen) in &mut self.known {
             let note = silence.filter(|(about, _)| about == name);
             let note = note.map(|(_, note)| note.clone());

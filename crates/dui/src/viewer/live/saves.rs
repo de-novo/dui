@@ -1,7 +1,7 @@
-//! Names a saved file that the developer's server says nothing about, beside the pictures.
+//! Names a saved file that the shown page did not hear of, beside the pictures.
 
-use super::{Inner, ended};
-use crate::silent_save::{LOOK, SaveWatch};
+use super::{Inner, Openness, ended, screens::Note};
+use crate::silent_save::{LOOK, SaveWatch, Unheard};
 use std::{
     sync::{Arc, atomic::AtomicBool},
     thread,
@@ -17,18 +17,24 @@ pub(super) fn start(inner: &Arc<Inner>, cancel: &Arc<AtomicBool>) {
         };
         while !ended(&cancel) {
             thread::sleep(LOOK);
-            let Some((last_word, shown, loaded)) = inner.lock().map(|state| {
+            let Some((last_word, is_opening, shown, loaded)) = inner.lock().map(|state| {
                 let loaded = state.screens.loaded(&state.shown);
-                (state.last_word, state.shown.clone(), loaded)
+                let is_opening = state.page == Openness::Opening;
+                (state.last_word, is_opening, state.shown.clone(), loaded)
             }) else {
                 return;
             };
-            let file = watch.look(Instant::now(), last_word).map(str::to_owned);
-            let silence = file.map(|file| {
-                let urls = loaded.keys().map(|input| input.url.as_str());
-                let note = watch.note(&file, session.project(), urls);
-                (shown, note)
+            let unheard = watch.look(Instant::now(), last_word, is_opening);
+            let note = unheard.map(|unheard| match unheard {
+                Unheard::Opening(file) => Note::Opening(format!(
+                    "{file} was saved. What it changes shows as soon as the screen is open."
+                )),
+                Unheard::Silent(file) => {
+                    let urls = loaded.keys().map(|input| input.url.as_str());
+                    Note::Silent(watch.note(&file, session.project(), urls))
+                }
             });
+            let silence = note.map(|note| (shown, note));
             inner.note(&cancel, silence);
         }
     });

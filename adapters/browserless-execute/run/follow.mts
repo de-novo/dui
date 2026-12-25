@@ -81,7 +81,10 @@ export async function followServer(progress: object, write: Write) {
     allowAnimationsAgain();
     noteStyleInputChange();
     changed = false;
+    const open = connections.open;
     const events = takeServerEvents();
+    // What the server said before that reached nobody here.
+    if (connections.open > open) say({ follow: "listens" });
     if (serverLost()) {
       say({ follow: "lost", events, connections });
       await serverReturned();

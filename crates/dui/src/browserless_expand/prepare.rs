@@ -58,6 +58,7 @@ mod stop;
 mod worker_settings;
 
 pub use follow::{ServedStep, served_model};
+pub(crate) use kept::StaysOpen;
 pub use kept::{KeptDocument, load_served_model};
 pub(super) use kept_answers::StartingAnswers;
 

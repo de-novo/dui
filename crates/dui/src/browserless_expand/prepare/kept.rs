@@ -7,7 +7,7 @@ use super::{
         request::PrepareModelRequest,
     },
     first_run::{FirstRun, RecoveredReads},
-    follow::{ServedDocument, ServedStep, failed, milliseconds, reason_of},
+    follow::{ServedDocument, ServedStep, Take, failed, milliseconds, reason_of},
     layout_bridge::KnownGeometry,
     opening,
     plan::{ExecutionPlan, plan_execution},
@@ -15,12 +15,14 @@ use super::{
 use crate::restyle::SheetSwaps;
 use dui_core::source_model::SourceModel;
 use dui_css::cascade::ElementNames;
+use dui_ports::FollowEnd;
 use flate2::{Compression, read::GzDecoder, write::GzEncoder};
 use serde_json::{Value, json};
 use std::{
     collections::BTreeSet,
     io::Read as _,
-    sync::{Mutex, PoisonError},
+    path::PathBuf,
+    sync::{Arc, Mutex, PoisonError, atomic::AtomicBool},
     time::Instant,
 };
 
@@ -32,6 +34,13 @@ pub struct KeptDocument {
     output: Vec<u8>,
     elements: BTreeSet<ElementNames>,
     known: Mutex<KnownGeometry>,
+}
+
+/// What a page that stays open needs beside its document.
+pub(crate) struct StaysOpen {
+    pub(crate) cancellation: Arc<AtomicBool>,
+    /// Where it writes what it had at its start, for a later page in its place.
+    pub(crate) opened_with: Option<PathBuf>,
 }
 
 /// Executes the served document once and gives what it comes to.
@@ -87,6 +96,37 @@ impl KeptDocument {
     pub fn is_refuted(&self) -> bool {
         let known = self.known.lock().unwrap_or_else(PoisonError::into_inner);
         known.refuted.is_some()
+    }
+
+    /// Opens the document again and keeps it open, with the sizes that it was told. A picture
+    /// that `is_drawn` of it needs no other one while the server has nothing else.
+    pub(crate) fn follow(
+        &self,
+        model: &SourceModel,
+        request: &PrepareModelRequest<'_>,
+        page: StaysOpen,
+        is_drawn: bool,
+        take: Take<'_>,
+    ) -> Result<FollowEnd, String> {
+        let active = ProbeContext {
+            cancellation: Some(page.cancellation),
+            opened_with: page.opened_with,
+            known_stylesheets: Some(Arc::default()),
+            ..self.active.clone()
+        };
+        // The document that is kept stays as it is.
+        let known = self.known.lock().unwrap_or_else(PoisonError::into_inner);
+        let known = Mutex::new(known.clone());
+        let document = ServedDocument {
+            model,
+            request,
+            plan: &self.plan,
+            active: &active,
+            recovered: &self.recovered,
+            known: &known,
+        };
+        let drawn = is_drawn.then(|| unpack(&self.output)).flatten();
+        document.follow(drawn, take)
     }
 
     /// What the document comes to with other texts of its stylesheets, without running it.

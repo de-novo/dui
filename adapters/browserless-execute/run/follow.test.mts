@@ -31,3 +31,18 @@ test("the page says that it heard the server before it takes the change in", asy
   assert.deepEqual(await page.word(), { follow: "heard" });
   assert.equal((await page.word()).follow, "changed");
 });
+
+test("the page says when it listens, after what it loaded and before what it hears", async (context) => {
+  const server = await serve(context, {
+    "/": ["text/html", "<!doctype html><script>new EventSource('/events')</script>"],
+  });
+  const page = open(context, server.origin, true);
+  const words = [await page.word(), await page.word(), await page.word(), await page.word()];
+  assert.deepEqual(
+    words.map((fact) => fact.follow),
+    ["opened", "heard", "listens", "unchanged"],
+  );
+  server.send("2");
+  assert.equal((await page.word()).follow, "heard");
+  assert.equal((await page.word()).follow, "unchanged", "it listens already");
+});

@@ -119,11 +119,11 @@ export function open(
     hangUp: () => child.stdin!.end(),
     result: (file = path.join(root, "out.json")) => JSON.parse(readFileSync(file, "utf8")),
     word,
-    /** What the page came to: every word but the one that it heard the server. */
+    /** What the page came to: every word but those that it hears the server. */
     async next(): Promise<Fact> {
       for (;;) {
         const fact = await word();
-        if (fact.follow !== "heard") return fact;
+        if (fact.follow !== "heard" && fact.follow !== "listens") return fact;
       }
     },
   };
