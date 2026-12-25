@@ -6,6 +6,7 @@ import {
   bindWindowForResources, remoteResourceEntry, resolveLocal, resourceEntry, stylesheetFetchOwner,
   stylesheetResponseDecision,
 } from '../network/served-resources.mjs';
+import { parseStyleBlocksWhenRead } from '../style/style-blocks.mts';
 import { installSvgFontSizes } from '../style/svg-font-size.mjs';
 import { fixStyleFacts } from '../style/window-facts/style-facts.mts';
 import { html, readArtifact, servedContentType, state } from './artifacts.mjs';
@@ -15,6 +16,7 @@ import { fixHardware } from './hardware.mjs';
 import { fixRealms } from './realms.mjs';
 
 installSvgFontSizes();
+parseStyleBlocksWhenRead();
 fixRealms();
 fixEventTimes();
 fixHardware();
