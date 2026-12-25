@@ -5,6 +5,7 @@ import { servedMode } from "../host/options.mjs";
 import { window } from "../host/sandbox.mjs";
 import { noteServerWords } from "../run/server-words.mts";
 import { noteUpdateClient } from "../run/update-client.mts";
+import { virtualNow } from "../time/clock.mjs";
 import { EventStreamParser, type StreamEvent } from "./event-stream.mts";
 import { network } from "./ledger.mjs";
 import { signInAttempt } from "./sign-in-attempt.mts";
@@ -14,6 +15,13 @@ import { takingServerEvent } from "./update-requests.mts";
 
 // How long a browser waits before it connects to a stream again, unless the stream says it.
 const RECONNECTION_MS = 3000;
+
+// How long the server may take to answer what the page told it. A server on the same computer that
+// has something to say does so in a few milliseconds; most messages of a page have no answer.
+const ANSWER_MS = 150;
+// What a page says about a change it says at once. What it says later on its own clock, such as a
+// sign of life twice a minute, is about something else.
+const ABOUT_THE_CHANGE_MS = 1000;
 
 type Delivery = () => void;
 const waiting: { delivery: Delivery; message: boolean }[] = [];
@@ -45,8 +53,23 @@ export function serverSpoke(): Promise<void> {
     };
   });
 }
+/** Whether the page has told the server something about what the server said last. */
+let told = false;
+/** When the page took that in, on its own clock. */
+let takenAt = 0;
+/** Whether the server answers what the page told it about the change that it just took in. */
+export async function serverAnswers(): Promise<boolean> {
+  if (!told) return false;
+  if (!waiting.length) {
+    const patience = new Promise<void>((resolve) => setTimeout(resolve, ANSWER_MS));
+    await Promise.race([serverSpoke(), patience]);
+  }
+  return waiting.length > 0;
+}
 /** Runs what the server sent so far, in order. Returns how many events that were. */
 export async function takeServerEvents(): Promise<number> {
+  told = false;
+  takenAt = virtualNow;
   const taken = waiting.splice(0);
   for (const { delivery, message } of taken) await takingServerEvent(delivery, message);
   return taken.length;
@@ -168,6 +191,7 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
         network.pending.push({ url: this.url, type: "WebSocket" });
         return;
       }
+      if (virtualNow - takenAt < ABOUT_THE_CHANGE_MS) told = true;
       this.#socket.send(data);
     }
     close(code?: number, reason?: string) {
