@@ -1,186 +1,216 @@
-//! `text-wrap-style: balance` (CSS Text 4 §7.2): the UA picks soft breaks so that
-//! line lengths stay even while the line count matches the unbalanced greedy result.
-//! The spec leaves the algorithm open; this pass binary-searches the narrowest line
-//! width whose greedy wrap still produces the same number of lines, which is the
-//! technique the spec sketch describes. Only fully measured, direct ASCII text
-//! participates; anything else keeps the greedy result rather than inventing breaks.
+//! `text-wrap-style: balance`. CSS Text 4 §5.4 asks for lines whose remaining space is even, in
+//! as many lines as without it, and leaves the way open. This is Chrome's way, taken from its
+//! documented behaviour (paragraph_line_breaker.cc and score_line_breaker.cc of Chromium, BSD)
+//! and checked with Chrome 161 on paragraphs with inline code, links, larger words, an indent
+//! and hyphens at every seventh width from 120 to 640 px:
+//!
+//! - Only the lines up to the first forced break take part, and only up to six of them.
+//! - The line ends are the ones with the least sum of the squared remaining spaces. A last line
+//!   with a single word costs much more.
+//! - Where that needs another number of lines, or there are less than four words, the lines are
+//!   broken at the narrowest width that keeps their number. Forced breaks rule this out.
+//! - Lines with a word that is wider than the block stay as they are.
 use super::{
     glyph_space,
     inline::{
-        items::{InlineItem, InlineLineEntry, InlineToken},
-        line_box::{InlineLine, InlineStrut},
+        items::InlineToken,
+        line_box::InlineLine,
+        tokens::{advance_from, unit_end},
     },
-    leaf_context::TextIndent,
     style_values::keyword,
 };
 use crate::style::ComputedStyle;
 use dui_core::source_model as sm;
+use std::collections::BTreeSet;
 
-pub(super) fn eligible(
-    style: &ComputedStyle,
-    items: &[InlineItem],
-    tokens: &[InlineToken],
-) -> bool {
+const MOST_LINES: usize = 6;
+const SINGLE_LAST_WORD: f64 = 10_000.0;
+const OVERFULL: f64 = 1e12;
+/// How far a line may be too narrow and still hold its words.
+const SLACK: f64 = 0.01;
+
+/// Where lines end instead of at the width of the block.
+#[derive(Clone, Debug)]
+pub(super) enum LineEnds {
+    /// Before the words that start with one of these tokens.
+    Before(BTreeSet<usize>),
+    /// At this width.
+    Width(f64),
+}
+
+pub(super) fn eligible(style: &ComputedStyle, tokens: &[InlineToken]) -> bool {
     keyword(&style.values, sm::StyleProperty::LineBreakStrategy) == Some("balance")
         && keyword(&style.values, sm::StyleProperty::WhiteSpace).unwrap_or("normal") == "normal"
-        && items.is_empty()
-        && !style
-            .values
-            .get(&sm::StyleProperty::TextIndent)
-            .is_some_and(|v| TextIndent::nonzero_value(v, 0))
         && tokens.iter().all(|token| {
             token.tab.is_none()
                 && !token.preserved_space
                 && !token.unsupported_word_break
-                && token.replaced.is_none()
+                && token.hyphen.is_none()
                 && token.width.is_finite()
                 && token.width >= 0.0
-                && token.segments.iter().all(|segment| segment.text.is_ascii())
         })
 }
 
-/// Collect the word token indices of one hard-break segment in order. Spaces are not
-/// words; a duplicated or out-of-order index means the segment is not simple text.
-fn word_indices(lines: &[InlineLine], tokens: &[InlineToken]) -> Option<Vec<usize>> {
-    let mut words = Vec::new();
-    for line in lines {
-        for entry in &line.entries {
-            let Some(index) = entry.token else { continue };
-            if tokens[index].space || tokens[index].hard_break {
-                continue;
-            }
-            if words.last().is_some_and(|last| *last >= index) {
-                return None;
-            }
-            words.push(index);
-        }
+/// What another line costs beside its remaining space, for each pixel of the block's width.
+pub(super) fn line_cost(style: &ComputedStyle, font_size: f64) -> f64 {
+    if keyword(&style.values, sm::StyleProperty::TextAlign) == Some("justify") {
+        0.0
+    } else {
+        font_size * 4.0
     }
-    (words.len() >= 2).then_some(words)
 }
 
-/// Widths of each word and of the collapsed separator run before each following word.
-fn widths_and_spaces(words: &[usize], tokens: &[InlineToken]) -> Option<(Vec<f64>, Vec<f64>)> {
-    let mut widths = Vec::with_capacity(words.len());
-    let mut spaces = Vec::with_capacity(words.len() - 1);
-    for (index, &token_index) in words.iter().enumerate() {
-        widths.push(tokens[token_index].width);
-        if index + 1 == words.len() {
-            break;
-        }
-        let next = words[index + 1];
-        let between = &tokens[token_index + 1..next];
-        if between.is_empty() || !between.iter().all(|token| token.space) {
-            return None;
-        }
-        spaces.push(between.iter().map(|token| token.width).sum());
-    }
-    Some((widths, spaces))
+/// A place where a line may end, on a line without an end.
+struct LineEnd {
+    /// The end of the text before it.
+    text: f64,
+    /// The start of the text after it.
+    next: f64,
+    /// The token that starts the text after it.
+    token: usize,
 }
 
-/// Greedy first-fit partition of `widths` into lines of at most `limit`, dropping the
-/// separator at each break. A word wider than `limit` stays alone on its line.
-fn greedy_partition(
-    widths: &[f64],
-    spaces: &[f64],
-    ends: &[f64],
-    limit: f64,
-) -> Vec<(usize, usize)> {
-    let mut out = Vec::new();
-    let mut start = 0usize;
-    let mut used = widths[0];
-    for index in 1..widths.len() {
-        let added = spaces[index - 1] + widths[index];
-        if used + added - ends[index] > limit + 0.01 {
-            out.push((start, index));
-            start = index;
-            used = widths[index];
+/// The start of the text and every line end in it up to a forced break.
+fn line_ends(tokens: &[InlineToken]) -> Vec<LineEnd> {
+    let mut ends: Vec<LineEnd> = Vec::new();
+    let (mut at, mut index) = (0.0, 0);
+    while let Some(token) = tokens.get(index).filter(|token| !token.hard_break) {
+        if token.stays() || token.collapsible_space() {
+            // Spaces at the start of the text are left out.
+            if token.stays() || !ends.is_empty() {
+                at += token.width;
+            }
+            index += 1;
+            continue;
+        }
+        match ends.last_mut() {
+            Some(end) => (end.next, end.token) = (at, index),
+            None => ends.push(LineEnd {
+                text: 0.0,
+                next: 0.0,
+                token: index,
+            }),
+        }
+        let end = unit_end(tokens, index, true);
+        at += advance_from(&tokens[index..end], 0.0);
+        ends.push(LineEnd {
+            text: at - glyph_space::trailing(&tokens[end - 1]),
+            next: at,
+            token: end,
+        });
+        index = end;
+    }
+    ends
+}
+
+/// The best way to come to a line end: what it costs, the line end before it and the number of
+/// lines.
+#[derive(Clone, Copy)]
+struct Way {
+    cost: f64,
+    from: usize,
+    lines: usize,
+}
+
+/// The tokens that start the lines after the first when the remaining spaces are the most even.
+fn even_spaces(ends: &[LineEnd], limits: [f64; 2], line_cost: f64) -> Option<Vec<usize>> {
+    let last = ends.len().checked_sub(1).filter(|last| *last >= 4)?;
+    let mut ways = vec![Way {
+        cost: 0.0,
+        from: 0,
+        lines: 0,
+    }];
+    for (index, end) in ends.iter().enumerate().skip(1) {
+        let mut best = Way {
+            cost: f64::INFINITY,
+            from: 0,
+            lines: 0,
+        };
+        for (from, way) in ways.iter().enumerate() {
+            let limit = if way.lines == 0 { limits[0] } else { limits[1] };
+            let left = limit - (end.text - ends[from].next);
+            let space = if left < -SLACK { OVERFULL } else { left * left };
+            if way.cost + space <= best.cost {
+                best = Way {
+                    cost: way.cost + space,
+                    from,
+                    lines: way.lines + 1,
+                };
+            }
+        }
+        best.cost += line_cost;
+        if index + 1 == last {
+            best.cost += SINGLE_LAST_WORD;
+        }
+        ways.push(best);
+    }
+    let mut starts = Vec::new();
+    let mut from = ways[last].from;
+    while from > 0 {
+        starts.push(ends[from].token);
+        from = ways[from].from;
+    }
+    Some(starts)
+}
+
+/// The number of lines up to the first forced break.
+fn first_lines(lines: &[InlineLine]) -> usize {
+    lines
+        .iter()
+        .position(|line| line.last)
+        .map_or(lines.len(), |last| last + 1)
+}
+
+/// The narrowest width, to a pixel, that `lines` can be broken at without more of them.
+fn narrowest(
+    lines: &[InlineLine],
+    widest: f64,
+    word: f64,
+    again: &impl Fn(LineEnds) -> Vec<InlineLine>,
+) -> f64 {
+    let average = lines.iter().map(|line| line.width).sum::<f64>() / lines.len() as f64;
+    let (mut low, mut high) = (average * 0.8, widest);
+    while low + 1.0 < high {
+        let middle = f64::midpoint(low, high);
+        if word <= middle + SLACK && again(LineEnds::Width(middle)).len() <= lines.len() {
+            high = middle;
         } else {
-            used += added;
+            low = middle;
         }
     }
-    out.push((start, widths.len()));
-    out
+    high
 }
 
+/// The lines with even remaining spaces. `again` breaks the same text at other line ends.
+/// `None` when `lines` stay as they are.
 pub(super) fn finish(
-    lines: &mut [InlineLine],
+    lines: &[InlineLine],
     tokens: &[InlineToken],
-    floor: f64,
-    strut: Option<InlineStrut>,
-) {
-    let line_count = lines.len();
-    // CSS Text 4 §5.4 lets the UA treat `balance` as `auto` when more than ten
-    // lines would be balanced; the greedy result is the correct geometry there.
-    if !(2..=10).contains(&line_count) {
-        return;
+    again: impl Fn(LineEnds) -> Vec<InlineLine>,
+) -> Option<Vec<InlineLine>> {
+    let line_cost = tokens.first()?.balance?;
+    let count = first_lines(lines);
+    if !(2..=MOST_LINES).contains(&count) {
+        return None;
     }
-    let Some(words) = word_indices(lines, tokens) else {
-        return;
-    };
-    if words.len() < line_count {
-        return;
+    let (first, second) = (&lines[0], &lines[1]);
+    let limits = [first.available_width, second.available_width];
+    let ends = line_ends(tokens);
+    let word = ends
+        .windows(2)
+        .map(|pair| pair[1].text - pair[0].next)
+        .fold(0.0, f64::max);
+    if word > limits[0].min(limits[1]) + SLACK {
+        return None;
     }
-    let Some((widths, spaces)) = widths_and_spaces(&words, tokens) else {
-        return;
-    };
-    // What each word leaves out when a line ends with it.
-    let ends: Vec<f64> = words
-        .iter()
-        .map(|word| glyph_space::trailing(&tokens[*word]))
-        .collect();
-    let capacity = lines
-        .iter()
-        .map(|line| line.available_width)
-        .fold(f64::INFINITY, f64::min);
-    if !capacity.is_finite() || capacity <= 0.0 {
-        return;
+    let starts = even_spaces(&ends, limits, line_cost * second.available_width);
+    if let Some(starts) = starts.filter(|starts| starts.len() + 1 == count) {
+        let even = again(LineEnds::Before(starts.into_iter().collect()));
+        return (first_lines(&even) == count).then_some(even);
     }
-    if greedy_partition(&widths, &spaces, &ends, capacity).len() != line_count {
-        // The greedy builder already produced these lines at this width; a mismatch
-        // means the token stream is not the simple alternating shape this pass needs.
-        return;
+    if tokens.iter().any(|token| token.hard_break) {
+        return None;
     }
-    // Narrowest width that still wraps greedily into the same line count. The count is
-    // monotonically non-increasing in width, so binary search converges on the point
-    // where one more line would appear; at that width every line count stays even.
-    let mut low = 0.0f64;
-    let mut high = capacity;
-    for _ in 0..48 {
-        let mid = (low + high) / 2.0;
-        if greedy_partition(&widths, &spaces, &ends, mid).len() <= line_count {
-            high = mid;
-        } else {
-            low = mid;
-        }
-    }
-    let partition = greedy_partition(&widths, &spaces, &ends, high);
-    if partition.len() != line_count {
-        return;
-    }
-
-    let mut y = lines.first().map(|line| line.y).unwrap_or(0.0);
-    for (row, (start, end)) in partition.iter().copied().enumerate() {
-        let mut entries = Vec::new();
-        let mut width = 0.0;
-        for word in start..end {
-            if word != start {
-                // Reattach the collapsed separator before this word. It is the first
-                // space token after the previous word, which `widths_and_spaces`
-                // already validated.
-                let token_index = words[word - 1] + 1;
-                let space = spaces[word - 1];
-                entries.push(InlineLineEntry::new(Some(token_index), space));
-                width += space;
-            }
-            entries.push(InlineLineEntry::new(Some(words[word]), widths[word]));
-            width += widths[word];
-        }
-        let line = &mut lines[row];
-        glyph_space::end_line(&mut entries, &mut width, tokens, line.available_width);
-        line.entries = entries;
-        line.width = width;
-        line.measure(tokens, floor, strut);
-        line.y = y;
-        y += line.line_height;
-    }
+    let width = narrowest(lines, second.available_width, word, &again);
+    Some(again(LineEnds::Width(width))).filter(|even| even.len() == count)
 }
