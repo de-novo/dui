@@ -468,6 +468,7 @@ impl<'r> RoutedRequest<'r> {
             font_inputs: remote.font_inputs.into(),
             remote_unavailable: remote.unavailable.into(),
             redirect: self.redirect.clone(),
+            known_stylesheets: None,
             forwarded: None,
         })
     }

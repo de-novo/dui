@@ -121,7 +121,7 @@ fn root_font_value_px(
             let min = viewport_length_px(min, viewport, initial_font_size, font)?;
             let preferred = viewport_length_px(preferred, viewport, initial_font_size, font)?;
             let max = viewport_length_px(max, viewport, initial_font_size, font)?;
-            Some(preferred.clamp(min, max))
+            Some(sm::calculation::between(min, preferred, max))
         }
         sm::StyleValue::Token { resolved, .. } => resolved
             .as_deref()

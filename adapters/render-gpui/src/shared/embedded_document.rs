@@ -3,7 +3,7 @@
 use super::{painter::SharedPainter, style_values::frame};
 use crate::{ArchiveFiles, Card, RenderEnv, RenderReport, card_env};
 use dui_layout::BoxNode;
-use gpui::{App, Bounds, ContentMask, Pixels, Window, WindowTextSystem, point, px, size};
+use gpui::{App, Bounds, Pixels, Window, WindowTextSystem, point, px, size};
 use serde_json::Value;
 use std::{collections::BTreeMap, rc::Rc};
 
@@ -90,7 +90,7 @@ impl SharedPainter<'_> {
             origin: frame(node).origin + point(px(left as f32), px(top as f32)),
             size: size(px(width), px(height)),
         };
-        window.with_content_mask(Some(ContentMask { bounds }), |window| {
+        crate::pen::masked(window, bounds, |window| {
             card.paint_over(bounds.origin, self.scale, window, cx);
         });
     }

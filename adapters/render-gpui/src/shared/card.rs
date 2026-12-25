@@ -3,12 +3,12 @@
 use super::{
     context::SharedPaintContext,
     layout::SharedLayout,
-    painter::SharedPainter,
+    painter::{Known, SharedPainter},
     pixel_snapping,
     projection::project,
     style_values::{Rect, frame, keyword},
 };
-use crate::RenderEnv;
+use crate::{RenderEnv, paint_order::Step};
 use dui_layout::BoxNode;
 use gpui::{App, Pixels, Point, Window};
 use std::collections::BTreeMap;
@@ -196,28 +196,103 @@ impl SharedPaintContext {
     }
 }
 
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn paint_card(
-    layout: &SharedLayout,
-    context: &SharedPaintContext,
-    env: &RenderEnv,
-    origin: Point<Pixels>,
-    scale: f32,
-    background: u32,
-    window: &mut Window,
-    cx: &mut App,
-) {
-    let mut root = context.scrolled_root(&layout.tree.root);
-    project(&mut root, origin, scale.into());
-    let device = f64::from(window.scale_factor());
-    let zoomed = (scale - 1.0).abs() > f32::EPSILON;
-    if !zoomed {
-        pixel_snapping::settle_edges(&mut root, &context.styles, device);
+type Steps<'a> = Vec<Step<'a>>;
+
+self_cell::self_cell!(
+    /// The boxes of a screen at one place and scale, with the steps that paint them.
+    struct Ordered {
+        owner: BoxNode,
+        #[covariant]
+        dependent: Steps,
     }
-    pixel_snapping::apply(&mut root, &context.styles, device, zoomed);
-    SharedPainter::new(context, env, &layout.coverage, scale)
-        .with_canvas(&root.id, background)
-        .paint_tree(&root, window, cx);
+);
+
+/// What the painter of a screen reads besides its boxes.
+#[derive(Clone, Copy)]
+pub(crate) struct Screen<'a> {
+    pub layout: &'a SharedLayout,
+    pub context: &'a SharedPaintContext,
+    pub env: &'a RenderEnv,
+    pub background: u32,
+}
+
+impl<'a> Screen<'a> {
+    fn painter(&self, root: &'a BoxNode, scale: f32, known: Known) -> SharedPainter<'a> {
+        SharedPainter::new(self.context, self.env, &self.layout.coverage, scale)
+            .with_known(known)
+            .with_canvas(&root.id, self.background)
+    }
+}
+
+/// The boxes of a screen at one place and scale, ready to paint.
+pub(crate) struct PlacedCard {
+    boxes: Boxes,
+    scale: f32,
+    known: Known,
+}
+
+enum Boxes {
+    /// Without an order yet.
+    Placed(Box<BoxNode>),
+    Ordered(Ordered),
+    /// While they get their order.
+    Taken,
+}
+
+impl PlacedCard {
+    pub(crate) fn new(
+        screen: Screen,
+        (origin, scale): (Point<Pixels>, f32),
+        window: &Window,
+    ) -> Self {
+        let context = screen.context;
+        let mut root = context.scrolled_root(&screen.layout.tree.root);
+        project(&mut root, origin, scale.into());
+        let device = f64::from(window.scale_factor());
+        let zoomed = (scale - 1.0).abs() > f32::EPSILON;
+        if !zoomed {
+            pixel_snapping::settle_edges(&mut root, &context.styles, device);
+        }
+        pixel_snapping::apply(&mut root, &context.styles, device, zoomed);
+        Self {
+            boxes: Boxes::Placed(Box::new(root)),
+            scale,
+            known: Known::default(),
+        }
+    }
+
+    /// Finds the order in which the boxes are painted, which takes time of its own. Returns
+    /// whether it was not known yet.
+    pub(crate) fn order(&mut self, screen: Screen) -> bool {
+        let root = match std::mem::replace(&mut self.boxes, Boxes::Taken) {
+            Boxes::Placed(root) => *root,
+            done @ (Boxes::Ordered(_) | Boxes::Taken) => {
+                self.boxes = done;
+                return false;
+            }
+        };
+        self.boxes = Boxes::Ordered(Ordered::new(root, |root| {
+            let painter = screen.painter(root, self.scale, Known::default());
+            let steps = painter.order_tree(root);
+            self.known = painter.into_known();
+            steps
+        }));
+        true
+    }
+
+    /// Paints the screen, or the steps whose turn it is.
+    pub(crate) fn paint(&mut self, screen: Screen, window: &mut Window, cx: &mut App) {
+        self.order(screen);
+        let Boxes::Ordered(boxes) = &self.boxes else {
+            return;
+        };
+        let known = std::mem::take(&mut self.known);
+        self.known = boxes.with_dependent(|root, steps| {
+            let painter = screen.painter(root, self.scale, known);
+            painter.paint_tree(root, steps, window, cx);
+            painter.into_known()
+        });
+    }
 }
 
 #[cfg(test)]

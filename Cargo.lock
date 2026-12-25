@@ -245,6 +245,7 @@ dependencies = [
  "dui-lang-typescript",
  "dui-layout",
  "dui-layout-reads",
+ "dui-loopback",
  "dui-ports",
  "dui-render-browserless",
  "dui-storage",
@@ -262,6 +263,7 @@ dependencies = [
  "signal-hook",
  "tempfile",
  "tree-sitter",
+ "tree-sitter-javascript",
  "tree-sitter-typescript",
  "url",
 ]
@@ -398,10 +400,15 @@ dependencies = [
 name = "dui-live-check"
 version = "0.2.1"
 dependencies = [
+ "dui-core",
  "serde",
  "serde_json",
  "ureq",
 ]
+
+[[package]]
+name = "dui-loopback"
+version = "0.2.1"
 
 [[package]]
 name = "dui-ports"

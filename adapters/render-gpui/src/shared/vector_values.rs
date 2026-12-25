@@ -77,8 +77,20 @@ pub(crate) fn style(
     units: ElementUnits<'_>,
     root: bool,
 ) -> Value {
+    styles(node, computed, tokens, env, (units, root), &|_| true)
+}
+
+/// The same for the properties that are `wanted`.
+fn styles(
+    node: &Value,
+    computed: &ComputedStyle,
+    tokens: &BTreeMap<String, Value>,
+    env: &RenderEnv,
+    (units, root): (ElementUnits<'_>, bool),
+    wanted: &dyn Fn(&str) -> bool,
+) -> Value {
     let color = computed.values.get("color");
-    let mut winners: Vec<(&str, Value)> = Vec::new();
+    let mut winners: Vec<(&str, Value, &Value)> = Vec::new();
     for declaration in node
         .get("style")
         .and_then(Value::as_array)
@@ -92,6 +104,9 @@ pub(crate) fn style(
         ) else {
             continue;
         };
+        if !wanted(property) {
+            continue;
+        }
         // The rasterizer inherits by itself below the root. Writing the copy would also
         // keep an element a `use` instantiates from taking the styles of the `use`.
         if !root && declaration["provenance"] == "inherited" {
@@ -110,24 +125,31 @@ pub(crate) fn style(
         };
         let tag = node.get("tag").and_then(Value::as_str).unwrap_or_default();
         let value = super::lighting::in_filter_space(tag, property, value, &computed.values);
-        winners.retain(|(name, _)| *name != property);
-        winners.push((property, value));
+        winners.retain(|(name, ..)| *name != property);
+        winners.push((property, value, &declaration["from"]["text"]));
     }
     if root {
         for (property, value) in &computed.values {
             let property = property.as_str();
             if (INHERITED.contains(&property) || FROM_PAGE.contains(&property))
-                && !winners.iter().any(|(name, _)| *name == property)
+                && !winners.iter().any(|(name, ..)| *name == property)
                 && !own_attribute(node, property)
                 && let Some(value) = declared(value, color)
             {
-                winners.push((property, value));
+                winners.push((property, value, &Value::Null));
             }
         }
     }
     winners
         .into_iter()
-        .map(|(property, value)| json!({"property": property, "value": value}))
+        .map(|(property, value, source)| {
+            // The text of a transform without a type tells whether the attribute stands.
+            if property == "transform" && value["kind"] == "unresolved" {
+                json!({"property": property, "value": value, "from": {"text": source}})
+            } else {
+                json!({"property": property, "value": value})
+            }
+        })
         .collect()
 }
 
@@ -144,7 +166,8 @@ fn own_attribute(node: &Value, property: &str) -> bool {
     })
 }
 
-/// A copy of a drawing with the computed values of all its elements.
+/// A copy of a drawing with the computed values of all its elements, without the styles that
+/// the text of the drawing does not depend on.
 pub(super) fn drawing<'u>(
     node: &Value,
     parent: &Values,
@@ -173,7 +196,9 @@ pub(super) fn drawing<'u>(
         };
         out.insert(name.clone(), value);
     }
-    let style = style(node, &computed, tokens, env, own, root);
+    let tag = node.get("tag").and_then(Value::as_str).unwrap_or_default();
+    let wanted = |property: &str| crate::inline_svg::read_styles::reads_style(tag, property);
+    let style = styles(node, &computed, tokens, env, (own, root), &wanted);
     if style.as_array().is_some_and(|style| !style.is_empty()) {
         out.insert("style".into(), style);
     }

@@ -130,7 +130,7 @@ fn a_read_remote_sheet_replaces_the_map_time_unread_marker() {
         &execution,
         project,
         &project.join("dist/index.html"),
-        &Map::new(),
+        runtime_stylesheet_cascade(&execution, &Map::new()),
         1440.0,
         Some(920.0),
     );
@@ -189,7 +189,7 @@ fn executed_sheets_replace_static_readable_evidence_and_report_failed_loads() {
         &execution,
         project,
         &project.join("dist/index.html"),
-        &Map::new(),
+        runtime_stylesheet_cascade(&execution, &Map::new()),
         1440.0,
         Some(920.0),
     );
@@ -431,7 +431,7 @@ fn screen_font_evidence_follows_settled_media_and_load_outcome() {
             &execution,
             project,
             &project.join("dist/index.html"),
-            &Map::new(),
+            runtime_stylesheet_cascade(&execution, &Map::new()),
             1440.0,
             Some(920.0),
         );
@@ -545,7 +545,7 @@ fn a_proven_constituent_is_represented_by_its_exact_executed_container() {
         &execution,
         project,
         &project.join("dist/index.html"),
-        &Map::new(),
+        runtime_stylesheet_cascade(&execution, &Map::new()),
         1440.0,
         Some(920.0),
     );
@@ -597,7 +597,7 @@ fn an_exact_font_rule_and_asset_in_executed_output_represents_the_face() {
         &execution,
         project,
         &project.join("dist/index.html"),
-        &Map::new(),
+        runtime_stylesheet_cascade(&execution, &Map::new()),
         1440.0,
         Some(920.0),
     );
@@ -643,6 +643,25 @@ fn an_exact_font_rule_and_asset_in_executed_output_represents_the_face() {
         assert_eq!(
             faces[0].screen_evidence.as_ref().map(|ev| &ev.status),
             Some(&expected)
+        );
+    }
+}
+
+#[test]
+fn stylesheets_that_stayed_the_same_are_not_read_again() {
+    let execution = |css: &str| {
+        json!({"stylesheets": [
+            {"kind": "style", "status": "readable", "media": "", "cssText": css},
+        ]})
+    };
+    let known = super::KnownStylesheets::default();
+    let remote = Map::new();
+    for css in [".a{color:red}", ".a{color:red}", ".a{color:blue}"] {
+        let execution = execution(css);
+        assert_eq!(
+            known.read(&execution, &remote),
+            runtime_stylesheet_cascade(&execution, &remote),
+            "{css}"
         );
     }
 }

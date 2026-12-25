@@ -134,7 +134,12 @@ pub(super) fn converted_output(
     if let Some((reason, evidence)) = structured_runtime_failure(&output) {
         return Err(ProbeFailure::with_output(reason, output, Some(evidence)));
     }
-    if !context.build.record(&context.executed_files(), reads) {
+    let recorded = if context.served {
+        context.build.record_alone(&context.executed_files(), reads)
+    } else {
+        context.build.record(&context.executed_files(), reads)
+    };
+    if !recorded {
         return Err(ProbeFailure::without_output(
             "execution-input-missing: runtime file identities conflict or are unavailable".into(),
         ));
@@ -195,49 +200,63 @@ pub(super) fn converted_output(
         }
         record_evidence(&mut output, "routeProvenance", provenance);
     }
-    let converted = model_with_executed_root(
-        model,
-        component,
-        &output,
-        Some(&context.project_root),
-        &proof_url,
-        context.static_document,
-    );
-    let mut converted = match converted {
-        Ok(converted) => converted,
-        Err(error) => {
-            let reason = format!("execution-output-invalid: {error}");
-            return Err(ProbeFailure::with_output(reason, output, None));
-        }
-    };
-    if destination.is_some() || context.forwarded.is_some() {
-        record_end(&mut converted, component, context, &mut output);
+    if (destination.is_some() || context.forwarded.is_some())
+        && let Some(end) = other_end(context, &output)
+    {
+        output["metrics"]["endsAt"] = json!(end);
     }
-    bind_executed_styles(&mut converted, &output, context);
-    report_unavailable_resources(&mut converted, &context.remote_unavailable);
-    Ok((output, converted))
+    match model_of_output(context, model, component, &output, &proof_url) {
+        Ok(converted) => Ok((output, converted)),
+        Err(reason) => Err(ProbeFailure::with_output(reason, output, None)),
+    }
 }
 
-/// Says on the screen that was asked for where its execution ended.
-fn record_end(
-    model: &mut SourceModel,
-    component: &str,
+/// The model of an output that was proven to be the page of `component` at `proof_url`.
+fn model_of_output(
     context: &ProbeContext,
-    output: &mut Value,
-) {
-    let (Some(asked), Some(end)) = (context.asked_route(), settled_route_from_execution(output))
-    else {
-        return;
-    };
-    if asked == end {
-        return;
-    }
-    output["metrics"]["endsAt"] = json!(end);
-    for screen in &mut model.screens {
-        if screen.component == component && screen_matches_route(screen, &asked) {
-            screen.ends_at = Some(end.clone());
+    model: &SourceModel,
+    component: &str,
+    output: &Value,
+    proof_url: &str,
+) -> Result<SourceModel, String> {
+    let mut converted = model_with_executed_root(
+        model,
+        component,
+        output,
+        Some(&context.project_root),
+        proof_url,
+        context.static_document,
+    )
+    .map_err(|error| format!("execution-output-invalid: {error}"))?;
+    if let (Some(asked), Some(end)) = (context.asked_route(), output["metrics"]["endsAt"].as_str())
+    {
+        for screen in &mut converted.screens {
+            if screen.component == component && screen_matches_route(screen, &asked) {
+                screen.ends_at = Some(end.to_owned());
+            }
         }
     }
+    bind_executed_styles(&mut converted, output, context);
+    report_unavailable_resources(&mut converted, &context.remote_unavailable);
+    Ok(converted)
+}
+
+/// The model of an output that `converted_output` proved before, with other stylesheets since.
+pub(super) fn restyled_model(
+    context: &ProbeContext,
+    model: &SourceModel,
+    component: &str,
+    output: &Value,
+) -> Result<SourceModel, String> {
+    let proof_url = navigation_destination(model, component, context, output)
+        .map_or_else(|| context.proof_url(), |there| there.url);
+    model_of_output(context, model, component, output, &proof_url)
+}
+
+/// Where an execution ended when that is not the address that was asked for.
+fn other_end(context: &ProbeContext, output: &Value) -> Option<String> {
+    let asked = context.asked_route()?;
+    settled_route_from_execution(output).filter(|end| *end != asked)
 }
 
 pub(super) fn execution_job(

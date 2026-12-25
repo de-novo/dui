@@ -7,9 +7,9 @@ use super::{
         execution_dependencies::hash_execution_dependencies, probe::execution_job,
         probe_context::ProbeContext,
     },
-    kept,
+    cache_file,
 };
-use crate::served_inputs::{Reach, ServedFacts, answers_now, reach};
+use crate::served_inputs::{Reach, ServedFacts, ask, digest, reach};
 use dui_ports::Renderer as _;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
@@ -68,13 +68,13 @@ pub(super) fn page_of(address: &str) -> String {
 /// Signs in with the form at `form`, which the application shows instead of the screen of `context`.
 pub(super) fn sign_in(context: &ProbeContext, form: &str) -> Option<SignIn> {
     let place = place(context, form);
-    let kept = place.as_ref().and_then(kept::read::<SignIn>);
+    let kept = place.as_ref().and_then(cache_file::read::<SignIn>);
     if let Some(kept) = kept.filter(|kept| kept.is_current(context)) {
         return Some(kept);
     }
     let done = submit(context, form)?;
     if let Some(place) = place {
-        kept::write(&place, &done);
+        cache_file::write(&place, &done);
     }
     Some(done)
 }
@@ -143,7 +143,10 @@ impl SignIn {
         let loaded = ServedFacts::of(&json!({ "served": { "inputs": self.served } })).inputs;
         Url::parse(&context.base_url)
             .ok()
-            .and_then(|origin| answers_now(&origin, &loaded))
+            .and_then(|origin| {
+                let wanted = loaded.keys().cloned().collect();
+                ask(&origin, wanted, |_, body| digest(&body))
+            })
             .is_some_and(|now| !loaded.is_empty() && reach(&loaded, &now) == Reach::Same)
     }
 }
@@ -159,7 +162,7 @@ fn place(context: &ProbeContext, form: &str) -> Option<std::path::PathBuf> {
         "resources",
         "requests",
     ];
-    kept::place(
+    cache_file::place(
         FOLDER,
         &json!({
             "project": context.project_root,

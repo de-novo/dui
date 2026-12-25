@@ -3,6 +3,7 @@
 mod comments_tab;
 mod diff_tab;
 mod inspect_tab;
+mod issue_lines;
 mod map;
 mod rail;
 

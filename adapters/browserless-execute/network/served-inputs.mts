@@ -10,7 +10,10 @@ const inputs = new Map<string, ServedInput>();
 /** Notes the latest answer for `url`; a body of null means that the server refused. */
 export function noteServedInput(url: string, destination: string, body: Uint8Array | null) {
   const sha256 = body ? sha256Hex(body) : null;
-  inputs.set(`${destination} ${url}`, { url, destination, sha256 });
+  const key = `${destination} ${url}`;
+  // The list is in the order of the last answers.
+  inputs.delete(key);
+  inputs.set(key, { url, destination, sha256 });
 }
 
 export function servedInputs(): ServedInput[] {

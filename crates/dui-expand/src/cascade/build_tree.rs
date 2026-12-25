@@ -250,6 +250,7 @@ impl TreeBuilder<'_> {
         ElementTree {
             subject_index: None,
             autofocus: Default::default(),
+            environments: Default::default(),
             elements,
             by_id: self.by_id,
             table_identity: 0,

@@ -1,6 +1,9 @@
 //! The states, values and styles of a screen or one of its elements.
 
-use super::{Palette, heading};
+use super::{
+    Palette, heading,
+    issue_lines::{counted, issue_lines},
+};
 use crate::{
     LengthValue, RValue,
     viewer::{
@@ -11,7 +14,6 @@ use crate::{
     },
 };
 use gpui::{prelude::*, *};
-use std::collections::BTreeMap;
 
 fn style_value(value: &RValue) -> String {
     match value {
@@ -152,8 +154,21 @@ impl Viewer {
                     self.env.width, self.env.height
                 )),
         );
+        if let Some(doubt) = self.live_doubt(card) {
+            body = body.child(p.notice(11., doubt));
+        }
+        let requests = self.live_requests(card);
+        if !requests.is_empty() {
+            body = body
+                .child(heading("Asked from the running server", p.secondary))
+                .children(
+                    counted(requests, "times")
+                        .into_iter()
+                        .map(|url| p.notice(11., url)),
+                );
+        }
         match &card.frame {
-            Err(error) => body.child(error.clone()).child(card.source.clone()),
+            Err(error) => body.child(error.clone()).children(card.source.clone()),
             Ok(frame) => self.node_details(body, card, frame),
         }
     }
@@ -371,14 +386,14 @@ impl Viewer {
             .nodes
             .get(&node.id)
             .and_then(|n| location(&n["location"]))
-            .unwrap_or_else(|| card.source.clone());
+            .or_else(|| card.source.clone());
         body = body
             .child(div().font_weight(FontWeight::BOLD).child(node.id.clone()))
             .child(format!(
                 "x {:.1}    y {:.1}    ·    {:.1} × {:.1}",
                 node.x, node.y, node.width, node.height
             ))
-            .child(div().text_color(rgb(p.secondary)).child(source));
+            .children(source.map(|source| div().text_color(rgb(p.secondary)).child(source)));
         for issue in self.node_issues(frame, &node.unresolved) {
             body = body.child(issue);
         }
@@ -400,64 +415,11 @@ impl Viewer {
 
     /// What layout, the report and the painter could not show.
     fn node_issues(&self, frame: &Frame, unresolved: &[String]) -> Vec<String> {
-        let mut issues: Vec<_> = unresolved
-            .iter()
-            .map(|reason| format!("Unresolved · {reason}"))
-            .collect();
-        let reported = frame
-            .report
-            .unrenderable
-            .iter()
-            .chain(&frame.report.unresolved);
-        issues.extend(reported.map(|issue| {
-            let kind = if issue.unrenderable {
-                "Unrenderable"
-            } else {
-                "Unresolved"
-            };
-            format!("{kind} · {} · {}", issue.property, issue.reason)
-        }));
         let failures = self.paint_failures.borrow();
         let failures = self
             .selected
-            .and_then(|i| failures.get(&(self.generation, i)));
-        issues.extend(
-            failures
-                .into_iter()
-                .flatten()
-                .map(|(property, reason)| format!("Unrenderable · {property} · {reason}")),
-        );
-        counted(issues)
-    }
-}
-
-/// Each line once, in the order of its first place, with how often it was there.
-fn counted(lines: Vec<String>) -> Vec<String> {
-    let mut known: Vec<(String, usize)> = Vec::new();
-    let mut places = BTreeMap::new();
-    for line in lines {
-        let place = *places.entry(line.clone()).or_insert(known.len());
-        match known.get_mut(place) {
-            Some((_, count)) => *count += 1,
-            None => known.push((line, 1)),
-        }
-    }
-    known
-        .into_iter()
-        .map(|(line, count)| match count {
-            1 => line,
-            count => format!("{line} · {count} times"),
-        })
-        .collect()
-}
-
-#[cfg(test)]
-mod tests {
-    use super::counted;
-
-    #[test]
-    fn a_reason_shows_once_with_a_count() {
-        let lines = ["b", "a", "b", "b"].map(str::to_owned).to_vec();
-        assert_eq!(counted(lines), ["b · 3 times", "a"]);
+            .and_then(|i| failures.get(&(self.generation, i)))
+            .map_or(&[][..], Vec::as_slice);
+        issue_lines(unresolved, &frame.report, failures)
     }
 }

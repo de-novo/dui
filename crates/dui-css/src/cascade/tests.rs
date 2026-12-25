@@ -1,6 +1,7 @@
 //! Unit tests of the stylesheet reader, one file per concept.
 
 mod box_shorthands;
+mod change;
 mod conditions;
 mod grid;
 mod keyframes;

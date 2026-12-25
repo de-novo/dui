@@ -3,6 +3,9 @@
 use crate::environment::EnvironmentSubstitution;
 use crate::options::Viewport;
 use dui_core::source_model as sm;
+use dui_core::source_model::calculation::{
+    LENGTH_LIMIT, between, constant, greatest, least, result_within,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Number {
@@ -106,7 +109,9 @@ fn tokenize(input: &str, viewport: Viewport) -> Option<Vec<Token>> {
                     at += 1;
                 }
                 if bytes.get(at) != Some(&b'(') {
-                    return None;
+                    let value = constant(&input[start..at].to_ascii_lowercase())?;
+                    out.push(Token::Number(Number::Number(value)));
+                    continue;
                 }
                 out.push(Token::Function(input[start..at].to_ascii_lowercase()));
             }
@@ -215,12 +220,12 @@ impl<'a> Parser<'a> {
                 let values = lengths.iter().map(|(px, _)| *px).collect::<Vec<_>>();
                 let value = match (name, values.as_slice()) {
                     ("min", [first, rest @ ..]) if !rest.is_empty() => {
-                        rest.iter().fold(*first, |a, b| a.min(*b))
+                        rest.iter().fold(*first, |a, b| least(a, *b))
                     }
                     ("max", [first, rest @ ..]) if !rest.is_empty() => {
-                        rest.iter().fold(*first, |a, b| a.max(*b))
+                        rest.iter().fold(*first, |a, b| greatest(a, *b))
                     }
-                    ("clamp", [min, preferred, max]) => preferred.clamp(*min, *max),
+                    ("clamp", [min, preferred, max]) => between(*min, *preferred, *max),
                     _ => return None,
                 };
                 Some(Number::Length {
@@ -246,7 +251,7 @@ fn math_value(left: Number, right: Number, operator: char) -> Option<Number> {
         (N::Number(a), N::Number(b), '+') => Some(N::Number(a + b)),
         (N::Number(a), N::Number(b), '-') => Some(N::Number(a - b)),
         (N::Number(a), N::Number(b), '*') => Some(N::Number(a * b)),
-        (N::Number(a), N::Number(b), '/') if b != 0.0 => Some(N::Number(a / b)),
+        (N::Number(a), N::Number(b), '/') => Some(N::Number(a / b)),
         (
             N::Length {
                 px: a,
@@ -280,12 +285,10 @@ fn math_value(left: Number, right: Number, operator: char) -> Option<Number> {
             px: px * factor,
             viewport,
         }),
-        (N::Length { px, viewport }, N::Number(divisor), '/') if divisor != 0.0 => {
-            Some(N::Length {
-                px: px / divisor,
-                viewport,
-            })
-        }
+        (N::Length { px, viewport }, N::Number(divisor), '/') => Some(N::Length {
+            px: px / divisor,
+            viewport,
+        }),
         _ => None,
     }
 }
@@ -338,10 +341,12 @@ fn parse_math_length(text: &str, frame: Frame) -> Option<(f64, bool, bool)> {
         return None;
     }
     match value {
-        Number::Length { px, viewport } if px.is_finite() => {
-            Some((canonical_px(px), viewport, used_environment))
-        }
-        _ => None,
+        Number::Length { px, viewport } => Some((
+            canonical_px(result_within(px, LENGTH_LIMIT)),
+            viewport,
+            used_environment,
+        )),
+        Number::Number(_) => None,
     }
 }
 
@@ -385,7 +390,7 @@ fn typed_length_px(value: &sm::StyleValue, viewport: Viewport) -> Option<(f64, b
             let (preferred, preferred_viewport, _) = length_px(preferred, viewport)?;
             let (max, max_viewport, _) = length_px(max, viewport)?;
             Some((
-                preferred.clamp(min, max),
+                between(min, preferred, max),
                 min_viewport || preferred_viewport || max_viewport,
                 false,
             ))
