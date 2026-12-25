@@ -31,6 +31,10 @@ struct Cell {
 }
 
 impl Cell {
+    fn ink_height(&self) -> f32 {
+        0.65943 * self.em + 6. * self.stroke
+    }
+
     fn rect(&self, x: f32, y: f32, w: f32, h: f32, window: &mut Window) {
         if w > 0. && h > 0. {
             // Quad edges snap to device pixels. These strokes are often less than
@@ -41,21 +45,23 @@ impl Cell {
         }
     }
 
-    // The shaft spans the middle three fifths of the tab. The return arrow
-    // points back and bends up at its end (U+2028 in the marks.py captures).
+    // Both arrows span the middle three fifths of the cell. At all five sizes
+    // the U+2028 shaft sits 0.157 em below the center. Its upright reaches
+    // 17% of the ink height above the center, also in the other two faces.
     fn arrow(&self, returns: bool, window: &mut Window) {
         let s = self.stroke;
         let left = self.x + self.width * 0.2;
         let right = self.x + self.width * 0.8;
         let (tip, tail, y, direction) = if returns {
-            (left, right, self.center + 2.5 * s, 1.)
+            (left, right, self.center + 0.157 * self.em, 1.)
         } else {
             (right, left, self.center, -1.)
         };
         let base = tip + direction * (8. * s).min((right - left) * 2. / 3.);
         self.rect(base.min(tail), y - s / 2., (base - tail).abs(), s, window);
         if returns {
-            self.rect(tail - s / 2., self.center - 5. * s, s, 8. * s, window);
+            let top = self.center - 0.17 * self.ink_height();
+            self.rect(tail - s / 2., top, s, y + s / 2. - top, window);
         } else {
             self.rect(tail - s / 2., y - 2.5 * s, s, 5. * s, window);
         }
@@ -72,7 +78,7 @@ impl Cell {
 
     fn label(&self, rows: (&'static str, &'static str), window: &mut Window, cx: &mut App) {
         let s = self.stroke;
-        let height = 0.65943 * self.em + 6. * s;
+        let height = self.ink_height();
         let top = self.center - height / 2.;
         let left = self.x + s;
         let width = self.width - 2. * s;
