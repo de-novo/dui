@@ -41,9 +41,9 @@ impl Turns {
         self.echoed = Some([first, now]);
     }
 
-    /// The shown page is at rest again, or no longer there.
-    pub(super) fn rest(&mut self) {
-        self.taking_in = None;
+    /// The shown page is at rest again, or no longer there. Whether it was taking something in.
+    pub(super) fn rest(&mut self) -> bool {
+        self.taking_in.take().is_some()
     }
 
     /// All screens have to be looked at again.

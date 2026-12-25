@@ -573,7 +573,8 @@ export function applyResolvedStyle(
   };
   if (
     !values.fillLayers &&
-    (values.dotRadius || values.dotColor || values.tileWidth || values.tileHeight)
+    // A tile size alone is a background-size without an image, which paints nothing.
+    (values.dotRadius || values.dotColor)
   ) {
     const radiusCss = scalarCss(dotRadius, input) ?? "1px";
     const colorCss = scalarCss(dotColor, input) ?? "#000000";

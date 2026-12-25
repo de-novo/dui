@@ -34,7 +34,7 @@ use crate::{
     turns,
 };
 use dui_layout::BoxNode;
-use gpui::{App, Pixels, Point, SharedString, Window, point, px};
+use gpui::{App, Pixels, Point, Window, point, px};
 use std::hash::{Hash, Hasher};
 
 mod behind;
@@ -119,12 +119,7 @@ impl Glyphs for WindowGlyphs<'_> {
     ) -> Option<(LineInk, f32)> {
         let runs = styled_runs(self.window.text_system(), text, &fragment.style, self.web);
         let font_size = text_font::glyph_size(&fragment.style, self.web);
-        let mut line = self.window.text_system().shape_line(
-            SharedString::from(text.to_string()),
-            px(font_size),
-            &runs,
-            None,
-        );
+        let mut line = super::web_line::shape(self.window.text_system(), text, font_size, &runs);
         super::vertical_forms::apply(&mut line, (text, &runs), &fragment.style);
         super::formula_text::apply(&mut line, fragment);
         let spacing = fragment.style.font.letter_spacing;

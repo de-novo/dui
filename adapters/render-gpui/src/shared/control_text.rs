@@ -16,7 +16,7 @@ use super::{
 };
 use crate::{literal_prop, selected_option_text};
 use dui_layout::{BoxNode, TextLineFragment, TextStyle, controls::default_button_label};
-use gpui::{App, Bounds, SharedString, Window, point, px, size};
+use gpui::{App, Bounds, Window, point, px, size};
 use serde_json::Value;
 
 /// Text a control shows.
@@ -286,11 +286,11 @@ impl Setting {
             return 0.0;
         }
         let runs = styled_runs(&self.system, &glyphs, &self.style, self.web);
-        let line = self.system.shape_line(
-            SharedString::from(glyphs.to_string()),
-            px(super::text_font::glyph_size(&self.style, self.web)),
+        let line = super::web_line::shape(
+            &self.system,
+            &glyphs,
+            super::text_font::glyph_size(&self.style, self.web),
             &runs,
-            None,
         );
         let font = &self.style.font;
         tracked_width(

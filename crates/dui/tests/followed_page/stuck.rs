@@ -7,6 +7,7 @@ use super::{
 };
 use std::{
     path::Path,
+    process::Command,
     thread,
     time::{Duration, Instant},
 };
@@ -42,7 +43,14 @@ fn a_change_with_an_endless_loop_ends_the_page_until_the_repair() {
     server.give("/part.js?2", Some(LOOP.to_owned()));
     server.give("/part.js", Some(LOOP.to_owned()));
     server.tell("/part.js?2");
-    let stuck = viewer.until("the loop shows", |card| card.condition == "failed");
+    let computing = viewer.until("the card says it computes", |card| !is_current(card));
+    assert_eq!(computing.condition, "computing", "{computing:?}");
+    assert_eq!(
+        computing.picture, good.picture,
+        "the last good picture stays"
+    );
+    let stuck = viewer.until("the loop shows", |card| card.condition != "computing");
+    assert_eq!(stuck.condition, "failed", "{stuck:?}");
     assert!(stuck.reason.contains("did not come to rest"), "{stuck:?}");
     assert_eq!(stuck.picture, good.picture, "the last good picture stays");
 
@@ -104,11 +112,35 @@ fn a_repair_ends_the_page_that_computes_since_the_save_before() {
     server.give("/part.js", Some(text("five notes")));
     server.give("/part.js?2", Some(text("five notes")));
     let repaired = Instant::now();
-    let good = next(&viewer, "the repair shows", &good);
+    // How long that takes depends on what else the computer does. A page that was ended at its limit
+    // says so before anything else.
+    let next = viewer.until("the repair shows", |card| {
+        card.condition == "failed" || is_current(card) && card.picture != good.picture
+    });
     println!("the repair showed after {:?}", repaired.elapsed());
+    assert!(is_current(&next), "the limit was waited for: {next:?}");
+    assert!(viewer.picture(&next).contains("five notes"));
+}
+
+#[test]
+fn a_page_whose_process_ends_while_it_takes_a_change_in_is_opened_again() {
+    let server = Server::default();
+    server.give("/part.js", Some(text("four notes")));
+    let viewer = Viewer::open(&server, SCRIPT);
+    let good = viewer.until("the page opens", is_current);
+    server.wait_for_the_open_page();
+    // Only this address has the loop: a page that opens afresh has none.
+    server.give("/part.js?2", Some(LOOP.to_owned()));
+    server.tell("/part.js?2");
+    viewer.until("the card says it computes", |card| {
+        card.condition == "computing"
+    });
+    server.give("/part.js", Some(text("five notes")));
+    for process in workers_in(&viewer.temporary()) {
+        let number = process.split_whitespace().next().expect("a number");
+        let ended = Command::new("kill").args(["-9", number]).status();
+        assert!(ended.expect("kill").success(), "{process}");
+    }
+    let good = next(&viewer, "the page is opened again", &good);
     assert!(viewer.picture(&good).contains("five notes"));
-    assert!(
-        repaired.elapsed() < Duration::from_secs(9),
-        "the limit was waited for"
-    );
 }
