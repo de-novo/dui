@@ -143,6 +143,7 @@ pub(in crate::engine) fn custom_strut(
             under_first: 0.0,
             above: 0.0,
             exact: false,
+            round_from_bottom: false,
         }
     }))
 }

@@ -89,6 +89,16 @@ pub struct TextLineFragment {
 }
 
 impl TextLineFragment {
+    /// The metric of the line before the glyph origin was put on a whole row.
+    pub(super) fn metric_baseline(&self) -> f64 {
+        self.baseline
+            - self
+                .style
+                .font
+                .glyphs
+                .map_or(0.0, |glyphs| glyphs.ink_offset)
+    }
+
     /// Whether this is no text but the place of inline boxes, each of which stands in a line as
     /// an object character. Boxes at one place, one in the other, share a fragment.
     pub fn holds_boxes(&self) -> bool {

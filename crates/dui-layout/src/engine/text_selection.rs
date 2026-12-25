@@ -509,7 +509,10 @@ impl Lines {
             "line-to-bottom" => line.moved(1.0, first, last),
             "strut" => {
                 let (ascent, descent) = run.node.strut;
-                (fragment.baseline - ascent, fragment.baseline + descent)
+                (
+                    fragment.metric_baseline() - ascent,
+                    fragment.metric_baseline() + descent,
+                )
             }
             _ => return None,
         };
@@ -553,5 +556,8 @@ fn glyph_extent(fragment: &TextLineFragment, measurer: &mut dyn TextMeasurer) ->
             let probe = measurer.measure(" ", &natural, None);
             (probe.ascent, (probe.height - probe.ascent).max(0.0))
         });
-    (fragment.baseline - ascent, fragment.baseline + descent)
+    (
+        fragment.metric_baseline() - ascent,
+        fragment.metric_baseline() + descent,
+    )
 }

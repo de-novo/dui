@@ -58,13 +58,13 @@ TextStyle roboto(double size, [Color color = blue]) => TextStyle(fontFamily: 'Ro
 
 Fact style(double size) => styleOf(size, 1.25);
 
-Fact styleOf(double size, double height) => [
+Fact styleOf(double size, double height, [TextLeadingDistribution leading = TextLeadingDistribution.even]) => [
       'widgets.Text.style',
       {
         'fontFamily': {'value': 'Roboto'},
         'fontSize': dp(size),
         'height': {'value': height},
-        'leadingDistribution': {'value': 'even'},
+        'leadingDistribution': {'value': leading.name},
         'color': {'value': bytes(blue)},
       },
     ];
@@ -178,8 +178,20 @@ Spec styled(String name, String source, (Widget, Piece) Function() build) => Spe
   );
 }
 
-/// A text of two sizes, selected from its second letter to the one before the last. Its lines
-/// are whole pixels high: Flutter makes them so, and the model keeps the fraction.
+/// The same face at both sides of a half-pixel threshold. Keep the distributions'
+/// texts distinct so a cached paragraph cannot stand in for the other distribution.
+(Widget, Piece) fractional(double height, TextLeadingDistribution leading, double scale) {
+  final text = List.filled(6, leading == TextLeadingDistribution.even ? 'Even Hg' : 'Ratio Hg').join('\n');
+  return (
+    Text(text, style: roboto(14).copyWith(height: height, leadingDistribution: leading), textScaler: TextScaler.linear(scale)),
+    element('Paragraph', [
+      styleOf(14, height, leading),
+      ['widgets.Text.textScaler', scale],
+    ], text: text),
+  );
+}
+
+/// A text of two sizes, selected from its second letter to the one before the last.
 (Widget, Piece) selected({ui.BoxHeightStyle height = ui.BoxHeightStyle.tight, ui.BoxWidthStyle width = ui.BoxWidthStyle.tight}) {
   const parts = [('Ab ', 14.0), ('Go', 28.0), (' cd\nlonger line ef\nend', 14.0)];
   final text = parts.map((part) => part.$1).join();
@@ -369,4 +381,10 @@ final styleSpecs = [
   styled('lens_focus', 'RawMagnifier(focalPointOffset)', lens),
   styled('scrollbar_insets', 'RawScrollbar(mainAxisMargin, crossAxisMargin)', () => scrollbar(ScrollbarOrientation.right)),
   styled('scrollbar_insets_left', 'RawScrollbar(mainAxisMargin, crossAxisMargin, scrollbarOrientation: left)', () => scrollbar(ScrollbarOrientation.left)),
+];
+
+final lineSpecs = [
+  for (final leading in TextLeadingDistribution.values)
+    for (final (name, height, scale) in [('below', 1.6, 1.0), ('above', 1.61, 1.0), ('scaled', 1.63, 1.25)])
+      styled('line_${leading.name}_$name', 'TextStyle(height: $height, leadingDistribution: ${leading.name}), TextScaler.linear($scale)', () => fractional(height, leading, scale)),
 ];

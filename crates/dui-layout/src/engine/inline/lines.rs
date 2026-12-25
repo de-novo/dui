@@ -395,6 +395,7 @@ impl<'a> LineBreaker<'a> {
                 + ink_width::of(ink_width::on_line(&entries, self.tokens)),
             line_height: 0.0,
             baseline: 0.0,
+            ink_offset: 0.0,
             groups: Vec::new(),
             phantom,
             hang,
