@@ -31,7 +31,7 @@ fn delta(a: &[u8], b: &[u8]) -> Delta {
     result
 }
 
-fn geometry(dir: &Path, name: &str) -> Result<(usize, usize)> {
+fn geometry(dir: &Path, name: &str) -> Result<(usize, usize, usize)> {
     let host: Value = serde_json::from_slice(&fs::read(dir.join(format!("native/{name}.json")))?)?;
     let report: Value =
         serde_json::from_slice(&fs::read(dir.join(format!("dui/{name}.png.json")))?)?;
@@ -43,23 +43,26 @@ fn geometry(dir: &Path, name: &str) -> Result<(usize, usize)> {
         }
     }
     let frames = host.as_object().ok_or("no native bounds")?;
-    let boxes = report["boxes"].as_array().ok_or("no model bounds")?;
-    if frames.is_empty() || boxes.len() != frames.len() {
-        return Err(format!("bounds missing: {host} {report}").into());
-    }
-    let mut changed = 0;
-    for (id, rect) in frames {
-        let b = boxes
-            .iter()
-            .find(|b| b["id"] == *id)
-            .ok_or("missing node")?;
-        let actual = serde_json::json!([b["x"], b["y"], b["width"], b["height"]]);
-        if *rect != actual {
-            eprintln!("{name} {id}: {rect} vs {actual}");
-            changed += 1;
+    let count = |key: &str| -> Result<usize> {
+        let boxes = report[key].as_array().ok_or("no model bounds")?;
+        if frames.is_empty() || boxes.len() != frames.len() {
+            return Err(format!("bounds missing: {host} {report}").into());
         }
-    }
-    Ok((changed, issues))
+        let mut changed = 0;
+        for (id, rect) in frames {
+            let b = boxes
+                .iter()
+                .find(|b| b["id"] == *id)
+                .ok_or("missing node")?;
+            let actual = serde_json::json!([b["x"], b["y"], b["width"], b["height"]]);
+            if *rect != actual {
+                eprintln!("{name} {key} {id}: {rect} vs {actual}");
+                changed += 1;
+            }
+        }
+        Ok(changed)
+    };
+    Ok((count("boxes")?, count("snapped")?, issues))
 }
 
 fn effect(a: &[u8], b: &[u8]) -> usize {
@@ -71,7 +74,7 @@ fn effect(a: &[u8], b: &[u8]) -> usize {
 
 pub fn check(dir: &Path, cases: &[(String, Node)], pixels: usize) -> Result<usize> {
     let mut out = String::from(
-        "case\tissues\tboxesChanged\trgb\talpha\trgbOver2\talphaOver2\tmaxRGB\tmaxAlpha\tnativeEffect\tduiEffect\n",
+        "case\tissues\tlayoutChanged\tprepaintChanged\trgb\talpha\trgbOver2\talphaOver2\tmaxRGB\tmaxAlpha\tnativeEffect\tduiEffect\n",
     );
     let mut failures = 0;
     let reference = fs::read(dir.join("native/base.rgba"))?;
@@ -82,14 +85,14 @@ pub fn check(dir: &Path, cases: &[(String, Node)], pixels: usize) -> Result<usiz
         let (x, y) = (fs::read(&a)?, fs::read(&b)?);
         assert_eq!(x.len(), pixels * 4);
         let d = delta(&x, &y);
-        let (boxes, issues) = geometry(dir, name)?;
+        let (layout, boxes, issues) = geometry(dir, name)?;
         let (native, dui) = (effect(&reference, &x), effect(&rendered, &y));
         let inert = name != "base" && (native == 0 || dui == 0);
         if issues != 0 || boxes != 0 || d.rgb_over_two != 0 || d.alpha_over_two != 0 || inert {
             failures += 1;
         }
         out.push_str(&format!(
-            "{name}\t{issues}\t{boxes}\t{}\t{}\t{}\t{}\t{}\t{}\t{native}\t{dui}\n",
+            "{name}\t{issues}\t{layout}\t{boxes}\t{}\t{}\t{}\t{}\t{}\t{}\t{native}\t{dui}\n",
             d.rgb, d.alpha, d.rgb_over_two, d.alpha_over_two, d.max_rgb, d.max_alpha
         ));
         fs::remove_file(a)?;
@@ -98,4 +101,20 @@ pub fn check(dir: &Path, cases: &[(String, Node)], pixels: usize) -> Result<usiz
     println!("{}\n{out}", dir.display());
     fs::write(dir.join("scores.tsv"), out)?;
     Ok(failures)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rgb_counts_pixels_once_and_alpha_is_independent() {
+        let a = [12, 34, 56, 70, 80, 91, 100, 111, 4, 8, 10, 99];
+        let b = [9, 30, 60, 70, 80, 91, 100, 108, 6, 8, 10, 100];
+        let d = delta(&a, &b);
+        assert_eq!((d.rgb, d.rgb_over_two, d.max_rgb), (2, 1, 4));
+        assert_eq!((d.alpha, d.alpha_over_two, d.max_alpha), (2, 1, 3));
+        assert_eq!(effect(&a, &b), 3);
+        assert_eq!(effect(&b, &b), 0);
+    }
 }

@@ -74,6 +74,7 @@ fn draw(dir: &Path, cases: &[(String, Node)], w: i32, h: i32) -> Result<()> {
     let status = Command::new(binary)
         .env("DUI_DRAW_RGBA", "1")
         .env("DUI_DRAW_BOXES", "1")
+        .env("DUI_DRAW_SNAPPED", "1")
         .arg(list)
         .status()?;
     if !status.success() {

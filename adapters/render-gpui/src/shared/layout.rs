@@ -38,6 +38,19 @@ pub struct SharedLayout {
 }
 
 impl SharedLayout {
+    /// Prepaint bounds for an unzoomed card at the origin, after device-pixel snapping.
+    /// Layout evidence keeps its original fractional coordinates separately.
+    pub fn snapped_boxes(
+        &self,
+        context: &SharedPaintContext,
+        device: f64,
+    ) -> Vec<LayoutEvidenceBox> {
+        let mut tree = self.tree.clone();
+        super::pixel_snapping::settle_edges(&mut tree.root, &context.styles, device);
+        super::pixel_snapping::apply(&mut tree.root, &context.styles, device, false);
+        flatten_evidence(&tree, Some(context))
+    }
+
     /// What painting this layout of the model needs. Unlike [`shared_paint_context`] it
     /// knows the lengths in units of fonts, lines and query containers.
     pub fn paint_context(&self, model: &Value, env: &RenderEnv) -> Option<SharedPaintContext> {

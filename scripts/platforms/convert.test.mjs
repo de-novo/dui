@@ -89,6 +89,28 @@ test("every binding has a recorded sample, and the record is current", () => {
     if (entry.writes?.length !== 0) assert(mine.some((s) => s.style.length), entry.input);
   }
 });
+test("GPUI direction leaves display at block and widths reserve an unpainted border until styled", () => {
+  const direction = fact("GPUI/Style.flex_direction", "ColumnReverse");
+  const widths = fact("GPUI/Style.border_widths", { left: { value: 7, unit: "px" } });
+  const flex = fact("GPUI/Style.display", "Flex");
+  const ink = fact("GPUI/Style.border_color", [8, 16, 32, 128]);
+  const dashed = fact("GPUI/Style.border_style", "Dashed");
+  const defaults = convertElement([direction, widths]);
+  const values = (node) => Object.fromEntries(node.style.map(({ property, value }) => [property, value.value]));
+  assert.deepEqual(defaults.unresolvedStyle, []);
+  assert.deepEqual(values(defaults), {
+    direction: "column-reverse", display: "block", borderLeftWidth: 7,
+    borderStyle: "solid", borderColor: "#00000000", opacityCompositing: "per-draw",
+  });
+  for (const order of [[direction, widths, flex, ink, dashed], [flex, dashed, ink, widths, direction]]) {
+    const explicit = convertElement(order);
+    assert.deepEqual(explicit.unresolvedStyle, []);
+    assert.deepEqual(values(explicit), {
+      ...values(defaults), display: "flex", pixelSnapping: "round", borderStyle: "dashed", borderColor: "#08102080",
+    });
+  }
+});
+
 test("shadow groups combine every field and reject a lone field", () => {
   for (const [kind, group] of Object.entries(shadowGroups)) {
     const expected = layer(group[0].unit);

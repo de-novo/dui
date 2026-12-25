@@ -33176,6 +33176,20 @@
     }
    ],
    [
+    "borderColor",
+    {
+     "kind": "color",
+     "value": "#00000000"
+    }
+   ],
+   [
+    "opacityCompositing",
+    {
+     "kind": "keyword",
+     "value": "per-draw"
+    }
+   ],
+   [
     "borderTopWidth",
     {
      "kind": "length",
@@ -33195,6 +33209,27 @@
    }
   },
   "style": [
+   [
+    "borderStyle",
+    {
+     "kind": "keyword",
+     "value": "solid"
+    }
+   ],
+   [
+    "borderColor",
+    {
+     "kind": "color",
+     "value": "#00000000"
+    }
+   ],
+   [
+    "opacityCompositing",
+    {
+     "kind": "keyword",
+     "value": "per-draw"
+    }
+   ],
    [
     "borderRightWidth",
     {
@@ -33216,6 +33251,27 @@
   },
   "style": [
    [
+    "borderStyle",
+    {
+     "kind": "keyword",
+     "value": "solid"
+    }
+   ],
+   [
+    "borderColor",
+    {
+     "kind": "color",
+     "value": "#00000000"
+    }
+   ],
+   [
+    "opacityCompositing",
+    {
+     "kind": "keyword",
+     "value": "per-draw"
+    }
+   ],
+   [
     "borderBottomWidth",
     {
      "kind": "length",
@@ -33235,6 +33291,27 @@
    }
   },
   "style": [
+   [
+    "borderStyle",
+    {
+     "kind": "keyword",
+     "value": "solid"
+    }
+   ],
+   [
+    "borderColor",
+    {
+     "kind": "color",
+     "value": "#00000000"
+    }
+   ],
+   [
+    "opacityCompositing",
+    {
+     "kind": "keyword",
+     "value": "per-draw"
+    }
+   ],
    [
     "borderLeftWidth",
     {
@@ -33358,6 +33435,13 @@
   "value": "Flex",
   "style": [
    [
+    "pixelSnapping",
+    {
+     "kind": "keyword",
+     "value": "round"
+    }
+   ],
+   [
     "display",
     {
      "kind": "keyword",
@@ -33392,6 +33476,13 @@
   "input": "GPUI/Style.flex_direction",
   "value": "Row",
   "style": [
+   [
+    "display",
+    {
+     "kind": "keyword",
+     "value": "block"
+    }
+   ],
    [
     "direction",
     {

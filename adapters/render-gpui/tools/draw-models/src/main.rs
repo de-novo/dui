@@ -9,6 +9,7 @@
 //! With `DUI_DRAW_MAP` each model is painted as a card on a map that moved and came to rest,
 //! in as many frames as it takes: the pictures must be the same.
 //! With `DUI_DRAW_BOXES` set the report also has the place of every element (`boxes`).
+//! `DUI_DRAW_SNAPPED` adds device-snapped box evidence on an unzoomed card at the origin.
 //! `DUI_DRAW_RGBA` also saves the original RGBA bytes in `OUT.png.rgba` for comparison.
 //! With `DUI_DRAW_STEPS` set a card is laid out with a rest after every step.
 //! With `DUI_DRAW_FRAMES=N` each model is painted `N` times more and the times are printed.
@@ -255,12 +256,21 @@ fn show(
         ..card_env(model, width, height, asset_dir)
     };
     let refused = Refused::default();
-    let (report, texts, boxes) = cx
+    let (report, texts, boxes, snapped) = cx
         .update_window(window.into(), |view, window, cx| {
             let card = lay_out(model, &env, window)?;
             let boxes = env::var_os("DUI_DRAW_BOXES")
                 .map(|_| flatten_layout_evidence(&card.layout.tree, Some(&card.context)));
-            let report = (card.report(model), painted_texts(&card.layout.tree), boxes);
+            let snapped = env::var_os("DUI_DRAW_SNAPPED").map(|_| {
+                card.layout
+                    .snapped_boxes(&card.context, f64::from(window.scale_factor()))
+            });
+            let report = (
+                card.report(model),
+                painted_texts(&card.layout.tree),
+                boxes,
+                snapped,
+            );
             let view = view
                 .downcast::<Sheet>()
                 .map_err(|_| "the window has another view".to_owned())?;
@@ -283,6 +293,9 @@ fn show(
     report["texts"] = json!(texts);
     if let Some(boxes) = boxes {
         report["boxes"] = json!(boxes);
+    }
+    if let Some(snapped) = snapped {
+        report["snapped"] = json!(snapped);
     }
     report["open"] = json!(open_points(model));
     Ok((report, refused))
