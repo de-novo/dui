@@ -1,6 +1,7 @@
 // The errors of the page as evidence: where the developer finds each one, and only those that still
 // say something about the scripts that the page runs now.
 import path from "node:path";
+import { errors as raised, loggedErrors } from "../host/errors.mjs";
 import type { ErrorEvidence } from "../host/errors.mjs";
 import { projectRoot } from "../host/options.mjs";
 import { isReplaced, servedStatistics } from "../network/served-origin.mts";
@@ -28,6 +29,11 @@ function placed(error: ErrorEvidence): ErrorEvidence & { place?: Place } {
   if (!place || !projectRoot) return error;
   const file = path.relative(projectRoot, place.file).split(path.sep).join("/");
   return { ...error, place: { ...place, file } };
+}
+
+/** Whether something that the page runs now failed, caught or not. */
+export function hasFailed(): boolean {
+  return [...raised, ...loggedErrors].some((error) => !isOver(error));
 }
 
 /** The `errors` that are not over, each with its place in the source when a source map tells it. */

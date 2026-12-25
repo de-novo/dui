@@ -7,7 +7,7 @@ use crate::{
         PreparedExpansion, ServedStep,
     },
     restyle::{Restyle, SheetSwaps},
-    served_inputs::{ServedInput, ServedInputs, ask},
+    served_inputs::{Reach, ServedInput, ServedInputs, ask, digest, reach},
     served_page::ServedPage,
     viewer::{
         executed_card::{executed_card, expansion_request},
@@ -31,6 +31,9 @@ const RETRY: Duration = Duration::from_secs(1);
 const REPAIR_CHECK: Duration = Duration::from_millis(250);
 /// How long. The script that names it may be the one that is repaired.
 const REPAIR_WAIT: Duration = Duration::from_secs(10);
+/// How long a page that failed waits for another version of what it loaded. Something that it did
+/// not load can repair it too.
+const CHANGE_WAIT: Duration = Duration::from_secs(30);
 
 /// Follows the page of `screen` until `cancel`, over reloads and restarts of the server.
 pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
@@ -44,10 +47,18 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
     while !ended(cancel) {
         let mut opened = false;
         let mut lost = None;
+        // What the page loaded that opened without a picture.
+        let mut failed = None;
         let end = inner.source.work(screen, &inner.frame).and_then(|work| {
             let page = Page::open(origin, work, cancel)?;
             browserless_expand::served_model(page.model(), &page.request(), &mut |step| {
                 let outcome = page.outcome(step);
+                if !opened {
+                    let end = outcome.as_ref().map(|(end, _)| end);
+                    failed = end
+                        .filter(|end| end.picture.is_err())
+                        .map(|end| end.inputs.clone());
+                }
                 let goes_on = inner.change(cancel, |state| {
                     let revision = state.revision;
                     if let Some((outcome, sheets)) = outcome {
@@ -77,10 +88,20 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
             }
             // The picture is right while a fresh page opens.
             Ok(FollowEnd::Renewed) => {}
-            Ok(FollowEnd::Closed) => {
-                say(Condition::Failed("the page ended".to_owned()));
-                thread::sleep(RETRY);
-            }
+            Ok(FollowEnd::Closed) => match failed {
+                // The card has the reason already.
+                Some(loaded) => {
+                    if has_changed(origin, &loaded, cancel) {
+                        // What comes next is about the new version, also when that is refused.
+                        inner.change(cancel, |state| state.server_spoke());
+                        say(Condition::Loading);
+                    }
+                }
+                None => {
+                    say(Condition::Failed("the page ended".to_owned()));
+                    thread::sleep(RETRY);
+                }
+            },
             Err(reason) => {
                 say(Condition::Failed(reason));
                 thread::sleep(RETRY);
@@ -99,6 +120,24 @@ fn wait_for_repair(origin: &Url, script: &ServedInput, cancel: &AtomicBool) {
             return;
         }
     }
+}
+
+/// Waits until the server has another version of something that a page `loaded`, for a while.
+fn has_changed(origin: &Url, loaded: &ServedInputs, cancel: &AtomicBool) -> bool {
+    if loaded.is_empty() {
+        thread::sleep(RETRY);
+        return false;
+    }
+    let started = Instant::now();
+    while !ended(cancel) && started.elapsed() < CHANGE_WAIT {
+        thread::sleep(REPAIR_CHECK);
+        let wanted = loaded.keys().cloned().collect();
+        let now = ask(origin, wanted, |_, body| digest(&body));
+        if now.is_some_and(|now| reach(loaded, &now) != Reach::Same) {
+            return true;
+        }
+    }
+    false
 }
 
 /// Loads the page of `screen` once.

@@ -12,6 +12,7 @@ import {
 } from "../network/live-connections.mts";
 import { serverReturned } from "../network/lost-server.mts";
 import { servedStatistics } from "../network/served-origin.mts";
+import { hasFailed } from "../report/page-errors.mts";
 import { noteStyleInputChange } from "../time/clock.mjs";
 import { settleAgain } from "../time/time-states.mjs";
 import { forgetReload, nextDocument } from "./navigation.mts";
@@ -68,7 +69,8 @@ export async function followServer(progress: object, write: Write) {
     if (await needsRenewal(serverSpoke)) return say({ follow: "reload", because: "memory" });
     await serverSpoke();
     const started = wallClockNow();
-    const { waitedMs, requests } = servedStatistics;
+    const { waitedMs, requests, scripts } = servedStatistics;
+    const failedBefore = hasFailed();
     settleAgain();
     noteStyleInputChange();
     changed = false;
@@ -91,5 +93,10 @@ export async function followServer(progress: object, write: Write) {
     if (next) return say({ follow: "reload", ...next, ...facts });
     if (changed) await publish({ follow: "changed", ...facts });
     else say({ follow: "unchanged", ...facts });
+    // A page can keep what it drew in place of a part that failed, also after the repair. Only a
+    // page that opens with the new scripts shows what they say.
+    if (failedBefore && servedStatistics.scripts > scripts) {
+      return say({ follow: "reload", because: "errors" });
+    }
   }
 }
