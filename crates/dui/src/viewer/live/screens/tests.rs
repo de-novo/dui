@@ -1,4 +1,8 @@
-use super::{super::page::TakeStep, mistakes::names, *};
+use super::{
+    super::{Cancel, page::TakeStep},
+    mistakes::names,
+    *,
+};
 use crate::{browserless_expand::StaysOpen, viewer::hot_reload::ScreenMap};
 use dui_ports::FollowEnd;
 
@@ -14,13 +18,16 @@ fn answers(answers: &[(&str, Option<&str>)]) -> ServedAnswers {
     ServedAnswers::of(inputs(answers))
 }
 
-/// The name of the screen to draw next, and whether it loads.
-fn next(screens: &Screens, shown: &str, taken: &[&str]) -> Option<(String, bool)> {
-    let taken = taken.iter();
-    let taken = taken
+fn taken(names: &[&str]) -> BTreeMap<String, Cancel> {
+    let names = names.iter();
+    names
         .map(|name| ((*name).to_owned(), Cancel::new()))
-        .collect();
-    let (name, job) = screens.next(shown, &ServedInputs::new(), &taken)?;
+        .collect()
+}
+
+/// The name of the screen to draw next, and whether it loads.
+fn next(screens: &Screens, shown: &str, names: &[&str]) -> Option<(String, bool)> {
+    let (name, job) = screens.next(shown, &ServedInputs::new(), &taken(names))?;
     Some((name, matches!(job, Job::Load)))
 }
 
@@ -521,6 +528,13 @@ fn the_screens_follow_the_sources_and_a_new_one_is_drawn_first() {
     assert_eq!(names(&screens, 4), ["new"]);
     screens.set_condition("b", Condition::Loading, 6);
     assert_eq!(next(&screens, "a", &[]), Some(("new".to_owned(), true)));
+    let way = |screens: &Screens, names: &[&str]| screens.giving_way("a", &taken(names));
+    assert_eq!(way(&screens, &["b", "c"]), Some("c".to_owned()));
+    assert_eq!(way(&screens, &["b", "new"]), None, "it loads already");
+    let mut drawn = Screens::new(["a", "b", "c"].map(str::to_owned).to_vec(), 1);
+    drawn.follow_map(&map(&["a", "b", "new"], &[]), 5);
+    drawn.finish("new", outcome(Ok(()), &[]), 6);
+    assert_eq!(way(&drawn, &["b", "c"]), None);
 
     // An analysis need not know every screen: a router that ran named "c".
     screens.follow_map(&map(&["a", "b"], &["new"]), 7);

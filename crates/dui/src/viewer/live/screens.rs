@@ -3,73 +3,23 @@
 
 mod following;
 mod mistakes;
+mod order;
 mod places;
+mod source;
 
+pub(in crate::viewer) use self::source::ScreenSource;
 use self::{mistakes::Mistakes, places::Places};
 use super::{
-    Cancel, Condition, Frame, Outcome,
+    Condition, Outcome,
     kept::{Job, Restylable},
 };
 use crate::{
     restyle::{Restyle, SheetSwaps},
     served_changes::{Harmless, Recorded, ServedAnswers},
     served_inputs::{Reach, ServedInput, ServedInputs, lost, reach, refusal},
-    viewer::{execution::ExecutionWork, hot_reload::HotSession},
 };
 use serde_json::{Value, json};
-use std::{collections::BTreeMap, path::PathBuf, sync::Arc};
-
-/// The screens of a run, as its source has them now.
-pub(in crate::viewer) struct ScreenSource {
-    pub(in crate::viewer) session: HotSession,
-    pub(in crate::viewer) archive_root: PathBuf,
-    pub(in crate::viewer) asset_root: PathBuf,
-}
-
-impl ScreenSource {
-    /// In the order of the map.
-    pub(super) fn names(&self) -> Vec<String> {
-        self.session
-            .execution_snapshot()
-            .map(|(_, model, _)| {
-                let screens = &model.source().screens;
-                screens.iter().map(|screen| screen.id.clone()).collect()
-            })
-            .unwrap_or_default()
-    }
-
-    /// The execution of `screen`, against the model that the source has now.
-    pub(super) fn work(&self, screen: &str, frame: &Frame) -> Result<ExecutionWork, String> {
-        let (revision, model, source_edit_ns) = self
-            .session
-            .execution_snapshot()
-            .ok_or("watch-state-poisoned")?;
-        let screens = &model.source().screens;
-        let known = screens
-            .iter()
-            .find(|known| known.id == screen)
-            .ok_or("screen-not-found")?;
-        let mut work = ExecutionWork {
-            background: false,
-            asset_root: self.asset_root.clone(),
-            component: known.component.clone(),
-            route: known.route.clone(),
-            state: None,
-            time: Default::default(),
-            width: frame.width,
-            height: Some(frame.height),
-            revision,
-            source_edit_ns,
-            host_language: crate::os_language::preferred_language(),
-            host_scrollbar: crate::os_scrollbar::environment(),
-            inputs_hash: None,
-            archive_root: self.archive_root.clone(),
-            model: Arc::clone(&model),
-        };
-        work.fix_inputs()?;
-        Ok(work)
-    }
-}
+use std::{collections::BTreeMap, sync::Arc};
 
 pub(super) struct Picture {
     pub(super) number: u64,
@@ -508,40 +458,6 @@ impl Screens {
     pub(super) fn is_any_loading(&self) -> bool {
         let mut screens = self.known.values();
         screens.any(|screen| screen.condition == Condition::Loading)
-    }
-
-    /// The screen to draw next when the server answers `now`: of those that wait, one that needs
-    /// no loading, then a new one, then one that somebody changed, otherwise the nearest one to `shown` in the
-    /// map. When none waits, one whose picture is not confirmed by an execution.
-    pub(super) fn next(
-        &self,
-        shown: &str,
-        now: &ServedInputs,
-        taken: &BTreeMap<String, Cancel>,
-    ) -> Option<(String, Job)> {
-        let place = |name: &str| self.order.iter().position(|other| other == name);
-        let here = place(shown).unwrap_or(0);
-        let nothing_waits = !self.is_any_loading();
-        self.order
-            .iter()
-            .enumerate()
-            .filter(|(_, name)| *name != shown && !taken.contains_key(*name))
-            .filter_map(|(index, name)| Some((index, name, self.known.get(name)?)))
-            .filter(|(_, _, screen)| {
-                screen.condition == Condition::Loading || (nothing_waits && screen.unconfirmed)
-            })
-            .map(|(index, name, screen)| {
-                let job = screen.job(now);
-                let turn = (
-                    matches!(job, Job::Load),
-                    !(screen.added && screen.picture.is_none()),
-                    !screen.loaded,
-                    index.abs_diff(here),
-                );
-                (turn, name, job)
-            })
-            .min_by_key(|(turn, ..)| *turn)
-            .map(|(_, name, job)| (name.clone(), job))
     }
 }
 
