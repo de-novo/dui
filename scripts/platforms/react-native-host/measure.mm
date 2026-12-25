@@ -39,10 +39,12 @@ static void setStyle(YGNodeRef node, const string &key, id value) {
     else if (key == "start") YGNodeStyleSetPosition(node, YGEdgeStart, n);
     else if (key == "end") YGNodeStyleSetPosition(node, YGEdgeEnd, n);
     else if (key == "top") YGNodeStyleSetPosition(node, YGEdgeTop, n);
+    else if (key == "bottom") YGNodeStyleSetPosition(node, YGEdgeBottom, n);
     else points.at(key)(node, n);
     return;
   }
   const string word = [value UTF8String];
+  if (key == "backgroundColor") return; // Paint only. It cannot affect the Yoga tree.
   if (key == "flexDirection") YGNodeStyleSetFlexDirection(node, directions.at(word));
   else if (key == "alignItems") YGNodeStyleSetAlignItems(node, align.at(word));
   else if (key == "alignSelf") YGNodeStyleSetAlignSelf(node, align.at(word));
