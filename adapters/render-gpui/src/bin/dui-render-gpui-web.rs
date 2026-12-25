@@ -61,13 +61,13 @@ fn write_state(mut state: Value) {
 fn load_fonts(cx: &gpui::App, fallback: Vec<u8>) -> Result<(), String> {
     dui_render_gpui::set_svg_fallback(&fallback);
     cx.text_system()
-        .add_fonts(vec![
-            Cow::Borrowed(damascene_fonts_roboto::ROBOTO_REGULAR),
-            Cow::Borrowed(damascene_fonts_roboto::ROBOTO_MEDIUM),
-            Cow::Borrowed(damascene_fonts_roboto::ROBOTO_BOLD),
-            Cow::Borrowed(damascene_fonts_roboto::ROBOTO_ITALIC),
-            Cow::Owned(fallback),
-        ])
+        .add_fonts(
+            dui_render_gpui::web_faces()
+                .map(Cow::Borrowed)
+                .into_iter()
+                .chain([Cow::Owned(fallback)])
+                .collect(),
+        )
         .map_err(|error| format!("failed to load viewer fonts: {error:#}"))
 }
 
