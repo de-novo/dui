@@ -179,7 +179,7 @@ thread_local! {
         const { RefCell::new(BTreeMap::new()) };
     /// The files of the prepared faces and the family GPUI knows each by, without those whose
     /// glyphs are pictures in colour.
-    static PREPARED_FILES: RefCell<Vec<(String, Rc<[u8]>)>> = const { RefCell::new(Vec::new()) };
+    static PREPARED_FILES: RefCell<Vec<(String, Arc<[u8]>)>> = const { RefCell::new(Vec::new()) };
     static REGISTERED: Cell<usize> = const { Cell::new(0) };
 }
 
@@ -359,7 +359,7 @@ pub(crate) fn prepared(
                 (known.borrow_mut()).insert(face.family.clone(), Rc::new(formulas));
             });
         }
-        let file: Rc<[u8]> = Rc::from(face.bytes.as_slice());
+        let file: Arc<[u8]> = Arc::from(face.bytes.as_slice());
         system
             .add_fonts(vec![Cow::Owned(face.bytes)])
             .map_err(|error| format!("the text system did not take the face: {error}"))?;
@@ -383,7 +383,7 @@ fn has_one_colour(file: &[u8]) -> bool {
 }
 
 /// Remembers the file of a prepared face whose glyphs are outlines.
-fn keep_file(family: &str, file: Rc<[u8]>) {
+fn keep_file(family: &str, file: Arc<[u8]>) {
     if has_one_colour(&file) {
         PREPARED_FILES.with(|files| files.borrow_mut().push((family.to_owned(), file)));
     }
@@ -395,7 +395,7 @@ pub(crate) fn prepared_face(family: &str) -> Option<usize> {
 }
 
 /// The font file of the prepared face at a place [`prepared_face`] gave.
-pub(crate) fn prepared_file(at: usize) -> Option<Rc<[u8]>> {
+pub(crate) fn prepared_file(at: usize) -> Option<Arc<[u8]>> {
     PREPARED_FILES.with(|files| files.borrow().get(at).map(|(_, file)| file.clone()))
 }
 
@@ -428,8 +428,9 @@ mod tests {
     fn the_file_of_a_prepared_face_is_known_unless_its_glyphs_are_coloured() {
         let kept = |family: &str, name: &str| {
             let file = FaceFile::read(&fixture(name), font_files::Origin::Download).expect("face");
-            keep_file(family, file.bytes.clone());
-            prepared_face(family).and_then(prepared_file) == Some(file.bytes)
+            let bytes: Arc<[u8]> = Arc::from(&file.bytes[..]);
+            keep_file(family, bytes.clone());
+            prepared_face(family).and_then(prepared_file) == Some(bytes)
         };
         assert!(kept("kept-sans", "DuiTestSans-Regular.woff2"));
         assert!(!kept("kept-colour", "DuiTestColor-COLRv0.ttf"));
