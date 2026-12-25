@@ -447,13 +447,13 @@ impl Pen<'_> {
         };
         let left = left.floor();
         let top = (area.origin.y + (area.size.height - height) / 2.0).floor();
-        let mut path = gpui::PathBuilder::stroke(px(2.0));
+        let mut path = crate::pen::PathBuilder::stroke(px(2.0));
         path.move_to(point(left, top));
         path.line_to(point(left + width / 2.0, top + height));
         path.line_to(point(left + width, top));
-        if let Ok(path) = path.build() {
+        if let Some(path) = path.build() {
             let ink = self.ink(color);
-            self.window.paint_path(path, ink);
+            crate::pen::path(self.window, path, ink);
         }
     }
 
@@ -498,6 +498,9 @@ impl SharedPainter<'_> {
     /// One CSS pixel of an element on the card: its `zoom` and the ones around it, and the
     /// scale of the card.
     pub(super) fn css_pixel(&self, id: &str) -> f32 {
+        if !self.zooms() {
+            return self.scale;
+        }
         let mut unit = self.scale;
         let mut next = Some(id);
         while let Some(id) = next {

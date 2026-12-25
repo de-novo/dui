@@ -4,8 +4,7 @@ use super::{
     super::{
         canvas_sizes::attach_canvas_layout_evidence,
         container_fixed_point::{
-            ContainerFixedPointExpansion, expand_container_query_fixed_point,
-            expand_container_query_fixed_point_with,
+            ContainerFixedPointExpansion, expand_container_query_fixed_point_with,
         },
         evidence_values::record_evidence,
         grid_preview::preview_grid_slots,
@@ -25,6 +24,7 @@ use super::{
         time_diagnostics::forget_late_changes,
         verification::non_finite_layout_answers,
     },
+    answers::refuted_answer,
     first_run::{ExecutedRun, RecoveredReads, layout_options},
     live_replies::LiveReplies,
     measurement_schedule::{MeasuredRound, MeasurementSchedule},
@@ -105,7 +105,20 @@ pub(super) struct LayoutBridge<'a> {
     given: GivenMeasurements,
     report: BridgeReport,
     canvas_sizes: BTreeMap<String, (f64, f64, f64)>,
-    max_rounds: u32,
+    known: KnownGeometry,
+    /// A document that stays open cannot run again.
+    stays_open: bool,
+}
+
+/// What the last layout of a document found, for its next state.
+#[derive(Default)]
+pub(super) struct KnownGeometry {
+    /// The sizes of the query containers.
+    containers: BTreeMap<String, f64>,
+    /// The measurements that the execution was given, unless it needed none.
+    pub(super) given: Option<Value>,
+    /// The first of them that the layout does not confirm.
+    pub(super) refuted: Option<String>,
 }
 
 impl<'a> LayoutBridge<'a> {
@@ -142,19 +155,25 @@ impl<'a> LayoutBridge<'a> {
             },
             report: BridgeReport::default(),
             canvas_sizes: BTreeMap::new(),
-            max_rounds: MAX_ROUNDS,
+            known: KnownGeometry::default(),
+            stays_open: false,
         }
     }
 
-    /// Lays the run out as it is: a document that stays open cannot run again.
-    pub(super) fn without_replay(mut self) -> Self {
-        self.max_rounds = 1;
+    /// Lays out a later state of a document that got the measurements of `known`.
+    pub(super) fn resuming(mut self, known: KnownGeometry) -> Self {
+        self.known = known;
+        self.stays_open = true;
         self
+    }
+
+    pub(super) fn into_known(self) -> KnownGeometry {
+        self.known
     }
 
     /// Repeats `run` until its reads agree with layout, and returns the expansion to publish.
     pub(super) fn settle(
-        mut self,
+        &mut self,
         run: &mut ExecutedRun,
         recovered: &RecoveredReads,
     ) -> Result<Option<ExpandedModel>, BridgeStop> {
@@ -163,7 +182,7 @@ impl<'a> LayoutBridge<'a> {
         self.fonts
             .set_runtime_fonts(runtime_fonts::blobs(&run.output));
         let mut expanded = None;
-        for round in 1..=self.max_rounds {
+        for round in 1..=MAX_ROUNDS {
             let routes = self.snapshot_routes(run);
             match self.measure_round(round, run, &routes)? {
                 RoundEnd::Finished(result) => {
@@ -180,6 +199,7 @@ impl<'a> LayoutBridge<'a> {
                         .replay(&routes, feedback_path.clone(), &reply_paths)
                         .map_err(BridgeStop::Probe)?;
                     run.replace(output, model);
+                    self.known.given = Some(feedback);
                     self.fonts
                         .set_runtime_fonts(runtime_fonts::blobs(&run.output));
                 }
@@ -194,7 +214,7 @@ impl<'a> LayoutBridge<'a> {
                 preview_grid_slots(&mut component.root, &mut expanded.model.diagnostics);
             }
         }
-        self.report.attach(&mut run.output, recovered);
+        std::mem::take(&mut self.report).attach(&mut run.output, recovered);
         Ok(expanded)
     }
 
@@ -271,13 +291,32 @@ impl<'a> LayoutBridge<'a> {
         };
         let boxes = feedback_boxes(&feedback);
         let lookups = measurement_box_lookups(&run.output);
+        let refuted = refuted_answer(self.known.given.as_ref(), &reads, &lookups, &boxes);
+        self.known.refuted.clone_from(&refuted);
+        if self.stays_open {
+            self.report.converged = refuted.is_none();
+            self.report.stop_reason = refuted;
+            self.report.rounds.push(round_evidence(
+                json!({
+                    "round": round,
+                    "executorCpuMs": executor_cpu_ms,
+                    "measurementReads": reads,
+                }),
+                &feedback,
+                &expansion.fixed_point,
+                self.report.converged,
+            ));
+            return Ok(RoundEnd::Finished(Some(Box::new(
+                self.publish(expansion, &run.model)?,
+            ))));
+        }
         let measured = MeasuredRound {
             reads: &reads,
             boxes: &boxes,
             lookups: &lookups,
             settled: run.output["settled"] == true,
             first: round == 1,
-            last: round == self.max_rounds,
+            last: round == MAX_ROUNDS,
         };
         let viewport_scheduled = self.schedule.add_viewport_scroll(&measured);
         self.schedule.add_moved_rectangles(&measured);
@@ -302,15 +341,17 @@ impl<'a> LayoutBridge<'a> {
             &expansion.fixed_point,
             fixed_point,
         ));
-        if fixed_point || round == self.max_rounds {
+        if fixed_point || round == MAX_ROUNDS {
             self.report.converged = fixed_point;
             if !fixed_point {
                 self.report.stop_reason = Some("round-limit".to_owned());
-                self.report.limit_evidence = Some(replay_limit_evidence(
+                let mut evidence = replay_limit_evidence(
                     self.given.boxes.as_ref() != Some(&boxes),
                     &self.given.lookups,
                     &lookups,
-                ));
+                );
+                evidence["refutedAnswer"] = json!(refuted);
+                self.report.limit_evidence = Some(evidence);
             }
             return Ok(RoundEnd::Finished(Some(Box::new(
                 self.publish(expansion, run)?,
@@ -353,7 +394,11 @@ impl<'a> LayoutBridge<'a> {
             } else {
                 dui_expand::expand_model
             },
+            &self.known.containers,
         )?;
+        self.known
+            .containers
+            .clone_from(&fixed_point.proven_container_inline_sizes);
         // Only component props can change during image measurement. Keep
         // the public tree separate without copying the CSS or other metadata.
         // Pending observers always re-expand before publishing.
@@ -385,9 +430,15 @@ impl<'a> LayoutBridge<'a> {
         }
         drop(expanded);
         let mut fonts = FontSession::executing(self.model_path);
-        expand_container_query_fixed_point(&mut fonts, &run.model, &self.options)
-            .map(|fixed_point| fixed_point.expanded)
-            .map_err(internal)
+        expand_container_query_fixed_point_with(
+            &mut fonts,
+            &run.model,
+            &self.options,
+            dui_expand::expand_model,
+            &self.known.containers,
+        )
+        .map(|fixed_point| fixed_point.expanded)
+        .map_err(internal)
     }
 
     /// Requests or measures the rectangle of one read. True when the next run can use it.

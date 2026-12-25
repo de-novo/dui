@@ -11,6 +11,7 @@ impl Render for Viewer {
         let small = self.small(window);
         let p = Palette::new(self.dark());
         self.follow_area(window);
+        self.draw_waiting(window, cx);
         let phone_focus = small && self.selected.is_some();
         let map = self.map_layer(cx);
         let header = self.header(window, cx);

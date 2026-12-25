@@ -30,7 +30,6 @@ mod interrupt;
 mod ios;
 mod layout_boxes;
 mod live;
-mod loopback;
 mod mcp;
 mod message_source;
 mod motion_frame;
@@ -43,15 +42,17 @@ mod recheck;
 mod reference;
 mod remote_resources;
 mod replay;
+mod restyle;
 mod retry;
 mod route_inventory;
 mod screen_map;
 mod script_effects;
+mod served_changes;
 mod served_inputs;
 mod served_page;
+mod served_texts;
 mod server_contracts;
 mod session_state;
-#[cfg_attr(not(test), expect(dead_code, reason = "the live view shows its note"))]
 mod silent_save;
 mod snapshot_assets;
 mod source_assertions;
@@ -70,6 +71,7 @@ mod viewer;
 mod vue;
 
 pub(crate) use dui_app::{compiler_oracle, graph_view, inspect};
+pub(crate) use dui_loopback as loopback;
 pub(crate) use dui_ports::{self as ports, Reply, failure};
 pub(crate) use dui_storage as sqlite_store;
 

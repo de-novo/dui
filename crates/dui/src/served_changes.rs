@@ -1,0 +1,168 @@
+//! What a save changed for the screens that were made of the server's answers: nothing, only a
+//! stylesheet, or more. It rests on the answers alone, not on what kind of server gives them.
+
+use crate::{
+    restyle::{Restyle, SheetHistory},
+    served_inputs::{ServedInput, ServedInputs, ask, digest},
+    served_texts::{PackedText, ServedTexts},
+};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    sync::Arc,
+};
+use url::Url;
+
+/// The digests that the screens recorded for each address.
+pub(crate) type Recorded = BTreeMap<ServedInput, BTreeSet<Option<String>>>;
+
+/// What the server answers now, and what is proven about the answers that differ.
+#[derive(Default)]
+pub(crate) struct ServedAnswers {
+    pub(crate) now: ServedInputs,
+    /// Digests of an older text that is the same program as the one now.
+    same: BTreeSet<(ServedInput, String)>,
+    /// Digests of an older text that differs in one stylesheet only.
+    restyled: BTreeMap<(ServedInput, String), Arc<Restyle>>,
+}
+
+/// A difference that needs no new execution.
+pub(crate) enum Harmless {
+    Same,
+    Restyled(Arc<Restyle>),
+}
+
+impl ServedAnswers {
+    /// How the answer now for `input` differs from the one that had the digest `before`, when
+    /// that is proven to need no new execution.
+    pub(crate) fn harmless(&self, input: &ServedInput, before: &str) -> Option<Harmless> {
+        let key = (input.clone(), before.to_owned());
+        if self.same.contains(&key) {
+            return Some(Harmless::Same);
+        }
+        let restyle = self.restyled.get(&key)?;
+        Some(Harmless::Restyled(Arc::clone(restyle)))
+    }
+
+    #[cfg(test)]
+    pub(crate) fn of(now: ServedInputs) -> Self {
+        Self {
+            now,
+            ..Self::default()
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn restyled(mut self, input: ServedInput, before: &str, by: Arc<Restyle>) -> Self {
+        self.restyled.insert((input, before.to_owned()), by);
+        self
+    }
+}
+
+/// Remembers what the server served, to tell what a new answer changes.
+#[derive(Default)]
+pub(crate) struct ServedChanges {
+    texts: ServedTexts,
+    sheets: SheetHistory,
+}
+
+impl ServedChanges {
+    /// Asks the server for everything in `recorded` again; nothing when it does not answer. The
+    /// shown page has the stylesheets `sheets` by now. An address that gets two different answers
+    /// in a row is left out: its text belongs to the request and not to the source.
+    pub(crate) fn look(
+        &mut self,
+        origin: &Url,
+        recorded: &Recorded,
+        sheets: &[Arc<str>],
+    ) -> Option<ServedAnswers> {
+        self.sheets.note(sheets);
+        let mut now = self.answers(origin, recorded.keys().cloned().collect())?;
+        let changed: BTreeSet<_> = recorded
+            .iter()
+            .filter(|(input, before)| before.iter().any(|before| now.get(input) != Some(before)))
+            .map(|(input, _)| input.clone())
+            .collect();
+        let again = self.answers(origin, changed)?;
+        now.retain(|input, answer| again.get(input).is_none_or(|again| again == answer));
+        self.texts.retain(|digest| {
+            let known = |answer: &Option<String>| answer.as_deref() == Some(digest);
+            now.values().any(known) || recorded.values().flatten().any(known)
+        });
+        let mut answers = ServedAnswers {
+            now,
+            ..ServedAnswers::default()
+        };
+        self.prove(origin, recorded, &again, &mut answers)?;
+        Some(answers)
+    }
+
+    /// The digests of the answers now. Every new text gets kept.
+    fn answers(&mut self, origin: &Url, wanted: BTreeSet<ServedInput>) -> Option<ServedInputs> {
+        let texts = &self.texts;
+        let answers = ask(origin, wanted, |input, body| {
+            let digest = digest(&body);
+            let new = input.is_text() && !texts.knows(&digest);
+            let text = new.then(|| PackedText::new(&body)).flatten();
+            (digest, text)
+        })?;
+        let mut digests = ServedInputs::new();
+        for (input, answer) in answers {
+            let digest = answer.map(|(digest, text)| {
+                if let Some(text) = text {
+                    self.texts.keep(digest.clone(), text);
+                }
+                digest
+            });
+            digests.insert(input, digest);
+        }
+        Some(digests)
+    }
+
+    /// Finds out which of the `changed` answers need no new execution.
+    fn prove(
+        &mut self,
+        origin: &Url,
+        recorded: &Recorded,
+        changed: &ServedInputs,
+        answers: &mut ServedAnswers,
+    ) -> Option<()> {
+        let mut readdressed = Vec::new();
+        for (input, now) in changed {
+            let Some(now) = now.as_ref().filter(|_| answers.now.contains_key(input)) else {
+                continue;
+            };
+            let before = recorded[input].iter().flatten().map(String::as_str);
+            let before: BTreeSet<&str> = before.filter(|before| before != now).collect();
+            if let Some(text) = self.texts.text(now) {
+                for (digest, restyle) in self.sheets.proofs(&text, &before) {
+                    answers.restyled.insert((input.clone(), digest), restyle);
+                }
+            }
+            if input.destination == "script" {
+                readdressed.extend(before.into_iter().filter_map(|before| {
+                    let pairs = self.texts.readdressed(before, now)?;
+                    let pairs = pairs.iter();
+                    let pairs: Option<Vec<_>> = pairs
+                        .map(|(old, new)| Some((input.import(old)?, input.import(new)?)))
+                        .collect();
+                    Some(((input.clone(), before.to_owned()), pairs?))
+                }));
+            }
+        }
+        // An import with another address is the same one if the server answers the same for both.
+        let imported = readdressed.iter().flat_map(|(_, pairs)| pairs);
+        let imported = imported.flat_map(|(old, new)| [old.clone(), new.clone()]);
+        let imported = self.answers(origin, imported.collect())?;
+        let same = |(old, new): &(ServedInput, ServedInput)| {
+            let answer = |input| imported.get(input).and_then(Option::as_ref);
+            answer(old).is_some() && answer(old) == answer(new)
+        };
+        let readdressed = readdressed.into_iter();
+        let same = readdressed.filter(|(_, pairs)| pairs.iter().all(same));
+        answers.same.extend(same.map(|(older, _)| older));
+        Some(())
+    }
+}
+
+#[cfg(test)]
+mod tests;

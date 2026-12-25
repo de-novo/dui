@@ -55,6 +55,7 @@ fn inherited_keywords_follow_the_parent_chain_at_any_depth() {
         let tree = ElementTree {
             subject_index: None,
             autofocus: Default::default(),
+            environments: Default::default(),
             elements,
             by_id: Default::default(),
             table_identity: crate::cascade::identity::next_table_identity(),

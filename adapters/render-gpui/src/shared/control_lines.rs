@@ -44,6 +44,7 @@ impl SetText {
             y: line.y,
             right_to_left: self.right_to_left,
             color: self.color,
+            fade: Some(self.opacity),
         }
     }
 

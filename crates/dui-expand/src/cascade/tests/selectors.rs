@@ -85,6 +85,7 @@ fn content_language_uses_nearest_closed_ancestor_and_nested_selectors() {
         evaluation_scope: crate::cascade::identity::next_evaluation_scope(),
         subject_index: None,
         autofocus: Default::default(),
+        environments: Default::default(),
         container_inline_sizes: std::collections::BTreeMap::new(),
         font_minimums: None,
         scrollbar: None,
@@ -146,6 +147,7 @@ fn browserless_autofill_pseudo_classes_do_not_match() {
         evaluation_scope: crate::cascade::identity::next_evaluation_scope(),
         subject_index: None,
         autofocus: Default::default(),
+        environments: Default::default(),
         container_inline_sizes: std::collections::BTreeMap::new(),
         font_minimums: None,
         scrollbar: None,
@@ -221,6 +223,7 @@ fn canonical_foreign_object_case_returns_children_to_the_html_namespace() {
     let tree = ElementTree {
         subject_index: None,
         autofocus: Default::default(),
+        environments: Default::default(),
         elements,
         by_id: std::collections::BTreeMap::new(),
         table_identity: 0,

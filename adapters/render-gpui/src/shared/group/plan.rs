@@ -92,7 +92,9 @@ pub(in crate::shared) fn own_effect(
         return Some("grainTexture");
     }
     let shaped = || {
-        let needed = painter.shape_needs_group(node, &painter.values(node));
+        // Most boxes have no shape, and scaling all values of a box takes time.
+        let needed =
+            box_shape::applies(values) && painter.shape_needs_group(node, &painter.values(node));
         needed.then_some(box_shape::PROPERTY)
     };
     if effects::background_only(values, has_content(painter, node)) {
@@ -288,7 +290,7 @@ pub(super) fn clipped(painter: &SharedPainter<'_>, chain: &Chain<'_>, mut area: 
 
 /// The area the glyphs of `fragment` in `container` may reach: about a font size past the
 /// line box.
-fn line_area(container: &BoxNode, fragment: &dui_layout::TextLineFragment) -> Rect {
+pub(super) fn line_area(container: &BoxNode, fragment: &dui_layout::TextLineFragment) -> Rect {
     let line = Bounds {
         origin: point(
             px((container.x + fragment.x) as f32),

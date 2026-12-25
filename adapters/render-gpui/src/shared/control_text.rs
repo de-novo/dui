@@ -336,6 +336,8 @@ pub(super) struct Line<'t> {
     pub right_to_left: bool,
     /// The color, unless it is the one of the control.
     pub color: Option<u32>,
+    /// The opacity within the one of the control.
+    pub fade: Option<f32>,
 }
 
 impl Line<'_> {
@@ -393,6 +395,7 @@ impl SharedPainter<'_> {
         for fragment in line.fragments(node, setting) {
             let ink = TextInk {
                 color: line.color,
+                fade: line.fade,
                 backgrounds: &[],
                 pass: Default::default(),
             };
@@ -418,7 +421,6 @@ impl SharedPainter<'_> {
         };
         let SetText { setting, field, .. } = &set;
         // The cursor keeps the look of the field when a placeholder has one of its own.
-        let text_opacity = opacity * set.opacity;
         let under = caret::is_under_text(values);
         let mut paint = |window: &mut Window, parts: &[Part]| {
             for index in 0..set.lines.len() {
@@ -443,13 +445,7 @@ impl SharedPainter<'_> {
                 for part in parts {
                     match (part, caret) {
                         (Part::Text, _) => {
-                            self.paint_control_line(
-                                (node, text_opacity),
-                                setting,
-                                &line,
-                                window,
-                                cx,
-                            );
+                            self.paint_control_line((node, opacity), setting, &line, window, cx);
                         }
                         (Part::Caret, Some(caret)) => {
                             self.paint_caret(opacity, values, caret, window);

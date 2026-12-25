@@ -31,6 +31,7 @@ use crate::{
     raster::{self, Raster},
     text_shadow::{LineInk, line_ink},
     transform::Upright,
+    turns,
 };
 use dui_layout::BoxNode;
 use gpui::{App, Pixels, Point, SharedString, Window, point, px};
@@ -218,21 +219,17 @@ impl Drawer<'_, '_> {
         base: f32,
         glyphs: &mut dyn Glyphs,
     ) -> Option<()> {
-        let mut first = 0;
-        while first < steps.len() {
-            let chain = head(&steps[first]).1;
-            let end = first
-                + steps[first..]
-                    .iter()
-                    .take_while(|step| same(head(step).1, chain))
-                    .count();
-            self.within(out, chain, &None, &mut |out: &mut Raster| {
-                for step in &steps[first..end] {
+        let shown: Vec<&Step<'_>> = steps
+            .iter()
+            .filter(|step| head(step).0.opacity > 0.0 && !self.culled(out, step))
+            .collect();
+        for run in shown.chunk_by(|a, b| same(head(a).1, head(b).1)) {
+            self.within(out, head(run[0]).1, &None, &mut |out: &mut Raster| {
+                for step in run {
                     self.step(out, step, base, glyphs)?;
                 }
                 Some(())
             })?;
-            first = end;
         }
         Some(())
     }
@@ -274,10 +271,16 @@ impl Drawer<'_, '_> {
         })
     }
 
-    fn culled(&self, step: &Step<'_>) -> bool {
-        self.cull.is_some_and(|area| {
-            !clipped(self.painter, head(step).1, step_area(self.painter, step)).intersects(&area)
-        })
+    /// The layout area whose paint can reach the pixels of `out`. An edge is rounded to whole
+    /// device pixels, so it may reach into the next one.
+    fn shown(&self, out: &Raster) -> Rect {
+        (out.bounds() - self.shift).dilate(px(1.0 / out.scale))
+    }
+
+    /// Whether nothing of a step reaches the pixels of `out`, or the area to draw.
+    fn culled(&self, out: &Raster, step: &Step<'_>) -> bool {
+        let area = clipped(self.painter, head(step).1, step_area(self.painter, step));
+        !area.intersects(&self.shown(out)) || self.cull.is_some_and(|cull| !area.intersects(&cull))
     }
 
     fn step(
@@ -288,9 +291,6 @@ impl Drawer<'_, '_> {
         glyphs: &mut dyn Glyphs,
     ) -> Option<()> {
         let of = head(step).0;
-        if of.opacity <= 0.0 || self.culled(step) {
-            return Some(());
-        }
         let alpha = self.alpha(of.opacity, base);
         match step {
             Step::Decoration(of, _) => {
@@ -568,6 +568,16 @@ impl SharedPainter<'_> {
             // Nothing of it shows, in either engine.
             return true;
         }
+        turns::group(|| self.paint_as_one((of, property), steps, window, cx))
+    }
+
+    fn paint_as_one(
+        &self,
+        (of, property): (&Painted<'_>, &'static str),
+        steps: &[Step<'_>],
+        window: &mut Window,
+        cx: &mut App,
+    ) -> bool {
         if property == projected_layer::PROPERTY && holds_projected_layer(steps) {
             // Without an effect that needs its picture, each layer goes to the screen by itself.
             return false;
@@ -579,6 +589,18 @@ impl SharedPainter<'_> {
             }
             return false;
         }
+        self.draw_group((of, property), steps, window, cx)
+    }
+
+    /// Draws the group on the CPU and paints its picture; `false` when it cannot be drawn.
+    fn draw_group(
+        &self,
+        (of, property): (&Painted<'_>, &'static str),
+        steps: &[Step<'_>],
+        window: &mut Window,
+        cx: &mut App,
+    ) -> bool {
+        let node = of.node;
         let empty = Values::new();
         let values = own(self, node).unwrap_or(&empty);
         let area = reach(self, node, values, extent(self, node, steps));

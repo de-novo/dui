@@ -39,35 +39,32 @@ pub(super) struct Look<'a> {
     pub opacity: f32,
 }
 
-/// The styles of the placeholders of a page, by the id of their field. A field without a
-/// style for its placeholder is not listed.
-pub(super) fn collect(
-    context: &SharedPaintContext,
+/// The style of the placeholder of the field `node`, whose own computed style is `field`.
+/// `None` for a field without a style for its placeholder.
+pub(super) fn style(
+    node: &Value,
+    field: &Values,
     tokens: &BTreeMap<String, Value>,
     env: &RenderEnv,
-) -> BTreeMap<String, Values> {
-    let mut found = BTreeMap::new();
-    for (id, node) in &context.nodes {
-        let own = declarations_for(node, "placeholder", env);
-        if own.is_empty() {
-            continue;
-        }
-        let mut values = context.styles.get(id).cloned().unwrap_or_default();
-        let units = (context.units.get(id)).map_or(ElementUnits::Unknown, ElementUnits::Layout);
-        let style = compute_style_in(&json!({ "style": own }), &values, tokens, env, units);
-        // The colour and the opacity of the field are not those of its placeholder.
-        values.remove("color");
-        values.remove("opacity");
-        for property in &style.declared {
-            if !DRAWN.contains(&property.as_str()) {
-                crate::raster::report("placeholder", NOT_DRAWN);
-            } else if let Some(value) = style.values.get(property) {
-                values.insert(property.clone(), value.clone());
-            }
-        }
-        found.insert(id.clone(), values);
+    units: ElementUnits<'_>,
+) -> Option<Values> {
+    let own = declarations_for(node, "placeholder", env);
+    if own.is_empty() {
+        return None;
     }
-    found
+    let mut values = field.clone();
+    let style = compute_style_in(&json!({ "style": own }), &values, tokens, env, units);
+    // The colour and the opacity of the field are not those of its placeholder.
+    values.remove("color");
+    values.remove("opacity");
+    for property in &style.declared {
+        if !DRAWN.contains(&property.as_str()) {
+            crate::raster::report("placeholder", NOT_DRAWN);
+        } else if let Some(value) = style.values.get(property) {
+            values.insert(property.clone(), value.clone());
+        }
+    }
+    Some(values)
 }
 
 impl SharedPaintContext {
@@ -110,5 +107,21 @@ mod tests {
             Some(8.0),
             "the field is already at the scale"
         );
+    }
+
+    #[test]
+    fn a_field_draws_its_placeholder_in_the_style_the_page_gives_it() {
+        // `input::placeholder { color: red }`: Chrome 161 draws the words in red.
+        let color = |color: &str| json!({"kind": "color", "value": color});
+        let model = json!({"components": [{"root": {"kind": "element", "id": "field",
+            "tag": "input", "children": [], "style": [
+                {"property": "color", "value": color("#0000ff")},
+                {"property": "color", "value": color("#ff0000"),
+                    "when": {"highlight": "placeholder"}}]}}]});
+        let env = RenderEnv::default();
+        let context = crate::shared_paint_context(&model, &env).expect("context");
+        let field = &context.styles["field"];
+        assert_eq!(color_value(field, "color"), Some(0x0000ffff));
+        assert_eq!(context.placeholder("field", field, 1.0).color, 0xff0000ff);
     }
 }

@@ -5,7 +5,7 @@ use super::{
     super::{box_extras, box_shadow, glyph_baseline},
     Drawer, Glyphs,
     blending::{clip_into, over_into, sub_raster, work},
-    plan::own,
+    plan::{line_area, own},
     raised_shadow,
 };
 use crate::{
@@ -195,7 +195,7 @@ impl Drawer<'_, '_> {
         });
         if deviation > 0.0 {
             let blurred = deviation * layer.scale;
-            crate::effect_group::blur(&mut layer, [blurred; 2]);
+            crate::effect_group::blur_near(&mut layer, blurred, out);
         }
         // Drawn only outside the border box.
         layer.for_each_in(rect, radii, |pixel, _, share| {
@@ -231,7 +231,7 @@ impl Drawer<'_, '_> {
         }
         if deviation > 0.0 {
             let blurred = deviation * layer.scale;
-            crate::effect_group::blur(&mut layer, [blurred; 2]);
+            crate::effect_group::blur_near(&mut layer, blurred, out);
         }
         // Drawn only inside the padding box.
         let mut inside = layer.empty_like();
@@ -258,7 +258,10 @@ impl Drawer<'_, '_> {
         }
         if entry.get("tag").and_then(Value::as_str) == Some("svg") {
             // Rasterized at the device size of the raster, as the GPU path does.
-            let content = (f32::from(area.size.width), f32::from(area.size.height));
+            let content = (
+                f32::from(area.size.width) / self.painter.scale,
+                f32::from(area.size.height) / self.painter.scale,
+            );
             let place = (area, content, out.scale);
             for picture in inline_drawing::tiles(self.painter, entry, &values, place, 1.0) {
                 image_into(out, &picture, (area, radii), alpha)?;
@@ -302,7 +305,10 @@ impl Drawer<'_, '_> {
             .copied()
             .unwrap_or(base);
         let alpha = self.alpha(opacity, base);
-        if alpha <= 0.0 {
+        let highlight = context.highlight(node, (index, fragment));
+        // Shaping and drawing the glyphs of a line costs much more than all else here.
+        let apart = !line_area(node, fragment).intersects(&self.shown(out));
+        if alpha <= 0.0 || apart && highlight.is_none() {
             return Some(());
         }
         let fallback = context.styles.get(&node.id).unwrap_or(&empty);
