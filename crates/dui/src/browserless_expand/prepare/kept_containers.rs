@@ -71,7 +71,7 @@ mod tests {
         let place = folder.path().join("entry.json");
         let sizes = Sizes::from([
             ("a@1".into(), 0.1 + 0.2),
-            ("b@2".into(), 1007.359_375_000_1),
+            ("b@2".into(), 1_007.359_375_000_1),
         ]);
         let mut kept = KeptContainers {
             place: Some(place.clone()),
