@@ -4,7 +4,7 @@
 use super::super::{
     model_queries::literal_string,
     request::{ExecuteOptions, ExecutionPreparation, PrepareModelRequest, PreparedExpansion},
-    routes::{route_from_url, screen_for_route},
+    routes::{normalize_route_path, route_from_url, screen_for_route},
     selected_state::execution_overlay,
     verification::executed_verification,
 };
@@ -229,7 +229,6 @@ fn open_frame(
     if cancelled {
         return Err("execution-cancelled".to_owned());
     }
-    may_nest(&frame.address, around)?;
     if names_one_document(request) {
         return Err("frame-input-missing: the selected state names one document".to_owned());
     }
@@ -238,14 +237,19 @@ fn open_frame(
     }
     let route = route_from_url(frame.address.as_str())
         .ok_or("frame-route-unresolved: the address has no path")?;
-    let screen = screen_for_route(model, &route)
+    let (route, screen) = page_at(model, route)
         .ok_or("frame-route-unresolved: no screen of the app has this address")?;
+    let address = frame
+        .address
+        .join(&route)
+        .map_err(|error| error.to_string())?;
+    may_nest(&address, around)?;
     let page = request
         .expand_options
         .ok_or("frame-input-missing: the page is not expanded")?;
     let expand_options = options_inside(page, &screen.component, size);
     let options = ExecuteOptions {
-        base_url: (request.options.base_url.as_ref()).map(|_| frame.address.to_string()),
+        base_url: (request.options.base_url.as_ref()).map(|_| String::from(address)),
         route: Some(route),
         report_path: None,
         ..request.options.clone()
@@ -282,6 +286,17 @@ fn open_frame(
         screen: screen.id.clone(),
         model: inside,
     })
+}
+
+/// The screen of an address and its route. A file server gives the page of a folder under the
+/// name of its file too.
+fn page_at(model: &SourceModel, route: String) -> Option<(String, &sm::Screen)> {
+    if let Some(screen) = screen_for_route(model, &route) {
+        return Some((route, screen));
+    }
+    let folder = normalize_route_path(route.strip_suffix("index.html")?);
+    let screen = screen_for_route(model, &folder)?;
+    Some((folder, screen))
 }
 
 /// A page may show itself once, as Chrome allows, and frames do not nest without an end.
