@@ -201,6 +201,11 @@ fn continues(last: &TextLineFragment, next: &TextLineFragment) -> bool {
         && last.node_id == next.node_id
         && last.list_marker == next.list_marker
         && last.style == next.style
+        && !last
+            .style
+            .font
+            .glyphs
+            .is_some_and(|shape| shape.mark.is_some())
         && (last.y - next.y).abs() <= 0.01
         && (last.baseline - next.baseline).abs() <= 0.01
         && (last.x + last.width - next.x).abs() <= 0.01

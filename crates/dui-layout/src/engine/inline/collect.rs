@@ -205,7 +205,7 @@ impl<'a> Collector<'a> {
         let style = caps.style.unwrap_or(style);
         let small_caps = caps.faked;
         let mut smaller = false;
-        let one = |ch: char, style: &SharedStyle| InlineChar {
+        let one = |ch: char, style: &SharedStyle, rules| InlineChar {
             rules,
             tab: if ch == '\t' { tab.clone() } else { None },
             break_all,
@@ -213,6 +213,7 @@ impl<'a> Collector<'a> {
             ..InlineChar::mark(ch, around.item, style.clone())
         };
         for (at, ch) in content.char_indices() {
+            rules.marks.check_joiner(&content, at, ch);
             if places.next_if_eq(&at).is_some()
                 && let Some(previous) = self.chars.last_mut()
             {
@@ -221,7 +222,7 @@ impl<'a> Collector<'a> {
             }
             // A soft hyphen draws nothing. It is a break opportunity that
             // shows the hyphenation character when a line ends there.
-            if ch == text_rules::SOFT_HYPHEN {
+            if ch == text_rules::SOFT_HYPHEN && rules.marks.mark(ch, 0.0).is_none() {
                 let text = self.chars.iter_mut().rev().find(|part| part.edge.is_none());
                 if let Some(previous) = text {
                     previous.hyphen_after.clone_from(&soft_hyphen);
@@ -234,9 +235,9 @@ impl<'a> Collector<'a> {
             smaller = small.is_some();
             match small {
                 Some((capitals, style)) => {
-                    self.chars.extend(capitals.map(|ch| one(ch, style)));
+                    self.chars.extend(capitals.map(|ch| one(ch, style, rules)));
                 }
-                None => self.chars.push(one(ch, &style)),
+                None => self.chars.push(one(ch, &style, rules)),
             }
         }
     }

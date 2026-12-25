@@ -53,6 +53,22 @@ The [text shadow model](source-model.md#6-style) uses one `textShadow` property.
 
 Supply related fields once per declaration with the same `from`. The XML reader groups attributes only within one element and records the source range from the first through the last contributing attribute. Duplicate or incomplete groups retain their original sources in `unresolvedStyle`. Provide colors without a unit. The converter uses `dp` for resolved UIKit logical points. The model's `pt` represents a typographic length. The GPUI blur is approximate and does not establish pixel parity with a native toolkit.
 
+### Compare GPUI Style with native GPUI
+
+The opt-in [GPUI Style check](../../adapters/render-gpui/tools/draw-models/examples/gpui-style/main.rs) runs two paths from the [same resolved fields](../../adapters/render-gpui/tools/draw-models/examples/gpui-style/scene.rs). The [reference](../../adapters/render-gpui/tools/draw-models/examples/gpui-style/native.rs) builds GPUI 0.3.0 divs, records their child bounds at prepaint and captures the native headless renderer. It uses neither the source model nor dui layout or painting. The other path sends the fields to `scripts/platforms/convert.mjs`, then runs the normal `draw-models` validation, layout and GPUI paint. The two paths share the toolkit's GPU backend. This comparison checks conversion and drawing decisions above it.
+
+On macOS, after building the native converter as above, run from the repository root with a working headless GPU renderer.
+
+```sh
+cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml \
+  --target-dir adapters/render-gpui/target --bin draw-models --example gpui-style
+adapters/render-gpui/target/debug/examples/gpui-style
+```
+
+Under `target/gpui-style` each viewport has the source facts, models, native and dui pictures, bounds and `scores.tsv`. Each removal must change both pictures. The check fails on an unresolved or refused style, different prepaint bounds, or any RGB channel or alpha differing by more than 2. It also records exact channel differences and fractional layout differences before snapping. A native capture failure stops the run. Neither path is used on startup.
+
+GPUI's default display is block even if a flex direction is specified. A display declaration supplies the inherited device-pixel rounding rule. Border widths alone reserve space with transparent ink. GPUI paints the background and border independently, so the antialiased edge of an opaque round border can still show the background underneath. The `foregroundLayers: border` value preserves that coverage and puts the border above content that reaches into it. The `per-draw` rule applies opacity separately to overlapping draws.
+
 ### Compound inputs
 
 One registry entry may write several properties. Such an entry has `writes` instead of one `property` and `kind`. A call or value object arrives as one fact whose `value` holds each bound argument or member as `{value, unit}` under its documented name, for example `{"horizontal": {"value": 16, "unit": "dp"}}` for Compose `padding(horizontal:)` or `{"left": …, "right": …, "top": …, "bottom": …}` for a Flutter `EdgeInsets`. The producer supplies arguments left at their SDK defaults. A name the entry does not list makes the whole fact unresolved, so a new overload or an unknown member never converts partly.
@@ -164,6 +180,13 @@ The dictionary of a font descriptor names each attribute by the last part of its
 node scripts/platforms/apple-fonts.mjs           # compare with the files
 node scripts/platforms/apple-fonts.mjs --write   # record
 ```
+
+The [support matrix](support-matrix.md) lists possible destinations of an input. A binding's `property` and `also` entries include conditional writes and companion defaults. Aliases share those routes. The `directAlso` list belongs only to the binding or alias group that declares it. For example, Compose layer alpha can cause a clip, while ripple alpha cannot. The set does not say that a particular value writes every property, or that a picture proves one.
+
+- GTK text tag colors need an active decoration. A single line takes `textDecorationColor`. With a second line, a strike takes `lineThroughColor`, which defaults to `currentcolor` if only the other line specifies ink. A color by itself cannot enable a line.
+- A horizontal UIKit indicator uses left, right and bottom. A vertical one uses top, bottom and right. Right means end in LTR and start in RTL. Both indicators must agree on shared edges. Flutter scrollbars use the chosen edge and its two ends.
+- An offset can supply a zero margin on the other axis. A menu writes the leading edge for its direction and a fallback. A follower can supply absolute placement and default visibility even when only one anchor is set. The follower anchor can also translate the box.
+- Compose pagers size the page along the scrolling axis. A fixed page also disables shrinking. An offscreen layer can add a clip, while a blur can clip overflow on both axes.
 
 These fields of an entry describe Swift calls:
 
@@ -1191,7 +1214,7 @@ What the cases found and the model cannot say yet:
 - **`LineHeightStyle.Mode.PerLine` in Compose.** Android's text layout gives the lines after a taller line that line's font metrics too. dui measures every line by its own content, so the cases put the taller word in the last line.
 - **`BlurredEdgeTreatment.Rectangle` in Compose** clips the blur at the edge of the element. The model has no value for it, so the cases use `Unbounded`.
 - **Grain and the blur of what is behind an element** are not in a released Compose library, so no picture shows them.
-- **Marks for characters that draw nothing in GTK** (`show-spaces`). The pictures show them: `␣` for a space, a small arrow for a tab, a dot for a no-break space and a box with letters for a control character. They take other widths than the characters. dui draws no marks.
+- **Marks for characters that draw nothing in GTK** (`TextTag.show-spaces`). [Pango show flags](https://docs.gtk.org/Pango/flags.ShowFlags.html) can be combined. The `spaces` flag maps to `spaces tabs separators`, `line-breaks` to `line-breaks` and `ignorables` to `ignorables`. The [host probes](../../scripts/platforms/gtk-host/marks.py) distinguish the return arrow at U+2028 from LF and U+2029, which show no arrow. At five sizes they show a dot for U+00A0 and U+2003 and boxed labels for U+00AD, U+200B, U+200C, U+200D, U+200E, U+202A, U+2060 and U+FEFF. Other default ignorables and separators without measurements remain unresolved, as do joiners outside the measured simple context. TextKit’s invisible-character switch marks spaces alone. Its control-character switch has no measured visible mark.
 - **A character without a glyph in GTK** (`fallback: false`) is a box with its code. dui draws the character from another font and reports `fontFallback`.
 - **The line at the edge of a scrolled Android view** is tinted with the color of the theme. The cases use the host's DeviceDefault theme, so another theme may give it another color.
 

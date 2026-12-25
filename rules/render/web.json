@@ -31075,6 +31075,11 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.foregroundLayers=none"
     },
     {
+      "cell": "style.foregroundLayers=border",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
       "cell": "style.foregroundLayers=inherit",
       "status": "supported",
       "mapping": "adapter paints the foreground layers as background layers of a box over the content",
@@ -46454,12 +46459,22 @@
       "reason": "no-official-renderer-proof"
     },
     {
+      "cell": "style.invisibleCharacterMarks=separators",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
       "cell": "style.invisibleCharacterMarks=line-breaks",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
     },
     {
       "cell": "style.invisibleCharacterMarks=controls",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.invisibleCharacterMarks=ignorables",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
     },
