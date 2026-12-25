@@ -592,7 +592,7 @@ root.dataset.measured=[box.offsetHeight,child.getBoundingClientRect().height].jo
 }
 
 #[test]
-fn text_wrap_keeps_overflow_pretty_and_inherited_breaks_unverified() {
+fn text_wrap_leaves_the_boxes_around_the_text_known() {
     for (css, content, expected) in [
         ("text-wrap:balance", "Short heading", "40"),
         ("text-wrap:pretty", "Short heading", "40"),
@@ -616,7 +616,7 @@ fn text_wrap_keeps_overflow_pretty_and_inherited_breaks_unverified() {
             "Several words on several lines",
             "40",
         ),
-        ("text-wrap:balance", "A <span>nested</span> run", "NaN"),
+        ("text-wrap:balance", "A <span>nested</span> run", "40"),
         (
             "text-wrap:balance;white-space:nowrap",
             "<span style='white-space:normal'>Several words</span>",

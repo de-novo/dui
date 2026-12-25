@@ -4,6 +4,7 @@ use super::{RemoteResource, RequestMode, sha256_hex};
 use std::{
     fs,
     path::{Path, PathBuf},
+    sync::{Mutex, PoisonError},
 };
 
 /// Upper bound for the whole cache directory's blobs. A full cache stores nothing more; the
@@ -141,6 +142,9 @@ pub fn store(root: &Path, resource: &RemoteResource) -> Result<RemoteResource, S
     if sha256_hex(&resource.bytes) != resource.sha256 {
         return Err("resource bytes do not match their sha256".into());
     }
+    // The temporary files are named by the process, so its threads take turns.
+    static STORING: Mutex<()> = Mutex::new(());
+    let _turn = STORING.lock().unwrap_or_else(PoisonError::into_inner);
     fs::create_dir_all(root.join("blobs"))
         .and_then(|_| fs::create_dir_all(root.join("entries")))
         .map_err(|error| error.to_string())?;
