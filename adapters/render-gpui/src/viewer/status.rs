@@ -118,6 +118,8 @@ impl Viewer {
             let active = self.selected.and_then(|i| self.active_value_set(i));
             obj.insert("activeValueSet".into(), json!(active));
             obj.insert("live".into(), self.live_report());
+            // Screens that do not show their exact picture yet.
+            obj.insert("inexact".into(), json!(painted.pace.inexact()));
             obj.insert("waiting".into(), json!(painted.waiting));
             obj.insert("memory".into(), json!(crate::memory::held()));
         }

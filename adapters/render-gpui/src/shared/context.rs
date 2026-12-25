@@ -21,7 +21,7 @@ pub struct SharedPaintContext {
     /// Drawings from recorded commands by node id, likewise this model's own.
     pub(super) own_drawings: Rc<RefCell<Images>>,
     // Inline fragment owners can be absent from the layout box hierarchy.
-    pub(super) scroll_x: RefCell<BTreeMap<String, f64>>,
+    pub(crate) scroll_x: RefCell<BTreeMap<String, f64>>,
     pub(super) clips: BTreeMap<String, Vec<sm::ClipShapeClip>>,
     pub(super) opacities: BTreeMap<String, f32>,
     pub(crate) styles: BTreeMap<String, BTreeMap<String, crate::RValue>>,

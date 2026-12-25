@@ -1,6 +1,7 @@
 //! `<time>` values in milliseconds, with calculations.
 
 use crate::math::{complete_math_function_value, length_expression};
+use dui_core::source_model::calculation;
 use dui_core::source_model::{LengthExpressionNode as Node, LengthUnit};
 
 /// The milliseconds of a time or a calculation of times.
@@ -21,7 +22,7 @@ pub fn milliseconds(raw: &str) -> Option<f64> {
 /// A calculation has the same rules for every dimension, so the times take part as lengths.
 fn calculated(raw: &str) -> Option<f64> {
     let node = length_expression(&times_as_lengths(raw)?).ok()?;
-    constant(&node)
+    constant(&node).map(|value| calculation::result_within(value, calculation::NUMBER_LIMIT))
 }
 
 /// Writes each time as a length of as many pixels as milliseconds. `None` for text with a
@@ -72,13 +73,13 @@ fn constant(node: &Node) -> Option<f64> {
         Node::Negate { value } => -constant(value)?,
         Node::Product { factors } => all(factors)?.iter().product(),
         Node::Invert { value } => 1.0 / constant(value)?,
-        Node::Min { values } => all(values)?.into_iter().reduce(f64::min)?,
-        Node::Max { values } => all(values)?.into_iter().reduce(f64::max)?,
+        Node::Min { values } => all(values)?.into_iter().reduce(calculation::least)?,
+        Node::Max { values } => all(values)?.into_iter().reduce(calculation::greatest)?,
         Node::Clamp {
             min,
             preferred,
             max,
-        } => constant(preferred)?.min(constant(max)?).max(constant(min)?),
+        } => calculation::between(constant(min)?, constant(preferred)?, constant(max)?),
         Node::Round {
             strategy,
             value,
@@ -90,7 +91,7 @@ fn constant(node: &Node) -> Option<f64> {
 
 #[cfg(test)]
 mod tests {
-    use super::milliseconds;
+    use super::{calculation, milliseconds};
 
     #[test]
     fn times_and_their_calculations_are_milliseconds() {
@@ -102,6 +103,7 @@ mod tests {
             ("calc(1s - 250ms)", Some(750.0)),
             ("max(0.2s, 100ms)", Some(200.0)),
             ("round(up, 210ms, 100ms)", Some(300.0)),
+            ("calc(infinity * 1s)", Some(calculation::NUMBER_LIMIT)),
             ("0", None),
             ("calc(1px + 1s)", None),
             ("calc(2 * 3)", None),

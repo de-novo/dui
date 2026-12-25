@@ -49,9 +49,10 @@ fn fonts() -> Arc<dyn PlatformTextSystem> {
     Arc::new(gpui_platform_apple::AppleTextSystem::new())
 }
 
+/// With the fonts of the machine: GPUI ends the program when it finds none of its fallbacks.
 #[cfg(target_os = "linux")]
 fn fonts() -> Arc<dyn PlatformTextSystem> {
-    Arc::new(gpui_renderer_wgpu::CosmicTextSystem::new_without_system_fonts("Roboto"))
+    Arc::new(gpui_renderer_wgpu::CosmicTextSystem::new("Roboto"))
 }
 
 fn surface() -> Surface {
