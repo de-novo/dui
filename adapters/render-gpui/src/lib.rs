@@ -132,7 +132,7 @@ pub(crate) use dot_pattern::dot_pattern_spec;
 pub(crate) use fill_geometry::{
     fill_area, fill_axis_position, fill_insets_for_box, fill_length_px,
 };
-pub use font_files::weight_faces;
+pub use font_files::{weight_faces, without_pixel_fit};
 pub use inline_svg::page_references::PageReferences;
 #[cfg(not(target_family = "wasm"))]
 pub use installed_fonts::know_font_files;

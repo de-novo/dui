@@ -16,6 +16,7 @@ mod naming;
 mod outlines;
 mod pair_spacing;
 mod palette;
+mod pixel_fit;
 pub(crate) mod sfnt;
 mod tracking;
 mod web_tables;
@@ -24,6 +25,7 @@ pub(crate) use formulas::FormulaFace;
 pub(crate) use metrics::Metrics;
 pub(crate) use outlines::Shape;
 pub(crate) use palette::{BasePalette, Palette};
+pub use pixel_fit::without_pixel_fit;
 use sha2::{Digest, Sha256};
 
 /// What the face's `@font-face` rule changes in the face itself.
@@ -95,6 +97,9 @@ pub(crate) fn prepare(face: &[u8], changes: &FaceChanges) -> Result<PreparedFace
     metrics::apply(&mut tables, changes.metrics)?;
     palette::apply(&mut tables, &changes.palette)?;
     character_map::apply(face, &mut tables)?;
+    if cfg!(target_family = "wasm") {
+        pixel_fit::leave_out(face, &mut tables)?;
+    }
     let family = family_name(face, changes);
     tables.tables.insert(*b"name", naming::table(&family));
     Ok(PreparedFace {

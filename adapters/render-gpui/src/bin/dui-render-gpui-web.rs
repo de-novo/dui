@@ -66,6 +66,7 @@ fn load_fonts(cx: &gpui::App, fallback: Vec<u8>) -> Result<(), String> {
                 .map(Cow::Borrowed)
                 .into_iter()
                 .chain([Cow::Owned(fallback)])
+                .map(dui_render_gpui::without_pixel_fit)
                 .collect(),
         )
         .map_err(|error| format!("failed to load viewer fonts: {error:#}"))
@@ -124,7 +125,7 @@ fn ask_for_missing_glyphs(cx: &mut gpui::App) {
                 if let Ok(file) = font_file(&address).await
                     && known.borrow_mut().is_new(&file)
                 {
-                    files.push(Cow::Owned(file));
+                    files.push(dui_render_gpui::without_pixel_fit(Cow::Owned(file)));
                 }
             }
             if files.is_empty() {

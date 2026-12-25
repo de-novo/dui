@@ -59,12 +59,9 @@ pub(crate) fn apply(
         // An axis the font does not have is not an error: CSS ignores it.
         let _ = face.set_variation(Tag::from_bytes(tag), *value);
     }
-    let mut extent = Extent::default();
-    let (glyf, loca, hmtx) = glyphs(&face, shape, &mut extent);
     if instanced && let Some(glyph) = lost_glyph(file, &face) {
         return Err(format!("glyph {glyph} has no outline at the axes"));
     }
-    let metrics = (face.ascender(), face.descender(), face.line_gap());
     let weight = instanced
         .then(|| axes.iter().find(|(tag, _)| tag == b"wght"))
         .flatten()
@@ -72,6 +69,24 @@ pub(crate) fn apply(
     if instanced && let Some(gpos) = tables.get_mut(b"GPOS") {
         pair_spacing::apply(&face, gpos);
     }
+    rewrite(&face, tables, shape, weight)
+}
+
+/// Writes the outlines of `file`'s first face into `tables` as TrueType ones, unchanged.
+pub(super) fn as_truetype(file: &[u8], tables: &mut Tables) -> Result<(), String> {
+    let face = Face::parse(file, 0).map_err(|error| format!("the font does not parse: {error}"))?;
+    rewrite(&face, tables, Shape::default(), None)
+}
+
+fn rewrite(
+    face: &Face<'_>,
+    tables: &mut Tables,
+    shape: Shape,
+    weight: Option<u16>,
+) -> Result<(), String> {
+    let mut extent = Extent::default();
+    let (glyf, loca, hmtx) = glyphs(face, shape, &mut extent);
+    let metrics = (face.ascender(), face.descender(), face.line_gap());
     for tag in DROPPED {
         tables.tables.remove(tag);
     }
