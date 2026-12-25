@@ -200,7 +200,9 @@ fn stays_within(elements: usize) {
 
 #[test]
 fn a_hundred_large_screens_stay_within_the_limit() {
-    stays_within(60);
+    // Large enough that the room of the small pictures at the start, which goes to the new ones,
+    // does not hold all in view.
+    stays_within(200);
 }
 
 /// 20 MB each, as the pages of real apps: `cargo test --release -- --ignored`.
