@@ -1,7 +1,7 @@
 //! Names a saved file that the shown page did not hear of, beside the pictures.
 
 use super::{Inner, Openness, ended, screens::Note};
-use crate::silent_save::{LOOK, SaveWatch, Unheard};
+use crate::silent_save::{LOOK, SaveWatch, Shown, Unheard};
 use std::{
     sync::{Arc, atomic::AtomicBool},
     thread,
@@ -17,14 +17,18 @@ pub(super) fn start(inner: &Arc<Inner>, cancel: &Arc<AtomicBool>) {
         };
         while !ended(&cancel) {
             thread::sleep(LOOK);
-            let Some((last_word, is_opening, shown, loaded)) = inner.lock().map(|state| {
+            let Some((page, shown, loaded)) = inner.lock().map(|state| {
+                let page = Shown {
+                    last_word: state.last_word,
+                    read_after: state.read_after,
+                    is_opening: state.page == Openness::Opening,
+                };
                 let loaded = state.screens.loaded(&state.shown);
-                let is_opening = state.page == Openness::Opening;
-                (state.last_word, is_opening, state.shown.clone(), loaded)
+                (page, state.shown.clone(), loaded)
             }) else {
                 return;
             };
-            let unheard = watch.look(Instant::now(), last_word, is_opening);
+            let unheard = watch.look(Instant::now(), page);
             let note = unheard.map(|unheard| match unheard {
                 Unheard::Opening(file) => Note::Opening(format!(
                     "{file} was saved. What it changes shows as soon as the screen is open."

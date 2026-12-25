@@ -13,7 +13,10 @@ mod views;
 
 pub(super) use screens::ScreenSource;
 
-use crate::served_inputs::{ServedInput, ServedInputs};
+use crate::{
+    served_changes::SharedTexts,
+    served_inputs::{ServedInput, ServedInputs},
+};
 use kept::Restylable;
 use screens::{Note, Screens};
 use serde_json::{Value, json};
@@ -70,6 +73,8 @@ struct Inner {
     source: ScreenSource,
     state: Mutex<LiveState>,
     changed: Condvar,
+    /// What the server gave before.
+    texts: SharedTexts,
 }
 
 struct LiveState {
@@ -83,6 +88,8 @@ struct LiveState {
     page: Openness,
     /// When the shown page took in something from the server last, or had everything of it.
     last_word: Option<Instant>,
+    /// Everything that the picture of the shown screen is made of was read after this.
+    read_after: Option<Instant>,
     /// The shown screen, and what to say about a saved file that its page did not hear of.
     silence: Option<(String, Note)>,
     /// What the server answered when all screens were looked at last.
@@ -223,6 +230,7 @@ impl Drawn {
             turns: Turns::default(),
             page: Openness::Opening,
             last_word: None,
+            read_after: None,
             silence: None,
             answers: ServedInputs::default(),
             sheets: Vec::new(),
@@ -233,6 +241,7 @@ impl Drawn {
             source,
             state: Mutex::new(state),
             changed: Condvar::new(),
+            texts: SharedTexts::default(),
         });
         let rest = Cancel::new();
         rest::start(&inner, &rest.0);
@@ -252,6 +261,7 @@ impl Drawn {
         state.turns.rest();
         state.turns.ask();
         state.page = Openness::Opening;
+        state.read_after = None;
         // The old page ends here; its screen is one of the others now.
         self.page = Cancel::new();
         let cancel = Arc::clone(&self.page.0);
