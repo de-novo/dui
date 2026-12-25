@@ -34,7 +34,54 @@ fn a_bracketed_unquoted_font_url_does_not_hide_later_sheets() {
 }
 
 #[test]
-fn a_parse_that_runs_across_a_sheet_boundary_makes_those_sheets_unknown() {
+fn a_property_name_with_a_space_costs_only_its_own_declaration() {
+    let execution = json!({
+        "stylesheets":[
+            {"kind":"link","status":"readable","href":"/a.css","cssText":".a{color:red}"},
+            {"kind":"style","status":"readable",
+             "cssText":" [data-chart=c] {\n\t--color-Organic Search: red;\n\t--color-Direct: blue;\n}\n.dark [data-chart=c] {\n\t--color-Organic Search: red;\n\t--color-Direct: blue;\n}"}
+        ]
+    });
+    let Some((table, drops)) = runtime_stylesheet_cascade(&execution, &Map::new()) else {
+        panic!("sheets create the execution cascade")
+    };
+    assert!(
+        table.unknown_sheets.is_empty(),
+        "{:?}",
+        table.unknown_sheets
+    );
+    let read: Vec<_> = table
+        .rules
+        .iter()
+        .map(|rule| {
+            assert!(rule.match_limits.is_empty(), "{:?}", rule.match_limits);
+            let names = rule
+                .declarations
+                .iter()
+                .map(|one| one.css_property.as_str());
+            (rule.selector.as_str(), names.collect::<Vec<_>>())
+        })
+        .collect();
+    assert_eq!(
+        read,
+        [
+            (".a", vec!["color"]),
+            ("[data-chart=c]", vec!["--color-Direct"]),
+            (".dark [data-chart=c]", vec!["--color-Direct"]),
+        ]
+    );
+    assert_eq!(drops.len(), 2, "{drops:?}");
+    assert!(
+        drops[0].message.starts_with(
+            "browserless-runtime-stylesheet/0001-style.css:2:2: --color-Organic Search: red"
+        ),
+        "{}",
+        drops[0].message
+    );
+}
+
+#[test]
+fn a_sheet_that_ends_inside_something_open_is_unknown_and_leaves_the_next_ones_alone() {
     for first in [".a{color:red", "/* open", "@media print{.a{color:red}"] {
         let execution = json!({
             "stylesheets":[
@@ -47,14 +94,15 @@ fn a_parse_that_runs_across_a_sheet_boundary_makes_those_sheets_unknown() {
             panic!("sheets create the execution cascade")
         };
         let positions: Vec<_> = table.unknown_sheets.iter().map(|s| s.position).collect();
-        assert!(positions.starts_with(&[0, 1]), "{first}: {positions:?}");
-        assert!(
-            table
-                .unknown_sheets
-                .iter()
-                .all(|s| s.reason.starts_with("css-parse:")),
-            "{first}"
-        );
+        assert_eq!(positions, [0], "{first}");
+        assert!(table.unknown_sheets[0].reason.starts_with("css-parse:"));
+        for selector in [".b", ".c"] {
+            let rule = table.rules.iter().find(|rule| rule.selector == selector);
+            assert!(
+                rule.is_some_and(|rule| rule.match_limits.is_empty()),
+                "{first}: {selector}"
+            );
+        }
     }
     let balanced = json!({
         "stylesheets":[

@@ -211,8 +211,10 @@ fn size_adjust_is_reset_by_none_and_by_the_font_shorthand() {
         &page("font-size:20px;font-size-adjust:.6", "font:initial"),
         16.0,
     );
-    // An inheriting child is adjusted once.
-    size(&page("font-size:20px;font-size-adjust:1", ""), 38.569);
+    // An inheriting child is adjusted once, whether or not it says that it inherits.
+    for inner in ["", "font:inherit", "font:unset", "font-size-adjust:unset"] {
+        size(&page("font-size:20px;font-size-adjust:1", inner), 38.569);
+    }
     // This measurer's 水 is 1.2 em high in vertical text.
     size(
         &page("font-size:20px;font-size-adjust:ic-height .6", ""),

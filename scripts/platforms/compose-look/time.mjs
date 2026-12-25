@@ -90,9 +90,9 @@ function colon({ paint, text, frame }, width) {
   return { name: "separator", type, style: { ...CENTRED, width, height: frame(":").height + frame(":").y * 2, ...style, color: paint("timeContent") }, text: ":" };
 }
 
-/// A number of the dial in its place.
-const label = (words, { x, y, width: square }, color, only) => ({
-  name: "label", type: "bodyLarge", ...(only.length && { only }), style: { ...CENTRED, position: "absolute", left: x, top: y, square, color }, text: words,
+/// A number of the dial in its place, under another name where the disc shows it.
+const label = (words, { x, y, width: square }, color, only, name = "label") => ({
+  name, type: "bodyLarge", ...(only.length && { only }), style: { ...CENTRED, position: "absolute", left: x, top: y, square, color }, text: words,
 });
 
 /// The numbers around the dial, measured from its corner, with the turn each stands at.
@@ -142,14 +142,15 @@ function faces(facts, { paint }) {
     return { x: twelve.x + twelve.width / 2 - size / 2, y: (twelve.y + six.y + six.height) / 2 - size / 2 };
   };
   const [content, chosen] = [paint("dialContent"), paint("dialSelectedContent")];
-  const numbers = (all, only, color = content) => all.map(({ words, box }) => label(words, box, color, only));
+  const numbers = (all, only) => all.map(({ words, box }) => label(words, box, content, only));
+  const inDisc = (all) => all.map(({ words, box }) => label(words, box, chosen, [], "chosen-label"));
   const plain = ring(facts, half, place(half), 0, HOURS);
   const [outer, inner] = DAY_HOURS.map((names, at) => ring(facts, full, place(full), at * STEPS, names));
   const steps = ring(facts, minute, place(minute), 0, MINUTE_NAMES);
   const hours = { rotate: { times: "hour", by: TURN } };
   const inside = Array.from({ length: STEPS }, (_, at) => `!is:hour=${at + STEPS}`);
   /// The selector over a ring of numbers.
-  const select = (only, all, { rotate }) => selector(paint, only, size, all[0].box, rotate, numbers(all, [], chosen));
+  const select = (only, all, { rotate }) => selector(paint, only, size, all[0].box, rotate, inDisc(all));
   return {
     size,
     top: place(half).y,

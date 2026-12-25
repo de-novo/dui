@@ -24,6 +24,7 @@ mod fetch;
 mod fixture;
 mod flow_reads;
 mod forwarding;
+mod graphql_mocks;
 mod grid_reads;
 mod inert_declarations;
 mod intersections;
