@@ -7,6 +7,7 @@
 // The facts about the window come first: the DOM engine keeps what it finds when it loads.
 import './style/window-facts/environment.mts';
 import { state } from './host/artifacts.mjs';
+import { endWithCaller } from './host/caller.mts';
 import { hostTaskBoundary } from './host/task-boundary.mjs';
 import { memoryCheckpoint } from './host/memory.mjs';
 import { reportAbsentWindowApi, window } from './host/sandbox.mjs';
@@ -71,6 +72,7 @@ import { signIn } from './run/sign-in.mts';
 import { driveRouteProbe, settleDocument, settlingProgress } from './run/settle.mjs';
 import { followMode, servedMode } from './host/options.mjs';
 
+endWithCaller();
 installEventHandlerAttributes();
 installRoutingEvidence();
 installHostErrorHandlers();

@@ -4,6 +4,7 @@
 import { mkdirSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { MessageChannel, Worker, receiveMessageOnPort } from "node:worker_threads";
+import { CALLER_WATCH } from "../host/caller.mts";
 import { sha256Hex } from "../host/digest.mjs";
 import {
   baseUrl,
@@ -38,26 +39,22 @@ export const servedOrigin = servedMode ? new URL(baseUrl).origin : null;
 export const RESOURCE_IDLE_MS = 30_000;
 export const RESOURCE_TIMEOUT = `No response bytes for ${RESOURCE_IDLE_MS / 1000} seconds`;
 
-const CALLER_CHECK_MS = 1000;
-
 // The HTTP client lives in a thread: the runtime asks for a module while the graph is being
 // built, which is synchronous, and the thread keeps many requests open at the same time.
-const CLIENT = `
+const CLIENT = `${CALLER_WATCH}
 const { workerData } = require('node:worker_threads');
 const http = require('node:http');
 const { signal, port, origin, address, follow, caller, idleMs, timeoutReason } = workerData;
 const flag = new Int32Array(signal);
-// Nobody wants a result once the caller is gone, however it went. Only this thread always sees
-// that: the page may be waiting for a file, or compute without an end.
-const end = () => process.kill(process.pid, 'SIGKILL');
+// A followed page has a pipe that only its caller holds open.
 const input = follow && require('node:fs').fstatSync(0);
 if (input && (input.isFIFO() || input.isSocket())) {
   const { Socket } = require('node:net');
   const pipe = new Socket({ fd: 0, readable: true, writable: false });
-  pipe.once('end', end).once('error', end).resume();
+  pipe.once('end', endProcess).once('error', endProcess).resume();
 } else {
   // The page itself reads this pipe, or there is none.
-  setInterval(() => process.ppid === caller || end(), ${CALLER_CHECK_MS}).unref();
+  watchCaller(caller);
 }
 // A URL names localhost or an address; localhost is the address that the document came from.
 const lookup = (host, options, found) => {

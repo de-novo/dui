@@ -66,7 +66,10 @@ pub(crate) fn worker_command(
         .arg("--state-json")
         .arg(directory.join("state.json"))
         .arg("--heap-cap-bytes")
-        .arg(job.memory_cap_bytes.to_string());
+        .arg(job.memory_cap_bytes.to_string())
+        // The worker ends when this process is gone.
+        .arg("--caller")
+        .arg(std::process::id().to_string());
     if let Some(project_root) = &job.project_root {
         command.arg("--project-root").arg(project_root);
     }
@@ -90,8 +93,6 @@ pub(crate) fn worker_command(
     }
     if job.served {
         command.arg("--served");
-        // The worker ends when this process is gone.
-        command.arg("--caller").arg(std::process::id().to_string());
     }
     if let Some(address) = job.served_address {
         command.arg("--served-address").arg(address.to_string());
