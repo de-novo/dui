@@ -7,9 +7,10 @@ use crate::{
         text_style::text_style,
     },
     style::ComputedStyle,
+    turns::turn,
 };
 use dui_core::source_model as sm;
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, pin::Pin};
 use taffy::{NodeId, prelude::Size};
 
 /// The element that lays a layer out: a box around its children.
@@ -126,7 +127,34 @@ impl<'a> Builder<'a> {
         })]
     }
 
-    pub(in crate::engine) fn build_node(
+    /// Builds the boxes of nodes one after the other.
+    pub(super) async fn build_nodes(
+        &mut self,
+        nodes: &[sm::Node],
+        inherited: &ComputedStyle,
+        parent: Option<NodeId>,
+    ) -> Vec<NodeId> {
+        let mut boxes = Vec::new();
+        for node in nodes {
+            boxes.extend(self.build_node(node, inherited, parent).await);
+        }
+        boxes
+    }
+
+    /// Builds the boxes of a node and of what is in it, with a rest before each.
+    pub(in crate::engine) fn build_node<'n>(
+        &'n mut self,
+        node: &'n sm::Node,
+        inherited: &'n ComputedStyle,
+        parent: Option<NodeId>,
+    ) -> Pin<Box<dyn Future<Output = Vec<NodeId>> + 'n>> {
+        Box::pin(async move {
+            turn().await;
+            self.build_node_now(node, inherited, parent).await
+        })
+    }
+
+    async fn build_node_now(
         &mut self,
         node: &sm::Node,
         inherited: &ComputedStyle,
@@ -137,18 +165,20 @@ impl<'a> Builder<'a> {
             sm::Node::Placeholder(placeholder) => {
                 self.build_placeholder(placeholder, inherited, parent)
             }
-            sm::Node::Fragment(fragment) => fragment
-                .children
-                .iter()
-                .flat_map(|child| self.build_node(child, inherited, parent))
-                .collect(),
+            sm::Node::Fragment(fragment) => {
+                self.build_nodes(&fragment.children, inherited, parent)
+                    .await
+            }
             sm::Node::Element(element) => {
                 match html_boxes::rearranged(element, inherited, self.env) {
-                    Some(element) => self.build_element(&element, inherited, parent),
-                    None => self.build_element(element, inherited, parent),
+                    Some(element) => self.build_element(&element, inherited, parent).await,
+                    None => self.build_element(element, inherited, parent).await,
                 }
             }
-            sm::Node::Layer(layer) => self.build_element(&layer_element(layer), inherited, parent),
+            sm::Node::Layer(layer) => {
+                self.build_element(&layer_element(layer), inherited, parent)
+                    .await
+            }
             sm::Node::Instance(_)
             | sm::Node::Branch(_)
             | sm::Node::List(_)

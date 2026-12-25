@@ -59,7 +59,7 @@ impl<'a> Builder<'a> {
         Ok(node)
     }
 
-    pub(in crate::engine) fn build_root(
+    pub(in crate::engine) async fn build_root(
         &mut self,
         root_node: &sm::Node,
         inherited: &ComputedStyle,
@@ -80,7 +80,7 @@ impl<'a> Builder<'a> {
                 return Ok(None);
             }
             if substantive.len() == 1 {
-                let roots = self.build_node(substantive[0], inherited, None);
+                let roots = self.build_node(substantive[0], inherited, None).await;
                 return match roots.as_slice() {
                     [] => Ok(None),
                     [only] => Ok(Some(*only)),
@@ -89,7 +89,7 @@ impl<'a> Builder<'a> {
                         .map(Some),
                 };
             }
-            let children = self.build_flow_children(&flat, inherited, None);
+            let children = self.build_flow_children(&flat, inherited, None).await;
             return match children.as_slice() {
                 [] => Ok(None),
                 [only]
@@ -106,7 +106,7 @@ impl<'a> Builder<'a> {
                     .map(Some),
             };
         }
-        let roots = self.build_node(root_node, inherited, None);
+        let roots = self.build_node(root_node, inherited, None).await;
         match roots.as_slice() {
             [] => Ok(None),
             [only] => Ok(Some(*only)),

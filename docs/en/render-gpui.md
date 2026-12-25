@@ -61,8 +61,13 @@ The web viewer reads these query parameters next to `?manifest=` and `?archive=`
 | `?run=<key>` or `?project=<key>` | Opens that project or run. `project` wins when both are present. |
 | `?view=compare` | Selects the first screen and opens the `Diff` tab. |
 | `?compare=<beforeKey>` | Same as `view=compare`. On `dui open` it also fetches `/api/diff?before=<beforeKey>&after=<activeKey>&pixels=0` and attaches that diff. |
+| `?reports=all` | Makes the report of what a picture does not show for every drawn screen. Without it, the viewer makes that report only for a screen whose element the inspector shows. |
 
-Keys must be letters, digits, `-`, `_` or `.` and at most 128 characters. Other values are ignored. A static host never receives the `/api/diff` request. It keeps the manifest's `diff.json`.
+Keys must be letters, digits, `-`, `_` or `.` and at most 128 characters. Other values are ignored.
+
+The page's state (`data-dui-gpui`) counts the screens with a finished report as `reported`. `unresolved` and `unrenderable` count what the finished reports say (`unrenderable` also the screens and page parts that failed), so a check that reads these counts opens the page with `?reports=all` and waits until `reported` is the number of its cards, as `capture-web.mjs` does.
+
+A static host never receives the `/api/diff` request. It keeps the manifest's `diff.json`.
 
 `dui open` marks each saved run that has comments with `"writableComments": true` in `/archive/runs.json`. Static manifests never set this flag. For a writable run, the `Comments` tab shows a native comment box and, when the screen has comments, a resolve and reopen control. The comment box accepts Korean IME input. Enter commits a composition and sends nothing; the next Enter or `Add` sends `POST /api/comments` with `{"op":"add","target":{"kind":"screen","path":<route>}}`. Resolve and reopen send `{"op":"resolve"|"reopen","id":…}`. After each write the viewer reads `/api/comments?run=<key>` again and the inspector updates its count and list. While the tab is visible, it polls `/archive/runs.json` and the active run's comments every 4 seconds. When the list of runs changes, an `Archive updated · Reload` button appears and the status region announces it. Static hosts send no `/api` request, no comment write and no poll.
 

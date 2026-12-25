@@ -1,6 +1,6 @@
 //! Shared archive resolution for the filesystem and the web. A graph can refer
 //! to a single run model or to separate models for individual screens.
-use super::{Archive, CommentList, DiffReport, SourceInputs, validate_relative_path};
+use super::{Archive, CommentList, DiffReport, Reader, SourceInputs, validate_relative_path};
 use serde_json::Value;
 use std::collections::BTreeMap;
 
@@ -44,6 +44,46 @@ impl Archive {
         read: impl AsyncFnMut(&str) -> Result<String, String>,
     ) -> Result<Self, String> {
         Self::load_at(file, None, read).await
+    }
+
+    /// Like [`Self::load_at`], but of a run it reads the index only; `reader` reads the models
+    /// when [`Self::read_next`] asks for them.
+    pub async fn load_in_turns(
+        file: &str,
+        viewport: Option<(u32, u32)>,
+        mut read: impl AsyncFnMut(&str) -> Result<String, String>,
+        reader: Reader,
+    ) -> Result<Self, String> {
+        if matches!(file, "graph.json" | "overview.json") {
+            let index: Value =
+                serde_json::from_str(&read(file).await?).map_err(|e| e.to_string())?;
+            if index.get("viewportModels").is_none() {
+                let mut archive = Self::unread_run(index.clone(), reader)?;
+                archive.read_beside(&index, &mut read).await;
+                return Ok(archive);
+            }
+        }
+        Self::load_at(file, viewport, read).await
+    }
+
+    /// Reads the first of `files` that has a model.
+    pub async fn read_first(
+        files: &[String],
+        mut read: impl AsyncFnMut(&str) -> Result<String, String>,
+    ) -> Result<Self, String> {
+        let mut result = Err("Missing source model".to_owned());
+        for path in files {
+            result = match member(path) {
+                Ok(()) => read(path)
+                    .await
+                    .and_then(|text| Self::read_member(&text, path)),
+                Err(reason) => Err(reason),
+            };
+            if result.is_ok() {
+                break;
+            }
+        }
+        result
     }
 
     pub async fn load_at(
@@ -167,28 +207,37 @@ impl Archive {
                 return Err("Missing primary viewport".into());
             }
         }
+        archive.read_beside(&index, &mut read).await;
+        Ok(archive)
+    }
+
+    /// Reads the states, the comparison and the comments that lie beside the run.
+    async fn read_beside(
+        &mut self,
+        index: &Value,
+        read: &mut impl AsyncFnMut(&str) -> Result<String, String>,
+    ) {
         if let Some(path) = index["sourceInputs"].as_str()
             && member(path).is_ok()
             && let Ok(raw) = read(path).await
             && let Ok(inputs) = SourceInputs::parse(&raw)
         {
-            archive.attach_source_inputs(&inputs);
+            self.attach_source_inputs(&inputs);
         }
         if let Some(path) = index["diff"].as_str()
             && member(path).is_ok()
             && let Ok(raw) = read(path).await
             && let Ok(diff) = DiffReport::parse(&raw)
         {
-            archive.attach_diff(diff);
+            self.attach_diff(diff);
         }
         if let Some(path) = index["comments"].as_str()
             && member(path).is_ok()
             && let Ok(raw) = read(path).await
             && let Ok(comments) = CommentList::parse(&raw)
         {
-            archive.attach_comments(comments);
+            self.attach_comments(comments);
         }
-        Ok(archive)
     }
 
     #[cfg(not(target_family = "wasm"))]

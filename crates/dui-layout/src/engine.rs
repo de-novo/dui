@@ -131,7 +131,10 @@ mod words;
 mod writing_mode;
 mod zoom;
 
-use crate::measure::TextMeasurer;
+use crate::{
+    measure::TextMeasurer,
+    turns::{finish, turn},
+};
 pub use controls::CONTROL_AVERAGE_CHAR_WIDTH_UNPROVEN;
 pub use controls::{DateTimeIcon, date_time_icon, list_line_height};
 use dui_core::source_model as sm;
@@ -174,13 +177,15 @@ pub fn layout_model_with_facts(
 }
 
 /// [`layout_model`] plus the relative units of every element of the component, which a painter
-/// turns the lengths of radii, outlines, shadows and strokes into pixels with.
-pub fn layout_model_with_units(
+/// turns the lengths of radii, outlines, shadows and strokes into pixels with. In turns: see
+/// [`crate::turns`].
+pub async fn layout_model_with_units(
     model: &sm::SourceModel,
     input: &LayoutInput,
     measurer: &mut dyn TextMeasurer,
 ) -> Result<(BoxTree, LengthUnitsById), LayoutError> {
-    let (tree, facts) = layout_model_with_facts(model, input, measurer)?;
+    let (tree, facts) = layout_in_turns(model, input, measurer, &BTreeSet::new()).await?;
+    turn().await;
     let units = units::length_units(model, input, &facts, measurer);
     Ok((tree, units))
 }
@@ -206,8 +211,22 @@ fn layout_with(
     measurer: &mut dyn TextMeasurer,
     ids: &BTreeSet<String>,
 ) -> Result<(BoxTree, LayoutFacts), LayoutError> {
-    later_copies::layout(model, &mut |model| {
-        native_sizes::layout(model, input, measurer, ids)
-            .map(|layout| layout.with_transforms(model))
-    })
+    finish(layout_in_turns(model, input, measurer, ids))
+}
+
+async fn layout_in_turns(
+    model: &sm::SourceModel,
+    input: &LayoutInput,
+    measurer: &mut dyn TextMeasurer,
+    ids: &BTreeSet<String>,
+) -> Result<(BoxTree, LayoutFacts), LayoutError> {
+    if later_copies::present(model) {
+        return later_copies::layout(model, &mut |model| {
+            finish(native_sizes::layout(model, input, measurer, ids))
+                .map(|layout| layout.with_transforms(model))
+        });
+    }
+    let layout = native_sizes::layout(model, input, measurer, ids).await?;
+    turn().await;
+    Ok(layout.with_transforms(model))
 }

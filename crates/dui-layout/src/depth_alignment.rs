@@ -93,10 +93,10 @@ pub(crate) fn align_children(
         };
         if shift != 0.0 {
             let moved = translation(0.0, 0.0, shift);
-            child.placed_transform = Some(match child.placed_transform {
-                Some(placed) => multiply(&moved, &placed),
+            child.placed_transform = Some(Box::new(match &child.placed_transform {
+                Some(placed) => multiply(&moved, placed),
                 None => moved,
-            });
+            }));
         }
     }
 }
