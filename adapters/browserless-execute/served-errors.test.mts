@@ -35,6 +35,7 @@ async function openPage(
   context: TestContext,
   part: string,
   versions: Record<string, string> = { [REPAIRED]: shows("repaired") },
+  options: string[] = [],
 ) {
   const project = realpathSync(mkdtempSync(path.join(tmpdir(), "dui-errors-")));
   context.after(() => rmSync(project, { recursive: true }));
@@ -52,7 +53,7 @@ async function openPage(
     ),
     "/other.js": ["text/javascript", "document.querySelector('p').title = 'other';"],
   });
-  const page = open(context, server.origin, true, {}, ["--project-root", project]);
+  const page = open(context, server.origin, true, {}, ["--project-root", project, ...options]);
   const drawn: Result = page.result((await page.next()).result);
   assert.equal((await page.next()).follow, "unchanged", "the stream opened");
   /** What the page is after the server sent `script`, and that a fresh page is asked for then. */
@@ -105,6 +106,31 @@ for (const [what, fault] of Object.entries(HARMLESS)) {
     }
     // The file that it comes from is another matter: that save opens the page once more.
     assert.equal(count(await after(REPAIRED)), 0);
+  });
+}
+
+for (const [what, fault] of Object.entries(HARMLESS)) {
+  test(`a page that ${what} an error is opened again for it once, and then only when a save shows nothing`, async (context) => {
+    const folder = realpathSync(mkdtempSync(path.join(tmpdir(), "dui-opened-with-")));
+    context.after(() => rmSync(folder, { recursive: true }));
+    const versions = {
+      // The line of the error moves with the edit.
+      [REPAIRED]: `${shows("saved")}\n\n\n${fault};`,
+      "/src/part.ts?t=3": "'the same picture';",
+    };
+    const openNext = () =>
+      openPage(context, `${shows("drawn")}\n${fault};`, versions, [
+        "--opened-with",
+        path.join(folder, "errors"),
+      ]);
+    await (await openNext()).after(REPAIRED);
+
+    const { after, server, page } = await openNext();
+    for (const save of [REPAIRED, "/other.js"]) {
+      server.send(save);
+      assert.equal((await page.next()).follow, "changed", save);
+    }
+    await after("/src/part.ts?t=3");
   });
 }
 

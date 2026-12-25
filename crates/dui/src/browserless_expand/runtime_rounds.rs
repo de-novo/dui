@@ -94,6 +94,7 @@ fn observe_boot_routing_mode(context: &ProbeContext) -> Option<String> {
         wall_backstop: None,
         memory_cap_bytes: context.memory_cap_bytes,
         output_size_cap_bytes: 64 * 1024 * 1024,
+        opened_with: context.opened_with.clone(),
         cancellation: context.cancellation.clone(),
     };
     let mut renderer = dui_render_browserless::BrowserlessRenderer::new();
