@@ -6,6 +6,7 @@
 
 use serde_json::Value;
 use std::{
+    borrow::Cow,
     cell::OnceCell,
     collections::{BTreeMap, BTreeSet},
     sync::Arc,
@@ -24,7 +25,7 @@ impl PageReferences {
             if let Some(id) = drawing["id"].as_str()
                 && !used.is_empty()
             {
-                found.insert(id.to_owned(), used.into_iter().cloned().collect());
+                found.insert(id.to_owned(), used.into_iter().map(moved).collect());
             }
         }
         Self(Arc::new(found))
@@ -37,6 +38,35 @@ impl PageReferences {
             .and_then(|id| self.0.get(id))
             .map(Vec::as_slice)
             .unwrap_or_default()
+    }
+}
+
+/// The copy of an element for another drawing. What a `use` draws takes its inherited styles
+/// from there; a paint server, clip path, mask, filter or marker keeps those of the place it
+/// is defined at.
+fn moved(element: &Value) -> Value {
+    let mut copy = element.clone();
+    if drawn_while_hidden(element) {
+        leave_inherited(&mut copy);
+    } else {
+        for child in copy["children"].as_array_mut().into_iter().flatten() {
+            leave_inherited(child);
+        }
+    }
+    copy
+}
+
+fn leave_inherited(node: &mut Value) {
+    if let Some(style) = node.get_mut("style").and_then(Value::as_array_mut) {
+        *style = style
+            .iter()
+            .filter_map(crate::svg_files::inside_drawing)
+            .map(Cow::into_owned)
+            .collect();
+    }
+    let children = node.get_mut("children").and_then(Value::as_array_mut);
+    for child in children.into_iter().flatten() {
+        leave_inherited(child);
     }
 }
 

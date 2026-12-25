@@ -44,7 +44,15 @@ pub(super) fn resolve_vector_paint_current_color(
             continue;
         }
         declaration.value = match &color {
-            Some(value @ sm::StyleValue::Color { .. }) => value.clone(),
+            Some(value @ sm::StyleValue::Color { .. }) => {
+                if matches!(
+                    declaration.property,
+                    sm::StyleProperty::FillPaint | sm::StyleProperty::StrokePaint
+                ) {
+                    declaration.provenance = Some(sm::StyleDeclarationProvenance::CurrentColor);
+                }
+                value.clone()
+            }
             _ => sm::StyleValue::Unresolved {
                 text: "currentcolor".into(),
                 reason: "currentcolor depends on an unproven user-agent or inherited color".into(),

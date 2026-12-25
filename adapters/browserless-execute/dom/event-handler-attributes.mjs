@@ -1,7 +1,7 @@
 // Event handler content attributes, compiled and run in the document context.
 import path from 'node:path';
 import vm from 'node:vm';
-import { errors, serializeError } from '../host/errors.mjs';
+import { recordThrown } from '../host/errors.mjs';
 import { htmlPath } from '../host/options.mjs';
 import { context, window } from '../host/sandbox.mjs';
 
@@ -43,7 +43,7 @@ function compileEventHandlerAttribute(element, attributeName) {
   } catch (error) {
     element[name] = null;
     record.set(name, { source, status: 'compile-error' });
-    errors.push(serializeError(error, { type: 'event-handler-compile-error', attribute: name }));
+    recordThrown(error, { type: 'event-handler-compile-error', attribute: name });
   }
 }
 function compileEventHandlerAttributes(element) {

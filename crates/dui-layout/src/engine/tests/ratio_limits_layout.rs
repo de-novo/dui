@@ -277,6 +277,41 @@ fn crowded_items_take_the_other_size_from_the_one_they_get() {
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
+/// A picture whose sides are both shares of the box around it fills that box: neither its
+/// natural ratio nor a largest width, which carries over only to an automatic side, changes
+/// that (CSS Sizing 4 §5.1).
+#[test]
+fn a_picture_with_both_shares_fills_its_box_beside_a_largest_width() {
+    let percent = |value| length(value, sm::LengthUnit::Percent);
+    let mut wrong = Vec::new();
+    for position in ["absolute", "static"] {
+        let mut picture = displayed(element("item", "img", Vec::new()), "block");
+        for (side, value) in [("intrinsicWidth", 1024), ("intrinsicHeight", 1151)] {
+            let value = serde_json::json!(value);
+            let value = sm::Expr::Literal { value };
+            picture.props.insert(side.to_owned(), value);
+        }
+        picture.style.extend([
+            declaration(P::Position, keyword(position)),
+            declaration(P::Width, percent(100.)),
+            declaration(P::Height, percent(100.)),
+            declaration(P::MaxWidth, percent(100.)),
+        ]);
+        let mut around = element("around", "div", vec![sm::Node::Element(picture)]);
+        around.style.extend([
+            declaration(P::Position, keyword("relative")),
+            declaration(P::Width, px(300.)),
+            declaration(P::Height, px(400.)),
+        ]);
+        let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(around)]));
+        let item = box_by_id(&tree, "item");
+        if (item.width, item.height) != (300., 400.) {
+            wrong.push(format!("{position}: {} x {}", item.width, item.height));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
 /// The same limits on a picture, which finds its own width in a block.
 #[test]
 fn a_limited_width_of_a_picture_gives_its_height() {

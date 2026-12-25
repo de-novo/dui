@@ -4,6 +4,7 @@ import { classicScriptUrl, executableClassicScript, recordedScripts } from '../d
 import { observeMount } from '../document/mount.mjs';
 import { artifactReads, assetPrefix, state } from '../host/artifacts.mjs';
 import { moduleError, serializeError, setModuleError } from '../host/errors.mjs';
+import { tellException } from '../host/error-events.mts';
 import { memoryCheckpoint } from '../host/memory.mjs';
 import {
   baseUrl, documentScriptsMode, htmlPath, servedMode, shellClassicScriptsMode,
@@ -43,6 +44,7 @@ function evaluateDocumentModule(mod) {
   if (!record.evalPromise) {
     record.evalPromise = Promise.resolve(record.mod.evaluate());
     record.evalPromise.then(null, (error) => {
+      tellException(error);
       if (!moduleError) setModuleError(serializeError(error, { type: 'module-error' }));
     });
   }

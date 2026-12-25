@@ -115,6 +115,7 @@ struct KeywordInheritance<'a> {
     pass: CascadePass<'a>,
     values: ElementValues,
     unresolved_visibility: Option<UnresolvedVisibility>,
+    in_drawing: bool,
 }
 
 impl<'a> KeywordInheritance<'a> {
@@ -131,6 +132,9 @@ impl<'a> KeywordInheritance<'a> {
             pass,
             values: ElementValues::new(&tag, tag == "html", context, parent.fonts, pass.viewport),
             unresolved_visibility: parent.unresolved_visibility.cloned(),
+            in_drawing: pass
+                .of(element)
+                .is_some_and(|ctx| ctx.tree.element(ctx.element).namespace.is_svg()),
         }
     }
 
@@ -191,7 +195,7 @@ impl<'a> KeywordInheritance<'a> {
             }
             declaration.font_size_evidence = self.font_size_evidence();
         }
-        declaration.provenance = vector_inheritance::recorded(property)
+        declaration.provenance = vector_inheritance::recorded(property, self.in_drawing)
             .then_some(sm::StyleDeclarationProvenance::Inherited);
         element.style.push(declaration);
         self.values.context.insert(property, (value, from));
