@@ -3,7 +3,7 @@
 use super::animation_values::execution_quiet_ms;
 use super::apply::apply_decisions;
 use super::build_tree::build_tree;
-use super::cache::{LAST_DECISION_ENVIRONMENT, LAST_DECISION_TREE};
+use super::cache::{LAST_DECISION_ENVIRONMENT, LAST_DECISION_TREE, hand_over_state_rows};
 use super::collect::DecisionCollector;
 use super::contribution::contribution;
 use super::custom_properties::clear_custom_value_cache;
@@ -149,8 +149,8 @@ pub(super) fn decide_with_merged_table(
     if generates_boxes {
         generated::restore_rule_ids(&mut report);
     }
-    // Only cross-round proof and context caches can be reused after this pass.
-    clear_custom_value_cache(tree.table_identity, true, true);
+    // Only cross-round proof and what holds for the same tree can be reused after this pass.
+    clear_custom_value_cache(tree.table_identity, true, Some(tree.evaluation_scope));
     report
 }
 
@@ -237,12 +237,20 @@ fn decision_tree(
     );
     let same_environment =
         LAST_DECISION_ENVIRONMENT.with(|last| last.borrow().as_ref() == Some(&environment));
-    let same_tree = LAST_DECISION_TREE.with(|last| last.borrow().as_ref() == Some(&decided_tree));
+    let same_tree = LAST_DECISION_TREE.with(|last| {
+        let last = last.borrow();
+        let (last_tree, scope) = last.as_ref()?;
+        (*last_tree == decided_tree).then_some(*scope)
+    });
     clear_custom_value_cache(table_id, same_environment, same_tree);
+    if let Some(before) = same_tree {
+        hand_over_state_rows(before, tree.evaluation_scope);
+    }
     if !same_environment {
         reset_identity_interns(table_digest.map(|digest| (digest, table_id)));
     }
     LAST_DECISION_ENVIRONMENT.with(|last| *last.borrow_mut() = Some(environment));
+    let decided_tree = (decided_tree, tree.evaluation_scope);
     LAST_DECISION_TREE.with(|last| *last.borrow_mut() = Some(decided_tree));
     tree
 }

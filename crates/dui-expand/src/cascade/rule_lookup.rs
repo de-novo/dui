@@ -1,7 +1,8 @@
 //! Finds rules and candidate rule lists by identifier and by property.
 
 use super::cache::{
-    CANDIDATE_RULE_INDEX_CACHE, INFERRED_RULE_IDS_CACHE, RULE_INDEX_CACHE, uniform_shorthand_parts,
+    CANDIDATE_RULE_INDEX_CACHE, RULE_IDS_CACHE, RULE_INDEX_CACHE, RuleQuestion,
+    uniform_shorthand_parts,
 };
 use super::contribution::{declared_value, shorthand_covers};
 use super::declaration_shapes::DeclarationShapes;
@@ -108,18 +109,29 @@ pub(super) fn exact_rule_ids(
     table_id: usize,
     css_property: &str,
 ) -> Rc<CandidateRuleIds> {
-    let key = (table_id, format!("exact:{css_property}"));
-    if let Some(cached) = INFERRED_RULE_IDS_CACHE.with(|cache| cache.borrow().get(&key).cloned()) {
-        return cached;
-    }
-    let ids: Vec<String> = exact_rule_ids_uncached(table, table_id, css_property)
-        .into_iter()
-        .collect();
-    let ids = intern_candidate_rule_ids(table_id, ids);
-    INFERRED_RULE_IDS_CACHE.with(|cache| {
-        cache.borrow_mut().insert(key, ids.clone());
-    });
-    ids
+    kept_rule_ids(RuleQuestion::Exact, table_id, css_property, || {
+        let ids = exact_rule_ids_uncached(table, table_id, css_property);
+        intern_candidate_rule_ids(table_id, ids.into_iter().collect())
+    })
+}
+
+/// The answer to `question` about `css_property`, found once for each table.
+pub(super) fn kept_rule_ids(
+    question: RuleQuestion,
+    table_id: usize,
+    css_property: &str,
+    find: impl FnOnce() -> Rc<CandidateRuleIds>,
+) -> Rc<CandidateRuleIds> {
+    let key = (table_id, question);
+    let known = RULE_IDS_CACHE.with_borrow(|cache| cache.get(&key)?.get(css_property).cloned());
+    known.unwrap_or_else(|| {
+        let ids = find();
+        RULE_IDS_CACHE.with_borrow_mut(|cache| {
+            let lists = cache.entry(key).or_default();
+            lists.insert(css_property.to_owned(), ids.clone());
+        });
+        ids
+    })
 }
 
 pub(super) fn singleton(css_property: &str) -> BTreeSet<String> {
@@ -182,15 +194,9 @@ pub(super) fn inferred_candidate_rule_ids(
     table_id: usize,
     css_property: &str,
 ) -> Rc<CandidateRuleIds> {
-    let key = (table_id, format!("inferred:{css_property}"));
-    if let Some(cached) = INFERRED_RULE_IDS_CACHE.with(|cache| cache.borrow().get(&key).cloned()) {
-        return cached;
-    }
-    let out = inferred_candidate_rule_ids_uncached(table, table_id, css_property);
-    INFERRED_RULE_IDS_CACHE.with(|cache| {
-        cache.borrow_mut().insert(key, out.clone());
-    });
-    out
+    kept_rule_ids(RuleQuestion::Inferred, table_id, css_property, || {
+        inferred_candidate_rule_ids_uncached(table, table_id, css_property)
+    })
 }
 
 pub(super) fn inferred_reference(

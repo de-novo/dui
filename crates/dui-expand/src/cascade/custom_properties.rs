@@ -1,9 +1,9 @@
 //! Custom properties: the winning value on each element and the substitution of `var()`.
 use super::cache::{
     ANIMATION_OVERRIDE_CACHE, COMPLEX_MATCH_CACHE, COMPOUND_MATCH_CACHE, DECISION_CACHE,
-    ELEMENT_ANIMATIONS_CACHE, ELEMENT_CONTEXT_CACHE, ELEMENT_STATE_ROWS,
-    FILL_LONGHAND_DECISION_CACHE, RULE_STATE_CACHE, STATE_REASONS, USED_COLOR_SCHEMES,
-    WRITING_PROOF_CACHE, forget_rule_lists_of_other_tables,
+    ELEMENT_ANIMATIONS_CACHE, ELEMENT_CONTEXT_CACHE, FILL_LONGHAND_DECISION_CACHE,
+    RULE_STATE_CACHE, STATE_REASONS, USED_COLOR_SCHEMES, WRITING_PROOF_CACHE,
+    forget_rule_lists_of_other_tables, forget_state_rows_of_other_trees,
 };
 use super::candidates::Candidates;
 use super::contribution::{Contribution, Rank, contribution};
@@ -502,11 +502,12 @@ fn custom_property_value(ctx: ElementCascadeCtx<'_>, name: &str) -> CustomEnviro
 }
 
 /// Drop what an earlier pass proved. The rule lists of `table_id` stay: they read nothing but
-/// the table, and the screens of a site share one.
+/// the table, and the screens of a site share one. The contexts of the elements and the rules
+/// that matched them stay for the tree that was evaluated in the scope `kept_tree`.
 pub(super) fn clear_custom_value_cache(
     table_id: usize,
     preserve_cross_round_decisions: bool,
-    preserve_tree_caches: bool,
+    kept_tree: Option<usize>,
 ) {
     forget_rule_lists_of_other_tables(table_id);
     CUSTOM_VALUE_CACHE.with(|cache| cache.borrow_mut().clear());
@@ -519,12 +520,12 @@ pub(super) fn clear_custom_value_cache(
     COMPLEX_MATCH_CACHE.with(|cache| cache.borrow_mut().clear());
     WRITING_PROOF_CACHE.with(|cache| cache.borrow_mut().clear());
     USED_COLOR_SCHEMES.with(|cache| cache.borrow_mut().clear());
-    if !preserve_tree_caches {
+    if kept_tree.is_none() {
         ELEMENT_CONTEXT_CACHE.with(|cache| cache.borrow_mut().clear());
     }
     // Negative matches are valid only for the tree that produced the row.
     // A speculative tree can share a table and indices but have open attributes.
-    ELEMENT_STATE_ROWS.with(|cache| cache.borrow_mut().clear());
+    forget_state_rows_of_other_trees(kept_tree);
     STATE_REASONS.with(|cache| cache.borrow_mut().clear());
     if !preserve_cross_round_decisions {
         DECISION_CACHE.with(|cache| cache.borrow_mut().clear());
