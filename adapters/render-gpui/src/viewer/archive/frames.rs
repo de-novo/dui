@@ -130,8 +130,8 @@ impl Archive {
     pub fn draw_next(&mut self, env: &RenderEnv, surface: &Surface) -> bool {
         let in_view = self.frames.in_view.iter();
         let next = in_view.copied().find(|&card| {
-            self.cards.get(card).is_some_and(|card| card.waits)
-                && (self.has_room() || self.least_important(card).is_some())
+            let waits = |card: &super::Card| card.waits && card.has_model();
+            self.cards.get(card).is_some_and(waits) && self.can_have_room(card)
         });
         if let Some(card) = next {
             self.draw(card, env, surface);
@@ -167,6 +167,11 @@ impl Archive {
     /// Whether there is memory for pictures that nobody is waiting to see.
     pub(in crate::viewer) fn has_room_to_spare(&self) -> bool {
         memory::held() <= self.frames.limit / 2
+    }
+
+    /// Whether there is memory to draw `card`, or less important pictures that can go for it.
+    pub(super) fn can_have_room(&self, card: usize) -> bool {
+        self.has_room() || self.least_important(card).is_some()
     }
 
     fn has_room(&self) -> bool {

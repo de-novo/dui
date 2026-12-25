@@ -873,7 +873,7 @@ mod tests {
         let mut root = build(&json!(["root!", {}, [["copy!", {}, []]]]), &mut given.0);
         given.0.remove("copy");
         let local = dui_layout::transform::IDENTITY;
-        root.children[0].transform = Some(dui_layout::BoxTransform {
+        root.children[0].transform = Some(Box::new(dui_layout::BoxTransform {
             local,
             shares_depth: false,
             back_face_hidden: false,
@@ -881,7 +881,7 @@ mod tests {
             page_depth: local,
             depth_order: Vec::new(),
             depth_clips: Vec::new(),
-        });
+        }));
         let mut out = Vec::new();
         describe(&given, &super::order(&&given, &root), &mut out);
         assert_eq!(out.join(" "), "root root:text (copy copy copy:text )");

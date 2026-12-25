@@ -749,7 +749,12 @@ mod tests {
             json!({"tag":"div","location":location})
         );
         assert_eq!(context.nodes["leaf"]["location"], location);
-        assert_eq!(context.nodes["control"], select);
+        // A control has the place of the text in it only in the entry of the text.
+        let words = json!({"kind":"text","id":"leaf"});
+        assert_eq!(
+            context.nodes["control"],
+            json!({"kind":"element","id":"control","tag":"select","children":[words]})
+        );
         assert_eq!(context.whole_drawing("icon", &context.nodes["icon"]), svg);
     }
 

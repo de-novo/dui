@@ -527,7 +527,7 @@ try {
     }));
   }
   server = await startStaticServer(fixtureDir ?? dist);
-  if (dashboardCards) server.url += "?archive=dashboard.json";
+  if (dashboardCards) server.url += "?archive=dashboard.json&reports=all";
   chromeSession = await startChrome();
   const page = await connectPage(chromeSession.endpoint);
   ws = page.ws;
@@ -587,7 +587,9 @@ try {
     );
     if (text) {
       state = JSON.parse(text);
-      if (state.ready === true || state.error) break;
+      // The gate below reads what the pictures do not show, so every one needs its report.
+      const reported = !dashboardCards || state.reported === dashboardCards;
+      if ((state.ready === true && reported) || state.error) break;
     }
     await delay(100);
   }
@@ -817,7 +819,7 @@ try {
   if (state.missingByProbe?.["한국어"] !== 0 || state.missingByProbe?.["中文漢字"] !== 0) process.exitCode = 1;
   if (environment.overflow !== 0 || !Number.isInteger(state.probeMissing) || state.probeMissing > 1) process.exitCode = 1;
   if (state.ready !== true) process.exitCode = 1;
-  if (dashboardCards && (state.unrenderable || state.unresolved ||
+  if (dashboardCards && (state.unrenderable || state.unresolved || state.reported !== dashboardCards ||
       backend !== (fallback ? "WebGL2" : "WebGPU") ||
       environment.innerWidth !== width || environment.innerHeight !== height)) process.exitCode = 1;
   if (backend === "unknown" || (fallback && backend !== "WebGL2")) process.exitCode = 1;

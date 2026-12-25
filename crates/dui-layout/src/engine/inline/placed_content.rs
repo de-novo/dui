@@ -137,7 +137,7 @@ fn add_lines(
         .inline_ellipses
         .iter()
         .position(clamped)
-        .map(|at| out.inline_ellipses.remove(at));
+        .map(|at| Box::new(out.inline_ellipses.remove(at)));
 }
 
 /// Gives the box of an atomic inline box what its own layout found inside it.

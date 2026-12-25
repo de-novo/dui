@@ -216,10 +216,10 @@ fn place_rows(node: &mut BoxNode, wheel: Wheel) {
         }
         if page != IDENTITY {
             let local = around(&page, -left, -top, 0.0);
-            row.placed_transform = Some(match row.placed_transform {
-                Some(placed) => multiply(&local, &placed),
+            row.placed_transform = Some(Box::new(match &row.placed_transform {
+                Some(placed) => multiply(&local, placed),
                 None => local,
-            });
+            }));
         }
     }
     if lens == Some(false) {

@@ -40,7 +40,8 @@ pub(super) fn translate_box_contents(node: &mut BoxNode, dx: f64, dy: f64) {
     }
     for ellipsis in node
         .block_ellipsis
-        .iter_mut()
+        .as_deref_mut()
+        .into_iter()
         .chain(&mut node.inline_ellipses)
     {
         ellipsis.x += dx;

@@ -58,6 +58,40 @@ pub(crate) fn changed_copy<'a>(
     })
 }
 
+/// Applies `change` to `model` itself, to the same objects as [`changed_copy`] does.
+pub(crate) fn change_in_place<'a>(
+    model: &'a mut Value,
+    whole: fn(&Map<String, Value>) -> bool,
+    change: &'a dyn Fn(&mut Value),
+) -> Work<'a, ()> {
+    Box::pin(async move {
+        if let Value::Array(items) = model {
+            for item in items {
+                change_in_place(item, whole, change).await;
+            }
+            return;
+        }
+        turn().await;
+        let mut trees = Vec::new();
+        if let Value::Object(object) = model
+            && !whole(object)
+        {
+            for name in TREE_FIELDS {
+                if let Some(tree) = object.get_mut(name)
+                    && (tree.is_array() || tree.is_object())
+                {
+                    trees.push((name, tree.take()));
+                }
+            }
+        }
+        change(model);
+        for (name, mut tree) in trees {
+            change_in_place(&mut tree, whole, change).await;
+            model[name] = tree;
+        }
+    })
+}
+
 fn without_trees(object: &Map<String, Value>, instead: &Value) -> Map<String, Value> {
     object
         .iter()
@@ -235,6 +269,11 @@ mod tests {
         expected["children"][0]["tag"] = json!("div!");
         expected["children"][1]["tag"] = json!("div!");
         assert_eq!(copy, expected);
+        let mut same = root.clone();
+        finish(change_in_place(&mut same, |_| false, &count));
+        assert_eq!(same, expected);
+        finish(change_in_place(&mut same, |_| true, &|_| {}));
+        assert_eq!(same, expected);
         assert_eq!(finish(changed_copy(&root, |_| true, &|_| {})), root);
         finish(free(copy));
     }
