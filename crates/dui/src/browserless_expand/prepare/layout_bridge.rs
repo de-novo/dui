@@ -307,7 +307,7 @@ impl<'a> LayoutBridge<'a> {
                 self.report.converged,
             ));
             return Ok(RoundEnd::Finished(Some(Box::new(
-                self.publish(expansion, &run.model)?,
+                self.publish(expansion, run)?,
             ))));
         }
         let measured = MeasuredRound {
