@@ -39,6 +39,11 @@ impl Screens {
         taken: &BTreeMap<String, Cancel>,
         is_busy: bool,
     ) -> Option<(String, Job)> {
+        // The loaders can start before the first selection. Until then even the first
+        // screen looks like a background job, racing the page that will stay open.
+        if shown.is_empty() {
+            return None;
+        }
         let nothing_waits = !self.is_any_loading();
         let is_first = |(name, screen): (&String, &Screen)| name != shown && screen.waits_new();
         let only_new = is_busy || self.known.iter().any(is_first);
