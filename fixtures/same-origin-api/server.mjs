@@ -30,6 +30,8 @@ const server = createServer((req, res) => {
   <head>
     <meta charset="utf-8" />
     <title>Same-origin API provenance fixture</title>
+    <!-- The headless shell has no tab icon. Request it for the static asset audit. -->
+    <link rel="preload" as="image" href="/favicon.ico" />
     <link rel="icon" href="/favicon.ico" />
     <link rel="stylesheet" href="/_next/static/css/app.css" />
   </head>
