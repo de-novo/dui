@@ -29,11 +29,13 @@ use url::Url;
 
 const RETRY: Duration = Duration::from_secs(1);
 /// How soon a script that the server refuses is asked for again, or one that broke the page. The
-/// pause grows from the first to the last: a server can write the mistake into the developer's
-/// terminal for each question.
-const REPAIR_CHECKS: [Duration; 2] = [Duration::from_millis(250), Duration::from_secs(1)];
-/// How often everything that a broken page loaded is asked for, at most.
+/// pause grows: a server can write the mistake into the developer's terminal for each question.
+const REPAIR_CHECK: Duration = Duration::from_millis(250);
+/// How often everything that a broken page loaded is asked for at first, and how often a script that
+/// broke it after a while.
 const WHOLE_CHECK: Duration = Duration::from_secs(2);
+/// How often everything is asked for after a while.
+const LATE_CHECK: Duration = Duration::from_secs(5);
 /// How long to wait for a refused script. The script that names it may be the one that is repaired.
 const REPAIR_WAIT: Duration = Duration::from_secs(10);
 /// How long a page that ended without a word of what it loaded waits, for a change of what is known
@@ -49,13 +51,16 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
             state.screens.set_condition(screen, condition, revision);
         });
     };
+    let folder = tempfile::tempdir().ok();
+    let opened_with = folder.map(|folder| (folder.path().join("opened-with"), folder));
     while !ended(cancel) {
         let mut opened = false;
         let mut lost = None;
         // What the page loaded that ended without a picture, and the scripts that broke it.
         let mut failed = None;
         let end = inner.source.work(screen, &inner.frame).and_then(|work| {
-            let page = Page::open(origin, work, cancel)?;
+            let mut page = Page::open(origin, work, cancel)?;
+            page.execute.opened_with = opened_with.as_ref().map(|(file, _)| file.clone());
             browserless_expand::served_model(page.model(), &page.request(), &mut |step| {
                 if matches!(step, ServedStep::Heard) {
                     return inner.change(cancel, LiveState::server_heard);
@@ -126,18 +131,24 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
     }
 }
 
-/// How long to leave the server alone after everything was asked for, which took it `round`.
-fn pause_after(round: Duration) -> Duration {
-    WHOLE_CHECK.max(round * 4)
+/// How long to leave the server alone after it was asked for the scripts that broke a page, or for
+/// everything the page loaded, which took it `round`. The longer the error stands, the longer.
+fn pause_after(is_whole: bool, waited: Duration, round: Duration) -> Duration {
+    if is_whole {
+        let pause = (waited / 10).clamp(WHOLE_CHECK, LATE_CHECK);
+        pause.max(round * 4)
+    } else {
+        (waited / 20).clamp(REPAIR_CHECK, WHOLE_CHECK)
+    }
 }
 
 /// Waits until the server answers `script`, for a while.
 fn wait_for_repair(origin: &Url, script: &ServedInput, cancel: &AtomicBool) {
     let started = Instant::now();
-    let [mut pause, longest] = REPAIR_CHECKS;
+    let mut pause = REPAIR_CHECK;
     while !ended(cancel) && started.elapsed() < REPAIR_WAIT {
         thread::sleep(pause);
-        pause = (pause * 2).min(longest);
+        pause = (pause * 2).min(RETRY);
         let answers = ask(origin, [script.clone()].into(), |_, _| ());
         if answers.is_some_and(|answers| answers.get(script) == Some(&Some(()))) {
             return;
@@ -146,9 +157,10 @@ fn wait_for_repair(origin: &Url, script: &ServedInput, cancel: &AtomicBool) {
 }
 
 /// Waits until the server has another version of something that the failed page `loaded`: the same
-/// scripts would fail again. The repair is most likely in one of the `broken` ones, so they are asked
-/// for often. A developer's server can have a file for each module, so the others are not. False when
-/// nothing changed in a page that names nothing it loaded.
+/// scripts would fail again. A page that listens to its server stays open and never gets here. The
+/// repair is most likely in one of the `broken` scripts, so they are asked for more often than the
+/// others: a developer's server can have a file for each module. False when nothing changed in a page
+/// that names nothing it loaded.
 fn has_changed(
     inner: &Inner,
     screen: &str,
@@ -166,15 +178,18 @@ fn has_changed(
     });
     let known = known.unwrap_or_default();
     let started = Instant::now();
+    let mut broken_at = started;
     let mut all_at = started + WHOLE_CHECK;
     while !ended(cancel) && (is_named || started.elapsed() < UNNAMED_WAIT) {
-        thread::sleep(REPAIR_CHECKS[0]);
+        thread::sleep(REPAIR_CHECK);
         let round = Instant::now();
         let is_whole = round >= all_at;
         let wanted: BTreeSet<_> = if is_whole {
             known.keys().cloned().collect()
-        } else {
+        } else if round >= broken_at {
             broken.iter().cloned().collect()
+        } else {
+            BTreeSet::new()
         };
         if wanted.is_empty() {
             continue;
@@ -183,8 +198,11 @@ fn has_changed(
         if now.is_some_and(|now| reach(&known, &now) != Reach::Same) {
             return true;
         }
+        let next = Instant::now() + pause_after(is_whole, started.elapsed(), round.elapsed());
         if is_whole {
-            all_at = Instant::now() + pause_after(round.elapsed());
+            all_at = next;
+        } else {
+            broken_at = next;
         }
     }
     false
@@ -355,12 +373,21 @@ fn epoch_ms() -> f64 {
 
 #[cfg(test)]
 mod tests {
-    use super::{WHOLE_CHECK, pause_after};
+    use super::pause_after;
     use std::time::Duration;
 
     #[test]
-    fn a_slow_server_is_asked_for_everything_more_rarely() {
-        assert_eq!(pause_after(Duration::from_millis(100)), WHOLE_CHECK);
-        assert_eq!(pause_after(Duration::from_secs(3)), Duration::from_secs(12));
+    fn the_server_is_asked_more_rarely_the_longer_an_error_stands() {
+        let pauses = |is_whole| {
+            [0, 20, 40, 600].map(|waited| {
+                let round = Duration::from_millis(100);
+                pause_after(is_whole, Duration::from_secs(waited), round).as_millis()
+            })
+        };
+        assert_eq!(pauses(false), [250, 1000, 2000, 2000]);
+        assert_eq!(pauses(true), [2000, 2000, 4000, 5000]);
+        // A slow server is left alone for longer.
+        let slow = pause_after(true, Duration::ZERO, Duration::from_secs(3));
+        assert_eq!(slow, Duration::from_secs(12));
     }
 }

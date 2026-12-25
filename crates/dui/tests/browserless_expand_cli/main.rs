@@ -63,6 +63,7 @@ mod static_additions;
 mod static_scripts;
 mod static_sources;
 mod text_reads;
+mod texts_alone;
 mod time_states;
 mod transform_reads;
 mod transient_text;

@@ -12,6 +12,7 @@ use super::{
     tree_validation::{
         ExecutedTreeValidation, validate_executed_tree, validate_page_without_screen,
     },
+    visible::{Page, draws_nothing},
 };
 use dui_core::source_model::{self as sm, SourceModel};
 use dui_ports::BrowserlessExecutionJob;
@@ -143,8 +144,19 @@ pub(super) fn converted_output(
         Some(there) => there.screen.map(|screen| screen.component.as_str()),
         None => Some(context.opened_component(component)),
     };
+    // Asked for a page without an element of the client: it can still have put a text into its shell.
+    let is_empty = || {
+        let page = Page {
+            component,
+            width: f64::from(context.width),
+            height: f64::from(context.height),
+            root_font_size: None,
+        };
+        model_of_output(context, model, component, &output, &proof_url)
+            .is_ok_and(|converted| draws_nothing(&converted, &page))
+    };
     let validated = match proof_component {
-        None => validate_page_without_screen(&output).map(|()| None),
+        None => validate_page_without_screen(&output, &is_empty).map(|()| None),
         Some(proof_component) => validate_executed_tree(
             model,
             proof_component,
@@ -152,6 +164,7 @@ pub(super) fn converted_output(
             Some(&context.project_root),
             &proof_url,
             ExecutedTreeValidation {
+                draws_nothing: &is_empty,
                 static_document: context.static_document,
                 allow_static_module_scripts: context.static_document_module_scripts,
                 route_shell: context.route_shell,
@@ -276,6 +289,7 @@ pub(super) fn execution_job(
         wall_backstop: None,
         memory_cap_bytes: context.memory_cap_bytes,
         output_size_cap_bytes: 64 * 1024 * 1024,
+        opened_with: context.opened_with.clone(),
         cancellation: context.cancellation.clone(),
     }
 }

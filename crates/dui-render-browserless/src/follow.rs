@@ -76,6 +76,9 @@ pub(crate) fn follow(
         .arg("--follow")
         .stdin(Stdio::piped())
         .stderr(Stdio::null());
+    if let Some(file) = &job.opened_with {
+        command.arg("--opened-with").arg(file);
+    }
     let mut child = command.spawn()?;
     let lines = child.stdout.take();
     let _worker = Worker::new(child, job.cancellation.clone());

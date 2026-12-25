@@ -81,6 +81,7 @@ mod step_times;
 mod test_support;
 mod tree_validation;
 mod verification;
+mod visible;
 mod visual_rects;
 
 pub(crate) use asset_prefix::valid_asset_prefix;

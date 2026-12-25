@@ -244,6 +244,9 @@ pub struct BrowserlessExecutionJob {
     /// a larger RSS safety cap; RSS is not part of the deterministic execution verdict.
     pub memory_cap_bytes: u64,
     pub output_size_cap_bytes: u64,
+    /// Where a followed page leaves the errors that it opened with. The page that is opened after
+    /// it reads there which of its own are not new.
+    pub opened_with: Option<PathBuf>,
     /// Set by a caller that needs stale work stopped rather than merely ignored.
     pub cancellation: Option<Arc<AtomicBool>>,
 }
@@ -330,6 +333,7 @@ impl Default for BrowserlessExecutionJob {
             wall_backstop: None,
             memory_cap_bytes: 384 * 1024 * 1024,
             output_size_cap_bytes: 64 * 1024 * 1024,
+            opened_with: None,
             cancellation: None,
         }
     }
