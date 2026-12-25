@@ -36,11 +36,11 @@ pub(super) fn page_errors_diagnostics(output: &Value) -> impl Iterator<Item = Di
     raised.into_iter().chain(logged)
 }
 
-/// Why a run ended without the asked page. An error on the way is the likely cause, so it is told
-/// together with what is missing.
+/// Why a run ended without the asked page. An error on the way is the likely cause, so it comes
+/// first: a card shows only the beginning of a long reason.
 pub(super) fn with_page_error(reason: String, output: &Value) -> String {
     match first(output, "errors").or_else(|| first(output, "loggedErrors")) {
-        Some((error, _)) => format!("{reason}; the page raised {}", message(error)),
+        Some((error, _)) => format!("{}; {reason}", message(error)),
         None => reason,
     }
 }
@@ -85,7 +85,7 @@ mod tests {
         );
         assert_eq!(
             with_page_error("no root".into(), &told),
-            "no root; the page raised TypeError: no label (src/label.tsx:7)"
+            "TypeError: no label (src/label.tsx:7); no root"
         );
     }
 
@@ -104,7 +104,7 @@ mod tests {
         );
         assert_eq!(
             with_page_error("no root".into(), &caught),
-            "no root; the page raised Error: a"
+            "Error: a; no root"
         );
     }
 }

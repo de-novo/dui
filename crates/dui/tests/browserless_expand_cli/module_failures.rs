@@ -323,7 +323,7 @@ fn a_page_that_reports_an_error_and_draws_nothing_tells_the_error() {
     assert_eq!(execution["status"], "execution-failed", "{execution}");
     let reason = execution["reason"].as_str().expect("reason");
     assert!(
-        reason.contains("the page raised TypeError: label is undefined"),
+        reason.starts_with("TypeError: label is undefined"),
         "{reason}"
     );
 }
