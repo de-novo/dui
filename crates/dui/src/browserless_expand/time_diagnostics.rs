@@ -65,7 +65,7 @@ pub(super) fn shown_moment_diagnostic(execution: &Value) -> Option<sm::Diagnosti
     let waiting = execution["network"]["pending"]
         .as_array()
         .map_or(0, Vec::len);
-    let changes = shown == "settled";
+    let changes = shown != "last-change";
     if !changes && waiting == 0 {
         return None;
     }
@@ -103,6 +103,7 @@ mod tests {
         assert_eq!(message("last-change", &[]), None);
         let changing = message("settled", &[]).expect("a label");
         assert!(changing.contains("500 ms") && changing.contains("goes on changing"));
+        assert!(message("rest", &[]).is_some());
         let waiting = message("last-change", &["/api"]).expect("a label");
         assert!(waiting.contains("1 request(s)") && !waiting.contains("goes on changing"));
     }
