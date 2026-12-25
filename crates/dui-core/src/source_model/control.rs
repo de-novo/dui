@@ -1,7 +1,7 @@
 //! The platform control an element stands for. The look tables and the expansion into
 //! ordinary boxes live in [`crate::controls`].
 
-use super::environment::ColorScheme;
+use super::{StyleDeclaration, environment::ColorScheme};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -37,10 +37,28 @@ pub struct Control {
     /// slot names belongs to `content`.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub slots: BTreeMap<String, Vec<String>>,
+    /// What the app says of single parts of the control, such as the thumb of a slider, in the
+    /// order in which it counts: a later entry wins.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub parts: Vec<ControlPart>,
     /// What the drawn picture still lacks. Source extraction leaves it absent; its
     /// presence says that the children are drawn parts.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub open: Option<Vec<String>>,
+}
+
+/// The style that an app gives one part of a control. It is stronger than the look and than the
+/// colors of the app's theme.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ControlPart {
+    /// What the part is on the screen, by a name that all toolkits share:
+    /// `rules/control-parts.v1.json` lists them.
+    pub part: String,
+    /// The states that all have to hold for the style to count.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub state: BTreeSet<ControlState>,
+    pub style: Vec<StyleDeclaration>,
 }
 
 /// A color of the app's theme. A scheme that it leaves out keeps the color of the look.
