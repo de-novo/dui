@@ -18,6 +18,7 @@ mod follow;
 mod process;
 mod server;
 mod snapshot;
+mod waiting;
 
 #[derive(Default)]
 pub struct BrowserlessRenderer {
