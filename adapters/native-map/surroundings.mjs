@@ -18,18 +18,14 @@ import { appleSizeRules } from "./apple-sizes.mjs";
 import { appleStrokeRules } from "./apple-strokes.mjs";
 import { appleViewRules } from "./apple-views.mjs";
 import { appleWeightRules } from "./apple-weights.mjs";
-import { barRules } from "./bar-places.mjs";
 import { callbackRules } from "./callback-results.mjs";
 import { carouselRules } from "./carousel-items.mjs";
 import { withChosen } from "./chosen-values.mjs";
 import { composeDefaultRules } from "./compose-defaults.mjs";
 import { composeRules } from "./compose-places.mjs";
-import { flutterButtonRules } from "./flutter-buttons.mjs";
-import { flutterDefaultRules } from "./flutter-defaults.mjs";
-import { flutterTypographyRules } from "./flutter-typography.mjs";
+import { flutterRules } from "./flutter.mts";
 import { notchRules } from "./drawing.mts";
 import { directionRules } from "./own-direction.mjs";
-import { limitRules } from "./parent-limits.mjs";
 import { sixDecimals } from "./rust.mts";
 import { edgeRules } from "./edge-texts.mjs";
 import { gtkDesktopRules } from "./gtk-desktop.mjs";
@@ -52,9 +48,9 @@ function allOf(modules) {
   return Object.fromEntries(entries);
 }
 const OPERATIONS = allOf([
-  androidParentRules, androidPartRules, androidWindowRules, appleAnchorRules, appleBackgroundRules, appleFilterRules, appleImageRules, appleMaskRules, applePlaceRules, appleSizeRules, appleStrokeRules, appleViewRules, appleWeightRules, barRules, callbackRules, carouselRules,
-  composeDefaultRules, composeRules, directionRules, edgeRules, flutterButtonRules, flutterDefaultRules, flutterTypographyRules,
-  gtkDesktopRules, gtkPlaceRules, gtkSizeRules, insetRules, limitRules, notchRules(Missing), pairRules, scrollRules, toolbarRules, transformedColorRules,
+  androidParentRules, androidPartRules, androidWindowRules, appleAnchorRules, appleBackgroundRules, appleFilterRules, appleImageRules, appleMaskRules, applePlaceRules, appleSizeRules, appleStrokeRules, appleViewRules, appleWeightRules, callbackRules, carouselRules,
+  composeDefaultRules, composeRules, directionRules, edgeRules, flutterRules,
+  gtkDesktopRules, gtkPlaceRules, gtkSizeRules, insetRules, notchRules(Missing), pairRules, scrollRules, toolbarRules, transformedColorRules,
 ]);
 const byInput = new Map();
 for (const [platform, { rules: list }] of Object.entries(rules.platforms))
@@ -114,11 +110,13 @@ export function withSurroundings(facts, around = []) {
     const take = (name) => used.add(named(name));
     const like = (path, value, more) => ({ ...read[0], unit: undefined, ...more, path, value: rounded(value) });
     try {
-      const change = OPERATIONS[rule.by]({ rule, read, given, near, take, facts: found, around: reader(platform, around), like });
+      const change = OPERATIONS[rule.by]({ rule, read, given, near, take, facts: found, environment: around, around: reader(platform, around), like });
+      if (change.error) throw new Missing(change.error);
+      for (const i of change.take ?? []) used.add(found[i]);
       const at = found.indexOf(read[0]);
       // `instead` has facts for the place of a single one, where their order counts.
-      const rest = (list) => list.flatMap((fact) => change.instead?.get(fact) ?? (used.has(fact) ? [] : [change.change?.(fact) ?? fact]));
-      found = [...rest(found.slice(0, at)), ...(change.gives ?? []), ...rest(found.slice(at)), ...(change.last ?? [])];
+      const rest = (list, start = 0) => list.flatMap((fact, index) => change.instead?.get(fact) ?? (used.has(fact) ? [] : [change.changes?.[start + index] ?? change.change?.(fact) ?? fact]));
+      found = [...rest(found.slice(0, at)), ...(change.gives ?? []), ...rest(found.slice(at), at), ...(change.last ?? [])];
     } catch (error) {
       if (!(error instanceof Missing)) throw error;
       found = found.map((fact) => (read.includes(fact) ? { ...fact, value: undefined, problem: error.message } : fact));

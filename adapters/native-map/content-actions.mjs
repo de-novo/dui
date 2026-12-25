@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from "node:util";
 import { attachedImageActions } from "./attached-images.mjs";
 import { acceleratorKeys, acceleratorOf, keySigns } from "./accelerators.mjs";
 import { annotatedTextActions } from "./annotated-texts.mjs";
-import { barOfTabsActions } from "./bar-of-tabs.mjs";
+import { flutterActions } from "./flutter.mts";
 import { browse } from "./browser-columns.mjs";
 import { accessories } from "./cell-accessories.mjs";
 import { calendarParts, isCalendarValue } from "./calendar-values.mjs";
@@ -20,7 +20,6 @@ import { paletteActions } from "./menu-palettes.mjs";
 import { gtkCellActions } from "./gtk-cells.mjs";
 import { gtkFontsActions } from "./gtk-fonts.mjs";
 import { pagedRowsActions } from "./paged-rows.mjs";
-import { panelListActions } from "./panel-lists.mjs";
 import { pangoMarkup } from "./pango-markup.mjs";
 import { pagePictureActions } from "./page-pictures.mjs";
 import { plainButtonActions } from "./plain-buttons.mjs";
@@ -30,20 +29,17 @@ import { sheetActions } from "./sheet-detents.mjs";
 import { ungrouped } from "./entry-groups.mjs";
 import { outline } from "./snapshot-rows.mjs";
 import { evenTicks, stepTicks } from "./slider-ticks.mjs";
-import { spellingActions } from "./spelling-suggestions.mjs";
 import { stepsActions } from "./steps.mjs";
 import { collectionActions } from "./collection-grids.mjs";
 import { edgeActions } from "./edge-rooms.mjs";
 import { sizingActions } from "./offered-room.mjs";
 import { maskActions } from "./shown-states.mjs";
 import { stripActions } from "./strip-items.mjs";
-import { treeActions } from "./tree-rows.mjs";
 import { column, panes } from "./split-panes.mjs";
 import { buttons, tabs } from "./tab-pages.mjs";
 import { columns, rows, table } from "./table-rows.mjs";
 import { formatFacts, formatRows, formatWord } from "./text-formats.mjs";
 import { decorations } from "./window-decorations.mjs";
-import { fieldLinesActions } from "./field-lines.mjs";
 import { shortcutText } from "./flutter-shortcuts.mjs";
 import { groundActions } from "./grounds.mjs";
 import { gtkShortcutsActions } from "./gtk-shortcuts.mjs";
@@ -56,7 +52,6 @@ import { movedContentActions } from "./moved-content.mjs";
 import { pagingActions } from "./paging-view.mjs";
 import { sceneWindowActions } from "./scene-windows.mjs";
 import { scrollViewActions } from "./scroll-views.mjs";
-import { wheelBandActions } from "./wheel-bands.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const isText = (value) => typeof value === "string";
@@ -378,13 +373,10 @@ export const ACTIONS = {
   ...plainButtonActions,
   ...partImageActions,
   ...sheetActions,
-  ...barOfTabsActions,
-  ...fieldLinesActions,
+  ...flutterActions,
   ...gtkShortcutsActions,
-  ...spellingActions,
   ...stepsActions,
   ...pagedRowsActions,
-  ...panelListActions,
   ...cellPulseActions,
   ...gtkAboutActions,
   ...gtkAppsActions,
@@ -393,8 +385,6 @@ export const ACTIONS = {
   ...stripActions,
   ...gtkCellActions,
   ...gtkFontsActions,
-  ...treeActions,
-  ...wheelBandActions,
   ...annotatedTextActions,
   // One name or a list of names, each of which is a state, the variant or a number of the
   // control, 1 for a part that is there. Content of its own class, such as another track,
