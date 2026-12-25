@@ -117,7 +117,7 @@ fn a_page_in_place_of_a_missing_image_or_font_is_a_refusal() {
         .map(|destination| (loaded(destination), BTreeSet::from([None])))
         .into();
     let answers = ServedChanges::default()
-        .look(&server.origin, &recorded, &[])
+        .look(&server.origin, &recorded, &[], |_| ())
         .expect("answers");
     assert_eq!(answers.now[&loaded("image")], None);
     assert_eq!(answers.now[&loaded("font")], None);
@@ -126,7 +126,7 @@ fn a_page_in_place_of_a_missing_image_or_font_is_a_refusal() {
 
     server.save(&[("/face.png", "the bytes of a face")]);
     let answers = ServedChanges::default()
-        .look(&server.origin, &recorded, &[])
+        .look(&server.origin, &recorded, &[], |_| ())
         .expect("answers");
     let face = Some(digest(b"the bytes of a face"));
     assert_eq!(answers.now[&loaded("image")], face);

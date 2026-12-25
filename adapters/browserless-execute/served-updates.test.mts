@@ -179,7 +179,8 @@ test("a page that was built anew many times still shows what is mounted", async 
   for (const save of ["1", "2", "3"]) {
     const { result } = await page.send(save);
     const present = result.mount.addedElements.filter(
-      (added: { presentAtSettle: boolean }) => added.presentAtSettle,
+      (added: { presentAtSettle: boolean; tag: string }) =>
+        added.presentAtSettle && added.tag !== "#text",
     );
     assert.deepEqual(
       present.map((added: { tag: string }) => added.tag),
