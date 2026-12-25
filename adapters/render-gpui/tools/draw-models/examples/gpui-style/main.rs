@@ -1,6 +1,7 @@
 //! Opt-in GPUI source comparison. Run at the repository root beside a built draw-models.
 mod model;
 mod native;
+mod overlap;
 mod scene;
 mod score;
 
@@ -34,7 +35,13 @@ fn omit(node: &mut Node, id: &str, key: &str) -> usize {
     if node.id == id {
         node.fields.retain(|f| f.source().0 != key);
     }
-    n - node.fields.len()
+    let removed = n - node.fields.len();
+    if removed == 1 && key == "position" {
+        // Resolve the omitted field just as the div does. Other fields retain their insets.
+        node.fields
+            .push(scene::Field::Position(gpui::Style::default().position));
+    }
+    removed
         + node
             .children
             .iter_mut()
@@ -42,10 +49,9 @@ fn omit(node: &mut Node, id: &str, key: &str) -> usize {
             .sum::<usize>()
 }
 
-fn cases(width: i32, height: i32) -> Vec<(String, Node)> {
-    let base = scene::scene(width, height);
+fn cases(base: Node, probes: &[(&str, &str)]) -> Vec<(String, Node)> {
     let mut list = vec![("base".into(), base.clone())];
-    for &(id, key) in PROBES {
+    for &(id, key) in probes {
         let mut changed = base.clone();
         assert_eq!(omit(&mut changed, id, key), 1);
         list.push((format!("omit-{id}-{key}"), changed));
@@ -84,11 +90,23 @@ fn draw(dir: &Path, cases: &[(String, Node)], w: i32, h: i32) -> Result<()> {
 }
 
 fn main() -> Result<()> {
+    let overlap = match env::args().nth(1).as_deref() {
+        None => false,
+        Some("--overlap") => true,
+        Some(arg) => return Err(format!("unknown option {arg}").into()),
+    };
     let mut converter = model::Converter::default();
     let mut failures = 0;
     for (w, h) in [(390, 844), (1440, 920)] {
-        let dir = Path::new("target/gpui-style").join(format!("{w}x{h}"));
-        let cases = cases(w, h);
+        let (folder, cases) = if overlap {
+            (
+                "target/gpui-style-overlap",
+                cases(overlap::scene(w, h), overlap::PROBES),
+            )
+        } else {
+            ("target/gpui-style", cases(scene::scene(w, h), PROBES))
+        };
+        let dir = Path::new(folder).join(format!("{w}x{h}"));
         for folder in ["native", "dui"] {
             fs::create_dir_all(dir.join(folder))?;
         }

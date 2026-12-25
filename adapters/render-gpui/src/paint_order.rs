@@ -207,7 +207,9 @@ fn placement<S: Styles>(styles: &S, node: &BoxNode, item: bool, leaf: bool) -> P
     let display = keyword(values, "display").unwrap_or_default();
     Placement {
         layered: positioned || context,
-        context,
+        // Finish a foreground border at the box's own place in the flow. The border
+        // encloses its subtree but does not raise the box above later siblings.
+        context: context || keyword(values, "foregroundLayers") == Some("border"),
         z: z.unwrap_or(0),
         absolute: position == "absolute",
         fixed: position == "fixed",
@@ -459,6 +461,8 @@ fn flow<'a, S: Styles>(
             out.floats.push(entry);
         } else if place.atomic {
             out.inlines.push(entry);
+        } else if place.context {
+            order_context(boxes, &entry, &mut out.blocks);
         } else {
             let Entry { of, container, .. } = entry;
             out.blocks.push(Step::Decoration(of, inside.flow.clone()));
@@ -500,7 +504,7 @@ fn order_flow<'a, S: Styles>(
         out.push(Step::TableLines(*of, own.clone()));
     }
     for step in &steps.floats {
-        order_flow(boxes, step, &[], out);
+        order_entry(boxes, step, out);
     }
     out.push(if of.node.inline_fragments.is_empty() {
         Step::Content(*of, own.clone(), inside.flow)
@@ -509,7 +513,7 @@ fn order_flow<'a, S: Styles>(
     });
     for step in &steps.inlines {
         if step.place.atomic {
-            order_flow(boxes, step, &[], out);
+            order_entry(boxes, step, out);
         } else {
             let own = step.clips.flow.clone();
             let inside = step.clips.inside(boxes, step.of, step.place, own.clone());
@@ -1023,7 +1027,35 @@ mod tests {
                 ["frame", {"foregroundLayers":"border"}, [["child", {}, []]]],
                 ["plain", {"foregroundLayers":"none"}, []]
             ]])),
-            "root frame child plain frame:foreground"
+            "root frame child frame:foreground plain"
+        );
+    }
+
+    #[test]
+    fn a_flex_item_finishes_its_border_before_the_next_item() {
+        assert_eq!(
+            order(json!(["root", {"display":"flex"}, [
+                ["frame", {"foregroundLayers":"border"}, [
+                    ["pin", {"position":"absolute"}, []],
+                    ["child!", {}, []]
+                ]],
+                ["later", {}, []]
+            ]])),
+            "root frame child child:text pin frame:foreground later"
+        );
+    }
+
+    #[test]
+    fn a_foreground_border_stays_inside_its_isolated_layer() {
+        assert_eq!(
+            order(json!(["root", {}, [
+                ["frame", {"isolation":"isolate", "foregroundLayers":"border"}, [
+                    ["pin", {"position":"absolute"}, []]
+                ]],
+                ["later", {"position":"relative"}, []],
+                ["flow", {"borderStyle":"solid"}, []]
+            ]])),
+            "root flow frame pin frame:foreground later"
         );
     }
 

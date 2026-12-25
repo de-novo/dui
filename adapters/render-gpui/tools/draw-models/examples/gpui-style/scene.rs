@@ -4,6 +4,13 @@ use gpui::FlexDirection;
 #[derive(Clone, Copy, Debug)]
 pub enum Field {
     Size(i32, i32),
+    Min(i32, i32),
+    Max(i32, i32),
+    Position(gpui::Position),
+    Inset([Option<i32>; 4]),
+    Overflow(gpui::Overflow, gpui::Overflow),
+    Shrink(f32),
+    Basis(i32),
     Flex,
     Direction(FlexDirection),
     ItemsCenter,
@@ -28,7 +35,7 @@ pub struct Node {
     pub children: Vec<Node>,
 }
 
-fn leaf(id: &'static str, fields: Vec<Field>) -> Node {
+pub(super) fn leaf(id: &'static str, fields: Vec<Field>) -> Node {
     Node {
         id,
         fields,
