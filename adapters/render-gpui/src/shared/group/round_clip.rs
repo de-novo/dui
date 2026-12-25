@@ -26,17 +26,19 @@ use crate::{
         radii::{EllipticalRadii, corner_inset},
         style_values::{Rect, frame, number},
     },
+    turns,
 };
-use gpui::{App, Bounds, ContentMask, Pixels, Point, RenderImage, Window, point, px};
+use gpui::{App, Bounds, Pixels, Point, RenderImage, Window, point, px};
 use std::{fmt::Write as _, sync::Arc};
 
 /// The most device pixels along a side of a corner drawn on the CPU.
 const MAX_CORNER: f32 = 512.0;
 
-/// The square of a corner and the place and picture of what shows there.
+/// The place and picture of what shows there.
 struct Corner {
-    square: Rect,
     at: Point<Pixels>,
+    /// It was drawn just now, not found among those kept.
+    drawn: bool,
     picture: Option<(Arc<RenderImage>, Rect)>,
 }
 
@@ -54,32 +56,63 @@ impl<'a> SharedPainter<'a> {
         cx: &mut App,
         paint: &mut dyn FnMut(&mut Window, &mut App),
     ) {
-        let Some(corners) = self.round_corners(step, chain, window, cx) else {
+        let corners = self.round_corners(step, chain, window);
+        let Some((clips, squares)) = corners else {
             return self.within(chain, true, window, &mut |window| paint(window, cx));
         };
-        let squares: Vec<Rect> = corners.iter().map(|corner| corner.square).collect();
-        self.within(chain, false, window, &mut |window| {
-            outside(&squares, window, &mut |window| paint(window, cx));
-        });
+        // Nothing else is drawn in the squares, so they may come first.
+        if turns::group(|| self.paint_corners((step, &clips), &squares, window, cx)) {
+            self.within(chain, false, window, &mut |window| {
+                outside(&squares, window, &mut |window| paint(window, cx));
+            });
+        } else {
+            self.within(chain, true, window, &mut |window| paint(window, cx));
+        }
+    }
+
+    /// Paints what the step shows in the corners; `false` when one of them cannot be drawn.
+    fn paint_corners(
+        &self,
+        (step, clips): (&Step<'a>, &Clips),
+        squares: &[Rect],
+        window: &mut Window,
+        cx: &App,
+    ) -> bool {
+        let mut corners = Vec::new();
+        for square in squares {
+            let Some(corner) = self.corner(step, clips, *square, window, cx) else {
+                return false;
+            };
+            let drawn = corner.drawn;
+            corners.push(corner);
+            // The corners drawn so far are kept, so the next run gets further.
+            if drawn && corners.len() < squares.len() && turns::late() {
+                turns::again();
+            }
+            if turns::stopped() {
+                return true;
+            }
+        }
         for corner in corners {
             let place = (corner.at, crate::warp_raster::Sampling::Supersampled);
             // A picture the window cannot take leaves its corner empty for this frame.
             let _ = raster::paint_at(corner.picture, place, window);
         }
+        true
     }
 
-    /// The corners to draw on the CPU; `None` when no clip is round or the row clip has to do.
+    /// The clips and the squares of the corners to draw on the CPU; `None` when no clip is round
+    /// or the row clip has to do.
     fn round_corners(
         &self,
         step: &Step<'a>,
         chain: &Chain<'a>,
-        window: &mut Window,
-        cx: &App,
-    ) -> Option<Vec<Corner>> {
+        window: &Window,
+    ) -> Option<(Clips, Vec<Rect>)> {
         if chain.is_none() || crate::transform::active() {
             return None;
         }
-        let mask = window.content_mask().bounds;
+        let mask = crate::pen::mask(window);
         let clips = self.round_clips(chain, mask)?;
         if !self.draws_alone(step) || check(self, std::slice::from_ref(step), 0, None).is_some() {
             return None;
@@ -94,10 +127,7 @@ impl<'a> SharedPainter<'a> {
         {
             return None;
         }
-        squares
-            .into_iter()
-            .map(|square| self.corner(step, &clips, square, window, cx))
-            .collect()
+        Some((clips, squares))
     }
 
     /// The clips of a chain, one of which is round.
@@ -158,21 +188,21 @@ impl<'a> SharedPainter<'a> {
         for (area, radii) in &clips.areas {
             let _ = write!(description, "{:?}{radii:?}", key_rect(*area, at));
         }
-        self.describe_step(step, square, at, &mut description);
+        {
+            self.describe_step(step, square, at, &mut description);
+        }
         let size = key_rect(local, Point::default());
         let _ = write!(description, "{size:?}");
         let key = self.group_key(&description, device);
+        let mut drawn = false;
         let picture = raster::cached_image(key, window, |window| {
+            drawn = true;
             let mut out = Raster::new(local, device)?;
             let web = self.context.web;
             self.draw_corner(&mut out, step, -at, &mut WindowGlyphs { window, cx, web })?;
             Some(out)
         })?;
-        Some(Corner {
-            square,
-            at,
-            picture,
-        })
+        Some(Corner { at, drawn, picture })
     }
 
     /// Draws a step under its clips on a raster of its own.
@@ -221,15 +251,15 @@ impl<'a> SharedPainter<'a> {
         match step {
             Step::Group(..) => describe(self, node, at, Some(square), out),
             Step::Raised(_, container, _) => {
-                describe_box(self, node, at, out);
+                describe_box(self, node, at, Some(square), out);
                 let _ = write!(out, "{}", node.id);
-                describe_box(self, container, at, out);
+                describe_box(self, container, at, Some(square), out);
             }
             Step::Decoration(..)
             | Step::TableLines(..)
             | Step::Content(..)
             | Step::Outline(..)
-            | Step::Foreground(..) => describe_box(self, node, at, out),
+            | Step::Foreground(..) => describe_box(self, node, at, Some(square), out),
         }
     }
 }
@@ -346,8 +376,8 @@ fn outside(squares: &[Rect], window: &mut Window, paint: &mut dyn FnMut(&mut Win
     if squares.is_empty() {
         return paint(window);
     }
-    for bounds in around(window.content_mask().bounds, squares) {
-        window.with_content_mask(Some(ContentMask { bounds }), &mut *paint);
+    for bounds in around(crate::pen::mask(window), squares) {
+        crate::pen::masked(window, bounds, &mut *paint);
     }
 }
 

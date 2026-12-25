@@ -94,6 +94,27 @@ pub(crate) fn svg_attribute_of(node: &Value, property: &str) -> Option<&'static 
     )
 }
 
+fn last_declaration<'a>(node: &'a Value, property: &str) -> Option<&'a Value> {
+    let style = node.get("style").and_then(Value::as_array)?;
+    style.iter().rfind(|item| item["property"] == property)
+}
+
+/// Whether the element has `property` only as the copy of an inherited value, which an
+/// executed page writes on every element. The declaring element speaks for it.
+pub(crate) fn is_inherited_copy(node: &Value, property: &str) -> bool {
+    last_declaration(node, property).is_some_and(|item| item["provenance"] == "inherited")
+}
+
+/// Whether `property` is the untyped copy of the `d` attribute. The rasterizer reads the
+/// attribute, whose path data is no CSS value (SVG 2 §9.3).
+pub(crate) fn is_outline_attribute(node: &Value, property: &str) -> bool {
+    property == "pathData"
+        && last_declaration(node, property).is_some_and(|item| {
+            let outline = node["props"]["d"]["value"].as_str();
+            outline.is_some_and(|outline| item["value"]["text"] == outline.trim())
+        })
+}
+
 /// Winning declarations of a vector element in this environment, with the font size its
 /// own `em` lengths use.
 pub(crate) fn svg_declarations<'a>(node: &'a Value, env: &RenderEnv) -> (Vec<&'a Value>, f64) {
@@ -575,14 +596,22 @@ fn serialize_children(
     Ok(())
 }
 
-/// The drawing serialized outside any laid-out box, as the tests read it.
+/// The drawing serialized outside any laid-out box, as the tests read it. The painter's copy of
+/// a drawing, which has only the styles that are read, must give the same text.
 #[cfg(test)]
 pub(crate) fn serialized_inline_svg(
     node: &Value,
     color: Option<u32>,
     env: &RenderEnv,
 ) -> Result<String, String> {
-    serialized_inline_svg_in_box(node, color, env, (None, Vec::new()))
+    let text = |node| serialized_inline_svg_in_box(node, color, env, (None, Vec::new()));
+    let whole = text(node);
+    assert_eq!(
+        text(&inline_svg::read_styles::read_styles_only(node)),
+        whole,
+        "{node:#}"
+    );
+    whole
 }
 
 /// The drawing serialized for a laid-out content box of `root_box` CSS pixels, inheriting

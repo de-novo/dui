@@ -2,8 +2,7 @@
 
 use super::items::{INLINE_EDGE_CLOSE, INLINE_EDGE_OPEN, InlineChar, InlineItem};
 use crate::{
-    engine::{bidi, style_values::keyword},
-    measure::TextStyle,
+    engine::{bidi, shared_style::SharedStyle, style_values::keyword},
     style::ComputedStyle,
 };
 use dui_core::source_model as sm;
@@ -11,7 +10,7 @@ use dui_core::source_model as sm;
 pub(super) struct InlineItemEdges {
     pub(super) item: usize,
     outer: Option<usize>,
-    style: TextStyle,
+    style: SharedStyle,
     start_margin: f64,
     end_margin: f64,
     start: f64,

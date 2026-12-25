@@ -2,6 +2,7 @@
 //! decides the per-instance cascade.
 
 mod block;
+mod change;
 mod container;
 mod diagnostics;
 mod ident;
@@ -9,6 +10,7 @@ mod keyframes;
 mod length;
 mod media;
 mod namespace;
+mod nesting;
 mod pending_substitution;
 mod property_name;
 mod registration;
@@ -21,10 +23,12 @@ mod typed_value;
 mod unresolved;
 mod walk;
 
+pub use change::{CascadeChange, ElementNames, SheetRules};
 pub use container::condition::container_condition;
 pub use container::names::{container_name_idents, container_shorthand_parts};
 pub use diagnostics::{INVALID_CSS_DECLARATION_CODE, invalid_css_declaration_diagnostic};
 pub use media::media_condition;
+pub(crate) use nesting::nested_selector;
 pub use property_name::css_property;
 pub use selector::{
     parse_selector, rule_targets_pseudo_element, selector_subject_is_pseudo_element,

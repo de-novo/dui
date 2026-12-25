@@ -6,9 +6,7 @@
 //! and metric from the same prepared face.
 
 mod aliases;
-mod descriptors;
 mod hidden;
-mod matching;
 mod palettes;
 mod plan;
 mod registry;
@@ -110,10 +108,12 @@ impl PageFonts {
     }
 }
 
-/// Give the bytes of an archived font file, for a viewer that fetches files itself.
+/// Give the bytes of an archived font file, for a viewer that fetches files itself. The pages
+/// that are drawn keep their faces; one that lacked a face is read again with the next card.
 pub fn provide_font_file(asset: String, bytes: Arc<[u8]>) {
-    registry::provide(asset, bytes);
-    resolve::forget();
+    if registry::provide(asset, bytes) {
+        resolve::forget();
+    }
 }
 
 /// The archived font files `model` names.
@@ -122,7 +122,6 @@ pub fn font_assets(model: &Value) -> Vec<String> {
 }
 
 /// Whether a viewer gave the bytes of `asset`.
-#[cfg(test)]
 pub(crate) fn provided(asset: &str) -> bool {
     registry::provided(asset)
 }

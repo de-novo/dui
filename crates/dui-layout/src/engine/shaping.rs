@@ -2,8 +2,11 @@
 //! run, also across inline boxes, so a font's kerning applies between the last letter of one
 //! box and the first of the next (CSS Text 3 §7.3).
 
-use super::inline::items::{InlineItem, InlineSegment, InlineToken};
-use crate::measure::{TextMeasurer, TextStyle};
+use super::{
+    inline::items::{InlineItem, InlineSegment, InlineToken},
+    shared_style::SharedStyle,
+};
+use crate::measure::TextMeasurer;
 use std::collections::BTreeMap;
 
 /// Whether the boxes between two letters break the run (CSS Text 3 §7.3): one of them is not
@@ -47,7 +50,7 @@ pub(super) fn kern_letters(
     tokens: &mut [InlineToken],
     measurer: &mut dyn TextMeasurer,
 ) {
-    let mut known: BTreeMap<(char, char), Vec<(TextStyle, f64)>> = BTreeMap::new();
+    let mut known: BTreeMap<(char, char), Vec<(SharedStyle, f64)>> = BTreeMap::new();
     let mut last: Option<(usize, usize)> = None;
     for index in 0..tokens.len() {
         if tokens[index].atomic.is_some() || tokens[index].space || tokens[index].hard_break {

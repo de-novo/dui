@@ -14,7 +14,8 @@ export function timerCode(target) {
   const handlers = new Map();
   const options = { filename };
   // Modules belong to the document. In a frame an import has no loader, and fails.
-  if (target === window) options.importModuleDynamically = (specifier) => loadDynamicHtmlModule(specifier, filename);
+  if (target === window) options.importModuleDynamically = (specifier, _, attributes) =>
+    loadDynamicHtmlModule(specifier, filename, attributes);
   return (source) => {
     const text = `${source}`;
     if (!handlers.has(text)) {

@@ -1,0 +1,300 @@
+//! What a screen loaded from the running local server, and whether the server still answers the
+//! same. This tells which screens a change reaches, without running them.
+
+use crate::loopback;
+use serde::Deserialize;
+use serde_json::Value;
+use sha2::{Digest as _, Sha256};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    sync::{Arc, Mutex},
+    thread,
+};
+use url::{Position, Url};
+
+/// How many requests are open at the same time.
+const REQUESTS: usize = 16;
+
+/// An address, and what the page loaded it as: a server may answer that differently.
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) struct ServedInput {
+    pub(crate) url: String,
+    pub(crate) destination: String,
+}
+
+impl ServedInput {
+    /// A script or a stylesheet.
+    pub(crate) fn is_text(&self) -> bool {
+        matches!(self.destination.as_str(), "script" | "style")
+    }
+
+    fn is_script(&self) -> bool {
+        self.destination == "script"
+    }
+
+    /// The address without what asks for one version of it.
+    fn path(&self) -> &str {
+        self.url.split(['?', '#']).next().unwrap_or_default()
+    }
+
+    /// The script that this one imports as `written` (HTML, "resolve a module specifier");
+    /// nothing for a name that only an import map gives an address.
+    pub(crate) fn import(&self, written: &str) -> Option<Self> {
+        let relative = ["/", "./", "../"].iter().any(|it| written.starts_with(it));
+        let url = if relative {
+            Url::parse(&self.url).ok()?.join(written)
+        } else {
+            Url::parse(written)
+        };
+        Some(Self {
+            url: url.ok()?.to_string(),
+            destination: self.destination.clone(),
+        })
+    }
+}
+
+/// The digest of each answer; nothing for one that the server refused.
+pub(crate) type ServedInputs = BTreeMap<ServedInput, Option<String>>;
+
+/// What an execution says about the server its document came from.
+#[derive(Default)]
+pub struct ServedFacts {
+    /// What the server's own client shows over the page: the picture is not the application's.
+    pub(crate) message: Option<String>,
+    pub(crate) inputs: ServedInputs,
+    /// The scripts that the server refused when they were asked for last.
+    pub(crate) refused: Vec<ServedInput>,
+    /// The text of each stylesheet of the document.
+    pub(crate) sheets: Vec<Arc<str>>,
+    /// Requests of the page itself that the server answered while it applied an update.
+    pub(crate) asked: Vec<String>,
+}
+
+impl ServedFacts {
+    pub(crate) fn of(output: &Value) -> Self {
+        #[derive(Deserialize)]
+        struct Answer {
+            #[serde(flatten)]
+            input: ServedInput,
+            sha256: Option<String>,
+        }
+        let answers = Vec::<Answer>::deserialize(&output["served"]["inputs"]).unwrap_or_default();
+        let answered = output["network"]["answered"].as_array();
+        // The list is in the order of the answers, and a new version has another query.
+        let mut latest = BTreeMap::new();
+        for answer in answers.iter().filter(|it| it.input.is_script()) {
+            latest.insert(answer.input.path(), answer);
+        }
+        let refused = latest.into_values().filter(|it| it.sha256.is_none());
+        let refused = refused.map(|answer| answer.input.clone()).collect();
+        Self {
+            refused,
+            message: output["served"]["message"].as_str().map(str::to_owned),
+            inputs: answers
+                .into_iter()
+                .map(|answer| (answer.input, answer.sha256))
+                .collect(),
+            sheets: output["stylesheets"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|sheet| sheet["cssText"].as_str().map(Arc::from))
+                .collect(),
+            asked: answered
+                .into_iter()
+                .flatten()
+                .filter(|fact| fact["source"] == "local-server" && fact["type"] == "fetch")
+                .filter_map(|fact| fact["url"].as_str().map(str::to_owned))
+                .collect(),
+        }
+    }
+}
+
+/// What a newer state of the server means for a screen.
+#[derive(Debug, PartialEq)]
+pub(crate) enum Reach {
+    Same,
+    Changed,
+    /// The server had an answer for this address and refuses it now.
+    Refused(String),
+}
+
+/// The first of the `refused` scripts that the server answered when a document loaded `inputs`:
+/// a document without it is not what the source says.
+pub(crate) fn lost<'a>(
+    refused: &'a [ServedInput],
+    inputs: &ServedInputs,
+) -> Option<&'a ServedInput> {
+    let answered = |script: &&ServedInput| {
+        inputs.iter().any(|(input, answer)| {
+            answer.is_some() && input.is_script() && input.path() == script.path()
+        })
+    };
+    refused.iter().find(answered)
+}
+
+/// What to say of an address that the server refuses.
+pub(crate) fn refusal(url: &str) -> String {
+    let address = url.split(['?', '#']).next().unwrap_or_default();
+    let file = Url::parse(address).map_or(address.to_owned(), |url| url.path().to_owned());
+    format!("The server refuses {file}")
+}
+
+/// Compares what a screen loaded with what the server answers `now`. An address that `now` does
+/// not name says nothing.
+pub(crate) fn reach(loaded: &ServedInputs, now: &ServedInputs) -> Reach {
+    let mut reach = Reach::Same;
+    for (input, before) in loaded {
+        match (before, now.get(input)) {
+            (_, None) | (None, Some(None)) => {}
+            (Some(_), Some(None)) => return Reach::Refused(input.url.clone()),
+            (before, Some(answer)) if before == answer => {}
+            (_, Some(_)) => reach = Reach::Changed,
+        }
+    }
+    reach
+}
+
+pub(crate) fn digest(body: &[u8]) -> String {
+    format!("{:x}", Sha256::digest(body))
+}
+
+/// What `read` makes of each answer that the server gives now; nothing when it does not answer
+/// at all.
+pub(crate) fn ask<T: Send>(
+    origin: &Url,
+    wanted: BTreeSet<ServedInput>,
+    read: impl Fn(&ServedInput, Vec<u8>) -> T + Sync,
+) -> Option<BTreeMap<ServedInput, Option<T>>> {
+    let queue = Mutex::new(wanted.into_iter());
+    let next = || queue.lock().ok()?.next();
+    let answers = thread::scope(|scope| {
+        let workers: Vec<_> = (0..REQUESTS)
+            .map(|_| {
+                scope.spawn(|| {
+                    let mut answers = Vec::new();
+                    while let Some(input) = next() {
+                        let body = answer(origin, &input)?;
+                        let read = body.map(|body| read(&input, body));
+                        answers.push((input, read));
+                    }
+                    Some(answers)
+                })
+            })
+            .collect();
+        workers
+            .into_iter()
+            .map(|worker| worker.join().ok().flatten())
+            .collect::<Option<Vec<_>>>()
+    })?;
+    Some(answers.into_iter().flatten().collect())
+}
+
+/// The answer, `Some(None)` for a refusal, nothing when the server is not there.
+fn answer(origin: &Url, input: &ServedInput) -> Option<Option<Vec<u8>>> {
+    let url = Url::parse(&input.url).ok()?;
+    if url.origin() != origin.origin() {
+        return Some(None);
+    }
+    let target = &url[Position::BeforePath..Position::AfterQuery];
+    let port = url.port_or_known_default()?;
+    match loopback::get(port, target, &input.destination) {
+        Ok(answer) => Some(Some(answer.body)),
+        Err(loopback::Failure::Refused(_)) => Some(None),
+        Err(loopback::Failure::Unreachable(_)) => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn inputs(answers: &[(&str, Option<&str>)]) -> ServedInputs {
+        answers
+            .iter()
+            .map(|(url, sha256)| {
+                let input = ServedInput {
+                    url: (*url).to_owned(),
+                    destination: "script".to_owned(),
+                };
+                (input, sha256.map(str::to_owned))
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_script_is_lost_when_its_newest_version_is_refused() {
+        let facts = |answers: &[(&str, Option<&str>)]| {
+            let answers = answers.iter();
+            let list: Vec<_> = answers
+                .map(|(url, sha256)| json!({"url": url, "destination": "script", "sha256": sha256}))
+                .collect();
+            ServedFacts::of(&json!({"served": {"inputs": list}}))
+        };
+        let lost = |facts: &ServedFacts, inputs: &ServedInputs| {
+            lost(&facts.refused, inputs).map(|script| script.url.clone())
+        };
+        let broken = facts(&[("/a?t=2", Some("1")), ("/b", Some("1")), ("/a?t=1", None)]);
+        assert_eq!(lost(&broken, &broken.inputs).as_deref(), Some("/a?t=1"));
+        let repaired = facts(&[("/a", Some("1")), ("/a?t=1", None), ("/a?t=2", Some("1"))]);
+        assert_eq!(lost(&repaired, &repaired.inputs), None);
+        // A page that opens now was never given the script; an older one was.
+        let opened = facts(&[("/a?t=1", None)]);
+        assert_eq!(lost(&opened, &opened.inputs), None);
+        assert!(lost(&opened, &inputs(&[("/a", Some("1"))])).is_some());
+    }
+
+    #[test]
+    fn a_change_reaches_the_screens_that_loaded_the_changed_address() {
+        let now = inputs(&[("/shared", Some("2")), ("/a", Some("1")), ("/bad", None)]);
+        for (loaded, expected) in [
+            (inputs(&[("/a", Some("1"))]), Reach::Same),
+            (inputs(&[("/other", Some("1"))]), Reach::Same),
+            (inputs(&[("/bad", None)]), Reach::Same),
+            (
+                inputs(&[("/a", Some("1")), ("/shared", Some("1"))]),
+                Reach::Changed,
+            ),
+            (inputs(&[("/a", None)]), Reach::Changed),
+            (
+                inputs(&[("/bad", Some("1")), ("/shared", Some("1"))]),
+                Reach::Refused("/bad".to_owned()),
+            ),
+        ] {
+            assert_eq!(reach(&loaded, &now), expected, "{loaded:?}");
+        }
+    }
+
+    #[test]
+    fn an_execution_names_its_inputs_the_server_s_message_and_what_the_page_asked() {
+        let facts = ServedFacts::of(&json!({
+            "served": {
+                "message": "a.ts:1:2",
+                "inputs": [
+                    {"url": "/a.css", "destination": "style", "sha256": "1"},
+                    {"url": "/b.js", "destination": "script", "sha256": null},
+                ],
+            },
+            "network": {"answered": [
+                {"url": "/hot.json", "type": "fetch", "source": "local-server"},
+                {"url": "/api", "type": "fetch", "source": "declared"},
+                {"url": "ws://x", "type": "WebSocket", "source": "local-server"},
+            ]},
+        }));
+        assert_eq!(facts.message.as_deref(), Some("a.ts:1:2"));
+        assert_eq!(facts.inputs.len(), 2);
+        assert_eq!(facts.asked, ["/hot.json"]);
+    }
+
+    #[test]
+    fn a_refusal_names_the_file_and_not_the_address() {
+        // The card has room for one short line, which the origin and the time of an update filled.
+        let updated = "http://localhost:5311/src/settings/index.tsx?t=1798155333124";
+        assert_eq!(
+            refusal(updated),
+            "The server refuses /src/settings/index.tsx"
+        );
+        assert_eq!(refusal("/b?t=5"), "The server refuses /b");
+    }
+}

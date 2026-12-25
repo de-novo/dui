@@ -50,7 +50,10 @@ impl Builder<'_> {
         let style = self.enter_element(element, inherited);
         let interactive = interactive_area::of(&style, self.env);
         let context = self.child_item_context;
+        let undisplayed = self.undisplayed;
+        self.undisplayed |= display(element, &style) == "none";
         let mut nodes = self.build_styled_element(element, style, parent);
+        self.undisplayed = undisplayed;
         if let (Some(size), [node]) = (interactive, nodes.as_slice()) {
             nodes = vec![self.wrap_interactive_area(*node, size, context, parent)];
         }

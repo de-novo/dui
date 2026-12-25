@@ -5,7 +5,7 @@ use super::ident::{
 };
 use super::layers::collect_dotted_layer_ranges;
 use super::string::strip_css_comments;
-use crate::cascade::{parse_selector, split_selector_list};
+use crate::cascade::{nested_selector, parse_selector, split_selector_list};
 use crate::source::children;
 use dui_core::source_model as m;
 use tree_sitter::Node as Ast;
@@ -255,7 +255,17 @@ fn has_escaped_attr_in_selector_fn(header: &str) -> bool {
     has_fn && header.contains('[') && header.contains('\\')
 }
 
-fn escaped_selector_fn_error(src: &str, n: Ast<'_>) -> bool {
+/// Whether `&` starts a compound after a space, as in `.dark &` (CSS Nesting 1), which the
+/// grammar does not know. The selector is read with the elements of the outer rule in its place.
+fn nesting_after_space(header: &str) -> Option<String> {
+    let spaced = header
+        .match_indices('&')
+        .any(|(at, _)| header[..at].ends_with(|before: char| before.is_ascii_whitespace()));
+    spaced.then(|| nested_selector("*", header)).flatten()
+}
+
+/// An error before the block of a rule whose selectors dui reads completely itself.
+fn selector_error(src: &str, n: Ast<'_>) -> bool {
     let mut cur = n.parent();
     while let Some(ancestor) = cur {
         if ancestor.kind() == "rule_set" {
@@ -270,13 +280,14 @@ fn escaped_selector_fn_error(src: &str, n: Ast<'_>) -> bool {
             }
             let header = strip_css_comments(&src[ancestor.start_byte()..block.start_byte()]);
             let header = header.trim();
-            if header.is_empty()
-                || header.contains(['{', '}', ';'])
-                || !has_escaped_attr_in_selector_fn(header)
-            {
+            if header.is_empty() || header.contains(['{', '}', ';']) {
                 return false;
             }
-            let selectors = split_selector_list(header);
+            let nested = nesting_after_space(header);
+            if nested.is_none() && !has_escaped_attr_in_selector_fn(header) {
+                return false;
+            }
+            let selectors = split_selector_list(nested.as_deref().unwrap_or(header));
             return !selectors.is_empty()
                 && selectors
                     .into_iter()
@@ -444,7 +455,7 @@ fn recoverable(src: &str, n: Ast<'_>, dotted_layers: &[(usize, usize)]) -> bool 
         "class_name" => !text.is_empty() && text.chars().all(is_css_ident_char) && !text.is_ascii(),
         _ => false,
     };
-    matched || escaped_selector_fn_error(src, n)
+    matched || selector_error(src, n)
 }
 
 /// Return every non-recoverable `ERROR` or `MISSING` node in `root`, in source order.

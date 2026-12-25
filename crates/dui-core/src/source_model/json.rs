@@ -5,8 +5,15 @@ use super::model::SourceModel;
 use super::reader::{ReaderCapabilities, ReaderFeature};
 use super::tree::Node;
 use super::validate::{ModelError, validate};
-use serde::Serialize;
+use serde::{Deserialize as _, Serialize};
 use std::collections::BTreeSet;
+
+fn unreadable(error: serde_json::Error) -> Vec<ModelError> {
+    vec![ModelError {
+        pointer: String::new(),
+        message: error.to_string(),
+    }]
+}
 
 impl SourceModel {
     /// Build a working model for a replacement tree without copying the source
@@ -61,15 +68,20 @@ impl SourceModel {
         text: &str,
         capabilities: &ReaderCapabilities,
     ) -> Result<Self, Vec<ModelError>> {
-        let model: Self = serde_json::from_str(text).map_err(|error| {
-            vec![ModelError {
-                pointer: String::new(),
-                message: error.to_string(),
-            }]
-        })?;
-        validate(&model)?;
-        model.validate_reader_capabilities(capabilities)?;
-        Ok(model)
+        let model: Self = serde_json::from_str(text).map_err(unreadable)?;
+        model.checked(capabilities)
+    }
+
+    /// The same for a document that was parsed already.
+    pub fn from_document(document: &serde_json::Value) -> Result<Self, Vec<ModelError>> {
+        let model = Self::deserialize(document).map_err(unreadable)?;
+        model.checked(&ReaderCapabilities::current())
+    }
+
+    fn checked(self, capabilities: &ReaderCapabilities) -> Result<Self, Vec<ModelError>> {
+        validate(&self)?;
+        self.validate_reader_capabilities(capabilities)?;
+        Ok(self)
     }
 
     /// Additive v1 features this document uses.

@@ -1,0 +1,279 @@
+//! Owns the open document of a running local server. It is executed once; after that, each
+//! change that the server sends is applied by the page itself, and every settled document becomes
+//! the next prepared expansion.
+
+use super::{
+    super::{
+        probe::{converted_output, execution_job},
+        probe_context::{ProbeContext, ProbeFailure},
+        request::{ExecutionPreparation, PrepareModelRequest},
+        runtime_fonts,
+    },
+    BridgeStop, ExecutedRun, LayoutBridge, PreparedExpansion, document_files,
+    first_run::{FirstRun, RecoveredReads},
+    layout_bridge::KnownGeometry,
+    opening,
+    plan::{ExecutionPlan, plan_execution},
+    stop::Stop,
+};
+use crate::served_inputs::{ServedFacts, ServedInputs, lost, refusal};
+use dui_core::source_model::SourceModel;
+use dui_ports::{BrowserlessExecutionOutput, FollowEnd, FollowStep, Renderer as _};
+use serde_json::{Value, json};
+use std::{
+    borrow::Cow,
+    fs,
+    path::{Path, PathBuf},
+    sync::{Arc, Mutex, MutexGuard, PoisonError},
+    time::Instant,
+};
+
+/// What a served document came to.
+pub enum ServedStep<'a> {
+    /// A settled document, or why it has none, and how long its steps took.
+    Settled(Box<ExecutionPreparation<'a>>, Value),
+    /// The server said something that changed nothing in the document.
+    Unchanged,
+}
+
+type Take<'t> = &'t mut dyn FnMut(ServedStep<'_>) -> bool;
+
+/// Executes the served document and gives what it comes to, also every later state, until `take`
+/// answers false.
+pub fn served_model(
+    model: &SourceModel,
+    request: &PrepareModelRequest<'_>,
+    take: Take<'_>,
+) -> Result<FollowEnd, String> {
+    let plan = plan_execution(model, request).map_err(reason_of)?;
+    let started = Instant::now();
+    // This run also answers the page's own requests: remote styles, fonts and mocked data.
+    let FirstRun {
+        mut active,
+        output,
+        model: executed,
+        recovered,
+    } = match opening::open(model, request, &plan) {
+        Ok(chosen) => chosen.run,
+        Err(failure) => {
+            take(failed(model, failure));
+            return Ok(FollowEnd::Closed);
+        }
+    };
+    active.known_stylesheets = Some(Arc::default());
+    let document = ServedDocument {
+        model,
+        request,
+        plan: &plan,
+        active: &active,
+        recovered: &recovered,
+        known: &Mutex::default(),
+    };
+    let times = json!({ "loadMs": milliseconds(started) });
+    let (first, output) = document.settled(output, executed, times);
+    if !take(first) {
+        return Ok(FollowEnd::Stopped);
+    }
+    let mut opened = Some(document_text(&output));
+    // The page that stays open is told the same sizes as the one that was drawn.
+    let folder = tempfile::tempdir().map_err(|error| error.to_string())?;
+    let given = document.given(folder.path())?;
+    let mut refuted = false;
+    let end = dui_render_browserless::BrowserlessRenderer::new()
+        .follow_browserless(&execution_job(&active, given), &mut |step| match step {
+            // The page that stays open begins as the one that was drawn already.
+            FollowStep::Settled(result)
+                if opened
+                    .take()
+                    .is_some_and(|first| first == document_text(&result.output)) =>
+            {
+                take(ServedStep::Unchanged)
+            }
+            FollowStep::Settled(result) => {
+                let goes_on = take(document.changed(result));
+                refuted = document.known().refuted.is_some();
+                goes_on && !refuted
+            }
+            FollowStep::Unchanged => take(ServedStep::Unchanged),
+            FollowStep::Broken { reason } => take(refused(model, reason, None, &Value::Null)),
+        })
+        .map_err(|error| error.to_string())?;
+    // Only a page that opens afresh asks for its sizes again.
+    Ok(if refuted { FollowEnd::Renewed } else { end })
+}
+
+pub(super) struct ServedDocument<'a> {
+    pub(super) model: &'a SourceModel,
+    pub(super) request: &'a PrepareModelRequest<'a>,
+    pub(super) plan: &'a ExecutionPlan,
+    pub(super) active: &'a ProbeContext,
+    pub(super) recovered: &'a RecoveredReads,
+    pub(super) known: &'a Mutex<KnownGeometry>,
+}
+
+impl<'a> ServedDocument<'a> {
+    fn changed(&self, result: BrowserlessExecutionOutput) -> ServedStep<'a> {
+        // Neither is a picture, whatever else the document came to.
+        let facts = ServedFacts::of(&result.output);
+        let refused_script =
+            || lost(&facts.refused, &facts.inputs).map(|script| refusal(&script.url));
+        if let Some(reason) = facts.message.clone().or_else(refused_script) {
+            return refused(self.model, reason, None, &result.output);
+        }
+        let received = Instant::now();
+        let worker = result.output["metrics"]["follow"].clone();
+        let converted = converted_output(
+            self.active,
+            self.model,
+            self.request.component,
+            result.output,
+            self.plan.input_provenance,
+        );
+        match converted {
+            Ok((output, executed)) => {
+                let times = json!({ "worker": worker, "convertMs": milliseconds(received) });
+                self.resumed(output, executed, times)
+            }
+            Err(failure) => failed(self.model, failure),
+        }
+    }
+
+    /// Draws a document that was just loaded. It loads again until the sizes that it is told are
+    /// those of its layout. Also gives the report of the last execution.
+    pub(super) fn settled(
+        &self,
+        output: Value,
+        executed: SourceModel,
+        times: Value,
+    ) -> (ServedStep<'a>, Value) {
+        let run = ExecutedRun::new(output, executed, document_files(self.active));
+        self.drawn(run, times, |bridge| bridge)
+    }
+
+    /// Draws a later state of a document that stays as it is.
+    pub(super) fn resumed(
+        &self,
+        output: Value,
+        executed: SourceModel,
+        times: Value,
+    ) -> ServedStep<'a> {
+        let run = ExecutedRun::new(output, executed, document_files(self.active));
+        // An error message instead of the page leaves what is known of the page.
+        let resuming =
+            |bridge: LayoutBridge<'a>| bridge.resuming(std::mem::take(&mut *self.known()));
+        self.drawn(run, times, resuming).0
+    }
+
+    pub(super) fn known(&self) -> MutexGuard<'a, KnownGeometry> {
+        self.known.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Writes the measurements that the last execution was given into `folder`.
+    fn given(&self, folder: &Path) -> Result<Option<PathBuf>, String> {
+        let Some(given) = &self.known().given else {
+            return Ok(None);
+        };
+        let file = folder.join("measurements.json");
+        let bytes = serde_json::to_vec(given).map_err(|error| error.to_string())?;
+        fs::write(&file, bytes).map_err(|error| error.to_string())?;
+        Ok(Some(file))
+    }
+
+    /// What the server's own client shows over the page is a reason, not a picture.
+    fn drawn(
+        &self,
+        mut run: ExecutedRun,
+        mut times: Value,
+        prepared: impl FnOnce(LayoutBridge<'a>) -> LayoutBridge<'a>,
+    ) -> (ServedStep<'a>, Value) {
+        if let Some(message) = ServedFacts::of(&run.output).message {
+            let step = refused(self.model, message, None, &run.output);
+            return (step, run.output);
+        }
+        let started = Instant::now();
+        let expanded = self.request.expand_options.map(|options| {
+            let mut bridge = prepared(LayoutBridge::new(
+                self.model,
+                self.request,
+                self.plan,
+                self.active,
+                options,
+                self.recovered,
+            ));
+            let expanded = bridge.settle(&mut run, self.recovered);
+            *self.known() = bridge.into_known();
+            expanded
+        });
+        times["expandMs"] = json!(milliseconds(started));
+        times["layoutAgrees"] = run.output["layoutBridge"]["converged"].clone();
+        times["layoutRefutes"] = json!(self.known().refuted);
+        let expanded = match expanded.transpose() {
+            Ok(expanded) => expanded.flatten(),
+            Err(stop) => {
+                let step = refused(self.model, bridge_reason(stop), None, &run.output);
+                return (step, run.output);
+            }
+        };
+        // The last execution is the one that the picture shows.
+        let served = ServedFacts::of(&run.output);
+        let preparation = ExecutionPreparation {
+            dependencies: Default::default(),
+            evidence: run.output.get("metrics").cloned(),
+            failure: None,
+            expanded: expanded.map(|expanded| PreparedExpansion::Expanded(Box::new(expanded))),
+            runtime_fonts: runtime_fonts::blobs(&run.output),
+            model: Cow::Owned(run.model),
+            served,
+        };
+        let step = ServedStep::Settled(Box::new(preparation), times);
+        (step, run.output)
+    }
+}
+
+pub(super) fn milliseconds(since: Instant) -> f64 {
+    since.elapsed().as_secs_f64() * 1000.0
+}
+
+/// What decides whether two executions of a document came to the same picture.
+fn document_text(output: &Value) -> (Value, ServedInputs) {
+    (output["html"].clone(), ServedFacts::of(output).inputs)
+}
+
+/// The step of an execution that gave no document.
+pub(super) fn failed<'a>(model: &'a SourceModel, failure: ProbeFailure) -> ServedStep<'a> {
+    let output = failure.output.unwrap_or_default();
+    refused(model, failure.reason, failure.evidence, &output)
+}
+
+fn refused<'a>(
+    model: &'a SourceModel,
+    reason: String,
+    evidence: Option<Value>,
+    output: &Value,
+) -> ServedStep<'a> {
+    let preparation = ExecutionPreparation {
+        dependencies: Default::default(),
+        model: Cow::Borrowed(model),
+        evidence,
+        failure: Some(reason),
+        expanded: None,
+        runtime_fonts: Default::default(),
+        served: ServedFacts::of(output),
+    };
+    ServedStep::Settled(Box::new(preparation), Value::Null)
+}
+
+pub(super) fn reason_of(stop: Stop) -> String {
+    match stop {
+        Stop::Fallback { reason, .. } => reason,
+        Stop::Failure((_, error)) => error["reason"].as_str().unwrap_or("failed").to_owned(),
+    }
+}
+
+fn bridge_reason(stop: BridgeStop) -> String {
+    match stop {
+        BridgeStop::Probe(failure) => failure.reason,
+        BridgeStop::Unproven { reason, .. } => reason,
+        BridgeStop::Failure((_, error)) => error["reason"].as_str().unwrap_or("failed").to_owned(),
+    }
+}

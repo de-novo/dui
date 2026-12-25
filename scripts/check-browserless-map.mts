@@ -298,8 +298,9 @@ exit 1
             origin: string;
             modelRevision: number;
             mocked: boolean;
+            evidence?: { needsSession?: string[]; sessionStates?: string[] };
           };
-          model?: unknown;
+          model?: { mockValues?: { expression: string; provenance: string }[] };
         };
         if (b.execution.status !== "pending") return b;
         await pause();
@@ -332,24 +333,54 @@ exit 1
     assert.equal(now.execution.status, "executed");
     assert.match(JSON.stringify(now.model), /New output/);
     assert.doesNotMatch(JSON.stringify(now.model), /Old content/);
-    // Both fresh and disk-cached execution must retain mocked session provenance.
-    writeFileSync(
-      join(live, "dist/assets/index.js"),
-      `document.getElementById("root").innerHTML = localStorage.getItem("session")
-        ? '<main data-dui-component="src/Orders.tsx#Orders">Orders</main>'
+    // A key that only the built file reads, and not the source of the project, gets no sample.
+    const guarded = (heading: string) =>
+      writeFileSync(
+        join(live, "dist/assets/index.js"),
+        `document.getElementById("root").innerHTML = localStorage.getItem("session")
+        ? '<main data-dui-component="src/Orders.tsx#Orders">${heading}</main>'
         : '<form><h1>Sign in</h1><input type="password"><button>Sign in</button></form>'`,
-    );
-    const mocked = await execute(await revisionAfter(rebuilt));
-    assert.equal(mocked.execution.status, "executed");
-    assert.equal(mocked.execution.mocked, true);
+      );
+    guarded("Orders behind a login");
+    const locked = await revisionAfter(rebuilt);
+    const needed = await execute(locked);
+    assert.equal(needed.execution.status, "execution-failed");
+    assert.equal(needed.execution.result, "static");
+    assert.match(needed.execution.reason, /needs a session: the app read storage\.session/);
+    assert.deepEqual(needed.execution.evidence?.needsSession, ["storage.session"]);
+    assert.equal(needed.execution.evidence?.sessionStates, undefined);
+    assert.equal(needed.execution.mocked, false);
+    assert.doesNotMatch(JSON.stringify(needed.model), /Orders behind a login|sample-1/);
+    // Once the source reads the key too, a request that names no state gets the sample session.
+    const ordersSource = readFileSync(src, "utf8");
+    const readsKey = 'export const signedIn = () => localStorage.getItem("session") !== null;';
+    writeFileSync(src, `${ordersSource}\n${readsKey}\n`);
+    const readLine = ordersSource.split("\n").length + 1;
+    const guardedSource = await revisionAfter(locked);
+    guarded("Orders with a sample");
+    const mocked = await execute(await revisionAfter(guardedSource));
+    // Both fresh and disk-cached execution must retain mocked session provenance.
+    const isSample = (shown: typeof mocked) => {
+      assert.equal(shown.execution.status, "executed");
+      assert.equal(shown.execution.mocked, true);
+      assert.deepEqual(shown.execution.evidence?.sessionStates, ["default@session"]);
+      assert.match(JSON.stringify(shown.model), /Orders with a sample/);
+      const values = shown.model?.mockValues ?? [];
+      assert.deepEqual(
+        values.map((value) => value.expression),
+        ["execution.storage.session"],
+      );
+      assert.match(values[0].provenance, /^mock: sample session, made by dui/);
+      assert.ok(values[0].provenance.endsWith(`read at src/Orders.tsx:${readLine}`));
+    };
+    isSample(mocked);
     assert.equal(mocked.execution.origin, "run");
     const reopened = await startViewer([], "live-home", liveArchive.output);
     try {
       api = reopened.url + "/api/source-model?";
       const cached = await execute(await revisionAfter(-1));
-      assert.equal(cached.execution.status, "executed");
+      isSample(cached);
       assert.equal(cached.execution.origin, "cache");
-      assert.equal(cached.execution.mocked, true);
     } finally {
       reopened.child.kill("SIGTERM");
     }

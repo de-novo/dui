@@ -39,6 +39,7 @@ impl Context<'_> {
             route: Some(route),
             component,
             layout_chain: Vec::new(),
+            ends_at: None,
             origin: m::Origin::Syntax,
             location: location.clone(),
         });

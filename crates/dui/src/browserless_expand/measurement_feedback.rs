@@ -5,10 +5,12 @@ use super::{
     container_fixed_point::cascade_decisions,
     measurement_reads::{limit_measurement_evidence, mark_absent_read_paths, unknown_read_target},
     model_queries::{collect_expanded_elements, element_style_value, literal_string},
+    page_layout::PageLayout,
     visual_rects::{VisualRect, collect_visual_rects},
 };
+use crate::archive_text::ArchiveText;
 use dui_core::source_model::{self as sm, SourceModel};
-use dui_layout::{LayoutInput, layout_model_with_inline_containment};
+use dui_layout::LayoutInput;
 use serde_json::{Map, Value, json};
 use std::collections::BTreeSet;
 
@@ -221,6 +223,7 @@ fn add_initial_visuals(
     }
 }
 
+/// `known` is a layout of this very `model`; it is not computed again where it fits.
 pub(super) fn measurement_feedback(
     fonts: &mut crate::archive_text::FontSession<'_>,
     reads: &mut Value,
@@ -228,9 +231,9 @@ pub(super) fn measurement_feedback(
     component: &str,
     viewport: MeasurementViewport,
     cascade_report: Option<&dui_expand::BuiltCssCascadeReport>,
+    known: Option<PageLayout>,
 ) -> Result<MeasurementFeedback, String> {
     let input = viewport.layout_input(component);
-    let mut measurer = crate::archive_text::ArchiveText::new(model, fonts);
     let root = &model
         .components
         .iter()
@@ -238,6 +241,7 @@ pub(super) fn measurement_feedback(
         .ok_or_else(|| format!("layout-unavailable: missing component {component}"))?
         .root;
     if let Some(texts) = reads["probeTexts"].as_array() {
+        let mut measurer = ArchiveText::new(model, fonts);
         let probes = probe_feedback(model, root, reads, texts, &input, &mut measurer);
         return Ok((probes, Default::default()));
     }
@@ -257,13 +261,13 @@ pub(super) fn measurement_feedback(
     let initial_translations = reads["initialRem"]
         .as_f64()
         .map(|rem| index.transform_animation_elements(cascade, Some(rem)));
-    let (tree, facts) = layout_model_with_inline_containment(
-        model,
-        &input,
-        &mut measurer,
-        &index.inline_containment,
-    )
-    .map_err(|error| format!("layout-unavailable: {error}"))?;
+    let known = known.filter(|known| known.answers(&input, &index.inline_containment));
+    let layout = match known {
+        Some(known) => known,
+        None => PageLayout::of(fonts, model, input, index.inline_containment.clone())?,
+    };
+    let (tree, facts) = (layout.tree, layout.facts);
+    let mut measurer = ArchiveText::resuming(model, fonts, layout.texts);
     let mut xpaths = std::collections::BTreeMap::new();
     collect_execution_xpaths(root, &mut xpaths);
     mark_absent_read_paths(reads, &xpaths);

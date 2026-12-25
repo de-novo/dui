@@ -1,7 +1,9 @@
 //! Owns preparing the executed model of one selected component, from request to proven result.
 
 use super::{
+    backend_requests::{MOCKED_ANSWERS, REQUEST_STATES, mocked_answers, offered_states},
     build_evidence::Hashes,
+    evidence_values::record_evidence,
     execution_dependencies::hash_execution_dependencies,
     expansion_cache::ExecutedExpansionCacheEntry,
     observed_redirect::{
@@ -14,7 +16,7 @@ use super::{
     runtime_fonts,
 };
 use dui_core::source_model::SourceModel;
-use first_run::{ExecutedRun, document_files, execute_first};
+use first_run::{ExecutedRun, FirstRun, document_files, execute_first};
 use layout_bridge::{BridgeStop, LayoutBridge};
 use plan::{ExecutionPlan, plan_execution};
 use report::write_execution_report_augmented;
@@ -22,22 +24,35 @@ use reuse::{
     BuildSnapshot, CacheSlot, check_after_discovery, check_before_execution, verify_and_cache,
 };
 use serde_json::{Map, Value, json};
+use session_search::{choose_run, record_session_states};
 use sha2::{Digest, Sha256};
 use std::borrow::Cow;
 use stop::Stop;
 
+mod answers;
 mod built_document;
+mod cache_file;
 mod client_entry;
 mod first_run;
+mod follow;
+mod kept;
 mod layout_bridge;
 mod live_replies;
 mod measurement_schedule;
+mod opening;
+mod own_sign_in;
 mod plan;
 mod report;
 mod reuse;
 mod route_document;
+mod server_forward;
+mod session_search;
+mod session_values;
 mod stop;
 mod worker_settings;
+
+pub use follow::{ServedStep, served_model};
+pub use kept::{KeptDocument, load_served_model};
 
 pub fn prepare_model<'a>(
     model: &'a SourceModel,
@@ -59,6 +74,7 @@ fn prepare<'a>(
         failure,
         expanded: None,
         runtime_fonts: Default::default(),
+        served: Default::default(),
     };
     if !request.options.enabled {
         return Ok(unexecuted(None, None));
@@ -100,17 +116,28 @@ fn prepare_executed<'a>(
         start_ns,
         before: hash_execution_dependencies(&plan.context.artifact_root, &files),
     };
-    let (active, output, executed, recovered) = match execute_first(model, request, &plan) {
-        Ok(first) => first,
-        Err(mut failure) => {
-            if observed_redirect.is_none()
-                && let Some(proof) = observed_redirect_proof(model, request, &plan, &mut failure)
-            {
-                return Ok(prepare_redirect_target(request, &plan, &proof)?);
-            }
-            return Err(failed_probe(request, failure, observed_redirect));
+    let chosen = if let Some(chosen) = opening::reopen(model, request, &plan) {
+        chosen
+    } else {
+        let mut first = execute_first(model, request, &plan, &plan.context);
+        if observed_redirect.is_none()
+            && let Err(failure) = &mut first
+            && let Some(proof) = observed_redirect_proof(model, request, &plan, failure)
+        {
+            return Ok(prepare_redirect_target(request, &plan, &proof)?);
         }
+        let chosen = choose_run(model, request, &plan, first)
+            .map_err(|failure| failed_probe(request, failure, observed_redirect))?;
+        opening::remember(request, &plan, &chosen);
+        chosen
     };
+    let shown_state = chosen.state_name(request.state).map(str::to_owned);
+    let FirstRun {
+        active,
+        output,
+        model: executed,
+        recovered,
+    } = chosen.run;
     // Runtime resource input is discovered only by executing once. The cache key used before
     // that execution cannot contain it, so the authoritative key is the final context's key.
     // A hit here still has the exact responses in `workerStateSha256`; a miss is written below.
@@ -125,6 +152,8 @@ fn prepare_executed<'a>(
             observed_redirect,
         )?);
     }
+    let mut files = files;
+    files.extend(chosen.files);
     let mut run = ExecutedRun::new(output, executed, files);
     let resource_rounds = run
         .output
@@ -137,6 +166,14 @@ fn prepare_executed<'a>(
         None => None,
     };
     attach_run_facts(&mut run.output, resource_rounds, plan.shell_report.as_ref());
+    if let Some(states) = offered_states(shown_state.as_deref(), &plan.context.state, &run.output) {
+        record_evidence(&mut run.output, REQUEST_STATES, states);
+    }
+    record_session_states(&mut run.output, chosen.offered.as_deref());
+    let answers = mocked_answers(&active.state, &run.output);
+    if !answers.is_empty() {
+        record_evidence(&mut run.output, MOCKED_ANSWERS, json!(answers));
+    }
     if let Some(report) = observed_redirect {
         attach_observed_redirect_report(&mut run.output, report);
     }
@@ -170,6 +207,7 @@ fn prepare_executed<'a>(
         failure: None,
         expanded: expanded.map(|expanded| PreparedExpansion::Expanded(Box::new(expanded))),
         runtime_fonts: runtime_fonts::blobs(&run.output),
+        served: Default::default(),
     })
 }
 
@@ -197,6 +235,7 @@ fn cached_preparation<'a>(
             report: entry.expand_report,
         }),
         runtime_fonts: runtime_fonts::blobs(&entry.execution_output),
+        served: Default::default(),
     })
 }
 
@@ -211,6 +250,7 @@ fn observed_redirect_proof(
     let context = &plan.context;
     if !context.default_state
         || context.redirect.is_some()
+        || context.forwarded.is_some()
         || plan.state_url
         || !failure.reason.starts_with("execution-route-mismatch:")
     {
@@ -281,7 +321,7 @@ fn prepare_redirect_target<'a>(
 
 fn failed_probe(
     request: &PrepareModelRequest<'_>,
-    failure: ProbeFailure,
+    mut failure: ProbeFailure,
     observed_redirect: Option<&Value>,
 ) -> Stop {
     if let Some(output) = failure.output.as_ref()
@@ -292,6 +332,14 @@ fn failed_probe(
         )
     {
         return Stop::Failure(error);
+    }
+    // A screen can draw nothing at all until its first request is answered.
+    if let Some(states) = failure
+        .output
+        .as_ref()
+        .and_then(|output| offered_states(request.state, &Value::Null, output))
+    {
+        failure.evidence.get_or_insert_with(|| json!({}))[REQUEST_STATES] = states;
     }
     Stop::Fallback {
         reason: failure.reason,

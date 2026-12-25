@@ -5,11 +5,18 @@
 
 use crate::{
     RenderEnv, RenderReport, SharedLayout, SharedPaintContext, analyze_model, canvas_background,
-    layout_shared, render_env_for_model, report_layout, resolve_document_color_scheme,
+    page_fonts::PageFonts,
+    render_env_for_model,
+    report::analyze_settled,
+    report_layout, resolve_document_color_scheme,
+    shared::{PlacedCard, Screen, layout_page},
 };
-use gpui::{App, IntoElement, Pixels, Point, Styled, Window, WindowTextSystem};
+use gpui::{App, Bounds, IntoElement, Pixels, Point, Styled, Window, WindowTextSystem};
 use serde_json::Value;
-use std::{collections::BTreeMap, path::PathBuf, rc::Rc, sync::Arc};
+use std::{cell::RefCell, collections::BTreeMap, path::PathBuf, rc::Rc, sync::Arc};
+
+mod moving;
+pub use moving::Pace;
 
 /// The archived files a viewer read itself, by asset name. A card given them reads no other
 /// file.
@@ -26,6 +33,8 @@ pub struct Card {
     /// The canvas colour behind the screen.
     pub background: u32,
     pub report: RenderReport,
+    /// What it drew last, to draw it again while it moves.
+    kept: RefCell<moving::Kept>,
 }
 
 /// The environment of a card `width` by `height` CSS pixels whose archive files lie in
@@ -60,10 +69,13 @@ impl Card {
         text: Rc<WindowTextSystem>,
     ) -> Result<Self, String> {
         let env = render_env_for_model(model, env);
-        let layout = layout_shared(model, &env, None, text.clone())?;
+        let fonts = PageFonts::load(model, &env);
+        let page = fonts.page_model(model);
+        let layout = layout_page(&page, fonts.clone(), &env, None, text.clone())?;
         let mut context = layout
-            .paint_context(model, &env)
+            .page_context(&page, &env)
             .ok_or("the laid-out component has no root to paint")?;
+        drop(page);
         if let Some(files) = files {
             context.archive_only = true;
             for (name, bytes) in files {
@@ -72,7 +84,11 @@ impl Card {
         } else if let Some(folder) = &env.asset_dir {
             crate::card_images::share(&mut context, folder);
         }
-        let mut report = analyze_model(model, &env);
+        let mut report = if layout.settles {
+            analyze_model(model, &env)
+        } else {
+            analyze_settled(model, &env)
+        };
         report_layout(&mut report, &layout.tree);
         crate::glyph_smoothing::report_in_shared_window(model, &mut report);
         // Images whose bytes the painter cannot draw are known once the context loaded them.
@@ -92,6 +108,7 @@ impl Card {
             context,
             env,
             report,
+            kept: RefCell::default(),
         })
     }
 
@@ -111,16 +128,23 @@ impl Card {
         window: &mut Window,
         cx: &mut App,
     ) -> Vec<(&'static str, &'static str)> {
+        self.paint_canvas(origin, zoom, window);
+        let ((), refused) = crate::raster::collect(|| self.paint_boxes(origin, zoom, window, cx));
+        refused
+    }
+
+    /// The room of the screen on the map.
+    fn area(&self, origin: Point<Pixels>, zoom: f32) -> Bounds<Pixels> {
         let size = gpui::size(
             Pixels::from(self.env.width * zoom),
             Pixels::from(self.content_height() * zoom),
         );
-        window.paint_quad(gpui::fill(
-            gpui::Bounds { origin, size },
-            crate::hsla(self.background),
-        ));
-        let ((), refused) = crate::raster::collect(|| self.paint_boxes(origin, zoom, window, cx));
-        refused
+        Bounds { origin, size }
+    }
+
+    fn paint_canvas(&self, origin: Point<Pixels>, zoom: f32, window: &mut Window) {
+        let canvas = gpui::fill(self.area(origin, zoom), crate::hsla(self.background));
+        crate::pen::quad(window, canvas);
     }
 
     /// Paints the document inside a frame over the page around it, which shows through where
@@ -139,22 +163,23 @@ impl Card {
                 Pixels::from(height * zoom),
             );
             let bounds = gpui::Bounds { origin, size };
-            window.paint_quad(gpui::fill(bounds, crate::hsla(self.background)));
+            let canvas = gpui::fill(bounds, crate::hsla(self.background));
+            crate::pen::quad(window, canvas);
         }
         self.paint_boxes(origin, zoom, window, cx);
     }
 
     fn paint_boxes(&self, origin: Point<Pixels>, zoom: f32, window: &mut Window, cx: &mut App) {
-        crate::shared::paint_card(
-            &self.layout,
-            &self.context,
-            &self.env,
-            origin,
-            zoom,
-            self.background,
-            window,
-            cx,
-        );
+        PlacedCard::new(self.screen(), (origin, zoom), window).paint(self.screen(), window, cx);
+    }
+
+    fn screen(&self) -> Screen<'_> {
+        Screen {
+            layout: &self.layout,
+            context: &self.context,
+            env: &self.env,
+            background: self.background,
+        }
     }
 
     /// An element that fills its bounds with the screen, scaled to their width. The window

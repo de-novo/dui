@@ -8,7 +8,10 @@ mod controls;
 mod declared_states;
 mod executed_models;
 mod expressions;
+mod frames;
+mod kept_model;
 mod mock_values;
+mod mocked;
 mod node_facts;
 mod overlay;
 mod projection;
@@ -21,12 +24,14 @@ mod test_support;
 mod viewports;
 
 use super::evidence::{CommentList, DiffReport};
-use crate::RenderEnv;
 pub use card::{Card, Frame, location};
 pub use controls::{Choice, ChoiceKind, DeclaredOverlay, ListControl};
 pub use executed_models::StateRequest;
 use executed_models::ViewportCard;
-use gpui::Window;
+use frames::Frames;
+pub use frames::Surface;
+pub(super) use frames::{NO_ROOM, WAITING};
+pub use mocked::{DataMark, MockedData};
 pub use source_inputs::{SourceInputTruncation, SourceInputs};
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
@@ -46,6 +51,7 @@ pub struct Archive {
     pub source_inputs_truncation: Option<SourceInputTruncation>,
     /// The device pixels in a CSS pixel that all cards were last laid out for.
     device_scale: f32,
+    frames: Frames,
 }
 
 impl Archive {
@@ -96,7 +102,7 @@ impl Archive {
             }
         }
         for (from, to) in overlay_pairs {
-            if from == to || self.cards[to].component.is_null() {
+            if from == to || self.cards[to].component["root"].is_null() {
                 continue;
             }
             let target = &self.cards[to];
@@ -112,42 +118,36 @@ impl Archive {
         }
     }
 
+    /// The screens that the application left for another screen of the map, with that screen.
+    pub(super) fn ends(&self) -> Vec<(usize, usize)> {
+        let at = |route: &str| self.cards.iter().position(|card| card.route == route);
+        let ends = self.cards.iter().enumerate();
+        ends.filter_map(|(from, card)| Some((from, at(card.ends_at()?)?)))
+            .collect()
+    }
+
+    /// Draws the one screen `id` as `executed` has it; the position of its card.
+    pub(super) fn replace_picture(&mut self, id: &str, executed: Self) -> Result<usize, String> {
+        let picture = executed
+            .cards
+            .into_iter()
+            .find(|card| card.id == id)
+            .ok_or_else(|| format!("No picture of {id}"))?;
+        let index = self
+            .cards
+            .iter()
+            .position(|card| card.id == id)
+            .ok_or_else(|| format!("No screen {id}"))?;
+        self.cards[index].replace_picture(picture);
+        Ok(index)
+    }
+
     pub fn attach_diff(&mut self, diff: DiffReport) {
         self.diff = Some(diff);
     }
 
     pub fn attach_comments(&mut self, comments: CommentList) {
         self.comments = comments;
-    }
-
-    /// Lay the cards out again when the window is on a screen with other pixels.
-    pub fn follow_screen(&mut self, env: &RenderEnv, window: &Window) {
-        if self.device_scale != window.scale_factor() {
-            self.layout(env, window, None);
-        }
-    }
-
-    pub fn layout(&mut self, env: &RenderEnv, window: &Window, only: Option<usize>) {
-        if only.is_none() {
-            self.device_scale = window.scale_factor();
-        }
-        if let Err(reason) = self.select_viewport(env) {
-            for card in &mut self.cards {
-                card.frame = Err(format!("Unrenderable · {reason}"));
-            }
-            return;
-        }
-        let env = &RenderEnv {
-            device_scale: window.scale_factor(),
-            ..env.clone()
-        };
-        for (i, card) in self.cards.iter_mut().enumerate() {
-            if !card.component.is_null() && only.is_none_or(|n| n == i) {
-                card.frame = card
-                    .layout(env, window)
-                    .map_err(|e| format!("Unrenderable · {e}"));
-            }
-        }
     }
 }
 
@@ -160,7 +160,7 @@ mod tests {
     fn the_fonts_of_every_card_are_read_also_behind_a_card_without_a_model() {
         let card = |name: &str| {
             let text = || name.to_owned();
-            Card::undrawn(text(), text(), text(), text(), text())
+            Card::undrawn(text(), text(), text(), None, text())
         };
         let model = |asset: &str| {
             json!({"documentStyle": {"fontFaces": [{

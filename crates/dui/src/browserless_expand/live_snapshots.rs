@@ -1,7 +1,7 @@
 //! Owns answering geometry reads from the document at the moment of the read.
 
 use super::{
-    container_fixed_point::expand_container_query_fixed_point,
+    container_fixed_point::{ContainerFixedPointExpansion, expand_container_query_fixed_point},
     executed_model::model_with_executed_root,
     execution_evidence::bind_executed_styles,
     measurement_feedback::{MeasurementViewport, measurement_feedback},
@@ -228,13 +228,18 @@ fn snapshot_feedback(
     let width = f64::from(context.width);
     let height = f64::from(context.height);
     bind_executed_styles(&mut converted, snapshot, context);
-    let mut expanded = expand_container_query_fixed_point(fonts, &converted, options)
-        .ok()?
-        .expanded;
+    let ContainerFixedPointExpansion {
+        mut expanded,
+        layout,
+        ..
+    } = expand_container_query_fixed_point(fonts, &converted, options).ok()?;
     // This snapshot is never published, so its nodes can be annotated in place.
+    let before = layout.is_some().then(|| expanded.model.components.clone());
     if !reads["probeTexts"].is_array() {
         crate::expand_image_assets::annotate_intrinsic_dimensions(&mut expanded.model, fonts.path);
     }
+    // Sizes of images that became known change the layout.
+    let layout = layout.filter(|_| before.as_ref() == Some(&expanded.model.components));
     let empty_cascade_complete = converted.built_css_cascade.is_none()
         && snapshot["stylesheets"]
             .as_array()
@@ -258,6 +263,7 @@ fn snapshot_feedback(
             empty_cascade_complete,
         },
         Some(&expanded.report.built_css_cascade),
+        layout,
     )
     .ok()?;
     Some(feedback)

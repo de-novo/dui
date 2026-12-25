@@ -66,7 +66,7 @@ fetch('/unanswered');
         "passed"
     );
     let network = &report_json(&path)["network"];
-    for (kind, count) in [("answered", 2), ("failed", 3), ("pending", 3)] {
+    for (kind, count) in [("answered", 2), ("failed", 2), ("pending", 3)] {
         let rows = network[kind].as_array().expect("network records");
         assert_eq!(
             rows.iter()

@@ -476,15 +476,8 @@ impl Shadows<'_> {
                 );
                 continue;
             }
-            window
-                .paint_image(
-                    bounds,
-                    bounds,
-                    Corners::default(),
-                    sprite.image.clone(),
-                    0,
-                    false,
-                )
+            let image = sprite.image.clone();
+            crate::pen::image(window, (bounds, bounds), Corners::default(), image)
                 .map_err(|_| "text shadow atlas upload failed")?;
         }
         Ok(())

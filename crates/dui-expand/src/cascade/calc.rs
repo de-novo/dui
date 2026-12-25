@@ -3,6 +3,7 @@
 use crate::cascade::inherit::font_state::FontSizeState;
 use crate::options::Viewport;
 use dui_core::source_model as sm;
+use dui_core::source_model::calculation;
 
 pub(super) fn parse_length_text(text: &str) -> Option<sm::StyleValue> {
     let text = text.trim();
@@ -91,7 +92,7 @@ impl CalcNumber {
         }
     }
     fn divide(self, other: Self) -> Option<Self> {
-        (other.dimension == CalcDimension::Number && other.value != 0.0).then_some(Self {
+        (other.dimension == CalcDimension::Number).then_some(Self {
             value: self.value / other.value,
             dimension: self.dimension,
         })
@@ -188,7 +189,19 @@ impl CssCalcParser<'_> {
                 return self.parse_function(function);
             }
         }
-        self.parse_numeric_token()
+        self.parse_constant().or_else(|| self.parse_numeric_token())
+    }
+    /// `infinity`, `NaN`, `pi` and `e`; the sign of `-infinity` is read as an operator.
+    fn parse_constant(&mut self) -> Option<CalcNumber> {
+        let rest = &self.text[self.at..];
+        let name = |c: char| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '(');
+        let end = rest.find(|c| !name(c)).unwrap_or(rest.len());
+        let value = calculation::constant(&rest[..end].to_ascii_lowercase())?;
+        self.at += end;
+        Some(CalcNumber {
+            value,
+            dimension: CalcDimension::Number,
+        })
     }
     fn parse_function(&mut self, function: &str) -> Option<CalcNumber> {
         if function == "calc" {
@@ -215,7 +228,7 @@ impl CssCalcParser<'_> {
             ("min", [first, rest @ ..]) if same(&args) => {
                 rest.iter().try_fold(*first, |best, arg| {
                     Some(CalcNumber {
-                        value: best.value.min(arg.value),
+                        value: calculation::least(best.value, arg.value),
                         dimension: best.dimension,
                     })
                 })
@@ -223,7 +236,7 @@ impl CssCalcParser<'_> {
             ("max", [first, rest @ ..]) if same(&args) => {
                 rest.iter().try_fold(*first, |best, arg| {
                     Some(CalcNumber {
-                        value: best.value.max(arg.value),
+                        value: calculation::greatest(best.value, arg.value),
                         dimension: best.dimension,
                     })
                 })
@@ -232,7 +245,7 @@ impl CssCalcParser<'_> {
                 if min.dimension == preferred.dimension && preferred.dimension == max.dimension =>
             {
                 Some(CalcNumber {
-                    value: preferred.value.clamp(min.value, max.value),
+                    value: calculation::between(min.value, preferred.value, max.value),
                     dimension: preferred.dimension,
                 })
             }
@@ -368,7 +381,14 @@ fn evaluate_calc_text_with_font_references(
         root_font_px,
     };
     let value = parser.parse_sum()?;
-    parser.expect_end().then_some(value)
+    let limit = match value.dimension {
+        CalcDimension::Number => calculation::NUMBER_LIMIT,
+        CalcDimension::Length(_) | CalcDimension::Percent => calculation::LENGTH_LIMIT,
+    };
+    parser.expect_end().then(|| CalcNumber {
+        value: calculation::result_within(value.value, limit),
+        ..value
+    })
 }
 
 pub(super) fn evaluate_calc_text(text: &str, viewport: Option<Viewport>) -> Option<CalcNumber> {

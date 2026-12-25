@@ -1,5 +1,6 @@
 use crate::measure::FontMetrics;
 use dui_core::source_model as sm;
+use dui_core::source_model::calculation;
 use std::collections::BTreeMap;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -622,9 +623,9 @@ fn evaluate_length_expression_node(
                     return None;
                 }
                 result.value = if maximum {
-                    result.value.max(next.value)
+                    calculation::greatest(result.value, next.value)
                 } else {
-                    result.value.min(next.value)
+                    calculation::least(result.value, next.value)
                 };
             }
             Some(result)
@@ -658,15 +659,8 @@ fn evaluate_length_expression_node(
             if !min.same_type(preferred) || !min.same_type(max) {
                 return None;
             }
-            let value = if preferred.value <= min.value {
-                min.value
-            } else if preferred.value >= max.value {
-                max.value
-            } else {
-                preferred.value
-            };
             Some(EvaluatedMathValue {
-                value,
+                value: calculation::between(min.value, preferred.value, max.value),
                 length_power: min.length_power,
             })
         }
@@ -693,7 +687,8 @@ fn evaluate_length_expression_node(
 
 /// Evaluate a typed length calculation. `percent_base` is required only when a
 /// percentage leaf occurs; container-query leaves require their own resolved bases.
-/// The final value must have length type, and non-finite intermediates stay unproven.
+/// The final value must have length type; infinity becomes the longest length and what is no
+/// number becomes zero (CSS Values 4 §10.12).
 pub(crate) fn length_expression_px(
     expression: &sm::LengthExpressionNode,
     env: LayoutEnvironment,
@@ -703,7 +698,8 @@ pub(crate) fn length_expression_px(
 ) -> Option<f64> {
     let value =
         evaluate_length_expression_node(expression, env, font_size, percent_base, container_bases)?;
-    (value.length_power == 1 && value.value.is_finite()).then_some(value.value)
+    (value.length_power == 1)
+        .then(|| calculation::result_within(value.value, calculation::LENGTH_LIMIT))
 }
 
 /// The pixels of a calculation whose lengths are pixels already; a percentage is a part of
@@ -744,8 +740,9 @@ pub fn value_length_px(
             min,
             preferred,
             max,
-        } => Some(length_px(preferred, env, font_size, percent_base)?.clamp(
+        } => Some(calculation::between(
             length_px(min, env, font_size, percent_base)?,
+            length_px(preferred, env, font_size, percent_base)?,
             length_px(max, env, font_size, percent_base)?,
         )),
         sm::StyleValue::LengthExpression { expression } => {

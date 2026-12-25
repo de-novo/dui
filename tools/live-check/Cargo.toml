@@ -1,0 +1,13 @@
+[package]
+name = "dui-live-check"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "Saves the source of a real app and checks what dui shows of its running server. Not shipped."
+
+[dependencies]
+dui-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+ureq.workspace = true

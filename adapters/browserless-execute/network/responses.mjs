@@ -2,7 +2,9 @@
 import { pathToFileURL } from 'node:url';
 import { remoteBodyBytes } from '../remote-rules.mjs';
 import { readArtifact, servedContentType } from '../host/artifacts.mjs';
-import { resourceEntry } from './served-resources.mjs';
+import { answerParts, isWrittenAnswer } from './declared-answer.mts';
+import { requestsFail, requestsWait } from './request-mode.mts';
+import { crossOriginUrl, resourceEntry } from './served-resources.mjs';
 
 function defineResponseFacts(response, facts) {
   for (const [name, value] of Object.entries(facts)) {
@@ -59,25 +61,27 @@ export function responseFor(file) {
   );
 }
 
-export function declaredResponse(exact, urlText) {
-  const body = typeof exact.body === 'string' ? exact.body : JSON.stringify(exact.body);
-  return withResponseUrl(
-    new globalThis.Response(body, {
-      status: 200,
-      headers: { 'content-type': exact.contentType ?? 'application/json' },
-    }),
-    urlText,
-  );
+/** A cross-origin answer that the page asked for without CORS tells it nothing. */
+export function declaredResponse(written, urlText, fact = null) {
+  const crossOrigin = crossOriginUrl(urlText);
+  if (crossOrigin && fact?.mode === 'no-cors') return opaqueResponse();
+  const { body, ...init } = answerParts(written, fact?.method);
+  return withResponseUrl(new globalThis.Response(body, init), urlText, crossOrigin ? 'cors' : 'basic');
+}
+/**
+ * What the selected state says about a request: a written answer, a failure, or nothing known. A
+ * request of a script comes with its facts; an image or a style has none and is no backend's answer.
+ */
+export function declaredResource(urlText, fact = null) {
+  const exact = resourceEntry(urlText, fact);
+  if (fact && exact !== undefined && requestsWait) return { waits: true };
+  if (fact && exact !== undefined && requestsFail) return { failed: 'state' };
+  if (exact === 'failed') return { failed: 'declared' };
+  if (exact === 'unknown') return { unknown: true };
+  if (!isWrittenAnswer(exact)) return {};
+  return { written: exact, provenance: typeof exact.provenance === 'string' ? exact.provenance : 'mock' };
 }
 export function answerDeclaredResource(urlText, fact = null) {
-  const exact = resourceEntry(urlText, fact);
-  if (exact === 'failed') return { failed: true };
-  if (exact === 'unknown') return { unknown: true };
-  if (exact && typeof exact === 'object' && 'body' in exact) {
-    return {
-      response: declaredResponse(exact, urlText),
-      provenance: typeof exact.provenance === 'string' ? exact.provenance : 'mock',
-    };
-  }
-  return {};
+  const { written, ...rest } = declaredResource(urlText, fact);
+  return written ? { ...rest, response: declaredResponse(written, urlText, fact) } : rest;
 }
