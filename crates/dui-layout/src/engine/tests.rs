@@ -154,6 +154,7 @@ pub(super) fn token(item: Option<usize>, width: f64, space: bool) -> InlineToken
         exclusion: None,
         overhang: Default::default(),
         unsupported_word_break: false,
+        unknown_mark: false,
         unhyphenated: false,
         keeps: 0.0,
         hard_break: false,

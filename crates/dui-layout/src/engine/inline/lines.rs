@@ -429,7 +429,13 @@ impl<'a> LineBreaker<'a> {
         // Leading and consecutive breaks each terminate a line, even
         // if it contains no text. A trailing break starts no extra line.
         let in_item = |token: &InlineToken| token.segments.iter().any(|part| part.item.is_some());
-        if self.entries.is_empty() || in_item(&self.tokens[index]) {
+        if self.tokens[index]
+            .segments
+            .iter()
+            .any(|s| s.style.font.glyphs.is_some_and(|g| g.mark.is_some()))
+        {
+            self.place(index);
+        } else if self.entries.is_empty() || in_item(&self.tokens[index]) {
             let mut end = InlineLineEntry::new(None, 0.0);
             end.end = Some(index);
             self.entries.push(end);

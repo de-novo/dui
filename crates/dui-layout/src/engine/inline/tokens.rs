@@ -216,6 +216,7 @@ fn split_break_word_token(token: &InlineToken, width: f64) -> Option<Vec<InlineT
                 overhang: Default::default(),
                 exclusion: token.exclusion.clone().filter(|_| chunk_index == 0),
                 unsupported_word_break: false,
+                unknown_mark: false,
                 unhyphenated: false,
                 keeps: 0.0,
                 hard_break: false,
@@ -261,7 +262,9 @@ pub(in crate::engine) fn prepare_inline_tokens<'a>(
 /// How many of the characters at the start are drawn as one segment.
 fn segment_length(chars: &[InlineChar], inside: &[bool]) -> usize {
     let first = &chars[0];
-    let alone = |part: &InlineChar| part.tab.is_some() || part.edge.is_some();
+    let alone = |part: &InlineChar| {
+        part.tab.is_some() || part.edge.is_some() || part.rules.marks.mark(part.ch, 0.0).is_some()
+    };
     if alone(first) {
         return 1;
     }
@@ -398,7 +401,10 @@ fn measured_segment(
     // A preserved tab has space metrics but no glyph of its own.
     // Atomic inline content establishes its own local tab origin.
     // A box edge and a preserved line break have the font's line metrics and no glyph.
-    let line_break = !text.is_empty() && text.chars().all(|ch| matches!(ch, '\n' | '\r'));
+    let line_break = !text.is_empty()
+        && text
+            .chars()
+            .all(|ch| matches!(ch, '\n' | '\r' | '\u{2028}' | '\u{2029}'));
     let run = if first.tab.is_some() || first.edge.is_some() || line_break {
         " "
     } else {
@@ -424,6 +430,16 @@ fn measured_segment(
     } else {
         (measured.height, measured.ascent)
     };
+    let mut drawn = first.style.clone();
+    let mut width = width;
+    if first.edge.is_none()
+        && let Some(mark) = first.rules.marks.mark(first.ch, natural.0)
+    {
+        if first.tab.is_none() {
+            width = mark.advance(style.font.size);
+        }
+        drawn.change(|style| style.font.glyphs.get_or_insert_default().mark = Some(mark));
+    }
     let leading = run_leading(run, first, natural, measurer);
     // Emphasis marks over or under the text may need more room than the leading.
     let marks = first
@@ -461,7 +477,7 @@ fn measured_segment(
         ascent: measured.ascent,
         layout_ascent: leading.ascent,
         layout_descent: leading.descent,
-        style: first.style.clone(),
+        style: drawn,
         break_widths,
         glyph,
     }
@@ -523,7 +539,9 @@ pub(in crate::engine) fn measured_token(
             .filter(|part| part.style.line_height.is_some())
             .map(|part| effective_line_height(&part.style))
             .fold(normal_line_height, f64::max),
-        hard_break: chars.iter().any(|part| part.ch == '\n' || part.ch == '\r'),
+        hard_break: chars
+            .iter()
+            .any(|part| matches!(part.ch, '\n' | '\r' | '\u{2028}' | '\u{2029}')),
         pretty: false,
         balance: None,
         fit: None,
@@ -531,6 +549,9 @@ pub(in crate::engine) fn measured_token(
         overhang: Default::default(),
         keeps: 0.0,
         unhyphenated: chars.iter().any(|part| part.rules.unhyphenated),
+        unknown_mark: chars
+            .iter()
+            .any(|part| part.edge.is_none() && part.rules.marks.unknown(part.ch)),
         unsupported_word_break: chars
             .iter()
             .any(|part| part.break_all && !part.ch.is_ascii()),

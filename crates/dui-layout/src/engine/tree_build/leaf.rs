@@ -228,6 +228,12 @@ fn line_break_reasons(tokens: &[InlineToken], wraps: bool) -> Vec<String> {
     if tokens.iter().any(|token| token.unhyphenated) {
         reasons.push(hyphenation::NO_PATTERNS.to_owned());
     }
+    if tokens.iter().any(|token| token.unknown_mark) {
+        reasons.push(
+            "invisibleCharacterMarks: no measured mark for this character or shaping context"
+                .to_owned(),
+        );
+    }
     if tokens.iter().any(|token| token.unsupported_word_break) {
         reasons.push("wordBreak: non-ASCII break-all opportunities are unresolved".to_owned());
     }

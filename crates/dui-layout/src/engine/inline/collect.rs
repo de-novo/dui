@@ -200,6 +200,7 @@ impl<'a> Collector<'a> {
             Some(_) | None => Default::default(),
         };
         rules.unhyphenated = hyphenation.no_patterns;
+        rules.marks.check_joiners(&content);
         let mut places = hyphenation.places.into_iter().peekable();
         let caps = small_caps::Caps::of(&style, inherited, self.measurer);
         let style = caps.style.unwrap_or(style);
@@ -221,7 +222,7 @@ impl<'a> Collector<'a> {
             }
             // A soft hyphen draws nothing. It is a break opportunity that
             // shows the hyphenation character when a line ends there.
-            if ch == text_rules::SOFT_HYPHEN {
+            if ch == text_rules::SOFT_HYPHEN && rules.marks.mark(ch, 0.0).is_none() {
                 let text = self.chars.iter_mut().rev().find(|part| part.edge.is_none());
                 if let Some(previous) = text {
                     previous.hyphen_after.clone_from(&soft_hyphen);

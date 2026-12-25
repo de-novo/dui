@@ -15,6 +15,7 @@ mod engine;
 pub mod font_matching;
 mod gap_cells;
 mod gaps;
+pub mod invisible_marks;
 mod length_sum;
 pub mod letter_case;
 pub mod math_font;
