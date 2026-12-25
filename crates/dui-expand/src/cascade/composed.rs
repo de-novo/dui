@@ -91,17 +91,18 @@ fn split_winners(element: &mut sm::Element, initials: &PageInitials) {
         } else {
             value.to_ascii_lowercase()
         };
-        let value = initials.value(css_property, &value);
         // `font: inherit` on a control says nothing that the element would not take from its
         // parent anyway, so no style is left to state.
-        let parts = if dui_css::simple::keeps_the_parents_value(css_property, value) {
+        let parts = if dui_css::simple::keeps_the_parents_value(css_property, &value) {
             Vec::new()
-        } else if let Some(parts) = dui_css::simple::split(css_property, value)
-            .or_else(|| dui_css::motion::split(css_property, value))
-        {
-            parts
         } else {
-            continue;
+            let value = initials.value(css_property, &value);
+            let Some(parts) = dui_css::simple::split(css_property, value)
+                .or_else(|| dui_css::motion::split(css_property, value))
+            else {
+                continue;
+            };
+            parts
         };
         let entry = element.unmodeled_style.remove(index);
         let reason = format!("unmodeled property {}", entry.css_property);
