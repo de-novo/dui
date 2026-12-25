@@ -292,9 +292,21 @@ pub(super) fn font_environment(
         root_line_height
     };
 
+    // For a style that rounds a completed line, a box sized in lh follows that
+    // single line. Round the unit before multiplying it, in logical pixels.
+    // Keep the computed height for inherited text, font-relative declarations
+    // on descendants and rlh. A normal line still follows its font metrics.
+    let lh = if line_probe.line_height.is_some()
+        && matches!(
+            keyword(&style.values, sm::StyleProperty::FontMetricsRounding),
+            Some("line" | "line-from-bottom")
+        ) {
+        line_height.map(f64::round)
+    } else {
+        line_height
+    };
     let mut out = env;
-    out.font =
-        FontUnitMetrics::from_font_metrics(own_metrics, line_height, resolved_root_line_height);
+    out.font = FontUnitMetrics::from_font_metrics(own_metrics, lh, resolved_root_line_height);
     out.font.root = if is_root {
         RootFontUnits::of(&out.font)
     } else {

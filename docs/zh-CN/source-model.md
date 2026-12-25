@@ -1,5 +1,5 @@
 # dui 源码模型
-> 2026-12-26：英文版新增了 GTK 将保留的后缀对齐到行尾的 `truncationPosition` 值 `start-flush` 和 `middle-flush`，并说明了 GPUI 前景边框与兄弟元素的绘制顺序、分轴裁剪和重叠比较方法。本译文尚未同步。
+> 2026-12-26：英文版新增了 GTK 将保留的后缀对齐到行尾的 `truncationPosition` 值 `start-flush` 和 `middle-flush`，并说明了 GPUI 前景边框与兄弟元素的绘制顺序、分轴裁剪和重叠比较方法。英文版还说明了行高取整对盒子尺寸单位 `lh` 的影响。本译文尚未同步。
 > 2026-12-26：英文版新增了 Flutter 行高和基线的 `fontMetricsRounding: line-from-bottom` 取整规则及测量用例。本译文尚未同步。
 > 2026-12-26：英文版新增了 `invisibleCharacterMarks` 的 `separators` 和 `ignorables` 以及 GTK 和 TextKit 的测量结果。本译文尚未同步。
 > 2026-12-26：英文版新增了在内容上方绘制边框的 `foregroundLayers: border` 值。本译文尚未同步。
