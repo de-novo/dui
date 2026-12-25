@@ -209,7 +209,9 @@ impl<'a> ServedDocument<'a> {
                 self.recovered,
             ));
             let expanded = bridge.settle(&mut run, self.recovered);
-            *self.known() = bridge.into_known();
+            let (known, steps) = bridge.into_known();
+            *self.known() = known;
+            times["steps"] = json!(steps);
             expanded
         });
         times["expandMs"] = json!(milliseconds(started));
