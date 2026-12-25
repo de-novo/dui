@@ -28,6 +28,7 @@ pub struct Pace {
     /// pictures can take longer than all of it, and then each frame would paint one step.
     until: Option<Instant>,
     inexact: usize,
+    blank: usize,
     unprepared: usize,
 }
 
@@ -44,6 +45,7 @@ impl Pace {
             time,
             until: None,
             inexact: 0,
+            blank: 0,
             unprepared: 0,
         }
     }
@@ -51,6 +53,11 @@ impl Pace {
     /// How many cards showed something else than they will when the map rests.
     pub fn inexact(&self) -> usize {
         self.inexact
+    }
+
+    /// How many of those showed only their canvas.
+    pub fn blank(&self) -> usize {
+        self.blank
     }
 
     /// Whether something is left to paint. Draw another frame then.
@@ -271,6 +278,7 @@ impl Card {
         }
         pace.inexact += usize::from(way(&kept.picture) != Way::Same);
         if !kept.paint(self.area(origin, zoom), &look, window) {
+            pace.blank += 1;
             self.paint_canvas(origin, zoom, window);
         }
         let picture = kept.picture.as_ref();

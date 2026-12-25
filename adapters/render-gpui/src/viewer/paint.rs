@@ -11,7 +11,7 @@ use super::{
 use dui_layout::BoxNode;
 use dui_layout::transform::{Homography, map_point};
 use gpui::*;
-use std::time::Duration;
+use std::{collections::BTreeMap, time::Duration};
 
 /// What a frame of a resting map has for pictures while screens are being laid out, one of which
 /// takes longer.
@@ -30,6 +30,8 @@ pub(super) struct Painted {
     pub(super) reported: usize,
     pub(super) unresolved: usize,
     pub(super) unrenderable: usize,
+    /// Whether a screen that shows a picture shows its newest one, complete. The others show none.
+    pub(super) complete: BTreeMap<usize, bool>,
     /// What the frame has still time for.
     pub(super) pace: crate::Pace,
 }
@@ -355,6 +357,11 @@ impl Viewer {
         if (self.next_frame).follows(pace.inexact(), pace.needs_frame()) {
             window.request_animation_frame();
         }
+        self.live.painted(|screen| {
+            let mut cards = self.archive.cards.iter();
+            let card = cards.position(|card| card.id() == screen)?;
+            painted.complete.get(&card).copied()
+        });
         let selected = self.selected.and_then(|i| rects[i]);
         (self.status)(self.status_report(&painted, selected, window));
         crate::raster::forward(cx);
@@ -483,7 +490,12 @@ impl Viewer {
         }
         window.paint_quad(fill(rect, crate::hsla(frame.background)));
         let zoom = self.camera.zoom;
-        let failures = frame.paint_on_map(rect.origin, zoom, &mut painted.pace, window, cx);
+        let pace = &mut painted.pace;
+        let (inexact, blank) = (pace.inexact(), pace.blank());
+        let failures = frame.paint_on_map(rect.origin, zoom, pace, window, cx);
+        if pace.blank() == blank {
+            painted.complete.insert(i, pace.inexact() == inexact);
+        }
         // Paint the static report cannot know about, such as an effect
         // group the CPU raster refused, counts for the card too.
         painted.unrenderable += failures.len();
