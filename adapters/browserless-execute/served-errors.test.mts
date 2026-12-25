@@ -125,6 +125,7 @@ test("a page that worked before stays open while it fails, and takes in the repa
     [part(6)]: "",
     [part(7)]: `${shows("sorry")}\n${FAULTS.rejection};`,
     [part(8)]: "",
+    [part(9)]: shows("whole"),
   });
   const next = async (version: number) => {
     server.send(part(version));
@@ -137,6 +138,6 @@ test("a page that worked before stays open while it fails, and takes in the repa
   assert.deepEqual(await next(5), ["whole", 1], "an error is news without a change");
   assert.deepEqual(await next(6), ["whole", 0], "and so is its end");
   assert.deepEqual(await next(7), ["sorry", 1]);
-  assert.deepEqual(await next(8), ["sorry", 0], "nothing draws the part again");
-  assert.equal((await page.next()).because, "errors", "a fresh page has to");
+  assert.deepEqual(await next(8), ["sorry", 0], "nothing draws the part again, as in a browser");
+  assert.deepEqual(await next(9), ["whole", 0], "it is still the same page");
 });
