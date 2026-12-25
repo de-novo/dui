@@ -203,11 +203,46 @@ impl Viewer {
         if rests && self.next_frame.may_lay_out() {
             self.laying_out = self.archive.draw_next(&self.env, &(&*window).into());
         }
+        if rests && !self.laying_out {
+            self.read_next(&rect_at, window, cx);
+        }
         let reports = rests && !self.laying_out && self.make_reports();
         if rests && self.laying_out || reports {
             // What is asked for while a frame is made does not make another one.
             cx.on_next_frame(window, |_, _, cx| cx.notify());
         }
+    }
+
+    /// Reads the model of a screen in view, or of one that a small movement brings into view.
+    fn read_next(
+        &mut self,
+        rect_at: &impl Fn(usize) -> Rect,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let page = window.viewport_size();
+        let around = Rect {
+            origin: point(-page.width * 0.5, -page.height * 0.5),
+            size: size(page.width * 2., page.height * 2.),
+        };
+        let near: Vec<_> = self
+            .visible
+            .iter()
+            .enumerate()
+            .filter(|(position, _)| self.camera.frame(rect_at(*position)).intersects(&around))
+            .map(|(_, &card)| card)
+            .collect();
+        let Some(reading) = self.archive.read_next(&near) else {
+            return;
+        };
+        cx.spawn_in(window, async move |view, cx| {
+            let reading = reading.await;
+            let _ = view.update_in(cx, |view, _, cx| {
+                view.archive.take_in(reading);
+                cx.notify();
+            });
+        })
+        .detach();
     }
 
     /// Goes on with the reports that somebody asked for: of the screen that the inspector shows,

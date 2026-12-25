@@ -1,7 +1,7 @@
 //! Gives each card the named states that concern its slots.
 
 use super::{
-    Archive,
+    Archive, Card,
     controls::DeclaredState,
     source_inputs::{OmittedVariant, SourceInputState, SourceInputTruncation, SourceInputs},
 };
@@ -11,18 +11,25 @@ impl Archive {
     pub fn attach_source_inputs(&mut self, inputs: &SourceInputs) {
         self.source_inputs_truncation = inputs.truncation.clone();
         for card in &mut self.cards {
-            card.state_truncation = None;
-            if card.slot_ids.is_empty() {
-                continue;
-            }
-            card.state_truncation = inputs
-                .truncation
-                .as_ref()
-                .and_then(|truncation| card_truncation(truncation, &card.slot_ids));
-            if let Some(states) = card_states(inputs, &card.slot_ids) {
-                card.states = states;
-                card.select_state(0);
-            }
+            card.attach_source_inputs(inputs);
+        }
+        self.unread.inputs = Some(inputs.clone());
+    }
+}
+
+impl Card {
+    pub(super) fn attach_source_inputs(&mut self, inputs: &SourceInputs) {
+        self.state_truncation = None;
+        if self.slot_ids.is_empty() {
+            return;
+        }
+        self.state_truncation = inputs
+            .truncation
+            .as_ref()
+            .and_then(|truncation| card_truncation(truncation, &self.slot_ids));
+        if let Some(states) = card_states(inputs, &self.slot_ids) {
+            self.states = states;
+            self.select_state(0);
         }
     }
 }

@@ -24,7 +24,9 @@ pub use glyph_fonts::GlyphFonts;
 pub use launch::{LaunchOptions, is_safe_key};
 
 use crate::RenderEnv;
-pub use archive::{Archive, ChoiceKind, ListControl, SourceInputs, StateRequest, Surface};
+pub use archive::{
+    Archive, ChoiceKind, ListControl, Reader, Reading, SourceInputs, StateRequest, Surface,
+};
 use camera::{Camera, Pos, Rect};
 pub use evidence::{CommentList, DiffReport};
 use gpui::{prelude::*, *};

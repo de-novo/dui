@@ -22,6 +22,7 @@ mod source_inputs;
 mod states;
 #[cfg(test)]
 mod test_support;
+mod unread;
 mod viewports;
 
 use super::evidence::{CommentList, DiffReport};
@@ -36,6 +37,8 @@ pub use mocked::{DataMark, MockedData};
 pub use source_inputs::{SourceInputTruncation, SourceInputs};
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
+use unread::Unread;
+pub use unread::{Reader, Reading};
 
 type ViewportSize = (u32, u32);
 
@@ -54,6 +57,7 @@ pub struct Archive {
     device_scale: f32,
     frames: Frames,
     reports: reports::Reports,
+    unread: Unread,
 }
 
 impl Archive {
@@ -104,19 +108,25 @@ impl Archive {
             }
         }
         for (from, to) in overlay_pairs {
-            if from == to || self.cards[to].component["root"].is_null() {
+            let target = &self.cards[to];
+            let linked = |overlay: &DeclaredOverlay| overlay.id == target.id;
+            if from == to
+                || !target.has_model()
+                || !self.cards[from].has_model()
+                || self.cards[from].overlays.iter().any(linked)
+            {
                 continue;
             }
-            let target = &self.cards[to];
+            let Ok(component) = target.opened_component() else {
+                continue;
+            };
             let overlay = DeclaredOverlay {
                 id: target.id.clone(),
                 name: target.name.clone(),
                 route: target.route.clone(),
-                component: target.component.clone(),
+                component,
             };
-            if !self.cards[from].overlays.iter().any(|o| o.id == overlay.id) {
-                self.cards[from].overlays.push(overlay);
-            }
+            self.cards[from].overlays.push(overlay);
         }
     }
 
