@@ -8,9 +8,28 @@ use usvg::fontdb::Database;
 #[cfg(not(target_family = "wasm"))]
 static FONTS: std::sync::OnceLock<Database> = std::sync::OnceLock::new();
 
+#[cfg(test)]
+thread_local! {
+    pub(crate) static WEB_TEST: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// The browser has only the bundled and explicitly supplied faces.
+pub(crate) fn web_fonts() -> bool {
+    #[cfg(test)]
+    if WEB_TEST.get() {
+        return true;
+    }
+    cfg!(target_family = "wasm")
+}
+
 /// The installed fonts, read once.
 #[cfg(not(target_family = "wasm"))]
 pub(crate) fn database() -> &'static Database {
+    #[cfg(test)]
+    if WEB_TEST.get() {
+        static EMPTY: std::sync::OnceLock<Database> = std::sync::OnceLock::new();
+        return EMPTY.get_or_init(Database::new);
+    }
     FONTS.get_or_init(|| with_files(Vec::new()))
 }
 
