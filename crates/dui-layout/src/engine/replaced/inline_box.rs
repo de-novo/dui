@@ -11,7 +11,7 @@ use crate::{
         element_style::default_display,
         image_crop, image_resolution,
         inline::{
-            display::block_level_display,
+            display::{block_level_display, inline_display},
             edges::{
                 inline_box_extras, inline_edges, inline_item_physical_margins,
                 inline_padding_contains_percentage, push_inline_percentage_padding_unknown,
@@ -79,6 +79,9 @@ impl ReplacedElement<'_> {
         keyword(&self.style.values, property)
     }
 
+    /// A replaced element and a control have no inner display type: `inline-flex` places the
+    /// element in a line like `inline-block` does (CSS Display 3 §2.4).
+    ///
     /// CSS 2.1 §10.3.4 determines the width of a block-level replaced element as for an
     /// inline replaced element, and §10.6.2 uses one height rule for both. A block-level
     /// replaced child of an atomic inline box is inside that box's independent formatting
@@ -88,7 +91,7 @@ impl ReplacedElement<'_> {
     /// block-level child must have been split into block layout instead; if it reaches this
     /// path its participation is unknown.
     fn takes_part(&self, items: &[InlineItem]) -> bool {
-        matches!(self.display, "inline" | "inline-block")
+        inline_display(self.display)
             || (block_level_display(self.display)
                 && self
                     .direct_container()
