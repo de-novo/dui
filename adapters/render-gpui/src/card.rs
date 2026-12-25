@@ -5,6 +5,7 @@
 
 use crate::{
     RenderEnv, RenderReport, SharedLayout, SharedPaintContext, canvas_background,
+    model_in_turns::free,
     page_fonts::PageFonts,
     render_env_for_model,
     report::report_in_turns,
@@ -14,7 +15,7 @@ use crate::{
 use dui_layout::turns::{finish, turn};
 use gpui::{App, Bounds, IntoElement, Pixels, Point, Styled, Window, WindowTextSystem};
 use serde_json::Value;
-use std::{cell::RefCell, collections::BTreeMap, path::PathBuf, rc::Rc, sync::Arc};
+use std::{borrow::Cow, cell::RefCell, collections::BTreeMap, path::PathBuf, rc::Rc, sync::Arc};
 
 mod moving;
 mod unfinished;
@@ -84,7 +85,7 @@ impl Card {
         let env = render_env_for_model(model, env);
         let fonts = PageFonts::load(model, &env);
         turn().await;
-        let page = fonts.page_model(model);
+        let page = fonts.page_model_in_turns(model).await;
         turn().await;
         let layout = layout_page(&page, fonts.clone(), &env, None, text.clone()).await?;
         turn().await;
@@ -92,7 +93,9 @@ impl Card {
             .page_context(&page, &env)
             .await
             .ok_or("the laid-out component has no root to paint")?;
-        drop(page);
+        if let Cow::Owned(page) = page {
+            free(page).await;
+        }
         if let Some(files) = files {
             context.archive_only = true;
             for (name, bytes) in files {

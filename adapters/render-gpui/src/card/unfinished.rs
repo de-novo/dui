@@ -2,7 +2,7 @@
 //! a viewer does it in parts and shows what comes in between.
 
 use super::{ArchiveFiles, Card};
-use crate::RenderEnv;
+use crate::{RenderEnv, model_in_turns::free};
 use dui_layout::turns;
 use gpui::WindowTextSystem;
 use serde_json::Value;
@@ -21,7 +21,11 @@ impl Unfinished {
         text: Rc<WindowTextSystem>,
     ) -> Self {
         Self(Box::pin(async move {
-            Card::lay_out_in_turns(&model, &env, files.as_ref(), text).await
+            let card = Card::lay_out_in_turns(&model, &env, files.as_ref(), text).await;
+            if let Ok(model) = Rc::try_unwrap(model) {
+                free(model).await;
+            }
+            card
         }))
     }
 
