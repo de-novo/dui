@@ -16,6 +16,7 @@ mod node_facts;
 mod overlay;
 mod projection;
 mod reading;
+mod reports;
 mod run;
 mod source_inputs;
 mod states;
@@ -51,6 +52,7 @@ pub struct Archive {
     /// The device pixels in a CSS pixel that all cards were last laid out for.
     device_scale: f32,
     frames: Frames,
+    reports: reports::Reports,
 }
 
 impl Archive {

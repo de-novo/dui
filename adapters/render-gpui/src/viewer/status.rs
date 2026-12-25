@@ -79,6 +79,7 @@ impl Viewer {
             "painted": painted.screens,
             "visible": self.visible.len(),
             "edges": self.archive.edges.len(),
+            "reported": painted.reported,
             "unresolved": painted.unresolved,
             "unrenderable": painted.unrenderable,
             "theme": self.env.color_scheme,

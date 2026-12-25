@@ -242,6 +242,8 @@ pub struct Viewer {
     pictures_ready: std::cell::Cell<bool>,
     /// Whether screens in view wait for their layout, as of the last one that was drawn.
     laying_out: bool,
+    /// Whether the report of every drawn screen is wanted, not only of the inspected one.
+    all_reports: bool,
     /// What the renderer could not draw on each card the last time it was painted, by
     /// archive generation and card.
     paint_failures: std::cell::RefCell<BTreeMap<(u64, usize), Vec<crate::raster::Failure>>>,
@@ -356,6 +358,7 @@ impl Viewer {
             status,
             pictures_ready: std::cell::Cell::new(true),
             laying_out: false,
+            all_reports: false,
             paint_failures: Default::default(),
             live: live::LiveScreens::default(),
         }
@@ -369,6 +372,7 @@ impl Viewer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.all_reports = options.all_reports;
         if let Some(tab) = options.initial_tab() {
             self.action(Action::Tab(tab), window, cx);
         }

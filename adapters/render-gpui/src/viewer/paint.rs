@@ -14,12 +14,17 @@ use std::time::Duration;
 /// takes longer.
 const BETWEEN_LAYOUTS: Duration = Duration::from_millis(100);
 
+/// What a frame has for making reports, so that the viewer stays usable meanwhile.
+const FOR_REPORTS: Duration = Duration::from_millis(8);
+
 /// What one pass over the map painted.
 #[derive(Default)]
 pub(super) struct Painted {
     pub(super) screens: usize,
     /// Screens in view that have no picture yet, or for which there is no memory.
     pub(super) waiting: usize,
+    /// Screens whose report was made. Only these count into `unresolved` and `unrenderable`.
+    pub(super) reported: usize,
     pub(super) unresolved: usize,
     pub(super) unrenderable: usize,
     /// What the frame has still time for.
@@ -226,10 +231,27 @@ impl Viewer {
         if rests && self.pictures_ready.get() {
             self.laying_out = self.archive.draw_next(&self.env, &(&*window).into());
         }
-        if rests && self.laying_out {
+        let reports = rests && !self.laying_out && self.make_reports();
+        if rests && self.laying_out || reports {
             // What is asked for while a frame is made does not make another one.
             cx.on_next_frame(window, |_, _, cx| cx.notify());
         }
+    }
+
+    /// Goes on with the reports that somebody asked for: of the screen whose element is
+    /// inspected, or of all drawn ones. Whether any is left to make.
+    fn make_reports(&mut self) -> bool {
+        let inspected = self
+            .selected
+            .filter(|_| self.node.is_some() && self.tab == super::InspectorTab::Inspect);
+        let cards = if self.all_reports {
+            self.visible.clone()
+        } else {
+            inspected.into_iter().collect()
+        };
+        let began = web_time::Instant::now();
+        self.archive
+            .go_on_with_reports(&cards, || began.elapsed() >= FOR_REPORTS)
     }
 
     pub(super) fn paint(&self, window: &mut Window, cx: &mut App) {
@@ -392,8 +414,11 @@ impl Viewer {
         cx: &mut App,
     ) {
         painted.screens += 1;
-        painted.unresolved += frame.report.unresolved.len();
-        painted.unrenderable += frame.report.unrenderable.len();
+        if let Some(report) = frame.known_report() {
+            painted.reported += 1;
+            painted.unresolved += report.unresolved.len();
+            painted.unrenderable += report.unrenderable.len();
+        }
         window.paint_quad(fill(rect, crate::hsla(frame.background)));
         let zoom = self.camera.zoom;
         let failures = frame.paint_on_map(rect.origin, zoom, &mut painted.pace, window, cx);
