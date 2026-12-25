@@ -108,6 +108,10 @@ pub(super) fn follow_page(
             }
             FollowStep::Unchanged => take(ServedStep::Unchanged),
             FollowStep::Broken { reason } => take(refused(model, reason, None, &Value::Null)),
+            FollowStep::Stuck { reason, output } => {
+                let reason = format!("{reason}; the page did not come to rest after a change");
+                take(refused(model, reason, None, &output))
+            }
         })
         .map_err(|error| error.to_string())?;
     // Only a page that opens afresh asks for its sizes again.

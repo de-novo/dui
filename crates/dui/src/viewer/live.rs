@@ -2,6 +2,7 @@
 //! in dui's runtime; the other screens that a change reaches are loaded afresh, one after another.
 
 mod page;
+mod repair;
 mod rest;
 mod saves;
 mod screens;

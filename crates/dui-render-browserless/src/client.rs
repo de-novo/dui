@@ -4,7 +4,7 @@ use crate::budget::ProcessBudget;
 use crate::process::{
     old_space_mebibytes, resolve_program, rss_safety_cap_bytes, run_bounded_process, worker_output,
 };
-use crate::running;
+use crate::{running, stuck};
 use dui_ports::{BrowserlessExecutionJob, BrowserlessExecutionOutput, ResizeMeasurement};
 use serde_json::Value;
 use std::{
@@ -123,14 +123,27 @@ pub(crate) fn execute(
         command.arg("--resize-measurement").stdin(Stdio::piped());
     }
     let (child, _running) = running::start(&mut command)?;
-    let (output, cpu) = run_bounded_process(
+    let ended = run_bounded_process(
         child,
         ProcessBudget::cpu(job.timeout)
             .with_wall_backstop(job.wall_backstop)
             .with_memory_cap(rss_safety_cap_bytes(job.memory_cap_bytes)),
         job.cancellation.as_ref(),
         measure,
-    )?;
+    );
+    let (output, cpu) = match ended {
+        Ok(ended) => ended,
+        Err(error) => {
+            let reason = error.to_string();
+            let output = stuck::report(&reason, directory.path()).filter(|_| job.served);
+            return output
+                .ok_or(error)
+                .map(|output| BrowserlessExecutionOutput {
+                    output,
+                    stderr: String::new(),
+                });
+        }
+    };
     let (mut value, stderr) = worker_output(
         &output,
         &directory.path().join("execution.json"),

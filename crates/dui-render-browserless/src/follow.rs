@@ -3,6 +3,7 @@
 
 use crate::client::{worker_command, worker_directory};
 use crate::running;
+use crate::stuck::{self, Work};
 use dui_ports::{BrowserlessExecutionJob, BrowserlessExecutionOutput, FollowEnd, FollowStep};
 use serde_json::Value;
 use std::{
@@ -12,7 +13,7 @@ use std::{
     path::{Path, PathBuf},
     process::{Child, ChildStdout, Stdio},
     sync::{
-        Arc, Mutex,
+        Arc, Mutex, MutexGuard, PoisonError,
         atomic::{AtomicBool, Ordering},
         mpsc,
     },
@@ -23,32 +24,80 @@ use std::{
 const SERVER_GONE: &str = "The local server is gone";
 const CANCELLATION_CHECK: Duration = Duration::from_millis(50);
 
-/// The worker ends with its follower, whatever ends that, and when it is cancelled while the
-/// follower waits for the server.
+/// How often it is looked at what a page computes. Some systems start a process for that.
+const WORK_CHECKS: u32 = 4;
+
+/// The worker ends with its follower, whatever ends that, when it is cancelled while the follower
+/// waits for the server, and when its page does not come to rest.
 struct Worker {
     child: Arc<Mutex<Child>>,
     ended: Arc<AtomicBool>,
+    watch: Arc<Watch>,
+}
+
+struct Watch {
+    worker: u32,
+    work: Mutex<Work>,
+    /// Why the page was ended.
+    excess: Mutex<Option<String>>,
 }
 
 impl Worker {
-    fn new(child: Child, cancellation: Option<Arc<AtomicBool>>) -> Self {
+    fn new(child: Child, budget: Duration, cancelled: Option<Arc<AtomicBool>>) -> Self {
+        let watch = Arc::new(Watch {
+            worker: child.id(),
+            work: Mutex::new(Work::opening(budget)),
+            excess: Mutex::default(),
+        });
         let worker = Self {
             child: Arc::new(Mutex::new(child)),
             ended: Arc::default(),
+            watch,
         };
-        if let Some(cancelled) = cancellation {
-            let (child, ended) = (Arc::clone(&worker.child), Arc::clone(&worker.ended));
-            thread::spawn(move || {
-                while !ended.load(Ordering::SeqCst) {
-                    if cancelled.load(Ordering::SeqCst) {
-                        return stop(&child);
-                    }
-                    thread::sleep(CANCELLATION_CHECK);
+        let (child, ended) = (Arc::clone(&worker.child), Arc::clone(&worker.ended));
+        let watch = Arc::clone(&worker.watch);
+        thread::spawn(move || {
+            let is_cancelled = || {
+                cancelled
+                    .as_ref()
+                    .is_some_and(|it| it.load(Ordering::SeqCst))
+            };
+            for check in 1_u32.. {
+                if ended.load(Ordering::SeqCst) {
+                    return;
                 }
-            });
-        }
+                if is_cancelled() || (check % WORK_CHECKS == 0 && watch.is_exceeded()) {
+                    return stop(&child);
+                }
+                thread::sleep(CANCELLATION_CHECK);
+            }
+        });
         worker
     }
+}
+
+impl Watch {
+    fn is_exceeded(&self) -> bool {
+        let excess = locked(&self.work).excess(self.worker);
+        let is_exceeded = excess.is_some();
+        *locked(&self.excess) = excess;
+        is_exceeded
+    }
+
+    /// Takes in what the worker says of its work; every other fact is for the follower.
+    fn hear(&self, fact: Fact) -> Option<Fact> {
+        let mut work = locked(&self.work);
+        if matches!(fact, Fact::Working) {
+            work.begin(self.worker);
+            return None;
+        }
+        work.end();
+        Some(fact)
+    }
+}
+
+fn locked<T>(state: &Mutex<T>) -> MutexGuard<'_, T> {
+    state.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 impl Drop for Worker {
@@ -82,13 +131,14 @@ pub(crate) fn follow(
     }
     let (mut child, _running) = running::start(&mut command)?;
     let lines = child.stdout.take();
-    let _worker = Worker::new(child, job.cancellation.clone());
+    let worker = Worker::new(child, job.timeout, job.cancellation.clone());
     let Some(lines) = lines else {
         return Ok(FollowEnd::Closed);
     };
     let folder = directory.path().to_owned();
     let (sender, facts) = mpsc::channel();
-    thread::spawn(move || read_facts(lines, &folder, &sender));
+    let watch = Arc::clone(&worker.watch);
+    thread::spawn(move || read_facts(lines, &folder, &watch, &sender));
     let mut renewed = false;
     while let Ok(mut fact) = facts.recv() {
         // Whoever draws is slower than a developer who saves many times: only the last counts.
@@ -106,6 +156,8 @@ pub(crate) fn follow(
             Fact::Broken { reason } => FollowStep::Broken { reason },
             Fact::Settled { file, fact } => FollowStep::Settled(settled(&file, fact)?),
             Fact::Renewed => return Ok(FollowEnd::Renewed),
+            // It is no news for the follower.
+            Fact::Working => continue,
         };
         if !take(step) {
             return Ok(FollowEnd::Stopped);
@@ -114,16 +166,30 @@ pub(crate) fn follow(
             return Ok(FollowEnd::Renewed);
         }
     }
+    let excess = locked(&worker.watch.excess).take();
+    if let Some(reason) = excess
+        && let Some(output) = stuck::report(&reason, directory.path())
+    {
+        take(FollowStep::Stuck { reason, output });
+        return Ok(FollowEnd::Stuck);
+    }
     Ok(FollowEnd::Closed)
 }
 
 /// What the worker says on a line of its own.
 enum Fact {
-    Settled { file: PathBuf, fact: Value },
-    Broken { reason: String },
+    Settled {
+        file: PathBuf,
+        fact: Value,
+    },
+    Broken {
+        reason: String,
+    },
     Unchanged,
     Reload,
     Renewed,
+    /// It took in a word of the server and computes until its next fact.
+    Working,
 }
 
 impl Fact {
@@ -137,6 +203,7 @@ impl Fact {
             }
             "reload" => Some(Self::Reload),
             "unchanged" => Some(Self::Unchanged),
+            "working" => Some(Self::Working),
             // The worker waits until the server is back, and asks for a reload then.
             "lost" => Some(Self::Broken {
                 reason: SERVER_GONE.to_owned(),
@@ -155,7 +222,7 @@ impl Fact {
     /// What counts of this fact and the next one.
     fn or_newer(self, newer: Self) -> Self {
         match (&self, &newer) {
-            (_, Self::Unchanged) => self,
+            (_, Self::Unchanged | Self::Working) => self,
             (
                 Self::Settled { file, .. },
                 Self::Settled { .. } | Self::Broken { .. } | Self::Reload | Self::Renewed,
@@ -164,15 +231,22 @@ impl Fact {
                 let _ = fs::remove_file(file);
                 newer
             }
-            (Self::Broken { .. } | Self::Unchanged | Self::Reload | Self::Renewed, _) => newer,
+            (
+                Self::Broken { .. }
+                | Self::Unchanged
+                | Self::Reload
+                | Self::Renewed
+                | Self::Working,
+                _,
+            ) => newer,
         }
     }
 }
 
-fn read_facts(lines: ChildStdout, folder: &Path, facts: &mpsc::Sender<Fact>) {
+fn read_facts(lines: ChildStdout, folder: &Path, watch: &Watch, facts: &mpsc::Sender<Fact>) {
     for line in BufReader::new(lines).lines() {
         let Ok(line) = line else { return };
-        if let Some(fact) = Fact::read(&line, folder)
+        if let Some(fact) = Fact::read(&line, folder).and_then(|fact| watch.hear(fact))
             && facts.send(fact).is_err()
         {
             return;

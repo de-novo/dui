@@ -1,0 +1,90 @@
+//! What the card says of a page that never comes to rest after a change, and that the repair
+//! brings it back.
+
+use super::{
+    developer_server::{PATIENCE, Server, Viewer, is_current, next},
+    ended::processes_in,
+};
+use std::{
+    path::Path,
+    thread,
+    time::{Duration, Instant},
+};
+
+/// Takes in each part that the server names, and one part when it opens.
+const SCRIPT: &str = "new EventSource('/events').onmessage = ({ data }) =>
+  data === 'saved' ? location.reload() : import(data);
+document.querySelector('main').textContent = 'three notes';
+await import('/part.js');";
+const LOOP: &str = "for (;;);";
+
+fn text(notes: &str) -> String {
+    format!("document.querySelector('main').textContent = '{notes}';")
+}
+
+/// The processes that run a page.
+fn workers_in(folder: &Path) -> Vec<String> {
+    let mut processes = processes_in(folder);
+    processes.retain(|process| process.contains("/worker.js"));
+    processes
+}
+
+#[test]
+fn a_change_with_an_endless_loop_ends_the_page_until_the_repair() {
+    let server = Server::default();
+    server.give("/part.js", Some(text("four notes")));
+    let viewer = Viewer::open(&server, SCRIPT);
+    let good = viewer.until("the page opens", is_current);
+    assert!(viewer.picture(&good).contains("four notes"));
+    server.wait_for_the_open_page();
+
+    // The page imported this address already, so a query asks for another version.
+    server.give("/part.js?2", Some(LOOP.to_owned()));
+    server.give("/part.js", Some(LOOP.to_owned()));
+    server.tell("/part.js?2");
+    let stuck = viewer.until("the loop shows", |card| card.condition == "failed");
+    assert!(stuck.reason.contains("did not come to rest"), "{stuck:?}");
+    assert_eq!(stuck.picture, good.picture, "the last good picture stays");
+
+    // The page that opens instead hangs as well, and no other one after it.
+    let temporary = viewer.temporary();
+    let is_computing = || !workers_in(&temporary).is_empty();
+    let started = Instant::now();
+    while started.elapsed() < Duration::from_secs(2) || is_computing() {
+        assert!(started.elapsed() < PATIENCE, "the page is not ended");
+        thread::sleep(Duration::from_millis(100));
+    }
+    for _ in 0..40 {
+        thread::sleep(Duration::from_millis(100));
+        assert!(!is_computing(), "{:?}", workers_in(&temporary));
+    }
+    let still = viewer.card();
+    assert_eq!(still.condition, "failed", "{still:?}");
+    assert_eq!(still.picture, good.picture);
+
+    server.give("/part.js", Some(text("five notes")));
+    let repaired = Instant::now();
+    let good = next(&viewer, "the repair shows", &good);
+    println!("the repair showed after {:?}", repaired.elapsed());
+    assert!(viewer.picture(&good).contains("five notes"));
+}
+
+#[test]
+fn a_repair_is_not_kept_waiting_by_the_page_that_hangs() {
+    let server = Server::default();
+    server.give("/part.js", Some(text("four notes")));
+    let viewer = Viewer::open(&server, SCRIPT);
+    let good = viewer.until("the page opens", is_current);
+    server.wait_for_the_open_page();
+    server.give("/part.js", Some(LOOP.to_owned()));
+    server.give("/part.js?2", Some(LOOP.to_owned()));
+    server.tell("/part.js?2");
+    viewer.until("the loop shows", |card| card.condition == "failed");
+    // The next page has just begun to compute for as long again.
+    thread::sleep(Duration::from_secs(1));
+    server.give("/part.js", Some(text("five notes")));
+    let repaired = Instant::now();
+    let good = next(&viewer, "the repair shows", &good);
+    println!("the repair showed after {:?}", repaired.elapsed());
+    assert!(viewer.picture(&good).contains("five notes"));
+}

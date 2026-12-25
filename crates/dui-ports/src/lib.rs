@@ -232,7 +232,8 @@ pub struct BrowserlessExecutionJob {
     /// The page and its resources come from the running local server at the origin of
     /// `base_url`; `artifact_root` is a scratch folder that keeps what the server answered.
     pub served: bool,
-    /// CPU-time work budget of the worker process tree. The wall clock bounds only a worker
+    /// CPU-time work budget of the worker process tree; for a followed page, of its opening and
+    /// again of what it does after each word of the server. The wall clock bounds only a worker
     /// that stops progressing, at a fixed multiple of this budget, so machine load does not
     /// change whether an execution completes.
     pub timeout: Duration,
@@ -268,6 +269,9 @@ pub enum FollowStep {
     Unchanged,
     /// The server says over the page why it cannot show the source.
     Broken { reason: String },
+    /// The page computed for longer than its work budget and was ended. `output` names what it
+    /// had loaded.
+    Stuck { reason: String, output: Value },
 }
 
 /// Why a followed document ended.
@@ -281,6 +285,8 @@ pub enum FollowEnd {
     Renewed,
     /// The worker ended by itself.
     Closed,
+    /// The page did not come to rest within its work budget.
+    Stuck,
 }
 
 /// Input contract for one explicit in-process server render of built output. The build

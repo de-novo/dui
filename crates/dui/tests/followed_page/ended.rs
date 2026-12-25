@@ -9,7 +9,7 @@ use std::{
 };
 
 /// The processes whose command names something in `folder`.
-fn processes_in(folder: &Path) -> Vec<String> {
+pub fn processes_in(folder: &Path) -> Vec<String> {
     // The rest of the path has more than one spelling.
     let end = folder.components().rev().take(2).collect::<Vec<_>>();
     let end: PathBuf = end.into_iter().rev().collect();
