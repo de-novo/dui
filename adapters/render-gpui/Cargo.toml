@@ -25,6 +25,10 @@ svgtypes = "0.16.2"
 # that nothing calls, 1.5 MB of the desktop binary.
 image = { version = "0.25.1", default-features = false, features = ["bmp", "gif", "ico", "jpeg", "png", "webp"] }
 data-url = "0.3.2"
+# The clock of a frame, also in the browser; already used by gpui.
+web-time = "1.1.0"
+# A box tree kept together with its paint order; already used by gpui.
+self_cell = "1.3.0"
 flate2 = "1.1.11"
 smallvec = "1.6"
 dui-core = { path = "../../crates/dui-core" }

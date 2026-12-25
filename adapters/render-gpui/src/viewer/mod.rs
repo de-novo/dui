@@ -238,6 +238,10 @@ pub struct Viewer {
     filter: String,
     searching: bool,
     status: fn(Value),
+    /// Whether the last frame left no picture of a screen in the making.
+    pictures_ready: std::cell::Cell<bool>,
+    /// Whether screens in view wait for their layout, as of the last one that was drawn.
+    laying_out: bool,
     /// What the renderer could not draw on each card the last time it was painted, by
     /// archive generation and card.
     paint_failures: std::cell::RefCell<BTreeMap<(u64, usize), Vec<crate::raster::Failure>>>,
@@ -350,6 +354,8 @@ impl Viewer {
             filter: String::new(),
             searching: false,
             status,
+            pictures_ready: std::cell::Cell::new(true),
+            laying_out: false,
             paint_failures: Default::default(),
             live: live::LiveScreens::default(),
         }
