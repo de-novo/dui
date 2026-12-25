@@ -34,7 +34,7 @@ pub(super) fn start(inner: &Arc<Inner>, cancel: &Arc<AtomicBool>) {
     thread::spawn(move || {
         let mut changes = ServedChanges::with(&inner.texts);
         let mut pause = Duration::ZERO;
-        while let Some(words) = next_words(&inner, &cancel, Instant::now() + pause) {
+        while let Some(words) = next_words(&inner, &cancel, &taken, Instant::now() + pause) {
             let started = Instant::now();
             let found_news = look_at_all(&inner, &cancel, &taken, &mut changes);
             pause = pause_after(pause, found_news);
@@ -69,12 +69,30 @@ fn wait<'a>(
     waited.ok().map(|(state, _)| state)
 }
 
-/// The words that nobody looked at all screens for, not before `earliest`.
-fn next_words(inner: &Inner, cancel: &AtomicBool, earliest: Instant) -> Option<u64> {
+/// The words that nobody looked at all screens for, not before `earliest`. Until they come, new
+/// screens get the place of others.
+fn next_words(inner: &Inner, cancel: &AtomicBool, taken: &Taken, earliest: Instant) -> Option<u64> {
     wait_for(inner, cancel, |state| {
+        make_way(inner, state, taken);
         let now = Instant::now();
         state.turns.due(now).filter(|_| now >= earliest)
     })
+}
+
+/// Ends the loading of one screen when somebody waits for a new one and none is free to load it.
+fn make_way(inner: &Inner, state: &LiveState, taken: &Taken) {
+    let Ok(mut taken) = taken.lock() else {
+        return;
+    };
+    let is_full = taken.len() >= loaders(inner.common.sizes.load(Ordering::SeqCst));
+    if is_full && let Some(screen) = state.screens.giving_way(&state.shown, &taken) {
+        taken.remove(&screen);
+    }
+}
+
+/// Whether the shown screen has had its turn.
+fn may_load(state: &LiveState) -> bool {
+    state.turns.are_free(Instant::now()) && !state.screens.is_loading(&state.shown)
 }
 
 /// How long to leave the server alone after a look that `found_news` or not.
@@ -138,16 +156,20 @@ fn loaders(sizes: usize) -> usize {
     (LOADERS / sizes.max(1)).max(1)
 }
 
-/// Draws the next waiting screen, after the shown one had its turn. False when the work ended.
+/// Draws the next waiting screen, after the shown one had its turn. A new one is drawn beside it:
+/// somebody waits for both. False when the work ended.
 fn load_next(inner: &Inner, loader: usize, cancel: &AtomicBool, taken: &Taken) -> bool {
     let next = wait_for(inner, cancel, |state| {
         let waits = loader >= loaders(inner.common.sizes.load(Ordering::SeqCst));
-        let is_free = state.turns.are_free(Instant::now());
-        if waits || !is_free || state.screens.is_loading(&state.shown) {
+        if waits {
             return None;
         }
         let mut taken = taken.lock().ok()?;
-        let (screen, job) = state.screens.next(&state.shown, &state.answers, &taken)?;
+        let (screen, job) = {
+            let is_busy = !may_load(state);
+            let screens = &state.screens;
+            screens.next(&state.shown, &state.answers, &taken, is_busy)?
+        };
         let mine = Cancel::new();
         let flag = Arc::clone(&mine.0);
         taken.insert(screen.clone(), mine);

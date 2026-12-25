@@ -48,6 +48,7 @@ pub(crate) fn parse_file(path: &str, src: String, parser: &mut Parser) -> Result
         build_time_imports: Vec::new(),
         assignment_cache: SyncCache::new(BTreeMap::new()),
         mutation_cache: SyncCache::new(BTreeMap::new()),
+        route_list_cache: SyncCache::new(None),
         sha256: String::new(),
         compiler_session_reads: None,
         compiler_session_writes: Vec::new(),

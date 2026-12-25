@@ -7,7 +7,7 @@ mod screens;
 
 pub use super::archive::Drawing;
 pub use follow::{LiveSource, LiveView, follow};
-pub use screens::{LiveNotice, LiveScreens};
+pub use screens::{LiveNotice, LiveScreens, Seen};
 
 use super::{Archive, ProjectEntry, Viewer, archive::Card, rest::a_while};
 use gpui::{Context, Window};
@@ -27,6 +27,8 @@ pub struct LiveNews {
     pub condition: LiveCondition,
     /// The server has a picture that is not drawn yet.
     pub awaited: bool,
+    /// Where the sources have the screen by now, without a line when nobody knows it.
+    pub place: Option<String>,
 }
 
 /// A picture of a screen or why it cannot be read, with its number and how long its steps took.
@@ -91,7 +93,9 @@ impl LiveView for Viewer {
         if !entry.follows_server || self.loading_project.is_some() {
             return None;
         }
-        let index = self.selected.or_else(|| self.visible.first().copied())?;
+        let there = |card: &usize| !self.archive.is_gone(*card);
+        let mut others = self.shown().map(|(_, card)| card).filter(there);
+        let index = self.selected.filter(there).or_else(|| others.next())?;
         Some(LiveQuery {
             entry: entry.clone(),
             viewport: (self.env.width as u32, self.env.height as u32),
@@ -103,6 +107,11 @@ impl LiveView for Viewer {
         let in_view = self.archive.in_view().iter();
         let cards = in_view.filter_map(|&card| self.archive.cards.get(card));
         cards.map(|card| card.id().to_owned()).collect()
+    }
+
+    fn follow_map(&mut self, map: &Value, window: &mut Window, cx: &mut Context<Self>) {
+        self.take_map(map, window);
+        cx.notify();
     }
 
     fn hear_live(&mut self, news: Vec<LiveNews>, cx: &mut Context<Self>) {
@@ -119,6 +128,10 @@ impl LiveView for Viewer {
         cx: &mut Context<Self>,
     ) -> Drawing {
         let screen = picture.screen.clone();
+        // The app can lose a screen while its picture is on the way.
+        if self.archive.has_lost(&screen) {
+            return Drawing::Done;
+        }
         if let Some(picture) = self.live.begin(picture, now_ms) {
             let taken = self.archive.take_anew(&screen, picture);
             if taken == Ok(true) {
@@ -168,6 +181,12 @@ impl Viewer {
         std::iter::once(notice.title().to_owned())
             .chain(reason)
             .collect()
+    }
+
+    /// Where the sources have the page of `card`. Its picture can be older than they are.
+    pub(super) fn source_of(&self, card: &Card) -> Option<String> {
+        let live = self.live.place(card.id()).map(str::to_owned);
+        live.or_else(|| card.source.clone())
     }
 
     /// What the page of `card` asked the running server for, beside its own files.

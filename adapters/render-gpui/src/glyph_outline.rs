@@ -140,7 +140,8 @@ fn face(run: &gpui::ShapedRun, fonts: &[(FontId, Font)], cx: &App) -> Option<fac
 }
 
 /// Whether the font files of all glyphs of a line are known. An emoji is a picture, which has
-/// no outline.
+/// no outline. The browser viewer never knows them.
+#[cfg(not(target_family = "wasm"))]
 pub(crate) fn knows_faces(line: &ShapedLine, fonts: &[(FontId, Font)], cx: &App) -> bool {
     line.runs
         .iter()

@@ -3,12 +3,15 @@
 
 mod follower;
 mod kept;
+mod map;
 mod missed;
 mod page;
 mod repair;
 mod rest;
 mod saves;
 mod screens;
+mod selections;
+mod sources;
 mod turns;
 mod views;
 
@@ -19,7 +22,9 @@ use crate::{
     served_inputs::{ServedInput, ServedInputs},
 };
 use kept::Restylable;
+use map::Map;
 use screens::{Note, Screens};
+use selections::Selections;
 use serde_json::{Value, json};
 use std::{
     sync::{
@@ -45,6 +50,13 @@ pub(super) struct Frame {
     pub(super) height: f64,
 }
 
+/// What a viewer shows, and which of the open viewers it is.
+pub(super) struct Shown {
+    pub(super) frame: Frame,
+    pub(super) screen: String,
+    pub(super) viewer: String,
+}
+
 /// The developer's running server, drawn in each size that a viewer shows.
 #[derive(Clone)]
 pub(crate) struct LiveServer {
@@ -64,6 +76,7 @@ struct Common {
 /// The screens in one size. All that works for them ends with this.
 struct Drawn {
     inner: Arc<Inner>,
+    selections: Selections,
     /// Keeps the page of the shown screen open.
     page: Cancel,
     #[expect(dead_code, reason = "ends the loading of the other screens with this")]
@@ -86,6 +99,7 @@ struct LiveState {
     /// The screen whose page stays open.
     shown: String,
     screens: Screens,
+    map: Map,
     turns: Turns,
     /// How far the page of the shown screen is.
     page: Openness,
@@ -167,42 +181,42 @@ impl LiveServer {
         }
     }
 
-    /// Keeps the page of `screen` open in `frame` from now on, and no other of that size. False
+    /// Keeps the page of the selected screen open from now on, and no other of that size. False
     /// when the screens are not drawn in this size yet.
-    pub(super) fn show(&self, frame: &Frame, screen: &str) -> bool {
-        let Ok(mut views) = self.views.lock() else {
-            return false;
-        };
-        let known = views.ask(frame, Instant::now()).map(|drawn| {
-            drawn.show(screen);
+    pub(super) fn show(&self, shown: &Shown) -> bool {
+        self.views
+            .lock()
+            .is_ok_and(|mut views| self.show_in(&mut views, shown))
+    }
+
+    fn show_in(&self, views: &mut Views<Drawn>, shown: &Shown) -> bool {
+        let now = Instant::now();
+        let known = views.ask(&shown.frame, now).map(|drawn| {
+            if drawn.selections.ask(&shown.viewer, &shown.screen, now) {
+                drawn.show(&shown.screen);
+            }
         });
         self.common.sizes.store(views.len(), Ordering::SeqCst);
         known.is_some()
     }
 
-    /// Draws the screens of `source` in `frame` from now on, beside those of the other sizes.
-    pub(super) fn draw(
-        &self,
-        frame: Frame,
-        source: ScreenSource,
-        screen: &str,
-    ) -> Result<(), TooManySizes> {
-        // Another request may have started the same.
-        if self.show(&frame, screen) {
-            return Ok(());
-        }
+    /// Draws the screens of `source` from now on, beside those of the other sizes.
+    pub(super) fn draw(&self, shown: &Shown, source: ScreenSource) -> Result<(), TooManySizes> {
         let Ok(mut views) = self.views.lock() else {
             return Ok(());
         };
+        // Another request may have started the same.
+        if self.show_in(&mut views, shown) {
+            return Ok(());
+        }
         let now = Instant::now();
         if !views.make_room(now) {
             return Err(TooManySizes);
         }
-        let mut drawn = Drawn::new(&self.common, frame.clone(), source);
-        drawn.show(screen);
+        let drawn = Drawn::new(&self.common, shown.frame.clone(), source);
         let is_first = views.len() == 0;
-        views.add(frame, now, drawn);
-        self.common.sizes.store(views.len(), Ordering::SeqCst);
+        views.add(shown.frame.clone(), now, drawn);
+        self.show_in(&mut views, shown);
         if is_first {
             let live = self.clone();
             thread::spawn(move || live.end_after_the_last_viewer());
@@ -250,6 +264,7 @@ impl Drawn {
             revision,
             shown: String::new(),
             screens: Screens::new(source.names(), revision),
+            map: Map::default(),
             turns: Turns::default(),
             page: Openness::Opening,
             last_word: None,
@@ -267,10 +282,16 @@ impl Drawn {
             texts: SharedTexts::default(),
         });
         let rest = Cancel::new();
+        sources::start(&inner);
         rest::start(&inner, &rest.0);
         saves::start(&inner, &rest.0);
         let page = Cancel::new();
-        Self { inner, page, rest }
+        Self {
+            inner,
+            selections: Selections::default(),
+            page,
+            rest,
+        }
     }
 
     fn show(&mut self, screen: &str) {
@@ -364,6 +385,7 @@ impl Inner {
             "revision": state.revision,
             "shown": state.shown,
             "screens": state.screens.report(since),
+            "map": state.map.report(since),
         }))
     }
 
@@ -389,6 +411,9 @@ impl Inner {
         }
         state.revision = self.common.next_revision();
         change(&mut state);
+        if state.screens.take_need() {
+            self.source.session.need_sources();
+        }
         self.changed.notify_all();
         true
     }
