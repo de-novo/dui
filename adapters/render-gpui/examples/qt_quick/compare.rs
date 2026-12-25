@@ -1,7 +1,7 @@
 //! Compare the paint and the visible, nonempty scene-space boxes independently.
 use super::{
     Result,
-    cases::{COUNT, SCREENS, Screen},
+    cases::{SCREENS, Screen},
 };
 use image::RgbaImage;
 use serde::Deserialize;
@@ -148,12 +148,12 @@ fn pixels(base: &Frame, omit: &Frame, rect: [i32; 4]) -> Pair {
 
 pub fn compare(output: &Path) -> Result<()> {
     let mut table = String::from(
-        "input\twidth\theight\tscale\tbaseBoxesMatch\tomitBoxesMatch\tqtIncomplete\tbaseDiff\tomitDiff\tqtChanged\tgpuiChanged\tbaseVsQtOmit\tomitVsQtBase\tverified\n",
+        "sheet\tpanel\tinput\twidth\theight\tscale\tbaseBoxesMatch\tomitBoxesMatch\tqtIncomplete\tbaseDiff\tomitDiff\tqtChanged\tgpuiChanged\tbaseVsQtOmit\tomitVsQtBase\tverified\n",
     );
-    let inputs = SCREENS[0].inputs();
-    let mut direct = [true; COUNT];
+    let mut direct = BTreeMap::new();
     for screen in SCREENS {
-        assert_eq!(inputs, screen.inputs());
+        let inputs = screen.inputs();
+        let sheet = if screen.layers { "layers" } else { "items" };
         for scale in [1, 2] {
             let frame = |omit| Frame::read(&output.join(screen.name(omit)), screen, scale);
             let base = frame(false)?;
@@ -164,7 +164,8 @@ pub fn compare(output: &Path) -> Result<()> {
                 let p = pixels(&base, &omit, rect);
                 let (a, b) = (base.geometry(i, tile), omit.geometry(i, tile));
                 let ok = a && b && p.verified();
-                direct[i] &= ok;
+                *direct.entry(*input).or_insert(true) &= ok;
+                write!(table, "{sheet}\t{}\t", i + 1)?;
                 if p.incomplete > 0 {
                     writeln!(
                         table,
@@ -191,10 +192,10 @@ pub fn compare(output: &Path) -> Result<()> {
     fs::write(output.join("measurements.tsv"), table)?;
     println!(
         "{} of {} inputs verified at both sizes and scales",
-        direct.iter().filter(|x| **x).count(),
-        COUNT
+        direct.values().filter(|x| **x).count(),
+        direct.len()
     );
-    for (name, ok) in inputs.iter().zip(direct) {
+    for (name, ok) in direct {
         if !ok {
             println!("not verified: Qt/Item.{name}");
         }

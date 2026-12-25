@@ -1,4 +1,4 @@
-use super::cases::{COUNT, SCREENS};
+use super::cases::SCREENS;
 use serde_json::Value;
 use std::collections::BTreeSet;
 
@@ -8,7 +8,9 @@ fn each_tile_omits_one_registered_input_from_both_consumers() {
         .expect("registry");
     for screen in SCREENS {
         let inputs = screen.inputs();
-        assert_eq!(inputs.into_iter().collect::<BTreeSet<_>>().len(), COUNT);
+        if !screen.layers {
+            assert_eq!(inputs.iter().collect::<BTreeSet<_>>().len(), inputs.len());
+        }
         let (base, data) = screen.scene(false);
         let (omit, control) = screen.scene(true);
         let mut removed = BTreeSet::new();

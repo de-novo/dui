@@ -6,7 +6,8 @@ const INK: &str = "#173855";
 const TEAL: &str = "#008478";
 const GOLD: &str = "#ffb44a";
 const CORAL: &str = "#e45d46";
-pub const COUNT: usize = 20;
+mod layers;
+const COUNT: usize = 20;
 
 #[derive(Default)]
 struct Item {
@@ -42,6 +43,7 @@ struct Probe {
     input: &'static str,
     value: Value,
     target: Item,
+    ancestor: Option<(&'static str, Value)>,
     behind: Option<Item>,
     above: Option<Item>,
 }
@@ -52,6 +54,7 @@ impl Probe {
             input,
             value: value.into(),
             target,
+            ancestor: None,
             behind: None,
             above: None,
         }
@@ -59,6 +62,7 @@ impl Probe {
 
     fn panel(self, omit: bool) -> Item {
         let mut panel = Item::new("#e4eef7");
+        panel.properties.extend(self.ancestor);
         panel.children.extend(self.behind);
         panel.children.push(if omit {
             self.target
@@ -134,24 +138,38 @@ pub struct Screen {
     pub width: i32,
     pub height: i32,
     pub columns: i32,
+    pub layers: bool,
 }
-pub const SCREENS: [Screen; 2] = [
+const SMALL: Screen = Screen {
+    width: 390,
+    height: 844,
+    columns: 2,
+    layers: false,
+};
+const LARGE: Screen = Screen {
+    width: 1440,
+    height: 920,
+    columns: 4,
+    layers: false,
+};
+pub const SCREENS: [Screen; 4] = [
+    SMALL,
+    LARGE,
     Screen {
-        width: 390,
-        height: 844,
-        columns: 2,
+        layers: true,
+        ..SMALL
     },
     Screen {
-        width: 1440,
-        height: 920,
-        columns: 4,
+        layers: true,
+        ..LARGE
     },
 ];
 
 impl Screen {
     pub fn tile(self, index: i32) -> [i32; 4] {
         let width = self.width / self.columns;
-        let height = self.height / (COUNT as i32 / self.columns);
+        let count = if self.layers { layers::COUNT } else { COUNT };
+        let height = self.height / (count as i32 / self.columns);
         [
             width * (index % self.columns) + 6,
             height * (index / self.columns) + 6,
@@ -161,20 +179,28 @@ impl Screen {
     }
     pub fn name(self, omit: bool) -> String {
         format!(
-            "{}x{}-{}",
+            "{}{}x{}-{}",
+            if self.layers { "layers-" } else { "" },
             self.width,
             self.height,
             if omit { "omit" } else { "base" }
         )
     }
-    pub fn inputs(self) -> [&'static str; COUNT] {
+    pub fn inputs(self) -> Vec<&'static str> {
+        self.probes().into_iter().map(|p| p.input).collect()
+    }
+    fn probes(self) -> Vec<Probe> {
         let [_, _, w, h] = self.tile(0);
-        panels(w, h).map(|probe| probe.input)
+        if self.layers {
+            layers::panels(w, h).into()
+        } else {
+            panels(w, h).into()
+        }
     }
     pub fn scene(self, omit: bool) -> (Source, Value) {
         let mut root = Item::new("#fafbfd").size(self.width, self.height);
         let [_, _, w, h] = self.tile(0);
-        for (i, panel) in panels(w, h).into_iter().enumerate() {
+        for (i, panel) in self.probes().into_iter().enumerate() {
             let [x, y, _, _] = self.tile(i as i32);
             root.children.push(panel.panel(omit).at(x, y).size(w, h));
         }
@@ -227,10 +253,14 @@ impl Item {
         ));
         let mut facts = vec![];
         for (name, value) in &self.properties {
-            let expr = match value.as_str() {
-                Some("parent") => "parent".to_string(),
-                Some(origin) => format!("Item.{origin}"),
-                None => value.to_string(),
+            let expr = if let Some(ops) = value.as_array() {
+                layers::qml_list(ops)
+            } else {
+                match value.as_str() {
+                    Some("parent") => "parent".to_string(),
+                    Some(origin) => format!("Item.{origin}"),
+                    None => value.to_string(),
+                }
             };
             let text = format!("{name}: {expr}");
             let location = source.write(&text);

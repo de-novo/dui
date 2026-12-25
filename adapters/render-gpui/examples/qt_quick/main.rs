@@ -1,4 +1,4 @@
-//! External Qt Quick reference check. Run at the repository root, see .github/pr-evidence/qt-quick-items.
+//! External Qt Quick reference check. Run at the repository root, see .github/pr-evidence/qt-quick-layers.
 #![deny(clippy::unwrap_used, clippy::wildcard_enum_match_arm)]
 mod cases;
 mod compare;
@@ -162,19 +162,37 @@ fn run(output: &Path) -> Result<()> {
 }
 
 fn main() -> Result<()> {
-    let path = Path::new("target/qt-quick");
+    let backend = env::var("QT_QUICK_REFERENCE").unwrap_or_else(|_| "software".into());
+    let path = Path::new(match backend.as_str() {
+        "metal" => "target/qt-quick-metal",
+        "software" => "target/qt-quick",
+        _ => return Err("QT_QUICK_REFERENCE must be metal or software".into()),
+    });
     run(path)?;
     compare::compare(path)?;
     if env::args().any(|arg| arg == "--check") {
-        let evidence = Path::new(".github/pr-evidence/qt-quick-items");
-        for name in [
-            "390x844-base/assignments.tsv",
-            "1440x920-base/assignments.tsv",
-            "measurements.tsv",
-        ] {
-            if fs::read(path.join(name))? != fs::read(evidence.join(name))? {
-                return Err(format!("Qt comparison changed: {name}").into());
+        let evidence = Path::new(".github/pr-evidence/qt-quick-layers");
+        for screen in SCREENS {
+            let sources = if screen.layers {
+                evidence
+            } else {
+                Path::new(".github/pr-evidence/qt-quick-items")
+            };
+            for omit in [false, true] {
+                let file = Path::new(&screen.name(omit)).join("scene.qml");
+                if fs::read(path.join(&file))? != fs::read(sources.join(&file))? {
+                    return Err(format!("Qt source changed: {}", file.display()).into());
+                }
             }
+            let file = Path::new(&screen.name(false)).join("assignments.tsv");
+            if fs::read(path.join(&file))? != fs::read(evidence.join(&file))? {
+                return Err(format!("Qt assignments changed: {}", file.display()).into());
+            }
+        }
+        if fs::read(path.join("measurements.tsv"))?
+            != fs::read(evidence.join(format!("{backend}.tsv")))?
+        {
+            return Err(format!("Qt comparison changed: {backend}").into());
         }
     }
     Ok(())

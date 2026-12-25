@@ -71,7 +71,7 @@ fn drawn(text_color: &str) -> Raster {
         resampled: false,
     };
     let mut out = raster(4.0, 1.0);
-    let group = drawer.group(&mut out, of, inner, true, &mut Flag);
+    let group = drawer.group(&mut out, of, inner, None, &mut Flag);
     group.expect("drawn");
     out
 }

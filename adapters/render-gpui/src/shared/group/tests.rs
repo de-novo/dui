@@ -8,6 +8,7 @@ use gpui::{Bounds, size};
 use serde_json::{Value, json};
 
 /// One box of a test scene: id, parent, x, y, width, height, border width and styles.
+mod bounded;
 mod colour_glyphs;
 mod fields;
 mod glass;
@@ -203,7 +204,7 @@ fn draw_tree(
         (None, [Step::Group(of, _, inner)]) => {
             assert_eq!(refusal(&painter, of, inner), None);
             drawer
-                .group(&mut out, of, inner, true, &mut Blocks)
+                .group(&mut out, of, inner, None, &mut Blocks)
                 .expect("drawn");
         }
         (None, steps) | (Some(_), steps) => {
@@ -368,7 +369,7 @@ fn timing_of_a_page_with_several_groups() {
                     resampled: false,
                 };
                 drawer
-                    .group(&mut out, of, inner, true, &mut Blocks)
+                    .group(&mut out, of, inner, None, &mut Blocks)
                     .expect("drawn");
                 std::hint::black_box(&out);
             }
@@ -1431,7 +1432,7 @@ fn moved_and_equally_scaled_boxes_are_drawn_inside_a_group() {
         resampled: false,
     };
     drawer
-        .group(&mut out, of, inner, true, &mut Blocks)
+        .group(&mut out, of, inner, None, &mut Blocks)
         .expect("drawn");
     // The red box now covers 10..30 in both axes.
     assert!(near(at(&out, 5, 5), [0.0; 4]));
