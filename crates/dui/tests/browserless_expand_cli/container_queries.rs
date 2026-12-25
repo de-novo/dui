@@ -826,13 +826,7 @@ fn query_container_in_a_definite_column_is_local_to_its_panel() {
             "visibility:visible",
             "NaN,NaN",
         ),
-        (
-            columns,
-            "flex-wrap:wrap",
-            "",
-            "visibility:visible",
-            "NaN,NaN",
-        ),
+        (columns, "flex-wrap:wrap", "", "visibility:visible", "160,0"),
         (
             columns,
             "",
@@ -847,15 +841,15 @@ fn query_container_in_a_definite_column_is_local_to_its_panel() {
             "visibility:visible",
             "160,0",
         ),
-        (columns, "", "", "visibility:visible;width:240px", "NaN,NaN"),
-        (columns, "", "", "visibility:var(--state)", "NaN,NaN"),
+        (columns, "", "", "visibility:visible;width:240px", "160,0"),
+        (columns, "", "", "visibility:var(--state)", "160,0"),
         ("1fr 1fr", "", "", "visibility:visible", "NaN,NaN"),
         (
             columns,
             "overflow:visible",
             "",
             "visibility:visible",
-            "NaN,NaN",
+            "160,0",
         ),
         (
             columns,
@@ -872,13 +866,7 @@ fn query_container_in_a_definite_column_is_local_to_its_panel() {
             "visibility:visible",
             "NaN,NaN",
         ),
-        (
-            columns,
-            "",
-            "aspect-ratio:1",
-            "visibility:visible",
-            "NaN,NaN",
-        ),
+        (columns, "", "aspect-ratio:1", "visibility:visible", "160,0"),
     ] {
         let html = format!(
             r#"<!doctype html><html><head><style>
@@ -921,7 +909,12 @@ new IntersectionObserver(([entry])=>host.dataset.visible=String(entry.isIntersec
             settled.contains(&format!("data-rect=\"{expected}\"")),
             "{tracks} {panel} {figure} {query} {settled}"
         );
-        assert!(settled.contains("data-inside=\"NaN\""), "{settled}");
+        // The panel is as wide as its column, whatever its contents are.
+        let inside = expected.split(',').next().expect("width");
+        assert!(
+            settled.contains(&format!("data-inside=\"{inside}\"")),
+            "{settled}"
+        );
         assert_eq!(
             settled.contains("data-visible=\"true\""),
             expected == "160,0",
