@@ -111,6 +111,13 @@ fn a_page_that_logs_very_much_neither_blocks_nor_speaks_for_the_worker() {
 }";
     let measured = measured_texts(before, 1);
     assert_eq!(measured.widths, "30,80");
-    assert_eq!(measured.messages, "");
+    // Node may say something of its own there.
+    for said_by_page in ["xxx", "yyy", "execution-crashed"] {
+        assert!(
+            !measured.messages.contains(said_by_page),
+            "{}",
+            measured.messages
+        );
+    }
     assert_eq!(measured.reported_errors, 0);
 }
