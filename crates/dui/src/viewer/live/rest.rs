@@ -18,8 +18,7 @@ const LOADERS: usize = 2;
 /// How soon ended work is noticed.
 const CANCELLATION_CHECK: Duration = Duration::from_millis(200);
 /// How long the server is left alone after a look at all screens that found nothing new, at first
-/// and at most. A server can tell each open page that a file does not compile whenever somebody
-/// asks for that file, so the look itself can be what it speaks of.
+/// and at most. The look itself can be what it speaks of.
 const ECHO_PAUSES: [Duration; 2] = [Duration::from_millis(250), Duration::from_secs(1)];
 
 /// The screens that load now. A change that reaches one of them ends its loading.
@@ -36,9 +35,10 @@ pub(super) fn start(inner: &Arc<Inner>, cancel: &Arc<AtomicBool>) {
         let mut changes = ServedChanges::with(&inner.texts);
         let mut pause = Duration::ZERO;
         while let Some(words) = next_words(&inner, &cancel, &taken, Instant::now() + pause) {
+            let started = Instant::now();
             let found_news = look_at_all(&inner, &cancel, &taken, &mut changes);
             pause = pause_after(pause, found_news);
-            inner.change(&cancel, |state| state.turns.look(words));
+            inner.change(&cancel, |state| state.turns.look(words, started));
         }
     });
 }
@@ -74,8 +74,8 @@ fn wait<'a>(
 fn next_words(inner: &Inner, cancel: &AtomicBool, taken: &Taken, earliest: Instant) -> Option<u64> {
     wait_for(inner, cancel, |state| {
         make_way(inner, state, taken);
-        let asked = state.turns.asked();
-        asked.filter(|_| Instant::now() >= earliest)
+        let now = Instant::now();
+        state.turns.due(now).filter(|_| now >= earliest)
     })
 }
 
@@ -137,7 +137,8 @@ fn look_at_all(
     };
     let mut found_news = false;
     inner.change(cancel, |state| {
-        found_news = state.answers != answers.now;
+        // What a screen loaded since the last look was asked for the first time now.
+        found_news = differs(&state.answers, &answers.now);
         state.screens.compare(&shown, &answers, state.revision);
         state.answers = answers.now;
     });

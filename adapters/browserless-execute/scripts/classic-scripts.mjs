@@ -4,7 +4,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { checkIntegrity, classicScriptUrl, executableClassicScript } from '../document-scripts.mjs';
 import { readArtifact, rootReal } from '../host/artifacts.mjs';
-import { errors, serializeError } from '../host/errors.mjs';
+import { errors, recordThrown, serializeError } from '../host/errors.mjs';
 import {
   baseUrl, documentScriptsMode, htmlPath, servedMode, shellClassicScriptsMode,
 } from '../host/options.mjs';
@@ -41,8 +41,7 @@ export function executeInlineScript(script, source = null) {
     runWithCurrentScript(script, source ?? script.textContent ?? '', path.resolve(htmlPath));
     if (documentScriptsMode) documentScriptCounts.inline += 1;
   } catch (error) {
-    const serialized = serializeError(error, { type: 'script-error' });
-    errors.push(serialized);
+    const serialized = recordThrown(error, { type: 'script-error' });
     if (documentScriptsMode) documentScriptFailures.push({ ...serialized, type: 'inline-script-error' });
   }
 }
@@ -68,6 +67,8 @@ export function executeExternalClassicScript(script, initialUrl, recorded, defer
     documentScriptFailures.push({ type: 'external-script-unavailable', src, reason: 'no-local-artifact-file' });
     return;
   }
+  // An input that cannot be read is no exception of the page.
+  let isRead = false;
   try {
     let source = recorded?.source;
     if (deferred) {
@@ -78,14 +79,17 @@ export function executeExternalClassicScript(script, initialUrl, recorded, defer
     network.answered.push(recorded
       ? { url: url.href, type: 'script', source: 'recorded-script', sha256: recorded.sha256 }
       : { url: url.href, type: 'script', source: 'local-file', file });
-    runWithCurrentScript(script, source ?? readArtifact(file, 'utf8'), file, !!recorded);
+    source ??= readArtifact(file, 'utf8');
+    isRead = true;
+    runWithCurrentScript(script, source, file, !!recorded);
     const served = servedAt(file);
     if (served) scriptAddresses.add(served.url);
     if (deferred) documentScriptCounts.deferred += 1;
     documentScriptCounts.external += 1;
   } catch (error) {
-    const serialized = serializeError(error, { type: 'script-error', src });
-    errors.push(serialized);
+    const extra = { type: 'script-error', src };
+    const serialized = isRead ? recordThrown(error, extra) : serializeError(error, extra);
+    if (!isRead) errors.push(serialized);
     documentScriptFailures.push({ ...serialized, type: 'external-script-error' });
   }
 }

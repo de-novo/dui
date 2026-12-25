@@ -308,6 +308,8 @@ impl<'a> LayerText<'a> {
     }
 }
 
+/// The fill layers and scalars of one inline declaration block. Geometry that the block does
+/// not write stays absent in the layers: the stylesheet may still supply it.
 pub fn compose_background(input: &BackgroundInput<'_>) -> Vec<(m::StyleProperty, m::StyleValue)> {
     use m::StyleProperty as P;
     let shorthand = match input.shorthand.as_deref() {
@@ -390,7 +392,12 @@ fn fill_layers(image: &str, layers: &LayerText<'_>, input: &BackgroundInput<'_>)
         blend_mode: input.blend_mode.as_deref(),
     };
     match crate::fill::compose_layers(image, geometry) {
-        Ok(layers) => m::StyleValue::FillLayers { layers },
+        Ok(mut layers) => {
+            for layer in &mut layers {
+                leave_undeclared(layer, &geometry);
+            }
+            m::StyleValue::FillLayers { layers }
+        }
         Err(error) => {
             let css_property = error.css_property();
             let raw = match error {
@@ -408,6 +415,26 @@ fn fill_layers(image: &str, layers: &LayerText<'_>, input: &BackgroundInput<'_>)
                 format!("{css_property} requires unsupported layered-fill evaluation"),
             )
         }
+    }
+}
+
+/// Takes out the initial values of the longhands that the block does not write.
+fn leave_undeclared(layer: &mut m::FillLayer, geometry: &crate::fill::LayerGeometry<'_>) {
+    let axis = geometry.position_x.or(geometry.position_y);
+    if geometry.size.is_none() {
+        layer.size = None;
+    }
+    if geometry.position.or(axis).is_none() {
+        layer.position = None;
+    }
+    if geometry.repeat.is_none() {
+        layer.repeat = None;
+    }
+    if geometry.origin.is_none() {
+        layer.origin = None;
+    }
+    if geometry.clip.is_none() {
+        layer.clip = None;
     }
 }
 

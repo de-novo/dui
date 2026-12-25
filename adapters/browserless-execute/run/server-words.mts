@@ -37,7 +37,10 @@ const plain = (text: string) => text.replace(COLOURS, "").replace(/\s+/g, " ").t
 export function quotesServer(shown: string[]): boolean {
   const pieces = shown.map(plain).filter((text) => text.length >= LEAST_QUOTE);
   if (!pieces.length) return false;
-  const failed = [...errors, ...loggedErrors].map(({ message }) => String(message));
+  // As the page is told of an exception, which holds the message alone as well.
+  const failed = [...errors, ...loggedErrors].map(
+    ({ name, message }) => `Uncaught ${name ? `${name}: ` : ""}${message}`,
+  );
   const known = [...said.flatMap(textsOf), ...failed].map(plain);
   return known.some((text) => pieces.some((piece) => text.includes(piece)));
 }

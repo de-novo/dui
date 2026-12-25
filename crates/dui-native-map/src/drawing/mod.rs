@@ -1,10 +1,24 @@
 //! Resolved native drawing values, in source-model units.
+pub mod decoration;
+pub mod foreground;
+pub mod geometry;
 mod gradient;
+pub mod groups;
 mod image;
+pub mod inside;
+pub mod layers;
 mod mesh;
+pub mod moves;
+pub mod notch;
+pub mod outlines;
+pub mod particles;
+pub mod parts;
 pub mod path;
+pub mod polygon;
 pub mod shapes;
 pub mod superellipse;
+pub mod swift_mesh;
+
 pub use image::{image_paint, particle_image};
 pub use mesh::compose_mesh;
 
@@ -19,8 +33,32 @@ use serde::de::DeserializeOwned;
 pub static AREA: Area = Area {
     name: "drawing",
     controls: &[],
-    groups: &[],
+    groups: groups::GROUPS,
     kinds: &[
+        ValueKind {
+            name: "givenOutline",
+            convert: |v, c| {
+                style(
+                    v.filter(|_| *c.unit == crate::FactUnit::None)
+                        .and_then(|v| outlines::given(&v.to_json())),
+                )
+            },
+        },
+        ValueKind {
+            name: "pathOutline",
+            convert: |v, c| {
+                style(
+                    v.filter(|_| *c.unit == crate::FactUnit::None)
+                        .and_then(|v| {
+                            outlines::path(
+                                &v.to_json(),
+                                option(c, "space") == Some("layer"),
+                                option(c, "yAxis") == Some("down"),
+                            )
+                        }),
+                )
+            },
+        },
         ValueKind {
             name: "unitRect",
             convert: |v, c| style(image::rectangle(v, c)),
@@ -79,4 +117,10 @@ fn fill(layer: sm::FillLayer) -> sm::StyleValue {
     sm::StyleValue::FillLayers {
         layers: vec![layer],
     }
+}
+
+fn only(input: &serde_json::Value, keys: &[&str]) -> bool {
+    input
+        .as_object()
+        .is_some_and(|v| v.keys().all(|k| keys.contains(&k.as_str())))
 }

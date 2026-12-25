@@ -422,6 +422,11 @@ impl Screens {
         }
     }
 
+    /// Whether the server can say again now what it said before.
+    pub(super) fn can_echo(&self) -> bool {
+        self.mistakes.stand()
+    }
+
     /// Whether what ended last was only what the server had said before. Asked once for each end.
     pub(super) fn take_echo(&mut self) -> bool {
         std::mem::take(&mut self.mistakes.echo)

@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import recorded from "../../fixtures/native-corners/swiftui-shapes.json" with { type: "json" };
-import { flattenSegments, subpaths } from "../../adapters/native-map/path-geometry.mjs";
+import { flattenSegments, subpaths } from "../../adapters/native-map/drawing.mts";
 import { convertElement } from "./convert.mjs";
 
 const from = { syntax: "inline", text: "test", location: { file: "test", line: 1, column: 1, start: 0, end: 4 } };

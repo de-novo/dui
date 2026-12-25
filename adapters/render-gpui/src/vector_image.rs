@@ -414,6 +414,27 @@ mod tests {
     }
 
     #[test]
+    fn a_file_draws_the_pictures_that_it_holds_itself() {
+        let file = |href: &str| {
+            let text = format!(
+                "<svg xmlns='http://www.w3.org/2000/svg' width='20' height='10'>\
+                 <image x='5' width='10' height='10' href=\"{href}\"/></svg>"
+            );
+            let file = Vector::read(text.as_bytes()).expect("svg");
+            file.pixels(20, 10).expect("pixels")
+        };
+        let square = "data:image/svg+xml;base64,\
+            PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPScxMCcgaGVpZ2h0PScxMCc+\
+            PHJlY3Qgd2lkdGg9JzEwJyBoZWlnaHQ9JzEwJyBmaWxsPScjZmYwMDAwJy8+PC9zdmc+";
+        let pixel = |data: &[u8], x: usize| data[(5 * 20 + x) * 4..][..4].to_vec();
+        let drawn = file(square);
+        assert_eq!(pixel(&drawn, 2)[3], 0);
+        assert_eq!(pixel(&drawn, 10), [0, 0, 255, 255]);
+        // A browser fetches nothing for a picture file.
+        assert!(file("square.png").iter().all(|&part| part == 0));
+    }
+
+    #[test]
     fn a_file_without_a_size_has_only_proportions() {
         let natural = read("viewBox='0 0 20 10'").natural();
         assert!(!natural.sized);

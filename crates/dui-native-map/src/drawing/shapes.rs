@@ -14,7 +14,7 @@ pub struct Radius {
     pub y: f64,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Serialize)]
 pub struct Rect {
     pub left: f64,
     pub top: f64,
@@ -200,8 +200,8 @@ fn shape(n: &Fact, op: &str, pen: &mut Pen, degrees: bool) -> Option<Vec<S>> {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Outline {
-    path: DrawPath,
-    fill_rule: DrawFillRule,
+    pub path: DrawPath,
+    pub fill_rule: DrawFillRule,
 }
 
 pub fn outline(value: &Fact, degrees: bool) -> Result<Outline, String> {

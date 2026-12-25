@@ -324,21 +324,24 @@ impl Common {
 
 impl LiveState {
     /// The shown page heard the server. What that changes is known when it took it in; what it
-    /// means for the other screens can be looked at already.
+    /// means for the other screens can be looked at already, unless it can be an echo.
     fn server_heard(&mut self) {
         let now = Instant::now();
-        self.turns.hear(now);
+        self.turns.hear(now, self.screens.can_echo());
         self.take_as_word(now);
     }
 
     /// A word of the server can mean a change for any screen. What it only says again does not:
     /// each question for a broken file makes it say the same to every open page.
     fn server_spoke(&mut self) {
+        let now = Instant::now();
         self.turns.rest();
-        if !self.screens.take_echo() {
+        if self.screens.take_echo() {
+            self.turns.echo(now);
+        } else {
             self.turns.ask();
         }
-        self.take_as_word(Instant::now());
+        self.take_as_word(now);
     }
 
     /// The page of the shown screen takes nothing in any more. One that was open has everything

@@ -4,7 +4,7 @@
 // mass of 1, and its `corners` around the centre of mass or, for a circle, the `radius`.
 import { SKIN } from "./body-impact.mjs";
 import { gap } from "./motion-table.mjs";
-import { pointAt, subpaths } from "./path-geometry.mjs";
+import { pointAt, subpaths } from "./drawing.mts";
 
 /** How far the handles of the four curves of an oval reach. */
 const ROUND = 0.5522847498;

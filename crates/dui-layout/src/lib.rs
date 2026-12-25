@@ -22,6 +22,7 @@ mod math_italic;
 pub mod math_sign;
 mod measure;
 mod motion;
+pub mod shaped_text;
 pub use motion::svg_offset_transform;
 mod particle_view;
 mod pixel_snapping;
