@@ -39577,9 +39577,11 @@
     },
     {
       "cell": "style.truncationPosition=start",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; gtk host: used only where the pictures are not equal: text-label-overflow-start (dark); gtk-default host: used only where the pictures are not equal: text-label-overflow-start (dark)"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the gtk host's toolkit draws it",
+      "fixture": "rules/controls/measured/gtk.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk --filter text-label-overflow-start",
+      "detail": "Measured by scripts/platforms/gtk-host on Ubuntu 26.10, GTK 4.24.1, libadwaita 1.10.0: dui's picture of text-label-overflow-start (dark-inactive) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.truncationPosition=end",
@@ -39589,9 +39591,11 @@
     },
     {
       "cell": "style.truncationPosition=middle",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; gtk host: used only where the pictures are not equal: text-label-overflow-middle (dark); gtk-default host: used only where the pictures are not equal: text-label-overflow-middle (dark)"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the gtk host's toolkit draws it",
+      "fixture": "rules/controls/measured/gtk.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk --filter text-label-overflow-middle",
+      "detail": "Measured by scripts/platforms/gtk-host on Ubuntu 26.10, GTK 4.24.1, libadwaita 1.10.0: dui's picture of text-label-overflow-middle (dark-inactive) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.truncationPosition=end-filled",
@@ -39600,6 +39604,22 @@
       "fixture": "rules/controls/measured/appkit-values.v1.json",
       "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --filter text-before-space",
       "detail": "Drawn by scripts/platforms/appkit-value-host, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of text-before-space (light) is equal to the host's, and drawing it without the value changes it"
+    },
+    {
+      "cell": "style.truncationPosition=start-flush",
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the gtk host's toolkit draws it",
+      "fixture": "rules/controls/measured/gtk.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk --filter text-label-overflow-start",
+      "detail": "Measured by scripts/platforms/gtk-host on Ubuntu 26.10, GTK 4.24.1, libadwaita 1.10.0: dui's picture of text-label-overflow-start (dark-inactive) is equal to the host's, and drawing it without the value changes it"
+    },
+    {
+      "cell": "style.truncationPosition=middle-flush",
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the gtk host's toolkit draws it",
+      "fixture": "rules/controls/measured/gtk.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk --filter text-label-overflow-middle",
+      "detail": "Measured by scripts/platforms/gtk-host on Ubuntu 26.10, GTK 4.24.1, libadwaita 1.10.0: dui's picture of text-label-overflow-middle (dark-inactive) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.truncationPosition=inherit",

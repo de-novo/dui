@@ -29,16 +29,16 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
 | `android` | 211/1623 |
-| `gpui` | 7030/8909 |
+| `gpui` | 7034/8911 |
 | `gtk` | 448/1606 |
 | `ios` | 24/1589 |
 | `macos-appkit` | 570/1589 |
 | `macos-swiftui` | 570/1589 |
-| `web` | 5794/8909 |
+| `web` | 5794/8911 |
 
-Of the supported GPUI style cells, 5792 use Chrome as the primary reference, 1238 use a native host and 0 have no classified reference. Of 563 placeholders, 553 mark `=unresolved` and 10 stand in for concrete values. Another 1316 cells have no official renderer proof and 0 are otherwise unsupported. The legacy `gpuiChromeTestable` total includes native host matches.
+Of the supported GPUI style cells, 5792 use Chrome as the primary reference, 1242 use a native host and 0 have no classified reference. Of 563 placeholders, 553 mark `=unresolved` and 10 stand in for concrete values. Another 1314 cells have no official renderer proof and 0 are otherwise unsupported. The legacy `gpuiChromeTestable` total includes native host matches.
 
-Across 19 host variants, the raw verdicts record 296 direct matches, 1596 equivalent pictures, 108 cases with no visible effect and 12 with only unequal pictures. Counting each cell once across all hosts gives 190 direct matches, 1048 equivalent pictures, 50 with no visible effect and 5 unequal.
+Across 19 host variants, the raw verdicts record 304 direct matches, 1600 equivalent pictures, 108 cases with no visible effect and 8 with only unequal pictures. Counting each cell once across all hosts gives 194 direct matches, 1048 equivalent pictures, 50 with no visible effect and 3 unequal.
 
 Concrete values drawn as placeholders appear in `summary.concretePlaceholderCells` and count toward unsupported values. The recorded cells are `style.backdropBlur=length:percent`, `style.borderBottomWidth=length:percent`, `style.borderLeftWidth=length:percent`, `style.borderRightWidth=length:percent`, `style.borderTopWidth=length:percent`, `style.borderWidth=length:percent`, `style.shadowBlur=length:percent`, `style.shadowSpread=length:percent`, `style.shadowX=length:percent`, `style.shadowY=length:percent`.
 
@@ -57,7 +57,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `Compose` | 1014 | 846 | 563 | 166 | 2 | 467 | 188 | 0 | 0 | 1 | 51 | 31 | 152 | 10 | 0 |
 | `Flutter` | 2824 | 2557 | 2240 | 218 | 49 | 905 | 200 | 0 | 0 | 6 | 59 | 30 | 312 | 10 | 0 |
 | `GPUI` | 48 | 47 | 0 | 1 | 0 | 5 | 78 | 0 | 0 | 0 | 10 | — | — | — | — |
-| `GTK` | 307 | 294 | 92 | 13 | 0 | 377 | 119 | 0 | 0 | 4 | 21 | 15 | 44 | 11 | 3 |
+| `GTK` | 307 | 294 | 92 | 13 | 0 | 377 | 119 | 0 | 0 | 4 | 21 | 19 | 46 | 11 | 1 |
 | `Qt` | 29 | 29 | 0 | 0 | 0 | 24 | 20 | 0 | 0 | 1 | 3 | — | — | — | — |
 | `ReactNative` | 162 | 162 | 5 | 0 | 0 | 1 | 95 | 0 | 0 | 1 | 16 | — | — | — | — |
 | `Web` | 733 | 599 | 0 | 0 | 0 | 134 | 311 | 4 | 0 | 13 | 43 | — | — | — | — |
@@ -454,7 +454,7 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `lineStrutLeadingDistribution` | — | — | yes | no | — | — | 9 | — | — | — | — | — | — | — | — | 0/0 | 4/6 | 0/0 | 0/0 | 0/0 | 0/0 | 4/6 | layout 4/6 |
 | `lineStrutMode` | — | — | yes | no | — | — | 9 | — | — | — | — | — | — | — | — | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
 | `fontExtentPadding` | — | — | yes | yes | 1 | 5 | — | — | — | — | 1 | — | — | — | — | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 4/5 |
-| `truncationPosition` | — | — | yes | no | 1 | 2 | — | — | 3 | — | — | — | — | 10 | 3 | 0/0 | 3/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/7 | layout 3/7 |
+| `truncationPosition` | — | — | yes | no | 1 | 2 | — | — | 3 | — | — | — | — | 10 | 3 | 0/0 | 7/9 | 0/0 | 0/0 | 0/0 | 0/0 | 0/9 | layout 7/9 |
 | `overlongLineAlign` | — | — | yes | yes | — | — | — | — | — | — | — | — | — | 7 | 2 | 0/0 | 4/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout 4/6 |
 | `textWidthBasis` | — | — | yes | yes | — | — | 9 | — | — | — | 1 | — | — | — | — | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
 | `paragraphSpacing` | — | — | yes | yes | — | — | 2 | — | — | — | — | — | — | 1 | — | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 35/36 | layout 35/36 |

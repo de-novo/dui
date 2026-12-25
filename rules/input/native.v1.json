@@ -18830,8 +18830,8 @@
           "property": "truncationPosition",
           "kind": "keyword",
           "values": {
-            "start": "start",
-            "middle": "middle",
+            "start": "start-flush",
+            "middle": "middle-flush",
             "end": "end"
           },
           "partial": true

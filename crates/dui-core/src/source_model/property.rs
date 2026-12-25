@@ -786,6 +786,8 @@ pub enum StyleProperty {
     /// `includeFontPadding`).
     FontExtentPadding,
     /// Where truncated text shows its ellipsis (Android `ellipsize`, SwiftUI `truncationMode`).
+    /// The flush positions keep the suffix at the line end by letting the ellipsis
+    /// advance through the remaining space without stretching its ink.
     TruncationPosition,
     /// Where a line begins that is wider than its box: at the start edge, at the left edge, or
     /// where its alignment puts it (`UILabel`, `NSTextField` and the text systems of Apple).
