@@ -42,6 +42,7 @@ type Shown = (f32, Vec<(u16, Style, bool)>);
 /// The width of each text of `drawing`, which stands in a page whose text is 20 pixels in the
 /// family of [`page`], and the faces of its letters by name, weight and slope.
 fn drawn(drawing: &Value) -> Vec<Shown> {
+    #[cfg(target_os = "macos")]
     text_shadow::install_for_test();
     let (model, env, _fonts) = page();
     let family = model["root"]["style"][0]["value"]["value"]
