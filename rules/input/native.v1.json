@@ -24631,7 +24631,8 @@
         {
           "property": "rowGap",
           "kind": "gridItemGap",
-          "field": "rows"
+          "field": "rows",
+          "unresolved": "A single grid gap needs known, equal spacing between adjacent tracks"
         },
         {
           "property": "alignContent",
@@ -24682,7 +24683,8 @@
         {
           "property": "columnGap",
           "kind": "gridItemGap",
-          "field": "columns"
+          "field": "columns",
+          "unresolved": "A single grid gap needs known, equal spacing between adjacent tracks"
         },
         {
           "property": "justifyContent",

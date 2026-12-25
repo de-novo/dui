@@ -1801,6 +1801,7 @@
      "make": "record",
      "type": "gridItem",
      "given": {
+      "size": { "value": { "flexible": {} } },
       "spacing": null,
       "alignment": null
      },
