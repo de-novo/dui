@@ -1,5 +1,6 @@
 // What answers an XMLHttpRequest: a written answer, a file of the build, or a recorded response.
 import { corsDecision, remoteBodyBytes } from "../remote-rules.mjs";
+import { servedMode } from "../host/options.mjs";
 import { readArtifact, servedContentType } from "../host/artifacts.mjs";
 import { answerParts, type AnswerParts } from "./declared-answer.mts";
 import { localRequestFile } from "./fetch.mjs";
@@ -41,8 +42,8 @@ function recordedAnswer(url: string, facts: RequestFacts): RequestAnswer {
   };
   const ineligible = ineligibleRemoteRequestReason(facts, url);
   if (ineligible) return unanswered(ineligible);
-  const remote = remoteResourceEntry(url);
-  // The shell reads a public address after this run and executes again with what it found.
+  const remote = servedMode ? undefined : remoteResourceEntry(url);
+  // Only built pages can replay a public response for a script request.
   if (!remote) return waiting("no recorded remote response");
   const decision = corsDecision(remote, url, {
     initiator: type,
