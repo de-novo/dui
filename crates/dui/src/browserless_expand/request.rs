@@ -10,15 +10,28 @@ use std::{
     sync::{Arc, atomic::AtomicBool},
 };
 
-/// Virtual-time execution selection. The default is the legacy combined document; exact
-/// states are opt-in so a default execution reuses the same worker input and cache key as
-/// before time states existed.
+/// Which moment of its virtual time an executed page is shown at. The command line, the viewer
+/// and the archive ask for the default; the worker chooses that moment (`time/shown-time.mts`).
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum ExecuteTimeSelection {
+    /// After the last change of a page whose work ends, else as the page settled.
     #[default]
+    Shown,
+    /// One document of all times. A value that differs between times is unknown in it.
     Combined,
     Settle,
     TimeMs(u64),
+}
+
+impl ExecuteTimeSelection {
+    /// An offered virtual time in milliseconds, or the word for a moment.
+    pub fn from_text(text: &str) -> Option<Self> {
+        match text {
+            "settle" => Some(Self::Settle),
+            "combined" => Some(Self::Combined),
+            time => time.parse().ok().map(Self::TimeMs),
+        }
+    }
 }
 
 #[derive(Clone, Debug, Default)]
@@ -47,7 +60,6 @@ pub struct ExecuteOptions {
     /// The route whose screen to execute when the component is the screen of several routes.
     pub route: Option<String>,
     pub timeout_ms: Option<u64>,
-    /// Optional exact virtual execution time. `Combined` is the default legacy view.
     pub execute_time: ExecuteTimeSelection,
     pub memory_mebibytes: Option<u64>,
     pub report_path: Option<PathBuf>,

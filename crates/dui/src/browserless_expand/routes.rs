@@ -87,6 +87,22 @@ fn screen_matches_route(screen: &sm::Screen, route: &str) -> bool {
     false
 }
 
+/// The screen an address of the app leads to: the one with exactly this route, the target of a
+/// declared redirect, or the only one whose template fits.
+pub(super) fn screen_for_route<'a>(model: &'a SourceModel, route: &str) -> Option<&'a sm::Screen> {
+    let is_exact = |screen: &&sm::Screen| {
+        (screen.route.as_deref()).is_some_and(|own| normalize_route_path(own) == route)
+    };
+    if let Some(screen) = model.screens.iter().find(is_exact) {
+        return Some(screen);
+    }
+    if let sm::RedirectResolution::Screen { screen, .. } = sm::resolve_redirect(model, route) {
+        return model.screens.iter().find(|one| one.id == screen);
+    }
+    let mut fitting = (model.screens.iter()).filter(|screen| screen_matches_route(screen, route));
+    fitting.next().filter(|_| fitting.next().is_none())
+}
+
 /// A requested route that is the source of a declared redirect chain ending at a screen of
 /// the requested component. Execution requests `from`; the proof requires the document to
 /// settle at `target`.
@@ -449,6 +465,28 @@ mod tests {
                 .0,
             "https://site.example/custom"
         );
+    }
+
+    #[test]
+    fn an_address_leads_to_the_screen_with_its_route() {
+        let mut model = screens_model(&[
+            ("/chat", "chat.ts#Chat"),
+            ("/a", "a.ts#A"),
+            ("/b", "b.ts#B"),
+        ]);
+        for (screen, template) in model.screens[1..]
+            .iter_mut()
+            .zip(["/user/:id", "/:any/:id"])
+        {
+            screen.route = None;
+            screen.route_template = Some(template.into());
+        }
+        let component =
+            |model, route| super::screen_for_route(model, route).map(|one| one.component.clone());
+        assert_eq!(component(&model, "/chat").as_deref(), Some("chat.ts#Chat"));
+        assert_eq!(component(&model, "/x/1").as_deref(), Some("b.ts#B"));
+        assert_eq!(component(&model, "/user/1"), None, "two templates fit");
+        assert_eq!(component(&model, "/nowhere"), None);
     }
 
     #[test]

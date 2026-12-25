@@ -2,6 +2,8 @@
 > 2026-12-25: 영어판에 앱 자신의 로그인 폼으로 세션을 얻는 규칙과 저장한 뒤 화면을 다시 여는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-25: 영어판에 적어 둔 응답의 필드(`status`, `headers` 등), 응답 없는 요청의 규칙, 화면의 불러오는 중·오류·빈 상태(`execution.requests`, `<state>@loading` 등)가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-25: 영어판에서 내용을 알 수 없는 저장소 키에 임의 문자열을 넣지 않고 `needsSession`으로 알리며, 로그인이 필요한 화면을 샘플 세션으로 보여 주는 `<state>@session` 상태를 더하도록 바뀌었다. 이 번역본은 아직 동기화되지 않았다.
+> 2026-12-25: 영어판에, 실행한 페이지의 프레임이 같은 앱의 화면을 가리키면 그 화면을 실행해 `embeddedDocument`에 담는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-25: 영어판에 `@supports` 조건을 속성별로 잰 단어·길이로 판정하는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-25: 영어판의 `highlight`에 빈 입력칸의 안내 글을 꾸미는 값 `placeholder`(CSS `::placeholder`)가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판 룩 표의 부품에 슬롯의 그림을 비율대로 상자에 맞추는 `fills`, 여러 수의 곱을 따르는 `times` 목록, 일반 뷰 안의 컨트롤에도 전해지는 `hands`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판의 `fontMetricsRounding`에, 글꼴이 아니라 줄 간격을 더한 줄을 반올림하는 값 `line`(Flutter)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
@@ -280,6 +282,9 @@
 > 또한 요소 부착 declaration의 선택적 `important` 불리언, inline `!important`의 캐스케이드 순서와 unreadable stylesheet 규칙은 아직 동기화되지 않았습니다 (#934).
 > 또한 실행기가 각 애플리케이션 작업 뒤 완전한 microtask checkpoint를 관찰한 다음 virtual timer를 선택하는 event-loop 순서 규칙은 아직 동기화되지 않았습니다.
 > 또한 실행 시간 상태(`executedDocument.time`, `time:` provenance, 최대 8개 상태·settle 후 10000 ms 범위, zero-delay continuation 귀속, `--execute-time-ms`와 viewer `time` 선택) 규칙은 아직 동기화되지 않았습니다.
+>
+> 2026-12-25: 영어판에서 실행한 페이지를 기본으로 한 시점(모든 작업이 끝났으면 마지막 변화 뒤, 아니면 안정된 때)으로 보여 주는 규칙과 `shown-before-the-end` 진단, `--execute-time-ms combined`이 추가되었다. 이 번역에는 아직 반영되지 않았다.
+> 2026-12-25: 영어판에 `--execute-time-ms settle`(안정된 상태를 시점을 모른 채 선택)이 추가되었다. 이 번역에는 아직 반영되지 않았다.
 > 또한 `clipShape` 클립 도형 union 스타일 개념(`clip-path` 기본 도형과 레거시 `clip`), 그 값 구조 설명과 플랫폼별 매핑 표는 아직 동기화되지 않았습니다 (#1566).
 > 또한 `replacedContentFit`/`replacedContentPosition` 대체 콘텐츠 맞춤·위치 union 스타일 개념(CSS `object-fit`/`object-position`), `position` 값 구조 설명과 플랫폼별 매핑 표는 아직 동기화되지 않았습니다 (#1581).
 > ⚠️ 이 번역은 최신이 아닐 수 있다. [영어 원문](../en/source-model.md)을 기준으로 본다.

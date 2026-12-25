@@ -17,7 +17,7 @@ fn undecided_scrollbar_evidence_keeps_layout_reads_proven() {
         directory.path(),
         r#"
 const sheet = document.createElement('style');
-sheet.textContent = '@supports (scrollbar-width: thin){*{scrollbar-width:thin}} .probe{width:40px;height:10px}';
+sheet.textContent = '@supports (display: unlisted){*{scrollbar-width:thin}} .probe{width:40px;height:10px}';
 document.head.appendChild(sheet);
 const probe = document.createElement('main');
 probe.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
@@ -77,7 +77,7 @@ fn undecided_scrollbar_evidence_on_folded_inline_keeps_flow_siblings_proven() {
         directory.path(),
         r#"
 const sheet = document.createElement('style');
-sheet.textContent = '@supports (scrollbar-width: thin){*{scrollbar-width:thin;scrollbar-color:#444 transparent}} body{margin:0} widget-host{display:inline} .inner-block{display:block;width:50px;height:20px} .row{display:flex;width:320px;height:40px}';
+sheet.textContent = '@supports (display: unlisted){*{scrollbar-width:thin;scrollbar-color:#444 transparent}} body{margin:0} widget-host{display:inline} .inner-block{display:block;width:50px;height:20px} .row{display:flex;width:320px;height:40px}';
 document.head.appendChild(sheet);
 const root = document.createElement('main');
 root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
@@ -125,7 +125,7 @@ fn undecided_inherited_scrollbar_evidence_keeps_descendant_reads_proven() {
         directory.path(),
         r#"
 const sheet = document.createElement('style');
-sheet.textContent = '@supports (scrollbar-width: thin){html{scrollbar-width:thin;scrollbar-color:#444 transparent}} body{margin:0} .probe{width:40px;height:10px;display:block}';
+sheet.textContent = '@supports (display: unlisted){html{scrollbar-width:thin;scrollbar-color:#444 transparent}} body{margin:0} .probe{width:40px;height:10px;display:block}';
 document.head.appendChild(sheet);
 const probe = document.createElement('main');
 probe.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
@@ -161,7 +161,7 @@ fn undecided_scrollbar_evidence_on_scroll_container_keeps_outer_box_proven() {
         directory.path(),
         r#"
 const sheet = document.createElement('style');
-sheet.textContent = '@supports (scrollbar-width: thin){.scroller{scrollbar-width:thin}} body{margin:0} .scroller{width:200px;height:100px;overflow:auto;display:block} .after{width:50px;height:10px;display:block}';
+sheet.textContent = '@supports (display: unlisted){.scroller{scrollbar-width:thin}} body{margin:0} .scroller{width:200px;height:100px;overflow:auto;display:block} .after{width:50px;height:10px;display:block}';
 document.head.appendChild(sheet);
 const root = document.createElement('main');
 root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
@@ -211,7 +211,7 @@ fn undecided_scrollbar_width_on_non_scroll_containers_never_blocks_layout() {
         directory.path(),
         r#"
 const sheet = document.createElement('style');
-sheet.textContent = '@supports (scrollbar-width: thin){*{scrollbar-width:thin}} .probe{display:block;overflow:visible;width:40px;height:10px}';
+sheet.textContent = '@supports (display: unlisted){*{scrollbar-width:thin}} .probe{display:block;overflow:visible;width:40px;height:10px}';
 document.head.appendChild(sheet);
 const probe = document.createElement('main');
 probe.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');

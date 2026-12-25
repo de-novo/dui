@@ -22,6 +22,7 @@ use super::{
         probe_context::{ProbeContext, ProbeFailure},
         request::PrepareModelRequest,
         runtime_fonts,
+        time_diagnostics::forget_late_changes,
         verification::non_finite_layout_answers,
     },
     first_run::{ExecutedRun, RecoveredReads, layout_options},
@@ -262,7 +263,7 @@ impl<'a> LayoutBridge<'a> {
             Err(error) => {
                 self.stop_without_layout(round, executor_cpu_ms, reads, error);
                 return Ok(RoundEnd::Finished(Some(Box::new(
-                    self.publish(expansion, &run.model)?,
+                    self.publish(expansion, run)?,
                 ))));
             }
         };
@@ -310,7 +311,7 @@ impl<'a> LayoutBridge<'a> {
                 ));
             }
             return Ok(RoundEnd::Finished(Some(Box::new(
-                self.publish(expansion, &run.model)?,
+                self.publish(expansion, run)?,
             ))));
         }
         self.schedule
@@ -372,16 +373,17 @@ impl<'a> LayoutBridge<'a> {
     fn publish(
         &self,
         expansion: RoundExpansion,
-        model: &SourceModel,
+        run: &mut ExecutedRun,
     ) -> Result<ExpandedModel, (u8, Value)> {
+        let late = forget_late_changes(&run.output, &mut run.model);
         let mut expanded = expansion.fixed_point.expanded;
-        if let Some(components) = expansion.published {
+        if !late && let Some(components) = expansion.published {
             expanded.model.components = components;
             return Ok(expanded);
         }
         drop(expanded);
         let mut fonts = FontSession::executing(self.model_path);
-        expand_container_query_fixed_point(&mut fonts, model, &self.options)
+        expand_container_query_fixed_point(&mut fonts, &run.model, &self.options)
             .map(|fixed_point| fixed_point.expanded)
             .map_err(internal)
     }

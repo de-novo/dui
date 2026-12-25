@@ -45,7 +45,8 @@ import { bindReadsToNodes, measurementReport, textProbeReport } from './measurem
 import { probeOutput } from './probe-output.mjs';
 import { selectedTimeSnapshot } from './time-snapshot.mjs';
 import {
-  earliestUnfinishedStateTime, offerTimeStates, timeStateReport, timeStateSelectionError,
+  chooseShownMoment, earliestUnfinishedStateTime, offerTimeStates, timeStateReport,
+  timeStateSelectionError,
 } from './time-state-report.mjs';
 
 function inputReport() {
@@ -133,6 +134,7 @@ export function executionResult(dialog, progress) {
     tree: serializeDocumentTree(),
   };
   const offered = offerTimeStates(incompleteFrom);
+  const shown = chooseShownMoment(offered, incompleteFrom);
   const selectionError = timeStateSelectionError(offered.times);
   const snapshot = selectionError === null ? selectedTimeSnapshot : null;
   const report = documentReport(snapshot, final);
@@ -175,7 +177,7 @@ export function executionResult(dialog, progress) {
     measurementReads: measurementReport(snapshot, lookups, reads),
     timerDrain: progress.timerDrain,
     settle: { quietMs: SETTLE_QUIET_MS, virtualTime: settleTime, pendingTimers: virtualTimers.size },
-    timeStates: timeStateReport(snapshot, offered, selectionError, incompleteFrom),
+    timeStates: timeStateReport(snapshot, offered, selectionError, incompleteFrom, shown),
     viewportScrollThrough: progress.viewportScrollThrough,
     shellScripts: shellScriptReport(),
     documentScripts: documentScriptReport(snapshot),

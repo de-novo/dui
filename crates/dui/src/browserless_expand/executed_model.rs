@@ -8,11 +8,11 @@ use super::{
     shadow_conversion::convert_with_shadow_roots,
     shipped_identity::shipped_paths,
     static_evidence::{copy_static_document_evidence, static_document_evidence_map},
+    time_diagnostics::{shown_moment_diagnostic, unfinished_time_diagnostic},
     verification::{
         LAYOUT_READ_UNKNOWN, LayoutReadTaint, RANDOM_VALUES_UNSEEDED, SCRIPT_ANIMATION_UNVERIFIED,
-        SHADOW_ROOT_UNRESOLVED, TIMER_DRAIN_INCOMPLETE, layout_read_taint_message,
-        never_settled_time_dependent, never_settled_time_dependent_diagnostic,
-        non_finite_layout_answers, stamp_layout_read_taint,
+        SHADOW_ROOT_UNRESOLVED, layout_read_taint_message, non_finite_layout_answers,
+        stamp_layout_read_taint,
     },
 };
 use dui_core::source_model::{self as sm, Node, SourceModel};
@@ -160,6 +160,7 @@ pub(super) fn model_with_executed_root(
             location: None,
         }),
         unfinished_time_diagnostic(execution),
+        shown_moment_diagnostic(execution),
         layout_gaps.any().then(|| layout_gaps.diagnostic(execution)),
         script_animation_diagnostic(execution),
         unseeded_values_diagnostic(execution),
@@ -302,25 +303,6 @@ fn unresolved_shadow_diagnostic(model: &SourceModel, component: &str) -> Option<
         code: SHADOW_ROOT_UNRESOLVED.to_owned(),
         message: format!("The executed document contains {count} shadow host(s) whose content or scoped style evidence is outside the exact default-slot, empty-live-region, or empty-sheetless-tree proofs. Their light children are not credited as rendered content, generated shadow content is not attributed to a source box, and the screen is unverified ({SHADOW_ROOT_UNRESOLVED})."),
         location: None,
-    })
-}
-
-/// Reports a run that never settled, or one whose timers a drain bound cut off.
-fn unfinished_time_diagnostic(execution: &Value) -> Option<sm::Diagnostic> {
-    if never_settled_time_dependent(execution) {
-        return Some(never_settled_time_dependent_diagnostic(execution));
-    }
-    if execution["settled"] != true || !execution["timeStates"]["selection"].is_null() {
-        return None;
-    }
-    let due = execution["timeStates"]["unfinishedFromMs"].as_u64()?;
-    let pending = execution["settle"]["pendingTimers"].as_u64().unwrap_or(0);
-    Some(sm::Diagnostic {
-        code: TIMER_DRAIN_INCOMPLETE.into(),
-        location: None,
-        message: format!(
-            "A drain bound stopped execution with {pending} virtual task(s) pending, the earliest due at {due} ms inside the time-state horizon. The combined document is drawn but may lack their effects, so the whole screen is unverified ({TIMER_DRAIN_INCOMPLETE}). Only completed deadlines are offered or selectable."
-        ),
     })
 }
 

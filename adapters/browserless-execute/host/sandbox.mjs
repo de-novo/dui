@@ -20,11 +20,31 @@ fixEventTimes();
 fixHardware();
 fixStyleFacts();
 
+/**
+ * Whether a frame would show a page that is already twice around it. A browser leaves such a
+ * frame empty (HTML, "process the iframe attributes"); Chrome lets a page show itself once.
+ */
+function nestsWithoutEnd(element, url) {
+  if (element?.localName !== 'iframe' && element?.localName !== 'frame') return false;
+  const address = url.split('#', 1)[0];
+  let around = 0;
+  let view = element.ownerDocument.defaultView;
+  while (view) {
+    if (view.document.URL.split('#', 1)[0] === address) around += 1;
+    if (view.parent === view) break;
+    view = view.parent;
+  }
+  return around > 1;
+}
+
 // jsdom fetches linked stylesheets (and their imports) through this interceptor, but it
 // does not check the response's MIME type. The stylesheet decision is made here, the way
 // a browser makes it, so a refused sheet never enters jsdom's CSSOM and its owner fires
 // `error` rather than `load`.
 const localResourceInterceptor = requestInterceptor(async (request, { element } = {}) => {
+  if (nestsWithoutEnd(element, request.url)) {
+    return new Response('', { status: 200, headers: { 'content-type': 'text/html' } });
+  }
   const file = fetchLocal(request.url, false, stylesheetFetchOwner(element) ? 'style' : undefined);
   if (file) {
     let bytes;

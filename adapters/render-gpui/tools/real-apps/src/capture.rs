@@ -128,6 +128,11 @@ fn prepare(chrome: &mut Chrome, tab: &str, target: &Target, script: &str) -> Res
         "Emulation.setEmulatedMedia",
         json!({ "features": [{ "name": "prefers-color-scheme", "value": "light" }] }),
     )?;
+    // The page a person looks at has the focus, so its focused field shows it.
+    call(
+        "Emulation.setFocusEmulationEnabled",
+        json!({ "enabled": true }),
+    )?;
     call("Emulation.setLocaleOverride", json!({ "locale": "en-US" }))?;
     call(
         "Emulation.setTimezoneOverride",

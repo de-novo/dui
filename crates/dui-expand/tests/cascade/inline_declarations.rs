@@ -582,7 +582,7 @@ fn inline_background_color_requires_a_proven_variable_and_winning_longhand() {
         ("background-color", ".card{animation:change 1s}", None),
         (
             "background-color",
-            "@supports (unknown:value){.card{background-color:#abcdef!important}}",
+            "@supports (display:unlisted){.card{background-color:#abcdef!important}}",
             None,
         ),
         ("background", "", None),

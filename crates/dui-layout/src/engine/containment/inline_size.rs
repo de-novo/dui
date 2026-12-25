@@ -1,6 +1,6 @@
 //! Boxes whose contents do not count in their width.
 
-use super::{Boundary, independent, scrolls};
+use super::{Boundary, escaping::independent, scrolls};
 use crate::engine::{
     output::LayoutError,
     tree_build::{builder::Builder, record::Record},
@@ -25,6 +25,7 @@ impl Builder<'_> {
     pub(in crate::engine) fn prepare_containment(
         &mut self,
         ids: &BTreeSet<String>,
+        root: NodeId,
     ) -> Result<(), LayoutError> {
         let styled = std::mem::take(&mut self.inline_contained);
         if ids.is_empty() && styled.is_empty() {
@@ -51,6 +52,8 @@ impl Builder<'_> {
                 }
                 continue;
             }
+            self.lift_viewport_boxes(outer, root)?;
+            self.mark_apart(outer);
             self.detach_inline(outer, width)?;
             if evidence {
                 self.contained.insert(id);

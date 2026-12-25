@@ -179,6 +179,9 @@ impl TextIndent {
 pub(super) struct IntrinsicSize {
     pub(super) width: Option<f64>,
     pub(super) height: Option<f64>,
+    /// Whether one side follows from the other. A picture has such a ratio; a control and an
+    /// embedded document have two sides that say nothing about each other.
+    pub(super) proportional: bool,
 }
 
 impl IntrinsicSize {
@@ -186,11 +189,13 @@ impl IntrinsicSize {
         Self {
             width: Some(width),
             height: Some(height),
+            proportional: true,
         }
     }
 
+    /// The two sides of a picture, whose ratio it keeps.
     pub(super) fn pair(self) -> Option<(f64, f64)> {
-        self.width.zip(self.height)
+        self.width.zip(self.height).filter(|_| self.proportional)
     }
 }
 
@@ -202,6 +207,8 @@ pub(super) struct LeafContext {
     pub(super) container_strut: InlineStrut,
     pub(super) intrinsic: Option<IntrinsicSize>,
     pub(super) float_rects: Vec<FloatRect>,
+    /// The width of the floats that are on the line when nothing limits it.
+    pub(super) floats_on_line: f64,
     pub(super) replaced_shrink_to_available: bool,
     pub(super) no_wrap: bool,
     /// Wrapped text is as wide as its longest line (Flutter `TextWidthBasis.longestLine`).

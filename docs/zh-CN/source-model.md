@@ -2,6 +2,8 @@
 > 2026-12-25：英文版新增了由应用自己的登录表单生成会话的规则，以及保存之后重新打开画面的规则。本译文尚未同步。
 > 2026-12-25：英文版新增了书写响应的字段（`status`、`headers` 等）、无人应答的请求的规则，以及画面的加载中、出错和空状态（`execution.requests`、`<state>@loading` 等）。本译文尚未同步。
 > 2026-12-25：英文版改为不再为内容未知的存储键填入虚构文本，而是以 `needsSession` 报告，并新增用示例会话显示登录后画面的 `<state>@session` 状态。本译文尚未同步。
+> 2026-12-25：英文版新增了规则：执行页面时，框架若指向同一应用的界面，则执行该界面并存入 `embeddedDocument`。本译文尚未同步。
+> 2026-12-25：英文版新增了按各属性实测的关键词和长度判定 `@supports` 条件的规则。本翻译尚未同步。
 > 2026-12-25：英文版的 `highlight` 新增了 `placeholder`（CSS `::placeholder`），用于空输入框的占位文字。本译文尚未同步。
 > 2026-12-24：英文版外观表的部件新增 `fills`，按比例把插槽中的图片放进一个框；`times` 可为多个数的列表并取其乘积；`hands` 也传给普通视图内的控件。本译文尚未同步。
 > 2026-12-24：英文版的 `fontMetricsRounding` 新增取值 `line`（Flutter）：取整的是加上行距后的行，而不是字体本身。本译文尚未同步。
@@ -281,6 +283,9 @@
 > 也未同步元素附属 declaration 的可选 `important` 布尔值、inline `!important` 的层叠顺序，以及 unreadable stylesheet 规则（#934）。
 > 也未同步执行器在每个应用程序任务之后观察完整 microtask checkpoint、再选择下一个 virtual timer 的 event-loop 顺序规则。
 > 也未同步执行时间状态规则（`executedDocument.time`、`time:` 来源、最多 8 个状态、settle 后 10000 ms 范围、zero-delay continuation 归属，以及 `--execute-time-ms` 和 viewer `time` 选择）。
+>
+> 2026-12-25：英文版新增规则：默认以一个时刻显示已执行的页面（所有工作结束时为最后一次变化之后，否则为稳定时），并新增诊断 `shown-before-the-end` 与 `--execute-time-ms combined`。本译文尚未同步。
+> 2026-12-25：英文版新增 `--execute-time-ms settle`（无需知道时间即可选择已稳定的状态）。本译文尚未同步。
 > 也未同步 `clipShape` 剪辑形状 union 样式概念（`clip-path` 基本形状与遗留 `clip`）、其值结构说明与各平台映射表（#1566）。
 > 也未同步 `replacedContentFit`/`replacedContentPosition` 替换内容适配与位置 union 样式概念（CSS `object-fit`/`object-position`）、`position` 值结构说明与各平台映射表（#1581）。
 > ⚠️ 本译文可能已过时，请以[英文原文](../en/source-model.md)为准。

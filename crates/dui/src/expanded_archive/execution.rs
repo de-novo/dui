@@ -167,23 +167,50 @@ impl ArchiveExecution {
                 location: Some(screen.location.clone()),
             });
         }
-        self.images.attach(&mut expanded, &prepared.dependencies);
-        expanded.executed_document = None;
-        // Each settled DOM has its own content hash. Its synthetic source
-        // location cannot alias a different screen's browserless-dom.json.
-        if let Some(file) = expanded
-            .files
-            .iter_mut()
-            .find(|f| f.path == "browserless-dom.json")
-        {
-            file.path = format!("browserless-dom-{}.json", file.sha256);
-            let mut value =
-                serde_json::to_value(&expanded.components[0]).map_err(|_| "invalid-output")?;
-            sanitize(&mut value, Some(&file.path));
-            expanded.components[0] = serde_json::from_value(value).map_err(|_| "invalid-output")?;
-        }
+        publish_page(&mut expanded, &mut self.images, &prepared.dependencies)?;
         Ok((expanded, unverified))
     }
+}
+
+/// Copies the images of an executed page and of the pages inside its frames, and removes what
+/// belongs to this machine and this run.
+fn publish_page(
+    page: &mut sm::SourceModel,
+    images: &mut crate::expand_image_assets::ExecutedImages,
+    dependencies: &std::collections::BTreeMap<String, String>,
+) -> Result<(), &'static str> {
+    for component in &mut page.components {
+        publish_frames(&mut component.root, images, dependencies)?;
+    }
+    images.attach(page, dependencies);
+    page.executed_document = None;
+    // Each settled DOM has its own content hash. Its synthetic source
+    // location cannot alias a different screen's browserless-dom.json.
+    if let Some(file) = (page.files.iter_mut()).find(|file| file.path == "browserless-dom.json") {
+        file.path = format!("browserless-dom-{}.json", file.sha256);
+        for component in &mut page.components {
+            let mut value = serde_json::to_value(&*component).map_err(|_| "invalid-output")?;
+            sanitize(&mut value, Some(&file.path));
+            *component = serde_json::from_value(value).map_err(|_| "invalid-output")?;
+        }
+    }
+    Ok(())
+}
+
+fn publish_frames(
+    node: &mut sm::Node,
+    images: &mut crate::expand_image_assets::ExecutedImages,
+    dependencies: &std::collections::BTreeMap<String, String>,
+) -> Result<(), &'static str> {
+    if let sm::Node::Element(element) = node
+        && let Some(page) = &mut element.embedded_document
+    {
+        publish_page(page, images, dependencies)?;
+    }
+    for child in node.children_mut() {
+        publish_frames(child, images, dependencies)?;
+    }
+    Ok(())
 }
 
 pub(super) fn public_tree(root: &mut sm::Node) -> Result<(), String> {

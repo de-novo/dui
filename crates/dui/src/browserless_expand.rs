@@ -74,6 +74,7 @@ mod static_document;
 mod static_evidence;
 #[cfg(test)]
 mod test_support;
+mod time_diagnostics;
 mod tree_validation;
 mod verification;
 mod visual_rects;

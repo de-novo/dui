@@ -1,12 +1,12 @@
 //! Owns turning one executed DOM node into a source-model node.
 
-use super::canvas_drawing;
 use super::evidence_props::{
     EXECUTED_ASSET_PREFIX_PROP, EXECUTED_IMAGE_PATH_PROP, EXECUTED_IMAGE_URL_PROP,
     RUNTIME_INLINE_STYLE_PROP, execution_canvas_evidence, execution_image_evidence,
     insert_control_state_props, insert_popover_state_props, insert_scroll_state_props, literal,
     reserved_popover_prop, reserved_scroll_prop,
 };
+use super::{canvas_drawing, time_diagnostics::TIME_DEPENDENT_PROP};
 use serde_json::{Map, Number, Value, json};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -355,7 +355,7 @@ fn joined_strings(list: Option<&Value>) -> String {
 /// Marks content that a timer or an unanswered layout read may still change.
 fn insert_timing_props(props: &mut Map<String, Value>, node: &Value) {
     if node.get("timeDependent").and_then(Value::as_bool) == Some(true) {
-        insert_text(props, "data-dui-time-dependent", "timer");
+        insert_text(props, TIME_DEPENDENT_PROP, "timer");
     }
     crate::script_effects::mark(node, props);
     if let Some(measurement) = node.get("measurement").and_then(Value::as_object)

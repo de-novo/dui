@@ -191,7 +191,9 @@ impl<'a> Context<'a> {
     }
 
     /// Whether an in-flow block breaks this inline box (CSS 2.1 §9.2.1.1). The parts before
-    /// and after the block are lines of their own, even without text.
+    /// and after the block are lines of their own, even without text. The caller leaves out
+    /// items of a flex or grid box and positioned boxes: those are blocks whatever their
+    /// `display` says (CSS Display 3 §2.7).
     fn broken_around_a_block(&self, element: &sm::Element) -> bool {
         let mut pending: Vec<&sm::Node> = element.children.iter().collect();
         while let Some(node) = pending.pop() {
@@ -446,7 +448,10 @@ impl<'a> Context<'a> {
         if !finite(node) {
             return Some("box is not finite".to_owned());
         }
-        if display == "inline" && self.broken_around_a_block(element) {
+        if display == "inline"
+            && !self.float_inapplicable(id)
+            && self.broken_around_a_block(element)
+        {
             return Some(
                 "the lines of an inline box broken around a block take their height from a font"
                     .to_owned(),
