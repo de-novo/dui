@@ -163,3 +163,18 @@ test("a page can animate after every save, but not without end", async (context)
   for (const count of ["300", "299", "298"]) assert.equal((await page.send(count)).shown, count);
   assert.equal((await page.send("600")).shown, "NotSupportedError");
 });
+
+test("seconds pass between two saves, and the date stays the declared one", async (context) => {
+  // As the development build of React does with the places of its elements.
+  const page = await follow(
+    context,
+    `
+    globalThis.kept ??= { count: 0, since: performance.now(), day: Date.now() };
+    if (performance.now() - kept.since > 1000) Object.assign(kept, { count: 0, since: performance.now() });
+    kept.count += 6000;
+    const early = await new Promise((done) => requestAnimationFrame(done)) < kept.since;
+    show([data, kept.count, early, Date.now() - kept.day].join(' '));`,
+  );
+  for (const save of ["1", "2", "3"])
+    assert.equal((await page.send(save)).shown, `${save} 6000 false 0`);
+});
