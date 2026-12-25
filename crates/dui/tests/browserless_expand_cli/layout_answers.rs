@@ -90,12 +90,34 @@ fn an_answer_that_the_new_page_does_not_confirm_is_not_used() {
 
 #[test]
 fn a_page_that_asks_for_something_else_is_measured_again() {
-    let other = page("Second", 320).replace("box.clientWidth", "main.clientWidth");
+    // The kept answers know nothing of an element that is new.
+    let other = asking(
+        "const late = document.createElement('div');
+         late.style.width = '70px';
+         main.append(late);
+         label.dataset.wide = String(late.clientWidth);",
+    );
     let app = app(&page("First", 320));
     app.show(None);
     app.save(&other);
     let (saved, expanded) = app.show(None);
     assert_ne!(started(&saved), &json!("confirmed"), "{saved}");
+    assert_eq!(drawn(&expanded), (json!("70"), true));
+    assert_eq!(drawn(&expanded), drawn(&afresh(&other)));
+}
+
+#[test]
+fn a_page_that_asks_for_another_size_that_is_known_takes_one_run() {
+    let other = page("Second", 320).replace("box.clientWidth", "main.clientWidth");
+    let app = app(&page("First", 320));
+    app.show(None);
+    app.save(&other);
+    let (saved, expanded) = app.show(None);
+    assert_eq!(
+        (runs(&saved), started(&saved)),
+        (1, &json!("confirmed")),
+        "{saved}"
+    );
     assert_eq!(drawn(&expanded), drawn(&afresh(&other)));
 }
 
@@ -169,7 +191,14 @@ fn an_element_that_was_not_there_before_needs_its_own_run() {
 
 #[test]
 fn a_run_that_comes_to_the_same_page_takes_over_its_layout() {
-    let script = page("Second", 320).replace("label.dataset.wide = String", "void ");
+    // Whether a picture is in view is asked for by the page, and no script sees the answer.
+    let script = page("Second", 320).replace(
+        "label.dataset.wide = String(box.clientWidth);",
+        "const picture = new Image(40, 20);
+         picture.loading = 'lazy';
+         picture.src = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+         main.append(picture);",
+    );
     let (first, _) = app(&script).show(None);
     let rounds = &first["evidence"]["layoutBridge"]["rounds"];
     assert_eq!(runs(&first), 2, "{first}");

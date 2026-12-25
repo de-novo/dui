@@ -17,7 +17,6 @@ use super::{
         bridge_report::{MAX_ROUNDS, round_evidence},
         first_run::ExecutedRun,
         kept_answers::{KeptAnswers, confirms},
-        last_layout::LastLayout,
         measurement_schedule::MeasuredRound,
         round_expansion::{RoundExpansion, RoundInput, has_pending_observer},
     },

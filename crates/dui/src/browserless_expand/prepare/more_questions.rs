@@ -8,9 +8,10 @@ use std::collections::BTreeSet;
 
 /// What makes two questions the same one for a run that is told the earlier ones.
 const QUESTION: [&str; 3] = ["xpath", "registration", "disconnected"];
-/// A question with one of these was answered by a layout of its own moment, for a plan that the
-/// next run follows in another way.
-const ANSWERED_THEN: [&str; 3] = ["measuredAtRead", "metricAtRead", "textRun"];
+/// A question with one of these was answered by a layout of its own moment, and the next run may
+/// take another answer. The one that `metricAtRead` marks is asked for by the schedule alone, so
+/// a run with the same schedule gets it again.
+const ANSWERED_THEN: [&str; 2] = ["measuredAtRead", "textRun"];
 /// They leave a scroll position behind, which is kept only in the order of the earlier run.
 const SCROLLS: [&str; 2] = ["scrollTo", "scrollBy"];
 
@@ -150,6 +151,9 @@ mod tests {
         let mut measured = row(SECOND);
         measured["measuredAtRead"] = json!(true);
         assert!(!answered(&[row(FIRST), measured], &[], &boxes()));
+        let mut scheduled = row(SECOND);
+        scheduled["metricAtRead"] = json!(["IntersectionObserver", null]);
+        assert!(answered(&[row(FIRST), scheduled], &[], &boxes()));
         let scroll = json!({"api": "scrollTo", "xpath": SECOND, "status": "known"});
         assert!(!answered(&[row(FIRST), row(SECOND)], &[scroll], &boxes()));
         let told = json!({"boxes": boxes(), "lookups": [row(FIRST)]});
