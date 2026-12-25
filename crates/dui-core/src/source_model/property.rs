@@ -661,6 +661,9 @@ pub enum StyleProperty {
     FontSynthesisStyle,
     /// CSS Fonts 4 font-synthesis-small-caps: whether missing small capitals may be faked.
     FontSynthesisSmallCaps,
+    /// CSS Fonts 4 font-variant-caps: the capitals the text asks for. The font's features
+    /// draw them when it has them, smaller capitals are made up otherwise.
+    FontVariantCaps,
     /// CSS Fonts 4 font-synthesis-position: whether missing superscript and subscript glyphs
     /// may be faked.
     FontSynthesisPosition,

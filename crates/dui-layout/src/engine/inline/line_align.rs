@@ -2,7 +2,9 @@
 
 use super::{items::InlineToken, line_box::InlineLine};
 use crate::{
-    engine::{bidi, glyph_space, style_values::keyword},
+    engine::{
+        bidi, glyph_space, inline_align::layout_unit, solver::layout_units, style_values::keyword,
+    },
     style::ComputedStyle,
 };
 use dui_core::source_model as sm;
@@ -132,8 +134,11 @@ impl LineAlign {
                 Overlong::Left if free < 0.0 => None,
                 Overlong::Start | Overlong::Left | Overlong::Aligned => align,
             };
+            // Chrome lays out in units of 1/64 px: the line takes a whole number of them, and
+            // the half of what is left is rounded down to them.
+            let free = available - layout_units(line.width);
             line.x += match align {
-                Some("center") => free / 2.0,
+                Some("center") => layout_unit(free / 2.0),
                 Some("right") => free,
                 _ => 0.0,
             };

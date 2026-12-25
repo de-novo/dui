@@ -28,7 +28,7 @@ import { standIn, withoutResult } from "./called-widgets.mjs";
 import { withLayout } from "./included-layouts.mjs";
 import { withLazyItems } from "./lazy-items.mjs";
 import { withModelRows } from "./gtk-model-lists.mjs";
-import { withWheelBands } from "./wheel-bands.mjs";
+import { withWheelBands } from "./flutter.mts";
 import { slidDeclarations, withMovedBar } from "./moved-bars.mjs";
 import { withMovedDrawer } from "./moved-drawers.mjs";
 import { withOverflow } from "./overflow-items.mjs";

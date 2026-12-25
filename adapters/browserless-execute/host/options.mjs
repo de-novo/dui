@@ -30,6 +30,8 @@ export const documentScriptsMode = process.argv.includes('--document-scripts');
 export const servedMode = process.argv.includes('--served');
 // The address of that server, where its name is `localhost`.
 export const servedAddress = opt('--served-address');
+// Whoever started this. It can be gone already, so it says itself which process it is.
+export const callerProcess = num('--caller', process.ppid);
 export const followMode = process.argv.includes('--follow');
 // Where a followed page leaves the errors that it opened with, for the one that is opened in its place.
 export const openedWithPath = opt('--opened-with');

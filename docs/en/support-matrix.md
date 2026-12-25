@@ -16,31 +16,31 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 - GPUI viewer: `rules/render/gpui.json` (platform `gpui`) plus `dui-layout` geometry consumption (`affectsGeometry`, already queried by `crates/dui-layout/examples/support_facts.rs`). A Table 1 GPUI viewer cell is `layout <supported>/<total>` when the property affects geometry and that matrix has style cells for it, `layout` when it affects geometry and the matrix has no style cells, `<supported>/<total>` when it does not affect geometry and the matrix has style cells, and `—` when neither source records the property. The fraction counts `style.<property>=` cells. No cell in this column is handwritten. The machine-readable inputs are `affectsGeometry` and `renderers.gpui`.
 - Canvas viewer: removed with `apps/canvas` ([#1611](https://github.com/de-novo/dui/issues/1611)). The v1 schema keeps `viewerCssProperty`, and every value is null.
 - Slice boundary: runtime-input answers, silent fallback rows, source-preview primitive coverage, and real-app aggregate counts are outside this generated page.
-- Native input converter registry entries: `rules/input/android-windows.v1.json`, `rules/input/app-tint.v1.json`, `rules/input/calendar-formats.v1.json`, `rules/input/content.v1.json`, `rules/input/control-parts.v1.json`, `rules/input/core-image.v1.json`, `rules/input/drawing.v1.json`, `rules/input/flutter-typography.v1.json`, `rules/input/flutter-words.v1.json`, `rules/input/material-shapes.v1.json`, `rules/input/motion-inputs.v1.json`, `rules/input/motion.v1.json`, `rules/input/native-surroundings.v1.json`, `rules/input/native.v1.json`, `rules/input/particle-fields.v1.json`, `rules/input/shaders.v1.json`, `rules/input/theme-colors.v1.json`. See the [platform inventory](platform-inventory.md) for input bindings and their independent renderer evidence.
+- Native input converter registry entries: `rules/input/android-windows.v1.json`, `rules/input/app-tint.v1.json`, `rules/input/calendar-formats.v1.json`, `rules/input/content.v1.json`, `rules/input/control-parts.v1.json`, `rules/input/core-image.v1.json`, `rules/input/drawing.v1.json`, `rules/input/flutter-blends.v1.json`, `rules/input/flutter-tree.v1.json`, `rules/input/flutter-typography.v1.json`, `rules/input/flutter-words.v1.json`, `rules/input/material-shapes.v1.json`, `rules/input/motion-inputs.v1.json`, `rules/input/motion.v1.json`, `rules/input/native-surroundings.v1.json`, `rules/input/native.v1.json`, `rules/input/particle-fields.v1.json`, `rules/input/shaders.v1.json`, `rules/input/theme-colors.v1.json`. See the [platform inventory](platform-inventory.md) for input bindings and their independent renderer evidence.
 
 ## Summary
 
-- Model properties: 552
+- Model properties: 553
 - Measured Chrome CSS properties: 733
 - Measured Chrome CSS properties with no model mapping: 134
-- Model properties with zero supported renderer cells anywhere: 64
-- Native input converter registry entries: 17
+- Model properties with zero supported renderer cells anywhere: 65
+- Native input converter registry entries: 19
 
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
 | `android` | 211/1623 |
-| `gpui` | 6964/8894 |
+| `gpui` | 6964/8904 |
 | `gtk` | 448/1606 |
 | `ios` | 24/1589 |
 | `macos-appkit` | 570/1589 |
 | `macos-swiftui` | 570/1589 |
-| `web` | 5791/8894 |
+| `web` | 5791/8904 |
 
-Of the `gpui` style cells, 6964 of 6964 that a picture of Chrome can test are drawn as Chrome draws them. A picture of Chrome cannot test the other 1930: 564 unresolved values drawn as labelled placeholders, 1315 values Chrome has no form of, and 51 values the web reference cannot draw as Chrome draws them. They stay unsupported in the table.
+Of the `gpui` style cells, 6964 of 6964 that a picture of Chrome can test are drawn as Chrome draws them. A picture of Chrome cannot test the other 1940: 565 unresolved values drawn as labelled placeholders, 1324 values Chrome has no form of, and 51 values the web reference cannot draw as Chrome draws them. They stay unsupported in the table.
 
 GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
 
-- Consumed by dui-layout: 307
+- Consumed by dui-layout: 308
 - Paint only: 212
 - Unsupported gpui style cells and no geometry consumption: 33
 - Recorded by neither source: 0
@@ -351,6 +351,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `fontSynthesisWeight` | `all`, `font-synthesis`, `font-synthesis-weight` | conservative | yes | yes | 0/0 | 3/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 3/5 |
 | `fontSynthesisStyle` | `all`, `font-synthesis`, `font-synthesis-style` | conservative | yes | yes | 0/0 | 3/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout 3/6 |
 | `fontSynthesisSmallCaps` | `all`, `font-synthesis`, `font-synthesis-small-caps` | conservative | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/5 |
+| `fontVariantCaps` | — | — | yes | yes | 0/0 | 0/10 | 0/0 | 0/0 | 0/0 | 0/0 | 0/10 | layout 0/10 |
 | `fontSynthesisPosition` | `all`, `font-synthesis`, `font-synthesis-position` | conservative | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/5 |
 | `fontPalette` | `all`, `font-palette` | conservative, paint | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 0/6 |
 | `fontSizeAdjust` | — | — | yes | yes | 0/0 | 5/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 5/6 |

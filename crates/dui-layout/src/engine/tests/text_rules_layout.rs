@@ -1313,10 +1313,11 @@ fn an_ellipsis_cuts_a_right_to_left_word_at_its_end() {
             .collect::<Vec<_>>()
     };
     let part = |text: &str, x: f64| (text.to_owned(), x);
-    // Chrome keeps the first three letters of the second word, at its right end.
+    // Chrome keeps the first three letters of the second word, at its right end. The first
+    // word starts at 59.9375px.
     assert_eq!(
         shown("rtl"),
-        [part("…", 9.6), part("עול", 29.6), part("שלום", 60.0)]
+        [part("…", 9.6), part("עול", 29.6), part("שלום", 59.9)]
     );
     // In a left-to-right box the right side is cut: the last letters stay, on the left.
     assert_eq!(
@@ -1363,8 +1364,9 @@ fn a_clamped_line_ends_with_an_ellipsis_as_in_chrome() {
         [part("ccc ddd", 31.1), part("…", 100.0)]
     );
     assert_eq!(
+        // Chrome: 19.9375px.
         shown("text-align:right", long),
-        [part("ccc ddd", 20.0), part("…", 88.9)]
+        [part("ccc ddd", 19.9), part("…", 88.9)]
     );
     assert_eq!(
         shown("direction:rtl", "hello world hello world hello"),
@@ -2566,6 +2568,8 @@ fn a_language_without_hyphenation_rules_is_reported() {
 
 #[test]
 fn small_capitals_the_font_lacks_are_smaller_capitals() {
+    // `font-variant-caps` gives both its features and its keyword; the keyword asks.
+    let caps = |name: &str| (P::FontVariantCaps, keyword(name));
     let lines = |tags: &[&str], more: &[(P, sm::StyleValue)]| {
         let mut root = sized_text_root("root", "Ab 1e\u{301}", 100.0);
         root.style.push(declaration(
@@ -2596,7 +2600,7 @@ fn small_capitals_the_font_lacks_are_smaller_capitals() {
     let part = |text: &str, size: f64| (text.to_owned(), size, 10.0);
     // The pieces Chrome draws for Arial, which has no small capitals, at 70% of the size.
     assert_eq!(
-        lines(&["smcp"], &[]),
+        lines(&["smcp"], &[caps("small-caps")]),
         [
             part("A", 1.0),
             part("B", 0.7),
@@ -2604,9 +2608,12 @@ fn small_capitals_the_font_lacks_are_smaller_capitals() {
             part("E\u{301}", 0.7)
         ]
     );
-    assert_eq!(lines(&["c2sc", "smcp"], &[]), [part("AB 1E\u{301}", 0.7)]);
     assert_eq!(
-        lines(&["unic"], &[]),
+        lines(&["c2sc", "smcp"], &[caps("all-small-caps")]),
+        [part("AB 1E\u{301}", 0.7)]
+    );
+    assert_eq!(
+        lines(&["unic"], &[caps("unicase")]),
         [
             part("A", 0.7),
             part("b", 1.0),
@@ -2615,9 +2622,18 @@ fn small_capitals_the_font_lacks_are_smaller_capitals() {
         ]
     );
     assert_eq!(
-        lines(&["smcp"], &[(P::FontSynthesisSmallCaps, keyword("none"))]),
+        lines(
+            &["smcp"],
+            &[
+                caps("small-caps"),
+                (P::FontSynthesisSmallCaps, keyword("none"))
+            ]
+        ),
         [part("Ab 1e\u{301}", 1.0)]
     );
+    // The same feature in `font-feature-settings` asks for no small capitals: Chrome draws
+    // the text as it is when the font lacks them.
+    assert_eq!(lines(&["smcp"], &[]), [part("Ab 1e\u{301}", 1.0)]);
 }
 
 /// CSS Ruby 1 §3 and §4: the annotation over or under its base, the room it needs and what
