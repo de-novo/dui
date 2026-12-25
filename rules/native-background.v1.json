@@ -1,0 +1,32 @@
+{
+  "box": {
+    "border-box": "borderBox",
+    "padding-box": "paddingBox",
+    "content-box": "contentBox"
+  },
+  "repeat": {
+    "repeat": "repeat",
+    "no-repeat": "noRepeat",
+    "space": "space",
+    "round": "round"
+  },
+  "blendMode": {
+    "normal": "normal",
+    "multiply": "multiply",
+    "screen": "screen",
+    "overlay": "overlay",
+    "darken": "darken",
+    "lighten": "lighten",
+    "color-dodge": "colorDodge",
+    "color-burn": "colorBurn",
+    "hard-light": "hardLight",
+    "soft-light": "softLight",
+    "difference": "difference",
+    "exclusion": "exclusion",
+    "hue": "hue",
+    "saturation": "saturation",
+    "color": "color",
+    "luminosity": "luminosity"
+  },
+  "border": ["stretch", "repeat", "round", "space"]
+}

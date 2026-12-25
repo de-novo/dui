@@ -4,9 +4,9 @@
 use crate::foundation::convert::{BuildError, Converter};
 use crate::foundation::register::Area;
 use crate::not_ported::NOT_PORTED;
-use crate::{drawing, foundation};
+use crate::{drawing, foundation, inputs};
 
-pub static AREAS: &[&Area] = &[&foundation::AREA, &drawing::AREA];
+pub static AREAS: &[&Area] = &[&foundation::AREA, &drawing::AREA, &inputs::AREA];
 
 /// The converter of every area, with the kinds not ported yet.
 pub fn converter() -> Result<Converter, BuildError> {

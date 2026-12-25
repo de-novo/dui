@@ -3,7 +3,7 @@
 // toolkit reach, and which input is stronger; the source model has one name for each part.
 import { readFileSync } from "node:fs";
 import { hasItems, isOfItems } from "./declared-parts.mjs";
-import { expandBundles } from "./native-inputs.mjs";
+import { expandBundles } from "./inputs.mts";
 
 const { platforms, states: words } = JSON.parse(
   readFileSync(new URL("../../rules/input/control-parts.v1.json", import.meta.url), "utf8"),
