@@ -614,7 +614,7 @@ impl Viewer {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use super::{LiveNotice, Rect, card_labels, point, px, shortened, size, unstyled_caption};
     use crate::viewer::camera::Camera;
 
     #[test]
