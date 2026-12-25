@@ -1,0 +1,462 @@
+//! The screens of the followed run as the developer's running server has them.
+use super::DuiDesktopView;
+use super::detail::SCREEN_ASPECT;
+use crate::{
+    live::Desk,
+    model_card::{self, CardModel, ModelLoad, RunModel},
+    store::{RunItem, ScreenItem},
+};
+use dui_render_gpui::viewer::{
+    ProjectEntry,
+    live::{self, LiveAnswer, LiveNotice, LiveQuery, LiveScreens, LiveView},
+};
+use gpui_kit::{Context, TaskExt, Window};
+use serde_json::Value;
+use std::collections::BTreeMap;
+
+/// What the server showed of the followed run, at one width.
+pub(super) struct Live {
+    entry: ProjectEntry,
+    width: u32,
+    screens: LiveScreens,
+    /// By the name of the screen in the model.
+    pictures: BTreeMap<String, Picture>,
+}
+
+/// A model of the server's page, and its cards by height, laid out once.
+struct Picture {
+    model: RunModel,
+    cards: BTreeMap<u32, CardModel>,
+}
+
+impl Live {
+    pub(super) fn new(entry: ProjectEntry) -> Self {
+        Self {
+            entry,
+            width: 0,
+            screens: LiveScreens::default(),
+            pictures: BTreeMap::new(),
+        }
+    }
+
+    /// Lays every card out again when the window is on a screen with other pixels.
+    pub(super) fn forget_cards(&mut self) {
+        for picture in self.pictures.values_mut() {
+            picture.cards.clear();
+        }
+    }
+
+    fn is_for(&self, run: &RunItem) -> bool {
+        self.entry.version.as_deref() == Some(run.id.as_str())
+    }
+}
+
+/// The height of the followed page's window.
+fn viewport_height(width: u32) -> u32 {
+    ((width as f32) * SCREEN_ASPECT).round().max(1.0) as u32
+}
+
+/// The name that the archived models give a screen.
+fn model_name(models: &RunModel, screen: &ScreenItem) -> Option<String> {
+    [&models.expanded, &models.source]
+        .into_iter()
+        .find_map(|load| match load {
+            ModelLoad::Loaded(model) => {
+                model_card::find_model_screen(model, &screen.id, &screen.path)
+            }
+            ModelLoad::Missing | ModelLoad::Invalid(_) => None,
+        })
+        .map(|screen| screen.id.clone())
+}
+
+impl DuiDesktopView {
+    /// Follows the server behind `port` as long as the window is open.
+    pub(super) fn follow_server(port: u16, window: &mut Window, cx: &mut Context<Self>) {
+        cx.spawn_in(window, async move |view, cx| {
+            let found = async {
+                let desk = Desk::new(port)?;
+                let entry = desk.followed().await?;
+                Ok::<_, String>((desk, entry))
+            };
+            let found = found.await;
+            view.update_in(cx, |view, window, cx| {
+                match found {
+                    Ok((desk, entry)) => {
+                        view.live = Some(Live::new(entry));
+                        live::follow(desk, window, cx);
+                    }
+                    Err(reason) => view.error_message = Some(reason),
+                }
+                cx.notify();
+            })
+        })
+        .detach_and_log_err(cx);
+    }
+
+    /// What the server has for a screen at a width, and the screen's name in the model.
+    fn live_screen(
+        &self,
+        run: &RunItem,
+        screen: &ScreenItem,
+        width: u32,
+    ) -> Option<(&Live, String)> {
+        let live = self.live.as_ref()?;
+        if !live.is_for(run) || live.width != width {
+            return None;
+        }
+        let name = model_name(self.run_models.get(&run.id)?, screen)?;
+        Some((live, name))
+    }
+
+    /// The server's card for a screen at a viewport, if it has shown the screen.
+    pub(super) fn live_card(
+        &mut self,
+        run: &RunItem,
+        screen: &ScreenItem,
+        (width, height): (u32, u32),
+    ) -> Option<CardModel> {
+        let (_, name) = self.live_screen(run, screen, width)?;
+        let (scale, text) = (self.card_scale, self.card_text.clone());
+        let Picture { model, cards } = self.live.as_mut()?.pictures.get_mut(&name)?;
+        let card = cards.entry(height).or_insert_with(|| {
+            model_card::card_for_screen(model, &name, "", (width, height), scale, text)
+        });
+        Some(card.clone())
+    }
+
+    pub(super) fn live_notice(
+        &self,
+        run: &RunItem,
+        screen: &ScreenItem,
+        width: u32,
+    ) -> Option<LiveNotice> {
+        let (live, name) = self.live_screen(run, screen, width)?;
+        live.screens.notice(&name)
+    }
+
+    pub fn error(&self) -> Option<String> {
+        self.error_message.clone()
+    }
+
+    pub fn live_report(&self) -> Value {
+        let live = self.live.as_ref();
+        live.map_or(Value::Null, |live| live.screens.report())
+    }
+
+    /// The number of the shown screen's picture and whether it is what the server has, unless a
+    /// change is on its way.
+    pub fn settled_picture(&self) -> Option<(u64, bool)> {
+        let (run, screen) = (self.active_run()?, self.active_screen()?);
+        let (live, name) = self.live_screen(run, screen, self.card_viewport_width(screen))?;
+        live.screens.settled(&name)
+    }
+}
+
+impl LiveView for DuiDesktopView {
+    type Picture = RunModel;
+
+    /// The selected screen of the followed run.
+    fn live_query(&self) -> Option<LiveQuery> {
+        let live = self.live.as_ref()?;
+        let run = self.active_run().filter(|run| live.is_for(run))?;
+        let screen = self.active_screen()?;
+        let width = self.card_viewport_width(screen);
+        Some(LiveQuery {
+            entry: live.entry.clone(),
+            viewport: (width, viewport_height(width)),
+            screen: model_name(self.run_models.get(&run.id)?, screen)?,
+        })
+    }
+
+    /// The map, its selection and its place stay as they are.
+    fn apply_live(
+        &mut self,
+        answer: LiveAnswer<RunModel>,
+        now_ms: fn() -> f64,
+        _: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some((width, height)) = self.live_query().map(|query| query.viewport) else {
+            return;
+        };
+        let (scale, text, lang) = (self.card_scale, self.card_text.clone(), self.lang);
+        let Some(live) = &mut self.live else {
+            return;
+        };
+        if live.width != width {
+            live.width = width;
+            live.screens.clear();
+            live.pictures.clear();
+        }
+        let pictures = &mut live.pictures;
+        live.screens.take(answer, now_ms, |name, model| {
+            let card = model_card::card_for_screen(&model, name, "", (width, height), scale, text);
+            if let CardModel::Unrenderable(reason) = &card {
+                return Err(lang.unpainted(reason));
+            }
+            let cards = BTreeMap::from([(height, card)]);
+            pictures.insert(name.to_owned(), Picture { model, cards });
+            Ok(())
+        });
+        cx.notify();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{options::LaunchOptions, snapshot};
+    use dui_render_gpui::viewer::{ProjectManifest, live::LiveSource};
+    use gpui_kit::{
+        AnyWindowHandle, AppContext, Entity, HeadlessAppContext,
+        test::{TestQueryExt, TestWindowExt},
+    };
+    use serde_json::json;
+    use std::{
+        cell::RefCell, collections::VecDeque, fs, future, path::Path, rc::Rc, time::Duration,
+    };
+
+    /// A model whose one screen says `words`.
+    fn model(words: &str) -> String {
+        let at = json!({"file": "src/App.tsx", "line": 1, "column": 1, "start": 0, "end": 1});
+        json!({
+            "schemaVersion": 1,
+            "extractor": {"name": "test", "version": "0"},
+            "files": [{"path": "src/App.tsx", "language": "typescript", "sha256": "0".repeat(64)}],
+            "screens": [{
+                "id": "screen-home", "name": "Home", "route": "/", "component": "Home",
+                "origin": "syntax", "location": at,
+            }],
+            "components": [{"id": "Home", "name": "Home", "location": at, "root": {
+                "kind": "element", "id": "root", "tag": "p", "style": [], "location": at,
+                "children": [{
+                    "kind": "text", "id": "words", "location": at,
+                    "parts": [{"kind": "literal", "value": words}],
+                }],
+            }}],
+        })
+        .to_string()
+    }
+
+    /// Gives its answers one after another, an error for `null`, then none.
+    #[derive(Clone)]
+    struct Script {
+        answers: Rc<RefCell<VecDeque<Value>>>,
+        asked: Rc<RefCell<Vec<String>>>,
+        loaded: Rc<RefCell<Vec<String>>>,
+    }
+
+    impl LiveSource for Script {
+        type Picture = RunModel;
+
+        async fn text(&self, path: &str) -> Result<String, String> {
+            if let Some(number) = path.strip_prefix("/api/live/model?number=") {
+                self.loaded.borrow_mut().push(number.to_owned());
+                return Ok(model(&format!("picture {number}")));
+            }
+            self.asked.borrow_mut().push(path.to_owned());
+            let next = self.answers.borrow_mut().pop_front();
+            match next {
+                Some(Value::Null) => Err("no server".to_owned()),
+                Some(answer) => Ok(answer.to_string()),
+                None => future::pending().await,
+            }
+        }
+
+        async fn picture(&self, _: &LiveQuery, model: &str) -> Result<RunModel, String> {
+            if model.contains("picture 9") {
+                return Err("too many styles".to_owned());
+            }
+            Ok(RunModel {
+                expanded: model_card::read_model(model),
+                ..RunModel::missing()
+            })
+        }
+
+        fn now_ms() -> f64 {
+            0.0
+        }
+    }
+
+    fn saved_run(dir: &Path) -> RunItem {
+        fs::write(dir.join("source-model.json"), model("archived")).expect("model");
+        RunItem {
+            id: "run-1".into(),
+            project_id: "shop".into(),
+            project_name: "shop".into(),
+            branch: None,
+            project_path: None,
+            run_dir: Some(dir.to_owned()),
+            created_at_ms: 1,
+            screens: vec![ScreenItem {
+                id: "/".into(),
+                path: "/".into(),
+                native_source: None,
+                cells: Vec::new(),
+                outgoing: Vec::new(),
+            }],
+        }
+    }
+
+    /// What a hidden window over a saved run does with the answers of the server.
+    struct Followed {
+        cx: HeadlessAppContext,
+        handle: AnyWindowHandle,
+        view: Entity<DuiDesktopView>,
+        script: Script,
+        _home: tempfile::TempDir,
+    }
+
+    fn follow(answers: impl Into<VecDeque<Value>>) -> Followed {
+        let home = tempfile::tempdir().expect("home");
+        let mut cx = snapshot::undrawn_app();
+        let opts = LaunchOptions {
+            dui_home: home.path().join("nothing"),
+            ..LaunchOptions::default()
+        };
+        let (handle, view) = snapshot::open_offscreen(&mut cx, opts).expect("window");
+        let script = Script {
+            answers: Rc::new(RefCell::new(answers.into())),
+            asked: Rc::default(),
+            loaded: Rc::default(),
+        };
+        let runs = json!([{"key": "k", "version": "run-1", "followsServer": true}]);
+        let mut runs = ProjectManifest::from_value(&runs).expect("runs").projects;
+        let source = script.clone();
+        cx.update_window(handle, |_, window, cx| {
+            view.update(cx, |view, cx| {
+                view.workspace.runs = vec![saved_run(home.path())];
+                view.live = Some(Live::new(runs.remove(0)));
+                live::follow(source, window, cx);
+            });
+            // The first frame reads the archived models, which name the screen.
+            window.render_frame(cx);
+        })
+        .expect("frame");
+        cx.advance_clock(Duration::from_millis(200));
+        cx.run_until_parked();
+        Followed {
+            cx,
+            handle,
+            view,
+            script,
+            _home: home,
+        }
+    }
+
+    fn screen(name: &str, condition: &str, number: u64) -> Value {
+        json!({
+            "screen": name, "condition": condition, "reason": "missing bracket",
+            "picture": {"number": number, "times": {}},
+        })
+    }
+
+    #[test]
+    fn a_save_takes_the_place_of_the_archived_picture_and_an_error_leaves_it() {
+        let mut followed = follow([
+            json!({"revision": 1, "screens": [screen("screen-home", "current", 1)]}),
+            json!({"revision": 2, "screens": [screen("screen-home", "failed", 1)]}),
+        ]);
+        let asked = followed.script.asked.borrow().clone();
+        assert_eq!(asked.len(), 3, "{asked:?}");
+        assert!(asked[0].starts_with("/api/live?run=k&screen=screen-home&width=1280&height=800"));
+        assert!(asked[2].ends_with("&since=2"));
+        let report = followed
+            .cx
+            .read_entity(&followed.view, |view, _| view.live_report());
+        assert_eq!(report[0]["number"], 1, "{report}");
+        assert_eq!(report[0]["condition"], "failed");
+        let seen = followed
+            .cx
+            .update_window(followed.handle, |_, window, cx| {
+                window.render_frame(cx);
+                let elements = window.elements();
+                elements
+                    .iter()
+                    .filter_map(|element| element.value().or(element.label()))
+                    .map(|words| words.to_string())
+                    .collect::<Vec<_>>()
+            })
+            .expect("frame");
+        assert!(
+            seen.iter().any(|words| words == "missing bracket"),
+            "{seen:?}"
+        );
+    }
+
+    #[test]
+    fn a_picture_that_cannot_be_read_is_asked_for_once_and_says_why() {
+        let current = |revision: u64, number: u64| json!({"revision": revision, "screens": [screen("screen-home", "current", number)]});
+        let followed = follow([current(1, 1), current(2, 9), current(3, 9)]);
+        assert_eq!(*followed.script.loaded.borrow(), ["1", "9"]);
+        let report = followed
+            .cx
+            .read_entity(&followed.view, |view, _| view.live_report());
+        assert_eq!(report[0]["number"], 1, "{report}");
+        assert_eq!(report[0]["condition"], "failed");
+        assert_eq!(report[0]["reason"], "too many styles");
+    }
+
+    #[test]
+    fn the_shown_screen_never_waits_for_the_rest_of_the_map() {
+        let all = |home: u64| {
+            json!({"revision": home, "screens": [
+                screen("a", "current", 1), screen("b", "current", 2),
+                screen("screen-home", "current", home),
+            ]})
+        };
+        // A save arrives while the pictures of the other screens are still to be drawn.
+        let followed = follow([all(3), all(4)]);
+        assert_eq!(*followed.script.loaded.borrow(), ["3", "1", "4", "2"]);
+        let asked = followed.script.asked.borrow().clone();
+        assert!(!asked[1].contains("since"), "{asked:?}");
+        assert!(asked[2].ends_with("&since=4"), "{asked:?}");
+    }
+
+    #[test]
+    fn a_screen_shown_again_is_followed_once() {
+        // Each error makes the one who asked wait a second, so the first is still there when the
+        // screen comes back.
+        let mut followed = follow([Value::Null, Value::Null, Value::Null, Value::Null]);
+        let left = followed
+            .view
+            .update(&mut followed.cx, |view, _| view.live.take());
+        followed.cx.advance_clock(Duration::from_millis(200));
+        followed.cx.run_until_parked();
+        followed
+            .view
+            .update(&mut followed.cx, |view, _| view.live = left);
+        for _ in 0..30 {
+            followed.cx.advance_clock(Duration::from_millis(200));
+            followed.cx.run_until_parked();
+        }
+        // Four errors, and one that waits for an answer.
+        assert_eq!(followed.script.asked.borrow().len(), 5);
+    }
+
+    #[test]
+    fn a_screen_that_left_only_between_two_looks_is_still_followed() {
+        let current = json!({"revision": 1, "screens": [screen("screen-home", "current", 1)]});
+        let mut followed = follow([Value::Null, current]);
+        // The error came at once, so it is tried again after a second. The selection is looked at
+        // every 150 ms, so not in the 60 ms after 950 ms.
+        for _ in 0..5 {
+            followed.cx.advance_clock(Duration::from_millis(150));
+            followed.cx.run_until_parked();
+        }
+        assert_eq!(followed.script.asked.borrow().len(), 1);
+        let left = followed
+            .view
+            .update(&mut followed.cx, |view, _| view.live.take());
+        followed.cx.advance_clock(Duration::from_millis(60));
+        followed.cx.run_until_parked();
+        followed
+            .view
+            .update(&mut followed.cx, |view, _| view.live = left);
+        for _ in 0..4 {
+            followed.cx.advance_clock(Duration::from_millis(150));
+            followed.cx.run_until_parked();
+        }
+        assert_eq!(*followed.script.loaded.borrow(), ["1"]);
+    }
+}

@@ -743,3 +743,121 @@ fn justify_items_and_self_baseline_unknown_and_unresolved_stay_explicitly_report
         );
     }
 }
+
+#[test]
+fn a_page_that_asks_for_no_text_inflation_has_no_limit() {
+    // Regression: `text-size-adjust: 100%`, which many style resets set, was called
+    // unrenderable, though a browser draws the same page without it.
+    let wide = RenderEnv {
+        width: 1440.0,
+        height: 920.0,
+        ..env()
+    };
+    let limits = |value: Value, env: &RenderEnv| {
+        analyze_model(&proven_model(json!([decl("textSizeAdjust", value)])), env).unrenderable
+    };
+    let percentage = |factor: f64| json!({"kind":"number","value":factor});
+    for size in [&env(), &wide] {
+        for value in [
+            percentage(1.0),
+            keyword_value("none"),
+            keyword_value("auto"),
+        ] {
+            assert_eq!(limits(value.clone(), size), [], "{value}");
+        }
+    }
+    // Only a phone changes the text by another percentage.
+    assert_eq!(limits(percentage(0.8), &wide), []);
+    let phone = limits(percentage(0.8), &env());
+    assert_eq!(phone.len(), 1, "{phone:?}");
+}
+
+#[test]
+fn a_reason_says_unrenderable_only_by_its_kind() {
+    let report = analyze_model(
+        &proven_model(json!([decl("textTransform", keyword_value("full-width"))])),
+        &env(),
+    );
+    assert_eq!(report.unrenderable.len(), 1, "{report:?}");
+    let issue = &report.unrenderable[0];
+    assert!(issue.unrenderable && !issue.reason.contains("unrenderable"));
+}
+
+#[test]
+fn an_element_reports_the_same_reason_once() {
+    // The number of issues with one reason is the number of elements it concerns.
+    let mut report = RenderReport::default();
+    let same = || unsupported("width", "no native GPUI API");
+    report.push(same());
+    let (start, other) = (report.mark(), "a second element");
+    for item in [same(), unsupported("width", other), same()] {
+        report.push(item);
+    }
+    report.settle_element(start);
+    let reasons: Vec<_> = report.unrenderable.iter().map(|i| &*i.reason).collect();
+    assert_eq!(reasons, ["no native GPUI API", "no native GPUI API", other]);
+}
+
+/// A red line in a drawing, whose element has the copies of inherited styles that an executed
+/// page gives it, and `more` styles of its own.
+fn line_in_a_drawing(more: Value) -> Value {
+    let stroke = |copied: bool| {
+        let mut width = decl(
+            "strokeWidth",
+            json!({"kind":"length","value":2,"unit":"px"}),
+        );
+        let mut paint = decl("strokePaint", json!({"kind":"color","value":"#ff0000"}));
+        if copied {
+            width["provenance"] = json!("inherited");
+            paint["provenance"] = json!("inherited");
+        }
+        vec![width, paint]
+    };
+    let mut own = stroke(true);
+    own.extend(more.as_array().expect("styles").iter().cloned());
+    json!({
+        "documentStyle":{"rootFontSize":{"value":16,"unit":"px"},"colorScheme":"light"},
+        "components":[{"root":{"kind":"element","id":"svg","tag":"svg","style":stroke(false),
+            "props":{"width":{"kind":"literal","value":32},"height":{"kind":"literal","value":16}},
+            "children":[{"kind":"element","id":"line","tag":"path","children":[],"style":own,
+                "props":{"d":{"kind":"literal","value":"m9 18 6-6-6-6"}}}]}}]
+    })
+}
+
+fn reported(model: &Value) -> Vec<(String, String)> {
+    let report = analyze_model(model, &env());
+    let issues = report.unrenderable.into_iter().chain(report.unresolved);
+    issues.map(|item| (item.property, item.reason)).collect()
+}
+
+#[test]
+fn a_copy_of_an_inherited_stroke_is_drawn_and_not_reported() {
+    // Regression: every line of an icon was called unrenderable, though it was drawn.
+    assert_eq!(reported(&line_in_a_drawing(json!([]))), []);
+}
+
+#[test]
+fn an_outline_drawn_from_its_attribute_is_not_unresolved() {
+    let untyped = |text: &str| {
+        let value = json!({"kind":"unresolved","text":text,"reason":"Unsupported d value"});
+        line_in_a_drawing(json!([decl("pathData", value)]))
+    };
+    assert_eq!(reported(&untyped("m9 18 6-6-6-6")), []);
+    // Another outline than that of the attribute is not drawn.
+    let other = reported(&untyped("var(--outline)"));
+    assert_eq!(other.len(), 1, "{other:?}");
+    assert_eq!(other[0].0, "pathData");
+}
+
+#[test]
+fn styles_that_only_the_layout_reads_are_not_unresolved() {
+    let px = json!({"kind":"dimension","unit":"px","value":0});
+    let spacing = json!({"kind":"borderSpacing","horizontal":px,"vertical":px});
+    let axes = json!({"kind":"fontVariationAxes",
+        "axes":[{"tag":"opsz","value":16,"origin":"optical-sizing"}]});
+    let model = proven_model(json!([
+        decl("borderSpacing", spacing),
+        decl("fontVariationAxes", axes),
+    ]));
+    assert_eq!(reported(&model), []);
+}

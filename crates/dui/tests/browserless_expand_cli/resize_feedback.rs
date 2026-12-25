@@ -543,6 +543,8 @@ box.setAttribute('data-measured', String(measured));
             "inputLookupCount": 1,
             "outputLookupCount": 1,
             "firstChangedLookup": null,
+            "refutedAnswer": "getBoundingClientRect of /html[1]/body[1]/main[1]/div[1]: \
+                the page was told width 100.0, the layout has 200.0",
         })
     );
     assert_eq!(bridge["rounds"].as_array().map(Vec::len), Some(4));

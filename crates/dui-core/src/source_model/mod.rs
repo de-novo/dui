@@ -57,6 +57,7 @@ mod role;
 mod screen;
 mod settled;
 mod shadow;
+mod shared_styles;
 mod slot;
 mod source;
 mod stylesheet;
@@ -176,6 +177,7 @@ pub use shadow::{
     ShadowRootProjection, ShadowSlot, ShadowSlotAssignment, ShadowStyleSheet, ShadowStyleSheetKind,
     ShadowStyleSheetStatus,
 };
+pub use shared_styles::{share_styles, shares_styles, unshare_styles, unshared_text};
 pub use simple::{
     PLACEMENT_AREA, PLACEMENT_TACTICS, SIMPLE_STYLES, SNAP_ALIGNMENTS, ShapeKind, SimpleInitial,
     SimpleStyle, SimpleValue, WILL_CHANGE, element_reference_id, layout_pending,

@@ -245,6 +245,7 @@ dui/
 │   │       └── hash.rs        # canonical content hashing, ordering helpers
 │   ├── dui-css/               # pure CSS parsing, values and cascade evidence tables
 │   ├── dui-built-css/         # imperative built-CSS artifact discovery, ordering evidence and cascade assembly
+│   ├── dui-loopback/          # HTTP client for servers on this computer
 │   ├── dui-ports/             # TypeOracle, Host, Renderer + typed request / response contracts
 │   ├── dui-app/               # imperative shell: Effect interpreter, content-hash cache, store, shared CLI / MCP use cases
 │   ├── dui-cli/               # the only binary `dui`: composition root, CLI, MCP server, embedded canvas server
@@ -270,6 +271,7 @@ dui/
 | `dui-core` | Pure functional core: `model`, `pipeline`, `rules`, `session`, `hash` | nothing |
 | `dui-css` | Pure CSS stylesheet parsing, value parsing, cascade-evidence table construction, and multi-file combining; no I/O, clock, or randomness | `dui-core` |
 | `dui-built-css` | Build-output stylesheet discovery, ordering evidence, file reading, and cascade-model assembly shared by web inputs | `dui-core`, `dui-css` |
+| `dui-loopback` | The one HTTP client for servers on this computer: the developer's own server, and `dui` for the desktop window; it asks no other address | nothing |
 | `dui-layout` | Pure shared layout computation for expanded models: boxes in, boxes out; text measurement is supplied by the caller through a narrow trait | `dui-core` |
 | `dui-layout-reads` | Decides which layout values an executed page may read (`getBoundingClientRect`, `client*`, `offset*`, `scroll*`): a value is answered only when `dui-layout` proves it, otherwise it stays unknown; no I/O, clock, or randomness | `dui-core`, `dui-css`, `dui-layout` |
 | `dui-ports` | The 3 port traits + typed contracts (`TypeQuery`, `CompilerAnswers`, `DevBuild`, `Target`, `RenderJob`, `Observation`, `PortResult`) | `dui-core` |
@@ -279,7 +281,7 @@ dui/
 | `dui-cli` | Single binary `dui`; wires concrete adapters (composition root); CLI (JSON output, stable exit codes, no prompts), MCP server, embedded canvas server | everything above |
 | `xtask` | Generates the 3-language framework tables and the CI matrix from `stacks.toml`; enforces dependency boundaries and the license allowlist | not linked into `dui` |
 | `packages/ts-sidecar` | Answers type queries with the project's official `typescript` 7 | `packages/schemas` |
-| `adapters/render-gpui`, `apps/desktop` | Human-viewable GPUI viewer (WebAssembly and native) that reads only the model; cell comments go back to the AI over MCP | `dui-core`, `dui-layout` |
+| `adapters/render-gpui`, `apps/desktop` | Human-viewable GPUI viewer (WebAssembly and native) that reads only the model; cell comments go back to the AI over MCP | `dui-core`, `dui-layout`; `apps/desktop` also `dui-loopback` |
 
 New stacks follow the same shape: a new language adds `crates/adapters/dui-lang-<x>`; a new dev server adds `dui-host-<x>`; a new renderer adds `dui-render-<x>`; most frameworks and libraries add only `rules/packs/<x>.json` + a fixture + a `stacks.toml` entry.
 
@@ -333,6 +335,7 @@ Maintainer decision (2026-12-03): `dui-layout` is the shared platform-neutral la
 3. **Dependency graph** (`npm run check:deps`, reading `cargo metadata`):
    - `dui-core` has no workspace dependencies and no async / I/O crates (e.g. async runtimes, HTTP, process, file-watching crates) — checked against an allowlist of pure crates;
    - `dui-css` depends only on `dui-core` inside the workspace, has only pure parsing/hashing direct dependencies, and uses no filesystem, network, process, environment, clock, or randomness APIs;
+   - `dui-loopback` depends on nothing inside the workspace;
    - `dui-built-css` depends only on `dui-core` and `dui-css` inside the workspace; it is the imperative filesystem shell for built stylesheet evidence and does not replace the pure parser;
    - `dui-layout` depends only on `dui-core` inside the workspace, has only pure layout/serialization direct dependencies, and uses no filesystem, network, process, environment, clock, or randomness APIs. Text measurement is a caller-supplied trait, not a fourth port; see [layout](layout.md);
    - `dui-layout-reads` depends only on `dui-core`, `dui-css` and `dui-layout` inside the workspace, has no other direct dependency than `serde_json`, and follows the same purity rule. It receives the cascade's decisions as plain input and does not know expansion or execution;

@@ -8,14 +8,16 @@
 
 use super::{
     super::{
-        probe_context::ProbeContext, request::PrepareModelRequest,
-        routes::observed_routing_mode_from_output, runtime_rounds::context_with_hash_route,
+        probe_context::{ProbeContext, ProbeFailure},
+        request::PrepareModelRequest,
+        routes::observed_routing_mode_from_output,
+        runtime_rounds::context_with_hash_route,
         session_material::observed_storage_reads,
     },
+    cache_file,
     first_run::execute_first,
-    kept,
     plan::ExecutionPlan,
-    session_search::{Chosen, Search, Session, shows_sign_in},
+    session_search::{Chosen, Search, Session, choose_run, shows_sign_in},
 };
 use crate::session_state::SampleKey;
 use dui_core::source_model::SourceModel;
@@ -135,13 +137,28 @@ fn asks_for_keys(output: &Value, keys: &[SampleKey]) -> bool {
         .all(|key| reads.iter().any(|read| key.is_read_by(read)))
 }
 
+/// The screen as the last execution opened it, or as a search finds it.
+pub(super) fn open(
+    model: &SourceModel,
+    request: &PrepareModelRequest<'_>,
+    plan: &ExecutionPlan,
+) -> Result<Chosen, ProbeFailure> {
+    if let Some(chosen) = reopen(model, request, plan) {
+        return Ok(chosen);
+    }
+    let first = execute_first(model, request, plan, &plan.context);
+    let chosen = choose_run(model, request, plan, first)?;
+    remember(request, plan, &chosen);
+    Ok(chosen)
+}
+
 /// The screen that the last execution of the same request opened, opened in the same way.
 pub(super) fn reopen(
     model: &SourceModel,
     request: &PrepareModelRequest<'_>,
     plan: &ExecutionPlan,
 ) -> Option<Chosen> {
-    kept::read::<Opening>(&place(request, plan)?)?.reopen(model, request, plan)
+    cache_file::read::<Opening>(&place(request, plan)?)?.reopen(model, request, plan)
 }
 
 /// Keeps how `chosen` was opened for the next execution.
@@ -152,9 +169,9 @@ pub(super) fn remember(request: &PrepareModelRequest<'_>, plan: &ExecutionPlan, 
     let opening = Opening::of(plan, chosen);
     if opening.is_plain() {
         // Nothing to remember; an entry of an earlier version of the application goes.
-        kept::remove(&place);
+        cache_file::remove(&place);
     } else {
-        kept::write(&place, &opening);
+        cache_file::write(&place, &opening);
     }
 }
 
@@ -164,7 +181,7 @@ fn place(request: &PrepareModelRequest<'_>, plan: &ExecutionPlan) -> Option<Path
     if context.redirect.is_some() {
         return None;
     }
-    kept::place(
+    cache_file::place(
         FOLDER,
         &json!({
             "project": context.project_root,

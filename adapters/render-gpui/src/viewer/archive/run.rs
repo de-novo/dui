@@ -165,7 +165,7 @@ impl<'a> RunIndex<'a> {
             id.into(),
             name.unwrap_or(route).into(),
             route.into(),
-            location(source).unwrap_or_default(),
+            location(source),
             self.unrenderable_reason(screen, route, error),
         ))
     }

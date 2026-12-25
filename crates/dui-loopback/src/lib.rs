@@ -14,14 +14,14 @@ const ATTEMPTS: usize = 4;
 type Headers = Vec<(String, String)>;
 
 /// A successful answer.
-pub(crate) struct Answer {
+pub struct Answer {
     /// The path that answered, after redirects.
-    pub(crate) path: String,
-    pub(crate) body: Vec<u8>,
+    pub path: String,
+    pub body: Vec<u8>,
 }
 
 #[derive(Debug)]
-pub(crate) enum Failure {
+pub enum Failure {
     /// The server answered, but not with a success.
     Refused(String),
     /// No server, or no HTTP.
@@ -39,7 +39,7 @@ impl std::fmt::Display for Failure {
 impl std::error::Error for Failure {}
 
 /// What the server at `port` answers for `path`, loaded as `destination` (Fetch standard).
-pub(crate) fn get(port: u16, path: &str, destination: &str) -> Result<Answer, Failure> {
+pub fn get(port: u16, path: &str, destination: &str) -> Result<Answer, Failure> {
     let mut path = path.to_owned();
     for _ in 0..REDIRECTS {
         let (status, headers, body) = request(port, &path, destination)

@@ -3,9 +3,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { xpath } from '../dom/xpath.mjs';
 import { insideRoot } from '../host/artifacts.mjs';
-import { documentScriptsMode, htmlPath } from '../host/options.mjs';
+import { documentScriptsMode, htmlPath, servedMode } from '../host/options.mjs';
 import { window } from '../host/sandbox.mjs';
+import { artifactFrames } from './frames.mts';
 import { lookupOriginal } from './source-maps.mjs';
+import { writtenPlace } from './written-places.mts';
 
 // Runtime provenance evidence. Only the first artifact frame is retained; full creation
 // stacks are transient evidence inputs, never a per-element live copy.
@@ -58,7 +60,7 @@ export function captureGeneratedFrame() {
     }
     return null;
   }
-  return firstArtifactFrame(holder.stack);
+  return artifactFrames(String(holder.stack ?? ''))[0] ?? null;
 }
 export function installCreationProvenance() {
   for (const name of ['createElement', 'createElementNS']) {
@@ -90,21 +92,6 @@ export function installCreationProvenance() {
   }
 }
 
-function firstArtifactFrame(stack) {
-  for (const line of String(stack ?? '').split('\n')) {
-    const match = /(file:\/\/[^\s)]+):(\d+):(\d+)/.exec(line);
-    if (!match) continue;
-    let file;
-    try {
-      file = fileURLToPath(match[1]);
-    } catch {
-      continue;
-    }
-    if (!insideRoot(file)) continue;
-    return { file, line: Number(match[2]), column: Number(match[3]) };
-  }
-  return null;
-}
 function markerEvidence(element) {
   for (const name of ['data-dui-component', 'data-component', 'data-source']) {
     if (element.hasAttribute?.(name)) {
@@ -144,6 +131,8 @@ export function provenanceFor(element) {
       detail: path.resolve(htmlPath),
     };
   }
+  const written = servedMode ? writtenPlace(element) : null;
+  if (written) return { label: 'development-build', confidence: 'high', generated, original: written };
   if (original && marker) {
     return {
       label: 'source-map+component-marker',

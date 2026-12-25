@@ -7,7 +7,7 @@ mod live;
 #[cfg(target_family = "wasm")]
 use dui_render_gpui::viewer::{
     Archive, CommentList, DiffReport, GlyphFonts, LaunchOptions, ProjectBundle, ProjectManifest,
-    SourceInputs, Viewer, builtin_showcase, demo, validate_relative_path,
+    SourceInputs, Viewer, builtin_showcase, demo, live::follow, validate_relative_path,
 };
 #[cfg(target_family = "wasm")]
 use gpui::{Bounds, WindowBounds, WindowOptions, prelude::*, px, size};
@@ -15,6 +15,10 @@ use gpui::{Bounds, WindowBounds, WindowOptions, prelude::*, px, size};
 use serde_json::{Value, json};
 #[cfg(target_family = "wasm")]
 use std::borrow::Cow;
+
+#[cfg(target_family = "wasm")]
+#[global_allocator]
+static MEMORY: dui_render_gpui::memory::Counted = dui_render_gpui::memory::Counted;
 
 #[cfg(not(target_family = "wasm"))]
 fn main() {
@@ -543,7 +547,7 @@ pub async fn start() {
                             let mut viewer =
                                 Viewer::new_workspace(bundles, active, write_state, window, cx);
                             if let Some(base_url) = manifest_url {
-                                live::follow(base_url.clone(), window, cx);
+                                follow(live::PageServer(base_url.clone()), window, cx);
                                 viewer.set_project_loader(
                                     move |index, generation, viewport, state, entry, window, cx| {
                                         let base = base_url.clone();

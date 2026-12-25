@@ -21,7 +21,7 @@ use super::{
     style_values::{Rect, Values, color_value, keyword, length_px_value},
 };
 use crate::{RValue, raster::Raster};
-use gpui::{Bounds, ContentMask, Corners, Hsla, Pixels, RenderImage, Window, point, px};
+use gpui::{Bounds, Corners, Hsla, Pixels, RenderImage, Window, point, px};
 use std::{cell::RefCell, collections::BTreeMap, sync::Arc};
 
 mod corners;
@@ -59,7 +59,13 @@ pub(super) fn casts(values: &Values) -> bool {
 pub(super) fn layers(values: &Values, scale: f32, opacity: f32) -> Vec<gpui::BoxShadow> {
     let mut layers = super::elevation::layers(values, scale, opacity);
     layers.extend(own_layers(values, scale, opacity));
+    layers.retain(shows);
     layers
+}
+
+/// Whether a shadow has a color. Utility classes give every box shadows without one.
+fn shows(shadow: &gpui::BoxShadow) -> bool {
+    shadow.color.a > 0.0
 }
 
 /// The box's own shadow layers, back to front. Without a shadow list, the separate shadow
@@ -68,7 +74,9 @@ pub(super) fn layers(values: &Values, scale: f32, opacity: f32) -> Vec<gpui::Box
 /// list does not.
 pub(super) fn own_layers(values: &Values, scale: f32, opacity: f32) -> Vec<gpui::BoxShadow> {
     if let Some(list) = keyword(values, "boxShadow") {
-        return crate::parse_box_shadow(list, scale, opacity).0;
+        let mut layers = crate::parse_box_shadow(list, scale, opacity).0;
+        layers.retain(shows);
+        return layers;
     }
     if values.contains_key("boxShadow") || !PARTS.iter().any(|part| values.contains_key(*part)) {
         return Vec::new();
@@ -307,7 +315,7 @@ fn outside(
     (area, radii, cut): (Rect, EllipticalRadii, Cut),
     mut paint: impl FnMut(&mut Window),
 ) {
-    let mask = window.content_mask().bounds;
+    let mask = crate::pen::mask(window);
     let (left, right) = (f32::from(mask.left()), f32::from(mask.right()));
     let (top, bottom) = (f32::from(mask.top()), f32::from(mask.bottom()));
     let cut = (window.scale_factor(), cut);
@@ -322,7 +330,7 @@ fn outside(
     }
     for region in regions.into_iter().flatten() {
         if region.intersects(&mask) {
-            window.with_content_mask(Some(ContentMask { bounds: region }), &mut paint);
+            crate::pen::masked(window, region, &mut paint);
         }
     }
 }
@@ -346,9 +354,9 @@ fn inside(
 ) {
     for (y0, y1, x0, x1) in row_bands(area, radii, (window.scale_factor(), Cut::Touched)) {
         if let Some(region) = rect(x0, y0, x1, y1)
-            && region.intersects(&window.content_mask().bounds)
+            && region.intersects(&crate::pen::mask(window))
         {
-            window.with_content_mask(Some(ContentMask { bounds: region }), &mut paint);
+            crate::pen::masked(window, region, &mut paint);
         }
     }
 }
@@ -378,6 +386,18 @@ struct Blurred {
     area: Rect,
     radii: EllipticalRadii,
     deviation: f32,
+}
+
+/// The coverage along a row of a box, `None` above and below it.
+type Row = Option<Arc<[f32]>>;
+
+/// Whether two stretches of rows hold the same ones.
+fn same_rows(a: &[Row], b: &[Row]) -> bool {
+    let same = |(a, b): (&Row, &Row)| match (a, b) {
+        (Some(a), Some(b)) => Arc::ptr_eq(a, b),
+        (a, b) => a.is_none() && b.is_none(),
+    };
+    a.len() == b.len() && a.iter().zip(b).all(same)
 }
 
 /// The rows of a mask are blurred this many device rows apart.
@@ -411,7 +431,7 @@ impl Blurred {
         let start = -reach * ROWS;
         let edge = |row: i32| (raster.top as f32 + row as f32 / ROWS as f32) * pixel;
         let mut previous: Option<(_, Arc<[f32]>)> = None;
-        let rows: Vec<Option<Arc<[f32]>>> = (start..(raster.height + reach) * ROWS)
+        let rows: Vec<Row> = (start..(raster.height + reach) * ROWS)
             .map(|row| {
                 let extent = self.extent((edge(row) + edge(row + 1)) / 2.0)?;
                 if let Some((same, line)) = &previous
@@ -439,7 +459,19 @@ impl Blurred {
             })
             .collect();
         let mut out = vec![0.0; raster.pixels.len()];
-        for (row, line) in out.chunks_exact_mut(columns).enumerate() {
+        let around = |row: usize| {
+            let from = row * ROWS as usize;
+            &rows[from..rows.len().min(from + weights.len())]
+        };
+        for row in 0..raster.height as usize {
+            // Between its corners a box has the same rows, and so has its shadow.
+            let alike = row > 0 && same_rows(around(row), around(row - 1));
+            let (before, rest) = out.split_at_mut(row * columns);
+            let line = &mut rest[..columns];
+            if alike {
+                line.copy_from_slice(&before[(row - 1) * columns..]);
+                continue;
+            }
             for (weight, source) in weights.iter().zip(&rows[row * ROWS as usize..]) {
                 if *weight <= 0.0 {
                     continue;
@@ -589,7 +621,7 @@ fn paint_square(window: &mut Window, mut shadow: Masked, source: &gpui::BoxShado
             spread_radius: px(0.0),
             ..gaussian(source)
         };
-        window.paint_drop_shadows(edges, Corners::default(), std::slice::from_ref(&placed));
+        crate::pen::shadow(window, edges, Corners::default(), placed);
     } else {
         shadow.shape.area = edges;
         shadow.paint(window);
@@ -675,7 +707,7 @@ pub(super) fn paint_outer(window: &mut Window, caster: &Caster, shadows: &[gpui:
                 masked().paint(window);
             } else if shadow.blur_radius <= px(0.0) {
                 if let Some(path) = rounded_rectangle_path(shape, shape_radii) {
-                    window.paint_path(path, shadow.color);
+                    crate::pen::path(window, path, shadow.color);
                 }
             } else if rounded(shape_radii) || shaped(shape_radii) {
                 masked().paint(window);
@@ -721,7 +753,7 @@ fn paint_band(
     let Some(band) = super::box_shape::band(&area, shadow.spread_radius) else {
         return false;
     };
-    window.paint_path(band, shadow.color);
+    crate::pen::path(window, band, shadow.color);
     true
 }
 
@@ -775,20 +807,16 @@ pub(super) fn paint_inset(
             if sharp && !rounded(hole_radii) {
                 // Everything inside the padding box but outside the hole.
                 if hole.is_empty() {
-                    window.paint_quad(gpui::fill(padding_box, shadow.color));
+                    crate::pen::quad(window, gpui::fill(padding_box, shadow.color));
                 } else {
                     outside(window, (hole, hole_radii, Cut::Centre), |window| {
-                        window.paint_quad(gpui::fill(padding_box, shadow.color));
+                        crate::pen::quad(window, gpui::fill(padding_box, shadow.color));
                     });
                 }
             } else if let Some(circular) = circular_hole(radii, hole_radii, spread)
                 .filter(|_| !sharp && !hole.is_empty() && !rounded(hole_radii))
             {
-                window.paint_inset_shadows(
-                    padding_box,
-                    circular,
-                    std::slice::from_ref(&gaussian(shadow)),
-                );
+                crate::pen::shadow(window, padding_box, circular, gaussian(shadow));
             } else {
                 masked().paint(window);
             }

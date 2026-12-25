@@ -41,6 +41,10 @@ pub struct LaunchOptions {
     pub draw_cards: Option<PathBuf>,
     /// Draw the window offscreen into this PNG (`--snapshot-out`).
     pub snapshot_out: Option<PathBuf>,
+    /// How many pictures of the followed screen to draw into PNGs (`--snapshot-pictures`).
+    pub snapshot_pictures: usize,
+    /// The port of the `dui` that follows the developer's server for this window (`--live`).
+    pub live: Option<u16>,
 }
 
 impl Default for LaunchOptions {
@@ -61,6 +65,8 @@ impl Default for LaunchOptions {
             viewport_height: 900,
             draw_cards: None,
             snapshot_out: None,
+            snapshot_pictures: 1,
+            live: None,
         }
     }
 }
@@ -77,6 +83,11 @@ fn number<T: FromStr>(args: &mut Peekable<impl Iterator<Item = String>>) -> Opti
     let value = args.peek()?.parse().ok()?;
     args.next();
     Some(value)
+}
+
+/// The port of an address as `dui desktop --server` gives it.
+fn live_port(address: &str) -> Option<u16> {
+    address.strip_prefix("http://127.0.0.1:")?.parse().ok()
 }
 
 impl LaunchOptions {
@@ -104,6 +115,11 @@ impl LaunchOptions {
                 "--snapshot-out" => {
                     set(&mut opts.snapshot_out, args.next().map(|v| Some(v.into())));
                 }
+                "--snapshot-pictures" => set(&mut opts.snapshot_pictures, number(&mut args)),
+                "--live" => {
+                    let address = args.next();
+                    opts.live = address.as_deref().and_then(live_port);
+                }
                 "--width" => set(&mut opts.viewport_width, number(&mut args)),
                 "--height" => set(&mut opts.viewport_height, number(&mut args)),
                 _ => {}
@@ -128,6 +144,12 @@ mod tests {
         assert!(opts.full_1x && !opts.dark);
         assert_eq!((opts.viewport_width, opts.viewport_height), (390, 900));
         assert_eq!(opts.run_id.as_deref(), Some("r1"));
+    }
+
+    #[test]
+    fn follows_only_this_computer() {
+        assert_eq!(parse("--live http://127.0.0.1:4100").live, Some(4100));
+        assert_eq!(parse("--live http://example.com:4100").live, None);
     }
 
     #[test]

@@ -133,6 +133,7 @@ impl Card {
             .ok_or("Missing state screen")?;
         variant.loaded = Some(Rc::new(ViewportCard {
             component: card.component,
+            kept: card.kept,
             metadata: card.metadata,
             images: card.images,
             variants: BTreeMap::new(),

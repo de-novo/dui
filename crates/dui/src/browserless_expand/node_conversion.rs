@@ -7,11 +7,9 @@ use super::evidence_props::{
     insert_control_state_props, insert_popover_state_props, insert_scroll_state_props, literal,
     reserved_popover_prop, reserved_scroll_prop,
 };
+use super::placed_files::PlacedFiles;
 use serde_json::{Map, Number, Value, json};
-use std::{
-    collections::{BTreeMap, BTreeSet},
-    path::Path,
-};
+use std::{collections::BTreeMap, path::Path};
 
 fn inline_style(style: &str) -> Option<Value> {
     let mut properties = Map::new();
@@ -42,31 +40,24 @@ pub(super) fn relative_source_file(file: &str, project: Option<&Path>) -> String
     file.to_owned()
 }
 
-fn location_for(
+/// Where the element was written, when a source map or the development build says so.
+fn written_place(
     provenance: Option<&Map<String, Value>>,
-    project: Option<&Path>,
-    model_files: &BTreeSet<&str>,
-) -> Value {
-    if let Some(original) = provenance
-        .and_then(|value| value.get("original"))
-        .and_then(Value::as_object)
-        && let (Some(file), Some(line), Some(column)) = (
-            original.get("file").and_then(Value::as_str),
-            original.get("line").and_then(Value::as_u64),
-            original.get("column").and_then(Value::as_u64),
-        )
-    {
-        let candidate = relative_source_file(file, project);
-        if model_files.contains(candidate.as_str()) {
-            return json!({
-                "file": candidate,
-                "line": line,
-                "column": column,
-                "start": 0,
-                "end": 0,
-            });
-        }
-    }
+    files: &mut PlacedFiles<'_>,
+) -> Option<Value> {
+    let original = provenance?.get("original")?;
+    let file = relative_source_file(original.get("file")?.as_str()?, files.project());
+    let (line, column) = (
+        original.get("line")?.as_u64()?,
+        original.get("column")?.as_u64()?,
+    );
+    files
+        .holds(&file)
+        .then(|| json!({"file":file,"line":line,"column":column,"start":0,"end":0}))
+}
+
+/// The place of what is known only from the execution.
+fn recorded_place() -> Value {
     json!({"file":"browserless-dom.json","line":1,"column":1,"start":0,"end":0})
 }
 
@@ -90,29 +81,36 @@ fn same_origin_path(value: &str, base_url: &str) -> Option<String> {
 
 /// Converts nodes of one execution, with what it observed about images and canvases.
 pub(super) struct NodeConverter<'a> {
-    project: Option<&'a Path>,
     base_url: &'a str,
     images: BTreeMap<String, Value>,
     canvases: BTreeMap<String, Value>,
-    model_files: &'a BTreeSet<&'a str>,
+    files: PlacedFiles<'a>,
+    /// The place of the element whose children are converted.
+    around: Option<Value>,
     last_id: u64,
 }
 
 impl<'a> NodeConverter<'a> {
-    pub(super) fn new(
-        execution: &Value,
-        project: Option<&'a Path>,
-        base_url: &'a str,
-        model_files: &'a BTreeSet<&'a str>,
-    ) -> Self {
+    pub(super) fn new(execution: &Value, base_url: &'a str, files: PlacedFiles<'a>) -> Self {
         Self {
-            project,
             base_url,
             images: execution_image_evidence(execution),
             canvases: execution_canvas_evidence(execution),
-            model_files,
+            files,
+            around: None,
             last_id: 0,
         }
+    }
+
+    /// The files in which the converted nodes were placed.
+    pub(super) fn into_files(self) -> PlacedFiles<'a> {
+        self.files
+    }
+
+    /// Nobody records who wrote a text, or an element that a library makes by itself. They are
+    /// somewhere inside of what is around them.
+    fn place_around(&self) -> Value {
+        self.around.clone().unwrap_or_else(recorded_place)
     }
 
     /// Converts a node with its descendants. Empty text and other node kinds have no model node.
@@ -127,7 +125,7 @@ impl<'a> NodeConverter<'a> {
                     "kind":"text",
                     "id":self.next_id(),
                     "parts":[literal(Value::String(text.to_owned()))],
-                    "location":location_for(None, self.project, self.model_files),
+                    "location":self.place_around(),
                 }))
             }
             Some("element") => Some(self.element(node)),
@@ -177,7 +175,10 @@ impl<'a> NodeConverter<'a> {
         if let Some(scroll) = node.get("scroll").and_then(Value::as_object) {
             insert_scroll_state_props(&mut props, scroll);
         }
-        insert_provenance_props(&mut props, provenance, self.project);
+        insert_provenance_props(&mut props, provenance, self.files.project());
+        let location =
+            written_place(provenance, &mut self.files).unwrap_or_else(|| self.place_around());
+        let around = self.around.replace(location.clone());
         let children: Vec<Value> = node
             .get("children")
             .and_then(Value::as_array)
@@ -185,6 +186,7 @@ impl<'a> NodeConverter<'a> {
             .flatten()
             .filter_map(|child| self.convert(child))
             .collect();
+        self.around = around;
         let mut element = json!({
             "kind":"element",
             "id":id,
@@ -193,7 +195,7 @@ impl<'a> NodeConverter<'a> {
             "propSources":json!([]),
             "classEvidence":json!(null),
             "children":children,
-            "location":location_for(provenance, self.project, self.model_files),
+            "location":location,
         });
         if let Some(drawing) = drawing {
             element["drawing"] = drawing;
@@ -401,24 +403,21 @@ fn insert_provenance_props(
 
 #[cfg(test)]
 mod tests {
-    use super::{NodeConverter, inline_style, location_for, rewrite_url_value};
+    use super::super::placed_files::PlacedFiles;
+    use super::{NodeConverter, inline_style, recorded_place, rewrite_url_value};
     use crate::browserless_expand::{
         evidence_props::{
             DIALOG_MODAL_PROP, POPOVER_OPEN_PROP, SCROLL_STATE_PROPS, literal, reserved_scroll_prop,
         },
         static_evidence::copy_static_document_evidence,
     };
+    use dui_core::source_model as sm;
     use serde_json::{Value, json};
     use std::path::Path;
 
     fn convert_node(node: &Value) -> Option<Value> {
-        NodeConverter::new(
-            &Value::Null,
-            None,
-            "https://dui.local/",
-            &Default::default(),
-        )
-        .convert(node)
+        let files = PlacedFiles::new(None, &[]);
+        NodeConverter::new(&Value::Null, "https://dui.local/", files).convert(node)
     }
 
     #[test]
@@ -586,29 +585,42 @@ mod tests {
     }
 
     #[test]
-    fn location_for_falls_back_when_source_map_file_is_not_in_model_files() {
-        let model_files = std::collections::BTreeSet::from(["src/App.tsx"]);
-        let in_model = json!({
-            "original": {"file": "/project/src/App.tsx", "line": 12, "column": 4}
+    fn a_node_is_where_it_or_what_is_around_it_was_written() {
+        let written = |file: &str, line: u64, children: Value| {
+            json!({"kind":"element","tag":"p","children":children,
+                "provenance":{"original":{"file":file,"line":line,"column":4}}})
+        };
+        let library = json!({"kind":"element","tag":"b","children":[{"kind":"text","value":"b"}]});
+        let package = written("/project/node_modules/pkg/index.js", 99, json!([]));
+        let own = written("/project/src/App.tsx", 12, json!([]));
+        let inner = json!([{"kind":"text","value":"a"}, library, package, own]);
+        let node = json!({"kind":"element","tag":"body","children":[
+            written("/project/src/Page.tsx", 3, inner), {"kind":"text","value":"after"}]});
+        let known = ["src/App.tsx", "src/Page.tsx"].map(|path| sm::SourceFile {
+            path: path.into(),
+            language: sm::Language::Typescript,
+            sha256: "0".repeat(64),
+            imports: Vec::new(),
         });
-        let external = json!({
-            "original": {"file": "/project/node_modules/pkg/index.js", "line": 99, "column": 1}
-        });
+        let files = PlacedFiles::new(Some(Path::new("/project")), &known);
+        let body = NodeConverter::new(&Value::Null, "https://dui.local/", files)
+            .convert(&node)
+            .expect("element");
+        let place =
+            |node: &Value| format!("{}:{}", node["location"]["file"], node["location"]["line"]);
+        let [page, after] = [&body["children"][0], &body["children"][1]];
+        assert_eq!(body["location"], recorded_place());
+        assert_eq!(after["location"], recorded_place());
+        let inner = page["children"].as_array().expect("children");
+        let places: Vec<_> = inner
+            .iter()
+            .chain([page, &inner[1]["children"][0]])
+            .map(place)
+            .collect();
+        let around = "\"src/Page.tsx\":3";
         assert_eq!(
-            location_for(
-                in_model.as_object(),
-                Some(Path::new("/project")),
-                &model_files
-            )["file"],
-            "src/App.tsx"
-        );
-        assert_eq!(
-            location_for(
-                external.as_object(),
-                Some(Path::new("/project")),
-                &model_files
-            )["file"],
-            "browserless-dom.json"
+            places,
+            [around, around, around, "\"src/App.tsx\":12", around, around]
         );
     }
 
