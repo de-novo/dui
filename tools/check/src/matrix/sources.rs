@@ -1,5 +1,6 @@
 //! Invert only declared destinations. Names of arguments, constants,
 //! enclosing objects and similarly named renderer cells are not routes.
+use super::consumers::Consumers;
 use super::evidence::{Evidence, Examples};
 use super::{Deserialize, Map, Result, Serialize, Set, Value, files, fs, json};
 
@@ -141,20 +142,37 @@ struct Source {
     bundles: usize,
     no_writes: usize,
     unconverted: usize,
+    #[serde(skip_serializing_if = "Map::is_empty")]
+    unconverted_by_reason: Map<String, usize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    separate_rule_inputs: Option<usize>,
     mapped_properties: usize,
+    reset_only: usize,
+    dedicated_properties: usize,
+    no_gpui_data: usize,
+    none_supported_gpui: usize,
     without_gpui_example: usize,
     partial_gpui: usize,
     gpui_examples: Examples,
 }
 
 impl Source {
-    fn observe(&mut self, examples: &Examples) {
+    fn observe(&mut self, examples: &Examples, reset_only: bool) {
         self.mapped_properties += 1;
         self.gpui_examples.add(examples);
-        if examples.supported() == 0 {
-            self.without_gpui_example += 1;
-        } else if examples.no_official_proof + examples.other_unsupported > 0 {
-            self.partial_gpui += 1;
+        // Preserve the inclusive v1 totals, but count coverage only for
+        // properties with a route other than the universal CSS reset.
+        self.without_gpui_example += usize::from(examples.supported() == 0);
+        if reset_only {
+            self.reset_only += 1;
+            return;
+        }
+        self.dedicated_properties += 1;
+        match (examples.supported(), examples.unsupported_values()) {
+            (0, 0) => self.no_gpui_data += 1,
+            (0, _) => self.none_supported_gpui += 1,
+            (_, 0) => {}
+            _ => self.partial_gpui += 1,
         }
     }
 }
@@ -166,6 +184,7 @@ struct Native {
     bundles: Map<String, String>,
     no_writes: Set<String>,
     unconverted: Map<String, String>,
+    separate_rules: Consumers,
 }
 
 #[derive(Default)]
@@ -183,7 +202,9 @@ impl Catalog {
         for path in files("rules/input/native-inputs")? {
             groups.extend(serde_json::from_slice::<File>(&fs::read(path)?)?.platforms);
         }
-        Self::build(registry, groups)
+        let mut catalog = Self::build(registry, groups)?;
+        catalog.index_consumers(super::consumers::read()?)?;
+        Ok(catalog)
     }
 
     fn build(registry: Registry, groups: Vec<Group>) -> Result<Self> {
@@ -227,6 +248,24 @@ impl Catalog {
         Ok(catalog)
     }
 
+    fn index_consumers(&mut self, rules: Consumers) -> Result {
+        for (id, consumers) in rules {
+            let (platform, _) = id.split_once('/').ok_or("missing platform")?;
+            let Some(source) = self.sources.get_mut(platform) else {
+                continue;
+            };
+            if source.unconverted == 0 {
+                continue;
+            }
+            let count = source.separate_rule_inputs.get_or_insert(0);
+            if self.native.unconverted.contains_key(&id) {
+                *count += 1;
+                self.native.separate_rules.insert(id, consumers);
+            }
+        }
+        Ok(())
+    }
+
     fn register(&mut self, id: &str) -> Result<&mut Source> {
         let (platform, _) = id
             .split_once('/')
@@ -239,7 +278,12 @@ impl Catalog {
     }
 
     fn gap(&mut self, id: String, reason: &str) -> Result {
-        self.register(&id)?.unconverted += 1;
+        let source = self.register(&id)?;
+        source.unconverted += 1;
+        *source
+            .unconverted_by_reason
+            .entry(reason.into())
+            .or_default() += 1;
         self.native.unconverted.insert(id, reason.into());
         Ok(())
     }
@@ -279,6 +323,7 @@ impl Catalog {
             let mut routes = self.routes.remove(key).unwrap_or_default();
             let css: Set<String> =
                 serde_json::from_value(row["effectiveChromeCssInputNames"].clone())?;
+            let reset_only = css.len() == 1 && css.contains("all");
             if !css.is_empty() {
                 web.extend(css.iter().cloned());
                 routes.insert("Web".into(), css);
@@ -290,8 +335,9 @@ impl Catalog {
                 self.sources
                     .entry(source.clone())
                     .or_default()
-                    .observe(&examples);
+                    .observe(&examples, source == "Web" && reset_only);
             }
+            row["webResetOnly"] = json!(reset_only);
             row["sourceInputs"] = json!(routes);
             row["gpuiExamples"] = json!(examples);
             row["hostComparisons"] = json!(comparisons);
@@ -311,6 +357,7 @@ impl Catalog {
         matrix["inputConverters"]["native"] = json!(self.native);
         matrix["summary"]["sourcePlatforms"] = json!(self.sources);
         matrix["summary"]["gpuiExamples"] = json!(totals);
+        matrix["summary"]["concretePlaceholderCells"] = json!(evidence.concrete_placeholders);
         matrix["summary"]["hostComparisons"] = json!({
             "variants":evidence.variants, "raw":evidence.raw,
             "distinctCells":evidence.distinct_cells, "byPlatform":evidence.platforms
@@ -385,9 +432,110 @@ mod tests {
             m["inputConverters"]["native"],
             json!({
                 "aliases":{"Compose/alias":"Android/simple"},"bundles":{"Compose/box":"Object"},
-                "noWrites":["Android/inert"],"unconverted":{"Compose/gap":"context"}
+                "noWrites":["Android/inert"],"separateRules":{},"unconverted":{"Compose/gap":"context"}
             })
         );
+        Ok(())
+    }
+
+    #[test]
+    fn assessments_keep_reasons_and_count_distinct_consumer_ids() -> Result {
+        let mut catalog = catalog(
+            json!([]),
+            json!([{
+                "platform":"Qt","aliases":[],"bundles":[],
+                "unconverted":[{"reason":"surroundings","inputs":["Item.anchors","Item.anchors.left"]},
+                               {"reason":"not-visual","inputs":["Item.other"]}]
+            }]),
+        )?;
+        catalog.index_consumers(serde_json::from_value(json!({
+            "Qt/Item.anchors":{"surroundings":"anchors","drawing":"line"},
+            "GTK/Item.anchors.left":{"surroundings":"anchors"},
+            "Qt/Item":{"surroundings":"anchors"}
+        }))?)?;
+        let mut m = matrix();
+        catalog.attach(&mut m, Evidence::default())?;
+        let qt = &m["summary"]["sourcePlatforms"]["Qt"];
+        assert_eq!(qt["unconverted"], 3);
+        assert_eq!(
+            qt["unconvertedByReason"],
+            json!({"not-visual":1,"surroundings":2})
+        );
+        assert_eq!(qt["separateRuleInputs"], 1);
+        assert_eq!(qt["linked"], 0);
+        assert_eq!(
+            m["inputConverters"]["native"]["separateRules"],
+            json!({
+                "Qt/Item.anchors":{"surroundings":"anchors","drawing":"line"}
+            })
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn reset_only_is_still_an_effective_link_but_not_dedicated_coverage() -> Result {
+        let mut m = matrix();
+        m["modelProperties"][0]["effectiveChromeCssInputNames"] = json!(["all"]);
+        m["modelProperties"][1]["effectiveChromeCssInputNames"] = json!(["all", "one"]);
+        catalog(json!([{"input":"Qt/x","property":"a"}]), json!([]))?
+            .attach(&mut m, Evidence::default())?;
+        let rows = &m["modelProperties"];
+        assert_eq!(rows[0]["sourceInputs"]["Web"], json!(["all"]));
+        assert_eq!(rows[0]["webResetOnly"], true);
+        assert_eq!(rows[1]["webResetOnly"], false);
+        assert_eq!(rows[2]["webResetOnly"], false);
+        let web = &m["summary"]["sourcePlatforms"]["Web"];
+        assert_eq!(web["linked"], 2);
+        assert_eq!(web["registered"], 3);
+        assert_eq!(web["mappedProperties"], 2);
+        assert_eq!(web["resetOnly"], 1);
+        assert_eq!(web["dedicatedProperties"], 1);
+        assert_eq!(web["noGpuiData"], 1);
+        assert_eq!(
+            m["summary"]["sourcePlatforms"]["Qt"]["dedicatedProperties"],
+            1
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn partial_counts_concrete_placeholders_and_ignores_unresolved_sentinels() -> Result {
+        let cells: Vec<super::super::Cell> = serde_json::from_value(json!([
+            {"cell":"style.a=x","status":"supported"},
+            {"cell":"style.a=length:percent","status":"unsupported","reason":"placeholder-only"},
+            {"cell":"style.a=unresolved","status":"unsupported","reason":"placeholder-only"},
+            {"cell":"style.b=x","status":"supported"},
+            {"cell":"style.b=unresolved","status":"unsupported","reason":"placeholder-only"},
+            {"cell":"style.c=auto","status":"unsupported","reason":"placeholder-only"}
+        ]))?;
+        let evidence = Evidence::collect(
+            &cells,
+            serde_json::from_value(json!({"hosts":{},"cells":{}}))?,
+        )?;
+        let mut m = matrix();
+        catalog(
+            json!([
+                {"input":"Qt/test","property":"a"},{"input":"GTK/test","property":"b"},
+                {"input":"Android/test","property":"c"}
+            ]),
+            json!([]),
+        )?
+        .attach(&mut m, evidence)?;
+        let summary = &m["summary"];
+        let e = &summary["gpuiExamples"];
+        assert_eq!(e["placeholder"], 4);
+        assert_eq!(e["unresolved"], 2);
+        assert_eq!(e["concretePlaceholder"], 2);
+        assert_eq!(
+            summary["concretePlaceholderCells"],
+            json!(["style.a=length:percent", "style.c=auto"])
+        );
+        let platforms = &summary["sourcePlatforms"];
+        assert_eq!(platforms["Web"]["partialGpui"], 1);
+        assert_eq!(platforms["Qt"]["partialGpui"], 1);
+        assert_eq!(platforms["GTK"]["partialGpui"], 0);
+        assert_eq!(platforms["Android"]["noneSupportedGpui"], 1);
+        assert_eq!(platforms["Android"]["noGpuiData"], 0);
         Ok(())
     }
 
@@ -446,7 +594,7 @@ mod tests {
         assert_eq!(s["sourcePlatforms"]["Qt"]["gpuiExamples"]["chrome"], 1);
         assert_eq!(
             s["gpuiExamples"],
-            json!({"chrome":1,"nativeHost":1,"unattributed":0,"placeholder":1,"noOfficialProof":1,"otherUnsupported":1})
+            json!({"chrome":1,"nativeHost":1,"unattributed":0,"placeholder":1,"unresolved":1,"concretePlaceholder":0,"noOfficialProof":1,"otherUnsupported":1})
         );
         assert_eq!(s["hostComparisons"]["byPlatform"], json!({}));
         Ok(())

@@ -9,6 +9,8 @@ pub(super) struct Examples {
     pub native_host: usize,
     pub unattributed: usize,
     pub placeholder: usize,
+    pub unresolved: usize,
+    pub concrete_placeholder: usize,
     pub no_official_proof: usize,
     pub other_unsupported: usize,
 }
@@ -18,16 +20,22 @@ impl Examples {
         self.chrome + self.native_host + self.unattributed
     }
 
+    pub fn unsupported_values(&self) -> usize {
+        self.concrete_placeholder + self.no_official_proof + self.other_unsupported
+    }
+
     pub fn add(&mut self, other: &Self) {
         self.chrome += other.chrome;
         self.native_host += other.native_host;
         self.unattributed += other.unattributed;
         self.placeholder += other.placeholder;
+        self.unresolved += other.unresolved;
+        self.concrete_placeholder += other.concrete_placeholder;
         self.no_official_proof += other.no_official_proof;
         self.other_unsupported += other.other_unsupported;
     }
 
-    fn record(&mut self, cell: &Cell) {
+    fn record(&mut self, cell: &Cell, concrete: &mut Set<String>) {
         if cell.status == "supported" {
             let fixture = cell.fixture.as_deref().unwrap_or_default();
             if fixture.starts_with("adapters/render-web/") {
@@ -37,10 +45,13 @@ impl Examples {
             } else {
                 self.unattributed += 1;
             }
-        } else if cell.reason.as_deref() == Some("placeholder-only")
-            || cell.cell.ends_with("=unresolved")
-        {
+        } else if cell.cell.ends_with("=unresolved") {
             self.placeholder += 1;
+            self.unresolved += 1;
+        } else if cell.reason.as_deref() == Some("placeholder-only") {
+            self.placeholder += 1;
+            self.concrete_placeholder += 1;
+            concrete.insert(cell.cell.clone());
         } else if cell.reason.as_deref() == Some("no-official-renderer-proof") {
             self.no_official_proof += 1;
         } else {
@@ -105,6 +116,7 @@ fn platform(host: &str) -> Result<&'static str> {
 #[derive(Default)]
 pub(super) struct Evidence {
     pub examples: Map<String, Examples>,
+    pub concrete_placeholders: Set<String>,
     pub comparisons: Map<String, Map<String, Comparisons>>,
     pub platforms: Map<String, Comparisons>,
     pub raw: Comparisons,
@@ -135,7 +147,7 @@ impl Evidence {
                     .examples
                     .entry(name.into())
                     .or_default()
-                    .record(cell);
+                    .record(cell, &mut evidence.concrete_placeholders);
             }
         }
         let mut best = Map::new();

@@ -52,11 +52,13 @@ fn attribution(s: &Value) -> String {
     let raw = &h["raw"];
     let distinct = &h["distinctCells"];
     format!(
-        "Of the supported GPUI style cells, {} use Chrome as the primary reference, {} use a native host and {} have no classified reference. The remaining cells include {} unresolved placeholders, {} without official renderer proof and {} other unsupported examples. The legacy `gpuiChromeTestable` total includes native host matches.\n\nAcross {} host variants, the raw verdicts record {} direct matches, {} equivalent pictures, {} cases with no visible effect and {} with only unequal pictures. Counting each cell once across all hosts gives {} direct matches, {} equivalent pictures, {} with no visible effect and {} unequal.",
+        "Of the supported GPUI style cells, {} use Chrome as the primary reference, {} use a native host and {} have no classified reference. Of {} placeholders, {} mark `=unresolved` and {} stand in for concrete values. Another {} cells have no official renderer proof and {} are otherwise unsupported. The legacy `gpuiChromeTestable` total includes native host matches.\n\nAcross {} host variants, the raw verdicts record {} direct matches, {} equivalent pictures, {} cases with no visible effect and {} with only unequal pictures. Counting each cell once across all hosts gives {} direct matches, {} equivalent pictures, {} with no visible effect and {} unequal.",
         e["chrome"],
         e["nativeHost"],
         e["unattributed"],
         e["placeholder"],
+        e["unresolved"],
+        e["concretePlaceholder"],
         e["noOfficialProof"],
         e["otherUnsupported"],
         h["variants"],
@@ -85,8 +87,10 @@ fn source_rows(s: &Value, sources: &[&String]) -> String {
                 "bundles",
                 "noWrites",
                 "unconverted",
-                "mappedProperties",
-                "withoutGpuiExample",
+                "dedicatedProperties",
+                "resetOnly",
+                "noGpuiData",
+                "noneSupportedGpui",
                 "partialGpui",
             ]
             .map(|key| source[key].to_string()),
@@ -102,6 +106,55 @@ fn source_rows(s: &Value, sources: &[&String]) -> String {
         );
         rows.push(row(cells));
     }
+    rows.join("\n")
+}
+
+fn assessments(summary: &Value, sources: &[&String]) -> String {
+    let native = sources
+        .iter()
+        .copied()
+        .filter(|name| name.as_str() != "Web")
+        .map(|name| (name, &summary["sourcePlatforms"][name]))
+        .collect::<Vec<_>>();
+    let mut header = vec!["Reason".into()];
+    header.extend(native.iter().map(|(name, _)| code(name)));
+    header.push("Total".into());
+    let mut divider = vec!["---:".into(); header.len()];
+    divider[0] = "---".into();
+    let mut rows = vec![row(header), row(divider)];
+    let reasons = native
+        .iter()
+        .filter_map(|(_, source)| source["unconvertedByReason"].as_object())
+        .flat_map(|reasons| reasons.keys())
+        .collect::<super::Set<_>>();
+    let counts = |label: String, field: &str, reason: Option<&str>| {
+        let mut cells = vec![label];
+        let mut total = 0;
+        for (_, source) in &native {
+            if source["unconvertedByReason"].is_null() || source[field].is_null() {
+                cells.push("—".into());
+                continue;
+            }
+            let group = &source[field];
+            let count = reason
+                .map_or(group, |key| &group[key])
+                .as_u64()
+                .unwrap_or_default();
+            total += count;
+            cells.push(count.to_string());
+        }
+        cells.push(total.to_string());
+        row(cells)
+    };
+    for reason in reasons {
+        rows.push(counts(code(reason), "unconvertedByReason", Some(reason)));
+    }
+    rows.push(counts("**Assessed**".into(), "unconverted", None));
+    rows.push(counts(
+        "With separate rules (subset)".into(),
+        "separateRuleInputs",
+        None,
+    ));
     rows.join("\n")
 }
 
@@ -138,6 +191,7 @@ pub(super) fn render(matrix: &Value) -> Result<String> {
     divider.extend(vec!["---:".to_owned(); sources.len() + names.len()]);
     divider.push("---".into());
     let mut styles = vec![row(header), row(divider)];
+    let mut resets = vec![];
     let (mut layout, mut paint, mut unpainted, mut unrecorded) = (0, 0, 0, 0);
     for entry in matrix["modelProperties"]
         .as_array()
@@ -161,7 +215,14 @@ pub(super) fn render(matrix: &Value) -> Result<String> {
             yes(geometry),
             yes(&entry["inherited"]),
         ];
+        let reset_only = entry["webResetOnly"] == true;
+        if reset_only {
+            resets.push(cells[0].clone());
+        }
         cells.extend(sources.iter().map(|name| {
+            if reset_only && name.as_str() == "Web" {
+                return "reset only".into();
+            }
             entry["sourceInputs"][*name]
                 .as_array()
                 .map_or_else(|| "—".into(), |ids| ids.len().to_string())
@@ -215,6 +276,13 @@ pub(super) fn render(matrix: &Value) -> Result<String> {
         totals = totals,
         attribution = attribution(s),
         sources = source_rows(s, &sources),
+        assessments = assessments(s, &sources),
+        concrete = list(&s["concretePlaceholderCells"], true),
+        resets = if resets.is_empty() {
+            "—".into()
+        } else {
+            resets.join(", ")
+        },
         layout = layout,
         paint = paint,
         unpainted = unpainted,
@@ -241,7 +309,7 @@ fn markdown_counts_layout_paint_and_unproven_cells_separately() -> Result {
         "modelProperties":[
             {"property":"a","sourceInputs":{"GPUI":["GPUI/x","GPUI/y"]},"renderers":{"gpui":{"supported":1,"total":2}}},
             {"property":"b","affectsGeometry":true,"renderers":{"gpui":{"supported":0,"total":0}}},
-            {"property":"c","renderers":{"gpui":{"supported":0,"total":1}}}
+            {"property":"c","webResetOnly":true,"sourceInputs":{"Web":["all"]},"renderers":{"gpui":{"supported":0,"total":1}}}
         ],
         "styleGaps":[{"cssProperty":"gap","category":"conservative"}],
         "nonStyleCells":[]
@@ -252,6 +320,8 @@ fn markdown_counts_layout_paint_and_unproven_cells_separately() -> Result {
         "Generated by `cargo run --locked -p dui-check -- matrix`",
         "| Input GPUI | Input Web | gpui | GPUI viewer |",
         "| 2 | — | 1/2 | 1/2 |",
+        "| — | reset only | 0/1 | 0/1 |",
+        "Reset-only properties are `c`.",
         "| `gap` | conservative |",
         "- Consumed by dui-layout: 1",
         "- Paint only: 1",
@@ -269,4 +339,21 @@ fn markdown_counts_layout_paint_and_unproven_cells_separately() -> Result {
         );
     }
     Ok(())
+}
+
+#[test]
+fn assessment_table_distinguishes_zero_matches_from_missing_data() {
+    let summary = serde_json::json!({"sourcePlatforms":{
+        "A":{"unconvertedByReason":{"component":1},"unconverted":1,"separateRuleInputs":0},
+        "B":{"unconvertedByReason":{"resource":2},"unconverted":2},
+        "C":{}
+    }});
+    let sources = summary["sourcePlatforms"]
+        .as_object()
+        .expect("platforms")
+        .keys()
+        .collect::<Vec<_>>();
+    let table = assessments(&summary, &sources);
+    assert!(table.contains("| `component` | 1 | 0 | — | 1 |"));
+    assert!(table.contains("| With separate rules (subset) | 0 | — | — | 0 |"));
 }
