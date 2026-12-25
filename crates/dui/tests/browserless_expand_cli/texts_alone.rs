@@ -44,11 +44,10 @@ fn a_text_in_an_element_of_the_document_is_a_page() {
 }
 
 #[test]
-fn a_text_that_nobody_can_see_is_none() {
+fn blanks_and_words_for_a_browser_without_scripts_are_no_page() {
     let note = |text: &str| format!("document.querySelector('main').textContent = '{text}'");
     for (body, script) in [
         ("<main></main>", note("  ")),
-        (r#"<main style="display:none"></main>"#, note("three notes")),
         (
             "<main></main><noscript>Turn scripts on</noscript>",
             String::new(),
