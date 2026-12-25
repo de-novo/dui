@@ -844,6 +844,7 @@ An app that writes `Switch(checked = true)` shows a complete control that the pl
 | `state` | Conditions that hold: `disabled`, `checked`, `mixed`, `selected`, `hovered`, `pressed`, `focused`, `expanded`, `error`, `indeterminate`, `inactive` (the window that holds the control is not the active one; absent means the active window) |
 | `numbers` | `value`, `minimum`, `maximum`, `start`, `count`, `index` and other numbers the look reads |
 | `colors` | Colors that the theme of the app sets, by the token of the look that each replaces: `{"primary": {"light": "#2e7d32", "dark": "#8bd98f"}}`. A token or a scheme that is left out keeps the color of the look, and every shade that the look derives from the token follows the new color. A color that the app gives this one control (`author`) is stronger. A token that the look does not have is an error |
+| `parts` | What the app says of single parts of the control, such as a red thumb: see [Parts of a control](#parts-of-a-control) |
 | `slots` | Slot name to the identifiers of the direct children that fill it. A child without a slot belongs to `content` |
 | `open` | Expansion only. What the picture still lacks, by name. Present, even when empty, once the control is drawn |
 
@@ -884,6 +885,7 @@ Conditions, with `!` for not. All in a list have to hold, and `focused or slot:t
 | `accent:#3584e4\|#1c71d8` | The app gives the control one of these colors as its `accentColor`. `accent:any` holds for every color, `accent:clear` for one that lets something through |
 | `given:property`, `given:property=keyword` | The app gives the control this style, with any value or with this keyword, such as `given:trackGap=none` |
 | `styled:fontSize\|fontFamily` | The app gives the control one of these styles itself |
+| `part:track` | The app gives this [part of the control](#parts-of-a-control) a style of its own, for a part that the look has for such an app only |
 | `scheme:dark` | The control is drawn in the dark scheme |
 | `first`, `last` | Inside `repeat`: the first or last part. Elsewhere: the control is the first or last of its row, by its own `index` and `count` |
 | `current`, `filled` | Inside `repeat`: a part that `index` names, or `index-2`, `index-3` and so on when the control names several, or a part below `value` |
@@ -897,6 +899,115 @@ Conditions, with `!` for not. All in a list have to hold, and `focused or slot:t
 Values are model values in a short form. A number is `dp`. `$name` is a color token, and `$name/0.38` adds opacity, and `$a/0.38 over $b` lays the first color over the second, as Flutter `Color.alphaBlend` and Compose `compositeOver` do. `$name/opaque` drops the opacity that the color has, which an app's own color may bring, and `$name/opaque/0.5` gives it a new one. `{"times": "value", "percent": 100, "dp": -20, "plus": 10}` follows a number of the control, or a list of numbers whose product counts, such as `["tree", "depth"]`. Of these, `value`, `start` and `neutral` count as a fraction of the range, and `rest` and `neutral-rest` are what is left of it after `value` and `neutral`. `units` is the range in whole units, and `level` how far `value` lies above `minimum`. `whole` is how often the part up to `value` fits into the range, for content that is cut at `value` but laid out over all of it. `start-rest` is what is left of the range after `start`. `whole-` before the name of a share, as in `whole-rest`, is how often that share fits into the range. `interval/divisions` is one number divided by another. The same form works for the lengths inside a complete model value, such as the stops of a gradient. `hue`, `saturation`, `brightness` and `opacity` are those of the app's `accentColor`, from 0 to 1. `wheel-left`, `wheel-right`, `wheel-top` and `wheel-bottom` are how far that color lies from each side of a color wheel, as shares of the wheel, with red at the right and green after it against the clock. Without an `accentColor` they come from the `defaults` of the look. The steps of a Flutter `VisualDensity` are `density-horizontal` and `density-vertical`, zero without one. `unit` is one whole unit as a share of the range, and `later`, inside `repeat`, the share of the repetitions after this one. `item:depth`, inside `repeat` over a slot, is the number `depth` of the control in this part, or 0. `plus` may be such a value itself, which follows another number. `most` and `least` limit a length, such as the sides of a button that a wide density makes wider and a narrow one leaves alone. `inside` keeps a percentage this far from both ends of the parent before `plus` is added, as the handle of a slider stays inside its track. `"floor": true` rounds down to whole points; a length with a percentage is rounded in the layout, by the `round` node of `lengthExpression`. Together they share whole points between steps, so the first ones get one more of what is left: `{"times": "unit", "percent": 100, "plus": {"times": "later"}, "floor": true}`. Without `times` the number is one, so `{"percent": 100, "plus": -16}` is the parent's width less 16. `{"rotate": …}` is a transform in degrees. `{"author": "accentColor", "else": …}` takes the app's own value when it has one, and with `"as": "hue"` the purest color of the same hue.
 
 A size, color or shape without a published source is not in a table. The control lists it in `open`. A kind without a table entry keeps its content and gets a placeholder with the reason. So does a control that lacks a number its look needs, such as the days of a month. The offline converter reads [`rules/controls/bindings.v1.json`](../../rules/controls/bindings.v1.json) to turn an SDK class and its arguments into `control`. See [Platform inventory](platform-inventory.md#controls).
+
+### Parts of a control
+
+An app can style one part of a control, such as the thumb of a slider or the label of a chip. `parts` in `control` lists what it says, in order:
+
+```json
+{"kind": "slider", "look": "flutter", "numbers": {"value": 0.5}, "parts": [
+  {"part": "thumb", "style": [{"property": "background", "value": {"kind": "color", "value": "#ff0000"}, "from": {"…": "…"}}]},
+  {"part": "state-layer", "state": ["hovered"], "style": ["…"]}
+]}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `part` | The name of the part, from the table below. It says what the part is on the screen and is the same for every toolkit |
+| `state` | The states that the control has to have for the style to count. Absent means always. All of them have to hold |
+| `style` | Declarations, at least one. A `background` is the fill of the part: the ink of an arc or a sign, the line of a mark that is a ring. An `outline` takes the place of the edge that the look draws |
+
+What counts, from the weakest: the look, `colors` (the theme of the app), the app's own `style` of the control, `parts`. Among `parts` a later entry wins over an earlier one. In a control inside another one, such as a tab in a row of tabs, what the inner control says itself is stronger than what the outer one says of it.
+
+| Part | What it is |
+| --- | --- |
+| `label` | The text that names the control, or one of its items |
+| `title` | The main line of a row, a bar, a dialog or a page |
+| `subtitle` | The line below the title of a bar |
+| `supporting-text` | The smaller text below: the second line of a row, the help or the error below a field, the message of a dialog or of a bar |
+| `overline` | The small line above the title of a row |
+| `placeholder` | The hint in an empty field |
+| `prefix` | The text before what is typed in a field |
+| `suffix` | The text after what is typed in a field |
+| `counter` | The number of characters below a field |
+| `outside-icon` | The icon beside the box of a field |
+| `floating-label` | The label of a field that has moved up, out of the way of the text |
+| `icon` | The icon of the control, or of one of its items |
+| `leading-icon` | The icon at the start of the control |
+| `trailing-icon` | The icon at the end of the control, such as the cross that removes a chip |
+| `avatar` | The picture of a person or thing at the start of a chip |
+| `selected-icon` | The icon that says that a segment is chosen |
+| `leading` | What stands at the start of a row or a bar |
+| `trailing` | What stands at the end of a row or a bar |
+| `actions` | The buttons of a bar or a dialog |
+| `close` | The cross that closes a message |
+| `navigation-icon` | The button at the start of a bar that leads back or opens a menu |
+| `shortcut` | The keys that do the same as a menu item |
+| `badge` | The small number or dot on an item |
+| `thumb` | The piece that a person drags or that slides, of a slider, a switch or a scroll bar |
+| `thumb-icon` | The icon on the thumb |
+| `track` | What the thumb runs on; of a slider or a progress bar, the part that is still ahead |
+| `active-track` | The part of the track up to the value |
+| `secondary-track` | The part of the track up to a second value, such as what a player has loaded |
+| `tick` | A mark of a step that is still ahead |
+| `active-tick` | A mark of a step up to the value |
+| `value-label` | The bubble with the value over the thumb |
+| `box` | The square of a check box or the circle of a radio button |
+| `mark` | What a check box, a radio button or a chosen chip or menu item shows inside while it is on |
+| `state-layer` | The veil over the control while it is hovered, pressed or focused |
+| `indicator` | The shape that marks the chosen item: the line below a tab, the pill behind an icon |
+| `item` | The box of one of several equal pieces, such as a segment or a dot |
+| `chosen-item` | That box while it is the chosen one, where the pieces are no controls of their own |
+| `divider` | The thin line between two areas |
+| `ribbon` | The band across a corner |
+| `edge` | The line around a field, or below it |
+| `arrow` | The mark that says that a row opens, or that leads to another page |
+| `handle` | The short bar at the top of a sheet, by which it is dragged |
+| `header` | The row above the rest that is always on show: of something that opens, of a page to search with its field, or of a calendar with the name of the month |
+| `body` | What a control shows when it is open |
+| `large-title` | The title of a bar while it stands large below the buttons |
+| `text` | What is typed in a field or a text area |
+| `weekday` | The row with the names of the days of the week |
+| `index` | The letters at the side of a long list that jump to its sections |
+| `navigation-bar` | The bar at the top of a page |
+| `tab-bar` | The tabs of a page |
+| `sidebar` | The column at the side of a page |
+| `headline` | The chosen date or time in large text, above a calendar |
+| `mode-icon` | The button that switches between a calendar or a clock and a field |
+| `month` | The line above the days with the name of the month and the arrows |
+| `day` | A day that is neither chosen nor today |
+| `chosen-day` | The chosen day, or the first and the last one of a range |
+| `closed-day` | A day that cannot be chosen |
+| `today` | The day of today, while it is not chosen |
+| `chosen-today` | The day of today, while it is chosen |
+| `range-day` | A day between the first and the last one of a range |
+| `range-band` | The band behind the days of a range |
+| `year` | A year in a list of years that is neither chosen nor the present one |
+| `chosen-year` | The chosen year in such a list |
+| `closed-year` | A year that cannot be chosen |
+| `this-year` | The present year, while it is not chosen |
+| `chosen-this-year` | The present year, while it is chosen |
+| `time-field` | The box with the hours or the minutes |
+| `chosen-time-field` | That box while the clock below sets it |
+| `separator` | The colon between the hours and the minutes |
+| `period` | The box around the two halves of the day |
+| `period-item` | A half of the day that is not chosen |
+| `chosen-period-item` | The chosen half of the day |
+| `dial` | The face of a clock |
+| `dial-number` | A number on the face of a clock |
+| `chosen-dial-number` | The number that the hand points at |
+| `hand` | The hand of a clock with its center and the disc at its end |
+| `month-name` | The name of the month in that line |
+| `surface` | The box of the control as a whole |
+| `period-line` | The line between the two halves of the day |
+
+The parts of each kind of control: `slider`: `thumb`, `track`, `active-track`, `secondary-track`, `tick`, `active-tick`, `value-label`, `state-layer`; `range-slider`: `thumb`, `track`, `active-track`, `tick`, `active-tick`, `value-label`, `state-layer`; `switch`: `thumb`, `thumb-icon`, `track`, `state-layer`, `label`; `checkbox`: `box`, `mark`, `state-layer`, `label`; `radio-button`: `box`, `mark`, `state-layer`, `label`; `chip`: `label`, `icon`, `avatar`, `trailing-icon`, `mark`, `state-layer`; `list-row`: `title`, `supporting-text`, `overline`, `leading`, `trailing`, `mark`, `arrow`, `state-layer`; `expander`: `title`, `supporting-text`, `arrow`, `leading`, `body`, `state-layer`, `header`; `text-field`: `text`, `label`, `floating-label`, `placeholder`, `prefix`, `suffix`, `leading-icon`, `trailing-icon`, `supporting-text`, `counter`, `outside-icon`, `edge`; `navigation-bar`: `title`, `large-title`, `subtitle`, `leading`, `trailing`, `actions`, `navigation-icon`, `surface`; `back-button`: `icon`; `tooltip`: `title`, `supporting-text`, `actions`; `tab-strip`: `divider`, `label`, `icon`, `indicator`, `state-layer`; `tab-bar`: `label`, `icon`, `indicator`, `state-layer`, `badge`; `navigation-rail`: `label`, `icon`, `indicator`, `state-layer`; `navigation-drawer`: `label`, `icon`, `indicator`, `state-layer`, `badge`; `tab-bar-item`: `label`, `icon`, `state-layer`, `indicator`, `badge`; `navigation-rail-item`: `label`, `icon`, `state-layer`, `indicator`; `navigation-drawer-item`: `label`, `icon`, `state-layer`, `indicator`, `badge`; `button`: `label`, `icon`, `state-layer`; `floating-action-button`: `label`, `icon`, `state-layer`; `segmented-control`: `item`, `label`, `icon`, `selected-icon`, `state-layer`; `segment`: `item`, `label`, `icon`, `state-layer`, `selected-icon`; `menu-item`: `label`, `icon`, `state-layer`, `mark`, `shortcut`, `trailing-icon`; `progress-bar`: `label`, `track`, `secondary-track`, `active-track`; `progress-ring`: `track`, `active-track`; `alert-dialog`: `icon`, `title`, `supporting-text`, `body`, `actions`; `dialog`: `icon`, `title`, `supporting-text`, `body`, `actions`; `bottom-sheet`: `handle`; `scrollbar`: `thumb`, `track`; `divider`: `divider`; `tab`: `label`, `icon`, `state-layer`, `indicator`; `classic-tab-bar`: `label`, `icon`; `classic-tab-bar-item`: `label`, `icon`; `icon-button`: `icon`, `label`, `state-layer`; `menu-button`: `icon`, `label`, `state-layer`; `menu-separator`: `divider`; `snack-bar`: `supporting-text`, `actions`, `close`; `message-bar`: `title`, `supporting-text`, `leading`, `icon`, `actions`, `close`, `divider`; `step`: `title`, `supporting-text`, `icon`; `search-field`: `text`, `placeholder`, `leading-icon`, `trailing-icon`; `search-view`: `placeholder`, `divider`, `leading-icon`, `trailing-icon`, `surface`, `header`, `text`; `page-indicator`: `item`, `chosen-item`; `drop-down-button`: `placeholder`, `trailing-icon`, `edge`; `corner-ribbon`: `ribbon`, `label`; `calendar`: `header`, `weekday`, `month`, `divider`, `day`, `chosen-day`, `closed-day`, `today`, `chosen-today`, `year`, `chosen-year`, `closed-year`, `this-year`, `chosen-this-year`, `month-name`; `drop-down-list`: `arrow`; `empty-state`: `icon`, `title`, `supporting-text`, `actions`; `group-box`: `title`; `list`: `index`; `page`: `navigation-bar`, `tab-bar`, `sidebar`; `password-field`: `text`, `placeholder`, `trailing-icon`; `picker-wheel`: `chosen-item`; `popover`: `arrow`, `body`; `text-area`: `text`; `toolbar-button`: `label`, `icon`, `badge`; `date-picker`: `surface`, `close`, `actions`, `header`, `title`, `headline`, `mode-icon`, `divider`, `month`, `month-name`, `weekday`, `day`, `chosen-day`, `closed-day`, `today`, `chosen-today`, `range-day`, `range-band`, `year`, `chosen-year`, `closed-year`, `this-year`, `chosen-this-year`; `time-picker`: `title`, `mode-icon`, `separator`, `time-field`, `period`, `period-line`, `period-item`, `chosen-period-item`, `chosen-time-field`, `dial`, `dial-number`, `chosen-dial-number`, `hand`; `time-input`: `title`, `mode-icon`, `separator`, `time-field`, `period`, `period-line`, `period-item`, `chosen-period-item`, `chosen-time-field`; `table`: `arrow`; `table-row`: `surface`.
+
+[`rules/control-parts.v1.json`](../../rules/control-parts.v1.json) holds these names and, for each kind of control, the places in the looks where a part is drawn. Expansion applies `parts` with it once, so no look and no renderer knows about them. A new part of a look needs a line there, and a test compares the file with all the looks. Expansion reports in `open` a part that the look does not draw as a part of its own, and a property that the part cannot take: a color where nothing is drawn in ink, or a size where the look calculates the place.
+
+`fills` in the same file is for a paint of the whole control that is really one of a part: `controlThumbColor` fills the `thumb` and `controlTrackColor` the `track`, unless the look reads the property itself.
+
+The converter fills `parts` from the style inputs of a toolkit with [`rules/input/control-parts.v1.json`](../../rules/input/control-parts.v1.json) ([`control-parts.mjs`](../../adapters/native-map/control-parts.mjs)). It says which part each input means, in which states it counts, and which of two inputs wins, such as Flutter's `Slider.thumbColor` over `Slider.activeColor` over the theme. The states that the source decides are resolved there. `hovered`, `pressed` and `focused` stay in `state`. UIKit's `normal` holds in every state and gives way to a style for the state that the control is in. A name followed by a state, such as `day (selected)`, is for the items that have that state on their own, and is then a part by itself (`chosen-day`). The items of a control that are controls themselves, such as the rows of a table, get what is said of them in their own `parts`. An input in `sizes` is a number of the control, such as the height of the track of a slider, because the look places the other parts by it. A name in `open` of that file has no part in the model yet, and a control that is given such a style reports it. `itemized` lists the controls whose items are chosen or disabled on their own: a style for such a state is reported when the model has no part for it, although the control itself is not in that state.
 
 ### Embedded documents
 

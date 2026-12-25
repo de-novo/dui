@@ -1,6 +1,7 @@
 # dui 源码模型
 > 2026-12-25：英文版的 `highlight` 新增了 `placeholder`（CSS `::placeholder`），用于空输入框的占位文字。本译文尚未同步。
 > 2026-12-24：英文版外观表的部件新增 `fills`，按比例把插槽中的图片放进一个框；`times` 可为多个数的列表并取其乘积；`hands` 也传给普通视图内的控件。本译文尚未同步。
+> 2026-12-24：英文版的平台控件一节新增了应用给控件某一部分（如滑块的滑柄、标签片的文字）的样式 `parts`、部分名称表、优先顺序以及外观条件 `part:`。本译文尚未同步。
 > 2026-12-24：英文版的 `fontMetricsRounding` 新增取值 `line`（Flutter）：取整的是加上行距后的行，而不是字体本身。本译文尚未同步。
 > 2026-12-24：英文版 §5 新增 `selectionHandles` 和 `selectionHandleColor`。本译文尚未同步。
 > 2026-12-24：英文版新增了应用绘入的 Compose 位图（`ImageBitmap`、`GraphicsLayer.toImageBitmap`、`decodeToImageBitmap`）转换为图片的规则及其宿主证明。本译文尚未同步。
