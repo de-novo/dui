@@ -273,6 +273,9 @@ impl Archive {
 
     fn end(&mut self, index: usize, frame: Result<Frame, String>) {
         let card = &mut self.cards[index];
+        if let (Ok(older), Ok(newer)) = (&card.frame, &frame) {
+            newer.replaces(older);
+        }
         card.frame = frame
             .map(Rc::new)
             .map_err(|error| format!("Unrenderable · {error}"));
