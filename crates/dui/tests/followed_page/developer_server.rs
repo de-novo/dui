@@ -9,6 +9,7 @@ use std::{
     net::{TcpListener, TcpStream},
     path::Path,
     process::{Child, Command, Stdio},
+    rc::Rc,
     sync::{Arc, Condvar, Mutex},
     thread,
     time::{Duration, Instant},
@@ -142,18 +143,23 @@ impl Server {
 
 /// `dui serve --server` over a run of the page.
 pub struct Viewer {
-    process: Child,
+    /// Ends with the viewer that started it.
+    process: Option<Child>,
+    /// Which of the open viewers it is.
+    name: &'static str,
     address: String,
     run: String,
     /// The selected screen.
     screen: RefCell<String>,
-    directory: tempfile::TempDir,
+    directory: Rc<tempfile::TempDir>,
 }
 
 impl Drop for Viewer {
     fn drop(&mut self) {
-        self.process.kill().unwrap_or_default();
-        self.process.wait().map(|_| ()).unwrap_or_default();
+        if let Some(process) = &mut self.process {
+            process.kill().unwrap_or_default();
+            process.wait().map(|_| ()).unwrap_or_default();
+        }
     }
 }
 
@@ -217,15 +223,28 @@ impl Viewer {
             .expect("address");
         let address = address.trim().trim_start_matches("http://").to_owned();
         let mut viewer = Self {
-            process,
+            process: Some(process),
+            name: "first",
             address,
             run: String::new(),
             screen: RefCell::new("route:/".to_owned()),
-            directory,
+            directory: Rc::new(directory),
         };
         let runs = viewer.get("/archive/runs.json");
         viewer.run = runs[0]["key"].as_str().expect("key").to_owned();
         viewer
+    }
+
+    /// A second window with the same size that shows the same run.
+    pub fn beside(&self) -> Self {
+        Self {
+            process: None,
+            name: "second",
+            address: self.address.clone(),
+            run: self.run.clone(),
+            screen: self.screen.clone(),
+            directory: Rc::clone(&self.directory),
+        }
     }
 
     fn get(&self, path: &str) -> Value {
@@ -261,7 +280,9 @@ impl Viewer {
     pub fn cards(&self) -> BTreeMap<String, Card> {
         let run = &self.run;
         let screen = self.screen.borrow();
-        let query = format!("/api/live?run={run}&screen={screen}&width=400&height=300");
+        let name = self.name;
+        let query =
+            format!("/api/live?run={run}&screen={screen}&width=400&height=300&viewer={name}");
         let answer = self.get(&query);
         let screens = answer["screens"].as_array().expect("screens");
         let name = |screen: &Value| screen["screen"].as_str().unwrap_or_default().to_owned();

@@ -75,3 +75,24 @@ fn an_address_that_a_later_save_replaced_is_not_asked_for_again() {
     viewer.until_all("all screens have it", is_current);
     assert_eq!([asked(1), asked(2)], before);
 }
+
+#[test]
+fn two_viewers_of_one_size_leave_the_open_page_to_the_last_selection() {
+    let server = Server::default();
+    server.give("/part.js", Some(part("three notes")));
+    let viewer = open(&server);
+    viewer.until_all("the map fills", is_current);
+    server.wait_for_the_open_page();
+    let other = viewer.beside();
+    other.select("route:/a");
+    server.wait_for_the_open_page();
+    let asked = || ["/", "/a"].map(|page| server.questions(page));
+    let before = asked();
+    // Each of them asks in turn, as two open windows do.
+    for _ in 0..20 {
+        viewer.cards();
+        other.cards();
+        thread::sleep(Duration::from_millis(100));
+    }
+    assert_eq!(asked(), before, "no page was opened anew");
+}

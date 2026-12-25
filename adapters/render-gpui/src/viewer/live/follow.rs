@@ -84,6 +84,8 @@ pub fn follow<V: LiveView, S: LiveSource<Picture = V::Picture>>(
     cx: &mut Context<V>,
 ) {
     let source = Rc::new(source);
+    // Two windows do not open in the same moment.
+    let viewer: Rc<str> = S::now_ms().to_string().into();
     cx.spawn_in(window, async move |view, cx| {
         let mut followed: Option<LiveQuery> = None;
         let mut run: Option<Rc<Run<V, S>>> = None;
@@ -94,7 +96,7 @@ pub fn follow<V: LiveView, S: LiveSource<Picture = V::Picture>>(
                 _asking = None;
                 run = query.as_ref().map(|query| {
                     let same = run.take().filter(|run| run.shows(query));
-                    same.unwrap_or_else(|| Rc::new(Run::new(&view, &source, query)))
+                    same.unwrap_or_else(|| Rc::new(Run::new(&view, &source, &viewer, query)))
                 });
                 let _ = view.update(cx, |view, cx| view.await_live(false, cx));
                 if let (Some(run), Some(query)) = (&run, &query) {
@@ -113,6 +115,8 @@ pub fn follow<V: LiveView, S: LiveSource<Picture = V::Picture>>(
 struct Run<V, S> {
     view: WeakEntity<V>,
     source: Rc<S>,
+    /// Which of the open viewers this is: `dui open` keeps the page open that was selected last.
+    viewer: Rc<str>,
     /// Any query of the run: what is loaded does not depend on the shown screen.
     query: LiveQuery,
     heard: RefCell<Heard>,
@@ -179,10 +183,11 @@ impl Heard {
 }
 
 impl<V: LiveView, S: LiveSource<Picture = V::Picture>> Run<V, S> {
-    fn new(view: &WeakEntity<V>, source: &Rc<S>, query: &LiveQuery) -> Self {
+    fn new(view: &WeakEntity<V>, source: &Rc<S>, viewer: &Rc<str>, query: &LiveQuery) -> Self {
         Self {
             view: view.clone(),
             source: Rc::clone(source),
+            viewer: Rc::clone(viewer),
             query: query.clone(),
             heard: RefCell::default(),
         }
@@ -203,7 +208,7 @@ impl<V: LiveView, S: LiveSource<Picture = V::Picture>> Run<V, S> {
                 continue;
             }
             let since = self.heard.borrow().revision;
-            let answer = self.source.text(&address(query, since)).await;
+            let answer = self.source.text(&address(query, &self.viewer, since)).await;
             let answer = answer.and_then(|answer| {
                 serde_json::from_str::<Value>(&answer).map_err(|error| error.to_string())
             });
@@ -350,11 +355,11 @@ async fn load<S: LiveSource>(
     Ok((picture, times))
 }
 
-fn address(query: &LiveQuery, since: Option<u64>) -> String {
+fn address(query: &LiveQuery, viewer: &str, since: Option<u64>) -> String {
     let (width, height) = query.viewport;
     let since = since.map(|since| format!("&since={since}"));
     format!(
-        "/api/live?run={}&screen={}&width={width}&height={height}{}",
+        "/api/live?run={}&screen={}&width={width}&height={height}&viewer={viewer}{}",
         encoded(&query.entry.key),
         encoded(&query.screen),
         since.unwrap_or_default()

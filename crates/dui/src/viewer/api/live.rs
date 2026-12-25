@@ -3,7 +3,7 @@
 use super::built;
 use crate::viewer::{
     http::{JSON, NO_STORE, Request, Response},
-    live::{Frame, LiveServer, ScreenSource, TooManySizes},
+    live::{Frame, LiveServer, ScreenSource, Shown, TooManySizes},
     run_list::find_run,
     sessions::start_hot_session,
     state::{SharedState, lock},
@@ -15,14 +15,14 @@ pub(super) fn answer(request: &Request, state: &SharedState) -> Result<Response,
     let Some(live) = lock(state)?.live.clone() else {
         return built::answer(request, state);
     };
-    let (frame, screen) = view(request)?;
-    if !live.show(&frame, &screen) {
-        let source = source(&frame, state)?;
-        live.draw(frame.clone(), source, &screen)
+    let shown = shown(request)?;
+    if !live.show(&shown) {
+        let source = source(&shown.frame, state)?;
+        live.draw(&shown, source)
             .map_err(|TooManySizes| Response::error(503, "too-many-window-sizes"))?;
     }
     let since = request.query.get("since").and_then(|n| n.parse().ok());
-    live.wait(&frame, since)
+    live.wait(&shown.frame, since)
         .map(|body| Response::json(200, &body))
         .ok_or_else(|| Response::error(500, "live-state-unavailable"))
 }
@@ -48,8 +48,9 @@ fn server(request: &Request, state: &SharedState) -> Result<LiveServer, Response
         .ok_or_else(|| Response::error(404, "no-server"))
 }
 
-/// What the viewer draws, and the screen it shows.
-fn view(request: &Request) -> Result<(Frame, String), Response> {
+/// What the viewer draws, and the screen it shows. One that does not name itself is the same as
+/// every other one that does not.
+fn shown(request: &Request) -> Result<Shown, Response> {
     let given = |name: &str| {
         let value = request.given(name).map(str::to_owned);
         value.ok_or_else(|| Response::error(400, "missing-run-or-screen"))
@@ -65,7 +66,11 @@ fn view(request: &Request) -> Result<(Frame, String), Response> {
         width: length("width")?,
         height: length("height")?,
     };
-    Ok((frame, given("screen")?))
+    Ok(Shown {
+        frame,
+        screen: given("screen")?,
+        viewer: request.given("viewer").unwrap_or_default().to_owned(),
+    })
 }
 
 fn source(frame: &Frame, state: &SharedState) -> Result<ScreenSource, Response> {
