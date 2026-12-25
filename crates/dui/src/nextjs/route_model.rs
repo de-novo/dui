@@ -290,6 +290,7 @@ impl RouteComposer<'_> {
             route: (!route.is_dynamic).then(|| route.path.clone()),
             component,
             layout_chain,
+            ends_at: None,
             origin: sm::Origin::Syntax,
             location,
         });
