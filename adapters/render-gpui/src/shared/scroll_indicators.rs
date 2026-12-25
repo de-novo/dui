@@ -195,7 +195,7 @@ mod tests {
             "id": "s", "kind": "element", "x": 10.0, "y": 20.0, "width": 200.0, "height": 100.0,
         }))
         .expect("box");
-        node.scroll_indicators = Some(indicators);
+        node.scroll_indicators = Some(Box::new(indicators));
         node
     }
 

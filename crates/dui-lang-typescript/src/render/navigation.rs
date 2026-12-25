@@ -40,6 +40,7 @@ impl Context<'_> {
             component,
             layout_chain: Vec::new(),
             ends_at: None,
+            shown_state: None,
             origin: m::Origin::Syntax,
             location: location.clone(),
         });

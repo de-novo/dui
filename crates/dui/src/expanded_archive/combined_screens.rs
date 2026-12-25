@@ -11,6 +11,8 @@ pub(super) struct CombinedScreens<'a> {
     components: BTreeMap<String, sm::Component>,
     /// Where the screens ended that did not stay at their own address.
     ends: BTreeMap<String, String>,
+    /// The states of the screens that do not show their default one.
+    shown_states: BTreeMap<String, sm::ShownState>,
     /// The expanded nodes of each component by their place in the source.
     locations: BTreeMap<String, BTreeMap<LocationKey, String>>,
     edges: BTreeMap<String, sm::Edge>,
@@ -33,6 +35,7 @@ impl<'a> CombinedScreens<'a> {
                 .collect(),
             components: BTreeMap::new(),
             ends: BTreeMap::new(),
+            shown_states: BTreeMap::new(),
             locations: BTreeMap::new(),
             edges: BTreeMap::new(),
             motions: BTreeMap::new(),
@@ -53,9 +56,14 @@ impl<'a> CombinedScreens<'a> {
         self.style_evidence.extend(style.style_evidence);
         self.color_schemes.push(style.color_scheme);
         self.root_font_sizes.push(style.root_font_size);
-        let ends = expanded.screens.into_iter();
-        self.ends
-            .extend(ends.filter_map(|screen| Some((screen.id, screen.ends_at?))));
+        for screen in expanded.screens {
+            if let Some(shown) = screen.shown_state {
+                self.shown_states.insert(screen.id.clone(), shown);
+            }
+            if let Some(end) = screen.ends_at {
+                self.ends.insert(screen.id, end);
+            }
+        }
         if self.environment.is_none() {
             self.environment = expanded.environment;
         }
@@ -146,6 +154,7 @@ impl<'a> CombinedScreens<'a> {
         for screen in &mut screens {
             screen.layout_chain.clear();
             screen.ends_at = self.ends.get(&screen.id).cloned();
+            screen.shown_state = self.shown_states.get(&screen.id).cloned();
         }
         screens.sort_by(|left, right| left.id.cmp(&right.id));
         screens

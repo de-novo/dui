@@ -14,8 +14,10 @@ use crate::{
     paint_order::{Painted, Step},
     shared::{
         border_sides::{border_sides, outline},
-        controls::is_control_tag,
+        control_lines,
+        controls::is_field_tag,
         decorated_box::decorated_box,
+        paint_tree::ellipsis_is_line,
         painter::{SharedPainter, hidden},
         radii::EllipticalRadii,
         style_values::{Rect, Values, edges, frame, keyword},
@@ -29,6 +31,19 @@ const MAX_DEPTH: usize = 12;
 
 pub(super) const INLINE_DECORATION: &str =
     "inline box decorations inside an effect group are not drawn on the CPU";
+
+const CONTROL: &str =
+    "native form controls and embedded content are not drawn by the CPU group raster";
+
+/// Whether the content of a box comes from outside the tree. A box without a size shows none of it.
+fn is_embedded(tag: &str) -> bool {
+    matches!(tag, "video" | "canvas" | "iframe" | "object" | "embed")
+}
+
+fn is_plain_field(painter: &SharedPainter<'_>, node: &BoxNode) -> bool {
+    let entry = painter.context.nodes.get(&node.id);
+    entry.is_some_and(control_lines::is_plain_field)
+}
 
 /// Text paint the group does not draw: shadows, strokes, decorations, emphasis marks and
 /// text clips.
@@ -94,11 +109,14 @@ fn decoration_refusal(painter: &SharedPainter<'_>, node: &BoxNode) -> Option<&'s
     }
     let values = own(painter, node)?;
     let tag = painter.tag(node);
-    if is_control_tag(tag)
-        || matches!(tag, "video" | "canvas" | "iframe" | "object" | "embed")
+    if is_embedded(tag)
+        && node.width > 0.0
+        && node.height > 0.0
+        && !super::canvas::is_drawn(painter, &node.id)
         || painter.native(node, values).is_some()
+        || is_field_tag(tag) && !is_plain_field(painter, node)
     {
-        return Some("form controls and embedded content are not drawn by the CPU group raster");
+        return Some(CONTROL);
     }
     if hidden(values) {
         return None;
@@ -217,18 +235,18 @@ fn step_refusal(
                 .nodes
                 .get(&node.id)
                 .is_some_and(crate::shared::drawing::has_drawing)
+                && !super::canvas::is_drawn(painter, &node.id)
             {
                 return Some("drawings inside an effect group are not drawn on the CPU");
             }
-            if is_control_tag(painter.tag(node)) {
-                return Some(
-                    "form controls and embedded content are not drawn by the CPU group raster",
-                );
+            if is_field_tag(painter.tag(node)) {
+                let values = own(painter, node).and_then(text_refusal);
+                return values.or_else(|| (!is_plain_field(painter, node)).then_some(CONTROL));
             }
             if !painter.has_content(node) {
                 return None;
             }
-            if !node.inline_ellipses.is_empty() {
+            if !(node.inline_ellipses.iter()).all(|mark| ellipsis_is_line(node, mark)) {
                 return Some(
                     "text overflow ellipses inside an effect group are not drawn on the CPU",
                 );

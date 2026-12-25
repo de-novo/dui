@@ -1,10 +1,13 @@
 # Web 查看器架构
+> 2026-12-25：英文版新增说明：查看器按显示需要读取各屏幕的模型文件。本译文尚未同步。
 > 2026-12-25：英文版说明了 `--server` 与 `--no-execute` 不能同时使用。本译文尚未同步。
 > 2026-12-25：英文版新增 `dui desktop --server ORIGIN`（在桌面窗口中显示正在运行的本地服务器的更改）说明。本译文尚未同步。
 > 2026-12-25：英文版新增正在运行的服务器的屏幕传输格式（`sharedStyles`）和查看器内存上限（1 GB）说明。本译文尚未同步。
 > 2026-12-25：英文版新增说明：没有运行中的服务器时，若源代码比构建更新，界面上会显示"可能是旧画面"标签。本译文尚未同步。
 > 2026-12-25：英文版新增了在其他地址结束的画面（`endsAt`）的规则和显示方式。本译文尚未同步。
 > 2026-12-25：英文版新增卡片下方的 `mock data` 标记和 Inspect 标签页中 **Mock data** 列表的说明。本译文尚未同步。
+> 2026-12-25：英文版新增说明：默认状态不绘制任何内容时，卡片显示另一状态及其名称。本译文尚未同步。
+> 2026-12-25：英文版新增说明：保存的代码在运行时使画面出错的情况（`page error` 标记、Inspect 标签页中的 **Page errors** 列表、修复后重新打开页面的规则）。本译文尚未同步。
 > 2026-12-25：英文版新增 `/api/glyph-fonts` 说明：查看器缺少的字符用本机已安装的字体绘制，以及其限制（只接受字符、仅限回环与同源、不写入归档、导出或静态站点）。本译文尚未同步。
 > 2026-12-23：英文版说明可选 Chrome 参考捕获还会将 `navigator.hardwareConcurrency` 固定为 8。本译文尚未同步。
 > 2026-12-23：英文版新增说明：桌面端标题栏只显示窗口放得下的控件，其余放在 **Map options** 中；并说明窄窗口中的侧栏与卡片布局，以及检查这些内容的 `layout_tests.rs`。本译文尚未同步。
@@ -433,7 +436,7 @@ GitHub 的 **Compare base and head captures** 检查在 PR 打开或更新时运
 
 1. 冻结展开所用的完整生产构建产物和采集参考时服务器提供的完整产物。采集时记录各自不可变归档的 SHA-256，通过 `--model-build-sha256 HEX --chrome-build-sha256 HEX` 传入两个摘要。工具信任这些记录。未知的摘要请省略。源码修订号、样式表哈希或相同的目录名都无法确定两个构建的身份。
 2. 通过 `--model-width PX --model-height PX` 传入已记录的展开尺寸。使用 `--boxes` 时，确认保存的框来自同一次展开和同一视口。Chrome 转储提供 `viewport` 和最终 `url`。对照 `executedDocument.url` 或组件唯一的屏幕路由检查最终路由。查询参数和片段的差异也计入比较。
-3. 比较相同阶段。对于 `settle.settled: true` 的参考，通过 `dui expand --execute --execute-time-ms N` 选择可用的 `settle` 时间，并检查 `executedDocument.time.selection`。初始 HTML 文档尚未反映脚本效果。合并执行结果无法证明确切阶段。
+3. 比较相同阶段。对于 `settle.settled: true` 的参考，通过 `dui expand --execute --execute-time-ms settle` 选择已稳定的状态，并检查 `executedDocument.time.selection`。初始 HTML 文档尚未反映脚本效果。合并执行结果无法证明确切阶段。
 
 只有 `matched` 表示上述字段一致。将行变化归因于回归前，先检查参考的有效性及现有验证排除项。对于 `inconsistent` 或 `insufficient`，原始行仅供探索。查看 `conflicts` 和 `missing`，再重新采集兼容的证据。缺少 `provenance` 的旧报告也仅供探索。
 

@@ -10,8 +10,8 @@ use super::{
     },
 };
 use crate::engine::{
-    balance, glyph_space, ink_width, leaf_context::FloatRect, line_clamp::clamped_lines_height,
-    pretty, text_fit, text_rules,
+    atomic_inline::contribution::intrinsic_tokens, balance, glyph_space, ink_width,
+    leaf_context::FloatRect, line_clamp::clamped_lines_height, pretty, text_fit, text_rules,
 };
 use std::ops::Range;
 
@@ -595,6 +595,9 @@ pub(in crate::engine) fn measure_inline_tokens_with_indent(
     if tokens.is_empty() {
         return (0.0, 0.0);
     }
+    let intrinsic = min_content || width_limit.is_none();
+    let counted = intrinsic.then(|| intrinsic_tokens(tokens, min_content && !no_wrap));
+    let tokens = counted.as_deref().unwrap_or(tokens);
     if min_content && !no_wrap {
         // Compressible replaced boxes with percentage sizes contribute zero to min-content
         // (CSS Sizing 3 §5.2.2).

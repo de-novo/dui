@@ -53,6 +53,7 @@ impl ScreenSource {
             revision,
             source_edit_ns,
             host_language: crate::os_language::preferred_language(),
+            host_scrollbar: crate::os_scrollbar::environment(),
             inputs_hash: None,
             archive_root: self.archive_root.clone(),
             model: Arc::clone(&model),
@@ -307,6 +308,14 @@ impl Screens {
         {
             screen.condition = condition;
             screen.revision = revision;
+        }
+    }
+
+    /// Takes back what is said to be wrong with `name`: a later version of it is being opened.
+    pub(super) fn forget_failure(&mut self, name: &str, revision: u64) {
+        let screen = self.known.get(name);
+        if screen.is_some_and(|screen| matches!(screen.condition, Condition::Failed(_))) {
+            self.set_condition(name, Condition::Loading, revision);
         }
     }
 

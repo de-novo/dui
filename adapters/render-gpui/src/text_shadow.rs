@@ -12,6 +12,11 @@ use std::{
     sync::Arc,
 };
 
+mod line_ink;
+#[cfg(test)]
+pub(crate) use line_ink::GlyphPicture;
+pub(crate) use line_ink::{LineInk, line_ink};
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Layer {
     pub x: f32,
@@ -57,7 +62,7 @@ pub fn resolve(
 /// Use the platform instance that shaped this window's lines. Font ids are
 /// local to its text system, including fonts registered after app launch.
 pub fn install(cx: &mut App, fonts: Arc<dyn PlatformTextSystem>) {
-    INSTALLED.with(|installed| *installed.borrow_mut() = Some(fonts.clone()));
+    install_for_layout(fonts.clone());
     cx.set_global(ShadowPainter {
         fonts,
         cache: RefCell::default(),
@@ -68,6 +73,10 @@ pub fn install(cx: &mut App, fonts: Arc<dyn PlatformTextSystem>) {
 thread_local! {
     /// The installed platform text system, for text measurement that runs without the app.
     static INSTALLED: RefCell<Option<Arc<dyn PlatformTextSystem>>> = const { RefCell::new(None) };
+}
+
+pub(crate) fn install_for_layout(fonts: Arc<dyn PlatformTextSystem>) {
+    INSTALLED.with(|installed| *installed.borrow_mut() = Some(fonts));
 }
 
 /// The platform text system the app installed, read outside an app context.

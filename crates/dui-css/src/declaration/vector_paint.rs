@@ -6,11 +6,8 @@ pub(super) fn declaration(name: &str, raw: &str) -> Option<(P, Option<V>)> {
     Some(match name {
         "fill" => (P::FillPaint, Some(crate::paint::paint_value(raw))),
         "stroke" => (P::StrokePaint, Some(crate::paint::paint_value(raw))),
-        "fill-opacity" => (P::FillOpacity, Some(crate::paint::paint_opacity_value(raw))),
-        "stroke-opacity" => (
-            P::StrokeOpacity,
-            Some(crate::paint::paint_opacity_value(raw)),
-        ),
+        "fill-opacity" => (P::FillOpacity, Some(crate::paint::opacity_value(raw))),
+        "stroke-opacity" => (P::StrokeOpacity, Some(crate::paint::opacity_value(raw))),
         "stroke-width" => (
             P::StrokeWidth,
             Some(crate::paint::stroke_width_or_offset_value(raw, true)),

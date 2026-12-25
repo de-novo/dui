@@ -251,7 +251,7 @@ fn snapshot_feedback(
     if reads["initialIntersection"] == true {
         reads["initialRem"] = json!(initial_intersection_rem(snapshot, &expanded.model, options));
     }
-    let (feedback, _) = measurement_feedback(
+    let measured = measurement_feedback(
         fonts,
         &mut reads,
         &expanded.model,
@@ -266,7 +266,7 @@ fn snapshot_feedback(
         layout,
     )
     .ok()?;
-    Some(feedback)
+    Some(measured.answers)
 }
 
 // Only scheduled rectangle paths and verified scroll flows consume this reply. Unrelated

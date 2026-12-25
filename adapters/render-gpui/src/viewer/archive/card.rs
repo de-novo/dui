@@ -5,7 +5,7 @@ use super::{
     controls::{Choice, ChoiceKind, DeclaredOverlay, DeclaredState, ListControl},
     executed_models::{Variant, ViewportCard},
     expressions::ProjectionContext,
-    kept_model::KeptModel,
+    kept_model::{KeptModel, facts_beside_the_picture},
     mock_values::generate_mock_value,
     overlay::composite_overlay,
     projection::project_node,
@@ -19,7 +19,7 @@ use crate::{
         value_sets::{ListCount, SavedValueSet, slugify},
     },
 };
-use dui_core::source_model::ItemSchema;
+use dui_core::source_model::{ItemSchema, ShownState};
 use serde_json::{Value, json};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -57,6 +57,8 @@ pub struct Card {
     pub(super) slot_names: BTreeMap<String, String>,
     /// The route where the application went from this screen's address, as its execution found.
     pub(super) ends_at: Option<String>,
+    /// The state that the picture shows because the default one draws nothing.
+    pub(super) shown_state: Option<ShownState>,
 }
 
 pub fn location(loc: &Value) -> Option<String> {
@@ -111,6 +113,7 @@ impl Card {
             slot_ids: BTreeSet::new(),
             slot_names: BTreeMap::new(),
             ends_at: None,
+            shown_state: None,
         }
     }
 
@@ -120,6 +123,10 @@ impl Card {
 
     pub fn ends_at(&self) -> Option<&str> {
         self.ends_at.as_deref()
+    }
+
+    pub fn shown_state(&self) -> Option<&ShownState> {
+        self.shown_state.as_ref()
     }
 
     /// Takes over what `executed` draws; the screen's name, states and selection stay.
@@ -134,6 +141,7 @@ impl Card {
         self.slot_ids = executed.slot_ids;
         self.slot_names = executed.slot_names;
         self.ends_at = executed.ends_at;
+        self.shown_state = executed.shown_state;
     }
 
     pub fn has_controls(&self) -> bool {
@@ -365,6 +373,12 @@ impl Card {
             .as_deref()
     }
 
+    /// The shared part of the model that the picture is drawn from.
+    pub(super) fn drawn_metadata(&self) -> &Value {
+        self.executed_state()
+            .map_or(&self.metadata, |state| &state.metadata)
+    }
+
     /// Whether there is anything to draw the screen from.
     pub(super) fn has_model(&self) -> bool {
         !self.component.is_null()
@@ -388,8 +402,28 @@ impl Card {
     pub(super) fn put_model_away(&mut self) {
         if self.kept.is_some() {
             self.component = Rc::new(json!({"id": self.component["id"]}));
-            self.metadata = Rc::new(super::mocked::only_origins(&self.metadata));
+            self.metadata = Rc::new(facts_beside_the_picture(&self.metadata));
         }
+    }
+
+    /// Takes over what the file of the screen has. A picture that the server gave before stays.
+    pub(super) fn take_in(&mut self, read: Card) {
+        let before = std::mem::replace(self, read);
+        if before.has_model() {
+            self.frame = before.frame.clone();
+            self.waits = before.waits;
+            self.replace_picture(before);
+        } else if self.has_model() {
+            self.wait(super::WAITING);
+        }
+    }
+
+    /// The component with its root, also when the card gave it up.
+    pub(super) fn opened_component(&self) -> Result<Rc<Value>, String> {
+        if self.component["root"].is_null() {
+            return self.opened().map(|(_, component)| Rc::new(component));
+        }
+        Ok(self.component.clone())
     }
 
     /// The shared part of the model and the component, read again when they were given up.
@@ -417,7 +451,7 @@ impl Card {
     }
 
     /// The model of the screen with the values that the card has now.
-    fn projected(&self, env: &RenderEnv) -> Result<Value, String> {
+    pub(super) fn projected(&self, env: &RenderEnv) -> Result<Value, String> {
         let (mut model, mut component) = match self.executed_state() {
             Some(state) => ((*state.metadata).clone(), (*state.component).clone()),
             None => self.opened()?,
@@ -449,7 +483,7 @@ impl Card {
             .executed_state()
             .map_or(&self.images, |s| &s.images)
             .assets;
-        crate::Card::lay_out(&model, env, Some(files), surface.text.clone()).map(Rc::new)
+        crate::Card::lay_out_owned(model, env, Some(files), surface.text.clone()).map(Rc::new)
     }
 }
 

@@ -195,7 +195,7 @@ impl<'a> Context<'a> {
         }
         let display = self
             .display_value(id)
-            .unwrap_or_else(|| "inline".to_owned())
+            .unwrap_or("inline")
             .to_ascii_lowercase();
         vertical_align_length_unproven(&display, &entry.element.tag.to_ascii_lowercase())
     }

@@ -6,25 +6,6 @@ use dui_core::source_model::SourceModel;
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, path::Path};
 
-pub(super) fn pending_document_images_only(output: &Value) -> bool {
-    output
-        .pointer("/network/failed")
-        .and_then(Value::as_array)
-        .is_some_and(Vec::is_empty)
-        && output
-            .pointer("/network/pending")
-            .and_then(Value::as_array)
-            .is_some_and(|requests| {
-                !requests.is_empty()
-                    && requests.iter().all(|r| {
-                        r["type"] == "img"
-                            && r["method"] == "GET"
-                            && r["hasBody"] == false
-                            && r["explicitCredentials"] == false
-                    })
-            })
-}
-
 /// Method and deterministic resource key of one pending ledger entry: path plus query for a
 /// same-origin request and the absolute URL for a cross-origin request.
 fn pending_entry_method_key(
@@ -310,31 +291,4 @@ pub(super) fn response_mocks_absent_from_state(
         .filter(|(key, _)| !declared.is_some_and(|entries| entries.contains_key(*key)))
         .map(|(key, entry)| (key.clone(), entry.clone()))
         .collect()
-}
-
-#[cfg(test)]
-mod tests {
-    use super::pending_document_images_only;
-    use serde_json::json;
-
-    #[test]
-    fn pending_image_retry_rejects_failed_mixed_and_credentialed_requests() {
-        let image =
-            json!({"type":"img","method":"GET","hasBody":false,"explicitCredentials":false});
-        let mut output = json!({"network":{"pending":[image],"failed":[]}});
-        assert!(pending_document_images_only(&output));
-        output["network"]["failed"] = json!([image]);
-        assert!(!pending_document_images_only(&output));
-        output["network"]["failed"] = json!([]);
-        for key in ["type", "method", "hasBody", "explicitCredentials"] {
-            let mut other = image.clone();
-            other[key] = match key {
-                "type" => json!("script"),
-                "method" => json!("POST"),
-                _ => json!(true),
-            };
-            output["network"]["pending"] = json!([image, other]);
-            assert!(!pending_document_images_only(&output));
-        }
-    }
 }

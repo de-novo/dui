@@ -14,6 +14,8 @@ mod calculation;
 pub mod card;
 mod card_images;
 mod color_filter;
+#[cfg(all(test, not(target_family = "wasm")))]
+mod compare_layout;
 mod decoration;
 mod edge_extend;
 mod edge_stretch;
@@ -65,6 +67,12 @@ mod viewer_scroll;
 mod warp_raster;
 pub use text_shadow::ShadowFailureHandler;
 
+/// The primary family supplied to the web text system, in registration order.
+pub fn web_faces() -> [&'static [u8]; 4] {
+    use damascene_fonts_roboto::*;
+    [ROBOTO_REGULAR, ROBOTO_MEDIUM, ROBOTO_BOLD, ROBOTO_ITALIC]
+}
+
 /// Register the rasterizer from the same platform that creates the window.
 pub fn run_application(start: impl FnOnce(&mut App) + 'static) {
     #[cfg(not(target_family = "wasm"))]
@@ -94,6 +102,7 @@ mod document;
 mod dot_pattern;
 mod fill_geometry;
 mod length_sum;
+mod model_in_turns;
 mod model_nodes;
 mod paint_images;
 mod report;
@@ -102,14 +111,16 @@ mod shadow_list;
 mod svg_files;
 mod values;
 pub mod viewer;
-pub use card::{ArchiveFiles, Card, Pace, begin_frame, card_env, screen_model};
+pub use card::{
+    ArchiveFiles, Card, Pace, Unfinished, UnfinishedReport, begin_frame, card_env, screen_model,
+};
 pub(crate) use colour::{hsla, parse_color, parse_fill_color};
 #[cfg(test)]
 pub(crate) use computed_style::compute_style;
 pub(crate) use computed_style::{
-    ComputedStyle, apply_ua_defaults, collect_tokens, compute_style_in, condition_applies,
-    document_inherited_values, eval_expr, is_inherited, is_link, length_px, resolve_style_value,
-    simple_inherited,
+    ComputedStyle, apply_ua_defaults, collect_tokens, compute_style_in, compute_wanted_style,
+    condition_applies, document_inherited_values, eval_expr, is_inherited, is_link, length_px,
+    resolve_style_value, simple_inherited,
 };
 pub use document::{
     RenderEnv, canvas_background, proven_document_color_scheme, render_env_for_model,
@@ -124,6 +135,7 @@ pub use font_files::weight_faces;
 pub use inline_svg::page_references::PageReferences;
 #[cfg(not(target_family = "wasm"))]
 pub use installed_fonts::know_font_files;
+pub use model_in_turns::free_left;
 #[cfg(not(target_family = "wasm"))]
 pub(crate) use model_nodes::proven_image_path;
 pub(crate) use model_nodes::{
