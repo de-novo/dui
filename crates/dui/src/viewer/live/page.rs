@@ -27,8 +27,9 @@ use std::{
 use url::Url;
 
 const RETRY: Duration = Duration::from_secs(1);
-/// How often a script that the server refuses is asked for.
-const REPAIR_CHECK: Duration = Duration::from_millis(250);
+/// How soon a script that the server refuses is asked for again. The pause grows from the first
+/// to the last: a server can write the mistake into the developer's terminal for each question.
+const REPAIR_CHECKS: [Duration; 2] = [Duration::from_millis(250), Duration::from_secs(1)];
 /// How long. The script that names it may be the one that is repaired.
 const REPAIR_WAIT: Duration = Duration::from_secs(10);
 
@@ -92,8 +93,10 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
 /// Waits until the server answers `script`, for a while.
 fn wait_for_repair(origin: &Url, script: &ServedInput, cancel: &AtomicBool) {
     let started = Instant::now();
+    let [mut pause, longest] = REPAIR_CHECKS;
     while !ended(cancel) && started.elapsed() < REPAIR_WAIT {
-        thread::sleep(REPAIR_CHECK);
+        thread::sleep(pause);
+        pause = (pause * 2).min(longest);
         let answers = ask(origin, [script.clone()].into(), |_, _| ());
         if answers.is_some_and(|answers| answers.get(script) == Some(&Some(()))) {
             return;
