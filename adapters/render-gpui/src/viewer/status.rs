@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 impl Viewer {
     fn selection(&self) -> Option<serde_json::Value> {
         let card = &self.archive.cards[self.selected?];
-        let mut source = self.comment_source.clone().or_else(|| card.source.clone());
+        let mut source = self.comment_source.clone().or_else(|| self.source_of(card));
         let mut text = String::new();
         if let Ok(frame) = &card.frame {
             let root = &frame.layout.tree.root;
@@ -77,7 +77,7 @@ impl Viewer {
             "height": f32::from(window.viewport_size().height),
             "cards": self.archive.cards.len(),
             "painted": painted.screens,
-            "visible": self.visible.len(),
+            "visible": self.shown().count(),
             "edges": self.archive.edges.len(),
             "unresolved": painted.unresolved,
             "unrenderable": painted.unrenderable,

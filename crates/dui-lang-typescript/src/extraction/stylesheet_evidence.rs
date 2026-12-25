@@ -148,28 +148,32 @@ impl StylesheetEvidence<'_> {
             .flat_map(|input| input.paths())
             .map(|path| path.to_string_lossy().replace('\\', "/"))
             .collect();
+        let readable: Vec<&String> = local
+            .iter()
+            .map(|(path, _)| path)
+            .filter(|path| self.can_be_read(path))
+            .collect();
         let document = model.document_style.get_or_insert_default();
         for screen in &model.screens {
-            for (path, _) in local {
-                let Ok(src) = fs::read_to_string(self.request.project.join(path)) else {
-                    continue;
-                };
-                if dui_css::StylesheetFile::parse(path.clone(), src).is_err() {
-                    continue;
-                }
+            for path in &readable {
                 document.record_readable_stylesheet(
                     &screen.id,
                     Some(m::StyleEvidenceKind::StylesheetLink),
                     m::ReadableStylesheet {
                         href: None,
-                        file: Some(path.clone()),
-                        cascade_file: cascade_inputs.contains(path).then(|| path.clone()),
+                        file: Some((*path).clone()),
+                        cascade_file: cascade_inputs.contains(*path).then(|| (*path).clone()),
                         source_start: None,
                         source_end: None,
                     },
                 );
             }
         }
+    }
+
+    fn can_be_read(&self, path: &str) -> bool {
+        fs::read_to_string(self.request.project.join(path))
+            .is_ok_and(|src| dui_css::StylesheetFile::parse(path.to_owned(), src).is_ok())
     }
 }
 

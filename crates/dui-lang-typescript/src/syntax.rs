@@ -22,6 +22,7 @@ use dui_ports::CompilerExternalSymbol;
 pub(crate) use imports::ImportScanner;
 pub(crate) use json_modules::json_modules_current;
 pub(crate) use module_paths::{module_candidates, path_in_node_modules, relative};
+pub(crate) use package_exports::KnownDeclarations;
 pub(crate) use parse::{location_from_byte_range, parse_file, tree_error_ranges};
 pub(crate) use resolution::message_import;
 use std::{
@@ -93,6 +94,8 @@ pub struct File {
     pub(crate) assignment_cache: SyncCache<BTreeMap<String, bool>>,
     /// Scope node IDs are local to this parsed tree.
     pub(crate) mutation_cache: SyncCache<BTreeMap<usize, Arc<crate::mutation::MutationSites>>>,
+    /// Whether an array of this tree lists objects as a router reads them. `None` before a look.
+    pub(crate) route_list_cache: SyncCache<Option<bool>>,
     pub sha256: String,
     /// Storage reads the compiler checked for this file; `None` when the compiler did not
     /// inspect it, so the syntax fallback applies. An empty list is an authoritative answer.
@@ -159,6 +162,7 @@ impl File {
     pub(super) fn replace_tree(&mut self, tree: Tree) {
         self.tree = tree;
         self.mutation_cache.clear();
+        self.route_list_cache.clear();
         self.assignment_cache.clear();
     }
 

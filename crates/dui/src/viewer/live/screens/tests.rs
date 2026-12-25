@@ -1,5 +1,9 @@
-use super::{super::page::TakeStep, mistakes::names, *};
-use crate::browserless_expand::StaysOpen;
+use super::{
+    super::{Cancel, page::TakeStep},
+    mistakes::names,
+    *,
+};
+use crate::{browserless_expand::StaysOpen, viewer::hot_reload::ScreenMap};
 use dui_ports::FollowEnd;
 
 fn inputs(answers: &[(&str, Option<&str>)]) -> ServedInputs {
@@ -14,13 +18,16 @@ fn answers(answers: &[(&str, Option<&str>)]) -> ServedAnswers {
     ServedAnswers::of(inputs(answers))
 }
 
-/// The name of the screen to draw next, and whether it loads.
-fn next(screens: &Screens, shown: &str, taken: &[&str]) -> Option<(String, bool)> {
-    let taken = taken.iter();
-    let taken = taken
+fn taken(names: &[&str]) -> BTreeMap<String, Cancel> {
+    let names = names.iter();
+    names
         .map(|name| ((*name).to_owned(), Cancel::new()))
-        .collect();
-    let (name, job) = screens.next(shown, &ServedInputs::new(), &taken)?;
+        .collect()
+}
+
+/// The name of the screen to draw next, and whether it loads.
+fn next(screens: &Screens, shown: &str, names: &[&str]) -> Option<(String, bool)> {
+    let (name, job) = screens.next(shown, &ServedInputs::new(), &taken(names), false)?;
     Some((name, matches!(job, Job::Load)))
 }
 
@@ -87,6 +94,21 @@ fn a_refused_file_marks_the_picture_old_and_its_repair_needs_no_loading() {
     assert!(screens.model(3).is_some(), "the last good picture stays");
     screens.compare("c", &answers(&[("/b", Some("1"))]), 6);
     assert_eq!(condition(&screens, "b"), Condition::Current);
+}
+
+#[test]
+fn a_refused_file_stops_no_screen_whose_program_is_another_one() {
+    let mut screens = screens();
+    let saved = answers(&[("/b", None), ("/shared", Some("2"))]);
+    screens.compare("c", &saved, 5);
+    assert_eq!(condition(&screens, "b"), Condition::Loading);
+    // It needs the refused one all the same, and is not loaded again for that.
+    let mut opened = outcome(Ok(()), &[("/b", None), ("/shared", Some("2"))]);
+    opened.refused = inputs(&[("/b", None)]).into_keys().collect();
+    screens.finish("b", opened, 6);
+    screens.compare("c", &saved, 7);
+    let refused = Condition::Failed("The server refuses /b".to_owned());
+    assert_eq!(condition(&screens, "b"), refused);
 }
 
 #[test]
@@ -482,4 +504,74 @@ fn a_message_names_a_file_only_as_a_whole() {
     }
     assert!(names("src/my page.tsx:1:1", "http://host/my%20page.tsx"));
     assert!(!names("anything / at all", "http://host/"));
+}
+
+#[test]
+fn the_sources_are_needed_when_a_screen_begins_to_have_no_picture() {
+    let mut screens = Screens::new(["a", "b"].map(str::to_owned).to_vec(), 1);
+    assert!(!screens.take_need());
+    screens.finish("a", outcome(Err("no notes"), &[("/a", Some("1"))]), 2);
+    assert!(screens.take_need());
+    assert!(!screens.take_need(), "each time is told once");
+    // A screen that always fails does so after each save.
+    screens.finish("a", outcome(Err("no notes"), &[("/a", Some("2"))]), 3);
+    assert!(!screens.take_need());
+    // A failure keeps the last picture, which no static one replaces.
+    screens.finish("b", outcome(Ok(()), &[("/b", Some("1"))]), 4);
+    screens.finish("b", outcome(Err("no notes"), &[("/b", Some("2"))]), 5);
+    assert!(!screens.take_need());
+    screens.set_condition("b", Condition::Current, 6);
+    screens.server_gone(7);
+    assert!(screens.take_need());
+}
+
+#[test]
+fn the_screens_follow_the_sources_and_a_new_one_is_drawn_first() {
+    let map = |names: &[&str], gone: &[&str]| {
+        let mut map = ScreenMap::default();
+        let nodes = names.iter();
+        map.nodes = nodes
+            .map(|name| json!({"id": name, "kind": "screen"}))
+            .collect();
+        map.gone = gone.iter().map(|name| (*name).to_owned()).collect();
+        map
+    };
+    let mut screens = screens();
+    screens.follow_map(&map(&["a", "b", "new"], &[]), 5);
+    assert_eq!(screens.order, ["a", "b", "new", "c"]);
+    let names = |screens: &Screens, since| -> Vec<Value> {
+        let report = screens.report(Some(since));
+        report
+            .iter()
+            .map(|screen| screen["screen"].clone())
+            .collect()
+    };
+    assert_eq!(names(&screens, 4), ["new"]);
+    screens.set_condition("b", Condition::Loading, 6);
+    assert_eq!(next(&screens, "a", &[]), Some(("new".to_owned(), true)));
+    assert_eq!(
+        next(&screens, "a", &["new"]),
+        None,
+        "nothing loads beside it"
+    );
+    let busy = |screens: &Screens| {
+        let next = screens.next("a", &ServedInputs::new(), &BTreeMap::new(), true);
+        next.map(|(name, _)| name)
+    };
+    assert_eq!(busy(&screens), Some("new".to_owned()));
+    let way = |screens: &Screens, names: &[&str]| screens.giving_way("a", &taken(names));
+    assert_eq!(way(&screens, &["b", "c"]), Some("c".to_owned()));
+    assert_eq!(way(&screens, &["b", "new"]), None, "it loads already");
+    let mut drawn = Screens::new(["a", "b", "c"].map(str::to_owned).to_vec(), 1);
+    drawn.follow_map(&map(&["a", "b", "new"], &[]), 5);
+    drawn.finish("new", outcome(Ok(()), &[]), 6);
+    assert_eq!(way(&drawn, &["b", "c"]), None);
+    drawn.set_condition("new", Condition::Loading, 7);
+    assert_eq!(busy(&drawn), None, "it is one of the others now");
+
+    // An analysis need not know every screen: a router that ran named "c".
+    screens.follow_map(&map(&["a", "b"], &["new"]), 7);
+    assert_eq!(screens.order, ["a", "b", "c"]);
+    assert!(screens.model(2).is_some(), "the others keep their pictures");
+    assert_eq!(names(&screens, 6), [""; 0]);
 }

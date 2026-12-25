@@ -104,11 +104,17 @@ pub(crate) fn expand_container_query_fixed_point(
     options: &dui_expand::ExpandOptions,
 ) -> Result<ContainerFixedPointExpansion, ExpandError> {
     let known = BTreeMap::new();
-    expand_container_query_fixed_point_with(fonts, model, options, dui_expand::expand_model, &known)
+    expand_container_query_fixed_point_with(
+        fonts,
+        model,
+        options,
+        &dui_expand::expand_model,
+        &known,
+    )
 }
 
-type Expand =
-    fn(&sm::SourceModel, &dui_expand::ExpandOptions) -> Result<ExpandedModel, ExpandError>;
+type Expand<'a> =
+    &'a dyn Fn(&sm::SourceModel, &dui_expand::ExpandOptions) -> Result<ExpandedModel, ExpandError>;
 
 /// `known` are the sizes in an earlier state of the document. If its layout proves them again,
 /// they are the end that the rounds without them come to: no size in the proof depends on what
@@ -117,7 +123,7 @@ pub(super) fn expand_container_query_fixed_point_with(
     fonts: &mut crate::archive_text::FontSession<'_>,
     model: &sm::SourceModel,
     options: &dui_expand::ExpandOptions,
-    expand: Expand,
+    expand: Expand<'_>,
     known: &BTreeMap<String, f64>,
 ) -> Result<ContainerFixedPointExpansion, ExpandError> {
     let layout_viewport = options
@@ -189,7 +195,7 @@ struct ContainerRounds<'a> {
     model: &'a sm::SourceModel,
     options: &'a dui_expand::ExpandOptions,
     viewport: (f64, f64),
-    expand: Expand,
+    expand: Expand<'a>,
 }
 
 /// An expansion with given container sizes, and those that its layout proves.
@@ -313,7 +319,7 @@ mod tests {
         };
         let expand = |known: &BTreeMap<String, f64>| {
             let mut fonts = FontSession::new(std::path::Path::new("model.json"));
-            let expand = dui_expand::expand_model;
+            let expand = &dui_expand::expand_model;
             expand_container_query_fixed_point_with(&mut fonts, &model, &options, expand, known)
                 .expect("expansion")
         };

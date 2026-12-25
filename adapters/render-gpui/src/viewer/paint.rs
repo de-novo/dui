@@ -2,9 +2,10 @@
 
 use super::{
     Rect, Viewer,
-    archive::{Card, Drawing, Frame, NO_ROOM, WAITING},
+    archive::{Card, Drawing, Frame, NO_ROOM, REMOVED, WAITING},
     caption::{Beside, caption_text, cut},
     edge,
+    live::Seen,
     rest::{a_while, idle},
     ui::Palette,
 };
@@ -42,6 +43,8 @@ fn missing_label(error: &str) -> &'static str {
         WAITING
     } else if error == NO_ROOM {
         NO_ROOM
+    } else if error == REMOVED {
+        REMOVED
     } else if error.contains("unverified · not-rendered") {
         "unverified · not-rendered"
     } else {
@@ -194,11 +197,9 @@ impl Viewer {
     pub(super) fn draw_waiting(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let rect_at = self.card_rects();
         let mut in_view: Vec<_> = self
-            .visible
-            .iter()
-            .enumerate()
+            .shown()
             .filter(|(position, _)| self.in_view(rect_at(*position), window))
-            .map(|(_, &card)| card)
+            .map(|(_, card)| card)
             .collect();
         in_view.sort_by_key(|card| Some(*card) != self.selected);
         self.archive.show(in_view);
@@ -265,11 +266,9 @@ impl Viewer {
             size: size(page.width * 2., page.height * 2.),
         };
         let near: Vec<_> = self
-            .visible
-            .iter()
-            .enumerate()
+            .shown()
             .filter(|(position, _)| self.camera.frame(rect_at(*position)).intersects(&around))
-            .map(|(_, &card)| card)
+            .map(|(_, card)| card)
             .collect();
         let Some(reading) = self.archive.read_next(&near) else {
             return;
@@ -309,7 +308,7 @@ impl Viewer {
     /// Without a selected element the inspector shows the outermost one, which has issues too.
     fn asked_reports(&self) -> Vec<usize> {
         if self.all_reports {
-            return self.visible.clone();
+            return self.shown().map(|(_, card)| card).collect();
         }
         let inspects = self.inspecting() && self.tab == super::InspectorTab::Inspect;
         self.selected.filter(|_| inspects).into_iter().collect()
@@ -320,7 +319,7 @@ impl Viewer {
         let colors = Palette::new(self.dark());
         let mut rects = vec![None; self.archive.cards.len()];
         let rect_at = self.card_rects();
-        for (pos, &id) in self.visible.iter().enumerate() {
+        for (pos, id) in self.shown() {
             rects[id] = Some(rect_at(pos));
         }
         let mut painted = Painted::default();
@@ -350,7 +349,7 @@ impl Viewer {
                         painted.pending_card.get_or_insert(i);
                     }
                 } else {
-                    self.live.painted(self.archive.cards[i].id(), None);
+                    self.live.painted(self.archive.cards[i].id(), Seen::Nothing);
                 }
             }
             // A screen that waits to be seen needs the memory more.
@@ -425,8 +424,9 @@ impl Viewer {
                 });
             }
             Err(err) => {
-                self.live.painted(card.id(), None);
-                if card.waits {
+                self.live.painted(card.id(), Seen::Nothing);
+                // One that came later waits for the server, and there is nothing here to draw.
+                if card.waits || err == WAITING {
                     painted.waiting += 1;
                 } else {
                     painted.unrenderable += 1;
@@ -498,8 +498,14 @@ impl Viewer {
         let (inexact, blank) = (pace.inexact(), pace.blank());
         let failures = frame.paint_on_map(rect.origin, zoom, pace, window, cx);
         let shows = pace.blank() == blank;
-        let complete = shows.then_some(pace.inexact() == inexact);
-        self.live.painted(self.archive.cards[i].id(), complete);
+        let card = &self.archive.cards[i];
+        let seen = match (shows, card.is_outdated) {
+            (false, _) => Seen::Nothing,
+            (true, true) => Seen::Outdated,
+            (true, false) if pace.inexact() == inexact => Seen::Whole,
+            (true, false) => Seen::Part,
+        };
+        self.live.painted(card.id(), seen);
         // Paint the static report cannot know about, such as an effect
         // group the CPU raster refused, counts for the card too.
         painted.unrenderable += failures.len();

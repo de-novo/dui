@@ -7,6 +7,7 @@ use crate::drawability::model_drawability_counts;
 use crate::equality_conditions::simplify_proven_equality_conditions;
 use crate::expanded_ids::assign_expanded_ids;
 use crate::expander::state::{ComponentExpansionContext, ComponentProps, Expander};
+use crate::late_changes::LateChanges;
 use crate::motion::placed::place;
 use crate::motion::probe::Marks;
 use crate::options::{ExpandError, ExpandOptions, ExpandedModel, error};
@@ -208,6 +209,39 @@ pub(crate) fn expand_model_inner(
     before_observer_delivery: bool,
     marks: &Marks,
 ) -> Result<ExpandedModel, ExpandError> {
+    let request = Request {
+        before_observer_delivery,
+        marks,
+        late_changes_apart: false,
+    };
+    expand(model, requested_options, &request).map(|(page, _)| page)
+}
+
+/// The page without its marks of late changes, and as it is with them where it has any.
+pub(crate) fn expand_model_apart(
+    model: &sm::SourceModel,
+    requested_options: &ExpandOptions,
+) -> Result<(ExpandedModel, Option<ExpandedModel>), ExpandError> {
+    let request = Request {
+        before_observer_delivery: false,
+        marks: &Marks::default(),
+        late_changes_apart: requested_options.settled_execution,
+    };
+    expand(model, requested_options, &request)
+}
+
+/// How the styles of a page are decided.
+struct Request<'a> {
+    before_observer_delivery: bool,
+    marks: &'a Marks,
+    late_changes_apart: bool,
+}
+
+fn expand(
+    model: &sm::SourceModel,
+    requested_options: &ExpandOptions,
+    request: &Request<'_>,
+) -> Result<(ExpandedModel, Option<ExpandedModel>), ExpandError> {
     let mut scoped;
     let model = if model
         .document_style
@@ -253,7 +287,12 @@ pub(crate) fn expand_model_inner(
     );
     controls::name_slots(&mut root);
     drop_empty_unresolved_values(&mut root);
-    marks.put(&mut root);
+    let late_changes = if request.late_changes_apart {
+        LateChanges::take(&mut root)
+    } else {
+        None
+    };
+    request.marks.put(&mut root);
     html_content::complete(&mut root);
     html_content::mark_focus(&mut root);
     expander.report.built_css_cascade = cascade::decide_built_css_cascade(
@@ -266,71 +305,114 @@ pub(crate) fn expand_model_inner(
             color_scheme: defaults.color_scheme,
             dom_facts: &dom_facts,
             settled_execution: options.settled_execution,
-            before_observer_delivery,
+            before_observer_delivery: request.before_observer_delivery,
             font_minimums: options.values.environment.font_minimums,
             scrollbar: options.values.environment.scrollbar,
             proven_container_inline_sizes: &options.proven_container_inline_sizes,
         },
     );
-    simplify_proven_equality_conditions(&mut root);
-    drop_empty_unresolved_values(&mut root);
-    cascade::detach_generated_boxes(&mut root);
-    // The style sheet does not see the box that a marquee moves.
-    let mut moving = Vec::new();
-    html_motion::add(&mut root, &mut moving);
-    // Match against the full library above, then publish only the selected tree.
-    let mut output = model.with_component_root(target, root);
-    output.document_ancestry.clear();
-    place(&mut output.animations, &expander.report.sources);
-    output.animations.append(&mut moving);
-    output.animations.sort_by(|a, b| a.id.cmp(&b.id));
-    published::keep_component_screens(
-        &mut output,
-        &options.component,
-        options.viewport,
-        &id_map,
-        &expander.edge_target_values,
-    );
-    let color_scheme = defaults
-        .color_scheme
-        .or_else(|| html_color_scheme(&output, options.viewport));
-    expand_controls(&mut output, &mut expander, options, color_scheme)?;
-    published::record_document_defaults(
-        &mut output,
-        &mut expander.report.notes,
-        color_scheme,
-        defaults.root_font_size,
-        options.root_font_size.is_some(),
-    );
-    published::add_user_agent_files(&mut output, model);
-    viewport::resolve_viewport_lengths(
-        &mut output,
-        options.viewport,
-        options.values.environment.safe_area.unwrap_or_default(),
-    );
-    for component in &mut output.components {
-        if component.id == options.component {
-            embedded::expand_documents(&mut component.root, options)?;
+    let page = DecidedPage {
+        model,
+        target,
+        options,
+        defaults: &defaults,
+        id_map: &id_map,
+    };
+    let Some(late_changes) = late_changes else {
+        return Ok((page.finished(&mut expander, root)?, None));
+    };
+    let (marked, taken_back) = late_changes.marked(&root);
+    let mut report = expander.report.clone();
+    report.built_css_cascade.time_dependent = taken_back;
+    let published = page.finished(&mut expander, root)?;
+    expander.report = report;
+    let measured = page.finished(&mut expander, marked)?;
+    Ok((published, Some(measured)))
+}
+
+/// A page whose styles are decided.
+struct DecidedPage<'a> {
+    model: &'a sm::SourceModel,
+    target: &'a sm::Component,
+    options: &'a ExpandOptions,
+    defaults: &'a DocumentDefaults,
+    id_map: &'a BTreeMap<String, String>,
+}
+
+impl DecidedPage<'_> {
+    /// Completes `root` and takes the report out of the expander.
+    fn finished(
+        &self,
+        expander: &mut Expander<'_>,
+        mut root: sm::Node,
+    ) -> Result<ExpandedModel, ExpandError> {
+        let Self {
+            model,
+            target,
+            options,
+            defaults,
+            id_map,
+        } = *self;
+        simplify_proven_equality_conditions(&mut root);
+        drop_empty_unresolved_values(&mut root);
+        cascade::detach_generated_boxes(&mut root);
+        // The style sheet does not see the box that a marquee moves.
+        let mut moving = Vec::new();
+        html_motion::add(&mut root, &mut moving);
+        // Match against the full library above, then publish only the selected tree.
+        let mut output = model.with_component_root(target, root);
+        output.document_ancestry.clear();
+        place(&mut output.animations, &expander.report.sources);
+        output.animations.append(&mut moving);
+        output.animations.sort_by(|a, b| a.id.cmp(&b.id));
+        published::keep_component_screens(
+            &mut output,
+            &options.component,
+            options.viewport,
+            id_map,
+            &expander.edge_target_values,
+        );
+        let color_scheme = defaults
+            .color_scheme
+            .or_else(|| html_color_scheme(&output, options.viewport));
+        expand_controls(&mut output, expander, options, color_scheme)?;
+        published::record_document_defaults(
+            &mut output,
+            &mut expander.report.notes,
+            color_scheme,
+            defaults.root_font_size,
+            options.root_font_size.is_some(),
+        );
+        published::add_user_agent_files(&mut output, model);
+        viewport::resolve_viewport_lengths(
+            &mut output,
+            options.viewport,
+            options.values.environment.safe_area.unwrap_or_default(),
+        );
+        for component in &mut output.components {
+            if component.id == options.component {
+                embedded::expand_documents(&mut component.root, options)?;
+            }
         }
+        expander.report.refinement_values_removed = strip_model_refinements(&mut output);
+        let (unresolved_declarations, unresolved_style_entries) = model_drawability_counts(&output);
+        expander.report.unresolved_declarations_by_reason = unresolved_declarations;
+        expander.report.unresolved_style_entries_by_reason = unresolved_style_entries;
+        crate::text_selection::apply(
+            &mut output,
+            options.values.environment.text_selection.as_ref(),
+            id_map,
+        )?;
+        published::record_inputs(&mut output, expander, &options.values);
+        sm::validate(&output).map_err(|errors| {
+            let first: Vec<_> = errors.iter().take(6).map(ToString::to_string).collect();
+            error(first.join("; "))
+        })?;
+        Ok(ExpandedModel {
+            model: output,
+            report: std::mem::take(&mut expander.report),
+        })
     }
-    expander.report.refinement_values_removed = strip_model_refinements(&mut output);
-    let (unresolved_declarations, unresolved_style_entries) = model_drawability_counts(&output);
-    expander.report.unresolved_declarations_by_reason = unresolved_declarations;
-    expander.report.unresolved_style_entries_by_reason = unresolved_style_entries;
-    crate::text_selection::apply(
-        &mut output,
-        options.values.environment.text_selection.as_ref(),
-        &id_map,
-    )?;
-    published::record_inputs(&mut output, &mut expander, &options.values);
-    sm::validate(&output).map_err(|errors| {
-        let first: Vec<_> = errors.iter().take(6).map(ToString::to_string).collect();
-        error(first.join("; "))
-    })?;
-    Ok(ExpandedModel {
-        model: output,
-        report: expander.report,
-    })
 }
 
 fn expand_controls(

@@ -6,6 +6,7 @@ use super::{
     },
     markup::{is_element, open_tag},
     paths::{join_route, normalize_route, parameterized_route, wildcard_route},
+    route_lists::files_with_routes,
     screens::{Address, Components, has_screen, screen},
     static_values::{static_string, string_literal},
 };
@@ -347,7 +348,11 @@ pub(super) fn discover_object_routes(files: &Files, model: &mut m::SourceModel) 
         diagnostics: Vec::new(),
         scanned_arrays: BTreeSet::new(),
     };
-    for file in files.values().filter(|file| !file.path.ends_with(".css")) {
+    let with_routes = files_with_routes(files);
+    for file in files
+        .values()
+        .filter(|file| with_routes.contains(file.path.as_str()))
+    {
         for node in descendants(file.tree.root_node()) {
             if node.kind() == "call_expression" {
                 scan.scan_call(file, node);
