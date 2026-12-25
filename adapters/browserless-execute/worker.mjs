@@ -43,7 +43,6 @@ import { installGeometryInterfaces } from './canvas/geometry-interfaces.mjs';
 import { installCanvasInterfaces } from './canvas/canvas-objects.mjs';
 import { installScriptObserver } from './scripts/classic-scripts.mjs';
 import { timerCode } from './scripts/timer-code.mjs';
-import { indexInitialContent, installParsedMarkupOwnership } from './document/runtime-additions.mjs';
 import { indexInitialChildren } from './document/shell-content.mjs';
 import { installRoutingEvidence } from './document/routing.mjs';
 import {
@@ -127,8 +126,6 @@ installFontLoading();
 installIndexedDb();
 installScriptObserver();
 installWindowErrorHandlers();
-indexInitialContent();
-installParsedMarkupOwnership();
 indexInitialChildren();
 installDocumentMutationObserver();
 installShadowRootObservation();

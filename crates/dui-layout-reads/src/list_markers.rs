@@ -416,7 +416,7 @@ impl<'a> Context<'a> {
     pub(super) fn modeled_list_marker_unknown(&self, id: &str, node: &BoxNode) -> Option<String> {
         let entry = self.elements.get(id)?;
         let element = entry.element;
-        if self.display_value(id).as_deref() != Some("list-item") {
+        if self.display_value(id) != Some("list-item") {
             return None;
         }
         if let Some(marker) = element.marker.as_deref() {

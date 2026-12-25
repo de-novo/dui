@@ -17,8 +17,10 @@ export const archivedClassicBoot = Boolean(state.archivedRoute) && !entryOverrid
   !documentScriptsMode && !window.document.querySelector('script[type="module" i]');
 export const scriptOnlyContainers = new WeakSet();
 export const initialMeaningfulChildSet = new WeakSet();
+export const initialContentEmpty = new WeakMap();
 export function indexInitialChildren() {
   for (const element of window.document.querySelectorAll('*')) {
+    initialContentEmpty.set(element, element.children.length === 0 && (element.textContent ?? '').trim() === '');
     const children = [...element.childNodes].filter(
       (child) =>
         (child.nodeType === 1 && !NON_MARKUP_BODY_TAGS.has(child.localName))

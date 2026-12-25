@@ -15,6 +15,7 @@ import { noteStyleInputChange } from '../time/clock.mjs';
 import { scheduleVirtual } from '../time/virtual-tasks.mjs';
 import { imageDimensions, isNoImage } from './image-headers.mjs';
 import { selectImageSource } from './image-sources.mjs';
+import { missingFile } from './missing-files.mts';
 
 const imageStates = new WeakMap();
 export const trackedImages = new Set();
@@ -179,6 +180,7 @@ function requestImage(element, src, token) {
     const fact = elementRequestFacts(element, 'img');
     const ineligible = absolute ? ineligibleRemoteRequestReason(fact, absolute) : 'the request URL is invalid';
     const remote = absolute && !ineligible ? remoteResourceEntry(absolute) : undefined;
+    const missing = remote || declaredExact === 'unknown' ? null : missingFile(src, absolute, fact);
     if (remote) {
       const decision = imageResponseDecision(remote, absolute, {
         initiator: 'img',
@@ -198,8 +200,11 @@ function requestImage(element, src, token) {
         if (state?.token === token) state.reason = decision.reason;
         return;
       }
+    } else if (missing?.fails) {
+      noteImageNetwork('failed', absolute, { source: 'unavailable', ...fact, reason: missing.reason });
+      outcome = { failed: true, reason: missing.reason };
     } else {
-      const reason = ineligible ?? (declaredExact === 'unknown' ? 'declared resource availability is unknown' : 'no recorded remote response');
+      const reason = missing?.reason ?? ineligible ?? (declaredExact === 'unknown' ? 'declared resource availability is unknown' : 'no recorded remote response');
       noteImageNetwork('pending', absolute ?? src, {
         source: declaredExact === 'unknown' ? 'declared-unknown' : 'unavailable',
         ...fact,

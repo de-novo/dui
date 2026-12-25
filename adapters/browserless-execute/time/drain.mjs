@@ -2,12 +2,12 @@
 import { errors, serializeError } from '../host/errors.mjs';
 import { window } from '../host/sandbox.mjs';
 import { hostTaskBoundary } from '../host/task-boundary.mjs';
-import { captureRequestedTimeSnapshot } from '../report/time-snapshot.mjs';
+import { captureRequestedTimeSnapshot, captureRest } from '../report/time-snapshot.mjs';
 import { advanceVirtualTime, lastMutationTime, virtualNow } from './clock.mjs';
 import { runFocusFixups } from './focus-fixup.mjs';
 import { attributeTimeMutations, timeObserver, timeObserverOptions } from './time-mutations.mjs';
 import {
-  SETTLE_QUIET_MS, markTimeStateBeyondHorizon, notePostSettleTime, settleAfterQuiet, settleTime,
+  SETTLE_QUIET_MS, beyondHorizon, markTimeStateBeyondHorizon, notePostSettleTime, settleAfterQuiet, settleTime,
 } from './time-states.mjs';
 import {
   MAX_DISTANT_TIMER_DEPTH, beginVirtualTask, chooseVirtualTask, endVirtualTask,
@@ -49,6 +49,7 @@ export async function drainVirtualTimers(maxRecurringCallbacks = 512, maxCallbac
       settleAfterQuiet();
       await captureRequestedTimeSnapshot('settle', settleTime);
     }
+    if (beyondHorizon(chosen.timer.stateTime)) await captureRest();
     advanceVirtualTime(chosen.timer.time);
     if (chosen.timer.repeat) {
       // The active firing and any zero-delay continuations still own the

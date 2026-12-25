@@ -291,6 +291,7 @@ impl RouteComposer<'_> {
             component,
             layout_chain,
             ends_at: None,
+            shown_state: None,
             origin: sm::Origin::Syntax,
             location,
         });

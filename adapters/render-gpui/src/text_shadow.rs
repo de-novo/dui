@@ -12,6 +12,11 @@ use std::{
     sync::Arc,
 };
 
+mod line_ink;
+#[cfg(test)]
+pub(crate) use line_ink::GlyphPicture;
+pub(crate) use line_ink::{LineInk, line_ink};
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Layer {
     pub x: f32,

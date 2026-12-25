@@ -13,7 +13,12 @@ import {
 import { settleTime } from '../time/time-states.mjs';
 import { virtualTimers } from '../time/virtual-tasks.mjs';
 import { formControlState } from './form-controls.mjs';
-import { hasShadowTree } from './shipped-elements.mjs';
+
+// The public shadowRoot accessor hides closed roots. Neither mode is in
+// the light DOM, so neither can be counted as an empty box.
+export function hasShadowTree(element) {
+  return !!idlUtils.implForWrapper(element)?._shadowRoot;
+}
 
 // Snapshot the boundary together with the light tree. Never serialize closed
 // contents or expose shadow-local text, form state, selectors or CSS as document

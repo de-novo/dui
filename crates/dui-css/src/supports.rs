@@ -3,11 +3,11 @@
 //! The data is deliberately sparse: only exact normalized facts listed in the clean-room
 //! data file are proven. Everything else stays unknown rather than being approximated.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
 
 pub const SUPPORT_ENGINE: &str = "chromium";
-pub const SUPPORT_DATA_VERSION: &str = "chromium-support-v1.2026-12-23";
+pub const SUPPORT_DATA_VERSION: &str = "chromium-support-v1.2026-12-25";
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum SupportFact {
@@ -45,33 +45,42 @@ impl SupportFact {
 #[derive(Default)]
 struct SupportData {
     declarations: BTreeMap<String, bool>,
+    /// The words each property takes as its whole value.
+    keywords: BTreeMap<String, BTreeSet<String>>,
+    lengths: BTreeMap<String, bool>,
+    percentages: BTreeMap<String, bool>,
+    units: BTreeMap<String, bool>,
     selectors: BTreeMap<String, bool>,
     properties: BTreeMap<String, bool>,
 }
 
-fn boolean_section(text: &str, section: &str) -> BTreeMap<String, bool> {
-    let mut out = BTreeMap::new();
-    let mut inside = false;
-    for line in text.lines() {
-        let line = line.trim();
-        if !inside {
-            inside = line == format!("\"{section}\": {{");
-            continue;
-        }
-        if line.starts_with('}') {
-            break;
-        }
-        let Some((key, value)) = line.trim_end_matches(',').split_once(": ") else {
-            continue;
-        };
-        let key = key.trim_matches('"');
-        if value == "true" {
-            out.insert(key.to_owned(), true);
-        } else if value == "false" {
-            out.insert(key.to_owned(), false);
-        }
-    }
-    out
+/// The members of one section, as they stand in the file.
+fn section<'a>(text: &'a str, name: &str) -> impl Iterator<Item = (&'a str, &'a str)> {
+    let head = format!("\"{name}\": {{");
+    text.lines()
+        .map(str::trim)
+        .skip_while(move |line| *line != head)
+        .skip(1)
+        .take_while(|line| !line.starts_with('}'))
+        .filter_map(|line| line.trim_end_matches(',').split_once(": "))
+        .map(|(key, value)| (key.trim_matches('"'), value))
+}
+
+fn boolean_section(text: &str, name: &str) -> BTreeMap<String, bool> {
+    section(text, name)
+        .filter_map(|(key, value)| Some((key.to_owned(), value.parse().ok()?)))
+        .collect()
+}
+
+fn word_section(text: &str, name: &str) -> BTreeMap<String, BTreeSet<String>> {
+    let words = |value: &str| {
+        (value.trim_matches('"').split(' '))
+            .map(str::to_owned)
+            .collect()
+    };
+    section(text, name)
+        .map(|(key, value)| (key.to_owned(), words(value)))
+        .collect()
 }
 
 fn json_string_field<'a>(text: &'a str, field: &str) -> Option<&'a str> {
@@ -90,6 +99,10 @@ fn load_support_data() -> SupportData {
     }
     SupportData {
         declarations: boolean_section(text, "declarations"),
+        keywords: word_section(text, "keywords"),
+        lengths: boolean_section(text, "lengths"),
+        percentages: boolean_section(text, "percentages"),
+        units: boolean_section(text, "units"),
         selectors: boolean_section(text, "selectors"),
         properties: boolean_section(text, "properties"),
     }
@@ -352,14 +365,59 @@ fn selector_argument(text: &str) -> Option<&str> {
 }
 
 fn declaration_fact(property: &str, value: &str) -> SupportFact {
-    match support_data()
-        .declarations
-        .get(&declaration_key(property, value))
-    {
+    let measured = (support_data().declarations).get(&declaration_key(property, value));
+    match measured {
         Some(true) => SupportFact::Yes,
         Some(false) => SupportFact::No,
-        None => SupportFact::Unknown,
+        None => general_fact(property, value),
     }
+}
+
+/// What holds for a declaration that was not measured itself. A value beyond one word or one
+/// number stays unknown.
+fn general_fact(property: &str, value: &str) -> SupportFact {
+    let data = support_data();
+    if data.properties.is_empty() || value.trim().is_empty() {
+        return SupportFact::Unknown;
+    }
+    let Some(property) = declaration_property_name(property) else {
+        // Chromium drops the declaration, whatever its value is.
+        return if valid_property_name(property) {
+            SupportFact::No
+        } else {
+            SupportFact::Unknown
+        };
+    };
+    // CSS Variables 1 §3.1: a value with `var()` is valid at parse time, and so is any value
+    // of a custom property.
+    let value = normalize_ws(value).to_ascii_lowercase();
+    let holds = property.starts_with("--")
+        || value.contains("var(--")
+        || matches!(
+            value.as_str(),
+            "inherit" | "initial" | "unset" | "revert" | "revert-layer"
+        )
+        || (data.keywords.get(&property)).is_some_and(|words| words.contains(&value))
+        || takes_number(data, &property, &value);
+    if holds {
+        SupportFact::Yes
+    } else {
+        SupportFact::Unknown
+    }
+}
+
+/// Whether the property takes the value, which is one length or percentage of zero or more.
+fn takes_number(data: &SupportData, property: &str, value: &str) -> bool {
+    let end = value
+        .find(|c: char| !(c.is_ascii_digit() || c == '.'))
+        .unwrap_or(value.len());
+    let (number, unit) = value.split_at(end);
+    number.parse::<f64>().is_ok()
+        && if unit == "%" {
+            data.percentages.contains_key(property)
+        } else {
+            data.units.contains_key(unit) && data.lengths.contains_key(property)
+        }
 }
 
 fn selector_fact(selector: &str) -> SupportFact {
@@ -495,17 +553,38 @@ mod tests {
     }
 
     #[test]
+    fn one_word_or_length_is_decided_for_every_property() {
+        for (query, fact) in [
+            ("(position: sticky)", SupportFact::Yes),
+            ("(height: 100dvh)", SupportFact::Yes),
+            ("(HEIGHT: 100DVH)", SupportFact::Yes),
+            ("(width: 50%)", SupportFact::Yes),
+            ("(scrollbar-width: thin)", SupportFact::Yes),
+            ("not (position-area: bottom)", SupportFact::No),
+            ("(backdrop-filter: var(--x))", SupportFact::Yes),
+            ("(--x: anything at all)", SupportFact::Yes),
+            ("(-moz-appearance: none)", SupportFact::No),
+            ("(position: nonsense)", SupportFact::Unknown),
+            ("(color: 1px)", SupportFact::Unknown),
+            ("(height: 1zz)", SupportFact::Unknown),
+            ("(height: -1px)", SupportFact::Unknown),
+        ] {
+            assert_eq!(evaluate_supports(query), fact, "{query}");
+        }
+    }
+
+    #[test]
     fn unlisted_features_stay_unknown() {
         assert_eq!(
-            evaluate_supports("(definitely-unknown-dui-feature: value)"),
+            evaluate_supports("(display: definitely-unknown-value)"),
             SupportFact::Unknown,
         );
         assert_eq!(
-            evaluate_supports("(display: grid) and (definitely-unknown-dui-feature: value)"),
+            evaluate_supports("(display: grid) and (display: definitely-unknown-value)"),
             SupportFact::Unknown,
         );
         assert_eq!(
-            evaluate_supports("(display: grid) or (definitely-unknown-dui-feature: value)"),
+            evaluate_supports("(display: grid) or (display: definitely-unknown-value)"),
             SupportFact::Yes,
         );
     }

@@ -3,19 +3,9 @@
 use super::{
     super::{
         canvas_sizes::attach_canvas_layout_evidence,
-        container_fixed_point::{
-            ContainerFixedPointExpansion, expand_container_query_fixed_point_with,
-        },
-        evidence_values::record_evidence,
         grid_preview::preview_grid_slots,
-        live_snapshots::{SnapshotRoutes, measure_read_time, rectangle_reply, snapshot_boxes},
-        measurement_feedback::{
-            MeasurementViewport, feedback_boxes, measurement_feedback, rectangle_request,
-        },
-        measurement_reads::{
-            empty_measurement_input, measurement_box_lookups, measurement_read_evidence,
-            replay_limit_evidence,
-        },
+        live_snapshots::SnapshotRoutes,
+        measurement_feedback::feedback_boxes,
         navigation::navigation_destination,
         probe::execute_probe_detailed,
         probe_context::{ProbeContext, ProbeFailure},
@@ -23,23 +13,28 @@ use super::{
         runtime_fonts,
         verification::non_finite_layout_answers,
     },
-    answers::refuted_answer,
+    bridge_report::{BridgeReport, MAX_ROUNDS},
     first_run::{ExecutedRun, RecoveredReads, layout_options},
-    live_replies::LiveReplies,
-    measurement_schedule::{MeasuredRound, MeasurementSchedule},
+    kept_answers::{self, KeptAnswers, StartingAnswers},
+    last_layout::LastLayout,
+    live_replies::{LiveLayout, LiveReplies},
+    measurement_schedule::MeasurementSchedule,
     plan::ExecutionPlan,
 };
 use crate::{archive_text::FontSession, failure};
-use dui_core::source_model::{Component, SourceModel};
+use dui_core::source_model::SourceModel;
 use dui_expand::{ExpandOptions, ExpandedModel};
-use serde_json::{Value, json};
+use serde_json::Value;
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
     path::{Path, PathBuf},
+    sync::Arc,
 };
 
-const MAX_ROUNDS: u32 = 4;
+mod repetition;
+mod round;
+use round::RoundEnd;
 
 /// Why the rounds stopped without an expansion to publish.
 pub(super) enum BridgeStop {
@@ -59,34 +54,21 @@ impl From<(u8, Value)> for BridgeStop {
 }
 
 /// The measurements the current execution was given.
+#[derive(Default)]
 struct GivenMeasurements {
     round: u32,
     boxes: Option<Value>,
     lookups: Value,
 }
 
-#[derive(Default)]
-struct BridgeReport {
-    rounds: Vec<Value>,
-    converged: bool,
-    stop_reason: Option<String>,
-    limit_evidence: Option<Value>,
-}
-
-enum RoundEnd {
-    Finished(Option<Box<ExpandedModel>>),
-    Replay {
-        feedback: Value,
-        /// Paths a live rectangle reply may answer.
-        reply_paths: BTreeSet<String>,
-    },
-}
-
-/// One round's expansion, kept apart from the component props that image measurement changes.
-struct RoundExpansion {
-    fixed_point: ContainerFixedPointExpansion,
-    /// The components to publish. `None` when a pending observer forces a new expansion.
-    published: Option<Vec<Component>>,
+impl GivenMeasurements {
+    fn of(told: &Value) -> Self {
+        Self {
+            round: 0,
+            boxes: Some(feedback_boxes(told)),
+            lookups: told["lookups"].clone(),
+        }
+    }
 }
 
 pub(super) struct LayoutBridge<'a> {
@@ -102,11 +84,22 @@ pub(super) struct LayoutBridge<'a> {
     schedule: MeasurementSchedule,
     replies: LiveReplies,
     given: GivenMeasurements,
+    /// The paths that the live replies of the current execution could answer.
+    given_paths: BTreeSet<String>,
     report: BridgeReport,
     canvas_sizes: BTreeMap<String, (f64, f64, f64)>,
     known: KnownGeometry,
+    /// The digests of the font files that the current run loaded.
+    loaded_fonts: BTreeSet<String>,
+    /// Whether the run before had the same ones. The live layouts of the current run used those.
+    fonts_stayed: bool,
+    last: Option<LastLayout>,
     /// A document that stays open cannot run again.
     stays_open: bool,
+    /// What the first execution was given, when it did not start with nothing.
+    start: Option<Arc<StartingAnswers>>,
+    kept: Option<KeptAnswers>,
+    kept_place: Option<PathBuf>,
 }
 
 /// What the last layout of a document found, for its next state.
@@ -130,6 +123,10 @@ impl<'a> LayoutBridge<'a> {
         recovered: &RecoveredReads,
     ) -> Self {
         let viewport = expand_options.viewport;
+        // A boot that needed rectangles was answered by its own document only.
+        let start = context.starting_answers.clone();
+        let start = start.filter(|_| recovered.rectangles.is_empty());
+        let told = start.as_ref().map(|start| start.measurements());
         Self {
             source,
             component: request.component,
@@ -145,17 +142,29 @@ impl<'a> LayoutBridge<'a> {
                 .and_then(|viewport| viewport.height)
                 .unwrap_or_else(|| request.height.unwrap_or(920.0)),
             fonts: FontSession::executing(request.model_path),
-            schedule: MeasurementSchedule::new(recovered),
+            schedule: told.map_or_else(
+                || MeasurementSchedule::new(recovered),
+                MeasurementSchedule::resuming,
+            ),
             replies: LiveReplies::new(),
-            given: GivenMeasurements {
-                round: 0,
-                boxes: None,
-                lookups: Value::Array(Vec::new()),
-            },
+            given: told.map(GivenMeasurements::of).unwrap_or_default(),
+            given_paths: start
+                .as_ref()
+                .map(|start| start.reply_paths().clone())
+                .unwrap_or_default(),
             report: BridgeReport::default(),
             canvas_sizes: BTreeMap::new(),
-            known: KnownGeometry::default(),
+            known: KnownGeometry {
+                given: told.cloned(),
+                ..KnownGeometry::default()
+            },
+            loaded_fonts: BTreeSet::new(),
+            fonts_stayed: false,
+            last: None,
             stays_open: false,
+            kept: None,
+            kept_place: kept_answers::place(request, plan),
+            start,
         }
     }
 
@@ -163,6 +172,8 @@ impl<'a> LayoutBridge<'a> {
     pub(super) fn resuming(mut self, known: KnownGeometry) -> Self {
         self.known = known;
         self.stays_open = true;
+        // Only the first execution of the document started with them.
+        self.start = None;
         self
     }
 
@@ -178,33 +189,28 @@ impl<'a> LayoutBridge<'a> {
     ) -> Result<Option<ExpandedModel>, BridgeStop> {
         let directory = tempfile::tempdir().map_err(internal)?;
         let feedback_path = directory.path().join("measurements.json");
-        self.fonts
-            .set_runtime_fonts(runtime_fonts::blobs(&run.output));
-        let mut expanded = None;
-        for round in 1..=MAX_ROUNDS {
-            let routes = self.snapshot_routes(run);
-            match self.measure_round(round, run, &routes)? {
-                RoundEnd::Finished(result) => {
-                    expanded = result.map(|model| *model);
-                    break;
-                }
-                RoundEnd::Replay {
-                    feedback,
-                    reply_paths,
-                } => {
-                    let bytes = serde_json::to_vec(&feedback).map_err(internal)?;
-                    fs::write(&feedback_path, bytes).map_err(internal)?;
-                    let (output, model) = self
-                        .replay(&routes, feedback_path.clone(), &reply_paths)
-                        .map_err(BridgeStop::Probe)?;
-                    run.replace(output, model);
-                    self.known.given = Some(feedback);
-                    self.fonts
-                        .set_runtime_fonts(runtime_fonts::blobs(&run.output));
-                }
-            }
+        let (mut settled, second) = self.rounds_and_second_run(run, &feedback_path);
+        // Answers that lead nowhere may not decide what the page comes to.
+        if self.start.is_some() && !(settled.is_ok() && self.report.converged) {
+            self.begin_again(run, recovered)?;
+            settled = self.rounds(run, &feedback_path);
+        }
+        let mut expanded = settled?;
+        if !self.stays_open
+            && let Some(place) = &self.kept_place
+        {
+            let has_fonts = !runtime_fonts::blobs(&run.output).is_empty();
+            // The first layout of an execution does not have the fonts that the page loads.
+            let kept = self.kept.as_ref();
+            kept_answers::keep(place, kept.filter(|_| !has_fonts));
         }
         check_result(&run.output, recovered)?;
+        if let Some(difference) = self.check_repetition(run, second, &feedback_path)? {
+            if let Some(expanded) = &mut expanded {
+                expanded.model.diagnostics.push(difference.clone());
+            }
+            run.model.diagnostics.push(difference);
+        }
         attach_canvas_layout_evidence(&mut run.output, expanded.as_mut(), &self.canvas_sizes);
         if non_finite_layout_answers(&run.output).is_some()
             && let Some(expanded) = expanded.as_mut()
@@ -215,6 +221,75 @@ impl<'a> LayoutBridge<'a> {
         }
         std::mem::take(&mut self.report).attach(&mut run.output, recovered);
         Ok(expanded)
+    }
+
+    /// Runs the document once more as if nothing were known of it.
+    fn begin_again(
+        &mut self,
+        run: &mut ExecutedRun,
+        recovered: &RecoveredReads,
+    ) -> Result<(), BridgeStop> {
+        self.start = None;
+        self.schedule = MeasurementSchedule::new(recovered);
+        self.replies = LiveReplies::new();
+        self.given = GivenMeasurements::default();
+        self.given_paths.clear();
+        self.report = BridgeReport::default();
+        self.known = KnownGeometry::default();
+        self.kept = None;
+        self.last = None;
+        let (output, model) = execute_probe_detailed(
+            self.context,
+            self.source,
+            self.component,
+            None,
+            self.input_provenance,
+            None,
+        )
+        .map_err(BridgeStop::Probe)?;
+        run.replace(output, model);
+        Ok(())
+    }
+
+    /// The rounds of `run` from what it was given.
+    fn rounds(
+        &mut self,
+        run: &mut ExecutedRun,
+        feedback_path: &Path,
+    ) -> Result<Option<ExpandedModel>, BridgeStop> {
+        self.take_fonts(run);
+        for round in 1..=MAX_ROUNDS {
+            let routes = self.snapshot_routes(run);
+            match self.measure_round(round, run, &routes)? {
+                RoundEnd::Finished(result) => return Ok(result.map(|model| *model)),
+                RoundEnd::Replay {
+                    feedback,
+                    expansion,
+                    reply_paths,
+                } => {
+                    let bytes = serde_json::to_vec(&feedback).map_err(internal)?;
+                    fs::write(feedback_path, bytes).map_err(internal)?;
+                    let (output, model) = self
+                        .replay(&routes, feedback_path.to_owned(), &reply_paths)
+                        .map_err(BridgeStop::Probe)?;
+                    let before = run.replace(output, model);
+                    let fonts = std::mem::take(&mut self.loaded_fonts);
+                    self.known.given = Some(feedback);
+                    self.given_paths = reply_paths;
+                    self.take_fonts(run);
+                    self.fonts_stayed = self.loaded_fonts == fonts;
+                    self.last = Some(LastLayout::new(round, before, fonts, *expansion));
+                }
+            }
+        }
+        Ok(None)
+    }
+
+    /// Measures from now on with the fonts that `run` loaded itself.
+    fn take_fonts(&mut self, run: &ExecutedRun) {
+        let fonts = runtime_fonts::blobs(&run.output);
+        self.loaded_fonts = fonts.keys().cloned().collect();
+        self.fonts.set_runtime_fonts(fonts);
     }
 
     fn snapshot_routes(&self, run: &ExecutedRun) -> SnapshotRoutes<'a> {
@@ -239,250 +314,6 @@ impl<'a> LayoutBridge<'a> {
         }
     }
 
-    fn measure_round(
-        &mut self,
-        round: u32,
-        run: &mut ExecutedRun,
-        routes: &SnapshotRoutes<'_>,
-    ) -> Result<RoundEnd, (u8, Value)> {
-        let snapshot = take_field(&mut run.output, "readTimeSnapshot");
-        let executor_cpu_ms = run
-            .output
-            .pointer("/metrics/cpuMs")
-            .cloned()
-            .unwrap_or(Value::Null);
-        let mut reads = measurement_read_evidence(&run.output);
-        let mut expansion = match self.expand_round(&run.model, &reads) {
-            Ok(expansion) => expansion,
-            Err(error) => {
-                let reason = format!("expansion-unavailable: {error}");
-                self.stop_without_layout(round, executor_cpu_ms, reads, reason);
-                return Ok(RoundEnd::Finished(None));
-            }
-        };
-        let known = expansion.fixed_point.layout.take();
-        let expanded = &expansion.fixed_point.expanded;
-        let measured = measurement_feedback(
-            &mut self.fonts,
-            &mut reads,
-            &expanded.model,
-            self.component,
-            MeasurementViewport {
-                width: self.width,
-                height: self.height,
-                root_font_size: self.options.root_font_size,
-                empty_cascade_complete: false,
-            },
-            Some(&expanded.report.built_css_cascade),
-            known,
-        );
-        let mut feedback = match measured {
-            Ok((feedback, canvas_sizes)) => {
-                self.canvas_sizes = canvas_sizes;
-                feedback
-            }
-            Err(error) => {
-                self.stop_without_layout(round, executor_cpu_ms, reads, error);
-                return Ok(RoundEnd::Finished(Some(Box::new(
-                    self.publish(expansion, &run.model)?,
-                ))));
-            }
-        };
-        let boxes = feedback_boxes(&feedback);
-        let lookups = measurement_box_lookups(&run.output);
-        let refuted = refuted_answer(self.known.given.as_ref(), &reads, &lookups, &boxes);
-        self.known.refuted.clone_from(&refuted);
-        if self.stays_open {
-            self.report.converged = refuted.is_none();
-            self.report.stop_reason = refuted;
-            self.report.rounds.push(round_evidence(
-                json!({
-                    "round": round,
-                    "executorCpuMs": executor_cpu_ms,
-                    "measurementReads": reads,
-                }),
-                &feedback,
-                &expansion.fixed_point,
-                self.report.converged,
-            ));
-            return Ok(RoundEnd::Finished(Some(Box::new(
-                self.publish(expansion, &run.model)?,
-            ))));
-        }
-        let measured = MeasuredRound {
-            reads: &reads,
-            boxes: &boxes,
-            lookups: &lookups,
-            settled: run.output["settled"] == true,
-            first: round == 1,
-            last: round == MAX_ROUNDS,
-        };
-        let viewport_scheduled = self.schedule.add_viewport_scroll(&measured);
-        self.schedule.add_moved_rectangles(&measured);
-        let width_only = self.schedule.width_only_paths(&measured);
-        let text_probes = take_field(&mut run.output, "textProbes");
-        let targets_scheduled = self.schedule.extend(&measured, text_probes);
-        let read_scheduled =
-            self.sample_read_time(&measured, snapshot.as_ref(), &expanded.model, routes);
-        let fixed_point = !viewport_scheduled
-            && !targets_scheduled
-            && !read_scheduled
-            && self.reads_agree(&measured);
-        self.schedule.note_unstable_reads(&reads);
-        self.report.rounds.push(round_evidence(
-            json!({
-                "round": round,
-                "measurementInputRound": self.given.round,
-                "executorCpuMs": executor_cpu_ms,
-                "measurementReads": reads,
-            }),
-            &feedback,
-            &expansion.fixed_point,
-            fixed_point,
-        ));
-        if fixed_point || round == MAX_ROUNDS {
-            self.report.converged = fixed_point;
-            if !fixed_point {
-                self.report.stop_reason = Some("round-limit".to_owned());
-                let mut evidence = replay_limit_evidence(
-                    self.given.boxes.as_ref() != Some(&boxes),
-                    &self.given.lookups,
-                    &lookups,
-                );
-                evidence["refutedAnswer"] = json!(refuted);
-                self.report.limit_evidence = Some(evidence);
-            }
-            return Ok(RoundEnd::Finished(Some(Box::new(
-                self.publish(expansion, &run.model)?,
-            ))));
-        }
-        self.schedule
-            .describe(&mut feedback, self.replies.compact_documents);
-        feedback["round"] = json!(round);
-        feedback["lookups"] = lookups.clone();
-        self.given = GivenMeasurements {
-            round,
-            boxes: Some(boxes),
-            lookups,
-        };
-        Ok(RoundEnd::Replay {
-            feedback,
-            reply_paths: self.schedule.reply_paths(width_only),
-        })
-    }
-
-    fn expand_round(
-        &mut self,
-        model: &SourceModel,
-        reads: &Value,
-    ) -> Result<RoundExpansion, dui_expand::ExpandError> {
-        // A pending callback cannot have changed the attributes used to
-        // calculate its own first entry. Measure this snapshot, then expand
-        // only the final round with the public observer uncertainty guard.
-        let pending_observer = reads["reads"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .any(|read| read["api"] == "IntersectionObserver" && read["status"] == "unknown");
-        let mut fixed_point = expand_container_query_fixed_point_with(
-            &mut self.fonts,
-            model,
-            &self.options,
-            if pending_observer {
-                dui_expand::expand_for_layout_feedback
-            } else {
-                dui_expand::expand_model
-            },
-            &self.known.containers,
-        )?;
-        self.known
-            .containers
-            .clone_from(&fixed_point.proven_container_inline_sizes);
-        // Only component props can change during image measurement. Keep
-        // the public tree separate without copying the CSS or other metadata.
-        // Pending observers always re-expand before publishing.
-        let published = (!pending_observer).then(|| fixed_point.expanded.model.components.clone());
-        crate::expand_image_assets::annotate_intrinsic_dimensions(
-            &mut fixed_point.expanded.model,
-            self.model_path,
-        );
-        // Sizes of images that became known change the layout.
-        if published.as_ref() != Some(&fixed_point.expanded.model.components) {
-            fixed_point.layout = None;
-        }
-        Ok(RoundExpansion {
-            fixed_point,
-            published,
-        })
-    }
-
-    fn publish(
-        &self,
-        expansion: RoundExpansion,
-        model: &SourceModel,
-    ) -> Result<ExpandedModel, (u8, Value)> {
-        let mut expanded = expansion.fixed_point.expanded;
-        if let Some(components) = expansion.published {
-            expanded.model.components = components;
-            return Ok(expanded);
-        }
-        drop(expanded);
-        let mut fonts = FontSession::executing(self.model_path);
-        expand_container_query_fixed_point_with(
-            &mut fonts,
-            model,
-            &self.options,
-            dui_expand::expand_model,
-            &self.known.containers,
-        )
-        .map(|fixed_point| fixed_point.expanded)
-        .map_err(internal)
-    }
-
-    /// Requests or measures the rectangle of one read. True when the next run can use it.
-    fn sample_read_time(
-        &mut self,
-        round: &MeasuredRound<'_>,
-        snapshot: Option<&Value>,
-        model: &SourceModel,
-        routes: &SnapshotRoutes<'_>,
-    ) -> bool {
-        if round.first && round.settled {
-            self.schedule.read_time =
-                rectangle_request(round.reads, round.boxes, model, self.component);
-        } else if self.schedule.wants_read_time_sample() {
-            self.schedule.read_time = self.schedule.read_time.take().and_then(|request| {
-                let document = snapshot?;
-                let current = rectangle_request(round.reads, round.boxes, model, self.component)?;
-                if current != request {
-                    return None;
-                }
-                measure_read_time(
-                    document,
-                    &request,
-                    self.context,
-                    self.source,
-                    routes,
-                    &mut self.fonts,
-                    &self.options,
-                )
-            });
-        } else {
-            return false;
-        }
-        self.schedule.read_time.is_some()
-    }
-
-    /// Whether this execution read exactly the boxes it was given.
-    fn reads_agree(&self, round: &MeasuredRound<'_>) -> bool {
-        let read_count = round.reads["count"].as_u64().unwrap_or_default();
-        read_count == 0
-            || match &self.given.boxes {
-                Some(boxes) => boxes == round.boxes && self.given.lookups == *round.lookups,
-                None => empty_measurement_input(Some(round.boxes)),
-            }
-    }
-
     fn replay(
         &mut self,
         routes: &SnapshotRoutes<'_>,
@@ -492,27 +323,17 @@ impl<'a> LayoutBridge<'a> {
         // A sampling pass needs the pipe only if independent live
         // rectangles can also change the execution sequence.
         let live = !self.schedule.wants_read_time_sample() || self.schedule.has_rectangles();
-        let compact_retry = self.schedule.compact_retry;
-        let mut measure = |snapshot: &Value| {
-            // Recheck authorization even for an identical cached frame.
-            routes.resolve(snapshot)?;
-            self.replies.reply(snapshot, compact_retry, || {
-                let boxes = snapshot_boxes(
-                    snapshot,
-                    self.context,
-                    self.source,
-                    routes,
-                    &mut self.fonts,
-                    &self.options,
-                    None,
-                )?;
-                if snapshot["rectangle"] == true && snapshot.get("probeTexts").is_none() {
-                    rectangle_reply(boxes, reply_paths)
-                } else {
-                    Some(boxes)
-                }
-            })
+        let mut layout = LiveLayout {
+            context: self.context,
+            source: self.source,
+            routes,
+            options: &self.options,
+            fonts: &mut self.fonts,
+            replies: &mut self.replies,
+            compact_retry: self.schedule.compact_retry,
+            reply_paths,
         };
+        let mut measure = |snapshot: &Value| layout.answer(snapshot);
         execute_probe_detailed(
             self.context,
             self.source,
@@ -522,82 +343,6 @@ impl<'a> LayoutBridge<'a> {
             if live { Some(&mut measure) } else { None },
         )
     }
-
-    fn stop_without_layout(
-        &mut self,
-        round: u32,
-        executor_cpu_ms: Value,
-        reads: Value,
-        reason: String,
-    ) {
-        self.report.rounds.push(json!({
-            "round": round,
-            "measurementInputRound": self.given.round,
-            "executorCpuMs": executor_cpu_ms,
-            "measurementReads": reads,
-            "layoutError": reason,
-        }));
-        self.report.stop_reason = Some(reason);
-    }
-}
-
-impl BridgeReport {
-    fn attach(self, output: &mut Value, recovered: &RecoveredReads) {
-        let archived_fonts = self
-            .rounds
-            .iter()
-            .any(|round| round["fontAdvances"]["archivedRuns"].as_u64().unwrap_or(0) > 0);
-        let mut bridge = json!({
-            "measurer": if archived_fonts {
-                "dui-layout archived font advances with deterministic fallback"
-            } else {
-                "dui-layout deterministic text measurer"
-            },
-            "maxRounds": MAX_ROUNDS,
-            "converged": self.converged,
-            "stopReason": self.stop_reason,
-            "rounds": self.rounds,
-        });
-        if !recovered.rectangles.is_empty() {
-            bridge["recoveredRectangleSites"] = json!(recovered.rectangles.len());
-            if !recovered.sizes.is_empty() {
-                bridge["recoveredSizeReads"] = json!(recovered.sizes.len());
-            }
-        }
-        if let Some(evidence) = self.limit_evidence {
-            bridge["limitEvidence"] = evidence;
-        }
-        record_evidence(output, "layoutBridge", bridge);
-    }
-}
-
-fn round_evidence(
-    mut evidence: Value,
-    feedback: &Value,
-    containers: &ContainerFixedPointExpansion,
-    fixed_point: bool,
-) -> Value {
-    let count = |name: &str| {
-        feedback
-            .get("counts")
-            .and_then(|counts| counts.get(name))
-            .cloned()
-            .unwrap_or(json!(0))
-    };
-    evidence["knownBoxes"] = count("known");
-    evidence["fontAdvances"] = feedback["fontAdvances"].clone();
-    evidence["sizeOnlyBoxes"] = feedback["counts"]["sizeOnly"].clone();
-    evidence["unresolvedMeasurements"] = count("unresolved");
-    evidence["unresolvedMeasurementEvidence"] = feedback
-        .get("unresolved")
-        .cloned()
-        .unwrap_or_else(|| json!([]));
-    evidence["containerQueryRounds"] = json!(containers.rounds);
-    evidence["containerQueryFixedPoint"] = json!(containers.converged);
-    evidence["containerInlineSizes"] = json!(containers.proven_container_inline_sizes);
-    evidence["containerLayoutError"] = json!(containers.layout_error);
-    evidence["fixedPoint"] = json!(fixed_point);
-    evidence
 }
 
 /// Rejects a run whose selected time state failed or whose boot geometry stayed unconfirmed.
@@ -618,12 +363,6 @@ fn check_result(output: &Value, recovered: &RecoveredReads) -> Result<(), Bridge
         });
     }
     Ok(())
-}
-
-fn take_field(output: &mut Value, name: &str) -> Option<Value> {
-    output
-        .as_object_mut()
-        .and_then(|fields| fields.remove(name))
 }
 
 fn internal(error: impl std::fmt::Display) -> (u8, Value) {
