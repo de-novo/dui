@@ -18,7 +18,6 @@ import { OPEN_FLUTTER_KINDS } from "./open-flutter-kinds.mjs";
 import { OPEN_PROPERTY_KINDS } from "./open-property-kinds.mjs";
 import { meshLayers } from "./mesh-gradient.mjs";
 import { imagePaint } from "./image-paint.mjs";
-import { glassUnion, presence } from "./one-word-kinds.mjs";
 import { isPlacedElsewhere, PLACED_KINDS } from "./placed-frames.mjs";
 
 const finite = (arg) =>
@@ -408,8 +407,6 @@ const KINDS = {
   ...OPEN_PROPERTY_KINDS,
   ...PLACED_KINDS,
   ...OPEN_FLUTTER_KINDS,
-  presence,
-  glassUnion,
   composeForeground,
   unitRect,
   appleLineHeight,

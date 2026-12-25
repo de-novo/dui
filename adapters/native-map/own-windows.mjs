@@ -1,7 +1,7 @@
 // The views of Compose that stand in the tree of the page but show in a window of their own: a
 // dialog and a sheet over the screen with a scrim, and a menu next to the view around it.
 // `windows` of rules/input/content says where each stands and which argument or state opens it.
-import { color } from "./color-values.mjs";
+import { color } from "./rust.mts";
 import { menuPlace, overlay } from "./overlays.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);

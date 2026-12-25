@@ -42,7 +42,10 @@ impl FactValue {
 
     pub fn field(&self, name: &str) -> Option<&FactValue> {
         match self {
-            FactValue::Record(fields) => fields.iter().find(|(key, _)| key == name).map(|(_, value)| value),
+            FactValue::Record(fields) => fields
+                .iter()
+                .find(|(key, _)| key == name)
+                .map(|(_, value)| value),
             FactValue::Null | FactValue::Bool(_) | FactValue::Number(_) => None,
             FactValue::Text(_) | FactValue::List(_) => None,
         }
@@ -65,7 +68,12 @@ impl FactValue {
             }
             FactValue::Text(text) => Json::String(text.clone()),
             FactValue::List(items) => Json::Array(items.iter().map(FactValue::to_json).collect()),
-            FactValue::Record(fields) => Json::Object(fields.iter().map(|(key, value)| (key.clone(), value.to_json())).collect()),
+            FactValue::Record(fields) => Json::Object(
+                fields
+                    .iter()
+                    .map(|(key, value)| (key.clone(), value.to_json()))
+                    .collect(),
+            ),
         }
     }
 }
@@ -85,13 +93,22 @@ impl<'de> Visitor<'de> for FactValueVisitor {
         Ok(FactValue::Bool(value))
     }
     fn visit_i64<E: de::Error>(self, value: i64) -> Result<FactValue, E> {
-        Ok(FactValue::Number(Number { value: value as f64, whole: true }))
+        Ok(FactValue::Number(Number {
+            value: value as f64,
+            whole: true,
+        }))
     }
     fn visit_u64<E: de::Error>(self, value: u64) -> Result<FactValue, E> {
-        Ok(FactValue::Number(Number { value: value as f64, whole: true }))
+        Ok(FactValue::Number(Number {
+            value: value as f64,
+            whole: true,
+        }))
     }
     fn visit_f64<E: de::Error>(self, value: f64) -> Result<FactValue, E> {
-        Ok(FactValue::Number(Number { value, whole: false }))
+        Ok(FactValue::Number(Number {
+            value,
+            whole: false,
+        }))
     }
     fn visit_str<E: de::Error>(self, value: &str) -> Result<FactValue, E> {
         Ok(FactValue::Text(value.to_owned()))
@@ -174,14 +191,21 @@ impl Unit {
             Unit::Percent => sm::LengthUnit::Percent,
             Unit::Vh => sm::LengthUnit::Vh,
             Unit::Lh => sm::LengthUnit::Lh,
-            Unit::Deg | Unit::Rad | Unit::S | Unit::Ms | Unit::Fr | Unit::Fraction | Unit::Alignment => return None,
+            Unit::Deg
+            | Unit::Rad
+            | Unit::S
+            | Unit::Ms
+            | Unit::Fr
+            | Unit::Fraction
+            | Unit::Alignment => return None,
         })
     }
 }
 
 /// The unit of a fact: none, one of the known ones, or a text that names none of them.
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq, Default)]
 pub enum FactUnit {
+    #[default]
     None,
     Known(Unit),
     Unknown(String),
@@ -194,12 +218,6 @@ impl<'de> Deserialize<'de> for FactUnit {
             None => FactUnit::None,
             Some(text) => Unit::named(&text).map_or(FactUnit::Unknown(text), FactUnit::Known),
         })
-    }
-}
-
-impl Default for FactUnit {
-    fn default() -> FactUnit {
-        FactUnit::None
     }
 }
 
@@ -221,7 +239,7 @@ pub struct NativeFact {
 }
 
 /// A value that is there, `null` included.
-fn present<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<FactValue>, D::Error> {
+pub fn present<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<FactValue>, D::Error> {
     FactValue::deserialize(deserializer).map(Some)
 }
 

@@ -7,7 +7,14 @@ pub fn js_text(value: f64) -> String {
         return "0".to_owned();
     }
     if !value.is_finite() {
-        return if value.is_nan() { "NaN" } else if value > 0.0 { "Infinity" } else { "-Infinity" }.to_owned();
+        return if value.is_nan() {
+            "NaN"
+        } else if value > 0.0 {
+            "Infinity"
+        } else {
+            "-Infinity"
+        }
+        .to_owned();
     }
     let sign = if value < 0.0 { "-" } else { "" };
     // Rust's `{:e}` writes the shortest digits that read back as the same number, as JavaScript does.
@@ -29,10 +36,27 @@ pub fn js_text(value: f64) -> String {
         let power = point - 1;
         let sign = if power < 0 { "-" } else { "+" };
         let (first, rest) = digits.split_at(1);
-        let fraction = if rest.is_empty() { String::new() } else { format!(".{rest}") };
+        let fraction = if rest.is_empty() {
+            String::new()
+        } else {
+            format!(".{rest}")
+        };
         format!("{first}{fraction}e{sign}{}", power.abs())
     };
     format!("{sign}{text}")
+}
+
+/// The nearest millionth, with exact ties away from zero as in toFixed(6).
+pub fn six_decimals(n: f64) -> f64 {
+    if n.abs() >= 1e10 {
+        return n;
+    }
+    let scaled = n.abs() * 1e6;
+    let mut result = scaled.round();
+    if scaled.fract() == 0.5 && n.abs().mul_add(1e6, -scaled) < 0.0 {
+        result -= 1.0
+    }
+    (result / 1e6).copysign(n) + 0.0
 }
 
 #[cfg(test)]

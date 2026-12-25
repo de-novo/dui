@@ -3,4 +3,9 @@
 
 use crate::foundation::register::Area;
 
-pub static AREA: Area = Area { name: "drawing", kinds: &[], groups: &[] };
+pub static AREA: Area = Area {
+    name: "drawing",
+    kinds: &[],
+    groups: &[],
+    controls: &[],
+};

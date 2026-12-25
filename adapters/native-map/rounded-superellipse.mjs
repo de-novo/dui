@@ -13,7 +13,7 @@
 //
 // These rules stay within 0.0025 of the radius of every measured outline.
 
-import { sixDecimals } from "./rounding.mjs";
+import { sixDecimals } from "./rust.mts";
 
 /** The superellipse's exponent by the length of a whole side of equal corners, in radii. */
 const EXPONENTS = [

@@ -4,11 +4,13 @@
 //! The tables of `rules/` stay data and are compiled in. The foundation (`foundation`) knows no
 //! platform; each area brings its kinds in the register, and `areas` lists the areas.
 
+#![deny(clippy::unwrap_used, clippy::wildcard_enum_match_arm)]
+
 mod areas;
 pub mod drawing;
 pub mod foundation;
 pub mod not_ported;
 
 pub use areas::{AREAS, converter};
-pub use foundation::convert::{BuildError, Converter, StyleGap, StyleResult, StyleWrite};
+pub use foundation::convert::{BuildError, Converter};
 pub use foundation::fact::{FactUnit, FactValue, NativeFact, Unit};

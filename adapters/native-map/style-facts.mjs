@@ -1,5 +1,6 @@
 // Convert one element's resolved SDK facts. The caller owns element identity,
 // modifier order, resource resolution and source locations. Never evaluate text.
+import { rustValue } from "./rust.mts";
 import { onlyAlpha } from "./gradient-masks.mjs";
 import registry from "../../rules/input/native.v1.json" with { type: "json" };
 import { convertShape, hasOnly, hex, isColor, SHAPE_KINDS } from "./native-shapes.mjs";
@@ -129,9 +130,7 @@ function textShadows(kind, value, unit) {
 
 // A registry constant names a keyword, a number or a complete model value.
 function constant(meaning) {
-  if (typeof meaning === "string") return { kind: "keyword", value: meaning };
-  if (typeof meaning === "number") return { kind: "number", value: meaning };
-  return structuredClone(meaning);
+  return rustValue("constant", undefined, undefined, undefined, { constant: meaning });
 }
 
 // One axis-aligned gradient whose ends lie on the line through the box centre.
@@ -186,41 +185,8 @@ export function axisGradient(gradient, unit, { isMask = false } = {}) {
 function convertValue(kind, value, unit, values, options = {}) {
   if (["composeShadow", "flutterShadows", "cssShadows", "attributedShadow"].includes(kind))
     return textShadows(kind, value, unit);
-  // Closed sets of platform constants: names, switches, `null` or exact numbers.
-  // Any kind may list some; a keyword kind accepts nothing else.
-  if (kind === "constant") return constant(options.constant);
-  // A length of 0 is the same number with and without its unit.
-  if (values && (unit === undefined || (unit === "dp" && value === 0))) {
-    const scalar =
-      value === null || ["string", "boolean"].includes(typeof value) || Number.isFinite(value);
-    const key = String(value);
-    if (scalar && Object.hasOwn(values, key)) return constant(values[key]);
-  }
-  if (kind === "keyword") return;
-  // A native layout weight. LinearLayout and Compose divide the remaining space by the sum
-  // of the weights, while flexbox `grow` below a sum of 1 hands out only that fraction.
-  // One weight of at least 1 guarantees a sum of at least 1. A fractional weight needs the
-  // siblings, which one element's facts do not show.
-  if (kind === "flexWeight") {
-    if (unit !== undefined || !Number.isFinite(value) || value < 1) return;
-    return { kind: "number", value };
-  }
-  // Several constants that combine into one ordered keyword list, such as decorations.
-  if (kind === "keywordSet") {
-    const names = Array.isArray(value) ? value : [value];
-    if (unit !== undefined || names.length === 0 || new Set(names).size !== names.length) return;
-    if (!names.every((n) => typeof n === "string" && Object.hasOwn(values, n))) return;
-    const words = Object.keys(values)
-      .filter((n) => names.includes(n))
-      .map((n) => values[n]);
-    if (words.includes("none") && words.length > 1) return;
-    return { kind: "keyword", value: words.join(" ") };
-  }
-  if (kind === "quotedText") {
-    if (unit !== undefined || typeof value !== "string" || !/^[A-Za-z0-9-]{1,64}$/.test(value))
-      return;
-    return { kind: "keyword", value: '"' + value + '"' };
-  }
+  const converted = rustValue(kind, value, unit, values, options);
+  if (converted !== false) return converted;
   // Alternating dash and gap lengths. A list of zeros has no repeatable pattern.
   if (kind === "dashes") {
     if (value === null || (Array.isArray(value) && value.length === 0))
@@ -233,20 +199,6 @@ function convertValue(kind, value, unit, values, options = {}) {
     )
       return;
     return { kind: "dashPattern", dashes: value.map((n) => ({ value: n, unit })) };
-  }
-  // Only accept a resolved RGBA tuple. Raw platform strings and packed ARGB
-  // integers have different byte orders and cannot be interpreted generically.
-  if (kind === "rgba") {
-    // The color of the text, which the element inherits.
-    if (value === "currentcolor" && unit === undefined) return { kind: "keyword", value };
-    if (unit !== undefined || !isColor(value)) return;
-    return { kind: "color", value: hex(value) };
-  }
-  // A resolved family name. Resource and theme references stay unresolved.
-  if (kind === "family") {
-    if (unit !== undefined || typeof value !== "string" || !/^[^\s@?"\p{Cc}][^"\p{Cc}]*$/u.test(value))
-      return;
-    return value.length <= 256 ? { kind: "keyword", value } : undefined;
   }
   if (SHAPE_KINDS.has(kind)) return convertShape(kind, value, unit, options);
   if (NATIVE_KINDS.has(kind)) return convertKind(kind, value, unit, options);
@@ -293,60 +245,12 @@ function convertValue(kind, value, unit, values, options = {}) {
   }
   if (!Number.isFinite(value)) return;
   switch (kind) {
-    // A length in one of the units the write lists.
-    case "length":
-      if (!options.units.includes(unit) || (!options.signed && value < 0)) return;
-      return { kind: "length", value, unit };
     // Flutter `BoxShadow.blurRadius`. The SDK turns it into a Gaussian sigma with
     // `convertRadiusToSigma` (radius × 0.57735 + 0.5 when positive). The model stores
     // twice sigma.
     case "flutterBlurRadius":
       if (unit !== "dp" || value < 0) return;
       return { kind: "length", value: value > 0 ? 2 * (value * 0.57735 + 0.5) : 0, unit };
-    case "signedInteger":
-      if (!Number.isInteger(value)) return;
-      break;
-    case "dp":
-    case "signedDp":
-      if (unit === "dp" && (kind === "signedDp" || value >= 0))
-        return { kind: "length", value: value * (options.factor ?? 1) + (options.plus ?? 0), unit };
-      return;
-    // Zero is a hairline or a platform default here, not an absent stroke.
-    case "positiveDp":
-      return unit === "dp" && value > 0 ? { kind: "length", value, unit } : undefined;
-    // Vector drawing coordinates. The model writes user units of a drawing as px.
-    case "userUnits":
-      if (unit === undefined && value >= 0) return { kind: "length", value, unit: "px" };
-      return;
-    case "dimension":
-    case "signedDimension":
-      if (["dp", "px", "sp"].includes(unit) && (kind === "signedDimension" || value >= 0))
-        return { kind: "length", value, unit };
-      return;
-    // A text length whose unit the SDK states: scaled pixels or the font size.
-    case "textUnit":
-      return ["sp", "em"].includes(unit) ? { kind: "length", value, unit } : undefined;
-    // A unitless multiple of the font size.
-    case "em":
-      return unit === undefined ? { kind: "length", value, unit: "em" } : undefined;
-    // A fraction of the containing length, as Flutter size factors and scroll fractions.
-    case "fraction":
-      return unit === undefined
-        ? { kind: "length", value: round(value * 100), unit: "percent" }
-        : undefined;
-    // A point where -1 is the left or top edge and 1 the opposite edge, as a percentage.
-    case "alignmentPercent":
-      return unit === undefined
-        ? { kind: "length", value: round((value + 1) * 50), unit: "percent" }
-        : undefined;
-    case "degrees":
-      return unit === undefined
-        ? { kind: "transforms", operations: [{ rotate: { degrees: round(value * (options.factor ?? 1)) } }] }
-        : undefined;
-    case "uniformScale":
-      return unit === undefined
-        ? { kind: "transforms", operations: [{ scale: { x: value, y: value } }] }
-        : undefined;
     // A clip to the box with one corner radius.
     case "roundedClip": {
       if (unit !== "dp" || value < 0) return;
@@ -358,44 +262,10 @@ function convertValue(kind, value, unit, values, options = {}) {
         clips: [{ shape: { inset: { top: zero, right: zero, bottom: zero, left: zero, round } } }],
       };
     }
-    case "fontWeight":
-      if (!Number.isInteger(value) || value < 1 || value > 1000) return;
-      break;
-    case "positiveInteger":
-      if (!Number.isInteger(value) || value < 1) return;
-      break;
-    case "nonnegativeInteger":
-      if (!Number.isInteger(value) || value < 0) return;
-      break;
-    case "number":
-      value *= options.factor ?? 1;
-      break;
-    case "opacity":
-      value *= options.factor ?? 1;
-      if (value < 0 || value > 1) return;
-      break;
-    // A zero-based index of a one-based model line.
-    case "gridIndex":
-      if (!Number.isInteger(value) || value < 0) return;
-      value += 1;
-      break;
-    case "positive":
-      if (value <= 0) return;
-      break;
-    case "nonnegative":
-      if (value < 0) return;
-      break;
     default:
       throw new Error("Unknown conversion " + kind);
   }
-  // A count the model makes from another one, such as the marks of a slider's divisions.
-  if (options.add !== undefined) value += options.add;
-  // A write may bound a number to the range of its model property, as `[min, max]`.
-  if (options.range && (value < options.range[0] || value > options.range[1])) return;
-  if (unit === undefined) return { kind: "number", value };
 }
-
-const round = (n) => Number(n.toFixed(6));
 
 function strip({ value, unit }) {
   return { value, unit };

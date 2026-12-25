@@ -9,12 +9,20 @@ use std::collections::BTreeMap;
 
 /// What one area brings.
 pub struct Area {
+    pub controls: &'static [ControlKind],
     /// "foundation", "drawing", "flutter", …; unique.
     pub name: &'static str,
     /// Kinds of `kind` in the rules of rules/input/*.json: one fact's value converted.
     pub kinds: &'static [ValueKind],
     /// Kinds of the rules with `part`: the facts of one element combined into one value.
     pub groups: &'static [GroupKind],
+}
+
+/// A class is identified by its toolkit and its name. Two toolkits may share a name.
+pub struct ControlKind {
+    pub platform: &'static str,
+    pub class: &'static str,
+    pub read: fn(&[NativeFact]) -> Result<sm::Control, Reason>,
 }
 
 pub struct ValueKind {
@@ -67,6 +75,8 @@ pub struct NotPorted {
 
 #[derive(Debug, PartialEq)]
 pub enum RegisterError {
+    DuplicateArea(&'static str),
+    DuplicateControl(&'static str, &'static str),
     /// Two areas, or one area twice, bring a kind of this name.
     Duplicate(&'static str),
     /// A kind is registered and also listed as not ported.
@@ -85,15 +95,36 @@ pub enum Registered<'a> {
 
 /// Built once from the list of areas; it does not change afterwards.
 pub struct Register {
+    controls: BTreeMap<(&'static str, &'static str), &'static ControlKind>,
     kinds: BTreeMap<&'static str, Registered<'static>>,
 }
 
 impl Register {
-    pub fn new(areas: &[&'static Area], not_ported: &'static [NotPorted]) -> Result<Register, RegisterError> {
+    pub fn new(
+        areas: &[&'static Area],
+        not_ported: &'static [NotPorted],
+    ) -> Result<Register, RegisterError> {
         let mut kinds = BTreeMap::new();
+        let mut controls = BTreeMap::new();
+        let mut names = std::collections::BTreeSet::new();
         for area in areas {
-            let values = area.kinds.iter().map(|kind| (kind.name, Registered::Value(kind)));
-            let groups = area.groups.iter().map(|group| (group.name, Registered::Group(group)));
+            if !names.insert(area.name) {
+                return Err(RegisterError::DuplicateArea(area.name));
+            }
+            for control in area.controls {
+                let key = (control.platform, control.class);
+                if controls.insert(key, control).is_some() {
+                    return Err(RegisterError::DuplicateControl(key.0, key.1));
+                }
+            }
+            let values = area
+                .kinds
+                .iter()
+                .map(|kind| (kind.name, Registered::Value(kind)));
+            let groups = area
+                .groups
+                .iter()
+                .map(|group| (group.name, Registered::Group(group)));
             for (name, entry) in values.chain(groups) {
                 if kinds.insert(name, entry).is_some() {
                     return Err(RegisterError::Duplicate(name));
@@ -106,7 +137,11 @@ impl Register {
             }
             kinds.insert(entry.kind, Registered::NotPorted(entry));
         }
-        Ok(Register { kinds })
+        Ok(Register { kinds, controls })
+    }
+
+    pub fn control(&self, platform: &str, class: &str) -> Option<&ControlKind> {
+        self.controls.get(&(platform, class)).copied()
     }
 
     /// Every kind that the tables name is known.

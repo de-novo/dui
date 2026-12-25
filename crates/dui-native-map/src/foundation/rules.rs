@@ -11,7 +11,9 @@ pub type TableValue = FactValue;
 /// One entry of `rules/input/native.v1.json`.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[derive(Default)]
 pub struct Rule {
+    #[serde(default)]
     pub input: String,
     /// The model property that a single write sets.
     #[serde(default)]
@@ -34,6 +36,10 @@ pub struct Rule {
     pub factor: Option<f64>,
     #[serde(default)]
     pub add: Option<f64>,
+    pub plus: Option<f64>,
+    #[serde(alias = "keyword")]
+    pub then: Option<String>,
+    pub constant: Option<TableValue>,
     #[serde(default)]
     pub range: Option<[f64; 2]>,
     #[serde(default)]
@@ -89,7 +95,8 @@ pub struct Rules {
 
 impl Rules {
     pub fn read() -> Result<Rules, TableError> {
-        let table: NativeTable = serde_json::from_str(NATIVE).map_err(|error| TableError::Unreadable(error.to_string()))?;
+        let table: NativeTable = serde_json::from_str(NATIVE)
+            .map_err(|error| TableError::Unreadable(error.to_string()))?;
         let mut rules = BTreeMap::new();
         for rule in table.entries {
             if rules.contains_key(&rule.input) {
@@ -102,7 +109,10 @@ impl Rules {
             if rules.contains_key(&input) || unconverted.contains_key(&input) {
                 return Err(TableError::Duplicate(input));
             }
-            let text = table.reasons.get(&reason).ok_or(TableError::UnknownReason(reason))?;
+            let text = table
+                .reasons
+                .get(&reason)
+                .ok_or(TableError::UnknownReason(reason))?;
             unconverted.insert(input, text.clone());
         }
         Ok(Rules { rules, unconverted })
@@ -120,7 +130,11 @@ impl Rules {
     pub fn kinds(&self) -> impl Iterator<Item = &str> {
         self.rules.values().flat_map(|rule| {
             let own = rule.kind.as_deref().into_iter();
-            let writes = rule.writes.iter().flatten().filter_map(|write| write.field("kind").and_then(FactValue::text));
+            let writes = rule
+                .writes
+                .iter()
+                .flatten()
+                .filter_map(|write| write.field("kind").and_then(FactValue::text));
             own.chain(writes)
         })
     }

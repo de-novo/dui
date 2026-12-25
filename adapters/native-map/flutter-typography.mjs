@@ -5,7 +5,7 @@
 // Facts: the Flutter framework (BSD-3-Clause),
 // https://api.flutter.dev/flutter/material/Typography-class.html
 import typography from "../../rules/input/flutter-typography.v1.json" with { type: "json" };
-import { plainFields } from "./fact-fields.mjs";
+import { plainFields } from "./rust.mts";
 import { Missing } from "./missing-fact.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);

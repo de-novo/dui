@@ -8,4 +8,8 @@ publish = false
 [dependencies]
 dui-core.workspace = true
 serde.workspace = true
-serde_json.workspace = true
+serde_json = { workspace = true, features = ["float_roundtrip"] }
+
+[[example]]
+name = "native-map-tools"
+crate-type = ["cdylib"]

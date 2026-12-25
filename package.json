@@ -70,6 +70,7 @@
     "check:gpui": "tsc --project scripts && cargo build --locked && node scripts/check-gpui.mts",
     "check:gpui-live": "tsc --project scripts && cargo build --locked && node scripts/check-gpui-live.mts",
     "package:release": "tsc --project scripts && node scripts/package-release.mts",
+    "build:native-map": "cargo build --locked --release -p dui-native-map --example native-map-tools --target wasm32-unknown-unknown",
     "build:site": "npm ci --prefix site && npm run build --prefix site",
     "build:pages-demo": "tsc --project scripts && npm run build:site && node scripts/build-pages-demo.mts",
     "verify:pages-demo": "tsc --project scripts && node scripts/verify-pages-demo.mts",

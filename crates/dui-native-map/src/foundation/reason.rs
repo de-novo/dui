@@ -27,10 +27,15 @@ impl fmt::Display for Reason {
             Reason::UnresolvedValue => formatter.write_str("Unresolved native style value or unit"),
             Reason::NotConverted(why) => write!(formatter, "Not converted: {why}"),
             Reason::NotConvertedHere(why) => write!(formatter, "Not converted here: {why}"),
-            Reason::NamedValue => formatter.write_str("A named value sets nothing by itself; another input reads it"),
+            Reason::NamedValue => {
+                formatter.write_str("A named value sets nothing by itself; another input reads it")
+            }
             Reason::Unmapped => formatter.write_str("Unmapped native style input"),
             Reason::Problem(text) => formatter.write_str(text),
-            Reason::NotPortedYet { kind, area } => write!(formatter, "Not ported yet: the kind {kind} of the area {area}"),
+            Reason::NotPortedYet { kind, area } => write!(
+                formatter,
+                "Not ported yet: the kind {kind} of the area {area}"
+            ),
         }
     }
 }
