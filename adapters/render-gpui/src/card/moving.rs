@@ -23,8 +23,10 @@ const STRETCH: f32 = 2.0;
 
 /// What one frame of a map has still time for. Make one for each frame.
 pub struct Pace {
-    until: Instant,
-    painted: bool,
+    time: Duration,
+    /// When the time is up. It starts with the first card that asks, because many kept
+    /// pictures can take longer than all of it, and then each frame would paint one step.
+    until: Option<Instant>,
     inexact: usize,
     unprepared: usize,
 }
@@ -39,8 +41,8 @@ impl Pace {
     /// A frame that may take longer: one of a map that nobody can move smoothly yet.
     pub fn with_time(time: Duration) -> Self {
         Self {
-            until: Instant::now() + time,
-            painted: false,
+            time,
+            until: None,
             inexact: 0,
             unprepared: 0,
         }
@@ -59,12 +61,17 @@ impl Pace {
     /// Whether this frame has time to paint from boxes. The first card that asks always gets
     /// some, so that a map gets ready however slow its cards are.
     fn take(&mut self) -> bool {
-        let first = !std::mem::replace(&mut self.painted, true);
-        first || !self.is_over()
+        let first = self.until.is_none();
+        let until = self.until();
+        first || Instant::now() < until
     }
 
-    fn is_over(&self) -> bool {
-        Instant::now() >= self.until
+    fn until(&mut self) -> Instant {
+        *self.until.get_or_insert_with(|| Instant::now() + self.time)
+    }
+
+    fn is_over(&mut self) -> bool {
+        Instant::now() >= self.until()
     }
 }
 
@@ -277,7 +284,7 @@ impl Card {
         &self,
         next: Option<Box<Next>>,
         look: &Look,
-        pace: &Pace,
+        pace: &mut Pace,
         window: &mut Window,
         cx: &mut App,
     ) -> Result<Picture, Box<Next>> {
@@ -286,7 +293,7 @@ impl Card {
         if placed && pace.is_over() || next.card.order(self.screen()) && pace.is_over() {
             return Err(next);
         }
-        self.go_on(next, pace.until, window, cx)
+        self.go_on(next, pace.until(), window, cx)
     }
 
     fn begin(&self, look: &Look, window: &Window) -> Box<Next> {
@@ -456,10 +463,21 @@ mod tests {
 
     #[test]
     fn a_frame_without_time_still_gets_one_card_further() {
-        let mut pace = Pace {
-            until: Instant::now(),
-            ..Pace::default()
-        };
+        let mut pace = Pace::with_time(Duration::ZERO);
         assert!(pace.take() && !pace.take());
+    }
+
+    #[test]
+    fn the_time_starts_with_the_first_card_that_asks() {
+        let hour = Duration::from_secs(3600);
+        let mut pace = Pace::with_time(hour);
+        // What the frame did before does not count.
+        assert_eq!(pace.until, None);
+        let asked = Instant::now();
+        assert!(pace.take());
+        let until = pace.until();
+        assert!(until >= asked + hour);
+        // The other cards share what the first one left.
+        assert!(pace.take() && pace.until() == until);
     }
 }
