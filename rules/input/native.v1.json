@@ -5666,11 +5666,7 @@
           "property": "display",
           "kind": "constant",
           "constant": "flex",
-          "always": true,
-          "also": [
-            "width",
-            "shrink"
-          ]
+          "always": true
         },
         {
           "property": "direction",
@@ -5742,7 +5738,11 @@
         "pageSize": [
           "Fill"
         ]
-      }
+      },
+      "directAlso": [
+        "width",
+        "shrink"
+      ]
     },
     {
       "input": "Compose/androidx.compose.foundation.pager.PagerKt.VerticalPager",
@@ -5751,11 +5751,7 @@
           "property": "display",
           "kind": "constant",
           "constant": "flex",
-          "always": true,
-          "also": [
-            "height",
-            "shrink"
-          ]
+          "always": true
         },
         {
           "property": "direction",
@@ -5827,7 +5823,11 @@
         "pageSize": [
           "Fill"
         ]
-      }
+      },
+      "directAlso": [
+        "height",
+        "shrink"
+      ]
     },
     {
       "input": "Compose/androidx.compose.foundation.shape.CornerBasedShape.bottomEnd",
@@ -8418,7 +8418,7 @@
       "input": "Compose/androidx.compose.ui.graphics.GraphicsLayerScope.alpha",
       "property": "opacity",
       "kind": "opacity",
-      "also": [
+      "directAlso": [
         "clipShape"
       ]
     },
@@ -8474,7 +8474,7 @@
         "Color": "color",
         "Luminosity": "luminosity"
       },
-      "also": [
+      "directAlso": [
         "clipShape"
       ]
     },

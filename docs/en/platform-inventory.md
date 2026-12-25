@@ -181,7 +181,7 @@ node scripts/platforms/apple-fonts.mjs           # compare with the files
 node scripts/platforms/apple-fonts.mjs --write   # record
 ```
 
-The [support matrix](support-matrix.md) lists possible destinations of an input. A binding's `property` and `also` entries include conditional writes and companion defaults. Aliases use the same set as their defining input. The set does not say that a particular value writes every property, or that a picture proves one.
+The [support matrix](support-matrix.md) lists possible destinations of an input. A binding's `property` and `also` entries include conditional writes and companion defaults. Aliases share those routes. The `directAlso` list belongs only to the binding or alias group that declares it. For example, Compose layer alpha can cause a clip, while ripple alpha cannot. The set does not say that a particular value writes every property, or that a picture proves one.
 
 - GTK text tag colors need an active decoration. A single line takes `textDecorationColor`. With a second line, a strike takes `lineThroughColor`, which defaults to `currentcolor` if only the other line specifies ink. A color by itself cannot enable a line.
 - A horizontal UIKit indicator uses left, right and bottom. A vertical one uses top, bottom and right. Right means end in LTR and start in RTL. Both indicators must agree on shared edges. Flutter scrollbars use the chosen edge and its two ends.

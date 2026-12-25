@@ -243,3 +243,52 @@ fn scrollbar_margins_use_three_of_four_routes_at_a_time() {
         );
     }
 }
+
+#[test]
+fn menu_aliases_pick_one_leading_edge_and_keep_the_fallback() {
+    let alias = "Flutter/material.DropdownMenu.alignmentOffset";
+    let offset = fact(alias, json!({"dx":5,"dy":2}));
+    assert!(convert(std::slice::from_ref(&offset), &ElementInputs::default()).is_none());
+    let mut observed = BTreeSet::new();
+    for (dir, side, other) in [("ltr", "left", "right"), ("rtl", "right", "left")] {
+        let mut moved = offset.clone();
+        moved["fact"]["direction"] = json!(dir);
+        let actual = writes(&[moved]);
+        assert_eq!(actual[side]["kind"], "lengthExpression");
+        assert!(!actual.contains_key(other));
+        assert_eq!(actual["top"]["kind"], "lengthExpression");
+        assert_eq!(actual["placementFallbacks"]["value"], "flip-block");
+        observed.extend(actual.into_keys());
+    }
+    assert_eq!(
+        observed.iter().map(String::as_str).collect::<BTreeSet<_>>(),
+        routes(alias)
+    );
+}
+
+#[test]
+fn moving_a_follower_and_hiding_it_change_different_parts_of_the_default_placement() {
+    let anchor = "Flutter/widgets.CompositedTransformFollower.followerAnchor";
+    let target = "Flutter/widgets.CompositedTransformFollower.targetAnchor";
+    let visible = "Flutter/widgets.CompositedTransformFollower.showWhenUnlinked";
+    let center = json!({"x":0,"y":0});
+    let base = fact(target, center.clone());
+    let placed = writes(std::slice::from_ref(&base));
+    assert_eq!(placed["position"]["value"], "absolute");
+    assert_eq!(placed["placementVisibility"]["value"], "always");
+    assert!(!placed.contains_key("transform"));
+    let moved = changed(&[base.clone(), fact(anchor, center)]);
+    assert_eq!(moved.len(), 1);
+    assert_eq!(moved["transform"]["kind"], "transforms");
+    assert!(routes(anchor).contains("transform"));
+    for id in [target, visible] {
+        assert!(!routes(id).contains("transform"));
+        assert_eq!(
+            placed.keys().map(String::as_str).collect::<BTreeSet<_>>(),
+            routes(id)
+        );
+    }
+    let hidden = changed(&[base, fact(visible, json!(false))]);
+    assert_eq!(hidden.len(), 1);
+    assert_eq!(hidden["placementVisibility"]["value"], "anchor-valid");
+}
