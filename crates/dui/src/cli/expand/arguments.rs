@@ -3,11 +3,12 @@
 use crate::{
     browserless_expand::{ExecuteOptions, ExecuteTimeSelection, valid_asset_prefix},
     cli::options::{Arguments, Failure},
-    motion_frame,
+    motion_frame, os_scrollbar,
     ports::failure,
 };
 use dui_core::source_model::{
     ColorScheme, MediaContrast, MediaForcedColors, MediaHover, MediaPointer, MediaReducedMotion,
+    ScrollbarEnvironment,
 };
 use dui_expand::{MediaEnvironment, ResourceAvailability};
 use std::{ffi::OsString, path::Path};
@@ -27,6 +28,7 @@ pub(super) struct ExpandArguments<'a> {
     pub(super) omit_expansion_report: bool,
     pub(super) omit_static_fallback: bool,
     pub(super) language: Option<String>,
+    pub(super) scrollbar: Option<ScrollbarEnvironment>,
     pub(super) resources: Vec<(String, ResourceAvailability)>,
     pub(super) execute: ExecuteOptions,
     /// The moments of the motion to stop at.
@@ -48,7 +50,7 @@ impl<'a> ExpandArguments<'a> {
             if parsed.model.is_some() {
                 return Err(failure(
                     2,
-                    "expected expand MODEL (--component ID | --screen ID) [--inputs FILE] [--state NAME] [--width PX] [--height PX] [--font-size PX] [--media-env NAME=VALUE] [--language TAG] [--resource-availability RESOURCE=STATE] [--out FILE [--omit-expansion-report]] [--cascade-report FILE] [--at-time MS[,MS…] [--from-state NAME] [--start ANIMATION=MS] [--progress ANIMATION=FRACTION]] [--execute …]",
+                    "expected expand MODEL (--component ID | --screen ID) [--inputs FILE] [--state NAME] [--width PX] [--height PX] [--font-size PX] [--media-env NAME=VALUE] [--language TAG] [--scrollbar overlay|classic] [--resource-availability RESOURCE=STATE] [--out FILE [--omit-expansion-report]] [--cascade-report FILE] [--at-time MS[,MS…] [--from-state NAME] [--start ANIMATION=MS] [--progress ANIMATION=FRACTION]] [--execute …]",
                 ));
             }
             parsed.model = Some(Path::new(argument));
@@ -85,6 +87,11 @@ impl<'a> ExpandArguments<'a> {
                     return Err(failure(2, "--language must be a BCP 47 tag"));
                 }
                 self.language = Some(language.to_owned());
+            }
+            "--scrollbar" => {
+                let kind = os_scrollbar::named(arguments.text(option)?);
+                let expected = || failure(2, "expected --scrollbar overlay|classic");
+                self.scrollbar = Some(kind.ok_or_else(expected)?);
             }
             "--resource-availability" => self
                 .resources

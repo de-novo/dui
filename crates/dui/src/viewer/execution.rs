@@ -4,7 +4,7 @@
 
 use crate::browserless_expand::build_evidence::{self, Hashes};
 use crate::{browserless_expand, expand_image_assets, source_inputs};
-use dui_core::source_model::SourceModel;
+use dui_core::source_model::{ScrollbarEnvironment, SourceModel};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
@@ -94,6 +94,7 @@ pub(crate) struct ExecutionWork {
     pub revision: u64,
     pub source_edit_ns: u128,
     pub host_language: Option<String>,
+    pub host_scrollbar: Option<ScrollbarEnvironment>,
     pub inputs_hash: Option<[u8; 32]>,
     pub component: String,
     pub route: Option<String>,
@@ -319,6 +320,7 @@ fn job_key(work: &ExecutionWork) -> String {
         work.revision,
         work.source_edit_ns.to_string(),
         work.host_language,
+        work.host_scrollbar,
         work.inputs_hash,
         work.component,
         work.route,
@@ -400,6 +402,7 @@ fn expansion_request(
             environment.language.as_deref(),
         );
     }
+    environment.scrollbar = environment.scrollbar.or(work.host_scrollbar);
     let options = dui_expand::ExpandOptions {
         component: work.component.clone(),
         values,
@@ -640,6 +643,7 @@ mod tests {
             revision,
             source_edit_ns: 0,
             host_language: None,
+            host_scrollbar: None,
             inputs_hash: None,
             component: component.to_owned(),
             route: None,
@@ -694,6 +698,9 @@ mod tests {
         job.archive_root = dir.path().to_owned();
         let key = job_key(&job);
         job.host_language = Some("ko".into());
+        assert_ne!(job_key(&job), key);
+        let key = job_key(&job);
+        job.host_scrollbar = crate::os_scrollbar::named("classic");
         assert_ne!(job_key(&job), key);
         fs::write(
             dir.path().join(source_inputs::ARCHIVE_FILE),

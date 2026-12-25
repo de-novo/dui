@@ -93,6 +93,7 @@ fn execute(
         revision,
         source_edit_ns,
         host_language: crate::os_language::preferred_language(),
+        host_scrollbar: crate::os_scrollbar::environment(),
         inputs_hash: None,
         component: component.to_owned(),
         route: request.given("route").map(str::to_owned),

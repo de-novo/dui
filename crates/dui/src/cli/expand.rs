@@ -48,7 +48,7 @@ fn expand_command_with_os_language(
     );
     let mut values = source_inputs::selected_values(inputs.as_ref(), arguments.state.as_deref())
         .map_err(|reason| failure(2, &reason))?;
-    select_environment(&mut values, &mut arguments, os_language);
+    select_environment(&model, &mut values, &mut arguments, os_language);
     arguments.execute.language = values.environment.language.clone();
     let options = expand_options(component, values, &arguments);
     let is_executed = arguments.execute.enabled;
@@ -490,11 +490,13 @@ export default function Screen({flag}: any) {
             serde_json::from_slice::<serde_json::Value>(&std::fs::read(&out).expect("archive"))
                 .expect("model")
         };
+        let of_this_computer =
+            serde_json::to_value(crate::os_scrollbar::environment()).expect("scroll bars");
         assert_eq!(
             run(&["--no-execute"]).expect("static"),
             serde_json::json!({"status":"ok","screens":1})
         );
-        assert!(read()["environment"]["scrollbar"].is_null());
+        assert_eq!(read()["environment"]["scrollbar"], of_this_computer);
         assert!(
             run(&["--no-execute", "--scrollbar", "overlay"])
                 .expect("overlay")
@@ -506,7 +508,7 @@ export default function Screen({flag}: any) {
             run(&["--execute"]).expect("fallback")["execution"]["staticFallback"],
             1
         );
-        assert!(read()["environment"]["scrollbar"].is_null());
+        assert_eq!(read()["environment"]["scrollbar"], of_this_computer);
         assert_eq!(read()["diagnostics"][0]["code"], "execution-failed");
         assert_eq!(run(&[]).expect("default")["execution"]["staticFallback"], 1);
         assert!(
@@ -548,7 +550,8 @@ export default function Screen({flag}: any) {
         std::fs::write(&model, source.to_string()).expect("native");
         assert!(run(&[]).expect("native static").get("execution").is_none());
         assert!(run(&["--execute", "--execute"]).is_err());
-        assert!(run(&["--scrollbar", "classic"]).is_err());
+        assert!(read()["environment"]["scrollbar"].is_null(), "no page");
+        assert!(run(&["--scrollbar", "both"]).is_err());
         assert!(run(&["--scrollbar", "overlay", "--scrollbar", "overlay"]).is_err());
     }
 
