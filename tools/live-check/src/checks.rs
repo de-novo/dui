@@ -1,16 +1,18 @@
 //! The lines of the list of expectations that a running server decides.
 
 use crate::{
+    first,
     fresh::like_fresh,
     live::Live,
     plan::{Change, Plan},
+    redraws::Before,
     saved::Saved,
 };
 use std::{
     collections::BTreeMap,
     error::Error,
     thread,
-    time::{Duration, Instant},
+    time::{Duration, Instant, SystemTime},
 };
 
 pub type Found = Result<String, Box<dyn Error>>;
@@ -70,6 +72,7 @@ pub fn settled(live: &mut Live) -> Result<(), Box<dyn Error>> {
 pub fn all_drawn(live: &mut Live) -> Result<(), Box<dyn Error>> {
     const LONG: Duration = Duration::from_secs(60);
     let since = Instant::now();
+    let asked = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH)?;
     live.hear()?;
     while !live.quiet() && since.elapsed() < LONG {
         live.for_a_while(LOOK)?;
@@ -85,6 +88,7 @@ pub fn all_drawn(live: &mut Live) -> Result<(), Box<dyn Error>> {
         .max();
     let time = last.and_then(|last| last.checked_duration_since(since));
     println!("{}", first_pictures(live, time.unwrap_or_default()));
+    println!("{}", first::loads(live, asked));
     Ok(())
 }
 
@@ -113,13 +117,6 @@ fn condition<'l>(live: &'l Live, screen: &str) -> &'l str {
     live.screens
         .get(screen)
         .map_or("unknown", |screen| &screen.condition)
-}
-
-fn numbers(live: &Live) -> BTreeMap<String, Option<u64>> {
-    let screens = live.screens.iter();
-    screens
-        .map(|(name, screen)| (name.clone(), screen.number))
-        .collect()
 }
 
 /// Waits for a current picture of `screen` that holds `text`, and says when it came.
@@ -179,7 +176,7 @@ fn quick(plan: &Plan, live: &mut Live) -> Found {
 
 fn everywhere(plan: &Plan, live: &mut Live) -> Found {
     settled(live)?;
-    let before = numbers(live);
+    let mut before = Before::of(live)?;
     let change = &plan.shared;
     let file = Saved::open(&plan.app, change)?;
     let started = Instant::now();
@@ -189,12 +186,13 @@ fn everywhere(plan: &Plan, live: &mut Live) -> Found {
     }
     let time = started.elapsed();
     live.until("the end of loading", |live| Ok(live.quiet()))?;
-    for (screen, picture) in &before {
-        if !change.screens.contains(screen) && number(live, screen) != *picture {
-            return Err(format!("{screen} was drawn again and does not use the change").into());
-        }
+    before.stays(live, &change.screens)?;
+    let accused = before.accused(live, &change.screens);
+    if !accused.is_empty() {
+        return Err(format!("without need: {}", accused.join(", ")).into());
     }
-    Ok(format!("{} screens in {time:.2?}", change.screens.len()))
+    let (count, again) = (change.screens.len(), before.again());
+    Ok(format!("{count} screens in {time:.2?}; {again}"))
 }
 
 fn broken(plan: &Plan, live: &mut Live) -> Found {
@@ -204,33 +202,23 @@ fn broken(plan: &Plan, live: &mut Live) -> Found {
     Ok(line)
 }
 
-fn pictures_stay(live: &Live, before: &BTreeMap<String, Option<u64>>) -> Result<(), String> {
-    let gone = before
-        .iter()
-        .find(|(screen, picture)| picture.is_some() && number(live, screen) != **picture);
-    match gone {
-        Some((screen, _)) => Err(format!("{screen} lost its last good picture to the error")),
-        None => Ok(()),
-    }
-}
-
 /// Saves an error and checks what the shown screen says of it.
 fn break_shown<'p>(plan: &'p Plan, live: &mut Live) -> Result<(Saved<'p>, String), Box<dyn Error>> {
     settled(live)?;
     number(live, &plan.shown).ok_or("the shown screen has no picture")?;
-    let before = numbers(live);
+    let mut before = Before::of(live)?;
     let picture = live.model(&plan.shown)?;
     let file = Saved::open(&plan.app, &plan.text)?;
     let line = file.break_syntax()?;
     let time = live.until("the error", |live| {
-        pictures_stay(live, &before)?;
+        before.stays(live, &[])?;
         Ok(condition(live, &plan.shown) == "failed")
     })?;
     // The error stands for a while, and all the time the last good picture is there.
     let failed = Instant::now();
     while failed.elapsed() < STANDS {
         live.for_a_while(LOOK)?;
-        pictures_stay(live, &before)?;
+        before.stays(live, &[])?;
         if condition(live, &plan.shown) != "failed" {
             return Err("the error is no longer said while it stands".into());
         }
@@ -244,7 +232,12 @@ fn break_shown<'p>(plan: &'p Plan, live: &mut Live) -> Result<(Saved<'p>, String
     if !reason.contains(&*name) || !names_line(reason, line) {
         return Err(format!("the reason does not name {name}:{line}: {reason}").into());
     }
-    Ok((file, format!("{name}:{line} after {time:.2?}")))
+    let accused = before.accused(live, std::slice::from_ref(&plan.shown));
+    if !accused.is_empty() {
+        return Err(format!("without need: {}", accused.join(", ")).into());
+    }
+    let again = before.again();
+    Ok((file, format!("{name}:{line} after {time:.2?}; {again}")))
 }
 
 /// Whether `line` stands in `reason` as a number of its own, not as a part of a longer one such
@@ -306,6 +299,7 @@ fn many(plan: &Plan, live: &mut Live) -> Found {
     const PACE: Duration = Duration::from_millis(100);
     settled(live)?;
     let heard = live.pictures.len();
+    let mut before = Before::of(live)?;
     let change = &plan.text;
     let file = Saved::open(&plan.app, change)?;
     for save in 0..SAVES {
@@ -317,6 +311,8 @@ fn many(plan: &Plan, live: &mut Live) -> Found {
     let time = shows(live, &plan.shown, &last)? - saved;
     live.until("the end of loading", |live| Ok(live.quiet()))?;
     let drawn = live.pictures.len() - heard;
+    let shown = live.pictures[heard..].iter();
+    let shown = shown.filter(|(screen, _)| *screen == plan.shown).count();
     live.for_a_while(REST)?;
     if live.pictures.len() - heard != drawn {
         return Err("pictures still came after the last one".into());
@@ -324,8 +320,12 @@ fn many(plan: &Plan, live: &mut Live) -> Found {
     if !live.holds(&plan.shown, &last)? {
         return Err("the last picture is not of the last save".into());
     }
+    before.stays(live, std::slice::from_ref(&plan.shown))?;
+    let again = before.again();
     Ok(format!(
-        "{SAVES} saves, {drawn} pictures, the last {time:.2?} after the last save"
+        "{SAVES} saves, {shown} pictures of the shown screen and {} of others, the last {time:.2?} \
+         after the last save; {again}",
+        drawn - shown
     ))
 }
 
