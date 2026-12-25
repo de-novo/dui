@@ -81,3 +81,8 @@ test("scrollRestoration belongs to the entry of the history", async (context) =>
   );
   assert.deepEqual(said, ["auto", "manual", "manual", "manual"]);
 });
+
+test("WebKitCSSMatrix is another name of DOMMatrix", async (context) => {
+  const { said } = await answers(context, "return [WebKitCSSMatrix === DOMMatrix];");
+  assert.deepEqual(said, [true]);
+});

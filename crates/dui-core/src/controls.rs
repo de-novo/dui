@@ -14,6 +14,7 @@ mod hands;
 mod hsv;
 mod moves;
 mod numbers;
+mod parts;
 mod repetition;
 mod selected_text;
 mod shapes;

@@ -20,10 +20,18 @@ test("the style of a state counts while the control is in it", () => {
 });
 
 test("the style of a part of a control is reported while the part shows it", () => {
-  assert.deepEqual(shown("material.Chip", { onDeleted: true }, ["material.Chip.deleteIconColor", RED]), [[], ["The color of deleteIcon of material.Chip has no place in the model"]]);
-  const label = (state) => shown("material.TextButton", { onPressed: true }, ["painting.TextStyle.color", RED, { on: "label", state }])[1];
-  assert.deepEqual(label("pressed"), []);
-  assert.deepEqual(label("dragged"), ["The color of label in the state dragged of material.TextButton has no place in the model"]);
+  assert.deepEqual(shown("material.PopupMenuButton", {}, ["material.PopupMenuButton.color", RED]), [[], ["The background of menu of material.PopupMenuButton has no place in the model"]]);
+  const film = (state) => shown("widgets.RawMagnifier", {}, ["painting.TextStyle.color", RED, { on: "film", state }])[1];
+  assert.deepEqual(film("pressed"), []);
+  assert.deepEqual(film("dragged"), ["The color of film in the state dragged of widgets.RawMagnifier has no place in the model"]);
+});
+
+test("the style of a chosen item is reported although the control itself is not chosen", () => {
+  const day = (state) => shown("material.DatePickerDialog", {}, ["painting.TextStyle.color", RED, { on: "day", state }])[1];
+  assert.deepEqual(day("selected"), ["The color of day in the state selected of material.DatePickerDialog has no place in the model"]);
+  assert.deepEqual(day("hovered"), []);
+  const label = shown("material.BottomNavigationBar", { items: [] }, ["painting.TextStyle.color", RED, { on: "label", state: "selected" }])[1];
+  assert.deepEqual(label, ["The color of label in the state selected of material.BottomNavigationBar has no place in the model"]);
 });
 
 test("a container gives its children the size that it declares for them", () => {

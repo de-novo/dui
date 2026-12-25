@@ -534,6 +534,8 @@ Treat a saved run as immutable. Read identity and Git metadata from `snapshot.js
 
 The Rust listener binds to loopback. Serve finished runs under `/api/runs/$project/$run`, referenced images through lookup inside that run, and the static shell for viewer navigation. Missing API records and assets return their own errors. Scope live mutations to the owning local session. Keep control credentials and filesystem paths out of navigation URLs.
 
+A browser page cannot read the fonts installed on the computer. When the GPUI viewer meets characters that neither the page's fonts nor its own have, it asks the server that opened it: `/api/glyph-fonts?text=<characters>[&monospace=1]`. The run list announces this address with `"glyphFonts": true`. The request names characters, never a font or a path. The server answers with an installed font file of at most 16 MiB that draws all of them, or `404`. The address accepts only `GET`, a loopback `Host` and the same origin. The file is never written into an archive, an export or a static site, so a static site keeps the empty box for such characters. The open cards are redrawn once when the font arrives. It need not be the font that a browser on the same computer picks, so such a character can differ in size.
+
 ### Inspect captured state
 
 Choose `state` and `width` from one cell in the run’s `report.json`.

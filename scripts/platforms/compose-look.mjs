@@ -21,10 +21,12 @@ const OUTPUT = path("rules/controls/compose.v1.json");
 const padded = ({ frame, ownFrame }, size) => Boolean(ownFrame) && ["width", "height"].some((side) => frame[side] === size && ownFrame[side] < size);
 
 /// Compose pads a clickable composable to `LocalMinimumInteractiveComponentSize`: a kind whose
-/// cases the host measured larger than their own frame gets that minimum interactive size.
+/// cases the host measured larger than their own frame gets that minimum interactive size. A case
+/// with a `tree` is one of the kind that its composable draws.
 function interactiveSize(controls, measured, base) {
   const size = measured.system.minimumInteractiveComponentSize;
   for (const one of Object.values(measured.cases)) {
+    if (one.tree) continue;
     const known = controls[one.kind] ?? base.controls[one.kind];
     if (!padded(one.geometry, size) || known.root.style.minInteractiveSize === size) continue;
     const entry = (controls[one.kind] ??= { ...structuredClone(base.controls[one.kind]), source: "measured" });

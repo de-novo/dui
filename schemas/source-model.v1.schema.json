@@ -2055,6 +2055,50 @@
             }
           }
         },
+        "parts": {
+          "type": "array",
+          "description": "The style that the app gives single parts of the control, such as the thumb of a slider. A later entry wins, and each is stronger than the look and the theme.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "part",
+              "style"
+            ],
+            "properties": {
+              "part": {
+                "$ref": "#/$defs/controlName"
+              },
+              "state": {
+                "type": "array",
+                "uniqueItems": true,
+                "minItems": 1,
+                "items": {
+                  "enum": [
+                    "disabled",
+                    "checked",
+                    "mixed",
+                    "selected",
+                    "hovered",
+                    "pressed",
+                    "focused",
+                    "expanded",
+                    "error",
+                    "indeterminate",
+                    "inactive"
+                  ]
+                }
+              },
+              "style": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "$ref": "#/$defs/styleDeclaration"
+                }
+              }
+            }
+          }
+        },
         "slots": {
           "type": "object",
           "additionalProperties": {
