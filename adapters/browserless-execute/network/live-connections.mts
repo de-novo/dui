@@ -9,13 +9,13 @@ import { EventStreamParser, type StreamEvent } from "./event-stream.mts";
 import { network } from "./ledger.mjs";
 import { signInAttempt } from "./sign-in-attempt.mts";
 import { servedOrigin } from "./served-origin.mts";
-import { takingServerMessage } from "./update-requests.mts";
+import { takingServerEvent } from "./update-requests.mts";
 
 // How long a browser waits before it connects to a stream again, unless the stream says it.
 const RECONNECTION_MS = 3000;
 
 type Delivery = () => void;
-const waiting: Delivery[] = [];
+const waiting: { delivery: Delivery; message: boolean }[] = [];
 let wake: (() => void) | null = null;
 /** How many connections to the server the page has opened. */
 export const connections = { opened: 0, open: 0, messages: 0 };
@@ -30,8 +30,8 @@ function ended(byPage: boolean) {
   if (!byPage) lost = true;
 }
 
-function deliver(delivery: Delivery) {
-  waiting.push(delivery);
+function deliver(delivery: Delivery, message = false) {
+  waiting.push({ delivery, message });
   wake?.();
 }
 /** Resolves when the server sent something. */
@@ -45,11 +45,9 @@ export function serverSpoke(): Promise<void> {
   });
 }
 /** Runs what the server sent so far, in order. Returns how many events that were. */
-export function takeServerEvents(): number {
+export async function takeServerEvents(): Promise<number> {
   const taken = waiting.splice(0);
-  takingServerMessage(() => {
-    for (const delivery of taken) delivery();
-  });
+  for (const { delivery, message } of taken) await takingServerEvent(delivery, message);
   return taken.length;
 }
 
@@ -135,7 +133,7 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
               origin: target.origin,
             }),
           );
-        }),
+        }, true),
       );
       this.#socket.addEventListener("error", () => {
         this.#endedBy ??= "server";
@@ -224,7 +222,7 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
         response.setEncoding("utf8");
         response.on("data", (part: string) => {
           for (const event of this.#parser.push(part))
-            deliver(() => this.#received(event, target.origin));
+            deliver(() => this.#received(event, target.origin), true);
         });
         response.on("close", lostStream);
       });
