@@ -173,6 +173,37 @@ fn the_nearest_waiting_screen_comes_first() {
     assert_eq!(order, ["c", "e", "b", "a"]);
 }
 
+#[test]
+fn a_screen_without_a_picture_says_that_its_mistake_is_repaired_and_loads_before_the_rest() {
+    let names = ["a", "b", "c", "d"].map(str::to_owned).to_vec();
+    let mut screens = Screens::new(names, 1);
+    screens.finish("a", outcome(Ok(()), &[("/a", Some("1"))]), 2);
+    // `d` came first by chance, and the rest was not loaded yet when somebody saved a mistake.
+    screens.finish(
+        "d",
+        outcome(Err(BROKEN), &[("/d", Some("1")), ("/b", None)]),
+        3,
+    );
+    screens.compare("a", &answers(&[("/b", None), ("/d", Some("1"))]), 4);
+    assert_eq!(
+        condition(&screens, "d"),
+        Condition::Failed(BROKEN.to_owned())
+    );
+    screens.compare("a", &answers(&[("/b", Some("2")), ("/d", Some("1"))]), 5);
+    let news = screens.report(Some(4));
+    assert_eq!(news.len(), 1, "{news:?}");
+    assert_eq!(
+        (&news[0]["screen"], &news[0]["condition"]),
+        (&json!("d"), &json!("loading"))
+    );
+    let mut order = Vec::new();
+    while let Some((name, _)) = next(&screens, "a", &[]) {
+        screens.finish(&name, outcome(Ok(()), &[]), 6);
+        order.push(name);
+    }
+    assert_eq!(order, ["d", "b", "c"]);
+}
+
 /// A page with one class, and whether its picture refutes a size that it was told.
 struct Page(&'static str, bool);
 

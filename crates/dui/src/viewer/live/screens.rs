@@ -109,6 +109,8 @@ struct Screen {
     waiting: Vec<Arc<Restyle>>,
     /// The scripts of the page may do something else since a size that they read changed.
     unconfirmed: bool,
+    /// Whether it was loaded before. When it waits then, somebody changed something of it.
+    loaded: bool,
 }
 
 impl Screen {
@@ -124,6 +126,7 @@ impl Screen {
             swaps: SheetSwaps::default(),
             waiting: Vec::new(),
             unconfirmed: false,
+            loaded: false,
         }
     }
 
@@ -338,6 +341,7 @@ impl Screens {
         revision: u64,
     ) -> Option<ServedInput> {
         let screen = self.known.get_mut(name)?;
+        screen.loaded = true;
         let lost = lost(&outcome.refused, &screen.inputs).cloned();
         if let Err(reason) = &outcome.picture {
             let known = self.mistakes.hear(reason);
@@ -432,6 +436,7 @@ impl Screens {
     pub(super) fn compare(&mut self, shown: &str, answers: &ServedAnswers, revision: u64) {
         let over = self.mistakes.compare(&answers.now);
         for (name, screen) in &mut self.known {
+            let before = screen.condition.clone();
             let condition = if name == shown {
                 self.mistakes.after(screen, &answers.now)
             } else {
@@ -440,10 +445,10 @@ impl Screens {
                 let after = screen.after(&answers.now);
                 after.map(|condition| self.mistakes.explained(condition, screen, &answers.now))
             };
-            if let Some(condition) = condition
-                && condition != screen.condition
-            {
+            if let Some(condition) = condition {
                 screen.condition = condition;
+            }
+            if screen.condition != before {
                 screen.revision = revision;
             }
         }
@@ -455,8 +460,8 @@ impl Screens {
     }
 
     /// The screen to draw next when the server answers `now`: of those that wait, one that needs
-    /// no loading, otherwise the nearest one to `shown` in the map. When none waits, one whose
-    /// picture is not confirmed by an execution.
+    /// no loading, then one that somebody changed, otherwise the nearest one to `shown` in the
+    /// map. When none waits, one whose picture is not confirmed by an execution.
     pub(super) fn next(
         &self,
         shown: &str,
@@ -474,8 +479,16 @@ impl Screens {
             .filter(|(_, _, screen)| {
                 screen.condition == Condition::Loading || (nothing_waits && screen.unconfirmed)
             })
-            .map(|(index, name, screen)| (index, name, screen.job(now)))
-            .min_by_key(|(index, _, job)| (matches!(job, Job::Load), index.abs_diff(here)))
+            .map(|(index, name, screen)| {
+                let job = screen.job(now);
+                let turn = (
+                    matches!(job, Job::Load),
+                    !screen.loaded,
+                    index.abs_diff(here),
+                );
+                (turn, name, job)
+            })
+            .min_by_key(|(turn, ..)| *turn)
             .map(|(_, name, job)| (name.clone(), job))
     }
 }
