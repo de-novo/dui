@@ -10,11 +10,14 @@
 //! read what dui sends to its viewer, not what the viewer draws of it.
 
 mod checks;
+mod first;
 mod fresh;
 mod live;
 mod plan;
+mod redraws;
 mod saved;
 mod start;
+mod texts;
 
 use live::Live;
 use plan::Plan;
