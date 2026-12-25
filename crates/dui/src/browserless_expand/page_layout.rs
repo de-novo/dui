@@ -106,3 +106,6 @@ mod tests {
         assert_eq!(answers(Some(layout(600.0))), new);
     }
 }
+
+#[cfg(test)]
+mod compare;

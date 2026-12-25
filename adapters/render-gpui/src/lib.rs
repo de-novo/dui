@@ -14,6 +14,8 @@ mod calculation;
 pub mod card;
 mod card_images;
 mod color_filter;
+#[cfg(all(test, not(target_family = "wasm")))]
+mod compare_layout;
 mod decoration;
 mod edge_extend;
 mod edge_stretch;
@@ -64,6 +66,12 @@ mod vertical_text;
 mod viewer_scroll;
 mod warp_raster;
 pub use text_shadow::ShadowFailureHandler;
+
+/// The primary family supplied to the web text system, in registration order.
+pub fn web_faces() -> [&'static [u8]; 4] {
+    use damascene_fonts_roboto::*;
+    [ROBOTO_REGULAR, ROBOTO_MEDIUM, ROBOTO_BOLD, ROBOTO_ITALIC]
+}
 
 /// Register the rasterizer from the same platform that creates the window.
 pub fn run_application(start: impl FnOnce(&mut App) + 'static) {
