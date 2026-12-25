@@ -80,14 +80,19 @@ export function open(
   follow: boolean,
   state: object = {},
   options: string[] = [],
+  /** Runs in the worker before anything else. */
+  first = "",
 ) {
   const root = realpathSync(mkdtempSync(path.join(tmpdir(), "dui-served-test-")));
   writeFileSync(path.join(root, "index.html"), "");
   writeFileSync(path.join(root, "state.json"), JSON.stringify(state));
   const worker = fileURLToPath(new URL("../worker.mjs", import.meta.url));
+  const folder = mkdtempSync(path.join(root, "works-in-"));
   const child: ChildProcess = spawn(
     process.execPath,
     [
+      "--import",
+      `data:text/javascript,${encodeURIComponent(first)}`,
       "--experimental-vm-modules",
       worker,
       "--html",
@@ -104,7 +109,7 @@ export function open(
       ...(follow ? ["--follow"] : []),
       ...options,
     ],
-    { stdio: ["pipe", "pipe", "inherit"] },
+    { cwd: folder, stdio: ["pipe", "pipe", "inherit"] },
   );
   const ended = new Promise((resolve) => child.once("close", resolve));
   context.after(async () => {
