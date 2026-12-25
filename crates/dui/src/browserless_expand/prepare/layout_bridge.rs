@@ -32,6 +32,7 @@ use std::{
     sync::Arc,
 };
 
+mod repetition;
 mod round;
 use round::RoundEnd;
 
@@ -83,6 +84,8 @@ pub(super) struct LayoutBridge<'a> {
     schedule: MeasurementSchedule,
     replies: LiveReplies,
     given: GivenMeasurements,
+    /// The paths that the live replies of the current execution could answer.
+    given_paths: BTreeSet<String>,
     report: BridgeReport,
     canvas_sizes: BTreeMap<String, (f64, f64, f64)>,
     known: KnownGeometry,
@@ -143,6 +146,10 @@ impl<'a> LayoutBridge<'a> {
             ),
             replies: LiveReplies::new(),
             given: told.map(GivenMeasurements::of).unwrap_or_default(),
+            given_paths: start
+                .as_ref()
+                .map(|start| start.reply_paths().clone())
+                .unwrap_or_default(),
             report: BridgeReport::default(),
             canvas_sizes: BTreeMap::new(),
             known: KnownGeometry {
@@ -179,7 +186,7 @@ impl<'a> LayoutBridge<'a> {
     ) -> Result<Option<ExpandedModel>, BridgeStop> {
         let directory = tempfile::tempdir().map_err(internal)?;
         let feedback_path = directory.path().join("measurements.json");
-        let mut settled = self.rounds(run, &feedback_path);
+        let (mut settled, second) = self.rounds_and_second_run(run, &feedback_path);
         // Answers that lead nowhere may not decide what the page comes to.
         if self.start.is_some() && !(settled.is_ok() && self.report.converged) {
             self.begin_again(run, recovered)?;
@@ -195,6 +202,12 @@ impl<'a> LayoutBridge<'a> {
             kept_answers::keep(place, kept.filter(|_| !has_fonts));
         }
         check_result(&run.output, recovered)?;
+        if let Some(difference) = self.check_repetition(run, second, &feedback_path)? {
+            if let Some(expanded) = &mut expanded {
+                expanded.model.diagnostics.push(difference.clone());
+            }
+            run.model.diagnostics.push(difference);
+        }
         attach_canvas_layout_evidence(&mut run.output, expanded.as_mut(), &self.canvas_sizes);
         if non_finite_layout_answers(&run.output).is_some()
             && let Some(expanded) = expanded.as_mut()
@@ -217,6 +230,7 @@ impl<'a> LayoutBridge<'a> {
         self.schedule = MeasurementSchedule::new(recovered);
         self.replies = LiveReplies::new();
         self.given = GivenMeasurements::default();
+        self.given_paths.clear();
         self.report = BridgeReport::default();
         self.known = KnownGeometry::default();
         self.kept = None;
@@ -259,6 +273,7 @@ impl<'a> LayoutBridge<'a> {
                     let fonts = std::mem::take(&mut self.loaded_fonts);
                     self.last = Some(LastLayout::new(round, before, fonts, *expansion));
                     self.known.given = Some(feedback);
+                    self.given_paths = reply_paths;
                     self.take_fonts(run);
                 }
             }

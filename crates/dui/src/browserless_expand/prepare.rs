@@ -14,6 +14,7 @@ use super::{
     request::{ExecutionPreparation, PrepareModelRequest, PreparedExpansion, reown_preparation},
     routes::{normalize_route_path, route_from_url},
     runtime_fonts,
+    shown_state::{first_that_draws, note_empty_page, note_unmounted_page},
 };
 use dui_core::source_model::SourceModel;
 use first_run::{ExecutedRun, FirstRun, document_files, execute_first};
@@ -42,6 +43,7 @@ mod last_layout;
 mod layout_bridge;
 mod live_replies;
 mod measurement_schedule;
+mod opened_before;
 mod opening;
 mod own_sign_in;
 mod plan;
@@ -49,6 +51,7 @@ mod report;
 mod reuse;
 mod round_expansion;
 mod route_document;
+mod second_run;
 mod server_forward;
 mod session_search;
 mod session_values;
@@ -63,7 +66,8 @@ pub fn prepare_model<'a>(
     model: &'a SourceModel,
     request: &PrepareModelRequest<'_>,
 ) -> Result<ExecutionPreparation<'a>, (u8, Value)> {
-    prepare(model, request, None)
+    let own = prepare(model, request, None)?;
+    first_that_draws(request, own, |request| prepare(model, request, None))
 }
 
 /// `observed_redirect` is the report of a redirect already followed once. No second one is.
@@ -173,6 +177,9 @@ fn prepare_executed<'a>(
     attach_run_facts(&mut run.output, resource_rounds, plan.shell_report.as_ref());
     if let Some(states) = offered_states(shown_state.as_deref(), &plan.context.state, &run.output) {
         record_evidence(&mut run.output, REQUEST_STATES, states);
+    }
+    if let (Some(expanded), Some(options)) = (&expanded, request.expand_options) {
+        note_empty_page(&mut run.output, &expanded.model, options);
     }
     record_session_states(&mut run.output, chosen.offered.as_deref());
     let answers = mocked_answers(&active.state, &run.output);
@@ -346,6 +353,7 @@ fn failed_probe(
     {
         failure.evidence.get_or_insert_with(|| json!({}))[REQUEST_STATES] = states;
     }
+    note_unmounted_page(&mut failure);
     Stop::Fallback {
         reason: failure.reason,
         evidence: failure.evidence,
