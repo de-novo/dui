@@ -1,12 +1,29 @@
-// The segmented list items of the `compose` look: rows that almost touch, whose corners say
-// where in the list they are, and round off while a row is chosen or touched.
-import { answer, extend, frame, part, size } from "./entries.mjs";
+// The list items of the `compose` look. The segmented ones are rows that almost touch, whose
+// corners say where in the list they are, and round off while a row is chosen or touched.
+import { answer, extend, frame, part, size, styled } from "./entries.mjs";
 import { corners } from "./shapes.mjs";
 import { layer } from "./state-layers.mjs";
 
 const ROW = "list-row.segmented-compose";
 const IS = "variant:segmented";
 const TEXTS = { leading: "leading", overline: "overline", "supporting-text": "supporting", trailing: "trailing" };
+
+/// A `ListItem`: the row in the color of the surface, whose lines decide how high it is. The
+/// highest one holds its content at the top.
+const PLAIN = "list-row-compose";
+const UNLESS = "!variant:segmented";
+
+function plain(root, facts, tokens) {
+  const color = (name) => tokens.of(answer(facts, PLAIN, (one) => one.colors[name]));
+  const height = (form) => facts.cases[`${PLAIN}-${form}`].geometry.frame.height;
+  const top = frame(facts, `${PLAIN}-full`, "leading").y;
+  root.when.push(
+    { if: [UNLESS], style: { background: color("container") } },
+    { if: [UNLESS, "slot:overline"], style: { minHeight: height("overline") } },
+    { if: [UNLESS, "slot:overline", "slot:supporting-text"], style: { minHeight: height("full"), paddingY: top, alignItems: "start" } },
+  );
+  for (const [name, fact] of Object.entries(TEXTS)) part(root, name).style = { ...part(root, name).style, color: color(fact) };
+}
 
 /// The heights and the gaps of the rows the host laid out.
 function geometry(facts) {
@@ -37,11 +54,22 @@ function shapes(facts) {
   ];
 }
 
-export function listRow(entry, facts, tokens) {
+/// What stands before the lines takes its own width. Its letters are bolder in a segmented row.
+function leading(one, facts, base) {
+  const { color } = one.style;
+  const letters = (id, only) => {
+    const text = facts.cases[id].parts.labels.find((label) => label.frame.x === frame(facts, `${PLAIN}-full`, "leading").x).text;
+    return { ...one, type: styled(base, text).type, only: [only], style: { color } };
+  };
+  return [letters(`${PLAIN}-words`, UNLESS), letters(`${ROW}-words`, IS)];
+}
+
+export function listRow(entry, facts, tokens, base) {
   const color = (name) => tokens.of(answer(facts, ROW, (one) => one.colors[name]));
   const states = [["", []], ["selected", ["selected"]], ["disabled", ["disabled"]]];
   const named = (state, name) => (state ? state + name[0].toUpperCase() + name.slice(1) : name);
   return extend(entry, ({ root }) => {
+    plain(root, facts, tokens);
     root.when.push(
       ...geometry(facts),
       ...shapes(facts),
@@ -50,6 +78,7 @@ export function listRow(entry, facts, tokens) {
     for (const [name, fact] of Object.entries(TEXTS)) {
       part(root, name).when = states.map(([state, when]) => ({ if: [IS, ...when], style: { color: color(named(state, fact)) } }));
     }
+    root.parts = root.parts.flatMap((one) => (one.name === "leading" ? leading(one, facts, base) : [one]));
     // A segment's state layers have its shape and lie over the color of its content.
     root.parts = root.parts.flatMap((one) => {
       if (!["hover", "press", "focus"].includes(one.name)) return [one];
