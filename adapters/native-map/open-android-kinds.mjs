@@ -1,6 +1,6 @@
 // Values of Android views and Jetpack Compose whose model property holds a small structure of
 // its own: size lists, shadow strengths, edge sets, blur ramps, lights and list bullets.
-import { hasOnly } from "./native-shapes.mjs";
+import { hasOnly } from "./inputs.mts";
 
 export const NOTHING = Symbol("sets nothing");
 
