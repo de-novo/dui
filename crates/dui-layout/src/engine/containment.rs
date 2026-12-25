@@ -5,9 +5,12 @@
 //! contents at the allocated width. Records still point to the original model
 //! parent, so detached layout does not create a box in the returned tree.
 
+mod escaping;
 mod inline_size;
 
 pub(super) use inline_size::UNSUPPORTED as INLINE_SIZE_UNSUPPORTED;
+
+use escaping::independent;
 
 use super::{
     box_style::BoxContainment,
@@ -21,9 +24,7 @@ use super::{
 use crate::measure::TextStyle;
 use taffy::{
     AvailableSpace, NodeId,
-    prelude::{
-        BoxSizing, Dimension, Display, LengthPercentage, Position, Rect, Size, Style, TaffyTree,
-    },
+    prelude::{BoxSizing, Dimension, Display, LengthPercentage, Position, Rect, Size, Style},
 };
 
 /// Why the contents of a size-contained box cannot be laid out apart from it.
@@ -48,25 +49,6 @@ pub(super) struct Boundary {
 pub(super) struct SizeBoundary {
     outer: NodeId,
     inner: NodeId,
-}
-
-// An escaping positioned box must keep its original containing block, which a detached
-// layout cannot supply.
-fn independent(
-    tree: &TaffyTree<LeafContext>,
-    node: NodeId,
-    positioned: bool,
-) -> Result<bool, LayoutError> {
-    for child in tree.children(node)? {
-        let position = tree.style(child)?.position;
-        if position == Position::Fixed
-            || (position == Position::Absolute && !positioned)
-            || !independent(tree, child, positioned || position.is_positioned())?
-        {
-            return Ok(false);
-        }
-    }
-    Ok(true)
 }
 
 /// Whether the box scrolls, whose scroll extent comes from the contents in it.
@@ -107,6 +89,7 @@ impl LeafContext {
             },
             intrinsic: None,
             float_rects: Vec::new(),
+            floats_on_line: 0.0,
             replaced_shrink_to_available: false,
             no_wrap: false,
             longest_line: false,
@@ -183,7 +166,6 @@ impl Builder<'_> {
             let tracks = style.display == Display::Grid
                 && !(style.grid_template_rows.is_empty() && style.grid_template_columns.is_empty());
             let partly_given = size.width.is_some() != size.height.is_some();
-            let children = self.tree.children(outer)?;
             let reason = if outer == root {
                 Some("the outermost box of a layout pass has no parent to size it")
             } else if tracks && partly_given {
@@ -202,6 +184,9 @@ impl Builder<'_> {
                 }
                 continue;
             }
+            self.lift_viewport_boxes(outer, root)?;
+            let children = self.tree.children(outer)?;
+            self.mark_apart(outer);
             self.tree.set_children(outer, &[])?;
             let inner = self.tree.new_with_children(style.clone(), &children)?;
             if tracks && size.width.is_none() {

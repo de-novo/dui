@@ -116,7 +116,11 @@ pub(super) fn paint_image_node(
         }
         return;
     } else {
-        fitted_picture(painter, (node, model_node), values, (area, opacity), window)
+        let scale = window.scale_factor();
+        let device = |draw| scale * crate::transform::raster_stretch(draw);
+        let sample = |image, covered| crate::nearest::sampled(values, image, covered, window);
+        let place = (area, opacity);
+        fitted_picture(painter, (node, model_node), values, place, device, sample)
     };
     let Some((image, draw)) = found else {
         return;
@@ -155,13 +159,15 @@ fn is_svg(model_node: &Value) -> bool {
     model_node.get("tag").and_then(Value::as_str) == Some("svg")
 }
 
-/// The pixels of an image fitted into its content box and where they go.
-fn fitted_picture(
+/// The pixels of an image fitted into its content box and where they go. `device` gives the
+/// device pixels per layout pixel of the place that the image takes.
+pub(super) fn fitted_picture(
     painter: &SharedPainter<'_>,
     (node, model_node): (&BoxNode, &Value),
     values: &Values,
     (area, opacity): (Rect, f32),
-    window: &mut Window,
+    device: impl Fn(Rect) -> f32,
+    sample: impl FnOnce(Image, (u32, u32)) -> Image,
 ) -> Option<(Image, Rect)> {
     let adjust = image_content::adjust(values);
     let vector = painter.context.vector_image(model_node, painter.env);
@@ -196,15 +202,12 @@ fn fitted_picture(
     let shown = fitted_rect(area, shown_natural, values, painter.env, painter.scale)?;
     let draw = image_view_box::whole(shown, view_box);
     let image = decoded.or_else(|| {
-        let device = window.scale_factor() * crate::transform::raster_stretch(draw);
-        let size = crate::raster::svg_size(sides(draw), device);
+        let size = crate::raster::svg_size(sides(draw), device(draw));
         painter
             .context
             .vector_pixels(vector?, size, opacity, adjust)
     })?;
-    let device = window.scale_factor() * crate::transform::raster_stretch(draw);
-    let covered = crate::raster::svg_size(sides(draw), device);
-    let image = crate::nearest::sampled(values, image, covered, window);
+    let image = sample(image, crate::raster::svg_size(sides(draw), device(draw)));
     if view_box.is_none() {
         return Some((image, draw));
     }

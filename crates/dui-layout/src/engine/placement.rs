@@ -335,6 +335,7 @@ pub(super) fn root_origins(tree: &TaffyTree<LeafContext>, root: NodeId) -> Origi
             at
         },
         fixed: at,
+        apart: Default::default(),
     }
 }
 

@@ -14,7 +14,7 @@ use super::{
 use std::collections::BTreeMap;
 use taffy::{
     NodeId,
-    prelude::{Display, Position, Rect, TaffyTree},
+    prelude::{Display, Position, Rect, Style, TaffyTree},
 };
 
 /// The page positions that box locations are relative to. An in-flow box counts from its
@@ -24,13 +24,32 @@ pub(super) struct Origins {
     pub(super) parent: (f64, f64),
     pub(super) absolute: (f64, f64),
     pub(super) fixed: (f64, f64),
+    /// The box around them that is laid out apart, when it does not hold the absolutely
+    /// positioned or the fixed boxes in it. One without insets counts from it.
+    pub(super) apart: Apart,
+}
+
+#[derive(Clone, Copy, Default)]
+pub(super) struct Apart {
+    absolute: Option<(f64, f64)>,
+    fixed: Option<(f64, f64)>,
 }
 
 impl Origins {
-    fn of(self, position: Position) -> (f64, f64) {
-        match position {
-            Position::Absolute => self.absolute,
-            Position::Fixed => self.fixed,
+    fn of(self, style: &Style) -> (f64, f64) {
+        let Rect {
+            left,
+            right,
+            top,
+            bottom,
+        } = style.inset;
+        let written_in = |apart: Option<(f64, f64)>| {
+            let inset = [left, right, top, bottom].iter().any(|one| !one.is_auto());
+            apart.filter(|_| !inset)
+        };
+        match style.position {
+            Position::Absolute => written_in(self.apart.absolute).unwrap_or(self.absolute),
+            Position::Fixed => written_in(self.apart.fixed).unwrap_or(self.fixed),
             Position::Static | Position::Relative | Position::Sticky => self.parent,
         }
     }
@@ -45,7 +64,20 @@ impl Origins {
                 self.absolute
             },
             fixed: self.fixed,
+            apart: Apart {
+                absolute: self.apart.absolute.filter(|_| !position.is_positioned()),
+                fixed: self.apart.fixed,
+            },
         }
+    }
+
+    /// The same around the contents of a box at `at` that are laid out apart.
+    fn laid_out_apart(mut self, at: (f64, f64)) -> Self {
+        self.apart = Apart {
+            absolute: Some(at),
+            fixed: Some(at),
+        };
+        self
     }
 }
 
@@ -154,7 +186,7 @@ fn absolute_box(
     let layout = tree.layout(record.taffy).expect("layout recorded node");
     let style = tree.style(record.taffy).expect("style of a recorded node");
     let position = style.position;
-    let origin = origins.of(position);
+    let origin = origins.of(style);
     // Transforms do not move the layout box; `BoxNode::transform` carries them.
     let x = origin.0 + f64::from(layout.location.x);
     let y = origin.1 + f64::from(layout.location.y);
@@ -179,7 +211,10 @@ fn absolute_box(
         .get(&u64::from(record.taffy))
         .map_or(&[][..], Vec::as_slice);
     if !own_children.is_empty() {
-        let inside = origins.inside(position, (x, y));
+        let mut inside = origins.inside(position, (x, y));
+        if record.contents_apart {
+            inside = inside.laid_out_apart((x, y));
+        }
         for child in own_children {
             append_child_box(records, tree, *child, inside, children, &mut out.children);
         }

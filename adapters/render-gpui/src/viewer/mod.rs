@@ -2,6 +2,7 @@
 mod actions;
 mod archive;
 mod camera;
+mod caption;
 mod edge;
 pub mod evidence;
 #[path = "../../fixtures/map.rs"]

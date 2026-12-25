@@ -171,10 +171,10 @@ pub fn stroke_miterlimit_value(raw: &str) -> V {
     }
 }
 
-/// SVG 2 §13.4.3 and §13.5.2 fill-opacity and stroke-opacity: `<'opacity'>`, converted
-/// to a number clamped to [0, 1] at computed-value time. Percentages are the number
-/// divided by 100, the same scaling CSS Color 4 gives the opacity property.
-pub fn paint_opacity_value(raw: &str) -> V {
+/// CSS Color 4 §opacity, and SVG 2 §13.4.3 and §13.5.2 fill-opacity and stroke-opacity
+/// (`<'opacity'>`): a number clamped to [0, 1] at computed-value time. A percentage is the
+/// number divided by 100.
+pub fn opacity_value(raw: &str) -> V {
     if let Some(keyword) = css_wide_keyword(raw) {
         return V::Keyword {
             value: keyword.to_owned(),
@@ -203,7 +203,7 @@ pub fn paint_opacity_value(raw: &str) -> V {
         Some(value) if value.is_finite() => V::Number {
             value: value.clamp(0.0, 1.0),
         },
-        _ => unresolved(trimmed, "Unsupported paint opacity value"),
+        _ => unresolved(trimmed, "Unsupported opacity value"),
     }
 }
 
@@ -340,8 +340,8 @@ mod tests {
 
     #[test]
     fn opacity_clamps_to_zero_one() {
-        assert_eq!(paint_opacity_value("50%"), V::Number { value: 0.5 });
-        assert_eq!(paint_opacity_value("1.5"), V::Number { value: 1.0 });
-        assert_eq!(paint_opacity_value("-0.5"), V::Number { value: 0.0 });
+        assert_eq!(opacity_value("50%"), V::Number { value: 0.5 });
+        assert_eq!(opacity_value("1.5"), V::Number { value: 1.0 });
+        assert_eq!(opacity_value("-0.5"), V::Number { value: 0.0 });
     }
 }

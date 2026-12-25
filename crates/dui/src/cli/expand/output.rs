@@ -4,7 +4,8 @@ use super::arguments::ExpandArguments;
 use crate::{
     browserless_expand::{self, PreparedExpansion},
     cli::options::Failure,
-    expand_font_assets, expand_image_assets, expanded_json,
+    expand_font_assets::{self, FontMaterializeOutcome},
+    expand_image_assets, expanded_json,
     ports::{Reply, failure},
     remote_resources,
 };
@@ -135,13 +136,17 @@ impl ExpansionOutput {
             create_parent(out)?;
         }
         let images = expand_image_assets::materialize_output(&mut self.model, model_path, out);
-        let fonts = expand_font_assets::materialize_font_assets_with_runtime(
-            &self.model.metadata,
-            model_path,
-            out,
-            &execution.runtime_fonts,
-        );
-        let remote = remote_resources::materialize_remote_assets(&self.model.metadata, out);
+        let mut fonts = FontMaterializeOutcome::default();
+        let mut remote = 0;
+        for model in self.model.models() {
+            fonts += expand_font_assets::materialize_font_assets_with_runtime(
+                model,
+                model_path,
+                out,
+                &execution.runtime_fonts,
+            );
+            remote += remote_resources::materialize_remote_assets(model, out);
+        }
         if let (Some(path), Some(cascade)) = (arguments.cascade_report, &self.cascade) {
             create_parent(path)?;
             fs::write(path, cascade).map_err(output_error)?;

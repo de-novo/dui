@@ -16,6 +16,8 @@ use super::{
     },
     cache_file,
     first_run::execute_first,
+    kept_answers::StartingAnswers,
+    opened_before,
     plan::ExecutionPlan,
     session_search::{Chosen, Search, Session, choose_run, shows_sign_in},
 };
@@ -23,7 +25,7 @@ use crate::session_state::SampleKey;
 use dui_core::source_model::SourceModel;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::path::PathBuf;
+use std::{path::PathBuf, sync::Arc};
 
 /// Changes when the meaning of an entry does.
 const FOLDER: &str = "screen-openings/v1";
@@ -83,40 +85,47 @@ impl Opening {
         !self.behind_hash && self.shown == Shown::Screen
     }
 
-    /// The screen, opened with what was learned, when the run confirms it.
+    /// The screen, opened with what was learned, when the run confirms it. Otherwise the failure of
+    /// the run, where one tells of the screen itself.
     fn reopen(
         &self,
         model: &SourceModel,
         request: &PrepareModelRequest<'_>,
         plan: &ExecutionPlan,
-    ) -> Option<Chosen> {
-        let context = if self.behind_hash {
-            context_with_hash_route(&plan.context)?
+        answers: Option<Arc<StartingAnswers>>,
+    ) -> Result<Chosen, Option<ProbeFailure>> {
+        let mut context = if self.behind_hash {
+            context_with_hash_route(&plan.context).ok_or(None)?
         } else {
             plan.context.clone()
         };
+        context.starting_answers = answers;
         let search = Search::new(model, request, plan, context);
         let chosen = match &self.shown {
-            Shown::Screen => Chosen::plain(
-                execute_first(model, request, plan, &search.context)
-                    .ok()
-                    .filter(|run| run.output["metrics"]["archiveDestination"].is_null())?,
-            ),
+            Shown::Screen => {
+                let run = execute_first(model, request, plan, &search.context).map_err(Some)?;
+                if !run.output["metrics"]["archiveDestination"].is_null() {
+                    return Err(None);
+                }
+                Chosen::plain(run)
+            }
             Shown::Sample { keys, settled_url } => {
                 let keys = keys
                     .iter()
                     .map(|(store, key)| SampleKey::read_by(model, store, key))
-                    .collect::<Option<Vec<_>>>()?;
-                search.reopened(keys, settled_url)?
+                    .collect::<Option<Vec<_>>>()
+                    .ok_or(None)?;
+                search.reopened(keys, settled_url).ok_or(None)?
             }
-            Shown::SignedIn { form } => search.signed_in(form).ok()?,
-            Shown::SignedOut => search.signed_out()?,
-            Shown::Elsewhere { route } => search.forwarded_to(route)?,
+            Shown::SignedIn { form } => search.signed_in(form).map_err(|_| None)?,
+            Shown::SignedOut => search.signed_out().ok_or(None)?,
+            Shown::Elsewhere { route } => search.forwarded_to(route).ok_or(None)?,
         };
         let output = &chosen.run.output;
         (asks_for_keys(output, chosen.session.sample_keys())
             && (!self.behind_hash || keeps_routes_behind_hash(output)))
         .then_some(chosen)
+        .ok_or(None)
     }
 }
 
@@ -143,22 +152,69 @@ pub(super) fn open(
     request: &PrepareModelRequest<'_>,
     plan: &ExecutionPlan,
 ) -> Result<Chosen, ProbeFailure> {
-    if let Some(chosen) = reopen(model, request, plan) {
-        return Ok(chosen);
+    match start_again(model, request, plan) {
+        Ok(chosen) => return Ok(chosen),
+        // The remembered answers played no part in it: another run would end in the same way.
+        Err(Some(failure)) if asked_nothing(&failure) && broke_since(request, plan, &failure) => {
+            return Err(failure);
+        }
+        Err(_) => {}
     }
     let first = execute_first(model, request, plan, &plan.context);
-    let chosen = choose_run(model, request, plan, first)?;
+    let chosen = match first {
+        Err(failure) if broke_since(request, plan, &failure) => return Err(failure),
+        first => choose_run(model, request, plan, first)?,
+    };
     remember(request, plan, &chosen);
+    opened_before::remember(request, plan, &chosen);
     Ok(chosen)
 }
 
-/// The screen that the last execution of the same request opened, opened in the same way.
+/// Whether the page came to its end without a question for the layout.
+fn asked_nothing(failure: &ProbeFailure) -> bool {
+    let output = failure.output.as_ref();
+    output.is_some_and(|output| output["measurementReads"]["count"] == 0)
+}
+
+fn broke_since(
+    request: &PrepareModelRequest<'_>,
+    plan: &ExecutionPlan,
+    failure: &ProbeFailure,
+) -> bool {
+    let output = failure.output.as_ref();
+    output.is_some_and(|output| opened_before::broke_since(request, plan, output))
+}
+
+/// The screen that the last execution of the same request opened, opened in the same way and with
+/// the layout answers that it agreed with.
 pub(super) fn reopen(
     model: &SourceModel,
     request: &PrepareModelRequest<'_>,
     plan: &ExecutionPlan,
 ) -> Option<Chosen> {
-    cache_file::read::<Opening>(&place(request, plan)?)?.reopen(model, request, plan)
+    start_again(model, request, plan).ok()
+}
+
+fn start_again(
+    model: &SourceModel,
+    request: &PrepareModelRequest<'_>,
+    plan: &ExecutionPlan,
+) -> Result<Chosen, Option<ProbeFailure>> {
+    let place = place(request, plan).ok_or(None)?;
+    let known = cache_file::read::<Opening>(&place);
+    let is_known = known.is_some();
+    let opening = known.unwrap_or(Opening {
+        behind_hash: false,
+        shown: Shown::Screen,
+    });
+    let again = |answers| opening.reopen(model, request, plan, answers);
+    let answered =
+        StartingAnswers::read(request, plan).map_or(Err(None), |answers| again(Some(answers)));
+    if is_known {
+        answered.or_else(|_| again(None))
+    } else {
+        answered
+    }
 }
 
 /// Keeps how `chosen` was opened for the next execution.
@@ -177,22 +233,28 @@ pub(super) fn remember(request: &PrepareModelRequest<'_>, plan: &ExecutionPlan, 
 
 /// The place of an entry. It names the request and not the build, because it is for the next one.
 fn place(request: &PrepareModelRequest<'_>, plan: &ExecutionPlan) -> Option<PathBuf> {
+    cache_file::place(FOLDER, &request_key(request, plan)?)
+}
+
+/// What names the request to the executions after it.
+pub(super) fn request_key(
+    request: &PrepareModelRequest<'_>,
+    plan: &ExecutionPlan,
+) -> Option<Value> {
     let context = &plan.context;
     if context.redirect.is_some() {
         return None;
     }
-    cache_file::place(
-        FOLDER,
-        &json!({
-            "project": context.project_root,
-            // A document that the server entry rendered has a new place each time.
-            "document": context.server_html_tempdir.is_none().then_some(&context.html),
-            "url": context.base_url,
-            "component": request.component,
-            "state": request.state,
-            "inputs": request.inputs,
-        }),
-    )
+    // A document that a server gave has a new place each time.
+    let is_built = context.server_html_tempdir.is_none() && !context.served;
+    Some(json!({
+        "project": context.project_root,
+        "document": is_built.then_some(&context.html),
+        "url": context.base_url,
+        "component": request.component,
+        "state": request.state,
+        "inputs": request.inputs,
+    }))
 }
 
 #[cfg(test)]

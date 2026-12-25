@@ -13,9 +13,7 @@ use crate::{
         box_style::BoxContainment,
         containment,
         inline::{flow_children::flow_starts_with_inline_content, line_box::fallback_inline_strut},
-        intrinsic_limits,
-        leaf_context::IntrinsicSize,
-        line_clamp, margin_trim,
+        intrinsic_limits, line_clamp, margin_trim, natural_ratio,
         reasons::split_scrollbar_unresolved,
         style_values::keyword,
         table, text_rules,
@@ -70,9 +68,15 @@ impl Builder<'_> {
         let element = boxed.element;
         let (mut solver, frame) =
             self.box_frame(&element.id, &boxed.style, Some(&element.tag), false);
+        let mut fills_room = false;
         if element.tag == "svg"
-            && let Some(natural) = boxed.intrinsic.and_then(IntrinsicSize::pair)
+            && let Some(intrinsic) = boxed.intrinsic
+            && let Some(natural) = intrinsic.pair()
         {
+            if intrinsic.only_ratio {
+                natural_ratio::apply(&mut solver, natural);
+                fills_room = natural_ratio::fill_room(&mut solver);
+            }
             keep_drawing_ratio(&mut solver, natural);
         }
         self.drop_unplaced_marker(&mut boxed, full_line);
@@ -92,10 +96,14 @@ impl Builder<'_> {
         if previous_context == ItemContext::Flow && solver.display == Display::Flex {
             self.cap_column_minimums(&solver, &ordered);
         }
+        self.size_drawings_by_row(&solver, &ordered);
         let node = self
             .tree
             .new_with_children(solver, &ordered)
             .expect("allocate element");
+        if fills_room {
+            self.room_filling_drawings.insert(u64::from(node));
+        }
         self.intrinsic_limits
             .extend(intrinsic_limits::IntrinsicLimits::of(node, &boxed.style));
         self.note_table_role(node, boxed.role, &boxed.style);
@@ -220,6 +228,23 @@ impl Builder<'_> {
                     .set_style(child, item)
                     .expect("set automatic minimum");
                 self.capped_column_items.insert(u64::from(child));
+            }
+        }
+    }
+
+    /// Gives drawings with only a ratio an automatic width again where the row sets their
+    /// height.
+    fn size_drawings_by_row(&mut self, row: &Style, children: &[NodeId]) {
+        for &child in children {
+            if !self.room_filling_drawings.contains(&u64::from(child)) {
+                continue;
+            }
+            let mut item = self.tree.style(child).expect("built flex item").clone();
+            if natural_ratio::follows_row_height(row, &item) {
+                item.size.width = Dimension::auto();
+                self.tree
+                    .set_style(child, item)
+                    .expect("size drawing by its row");
             }
         }
     }

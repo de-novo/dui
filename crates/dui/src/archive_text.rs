@@ -676,6 +676,10 @@ impl TextMeasurer for ArchiveText<'_, '_> {
     }
 
     fn measure(&mut self, text: &str, style: &TextStyle, limit: Option<f64>) -> TextMeasure {
+        // No inline content makes no line box, even with an explicit line height.
+        if text.is_empty() {
+            return TextMeasure::default();
+        }
         match self.local(text, style, limit) {
             Ok(result) => {
                 self.found.shaped += 1;

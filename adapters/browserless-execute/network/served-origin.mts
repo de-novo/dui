@@ -97,9 +97,11 @@ const asked = new Map<string, number>();
 const replies = new Map<number, Reply>();
 const answers = new Map<string, Answer>();
 const urls = new Map<string, ServedFile>();
+/** The file of the script that was loaded last from each path. */
+const newestScripts = new Map<string, string>();
 /** Where the scripts of the document came from. */
 export const scriptAddresses = new Set<string>();
-export const servedStatistics = { requests: 0, bytes: 0, waitedMs: 0 };
+export const servedStatistics = { requests: 0, scripts: 0, bytes: 0, waitedMs: 0 };
 
 if (servedMode) {
   const client = new Worker(CLIENT, {
@@ -184,6 +186,10 @@ function answerOf(url: string, destination: string): Answer {
       throw new Error(`the local server does not answer ${url}: ${reply.error}`);
   }
   const served = savedFile(key, url, reply);
+  if (served && destination === "script") {
+    newestScripts.set(new URL(url).pathname, served.file);
+    servedStatistics.scripts += 1;
+  }
   noteServedInput(url, destination, served && reply.body);
   const answer = {
     served,
@@ -220,6 +226,12 @@ export function fetchServed(url: string, destination = "script"): ServedFile | n
   const answer = answerOf(url, destination);
   answer.fetched = true;
   return answer.served;
+}
+/** Whether another version of the script in `file` was loaded since. */
+export function isReplaced(file: string): boolean {
+  const served = urls.get(file);
+  const newest = served && newestScripts.get(new URL(served.url).pathname);
+  return newest !== undefined && newest !== file;
 }
 export function servedAt(file: string): ServedFile | undefined {
   return urls.get(file);

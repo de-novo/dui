@@ -92,6 +92,11 @@ pub(crate) fn is_request_state(name: &str) -> bool {
     GeneratedName::of(name).is_some_and(|name| name.variant.is_some())
 }
 
+/// Whether `name` is the generated state of a screen whose requests wait.
+pub(crate) fn is_loading_state(name: &str) -> bool {
+    GeneratedName::of(name).is_some_and(|name| name.variant == Some(Variant::Loading))
+}
+
 /// The generated states beside `state`, which can be one of them itself. `lists` says that a
 /// written answer the screen read has a list with items.
 pub(crate) fn request_state_names(state: &str, lists: bool) -> Vec<String> {

@@ -40,7 +40,9 @@ use planes::pass_clip;
 pub(crate) use planes::{
     depth_order, enter_plane, front_to_back, holds_planes, in_plane, with_plane,
 };
-use warp_maths::{accumulate, along_axes, local_rect, planar, similarity, tangent, turned_away};
+use warp_maths::{
+    accumulate, along_axes, changes_nothing, local_rect, planar, similarity, tangent, turned_away,
+};
 pub(crate) use warp_maths::{flat_plane, similar};
 use warped_images::{Key, paint_warped};
 pub(crate) use warped_images::{image, raster_image, tile};
@@ -206,6 +208,8 @@ impl Moved {
 
 /// How a transformed box is painted.
 enum Way {
+    /// The transform changes nothing, so the box is painted where it is.
+    InPlace,
     /// The coordinates move and scale.
     Moved(Moved),
     Warped(Box<Warp>),
@@ -241,6 +245,9 @@ fn way(
         && whole(y)
         && (k - 1.0).abs() <= 1e-9
     {
+        if outer.is_none() && !holds_planes && changes_nothing(&transform.local) {
+            return Way::InPlace;
+        }
         return Way::Moved(Moved { scale: k, x, y });
     }
     // A plane seen edge-on has no inverse and paints nothing.
@@ -289,6 +296,9 @@ pub(crate) fn paint(
         screen,
     ) {
         Way::Hidden => {}
+        // Pages write such transforms on box after box. A copy of all that each one holds would
+        // take the time that a frame has for painting.
+        Way::InPlace => with_warp(None, || paint(None, window, cx)),
         // Descendant transforms conjugate by the new painter scale when they paint.
         Way::Moved(to) => with_warp(None, || paint(Some(to), window, cx)),
         Way::Warped(warp) => with_warp(Some(*warp), || paint(None, window, cx)),
@@ -679,7 +689,7 @@ mod tests {
         let transform = node.transform.as_ref().expect("transform");
         match way(outer, node, transform, true, 1.0, screen) {
             Way::Warped(warp) => *warp,
-            Way::Moved(..) => panic!("moved"),
+            Way::InPlace | Way::Moved(..) => panic!("moved"),
             Way::Hidden => panic!("hidden"),
         }
     }
@@ -837,6 +847,7 @@ mod tests {
             let transform = node.transform.clone().expect("transform");
             way(None, &node, &transform, true, 1.0, WINDOW)
         };
+        assert!(matches!(way_of(0.0), Way::InPlace));
         assert!(matches!(way_of(30.0), Way::Moved(..)));
         assert!(matches!(way_of(30.5), Way::Warped(_)));
     }

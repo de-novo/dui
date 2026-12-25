@@ -1,6 +1,6 @@
 // Evidence for how the document addresses its routes.
 import { state } from '../host/artifacts.mjs';
-import { moduleError, uncaughtErrors } from '../host/errors.mjs';
+import { moduleError, reportedErrors, uncaughtErrors } from '../host/errors.mjs';
 import { addressReads, noteAddressReads } from './address-reads.mts';
 import { baseUrl } from '../host/options.mjs';
 import { window } from '../host/sandbox.mjs';
@@ -60,10 +60,26 @@ export function installRoutingEvidence() {
   }
 }
 
+// A router that keeps its route behind the `#` may listen to `popstate` alone. The links it draws
+// still name its routes: `#/place`, and none names another path of the site.
+function linksNameHashRoutes() {
+  const links = [...(window.document?.querySelectorAll?.('a[href]') ?? [])].flatMap((link) => {
+    try {
+      const url = new URL(link.getAttribute('href'), window.document.baseURI);
+      return url.origin === window.location.origin ? [url] : [];
+    } catch {
+      return [];
+    }
+  });
+  const here = (url) => url.pathname === window.location.pathname || url.pathname === new URL(window.document.baseURI).pathname;
+  return links.some((url) => url.hash.startsWith('#/')) && links.every(here);
+}
+
 // Evaluate DOM identity while the selected nodes are still connected.
 // A later callback may replace them with identical markup, change URL
 // history, or register a router after the selected time.
 export function documentRouting(outputLocation) {
+  const undisturbed = !moduleError && !uncaughtErrors.length && !reportedErrors.length;
   const settledHash = outputLocation.hash ?? '';
   const hashRouteChanged = settledHash.startsWith('#/') && settledHash !== routingEvidence.initialHash;
   const onhashchangeAssigned = typeof window.onhashchange === 'function';
@@ -77,6 +93,8 @@ export function documentRouting(outputLocation) {
     routingEvidence.popstateListeners
     + (onpopstateAssigned ? 1 : 0)
     + routingEvidence.pathHistoryCalls;
+  const hashLinks = hashEvidenceCount === 0 && routingEvidence.popstateListeners > 0 &&
+    routingEvidence.pathHistoryCalls === 0 && linksNameHashRoutes();
   // Editors can subscribe to fragment changes for document state. A listener
   // alone cannot displace a route-specific document with matching URL history.
   const currentContent = originalContent ? documentContent() : null;
@@ -84,11 +102,10 @@ export function documentRouting(outputLocation) {
   const retainedMappedContent = currentContent && originalContent.main === currentContent.main &&
     retainedHeading && originalContent.text === currentContent.text &&
     originalContent.title === currentContent.title && shellHasInitialMarkup && shellInlineScriptData > 0 &&
-    shellModuleScripts > 0 && moduleCache.size > 0 && !moduleError && !uncaughtErrors.length;
+    shellModuleScripts > 0 && moduleCache.size > 0 && undisturbed;
   const unchangedAddress = outputLocation.href === baseUrl && !routingEvidence.initialHash &&
     !settledHash && !observedFragmentChange && !routingEvidence.hashHistoryCalls;
-  const retainedBody = Boolean(mountedBody && !moduleError && !uncaughtErrors.length &&
-    retainsMountedBody());
+  const retainedBody = Boolean(mountedBody && undisturbed && retainsMountedBody());
   const retainedMappedPath = unchangedAddress && (retainedMappedContent || retainedBody) && !routingEvidence.pathHistoryCalls;
   const retainedDocumentPath = unchangedAddress &&
     ((state.archivedRoute === routingEvidence.initialPathname && routingEvidence.pathHistoryCalls > 0) ||
@@ -98,7 +115,7 @@ export function documentRouting(outputLocation) {
   const routeInFragment = routingEvidence.initialHash.startsWith('#/') && read.hash && !read.pathname &&
     !routingEvidence.pathHistoryCalls;
   const observedRoutingMode = retainedDocumentPath ? 'path'
-    : hashEvidenceCount > 0 || routeInFragment ? 'hash' : (pathEvidenceCount > 0 ? 'path' : 'unresolved');
+    : hashEvidenceCount > 0 || hashLinks || routeInFragment ? 'hash' : (pathEvidenceCount > 0 ? 'path' : 'unresolved');
   return {
     observedMode: observedRoutingMode,
     ...(retainedDocumentPath ? { retainedDocumentPath: true } : {}),
@@ -119,5 +136,6 @@ export function documentRouting(outputLocation) {
     pathHistoryCalls: routingEvidence.pathHistoryCalls,
     addressReads: read,
     hashRouteChanged,
+    ...(hashLinks ? { hashLinks } : {}),
   };
 }

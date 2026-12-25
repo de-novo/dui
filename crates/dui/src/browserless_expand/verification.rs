@@ -15,6 +15,8 @@ pub(super) const LAYOUT_READ_UNKNOWN: &str = "layout-read-unknown";
 /// Diagnostic code and `unverified` reason of an execution that used random values no seed
 /// reaches. Such a value can decide any branch, so another run may draw another screen.
 pub(super) const RANDOM_VALUES_UNSEEDED: &str = "random-values-unseeded";
+/// Two runs of a static document with the same input that do not give the same page.
+pub(super) const EXECUTED_RUNS_DIFFER: &str = "executed-runs-differ";
 pub(super) const SCRIPT_ANIMATION_UNVERIFIED: &str = "script-animation-unverified";
 /// Diagnostic code and `unverified` reason of the combined output of an execution that never
 /// reached the quiet-settle condition. The per-element `time-dependent` markers still explain
@@ -140,7 +142,7 @@ const UNVERIFIED_EXECUTIONS: [&str; 8] = [
     SCRIPT_ANIMATION_UNVERIFIED,
     RANDOM_VALUES_UNSEEDED,
     SHADOW_ROOT_UNRESOLVED,
-    "runtime-only-document-elements",
+    EXECUTED_RUNS_DIFFER,
     "dialog-presentation-unverified",
 ];
 

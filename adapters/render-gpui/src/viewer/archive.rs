@@ -14,6 +14,7 @@ mod mock_values;
 mod mocked;
 mod node_facts;
 mod overlay;
+mod page_errors;
 mod projection;
 mod reading;
 mod reports;

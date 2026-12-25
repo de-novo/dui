@@ -61,7 +61,7 @@ objc2-foundation = { version = "0.3.2", default-features = false, features = ["s
 [target.'cfg(target_os = "macos")'.dev-dependencies]
 gpui_platform_apple = { version = "=0.3.0", default-features = false, features = ["font-kit"] }
 
-[target.'cfg(target_os = "linux")'.dev-dependencies]
+[target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
 gpui_renderer_wgpu = { version = "=0.3.0", default-features = false }
 
 [target.'cfg(target_family = "wasm")'.dependencies]
