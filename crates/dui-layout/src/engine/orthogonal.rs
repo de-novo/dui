@@ -219,7 +219,9 @@ fn build_vertical(
         .orthogonal
         .laid_out
         .insert(element.id.clone(), turned);
-    Some(builder.build_element(&stand_in, inherited, parent))
+    Some(crate::turns::finish(
+        builder.build_element(&stand_in, inherited, parent),
+    ))
 }
 
 /// An axis of a box in the frame its style is in.

@@ -94,6 +94,7 @@ mod document;
 mod dot_pattern;
 mod fill_geometry;
 mod length_sum;
+mod model_in_turns;
 mod model_nodes;
 mod paint_images;
 mod report;

@@ -221,7 +221,7 @@ async fn layout_pass(
     let writing_modes = WritingModes::of(component_root);
     turn().await;
     let mut builder = Builder::new(&scope, containers, writing_modes, scrollbars, measurer);
-    let Some(root) = builder.build_root(component_root, &scope.inherited)? else {
+    let Some(root) = builder.build_root(component_root, &scope.inherited).await? else {
         return Err(LayoutError(
             "component expands to no layout nodes".to_owned(),
         ));

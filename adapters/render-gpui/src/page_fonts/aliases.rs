@@ -5,7 +5,7 @@
 //! viewer can name it.
 
 use super::registry::Page;
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 /// The start of every alias. It is no family name a font may have, since no installed font
 /// is named after a hash.
@@ -44,6 +44,18 @@ const GENERIC: [&str; 14] = [
 /// The properties that name families.
 const FAMILY_PROPERTIES: [&str; 2] = ["fontFamily", "lineStrutFontFamily"];
 
+fn names_families(object: &Map<String, Value>) -> bool {
+    object
+        .get("property")
+        .and_then(Value::as_str)
+        .is_some_and(|property| FAMILY_PROPERTIES.contains(&property))
+}
+
+/// Whether [`rewrite`] does not look at each part of `object` on its own.
+pub(crate) fn is_whole(object: &Map<String, Value>) -> bool {
+    object.contains_key("symbol") || names_families(object)
+}
+
 /// Name the page's families by their aliases in every declaration of `model` that names some.
 /// An icon glyph (`symbol`) keeps its names: it is drawn from its own font file.
 pub(crate) fn rewrite(model: &mut Value, page: &Page) {
@@ -52,10 +64,7 @@ pub(crate) fn rewrite(model: &mut Value, page: &Page) {
             if object.contains_key("symbol") {
                 return;
             }
-            if object
-                .get("property")
-                .and_then(Value::as_str)
-                .is_some_and(|property| FAMILY_PROPERTIES.contains(&property))
+            if names_families(object)
                 && let Some(value) = object.get_mut("value")
             {
                 rename_stack(value, page);

@@ -5,7 +5,6 @@ use super::{
     native_paint, node_styles::settled_paint_context, text_font, text_runs::GlyphCoverage,
 };
 use crate::{LayoutBox, RenderEnv};
-use dui_core::source_model::SourceModel;
 use dui_layout::{
     BoxNode, BoxTree, EdgeSizes, LayoutInput, LengthUnitsById, TextLineFragment, TextMeasurer,
     TextStyle,
@@ -14,7 +13,7 @@ use dui_layout::{
     turns::{finish, turn},
 };
 use gpui::WindowTextSystem;
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use serde_json::Value;
 use std::{collections::BTreeMap, rc::Rc};
 
@@ -103,7 +102,8 @@ pub(crate) async fn layout_page(
     component: Option<&str>,
     text_system: Rc<WindowTextSystem>,
 ) -> Result<SharedLayout, String> {
-    let source = SourceModel::deserialize(model)
+    let source = crate::model_in_turns::read(model)
+        .await
         .map_err(|error| format!("model does not parse as schema v1: {error}"))?;
     turn().await;
     let component_id = component
