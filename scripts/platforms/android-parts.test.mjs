@@ -19,7 +19,7 @@ test("an included layout stands in the place of its element", () => {
 
 test("an include gives its place only with both of its lengths", async () => {
   const { withLayout } = await import("../../adapters/native-map/included-layouts.mjs");
-  const { changeRules } = await import("../../adapters/native-map/content-rules.mjs");
+  const { changeRules } = await import("../../adapters/native-map/content.mts");
   const root = { type: "FrameLayout", arguments: { layout_width: 10, layout_height: 20, layout_margin: 4, padding: 2 } };
   const at = (args) => withLayout(changeRules("android").layouts, { type: "include", arguments: { layout: root, ...args } }, (type) => type).arguments;
   assert.deepEqual(at({ layout_width: 50, layout_gravity: "end" }), root.arguments);

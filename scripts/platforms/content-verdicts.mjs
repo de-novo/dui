@@ -7,8 +7,7 @@
 // (input-proofs.mjs): that a table names it is not enough.
 import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { contentRule, contentRules } from "../../adapters/native-map/content-rules.mjs";
-import { inputs } from "../../adapters/native-map/content-tables.mjs";
+import { contentRule, contentRules, inputs } from "../../adapters/native-map/content.mts";
 import { bindingFor } from "../../adapters/native-map/controls.mjs";
 import { iconSymbol } from "../../adapters/native-map/icon-names.mjs";
 import { provenInputs } from "./input-proofs.mjs";

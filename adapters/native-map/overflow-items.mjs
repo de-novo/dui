@@ -2,7 +2,7 @@
 // rows in a bar, the group of buttons and the flow layouts. How many items fit is a fact of the
 // laid-out screen, which the app's most items can decide alone. `overflow` of rules/input/content
 // says what each row calls its parts, and what an item becomes in the menu of the indicator.
-import { returned } from "./callback-results.mjs";
+import { returned } from "./content.mts";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const lastName = (name) => name?.split(".").at(-1);

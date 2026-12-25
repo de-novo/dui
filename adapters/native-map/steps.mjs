@@ -5,7 +5,7 @@
 //
 // https://api.flutter.dev/flutter/material/Stepper-class.html
 import { isDeepStrictEqual } from "node:util";
-import { returned } from "./callback-results.mjs";
+import { returned } from "./content.mts";
 
 const lastName = (value) => (typeof value === "string" ? value.split(".").at(-1) : value);
 const isStep = (value) => !!value && typeof value === "object" && typeof value.type === "string";

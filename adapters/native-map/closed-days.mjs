@@ -1,7 +1,7 @@
 // The days that the app's own code does not allow in a calendar. The caller runs the code for the
 // days on show and gives what it returned for each, by the date (`{ result: { "2026-12-25": false } }`),
 // and for the years in the same way. Code that the app does not have allows every day.
-import { returned } from "./callback-results.mjs";
+import { returned } from "./content.mts";
 
 const DAY = 86_400_000;
 const lastName = (name) => (typeof name === "string" ? name.split(".").at(-1) : undefined);

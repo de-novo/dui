@@ -2,7 +2,7 @@
 // slice of another, one joins several, one says which row is selected. What a filter, a sorter
 // or a function of the app decides is the app's own code, so its `result` has to be given.
 // `models` of `modelLists` in rules/input/content names what each class does.
-import { returned } from "./callback-results.mjs";
+import { returned } from "./content.mts";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const isCount = (value) => Number.isInteger(value) && value >= 0;

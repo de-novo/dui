@@ -2,7 +2,7 @@
 // once it is inflated, and the one that a preference has instead of its usual row. The caller gives
 // the root view of the file. `layouts` of rules/input/content says which argument has it, and what
 // the element in the source keeps of its own place.
-import { returned } from "./callback-results.mjs";
+import { returned } from "./content.mts";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const isView = (value) => typeof value?.type === "string";

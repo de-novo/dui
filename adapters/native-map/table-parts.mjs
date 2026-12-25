@@ -5,7 +5,7 @@
 // are any views makes the rows itself (`$rows`).
 import { asTable } from "./collection-lists.mjs";
 import { partOf } from "./content-actions.mjs";
-import { contentRules } from "./content-rules.mjs";
+import { contentRules } from "./content.mts";
 import { editedRow, editingNames, editsIn, editsOf } from "./edited-rows.mjs";
 import { branched, outlineOf, placedRow } from "./outline-rows.mjs";
 import { framed } from "./framed-pictures.mjs";

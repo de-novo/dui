@@ -1,7 +1,7 @@
 // A page with a bar of tabs that shows one page at a time: the bar marks the tab and the page of
 // that tab shows. The position is that of the controller, or the one the bar starts with.
 // `tabPages` of rules/input/content names the classes and their arguments.
-import { returned } from "./callback-results.mjs";
+import { returned } from "./content.mts";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const isNode = (value) => !!value && typeof value === "object" && typeof value.type === "string";

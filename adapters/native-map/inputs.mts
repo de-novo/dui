@@ -27,7 +27,7 @@ function transfer(reader: object, value: unknown, batch = false, keys: string[] 
       ? value.map((item) => ({ reader, value: item }))
       : { reader, value };
   if (Array.isArray(request)) {
-    for (const name of keys) request.push({ reader: { op: "lookup" }, value: name });
+    for (const name of keys) request.push(lookupRequest(name));
   }
   const result = call(
     request,
@@ -87,10 +87,12 @@ function rememberName(value: string, result: Names) {
   names.set(value, result);
 }
 
+const lookupRequest = (value: string) => ({ reader: { op: "lookup" }, value });
+
 function lookup(value: string): Names {
   const previous = names.get(value);
   if (previous) return previous;
-  const result: Names = call({ reader: { op: "lookup" }, value });
+  const result: Names = call(lookupRequest(value));
   rememberName(value, result);
   return result;
 }
@@ -115,13 +117,34 @@ export function readElements(
   const keys = [
     ...new Set(elements.flatMap((row) => row.map((f) => f.platform + "/" + f.path))),
   ].filter((k) => !names.has(k));
-  const resolved: Fact[][] = transfer({ op: "resolve", theme }, elements, true, keys);
-  const rows: Fact[][] = transfer({ op: "expand" }, resolved.map(construct), true);
+  // The remaining SDK readers replace every changed fact. Reuse the Rust
+  // expansion only for rows whose members and order stayed identical.
+  const pairs: [Fact[], Fact[] | null][] = transfer({ op: "resolve", theme }, elements, true, keys);
+  const changed: number[] = [];
+  const rows = pairs.map(([facts, expanded], index) => {
+    const built = construct(facts);
+    if (built.length === facts.length && built.every((f, i) => f === facts[i]))
+      return expanded ?? facts;
+    changed.push(index);
+    return built;
+  });
+  if (changed.length) {
+    const next = transfer(
+      { op: "expand" },
+      changed.map((i) => rows[i]),
+      true,
+    );
+    changed.forEach((index, i) => {
+      rows[index] = next[i];
+    });
+  }
   if (rows.length > 1 || rows[0]?.length > 1) {
     const checks = [];
     for (const row of rows)
       for (const fact of row) {
-        const fields = names.get(fact.platform + "/" + fact.path)?.[4];
+        const key = fact.platform + "/" + fact.path;
+        if (!names.has(key)) checks.push(lookupRequest(key));
+        const fields = names.get(key)?.[4];
         if (fields) checks.push(onlyRequest(fact.value, fields.allowed));
         if (Array.isArray(fact.value)) checks.push(hexRequest(fact.value));
       }

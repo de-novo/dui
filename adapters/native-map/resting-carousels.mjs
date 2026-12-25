@@ -2,7 +2,7 @@
 // it, with the whole item in the middle of the box, cut at its sides. How long the items are
 // depends on the room of the carousel, which only its layout knows: `laidOut` of the widget.
 // `carousels` of rules/input/content has the names.
-import { returned } from "./callback-results.mjs";
+import { returned } from "./content.mts";
 import { restingItems } from "./keylines.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
