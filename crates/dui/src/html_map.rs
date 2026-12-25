@@ -61,6 +61,7 @@ impl Renderer for HtmlLinks<'_> {
         let loopback::Answer {
             path: reached,
             body,
+            ..
         } = loopback::get(loopback::Server::own(*port), path, "document")?;
         let html = String::from_utf8_lossy(&body);
         let origin = format!("http://127.0.0.1:{port}");

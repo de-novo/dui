@@ -19,6 +19,8 @@ type Headers = Vec<(String, String)>;
 pub struct Answer {
     /// The path that answered, after redirects.
     pub path: String,
+    /// The type of the body without its parameters, in lowercase; empty when the server names none.
+    pub kind: String,
     pub body: Vec<u8>,
 }
 
@@ -55,7 +57,10 @@ pub fn get(server: Server, path: &str, destination: &str) -> Result<Answer, Fail
             continue;
         }
         return if (200..300).contains(&status) {
-            Ok(Answer { path, body })
+            let kind = header(&headers, "content-type").unwrap_or_default();
+            let kind = kind.split(';').next().unwrap_or_default();
+            let kind = kind.trim().to_ascii_lowercase();
+            Ok(Answer { path, kind, body })
         } else {
             Err(Failure::Refused(format!("{path} answered {status}")))
         };
@@ -99,6 +104,7 @@ fn accept(destination: &str) -> &'static str {
     match destination {
         "document" => "text/html,application/xhtml+xml",
         "style" => "text/css,*/*;q=0.1",
+        "image" => "image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5",
         _ => "*/*",
     }
 }
