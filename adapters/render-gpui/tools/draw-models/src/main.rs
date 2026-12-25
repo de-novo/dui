@@ -255,7 +255,7 @@ fn show(
             let card = lay_out(model, &env, window)?;
             let boxes = env::var_os("DUI_DRAW_BOXES")
                 .map(|_| flatten_layout_evidence(&card.layout.tree, Some(&card.context)));
-            let report = (card.report.clone(), painted_texts(&card.layout.tree), boxes);
+            let report = (card.report(model), painted_texts(&card.layout.tree), boxes);
             let view = view
                 .downcast::<Sheet>()
                 .map_err(|_| "the window has another view".to_owned())?;

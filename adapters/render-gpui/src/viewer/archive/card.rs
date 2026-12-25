@@ -417,7 +417,7 @@ impl Card {
     }
 
     /// The model of the screen with the values that the card has now.
-    fn projected(&self, env: &RenderEnv) -> Result<Value, String> {
+    pub(super) fn projected(&self, env: &RenderEnv) -> Result<Value, String> {
         let (mut model, mut component) = match self.executed_state() {
             Some(state) => ((*state.metadata).clone(), (*state.component).clone()),
             None => self.opened()?,
