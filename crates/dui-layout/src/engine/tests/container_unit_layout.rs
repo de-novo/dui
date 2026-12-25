@@ -271,11 +271,12 @@ fn percentage_query_width_through_stretched_fractional_grid_item() {
         (true, 120.)
     );
     // CSS Grid §6.6: the automatic minimum of an item is zero in columns with a minimum of
-    // zero, whatever it holds. In plain `1fr` columns it counts the contents.
+    // zero, whatever it holds. In plain `1fr` columns it counts the contents, unless the
+    // item sets a minimum of its own (§12.5).
     let automatic = || vec![declaration(P::MinWidth, keyword("auto"))];
     assert_eq!(case(false, vec![], automatic(), vec![]), (true, 150.));
     assert!(!case(true, vec![], automatic(), vec![]).0);
-    assert!(!case(true, vec![], vec![], vec![]).0);
+    assert_eq!(case(true, vec![], vec![], vec![]), (true, 150.));
     assert!(
         !case(
             false,
@@ -296,15 +297,112 @@ fn percentage_query_width_through_stretched_fractional_grid_item() {
             "{property:?}"
         );
     }
-    for property in [P::MinWidth, P::MaxWidth] {
+    // Columns that the item asks for change nothing as long as the grid has them.
+    let number = |value| sm::StyleValue::Number { value };
+    for (start, end, expected) in [
+        (keyword("span 2"), keyword("auto"), (true, 300.)),
+        (keyword("auto"), keyword("span 2"), (true, 300.)),
+        (number(1.), number(-1.), (true, 300.)),
+        (number(2.), number(3.), (true, 150.)),
+    ] {
+        let place = vec![
+            declaration(P::GridColumnStart, start),
+            declaration(P::GridColumnEnd, end),
+        ];
+        assert_eq!(case(false, vec![], place, vec![]), expected);
+    }
+    for (start, end) in [
+        (keyword("span 3"), keyword("auto")),
+        (number(1.), number(4.)),
+        (number(3.), number(3.)),
+    ] {
+        let place = vec![
+            declaration(P::GridColumnStart, start),
+            declaration(P::GridColumnEnd, end),
+        ];
+        assert!(!case(false, vec![], place, vec![]).0);
+    }
+    // The item is 150 wide whatever it holds, so that a part of it is a definite limit.
+    for (property, width) in [(P::MinWidth, 150.), (P::MaxWidth, 75.)] {
+        let limit = vec![declaration(property, length(50., sm::LengthUnit::Percent))];
+        assert_eq!(case(false, vec![], vec![], limit), (true, width));
+    }
+}
+
+/// Widths of Chrome 161. The grid is 300 px wide, and the first item holds a box of
+/// 180 px that only a column with an `auto` minimum counts.
+#[test]
+fn a_query_container_in_a_grid_column_is_as_wide_as_the_column() {
+    use sm::StyleProperty as P;
+    let fixed = || {
+        sm::GridTrack::Length(
+            sm::Length {
+                value: 80.,
+                unit: sm::LengthUnit::Px,
+            }
+            .into(),
+        )
+    };
+    let share = |fr| sm::GridTrack::Fraction(sm::FractionTrack { fr });
+    let case = |tracks: Vec<sm::GridTrack>, grid_rules: Vec<_>, item_rules: Vec<_>| {
+        let mut wide = element("wide", "div", vec![]);
+        wide.style.push(declaration(P::Width, px(180.)));
+        let first = element("first", "div", vec![sm::Node::Element(wide)]);
+        let mut content = element("content", "div", vec![]);
+        content.style.push(declaration(P::Width, px(900.)));
+        let mut query = element("query", "div", vec![sm::Node::Element(content)]);
+        query
+            .style
+            .push(declaration(P::ContainerType, keyword("inline-size")));
+        let mut item = element("item", "div", vec![sm::Node::Element(query)]);
+        item.style.extend(item_rules);
+        let mut grid = element(
+            "grid",
+            "div",
+            vec![sm::Node::Element(first), sm::Node::Element(item)],
+        );
+        grid.style.extend([
+            declaration(P::Display, keyword("grid")),
+            declaration(P::Width, px(300.)),
+        ]);
+        if !tracks.is_empty() {
+            let columns = sm::StyleValue::Tracks { tracks };
+            grid.style
+                .push(declaration(P::GridTemplateColumns, columns));
+        }
+        grid.style.extend(grid_rules);
+        let root = element("root", "div", vec![sm::Node::Element(grid)]);
+        let (tree, facts) = layout_test_tree_facts(root);
+        (
+            facts["query"].inline_size_input_proven,
+            box_by_id(&tree, "query").width,
+        )
+    };
+    let least = || vec![declaration(P::MinWidth, px(0.))];
+    for (tracks, width) in [
+        (vec![fixed(), share(1.)], 220.),
+        (vec![share(1.), share(1.)], 120.),
+        (vec![share(1.), share(2.)], 120.),
+        (vec![fixed(), fixed()], 80.),
+        (vec![], 300.),
+    ] {
+        assert_eq!(
+            case(tracks.clone(), vec![], least()),
+            (true, width),
+            "{tracks:?}"
+        );
+    }
+    // A fixed column has no automatic minimum for its items to count in (§6.6), a share has.
+    assert_eq!(case(vec![fixed(), fixed()], vec![], vec![]), (true, 80.));
+    let start = || vec![declaration(P::JustifyContent, keyword("start"))];
+    for (tracks, grid_rules, item_rules) in [
+        (vec![fixed(), share(1.)], vec![], vec![]),
+        (vec![], vec![], vec![]),
+        (vec![], start(), least()),
+    ] {
         assert!(
-            !case(
-                false,
-                vec![],
-                vec![],
-                vec![declaration(property, length(50., sm::LengthUnit::Percent))]
-            )
-            .0
+            !case(tracks.clone(), grid_rules, item_rules).0,
+            "{tracks:?}"
         );
     }
 }
@@ -400,6 +498,131 @@ fn column_stretch_requires_a_definite_single_line_cross_size() {
             "{property:?}"
         );
     }
+}
+
+/// Flexbox §4.5: only along the line does the automatic minimum of an item count its contents.
+#[test]
+fn a_width_across_the_line_does_not_count_the_contents() {
+    use sm::StyleProperty as P;
+    let case = |flex_rules: Vec<sm::StyleDeclaration>, item_rules: Vec<sm::StyleDeclaration>| {
+        let mut query = element("query", "div", vec![]);
+        let container = declaration(P::ContainerType, keyword("inline-size"));
+        query.style.push(container);
+        let mut item = element("item", "main", vec![sm::Node::Element(query)]);
+        item.style.extend(item_rules);
+        let mut flex = element("flex", "div", vec![sm::Node::Element(item)]);
+        flex.style.extend([
+            declaration(P::Display, keyword("flex")),
+            declaration(P::Direction, keyword("column")),
+            declaration(P::Width, px(300.)),
+        ]);
+        flex.style.extend(flex_rules);
+        let root = element("root", "div", vec![sm::Node::Element(flex)]);
+        let (tree, facts) = layout_test_tree_facts(root);
+        (
+            facts["query"].inline_size_input_proven,
+            box_by_id(&tree, "query").width,
+        )
+    };
+    let full = || declaration(P::Width, length(100., sm::LengthUnit::Percent));
+    // A centered column with a largest width, as the main column of a page has it.
+    let centered = || {
+        vec![
+            full(),
+            declaration(P::MaxWidth, px(200.)),
+            declaration(P::MarginStart, keyword("auto")),
+            declaration(P::MarginEnd, keyword("auto")),
+        ]
+    };
+    assert_eq!(case(vec![], centered()), (true, 200.));
+    let aligned = |value| vec![declaration(P::AlignItems, keyword(value))];
+    assert_eq!(case(aligned("center"), vec![full()]), (true, 300.));
+    let fixed = vec![declaration(P::Width, px(120.))];
+    assert_eq!(case(vec![], fixed.clone()), (true, 120.));
+
+    let row = || vec![declaration(P::Direction, keyword("row"))];
+    assert!(!case(row(), vec![full()]).0);
+    assert!(!case(row(), fixed).0);
+    assert!(!case(aligned("center"), vec![]).0);
+    let unknown = declaration(P::Direction, unproven_test_length("unknown"));
+    assert!(!case(vec![unknown], vec![full()]).0);
+}
+
+/// A width that is not known is never given to the contents as a number, however far above the
+/// container the open size or limit is.
+#[test]
+fn an_undecided_limit_above_a_container_leaves_its_width_unproven() {
+    use sm::StyleProperty as P;
+    let proven = |display: &str, limit: Option<P>, between: bool| {
+        let mut query = element("query", "div", vec![]);
+        query
+            .style
+            .push(declaration(P::ContainerType, keyword("inline-size")));
+        let inner = if between {
+            element("between", "div", vec![sm::Node::Element(query)])
+        } else {
+            query
+        };
+        let mut item = element("item", "main", vec![sm::Node::Element(inner)]);
+        item.style
+            .push(declaration(P::Width, length(100., sm::LengthUnit::Percent)));
+        item.style
+            .extend(limit.map(|limit| declaration(limit, unproven_test_length("unknown"))));
+        let mut parent = element("parent", "div", vec![sm::Node::Element(item)]);
+        parent.style.extend([
+            declaration(P::Display, keyword(display)),
+            declaration(P::Direction, keyword("column")),
+            declaration(P::Width, px(300.)),
+        ]);
+        let root = element("root", "div", vec![sm::Node::Element(parent)]);
+        layout_test_tree_facts(root).1["query"].inline_size_input_proven
+    };
+    for display in ["flex", "block"] {
+        for between in [false, true] {
+            assert!(proven(display, None, between), "{display}");
+            for limit in [P::MaxWidth, P::MinWidth, P::Width] {
+                let name = format!("{display} {limit:?}");
+                assert!(!proven(display, Some(limit), between), "{name}");
+            }
+        }
+    }
+}
+
+/// A limit that is a part of the containing block is as sure as the width of that block.
+#[test]
+fn a_percentage_limit_is_proven_with_its_containing_block() {
+    use sm::StyleProperty as P;
+    let percent = |value| length(value, sm::LengthUnit::Percent);
+    let limited = |container: Vec<sm::StyleDeclaration>, limits: Vec<sm::StyleDeclaration>| {
+        let mut query = element("query", "div", vec![]);
+        query
+            .style
+            .push(declaration(P::ContainerType, keyword("inline-size")));
+        let mut item = element("item", "main", vec![sm::Node::Element(query)]);
+        item.style.extend([
+            declaration(P::FlexBasis, percent(0.)),
+            declaration(P::Grow, sm::StyleValue::Number { value: 1. }),
+            declaration(P::MinWidth, px(0.)),
+        ]);
+        item.style.extend(limits);
+        let mut row = element("row", "div", vec![sm::Node::Element(item)]);
+        row.style.push(declaration(P::Display, keyword("flex")));
+        row.style.extend(container);
+        let mut root = element("root", "div", vec![sm::Node::Element(row)]);
+        root.style.push(declaration(P::Width, px(300.)));
+        let (tree, facts) = layout_test_tree_facts(root);
+        (
+            facts["query"].inline_size_input_proven,
+            box_by_id(&tree, "query").width,
+        )
+    };
+    let half = || vec![declaration(P::MaxWidth, percent(50.))];
+    let full = || vec![declaration(P::Width, percent(100.))];
+    assert_eq!(limited(full(), half()), (true, 150.));
+    assert_eq!(limited(vec![], half()), (true, 150.));
+    // This row is as wide as its contents.
+    let shrinks = || vec![declaration(P::Position, keyword("absolute"))];
+    assert!(!limited(shrinks(), half()).0);
 }
 
 #[test]

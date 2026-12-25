@@ -164,12 +164,22 @@ fn rgb_channel(raw: &str) -> Option<f64> {
     }
 }
 
+/// The number of one component. A missing component, `none`, is drawn as zero (CSS Color 4 §4.4,
+/// https://www.w3.org/TR/css-color-4/#missing).
+fn component(raw: &str) -> Option<f64> {
+    if raw.eq_ignore_ascii_case("none") {
+        Some(0.0)
+    } else {
+        raw.parse().ok()
+    }
+}
+
 fn alpha_channel(raw: &str) -> Option<f64> {
     let raw = raw.trim();
     if let Some(percent) = raw.strip_suffix('%') {
         Some(percent.parse::<f64>().ok()? / 100.0)
     } else {
-        raw.parse::<f64>().ok()
+        component(raw)
     }
 }
 
@@ -284,7 +294,7 @@ fn parse_lightness(raw: &str) -> Option<f64> {
     if let Some(percent) = raw.strip_suffix('%') {
         Some(percent.parse::<f64>().ok()? / 100.0)
     } else {
-        raw.parse::<f64>().ok()
+        component(raw)
     }
 }
 
@@ -297,7 +307,7 @@ fn parse_hue(raw: &str) -> Option<f64> {
     } else if let Some(value) = raw.strip_suffix("rad") {
         Some(value.parse::<f64>().ok()?.to_degrees())
     } else {
-        raw.parse::<f64>().ok()
+        component(raw)
     }
 }
 
@@ -309,8 +319,8 @@ fn oklab_color(s: &str) -> Option<AbsoluteColor> {
         return None;
     }
     let lightness = parse_lightness(parts[0])?;
-    let a = parts[1].parse::<f64>().ok()?;
-    let b = parts[2].parse::<f64>().ok()?;
+    let a = component(parts[1])?;
+    let b = component(parts[2])?;
     if ![lightness, a, b].iter().all(|v| v.is_finite()) {
         return None;
     }
@@ -325,7 +335,7 @@ fn oklch_color(s: &str) -> Option<AbsoluteColor> {
         return None;
     }
     let lightness = parse_lightness(parts[0])?;
-    let chroma = parts[1].parse::<f64>().ok()?;
+    let chroma = component(parts[1])?;
     let hue = parse_hue(parts[2])?;
     if ![lightness, chroma, hue].iter().all(|v| v.is_finite()) {
         return None;
@@ -339,7 +349,7 @@ fn oklch_color(s: &str) -> Option<AbsoluteColor> {
 fn lab_lightness(raw: &str) -> Option<f64> {
     let value = match raw.strip_suffix('%') {
         Some(percent) => percent.parse::<f64>().ok()?,
-        None => raw.parse::<f64>().ok()?,
+        None => component(raw)?,
     };
     Some(value.clamp(0.0, 100.0))
 }
@@ -347,7 +357,7 @@ fn lab_lightness(raw: &str) -> Option<f64> {
 fn lab_component(raw: &str, percent_reference: f64) -> Option<f64> {
     match raw.strip_suffix('%') {
         Some(percent) => Some(percent.parse::<f64>().ok()? / 100.0 * percent_reference),
-        None => raw.parse::<f64>().ok(),
+        None => component(raw),
     }
 }
 
@@ -573,6 +583,26 @@ fn interpolate_rectangular(
     )
 }
 
+/// Whether a mix may take a missing component from the other color instead of zero (CSS Color 4
+/// §12.2). Only a missing hue of a mix in a space without a hue is known to stay zero.
+fn carries_missing(color: &str, space: ColorSpace) -> bool {
+    let color = color.to_ascii_lowercase();
+    let missing = |text: &str| {
+        text.split(|c: char| !c.is_ascii_alphabetic())
+            .any(|w| w == "none")
+    };
+    if !missing(&color) {
+        return false;
+    }
+    let hue_only = ["oklch(", "lch("].iter().any(|name| {
+        color.strip_prefix(name).is_some_and(|inner| {
+            let mut words = inner.split_ascii_whitespace().enumerate();
+            words.all(|(at, word)| at == 2 || !missing(word))
+        })
+    });
+    space == ColorSpace::Oklch || !hue_only
+}
+
 fn color_mix(s: &str) -> Option<(AbsoluteColor, String)> {
     let inner = s.strip_prefix("color-mix(")?.strip_suffix(')')?;
     let parts = split_color_args(inner)?;
@@ -590,6 +620,9 @@ fn color_mix(s: &str) -> Option<(AbsoluteColor, String)> {
         "oklch decreasing hue" => (ColorSpace::Oklch, "decreasing"),
         _ => return None,
     };
+    if parts[1..].iter().any(|part| carries_missing(part, space)) {
+        return None;
+    }
     let (first_color, first_percent) = color_parts(parts[1])?;
     let (second_color, second_percent) = color_parts(parts[2])?;
     let (p1, mut p2) = match (first_percent, second_percent) {

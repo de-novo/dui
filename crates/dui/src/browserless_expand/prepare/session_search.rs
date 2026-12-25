@@ -16,7 +16,7 @@ use super::{
         session_material::{needed_session_keys, observed_absent_storage_reads, states_supplying},
     },
     first_run::{FirstRun, execute_first},
-    own_sign_in::{Outcome, SignIn, filled_form, sign_in},
+    own_sign_in::{Outcome, SignIn, filled_form, last_sign_in, sign_in},
     plan::ExecutionPlan,
     session_values::{Origin, SessionValue, material_of, read_values, session_evidence, values_of},
 };
@@ -26,7 +26,7 @@ use crate::{
 };
 use dui_core::source_model::SourceModel;
 use serde_json::{Value, json};
-use std::collections::BTreeSet;
+use std::{collections::BTreeSet, thread};
 
 /// The evidence that names the state with a sample session that a screen has.
 const SESSION_STATES: &str = "sessionStates";
@@ -229,12 +229,37 @@ impl<'a> Search<'a> {
 
     /// The screen after signing in with the application's form at `form`.
     pub(super) fn signed_in(&self, form: &str) -> Result<Chosen, Option<String>> {
+        let Some(last) = last_sign_in(&self.context, form) else {
+            return self.opened_by_sign_in(sign_in(&self.context, form).ok_or(None)?, form);
+        };
+        if last.is_current(&self.context) {
+            return self.opened_by_sign_in(last, form);
+        }
+        // Something that the sign-in was made of changed. The form is submitted again, and
+        // the screen opens meanwhile with what it stored before. That counts only when the
+        // form stores the same again.
+        thread::scope(|scope| {
+            let again = scope.spawn(|| sign_in(&self.context, form));
+            let ahead = self.opened_by_sign_in(last.clone(), form);
+            let now = again.join().ok().flatten().ok_or(None)?;
+            if !now.gives_the_same_as(&last) {
+                return self.opened_by_sign_in(now, form);
+            }
+            ahead.map(|mut chosen| {
+                chosen.files = now.files.into_keys().collect();
+                chosen
+            })
+        })
+    }
+
+    /// The screen with what `done`, a sign-in with the form at `form`, stored.
+    fn opened_by_sign_in(&self, done: SignIn, form: &str) -> Result<Chosen, Option<String>> {
         let SignIn {
             page,
             outcome,
             files,
             ..
-        } = sign_in(&self.context, form).ok_or(None)?;
+        } = done;
         let stored = match outcome {
             Outcome::Stored(stored) => stored,
             Outcome::AsksBackend(asked) => {

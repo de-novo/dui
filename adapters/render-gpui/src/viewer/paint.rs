@@ -2,7 +2,8 @@
 
 use super::{
     Rect, Viewer,
-    archive::{Card, DataMark, Frame, NO_ROOM, WAITING},
+    archive::{Card, Frame, NO_ROOM, WAITING},
+    caption::{Beside, caption_text, cut},
     edge,
     ui::Palette,
 };
@@ -15,12 +16,17 @@ use std::time::Duration;
 /// takes longer.
 const BETWEEN_LAYOUTS: Duration = Duration::from_millis(100);
 
+/// What a frame has for work that no picture waits for, so that the viewer stays usable meanwhile.
+const FOR_LATER: Duration = Duration::from_millis(8);
+
 /// What one pass over the map painted.
 #[derive(Default)]
 pub(super) struct Painted {
     pub(super) screens: usize,
     /// Screens in view that have no picture yet, or for which there is no memory.
     pub(super) waiting: usize,
+    /// Screens whose report was made. Only these count into `unresolved` and `unrenderable`.
+    pub(super) reported: usize,
     pub(super) unresolved: usize,
     pub(super) unrenderable: usize,
     /// What the frame has still time for.
@@ -198,10 +204,72 @@ impl Viewer {
         if rests && self.next_frame.may_lay_out() {
             self.laying_out = self.archive.draw_next(&self.env, &(&*window).into());
         }
-        if rests && self.laying_out {
+        if rests && !self.laying_out {
+            self.read_next(&rect_at, window, cx);
+        }
+        let reports = rests && !self.laying_out && self.make_reports();
+        // Only when nothing else is to be done, so that nobody waits for it.
+        let leaves = rests && !self.laying_out && !reports && self.tidy();
+        if rests && self.laying_out || reports || leaves {
             // What is asked for while a frame is made does not make another one.
             cx.on_next_frame(window, |_, _, cx| cx.notify());
         }
+    }
+
+    /// Reads the model of a screen in view, or of one that a small movement brings into view.
+    fn read_next(
+        &mut self,
+        rect_at: &impl Fn(usize) -> Rect,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let page = window.viewport_size();
+        let around = Rect {
+            origin: point(-page.width * 0.5, -page.height * 0.5),
+            size: size(page.width * 2., page.height * 2.),
+        };
+        let near: Vec<_> = self
+            .visible
+            .iter()
+            .enumerate()
+            .filter(|(position, _)| self.camera.frame(rect_at(*position)).intersects(&around))
+            .map(|(_, &card)| card)
+            .collect();
+        let Some(reading) = self.archive.read_next(&near) else {
+            return;
+        };
+        cx.spawn_in(window, async move |view, cx| {
+            let reading = reading.await;
+            let _ = view.update_in(cx, |view, _, cx| {
+                view.archive.take_in(reading);
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// Frees what drawing a screen left behind. Whether there is more of it.
+    fn tidy(&self) -> bool {
+        let began = web_time::Instant::now();
+        crate::free_left(|| began.elapsed() >= FOR_LATER)
+    }
+
+    /// Goes on with the reports that somebody asked for: of the screen that the inspector shows,
+    /// or of all drawn ones. Whether any is left to make.
+    fn make_reports(&mut self) -> bool {
+        let cards = self.asked_reports();
+        let began = web_time::Instant::now();
+        self.archive
+            .go_on_with_reports(&cards, || began.elapsed() >= FOR_LATER)
+    }
+
+    /// Without a selected element the inspector shows the outermost one, which has issues too.
+    fn asked_reports(&self) -> Vec<usize> {
+        if self.all_reports {
+            return self.visible.clone();
+        }
+        let inspects = self.inspecting() && self.tab == super::InspectorTab::Inspect;
+        self.selected.filter(|_| inspects).into_iter().collect()
     }
 
     pub(super) fn paint(&self, window: &mut Window, cx: &mut App) {
@@ -366,8 +434,11 @@ impl Viewer {
         cx: &mut App,
     ) {
         painted.screens += 1;
-        painted.unresolved += frame.report.unresolved.len();
-        painted.unrenderable += frame.report.unrenderable.len();
+        if let Some(report) = frame.known_report() {
+            painted.reported += 1;
+            painted.unresolved += report.unresolved.len();
+            painted.unrenderable += report.unrenderable.len();
+        }
         window.paint_quad(fill(rect, crate::hsla(frame.background)));
         let zoom = self.camera.zoom;
         let failures = frame.paint_on_map(rect.origin, zoom, &mut painted.pace, window, cx);
@@ -444,67 +515,16 @@ impl Viewer {
         }
         // A card without a picture shows no data and no other page.
         Some(if card.frame.is_ok() {
-            caption_text(label, card.ends_at(), card.data_mark(), max)
+            caption_text(label, &Beside::of(card), max)
         } else {
             cut(label, max)
         })
     }
 }
 
-/// The caption of a card with a picture: its name, where the application went, and where the data
-/// is from. A card that ends elsewhere keeps its own name first, so that the two stay apart.
-fn caption_text(name: &str, ends_at: Option<&str>, data: Option<DataMark>, max: usize) -> String {
-    let whole = captioned(name, &marks(ends_at, data), max);
-    match ends_at.filter(|_| data.is_none()) {
-        Some(route) if !whole.starts_with(name) || whole.contains('…') => {
-            cut(&format!("{name} → {route}"), max)
-        }
-        _ => whole,
-    }
-}
-
-/// What a caption says beside the name, from the fullest wording to the shortest.
-fn marks(ends_at: Option<&str>, data: Option<DataMark>) -> Vec<String> {
-    let end = ends_at.map(|route| format!("ends at {route}"));
-    let data = data.map_or(&[][..], DataMark::words);
-    let with_data = data.iter().map(|words| match &end {
-        Some(end) => format!("{end} · {words}"),
-        None => (*words).to_owned(),
-    });
-    // Where a picture is from matters most when there is no room for both.
-    let shortest = data.last().filter(|_| end.is_some());
-    let shortest = shortest.map(|words| (*words).to_owned());
-    let mut marks: Vec<String> = with_data.chain(shortest).collect();
-    if marks.is_empty() {
-        marks.extend(end);
-    }
-    marks
-}
-
-/// The least of a name that a caption keeps beside a mark.
-const LEAST_NAME: usize = 3;
-
-/// A caption of at most `max` characters. The mark stays when the name does not fit.
-fn captioned(name: &str, marks: &[String], max: usize) -> String {
-    let beside = marks.iter().find_map(|words| {
-        let room = max.checked_sub(words.chars().count() + 3)?;
-        (room >= LEAST_NAME).then(|| format!("{} · {words}", cut(name, room)))
-    });
-    beside.unwrap_or_else(|| cut(marks.last().map_or(name, String::as_str), max))
-}
-
-fn cut(text: &str, max: usize) -> String {
-    if text.chars().count() > max {
-        format!("{}…", text.chars().take(max - 1).collect::<String>())
-    } else {
-        text.into()
-    }
-}
-
 #[cfg(test)]
 mod tests {
-    use super::{caption_text, shortened};
-    use crate::viewer::archive::DataMark;
+    use super::shortened;
 
     #[test]
     fn a_reason_ends_in_an_ellipsis_inside_its_card() {
@@ -516,36 +536,5 @@ mod tests {
         for width in 0..200 {
             assert!(wide(&shortened(reason, width as f32, wide)) <= width as f32);
         }
-    }
-    #[test]
-    fn a_caption_says_that_data_is_mocked_at_every_width() {
-        let captioned = |name, data, max| caption_text(name, None, data, max);
-        let mocked = Some(DataMark::Mocked);
-        assert_eq!(captioned("/orders", None, 40), "/orders");
-        assert_eq!(captioned("/orders", mocked, 40), "/orders · mock data");
-        assert_eq!(captioned("/orders", mocked, 16), "/or… · mock data");
-        assert_eq!(captioned("/orders", mocked, 10), "mock data");
-        let own = Some(DataMark::OwnSignIn);
-        let full = "/orders · signed in by the app's own form";
-        assert_eq!(captioned("/orders", own, 41), full);
-        assert_eq!(captioned("/orders", own, 21), "/orders · own sign-in");
-        assert_eq!(captioned("/orders", own, 12), "own sign-in");
-        for max in 3..60 {
-            for mark in [None, mocked, own] {
-                assert!(captioned("/orders/archive", mark, max).chars().count() <= max);
-            }
-        }
-    }
-
-    #[test]
-    fn a_caption_says_where_the_application_went() {
-        let caption = |data, max| caption_text("/start", Some("/home"), data, max);
-        assert_eq!(caption(None, 40), "/start · ends at /home");
-        assert_eq!(caption(None, 16), "/start → /home");
-        assert_eq!(caption(None, 11), "/start → /…");
-        assert_eq!(caption(None, 4), "/st…");
-        let own = Some(DataMark::OwnSignIn);
-        assert_eq!(caption(own, 40), "/start · ends at /home · own sign-in");
-        assert_eq!(caption(own, 23), "/start · own sign-in");
     }
 }

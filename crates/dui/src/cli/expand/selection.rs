@@ -4,6 +4,7 @@ use super::arguments::ExpandArguments;
 use crate::{
     browserless_expand::{ExecuteOptions, normalize_route_path},
     cli::options::Failure,
+    os_scrollbar,
     ports::failure,
     source_inputs,
 };
@@ -117,6 +118,7 @@ pub(super) fn read_inputs(
 
 /// Applies the options and the host over the values of the selected state.
 pub(super) fn select_environment(
+    model: &SourceModel,
     values: &mut InputValues,
     arguments: &mut ExpandArguments<'_>,
     os_language: impl FnOnce() -> Option<String>,
@@ -139,5 +141,9 @@ pub(super) fn select_environment(
             environment.language.as_deref(),
         );
     }
+    let given = arguments.scrollbar.take();
+    environment.scrollbar = given
+        .or(environment.scrollbar)
+        .or_else(|| os_scrollbar::of_pages(model));
     environment.resources.extend(arguments.resources.drain(..));
 }

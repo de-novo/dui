@@ -335,6 +335,8 @@ impl Builder<'_> {
         if let Some(natural) = intrinsic.and_then(IntrinsicSize::pair) {
             natural_ratio::apply(&mut solver, natural);
         }
+        let fills_room = intrinsic.is_some_and(|intrinsic| intrinsic.only_ratio)
+            && natural_ratio::fill_room(&mut solver);
         let own_display = keyword(&style.values, sm::StyleProperty::Display)
             .or_else(|| tag.as_deref().map(default_display));
         let display = own_display.unwrap_or_else(|| default_display("div"));
@@ -378,6 +380,7 @@ impl Builder<'_> {
             container_strut: strut.strut,
             intrinsic,
             float_rects: Vec::new(),
+            floats_on_line: 0.0,
             replaced_shrink_to_available: intrinsic.is_some() && only_limits_width(style),
             no_wrap,
             longest_line: keyword(&style.values, sm::StyleProperty::TextWidthBasis)
@@ -406,6 +409,9 @@ impl Builder<'_> {
             .tree
             .new_leaf_with_context(solver, context)
             .expect("allocate leaf");
+        if fills_room {
+            self.room_filling_drawings.insert(u64::from(node));
+        }
         self.intrinsic_limits
             .extend(intrinsic_limits::IntrinsicLimits::of(node, style));
         let role = tag.as_deref().and_then(|tag| {

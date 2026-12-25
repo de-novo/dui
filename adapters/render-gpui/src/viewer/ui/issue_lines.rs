@@ -3,19 +3,25 @@
 use crate::{RenderReport, raster::Failure};
 use std::collections::BTreeMap;
 
+/// Stands for the report until it is there.
+const MAKING_REPORT: &str = "Looking for what this picture does not show…";
+
 /// One line for each reason: of the selected element's layout, of the report about the whole
-/// picture with the number of elements it concerns, and of the painter.
+/// picture with the number of elements it concerns, and of the painter. A report that is
+/// still being made says so.
 pub(super) fn issue_lines(
     unresolved: &[String],
-    report: &RenderReport,
+    report: Option<&RenderReport>,
     failures: &[Failure],
 ) -> Vec<String> {
     let layout = unresolved
         .iter()
         .map(|reason| format!("Unresolved · {reason}"))
         .collect();
-    let reported = report.unrenderable.iter().chain(&report.unresolved);
-    let reported = reported
+    let making = report.is_none().then(|| MAKING_REPORT.to_owned());
+    let reported = report
+        .into_iter()
+        .flat_map(|report| report.unrenderable.iter().chain(&report.unresolved))
         .map(|issue| {
             let kind = if issue.unrenderable {
                 "Unrenderable"
@@ -24,6 +30,7 @@ pub(super) fn issue_lines(
             };
             format!("{kind} · {} · {}", issue.property, issue.reason)
         })
+        .chain(making)
         .collect();
     let painter = failures
         .iter()
@@ -86,7 +93,7 @@ mod tests {
             "components": [{"root": element(0, json!(children))}]
         });
         let report = analyze_model(&model, &RenderEnv::default());
-        let lines = issue_lines(&[], &report, &[]);
+        let lines = issue_lines(&[], Some(&report), &[]);
         assert_eq!(lines.len(), 1, "{lines:?}");
         assert!(lines[0].starts_with("Unrenderable · textTransform · "));
         assert!(lines[0].ends_with(" · 4 elements"), "{lines:?}");

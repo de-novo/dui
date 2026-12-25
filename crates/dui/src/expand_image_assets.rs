@@ -1,4 +1,5 @@
 mod executed;
+mod fill_images;
 mod format;
 mod natural_size;
 mod paths;
@@ -11,6 +12,7 @@ use dui_core::image_header::NaturalSize;
 use dui_core::source_model as sm;
 use dui_core::source_model::{Node, SourceModel};
 pub(crate) use executed::ExecutedImages;
+pub(crate) use fill_images::paints_with_a_picture;
 use format::{CssImageEvidence, image_magic_matches, intrinsic_dimensions, svg_intrinsic_evidence};
 use paths::{
     asset_name_parts, page_folder, parent_directory, project_image_path, project_root_near_model,
@@ -40,6 +42,8 @@ struct Materializer {
     project: Option<PathBuf>,
     /// The client build output an executed document was served from (`executedDocument`).
     served_root: Option<PathBuf>,
+    /// The address that document had.
+    page: Option<url::Url>,
     archive: PathBuf,
     project_destinations: Vec<PathBuf>,
     archive_destinations: Vec<PathBuf>,
@@ -431,15 +435,40 @@ fn materialize_node_in(
 ) {
     if node.get("kind").and_then(Value::as_str) == Some("element") {
         materialize_marker_images(node, materializer, outcome);
+        fill_images::materialize_fill_images(node, materializer, outcome);
         wrap_shape_alpha::materialize_wrap_shapes(node, materializer, outcome);
         materialize_own_image(node, materializer, outcome, generated);
         materialize_generated_boxes(node, materializer, outcome);
+        if let Some(document) = node.get_mut("embeddedDocument") {
+            materialize_document(document, materializer, outcome);
+        }
     }
     if let Some(children) = node.get_mut("children").and_then(Value::as_array_mut) {
         for child in children {
             materialize_node_in(child, materializer, outcome, generated);
         }
     }
+}
+
+/// The images of the document inside a frame, which was served and loaded on its own.
+fn materialize_document(
+    document: &mut Value,
+    materializer: &mut Materializer,
+    outcome: &mut MaterializeOutcome,
+) {
+    let served_root = std::mem::replace(&mut materializer.served_root, served_root_of(document));
+    let own = RemoteImages::of_metadata(document);
+    let remote = std::mem::replace(&mut materializer.remote, own);
+    let page = std::mem::replace(&mut materializer.page, fill_images::page_of(document));
+    let components = document.get_mut("components").and_then(Value::as_array_mut);
+    for component in components.into_iter().flatten() {
+        if let Some(root) = component.get_mut("root") {
+            materialize_node(root, materializer, outcome);
+        }
+    }
+    materializer.served_root = served_root;
+    materializer.remote = remote;
+    materializer.page = page;
 }
 
 /// Stamp intrinsic image dimensions without copying any asset bytes. Browserless
@@ -459,6 +488,7 @@ pub fn annotate_intrinsic_dimensions(model: &mut SourceModel, model_path: &Path)
     let mut materializer = Materializer {
         project,
         served_root,
+        page: None,
         archive,
         project_destinations: Vec::new(),
         archive_destinations: Vec::new(),
@@ -528,6 +558,7 @@ fn materialize_expanded_model_with_destinations(
     let mut materializer = Materializer {
         project,
         served_root,
+        page: fill_images::page_of(&document.metadata),
         archive,
         project_destinations,
         archive_destinations,

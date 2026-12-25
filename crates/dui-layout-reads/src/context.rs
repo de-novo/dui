@@ -1,6 +1,7 @@
 //! The indexed document that all proofs of one round share.
 
 use super::{
+    ancestry::Ancestry,
     animation,
     elements::ElementEntry,
     proof::{LocalProof, Proof, Taint},
@@ -14,6 +15,8 @@ use std::collections::{BTreeMap, BTreeSet};
 pub(super) struct Context<'a> {
     pub(super) elements: BTreeMap<String, ElementEntry<'a>>,
     pub(super) children: BTreeMap<String, Vec<String>>,
+    /// Made for the first question about two elements.
+    pub(super) ancestry: std::cell::OnceCell<Ancestry<'a>>,
     pub(super) boxes: BTreeMap<String, &'a BoxNode>,
     pub(super) box_parents: BTreeMap<String, String>,
     // Populated on the first emergency-wrap check, after the tree has been indexed.
@@ -117,13 +120,18 @@ impl<'a> Context<'a> {
         out
     }
 
+    pub(super) fn ancestry(&self) -> &Ancestry<'a> {
+        self.ancestry
+            .get_or_init(|| Ancestry::of(&self.elements, |id| !self.in_flow(id)))
+    }
+
     pub(super) fn ancestor_or_self(&self, ancestor: &str, id: &str) -> bool {
+        let ancestry = self.ancestry();
         ancestor == id
-            || self
-                .elements
-                .get(id)
-                .and_then(|entry| entry.parent.clone())
-                .is_some_and(|parent| self.ancestor_or_self(ancestor, &parent))
+            || ancestry
+                .place(ancestor)
+                .zip(ancestry.place(id))
+                .is_some_and(|(outer, inner)| ancestry.holds(outer, inner))
     }
 
     pub(super) fn style_keyword(&self, id: &str, property: sm::StyleProperty) -> Option<&'a str> {
@@ -141,14 +149,10 @@ impl<'a> Context<'a> {
         })
     }
 
-    pub(super) fn display_value(&self, id: &str) -> Option<String> {
+    pub(super) fn display_value(&self, id: &str) -> Option<&'a str> {
         self.display(id)
-            .map(str::to_owned)
-            .or_else(|| {
-                self.style_keyword(id, sm::StyleProperty::Display)
-                    .map(str::to_owned)
-            })
-            .or_else(|| default_html_display_for_proof(self.tag(id)).map(str::to_owned))
+            .or_else(|| self.style_keyword(id, sm::StyleProperty::Display))
+            .or_else(|| default_html_display_for_proof(self.tag(id)))
     }
 
     /// A display type strong enough for an applicability proof. Unlike the general

@@ -5,6 +5,7 @@
 //! `textLines` fragments exactly at their given viewport coordinates. It performs no
 //! re-layout, re-wrapping or re-alignment of its own.
 
+mod alike;
 mod background;
 mod blur_style;
 mod border_image;
@@ -25,6 +26,7 @@ mod clips;
 pub(crate) mod content_limits;
 mod context;
 mod continuous_corner;
+mod control_lines;
 mod control_parts;
 pub(crate) mod control_text;
 mod control_value;
@@ -40,6 +42,7 @@ mod draw_shadow;
 mod draw_sum;
 mod draw_text;
 pub(crate) mod drawing;
+mod drawing_copies;
 mod drawing_sides;
 mod edge_cutout;
 mod edge_fade;
@@ -84,6 +87,7 @@ mod moved_groups;
 mod native_controls;
 mod native_paint;
 mod node_styles;
+mod node_table;
 mod outline_shadow;
 mod paint_tree;
 pub(crate) mod paint_units;
@@ -109,6 +113,7 @@ mod scroll_indicators;
 mod selection_handles;
 mod shadow_edges;
 mod shadow_outline;
+pub(crate) mod style_table;
 mod style_values;
 mod support;
 mod symbol_image;
@@ -145,7 +150,7 @@ pub use layout::{
 pub use node_styles::{shared_component_paint_context, shared_paint_context};
 pub use paint_tree::render_shared_tree;
 pub use painted_texts::{PaintedText, painted_texts};
-pub(crate) use placed::{enter_transform, leave_transform};
+pub(crate) use placed::{Placed, enter_transform, leave_placed, leave_transform};
 pub(crate) use projection::project;
 pub(crate) use radii::{EllipticalRadii, corner_reach, elliptical_radii};
 pub(crate) use rounded_rows::RoundedRows;

@@ -4,7 +4,8 @@ use super::style_values::{Values, color_value, keyword};
 use crate::literal_prop;
 use serde_json::Value;
 
-pub(super) const CONTROL_BOX_PROPERTIES: &[&str] = &[
+/// The styles that take the native look of a control away. A shadow is drawn around that look.
+const CONTROL_BOX_PROPERTIES: &[&str] = &[
     "background",
     "backgroundColor",
     "fillLayers",
@@ -28,14 +29,31 @@ pub(super) const CONTROL_BOX_PROPERTIES: &[&str] = &[
     "borderTopRightRadius",
     "borderBottomLeftRadius",
     "borderBottomRightRadius",
-    "boxShadow",
 ];
+
+/// The first author style of the box of a control that takes its native look away.
+pub(super) fn restyling(node: &Value) -> Option<&str> {
+    node.get("style")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter(|declaration| {
+            declaration.pointer("/from/syntax").and_then(Value::as_str) != Some("userAgent")
+        })
+        .filter_map(|declaration| declaration.get("property").and_then(Value::as_str))
+        .find(|property| CONTROL_BOX_PROPERTIES.contains(property))
+}
 
 pub(super) fn is_control_tag(tag: &str) -> bool {
     matches!(
         tag,
         "button" | "input" | "select" | "textarea" | "meter" | "progress" | "datalist"
     )
+}
+
+/// Whether a control draws its text itself. The content of a button is made of boxes.
+pub(super) fn is_field_tag(tag: &str) -> bool {
+    is_control_tag(tag) && tag != "button"
 }
 
 pub(super) fn select_is_closed(node: &Value) -> bool {

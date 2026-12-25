@@ -908,3 +908,21 @@ fn bare_minmax_grid_columns_are_public_tracks_before_auto_fit_projection() {
     assert_eq!(props, vec![P::GridColumnMinimum]);
     assert!(!matches!(value, V::Tracks { .. }));
 }
+
+/// CSS Color 4 §opacity: `<number> | <percentage>`, kept between 0 and 1.
+#[test]
+fn opacity_takes_a_share_and_a_percentage() {
+    for (raw, share) in [
+        ("0.5", 0.5),
+        (".5", 0.5),
+        ("50%", 0.5),
+        ("calc(20% + 5%)", 0.25),
+        ("calc(1 / 4)", 0.25),
+        ("140%", 1.0),
+        ("-1", 0.0),
+    ] {
+        let expected = Some((P::Opacity, V::Number { value: share }));
+        let typed = declaration("opacity", raw).map(|(props, value)| (props[0], value));
+        assert_eq!(typed, expected, "{raw}");
+    }
+}

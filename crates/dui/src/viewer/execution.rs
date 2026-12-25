@@ -5,7 +5,7 @@
 use super::executed_card::{ExecutedCard, archive_inputs, executed_card, expansion_request};
 use crate::browserless_expand;
 use crate::browserless_expand::build_evidence::{self, Hashes};
-use dui_core::source_model::SourceModel;
+use dui_core::source_model::{ScrollbarEnvironment, SourceModel};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
@@ -94,6 +94,7 @@ pub(crate) struct ExecutionWork {
     pub revision: u64,
     pub source_edit_ns: u128,
     pub host_language: Option<String>,
+    pub host_scrollbar: Option<ScrollbarEnvironment>,
     pub inputs_hash: Option<[u8; 32]>,
     pub component: String,
     pub route: Option<String>,
@@ -317,7 +318,8 @@ fn trim_completed(state: &mut ServiceState) {
 
 fn job_key(work: &ExecutionWork) -> String {
     let time = match work.time {
-        browserless_expand::ExecuteTimeSelection::Combined => Value::Null,
+        browserless_expand::ExecuteTimeSelection::Shown => Value::Null,
+        browserless_expand::ExecuteTimeSelection::Combined => json!("combined"),
         browserless_expand::ExecuteTimeSelection::Settle => json!("settle"),
         browserless_expand::ExecuteTimeSelection::TimeMs(time_ms) => json!(time_ms),
     };
@@ -325,6 +327,7 @@ fn job_key(work: &ExecutionWork) -> String {
         work.revision,
         work.source_edit_ns.to_string(),
         work.host_language,
+        work.host_scrollbar,
         work.inputs_hash,
         work.component,
         work.route,
@@ -539,11 +542,12 @@ mod tests {
             revision,
             source_edit_ns: 0,
             host_language: None,
+            host_scrollbar: None,
             inputs_hash: None,
             component: component.to_owned(),
             route: None,
             state: None,
-            time: browserless_expand::ExecuteTimeSelection::Combined,
+            time: browserless_expand::ExecuteTimeSelection::default(),
             width: 390.0,
             height: Some(844.0),
         }
@@ -594,6 +598,9 @@ mod tests {
         let key = job_key(&job);
         job.host_language = Some("ko".into());
         assert_ne!(job_key(&job), key);
+        let key = job_key(&job);
+        job.host_scrollbar = crate::os_scrollbar::named("classic");
+        assert_ne!(job_key(&job), key);
         fs::write(
             dir.path().join(source_inputs::ARCHIVE_FILE),
             r#"{"states":{"default":{}},"assets":{"a":{"file":"a.json"}}}"#,
@@ -626,6 +633,7 @@ mod tests {
                 component: "root".to_owned(),
                 layout_chain: Vec::new(),
                 ends_at: None,
+                shown_state: None,
                 origin: dui_core::source_model::Origin::Syntax,
                 location: location.clone(),
             })

@@ -2,6 +2,7 @@
 
 use super::{
     build_evidence,
+    prepare::StartingAnswers,
     routes::{
         RedirectExpectation, normalize_route_path, observed_routing_mode_from_output,
         route_from_url, url_with_route,
@@ -42,6 +43,7 @@ pub(super) struct ProbeContext {
     pub(super) served: bool,
     pub(super) timeout: Duration,
     pub(super) memory_cap_bytes: u64,
+    pub(super) opened_with: Option<PathBuf>,
     pub(super) cancellation: Option<Arc<AtomicBool>>,
     pub(super) server_html_tempdir: Option<Arc<tempfile::TempDir>>,
     /// Provenance of the remote stylesheets and fonts read for this document (#935).
@@ -55,6 +57,8 @@ pub(super) struct ProbeContext {
     pub(super) server_output: Option<Arc<Value>>,
     /// Set when the requested route is a declared redirect source (#915).
     pub(super) redirect: Option<RedirectExpectation>,
+    /// The layout answers that its first execution starts with.
+    pub(super) starting_answers: Option<Arc<StartingAnswers>>,
     /// Set for a document that stays open.
     pub(super) known_stylesheets: Option<Arc<KnownStylesheets>>,
     /// Set when the built server sends the request for the screen on to another one.

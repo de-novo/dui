@@ -1,6 +1,7 @@
 //! Decides which unknown boxes can change the box or the axis of a read.
 
 use super::{
+    ancestry::Relation,
     animation,
     context::Context,
     elements::horizontal_axis,
@@ -8,6 +9,13 @@ use super::{
     style_values::{display_unresolved, float_value_is_none, style_value},
 };
 use dui_core::source_model as sm;
+
+/// Two items of the same box.
+struct ItemPair<'a> {
+    parent: &'a str,
+    unknown_item: &'a str,
+    read_item: &'a str,
+}
 
 impl<'a> Context<'a> {
     pub(super) fn dependency_unknown(&self, id: &str) -> Option<String> {
@@ -122,10 +130,10 @@ impl<'a> Context<'a> {
         let Some(parent_display) = self.display_value(parent) else {
             return true;
         };
-        if Self::flex_grid(&parent_display) {
+        if Self::flex_grid(parent_display) {
             return true;
         }
-        if Self::table_context(&parent_display) {
+        if Self::table_context(parent_display) {
             return true;
         }
         let Some(unknown_display) = self.display_value(unknown_item) else {
@@ -134,14 +142,14 @@ impl<'a> Context<'a> {
         let Some(read_display) = self.display_value(read_item) else {
             return true;
         };
-        if Self::block_level(&unknown_display)
-            && Self::block_level(&read_display)
+        if Self::block_level(unknown_display)
+            && Self::block_level(read_display)
             && self.in_flow(unknown_item)
             && self.in_flow(read_item)
             && !self.may_float(unknown_item)
             && !self.may_float(read_item)
         {
-            let siblings = self.element_children(parent);
+            let siblings = self.children.get(parent).map_or(&[][..], Vec::as_slice);
             let unknown_index = siblings.iter().position(|id| id == unknown_item);
             let read_index = siblings.iter().position(|id| id == read_item);
             return unknown_index
@@ -167,7 +175,7 @@ impl<'a> Context<'a> {
         let Some(parent_display) = self.display_value(parent) else {
             return true;
         };
-        if Self::flex_grid(&parent_display) || Self::table_context(&parent_display) {
+        if Self::flex_grid(parent_display) || Self::table_context(parent_display) {
             return true;
         }
         let Some(unknown_display) = self.display_value(unknown_item) else {
@@ -176,18 +184,12 @@ impl<'a> Context<'a> {
         let Some(read_display) = self.display_value(read_item) else {
             return true;
         };
-        !(Self::block_level(&unknown_display)
-            && Self::block_level(&read_display)
+        !(Self::block_level(unknown_display)
+            && Self::block_level(read_display)
             && self.in_flow(unknown_item)
             && self.in_flow(read_item)
             && !self.may_float(unknown_item)
             && !self.may_float(read_item))
-    }
-
-    fn out_of_flow_root(&self, id: &str) -> Option<String> {
-        self.chain(id)
-            .into_iter()
-            .find(|candidate| matches!(self.position(candidate), "absolute" | "fixed"))
     }
 
     /// Layout dependency test. After isolating fixed scroll viewports in collect_unknowns,
@@ -212,25 +214,36 @@ impl<'a> Context<'a> {
         if unknown == read {
             return true;
         }
+        let ancestry = self.ancestry();
+        let (Some(unknown_place), Some(read_place)) =
+            (ancestry.place(unknown), ancestry.place(read))
+        else {
+            return false;
+        };
         if taint == Taint::Subtree {
-            return self.ancestor_or_self(unknown, read);
+            return ancestry.holds(unknown_place, read_place);
         }
-        if let Some(root) = self.out_of_flow_root(unknown)
-            && !self.ancestor_or_self(&root, read)
+        if let Some(root) = ancestry
+            .upwards(unknown_place)
+            .find(|place| ancestry.is_out_of_flow(*place))
+            && !ancestry.holds(root, read_place)
         {
             return false;
         }
-        if self.ancestor_or_self(unknown, read) || self.ancestor_or_self(read, unknown) {
-            return true;
-        }
-        let read_chain = self.chain(read);
-        let unknown_chain = self.chain(unknown);
-        for read_item in &read_chain {
-            // Lower levels found no dependency inside this box. When it is out of flow
-            // with a definite inset on each axis and the unknown lies outside it, nothing
-            // but its containing block can move or size it.
-            if !self.ancestor_or_self(read_item, unknown) {
-                match self.out_of_flow_containing_block(read_item) {
+        let fork = match ancestry.relation(unknown_place, read_place) {
+            Relation::Nested => return true,
+            Relation::Fork {
+                parent,
+                first,
+                second,
+            } => Some((parent, first, second)),
+            Relation::Apart => None,
+        };
+        // The unknown lies outside each of these. One that is out of flow with a definite inset
+        // on each axis is moved and sized by nothing but its containing block.
+        for item in ancestry.upwards(read_place) {
+            if ancestry.is_out_of_flow(item) {
+                match self.out_of_flow_containing_block(ancestry.id(item)) {
                     Some(ContainingBlock::Viewport) => return false,
                     Some(ContainingBlock::Element(block)) => {
                         return self.unknown_affects_read_axis(unknown, &block, taint, axis);
@@ -238,53 +251,65 @@ impl<'a> Context<'a> {
                     None => {}
                 }
             }
-            let Some(parent) = self
-                .elements
-                .get(read_item)
-                .and_then(|entry| entry.parent.clone())
-            else {
-                continue;
-            };
-            let Some(unknown_item) = self.child_below(&unknown_chain, &parent) else {
-                continue;
-            };
-            if unknown_item == *read_item {
-                continue;
-            }
-            if [parent.as_str(), &unknown_item, read_item]
-                .into_iter()
-                .any(|item| self.flattened_contents(item))
-            {
-                return self.flattened_block_order(&parent, &read_chain, &unknown_chain)
-                    != Some(true);
-            }
-            // Only skip the edge between distinct items. An unknown on
-            // either item itself, the grid or a shared ancestor still counts.
-            if taint == Taint::LayoutScope
-                && unknown_item != unknown
-                && self.independent_grids.contains(&parent)
-            {
-                continue;
-            }
-            if taint == Taint::InlineContainment
-                && self.independent_panel_width(&parent, &unknown_item, unknown, read_item)
-            {
-                continue;
-            }
-            if unknown_item != unknown && self.later_flow_row(&parent, &unknown_item, read_item) {
-                continue;
-            }
-            let sibling_dependent = match axis {
-                DependencyAxis::Full => self.sibling_dependency(&parent, &unknown_item, read_item),
-                DependencyAxis::InlineSize => {
-                    self.sibling_inline_size_dependency(&parent, &unknown_item, read_item)
-                }
-            };
-            if sibling_dependent {
-                return true;
+            if fork.is_some_and(|(_, _, read_item)| read_item == item) {
+                break;
             }
         }
-        false
+        // Only where the two part can the one move the other: further in they have no box in
+        // common, and further out they are in the same item.
+        fork.is_some_and(|(parent, unknown_item, read_item)| {
+            let pair = ItemPair {
+                parent: ancestry.id(parent),
+                unknown_item: ancestry.id(unknown_item),
+                read_item: ancestry.id(read_item),
+            };
+            self.item_affects_item(&pair, unknown, read, taint, axis)
+        })
+    }
+
+    /// Whether `unknown` in the one item of a box can affect `read` in the other.
+    fn item_affects_item(
+        &self,
+        pair: &ItemPair<'_>,
+        unknown: &str,
+        read: &str,
+        taint: Taint,
+        axis: DependencyAxis,
+    ) -> bool {
+        let ItemPair {
+            parent,
+            unknown_item,
+            read_item,
+        } = *pair;
+        if [parent, unknown_item, read_item]
+            .into_iter()
+            .any(|item| self.flattened_contents(item))
+        {
+            return self.flattened_block_order(parent, &self.chain(read), &self.chain(unknown))
+                != Some(true);
+        }
+        // Only skip the edge between distinct items. An unknown on
+        // either item itself, the grid or a shared ancestor still counts.
+        if taint == Taint::LayoutScope
+            && unknown_item != unknown
+            && self.independent_grids.contains(parent)
+        {
+            return false;
+        }
+        if taint == Taint::InlineContainment
+            && self.independent_panel_width(parent, unknown_item, unknown, read_item)
+        {
+            return false;
+        }
+        if unknown_item != unknown && self.later_flow_row(parent, unknown_item, read_item) {
+            return false;
+        }
+        match axis {
+            DependencyAxis::Full => self.sibling_dependency(parent, unknown_item, read_item),
+            DependencyAxis::InlineSize => {
+                self.sibling_inline_size_dependency(parent, unknown_item, read_item)
+            }
+        }
     }
 
     /// Record every element with an own unknown. Proof evaluation then tests the

@@ -29,6 +29,8 @@ export const documentScriptsMode = process.argv.includes('--document-scripts');
 // The page comes from a running local server at the origin of the base URL.
 export const servedMode = process.argv.includes('--served');
 export const followMode = process.argv.includes('--follow');
+// Where a followed page leaves the errors that it opened with, for the one that is opened in its place.
+export const openedWithPath = opt('--opened-with');
 export const shellClassicScriptsMode = servedMode || process.argv.includes('--shell-classic-scripts');
 export const projectRoot = opt('--project-root') ? path.resolve(opt('--project-root')) : null;
 if (!htmlPath) {

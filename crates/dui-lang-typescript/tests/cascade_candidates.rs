@@ -353,7 +353,7 @@ fn supports_queries_use_the_versioned_chromium_baseline() {
         concat!(
             "@supports (display: grid) { .card { color: red; } }\n",
             "@supports (margin-trim: inline) { .card { color: blue; } }\n",
-            "@supports (unlisted-feature: yes) { .card { color: green; } }\n",
+            "@supports (display: unlisted) { .card { color: green; } }\n",
         ),
     );
     let table = model.built_css_cascade.as_ref().expect("table");

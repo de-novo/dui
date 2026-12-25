@@ -191,7 +191,9 @@ impl<'a> Context<'a> {
     }
 
     /// Whether an in-flow block breaks this inline box (CSS 2.1 §9.2.1.1). The parts before
-    /// and after the block are lines of their own, even without text.
+    /// and after the block are lines of their own, even without text. The caller leaves out
+    /// items of a flex or grid box and positioned boxes: those are blocks whatever their
+    /// `display` says (CSS Display 3 §2.7).
     fn broken_around_a_block(&self, element: &sm::Element) -> bool {
         let mut pending: Vec<&sm::Node> = element.children.iter().collect();
         while let Some(node) = pending.pop() {
@@ -199,7 +201,7 @@ impl<'a> Context<'a> {
                 pending.extend(node.children());
                 continue;
             };
-            match self.display_value(&child.id).as_deref() {
+            match self.display_value(&child.id) {
                 Some("inline" | "contents") => pending.extend(&child.children),
                 Some("block" | "flex" | "grid" | "table" | "flow-root" | "list-item")
                     if self.in_flow(&child.id) && !self.may_float(&child.id) =>
@@ -344,7 +346,7 @@ impl<'a> Context<'a> {
             return LocalProof::unproven_box(issue);
         }
         let display = self.display_value(id);
-        if let Some(proof) = self.boxless_proof(id, display.as_deref(), node) {
+        if let Some(proof) = self.boxless_proof(id, display, node) {
             return proof;
         }
         let (Some(display), Some(node)) = (display, node) else {
@@ -355,7 +357,7 @@ impl<'a> Context<'a> {
                 self.scrollbar_geometry_applicable(id),
             );
         };
-        if let Some(reason) = self.unproven_feature(id, element, node, &display, &without_effect) {
+        if let Some(reason) = self.unproven_feature(id, element, node, display, &without_effect) {
             return LocalProof::unproven_box(reason);
         }
         self.own_geometry_proof(id, element, node, flow, without_effect)
@@ -399,7 +401,7 @@ impl<'a> Context<'a> {
     fn has_no_layout(&self, parent: &str) -> bool {
         self.fact(parent).is_none()
             && !self.boxes.contains_key(parent)
-            && self.display_value(parent).as_deref() != Some("contents")
+            && self.display_value(parent) != Some("contents")
             && self.split_inline_child(parent).is_none()
     }
 
@@ -446,7 +448,10 @@ impl<'a> Context<'a> {
         if !finite(node) {
             return Some("box is not finite".to_owned());
         }
-        if display == "inline" && self.broken_around_a_block(element) {
+        if display == "inline"
+            && !self.float_inapplicable(id)
+            && self.broken_around_a_block(element)
+        {
             return Some(
                 "the lines of an inline box broken around a block take their height from a font"
                     .to_owned(),

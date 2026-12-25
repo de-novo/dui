@@ -84,6 +84,7 @@ mod tests {
                 known,
             )
             .expect("answers")
+            .answers
         };
         let new = answers(None);
         let input = |width| LayoutInput {
@@ -106,3 +107,6 @@ mod tests {
         assert_eq!(answers(Some(layout(600.0))), new);
     }
 }
+
+#[cfg(test)]
+mod compare;
