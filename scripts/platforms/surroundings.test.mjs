@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { definingInput } from "../../adapters/native-map/native-inputs.mjs";
+import { definingInput } from "../../adapters/native-map/inputs.mts";
 import { convertCase, readSurroundings, surroundingFiles, surroundingProofs } from "./surroundings-proofs.mjs";
 
 const rules = JSON.parse(readFileSync(new URL("../../rules/input/native-surroundings.v1.json", import.meta.url), "utf8"));

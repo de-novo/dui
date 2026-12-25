@@ -4,7 +4,7 @@
 // not touch the property the write names.
 import { FULL_SIZE, androidDrawable, drawableImage } from "./android-drawables.mjs";
 import { composeMesh } from "./rust.mts";
-import { hasOnly, hex, isColor } from "./native-shapes.mjs";
+import { hasOnly, hex, isColor } from "./inputs.mts";
 import { NOTHING, OPEN_ANDROID_KINDS } from "./open-android-kinds.mjs";
 import { byteMatrix } from "./open-property-kinds.mjs";
 import { needsSize, polygonCorners, polygonPoints } from "./drawing.mts";

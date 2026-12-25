@@ -22,7 +22,7 @@ use crate::{
         inline_align,
         reasons::push_unresolved_once,
         relative_offset,
-        style_values::{keyword, physical_float_side},
+        style_values::{css_size_auto, keyword, physical_float_side},
         text_style::{specified_font_size_of, text_style},
         zoom::positive_zoom,
     },
@@ -151,7 +151,11 @@ impl ReplacedElement<'_> {
             }
             return resolved;
         }
-        if replaced.width_axis_unproven
+        let uses_substitute = control_intrinsic
+            .as_ref()
+            .is_some_and(|c| c.fallback_width.is_some())
+            && css_size_auto(&style.values, sm::StyleProperty::Width) == Some(true);
+        if (replaced.width_axis_unproven || uses_substitute)
             && let Some(Err(reason)) = control_intrinsic.as_ref().map(|control| &control.width)
         {
             push_unresolved_once(

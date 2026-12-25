@@ -30,7 +30,7 @@ export type CssEffectEntry = {
 };
 
 export type RendererCellStatus = "supported" | "unsupported";
-export type RendererCell = { cell: string; status: string; reason?: string };
+export type RendererCell = { cell: string; status: string; reason?: string; detail?: string };
 export type RendererMatrix = { cells: RendererCell[] };
 
 export type SupportMatrixInput = {
@@ -61,6 +61,15 @@ export type CssEffectFact = {
 };
 
 export type RendererCount = { supported: number; total: number };
+
+/** The GPUI style cells a picture of Chrome can test, and the ones it cannot, by why. */
+export type ChromeTestable = {
+  supported: number;
+  total: number;
+  placeholder: number;
+  noWebForm: number;
+  referenceCannotDraw: number;
+};
 export type RendererCellSupport = { status: RendererCellStatus; reason?: string };
 
 export type ModelPropertyRow = {
@@ -95,6 +104,7 @@ export type SupportMatrix = {
     modelPropertiesWithoutRendererSupport: number;
     inputConverterRegistryEntries: number;
     renderers: Record<string, RendererCount>;
+    gpuiChromeTestable?: ChromeTestable;
   };
 };
 
@@ -161,6 +171,30 @@ export function summarizeRendererCells(cells: RendererCell[]): RendererSummary {
     }
   }
   return { styleCounts, nonStyleCells };
+}
+
+/**
+ * Splits the GPUI style cells into the ones a picture of Chrome can test and the ones it cannot.
+ * A cell leaves the tested ones only for a reason that says no Chrome picture can exist for it:
+ * an unresolved value drawn as a placeholder, a value Chrome has no form of, or a value the web
+ * reference cannot draw as Chrome draws it. Every other unsupported cell stays a tested one.
+ */
+export function chromeTestable(cells: RendererCell[]): ChromeTestable {
+  const result = { supported: 0, total: 0, placeholder: 0, noWebForm: 0, referenceCannotDraw: 0 };
+  for (const cell of cells) {
+    if (!cell.cell.startsWith("style.")) continue;
+    const detail = cell.detail ?? "";
+    const unproven = cell.status === "unsupported" && cell.reason === "no-official-renderer-proof";
+    if (cell.status === "unsupported" && cell.reason === "placeholder-only")
+      result.placeholder += 1;
+    else if (unproven && detail.startsWith("Chrome cannot draw")) result.noWebForm += 1;
+    else if (unproven && detail.startsWith("the web renderer")) result.referenceCannotDraw += 1;
+    else {
+      result.total += 1;
+      if (cell.status === "supported") result.supported += 1;
+    }
+  }
+  return result;
 }
 
 function addCount(target: RendererCount, addition: RendererCount): void {
@@ -317,6 +351,9 @@ export function buildSupportMatrix(input: SupportMatrixInput): SupportMatrix {
       ).length,
       inputConverterRegistryEntries: entries.length,
       renderers: rendererTotals,
+      ...(input.renderers[GPUI_VIEWER_PLATFORM]
+        ? { gpuiChromeTestable: chromeTestable(input.renderers[GPUI_VIEWER_PLATFORM].cells) }
+        : {}),
     },
   };
 }
@@ -420,6 +457,12 @@ export function renderSupportMatrixMarkdown(matrix: SupportMatrix): string {
     const total = matrix.summary.renderers[renderer];
     lines.push(tableRow([code(renderer), `${total.supported}/${total.total}`]));
   }
+  const testable = matrix.summary.gpuiChromeTestable;
+  if (testable)
+    lines.push(
+      "",
+      `Of the \`gpui\` style cells, ${testable.supported} of ${testable.total} that a picture of Chrome can test are drawn as Chrome draws them. A picture of Chrome cannot test the other ${testable.placeholder + testable.noWebForm + testable.referenceCannotDraw}: ${testable.placeholder} unresolved values drawn as labelled placeholders, ${testable.noWebForm} values Chrome has no form of, and ${testable.referenceCannotDraw} values the web reference cannot draw as Chrome draws them. They stay unsupported in the table.`,
+    );
 
   lines.push(
     "",

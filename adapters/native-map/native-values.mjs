@@ -12,13 +12,10 @@
 // unresolved and names what is missing.
 import apple from "../../rules/input/native-values/apple.v1.json" with { type: "json" };
 import measured from "../../rules/input/native-values/apple-measured.v1.json" with { type: "json" };
-import { throughFamilies } from "./native-inputs.mjs";
-import { hasOnly, isColor } from "./native-shapes.mjs";
-import { problem, problemOf, typed, typeOf } from "./value-types.mjs";
+import { throughFamilies, hasOnly, isColor, problem, problemOf, typed, typeOf, textTab } from "./inputs.mts";
 import { FONT_RECIPES } from "./apple-fonts.mjs";
 import { SYMBOL_RECIPES } from "./symbol-configurations.mjs";
 import { CORNER_RECIPES } from "./corner-insets.mjs";
-import { textTab } from "./tab-stops.mjs";
 import { concat, identity, invert, rotation, scaling, translation } from "./rust.mts";
 import { gradientOfColor } from "./own-gradient.mjs";
 import { meshLayers, meshPoints } from "./drawing.mts";

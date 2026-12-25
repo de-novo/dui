@@ -5,8 +5,8 @@
 
 use crate::viewer::http::{NO_STORE, Request, Response};
 use fontdb::{Database, FaceInfo, Source, Style, Weight};
-use rustybuzz::ttf_parser::{Face, cmap};
 use std::sync::OnceLock;
+use ttf_parser::{Face, cmap};
 
 /// A larger file is a font for a whole script; the viewer brings its own for those.
 const LARGEST_FILE: usize = 16 * 1024 * 1024;

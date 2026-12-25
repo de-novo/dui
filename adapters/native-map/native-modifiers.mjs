@@ -4,7 +4,7 @@
 // instead: background and outline, then clip, filters, opacity and transform. This module
 // joins modifiers that the fixed order can express and leaves the others unresolved, with
 // the reason, because they need a wrapper node.
-import { definingInput } from "./native-inputs.mjs";
+import { definingInput } from "./inputs.mts";
 import { ruleFor } from "./style-facts.mjs";
 
 const inner = (result) => ruleFor(result.input ?? "")?.modifier === "inner-first";
