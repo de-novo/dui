@@ -685,6 +685,14 @@ simple_styles! {
         SimpleValue::Keywords(&["none", "horizontal", "vertical", "both"]);
     MaxItemsPerLine, "maxItemsPerLine", false, true, SimpleInitial::Keyword("none"),
         SimpleValue::Number { min: 1.0, max: f64::MAX, integer: true, keywords: &["none"] };
+    RelativeOffsetAxis, "relativeOffsetAxis", false, true, SimpleInitial::Keyword("physical"),
+        SimpleValue::Keywords(&["physical", "flex-flow"]);
+    FlexBasisClamping, "flexBasisClamping", false, true, SimpleInitial::Keyword("after-sharing"),
+        SimpleValue::Keywords(&["after-sharing", "before-sharing"]);
+    FlexRatioPriority, "flexRatioPriority", false, true, SimpleInitial::Keyword("stretch"),
+        SimpleValue::Keywords(&["stretch", "main-size"]);
+    AbsoluteSizeBasis, "absoluteSizeBasis", false, true, SimpleInitial::Keyword("padding-box"),
+        SimpleValue::Keywords(&["padding-box", "content-box"]);
     ScrollMarkers, "scrollMarkers", false, false, SimpleInitial::Keyword("none"),
         SimpleValue::Keywords(&["none", "auto"]);
     ScrollbarPlacement, "scrollbarPlacement", false, true, SimpleInitial::Keyword("auto"),

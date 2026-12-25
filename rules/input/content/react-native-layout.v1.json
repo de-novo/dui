@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "description": "A resolved style object is unordered. Yoga chooses a single edge before an axis and an axis before all edges. A View starts with the non-web layout defaults before its explicit style declarations. With Fabric's compatibility errata an unspecified minimum imposes no intrinsic size floor.",
+  "description": "A resolved style object is unordered. Yoga chooses a single edge before an axis and an axis before all edges. A View starts with the non-web layout defaults before its explicit style declarations. With Fabric's compatibility errata an unspecified minimum imposes no intrinsic size floor. Absolute percentages use the content box. A definite main size supplies the ratio before stretch, flex bases take limits before growth, and relative offsets follow the main axis.",
   "sources": [
     {
       "platform": "react-native",
@@ -11,6 +11,11 @@
       "platform": "react-native",
       "url": "https://github.com/facebook/react-native/blob/v0.89.1/packages/react-native/ReactCommon/react/renderer/components/view/YogaLayoutableShadowNode.cpp",
       "facts": "Fabric's default layout conformance includes the Yoga erratum for an undefined minimum size."
+    },
+    {
+      "platform": "react-native",
+      "url": "https://github.com/facebook/react-native/blob/v0.89.1/packages/react-native/ReactCommon/yoga/yoga/YGEnums.h",
+      "facts": "YGErrataAll includes AbsolutePercentAgainstInnerSize. The measured ViewStyle trees and one-key omissions in scripts/platforms/react-native-host/yoga-geometry.json record all four policies with the same conformance settings."
     }
   ],
   "platforms": {
@@ -20,6 +25,10 @@
         "View": {
           "$style": {
             "display": "flex",
+            "relativeOffsetAxis": "flex-flow",
+            "flexBasisClamping": "before-sharing",
+            "flexRatioPriority": "main-size",
+            "absoluteSizeBasis": "content-box",
             "direction": "column",
             "alignContent": "start",
             "alignItems": "stretch",

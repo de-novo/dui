@@ -79,6 +79,10 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::EdgeConstraint
                 | P::AnchorPlacement
                 | P::MaxItemsPerLine
+                | P::RelativeOffsetAxis
+                | P::FlexBasisClamping
+                | P::FlexRatioPriority
+                | P::AbsoluteSizeBasis
                 | P::FlexShareRounding
                 | P::WidthStep
                 | P::HeightStep

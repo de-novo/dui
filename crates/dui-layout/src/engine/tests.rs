@@ -30,6 +30,7 @@ mod edge_constraint_layout;
 mod edge_fade_layout;
 mod first_letter_layout;
 mod fitting_alternative_layout;
+mod flex_item_rules;
 mod flex_layout;
 mod flexible_rows_layout;
 mod float_image_shape_layout;

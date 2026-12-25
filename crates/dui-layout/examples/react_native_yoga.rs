@@ -17,6 +17,8 @@ const VIEWPORTS: &str = "scripts/platforms/react-native-host/viewports.json";
 const BIG_RECORD: &str = "scripts/platforms/react-native-host/yoga-viewports.json";
 const CASES: &str = "scripts/platforms/react-native-host/cases.json";
 const RECORD: &str = "scripts/platforms/react-native-host/yoga.json";
+const GEOMETRY: &str = "scripts/platforms/react-native-host/geometry.json";
+const GEOMETRY_RECORD: &str = "scripts/platforms/react-native-host/yoga-geometry.json";
 type Views = BTreeMap<String, Value>;
 type Measurements = BTreeMap<String, Frames>;
 
@@ -224,21 +226,36 @@ fn document(root: Value, location: &Value, digest: &str) -> Value {
         "components":[{"id":"case","name":"View","location":location,"root":root}]})
 }
 
+fn geometry_views() -> Views {
+    serde_json::from_str(&read(GEOMETRY)).expect("flex geometry cases")
+}
+
 fn main() {
     match env::args().skip(1).collect::<Vec<_>>().as_slice() {
+        [flag, host] if flag == "--measure-geometry" => measure(host, &geometry_views()),
         [flag, host] if flag == "--measure" => measure(host, &views(false)),
         [flag, host] if flag == "--measure-viewports" => measure(host, &views(true)),
         [flag, tool, dir] if flag == "--draw" => verify(Some((tool, Path::new(dir)))),
         [] => verify(None),
         _ => panic!(
-            "expected --measure HOST, --measure-viewports HOST, --draw DRAW_MODELS DIR or no arguments"
+            "expected --measure HOST, --measure-viewports HOST, --measure-geometry HOST, --draw DRAW_MODELS DIR or no arguments"
         ),
     }
 }
 
 fn verify(draw: Option<(&str, &Path)>) {
-    for (large, record) in [(false, RECORD), (true, BIG_RECORD)] {
-        let views = views(large);
+    let geometry_dir = draw.map(|(tool, dir)| (tool, dir.join("geometry")));
+    for (views, record, capture) in [
+        (views(false), RECORD, None),
+        (views(true), BIG_RECORD, draw),
+        (
+            geometry_views(),
+            GEOMETRY_RECORD,
+            geometry_dir
+                .as_ref()
+                .map(|(tool, dir)| (*tool, dir.as_path())),
+        ),
+    ] {
         let expected: Measurements =
             serde_json::from_str(&read(record)).expect("Yoga measurements");
         check_controls(&views, &expected);
@@ -246,7 +263,6 @@ fn verify(draw: Option<(&str, &Path)>) {
         let source = json!(views);
         let hash = run(Command::new("shasum").args(["-a", "256"]), &source);
         let loc = json!({"file":"resolved-views.json","line":1,"column":1,"start":0,"end":source.to_string().len()});
-        let capture = draw.filter(|_| large);
         if let Some((_, dir)) = capture {
             fs::create_dir_all(dir).expect("capture folder");
             fs::write(dir.join("resolved-views.json"), source.to_string()).expect("resolved views");

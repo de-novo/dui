@@ -920,6 +920,14 @@ pub enum StyleProperty {
     /// The most items in one line of a wrapping row or column; more items start a new line (Compose
     /// `FlowRow` and `FlowColumn` `maxItemsInEachLine`).
     MaxItemsPerLine,
+    /// Whether relative offsets of flex items reverse with the main axis.
+    RelativeOffsetAxis,
+    /// Whether definite flex bases take their main-axis limits before the line shares its free space.
+    FlexBasisClamping,
+    /// Whether a flex item derives its cross size from a definite main size and aspect ratio before stretching.
+    FlexRatioPriority,
+    /// The box of the containing block against which an absolute width or height percentage resolves. Insets keep their own basis.
+    AbsoluteSizeBasis,
     /// CSS Overflow 5 `scroll-target-group`: whether the links in the box are the markers of the
     /// scroll targets they point to, so the one for the current target is selected.
     ScrollMarkers,

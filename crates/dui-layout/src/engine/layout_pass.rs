@@ -329,6 +329,7 @@ async fn solve_sizes(
     table::prepare(builder)?;
     turn().await;
     content_rows::apply(builder)?;
+    builder.measure_bounded_bases(root, available)?;
     turn().await;
     builder.compute_layout(root, available)?;
     turn().await;
@@ -439,6 +440,7 @@ async fn settle_flow(
     turn().await;
     reflow_percentage_caps(builder, root, available)?;
     turn().await;
+    super::percentages::absolute_size::resolve(builder, root, available)?;
     ratio_items::settle(builder, root, available)?;
     turn().await;
     flexible_rows::settle(builder, root, available)?;

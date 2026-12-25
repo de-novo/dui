@@ -70,6 +70,10 @@ pub(super) const PROPERTIES: &[&str] = &[
     "wordBreak",
     // dui-layout ends the lines of a wrapping container after the most items.
     "maxItemsPerLine",
+    "relativeOffsetAxis",
+    "flexBasisClamping",
+    "flexRatioPriority",
+    "absoluteSizeBasis",
     "shrinkOrder",
     // dui-layout rounds the sizes up, gives a turned box the room of its turned sides and puts
     // the children of a row on the baselines their containers name.

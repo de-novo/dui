@@ -97,6 +97,7 @@ impl Builder<'_> {
             self.cap_column_minimums(&solver, &ordered);
         }
         self.size_drawings_by_row(&solver, &ordered);
+        self.flex_item_rules(&solver, &boxed.style, &ordered);
         let node = self
             .tree
             .new_with_children(solver, &ordered)

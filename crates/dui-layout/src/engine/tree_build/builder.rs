@@ -40,6 +40,8 @@ pub(in crate::engine) struct Builder<'a> {
     pub(in crate::engine) table_roles: BTreeMap<u64, TableRole>,
     pub(in crate::engine) table_caption_bottom: BTreeSet<u64>,
     pub(in crate::engine) child_item_context: ItemContext,
+    /// Flexible items that take their main-axis limits before sharing the line.
+    pub(in crate::engine) bounded_bases: Vec<(NodeId, taffy::AbsoluteAxis)>,
     /// The builder is inside an element with `display: none`, which has no lines to measure.
     pub(in crate::engine) undisplayed: bool,
     pub(in crate::engine) root_id: Option<String>,
@@ -146,6 +148,7 @@ impl<'a> Builder<'a> {
             table_roles: BTreeMap::new(),
             table_caption_bottom: BTreeSet::new(),
             child_item_context: ItemContext::Flow,
+            bounded_bases: Vec::new(),
             undisplayed: false,
             root_id: None,
             root_line_height: scope.root.and_then(|(line_height, _)| line_height),

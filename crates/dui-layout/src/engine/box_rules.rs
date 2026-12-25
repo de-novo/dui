@@ -13,6 +13,8 @@ pub(in crate::engine) struct BoxRules {
     /// `flexShareRounding`: what the shares of growing children are rounded down to, in CSS
     /// pixels.
     pub(super) share_unit: Option<f64>,
+    /// Absolute size percentages refer to the content box, even though insets do not.
+    pub(super) absolute_content_size: bool,
     /// `layoutQuarterTurns`, from 0 to 3.
     pub(super) turns: u8,
     /// `baselineChild`: the child, or the row of a grid, whose baseline the box has.
@@ -49,6 +51,10 @@ impl BoxRules {
                 && device_scale.is_finite()
                 && device_scale > 0.0)
                 .then(|| device_scale.recip()),
+            absolute_content_size: keyword(&style.values, sm::StyleProperty::Position)
+                == Some("absolute")
+                && keyword(&style.values, sm::StyleProperty::AbsoluteSizeBasis)
+                    == Some("content-box"),
             turns: super::quarter_turns::of(&style.values),
             baseline_child: number(&style.values, sm::StyleProperty::BaselineChild)
                 .filter(|child| *child >= 0.0)
