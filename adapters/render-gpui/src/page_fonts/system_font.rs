@@ -60,6 +60,14 @@ pub(crate) fn varied(font: &TextFont, web: bool) -> Option<&FontVariationAxis> {
         })
 }
 
+/// Whether a browser gives `font` another weight than Core Text does. A browser sets the axis
+/// to the CSS weight, and Core Text to one of [`APP_WEIGHTS`]. Between the masters of the font
+/// a letter may also be a part of a unit wide: Core Text keeps half a unit, and a browser
+/// rounds each letter to a whole one. So only the regular weight is the same in both.
+pub(crate) fn browser_weight(font: &TextFont, web: bool) -> bool {
+    web && font.weight != 400.0
+}
+
 /// Whether `font` is to stand without the spacing the system font brings for each size. Core
 /// Text always adds it, so such a text is drawn from the file of the font too.
 pub(crate) fn untracked(font: &TextFont) -> bool {
@@ -142,6 +150,50 @@ mod tests {
             ..Default::default()
         });
         assert!(Request::of_system_font(&plain, false).is_some());
+    }
+
+    /// The widths of `Angular Select` by weight and size in Chrome 161 on macOS 26.5.
+    #[cfg(target_os = "macos")]
+    const CHROME_WIDTHS: [(f64, f64, f64); 9] = [
+        (300.0, 16.0, 104.65625),
+        (500.0, 14.0, 96.625),
+        (500.0, 16.0, 108.453125),
+        (500.0, 20.0, 131.0625),
+        (600.0, 16.0, 111.125),
+        (600.0, 20.0, 134.546875),
+        (700.0, 14.0, 101.328125),
+        (700.0, 16.0, 113.828125),
+        (800.0, 40.0, 279.890625),
+    ];
+
+    #[test]
+    #[cfg(target_os = "macos")]
+    fn a_browser_weight_is_as_wide_as_in_chrome() {
+        use crate::font_files::prepare;
+        use crate::page_fonts::{Request, hidden, resolve};
+        for (weight, size, chrome) in CHROME_WIDTHS {
+            let mut font = font(size, &[]);
+            font.weight = weight;
+            let request = Request::of_system_font(&font, true).expect("a face of its own");
+            let page = hidden::page(NAME).expect("the system font");
+            let face = &page.families[0].faces[0];
+            let file = face.file.as_ref().expect("its file");
+            let changes = resolve::changes(face, file, &request, Default::default());
+            let written = prepare(&file.bytes, &changes).expect("a face").bytes;
+            let face = harfrust::FontRef::new(&written).expect("the face");
+            let data = harfrust::ShaperData::new(&face);
+            let shaper = data.shaper(&face).build();
+            let mut buffer = harfrust::UnicodeBuffer::new();
+            buffer.push_str("Angular Select");
+            buffer.guess_segment_properties();
+            let glyphs = shaper.shape(buffer, &[]);
+            let units: i32 = glyphs.glyph_positions().iter().map(|at| at.x_advance).sum();
+            let width = f64::from(units) / f64::from(shaper.units_per_em()) * size;
+            // Chrome shapes with finer units than those of the font.
+            let apart = (width * 64.0).ceil() / 64.0 - chrome;
+            assert!(apart.abs() <= 1.0 / 64.0, "{weight} {size}: {apart}");
+        }
+        assert!(Request::of_system_font(&font(16.0, &[]), true).is_none());
     }
 
     #[test]
