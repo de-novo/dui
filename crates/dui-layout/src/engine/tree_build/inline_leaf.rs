@@ -57,7 +57,12 @@ fn has_no_content(boxed: &ElementBox<'_>) -> bool {
 }
 
 /// Marks the tokens of a block whose lines are balanced or broken with an eye on the last one.
-fn choose_line_breaks(boxed: &ElementBox<'_>, items: &[InlineItem], tokens: &mut [InlineToken]) {
+fn choose_line_breaks(
+    boxed: &ElementBox<'_>,
+    font_size: f64,
+    items: &[InlineItem],
+    tokens: &mut [InlineToken],
+) {
     // Multi-column layout fragments these lines into column boxes whose
     // per-column breaking this pass does not model, so no strategy applies.
     let multicol = [
@@ -70,11 +75,12 @@ fn choose_line_breaks(boxed: &ElementBox<'_>, items: &[InlineItem], tokens: &mut
         return;
     }
     let pretty = pretty::eligible(&boxed.style, items, tokens);
-    let balanced = !pretty && balance::eligible(&boxed.style, items, tokens);
-    if pretty || balanced {
+    let balance = balance::eligible(&boxed.style, tokens)
+        .then(|| balance::line_cost(&boxed.style, font_size));
+    if pretty || balance.is_some() {
         for token in tokens {
             token.pretty = pretty;
-            token.balance = balanced;
+            token.balance = balance;
         }
     }
 }
@@ -94,7 +100,7 @@ fn unsupported_line_breaks(style: &ComputedStyle, tokens: &[InlineToken]) -> Opt
     );
     let applied = tokens
         .first()
-        .is_some_and(|token| token.pretty || token.balance);
+        .is_some_and(|token| token.pretty || token.balance.is_some());
     let mut words_in_segment = 0usize;
     let break_choice_exists = tokens.iter().any(|token| {
         if token.hard_break {
@@ -167,7 +173,7 @@ impl Builder<'_> {
         if !text_fit::limits_height(&boxed.style, self.env) {
             boxed.style.unresolved.push(text_fit::HEIGHT.to_owned());
         }
-        choose_line_breaks(&boxed, &items, &mut tokens);
+        choose_line_breaks(&boxed, text_style.font.size, &items, &mut tokens);
         let unsupported = unsupported_line_breaks(&boxed.style, &tokens);
         boxed.style.unresolved.extend(unsupported);
         if holds_replaced_of_unknown_size(&items) {

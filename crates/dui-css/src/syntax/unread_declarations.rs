@@ -4,6 +4,11 @@
 //! A browser drops it up to its semicolon and reads on (CSS Syntax 3 §5.5.4). The grammar
 //! instead gives up on the rest of the block or the whole sheet, so the parser gets spaces
 //! in its place. The byte ranges of everything else stay.
+//!
+//! The condition of a container gets spaces too: in the block of a rule the grammar takes
+//! `@container card (width > 1px) { --a: b;` for one statement, which lost that declaration and
+//! gave the rest of the block to the rule around it, without the condition. A comparison in a
+//! media query within such a block does the same, so one word stands for the query there.
 
 use super::ident::consume_ident_token;
 use super::string::{find_subslice, skip_string};
@@ -13,7 +18,13 @@ use std::{borrow::Cow, ops::Range};
 pub(crate) fn without_unread_declarations(text: Cow<'_, str>) -> Cow<'_, str> {
     let mut scan = Scan::new(&text);
     scan.run();
-    let blanks: Vec<_> = scan.empty.into_iter().chain(scan.unread).collect();
+    let Scan {
+        empty,
+        unread,
+        queries,
+        ..
+    } = scan;
+    let blanks: Vec<_> = empty.into_iter().chain(unread).collect();
     if blanks.is_empty() {
         return text;
     }
@@ -26,6 +37,9 @@ pub(crate) fn without_unread_declarations(text: Cow<'_, str>) -> Cow<'_, str> {
             .flat_map(|c| std::iter::repeat_n(line_kept(c), c.len_utf8()))
             .collect();
         out.replace_range(range, &blank);
+    }
+    for at in queries {
+        out.replace_range(at..at + 1, "x");
     }
     Cow::Owned(out)
 }
@@ -43,8 +57,10 @@ struct Scan<'a> {
     at: usize,
     depth: usize,
     unread: Vec<Range<usize>>,
-    /// Semicolons that end nothing the grammar reads.
+    /// Semicolons that end nothing, and conditions of containers, that the grammar cannot read.
     empty: Vec<Range<usize>>,
+    /// Where a media query in a block starts, which is blanked and may not be missing.
+    queries: Vec<usize>,
 }
 
 impl<'a> Scan<'a> {
@@ -56,6 +72,7 @@ impl<'a> Scan<'a> {
             depth: 0,
             unread: Vec::new(),
             empty: Vec::new(),
+            queries: Vec::new(),
         }
     }
 
@@ -95,6 +112,15 @@ impl<'a> Scan<'a> {
         let end = self.end_of(start, stops);
         self.at = end;
         if self.bytes.get(end) == Some(&b'{') {
+            if at_rule && self.depth > 0 {
+                self.empty.extend(self.condition("@container", start, end));
+                if let Some(query) = self.condition("@media", start, end)
+                    && query.start > start + "@media".len()
+                {
+                    self.queries.push(query.start);
+                    self.empty.push(query);
+                }
+            }
             self.depth += 1;
             self.at += 1;
             return;
@@ -107,6 +133,15 @@ impl<'a> Scan<'a> {
             }
         }
         self.skip_semicolon();
+    }
+
+    /// What stands between `keyword` and the block in the at-rule from `start` to `end`.
+    fn condition(&self, keyword: &str, start: usize, end: usize) -> Option<Range<usize>> {
+        let after = start + keyword.len();
+        let written = self.text.get(start..after)?;
+        let from = self.after_spaces(after);
+        let has_condition = after < from && from < end || self.bytes.get(after) == Some(&b'(');
+        (written.eq_ignore_ascii_case(keyword) && has_condition).then_some(from..end)
     }
 
     fn skip_semicolon(&mut self) {
@@ -200,12 +235,14 @@ mod tests {
             "a{color /* c */ : red;}",
             "a b;c d{e:f}",
             "@import 'a;b';a{b:c}",
-            "a{&:hover{b:c}.d &{e:f}@media print{g:h}i:j}",
+            "a{&:hover{b:c}.d &{e:f}@media{g:h}i:j}",
             "a{--x:{b c;d};--y:;e:f}",
             "@font-face{src:url(a;b)}",
             "@keyframes k{33.3%{a:b}to{c:d}}",
             "@layer base{:where(.a)[b=c],d>e{f:g}}",
             "a:hover{b:c}}d{e:f}",
+            "a{@containers b{c:d}@container{e:f}}",
+            "@container a (b){c{d:e}}",
         ] {
             assert!(unread_declarations(css).is_empty(), "{css}");
             assert_eq!(without_unread_declarations(Cow::Borrowed(css)), css);
@@ -219,6 +256,20 @@ mod tests {
             ("a{b\n c;d:e}", "a{ \n   d:e}"),
             ("a{;b:c;;}", "a{ b:c; }"),
             ("a{é \"é\";b:c}", "a{        b:c}"),
+            (
+                "a{@container b-c (width>1px){--d:e;f:g}}",
+                "a{@container                {--d:e;f:g}}",
+            ),
+            (
+                "a{@media (width>1px){b:c}}@media (d){e{f:g}}",
+                "a{@media x          {b:c}}@media (d){e{f:g}}",
+            ),
+            ("a{@media(b){;c:d}}", "a{@media(b){ c:d}}"),
+            ("a{@container(b){--c: ;d:e}}", "a{@container   {--c: ;d:e}}"),
+            (
+                "@layer a{b{@Container c not (d){e:f}}}",
+                "@layer a{b{@Container          {e:f}}}",
+            ),
         ] {
             assert_eq!(without_unread_declarations(Cow::Borrowed(css)), read);
         }

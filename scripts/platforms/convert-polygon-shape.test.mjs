@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { sdkTheme } from "../../adapters/native-map/named-values.mjs";
+import { sdkTheme } from "../../adapters/native-map/inputs.mts";
 import { convertElement } from "./convert.mjs";
 
 const from = {
