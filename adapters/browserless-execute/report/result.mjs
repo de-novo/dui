@@ -28,6 +28,7 @@ import { measurementReads } from '../layout/reads.mjs';
 import { layoutMeasurements } from '../layout/replay.mjs';
 import { network } from '../network/ledger.mjs';
 import { servedInputs } from '../network/served-inputs.mts';
+import { signInReport } from '../run/sign-in.mts';
 import { serverMessage } from '../run/update-client.mts';
 import { documentScriptCounts, documentScriptFailures } from '../scripts/classic-scripts.mjs';
 import { lifecycleEvidence } from '../scripts/lifecycle.mjs';
@@ -159,6 +160,7 @@ export function executionResult(dialog, progress) {
     modules: [...moduleCache.keys()],
     probe: probeOutput(),
     mount: snapshot?.mount ?? mountEvidence(),
+    signIn: signInReport(),
     storageReads: snapshot?.storageReads ?? runtimeStorageReads,
     html: report.html,
     preferredColorScheme,

@@ -176,6 +176,29 @@ fn parse_observed_storage_read(entry: &Value) -> Option<session_state::ObservedS
     })
 }
 
+/// Every stored key that the run asked for, whether it was there or not.
+pub(super) fn observed_storage_reads(output: &Value) -> Vec<session_state::ObservedStorageRead> {
+    let reads = output["storageReads"].as_array().into_iter().flatten();
+    reads.filter_map(parse_observed_storage_read).collect()
+}
+
+/// The stores and keys that the run found something under. The cookies are one text without a key.
+pub(super) fn observed_present_keys(output: &Value) -> Vec<(&'static str, Option<String>)> {
+    let reads = output["storageReads"].as_array().into_iter().flatten();
+    reads
+        .filter(|read| read["present"] == true)
+        .filter_map(|read| {
+            let store = match read["area"].as_str()? {
+                "localStorage" => "storage",
+                "sessionStorage" => "sessionStorage",
+                "cookie" => "cookies",
+                _ => return None,
+            };
+            Some((store, read["key"].as_str().map(str::to_owned)))
+        })
+        .collect()
+}
+
 pub(super) fn observed_absent_storage_reads(
     output: &Value,
 ) -> Vec<session_state::ObservedStorageRead> {

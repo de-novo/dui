@@ -28,6 +28,8 @@ pub enum ReaderFeature {
     LocalProgram,
     ExpansionEnvironment,
     ScreenLayoutChain,
+    /// `Screen.endsAt`.
+    ScreenEnd,
     FontSizeEvidence,
     RedirectEdge,
     JustifyContentStretch,
@@ -189,6 +191,7 @@ impl ReaderCapabilities {
             ReaderFeature::LocalProgram,
             ReaderFeature::ExpansionEnvironment,
             ReaderFeature::ScreenLayoutChain,
+            ReaderFeature::ScreenEnd,
             ReaderFeature::FontSizeEvidence,
             ReaderFeature::RedirectEdge,
             ReaderFeature::JustifyContentStretch,
