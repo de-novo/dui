@@ -142,6 +142,12 @@ impl FeatureScan {
                     &format!("/screens/{index}/layoutChain"),
                 );
             }
+            if screen.ends_at.is_some() {
+                self.mark(
+                    ReaderFeature::ScreenEnd,
+                    &format!("/screens/{index}/endsAt"),
+                );
+            }
         }
         for (index, component) in model.components.iter().enumerate() {
             let pointer = format!("/components/{index}");
