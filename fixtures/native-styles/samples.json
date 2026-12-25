@@ -61931,7 +61931,7 @@
     }
    ]
   ],
-  "unresolved": 1
+  "unresolved": 0
  },
  {
   "input": "macOS/AppKit.NSTextBlock.contentWidth",
@@ -61952,7 +61952,7 @@
     }
    ]
   ],
-  "unresolved": 1
+  "unresolved": 0
  },
  {
   "input": "macOS/AppKit.NSTextBlock.verticalAlignment",

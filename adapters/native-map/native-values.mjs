@@ -203,7 +203,7 @@ const RECIPES = {
     const base = own(args)?.value;
     return typeOf(base) === "glass" && args.color ? typed("glass", { ...base, tint: args.color }) : undefined;
   },
-  gridFlexible: ({ minimum = dp(10), maximum = { value: "infinity" } }) => typed("gridSize", { flexible: { minimum, maximum } }),
+  gridFlexible: (flexible) => typed("gridSize", { flexible }),
   // A rounded rectangle whose corners are each a fixed radius or follow the container.
   // `corners` names the corners that each argument sets.
   cornerSet: (args, { corners, physical }) => {
