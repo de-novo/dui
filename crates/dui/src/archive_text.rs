@@ -64,6 +64,15 @@ struct RunWidth {
     secondary: bool,
 }
 
+// The first face and its design metrics are independent of the run and
+// size. Keep the exact axis requests: different instances can have MVAR.
+struct FirstFace {
+    family: String,
+    asked: Asked,
+    axes: Vec<sm::FontVariationAxis>,
+    result: FirstAvailableVertical,
+}
+
 /// What a measurer learned about the texts of a page. Another measurer of the same page goes
 /// on from it.
 #[derive(Default)]
@@ -73,6 +82,7 @@ pub(crate) struct PageTexts {
     choices: BTreeMap<(String, Asked, char), Result<Choice, Reason>>,
     cache: BTreeMap<(usize, u16, String, String), Option<f64>>,
     runs: BTreeMap<(String, Asked, String, String), Result<RunWidth, Reason>>,
+    first_faces: Vec<FirstFace>,
     zero_widths: BTreeMap<(usize, u16, String), f64>,
     bundled: bundled::Bundled,
     bundled_runs: usize,
@@ -376,10 +386,18 @@ impl<'a, 's> ArchiveText<'a, 's> {
         asked: Asked,
         axes: &[sm::FontVariationAxis],
     ) -> FirstAvailableVertical {
+        if let Some(hit) = self
+            .found
+            .first_faces
+            .iter()
+            .find(|f| f.asked == asked && f.family == family && f.axes == axes)
+        {
+            return hit.result;
+        }
         // CSS Fonts 4 defines the first available font by the U+0020
         // unicode-range match; whether that font actually has a space glyph
         // does not disqualify it.
-        match self.select(family, asked, ' ', false) {
+        let result = match self.select(family, asked, ' ', false) {
             Ok(choice) => match self.vertical_for_choice(choice, axes) {
                 Ok(metrics) => FirstAvailableVertical::Metrics { choice, metrics },
                 Err(reason) => FirstAvailableVertical::Unknown(reason),
@@ -388,7 +406,16 @@ impl<'a, 's> ArchiveText<'a, 's> {
                 FirstAvailableVertical::Unknown(reason)
             }
             Err(_) => FirstAvailableVertical::Deterministic,
+        };
+        if self.found.first_faces.len() < 64 && axes.len() <= 32 {
+            self.found.first_faces.push(FirstFace {
+                family: family.to_owned(),
+                asked,
+                axes: axes.to_vec(),
+                result,
+            });
         }
+        result
     }
 
     fn scaled_vertical(metrics: VerticalMetrics, size: f64) -> ScaledVerticalMetrics {

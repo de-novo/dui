@@ -232,6 +232,10 @@ fn archived_face_metrics_drive_normal_line_height_with_browser_rounding() {
 
     style.font.size = 13.333;
     assert_eq!(m.font_metrics(&style).normal_line_height, Some(15.0));
+    assert_eq!(m.found.first_faces.len(), 1);
+    style.font.family = "Unavailable".to_owned();
+    assert_eq!(m.font_metrics(&style), super::bundled::metrics(&style));
+    assert_eq!(m.found.first_faces.len(), 2);
 }
 
 #[test]

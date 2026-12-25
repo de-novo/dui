@@ -464,17 +464,19 @@ fn typography_proofs_respect_cascade_text_and_marker_contents() {
             "glyphs",
             false,
         ),
+        // The bundled face supplies the x-height used by font-size-adjust,
+        // including when the child inherits the adjusted font.
         (
             "main { font-optical-sizing:auto; font-size-adjust:0.7 }",
             "glyphs",
-            false,
+            true,
         ),
         // What a base sheet gives every control: the font of the parent, all of it.
         ("span { font:inherit }", "glyphs", true),
         (
             "main { font-size-adjust:0.7 } span { font:inherit }",
             "glyphs",
-            false,
+            true,
         ),
         ("ul { list-style:inside none }", "no marker", true),
         (
