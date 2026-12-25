@@ -23,22 +23,22 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 - Model properties: 553
 - Measured Chrome CSS properties: 733
 - Measured Chrome CSS properties with no model mapping: 134
-- Model properties with zero supported renderer cells anywhere: 62
+- Model properties with zero supported renderer cells anywhere: 59
 - Top-level input registry files: 19
 
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
 | `android` | 211/1623 |
-| `gpui` | 7017/8905 |
+| `gpui` | 7026/8905 |
 | `gtk` | 448/1606 |
 | `ios` | 24/1589 |
 | `macos-appkit` | 570/1589 |
 | `macos-swiftui` | 570/1589 |
 | `web` | 5791/8905 |
 
-Of the supported GPUI style cells, 5789 use Chrome as the primary reference, 1228 use a native host and 0 have no classified reference. Of 565 placeholders, 553 mark `=unresolved` and 12 stand in for concrete values. Another 1323 cells have no official renderer proof and 0 are otherwise unsupported. The legacy `gpuiChromeTestable` total includes native host matches.
+Of the supported GPUI style cells, 5789 use Chrome as the primary reference, 1237 use a native host and 0 have no classified reference. Of 565 placeholders, 553 mark `=unresolved` and 12 stand in for concrete values. Another 1314 cells have no official renderer proof and 0 are otherwise unsupported. The legacy `gpuiChromeTestable` total includes native host matches.
 
-Across 18 host variants, the raw verdicts record 271 direct matches, 1538 equivalent pictures, 84 cases with no visible effect and 16 with only unequal pictures. Counting each cell once across all hosts gives 186 direct matches, 1042 equivalent pictures, 43 with no visible effect and 6 unequal.
+Across 18 host variants, the raw verdicts record 284 direct matches, 1554 equivalent pictures, 92 cases with no visible effect and 8 with only unequal pictures. Counting each cell once across all hosts gives 189 direct matches, 1048 equivalent pictures, 49 with no visible effect and 4 unequal.
 
 Concrete values drawn as placeholders appear in `summary.concretePlaceholderCells` and count toward unsupported values. The recorded cells are `style.backdropBlur=length:percent`, `style.borderBottomWidth=length:percent`, `style.borderLeftWidth=length:percent`, `style.borderRightWidth=length:percent`, `style.borderTopWidth=length:percent`, `style.borderWidth=length:percent`, `style.shadowBlur=length:percent`, `style.shadowSpread=length:percent`, `style.shadowX=length:percent`, `style.shadowY=length:percent`, `style.textDecorationThickness=auto`, `style.textDecorationThickness=from-font`.
 
@@ -62,8 +62,8 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `ReactNative` | 162 | 162 | 5 | 0 | 0 | 1 | 95 | 0 | 0 | 1 | 16 | — | — | — | — |
 | `Web` | 733 | 599 | 0 | 0 | 0 | 134 | 311 | 4 | 0 | 13 | 44 | — | — | — | — |
 | `WinUI` | 25 | 25 | 9 | 0 | 0 | 25 | 11 | 0 | 0 | 1 | 4 | — | — | — | — |
-| `iOS` | 1012 | 909 | 440 | 102 | 1 | 1518 | 239 | 0 | 0 | 18 | 78 | 93 | 459 | 11 | 5 |
-| `macOS` | 473 | 465 | 290 | 6 | 2 | 1162 | 158 | 0 | 0 | 10 | 38 | 5 | 9 | 7 | 0 |
+| `iOS` | 1012 | 909 | 440 | 102 | 1 | 1518 | 241 | 0 | 0 | 17 | 81 | 97 | 465 | 19 | 2 |
+| `macOS` | 473 | 465 | 290 | 6 | 2 | 1162 | 158 | 0 | 0 | 9 | 39 | 5 | 9 | 7 | 0 |
 
 - **Inputs.** Native registrations come from [native.v1.json](../../rules/input/native.v1.json) and [native-inputs](../../rules/input/native-inputs). Registered IDs comprise linked IDs, bundles whose members convert separately, and entries without a property write. Aliases are a subset of registrations and use their defining entry, even across platforms. Unconverted native IDs have a recorded reason and are outside registrations. Web registrations are measured CSS names, including the unconverted names in Table 2. The inventory excludes dynamic family expansions, value constants and unassessed APIs.
 - **Concepts.** Each source counts a property once. Dedicated concepts have an input other than the CSS reset `all`. The three GPUI counts cover only dedicated concepts and ignore the `=unresolved` sentinel. No GPUI data means no concrete example is recorded. None supported means every recorded example is unsupported. Partial GPUI means both supported and unsupported examples exist, including concrete placeholders. The same GPUI examples can occur under several sources. A route can be conditional, require other inputs or accept only some values.
@@ -455,7 +455,7 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `lineStrutMode` | — | — | yes | no | — | — | 9 | — | — | — | — | — | — | — | — | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
 | `fontExtentPadding` | — | — | yes | yes | 1 | 5 | — | — | — | — | 1 | — | — | — | — | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 4/5 |
 | `truncationPosition` | — | — | yes | no | 1 | 2 | — | — | 3 | — | — | — | — | 10 | 3 | 0/0 | 5/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/7 | layout 5/7 |
-| `overlongLineAlign` | — | — | yes | yes | — | — | — | — | — | — | — | — | — | 7 | 2 | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout 0/6 |
+| `overlongLineAlign` | — | — | yes | yes | — | — | — | — | — | — | — | — | — | 7 | 2 | 0/0 | 4/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout 4/6 |
 | `textWidthBasis` | — | — | yes | yes | — | — | 9 | — | — | — | 1 | — | — | — | — | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
 | `paragraphSpacing` | — | — | yes | yes | — | — | 2 | — | — | — | — | — | — | 1 | — | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 35/36 | layout 35/36 |
 | `glyphScaleX` | — | — | yes | yes | 1 | 4 | — | — | — | — | — | — | — | 1 | — | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 3/4 |
@@ -465,7 +465,7 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `opacityCompositing` | — | — | no | no | 1 | 3 | — | 1 | — | 2 | — | — | — | 5 | 3 | 0/0 | 5/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | 5/6 |
 | `scrollEdgeEffect` | — | — | no | no | 1 | — | — | — | — | — | — | — | — | 4 | — | 0/0 | 3/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 3/6 |
 | `scrollEdgeEffectLength` | — | — | no | no | 1 | — | — | — | — | — | — | — | — | — | — | 0/0 | 25/37 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | 25/37 |
-| `symbolRenderingMode` | — | — | no | yes | — | — | — | — | — | — | — | — | — | 13 | 4 | 0/0 | 5/8 | 0/0 | 0/0 | 0/0 | 0/0 | 0/8 | 5/8 |
+| `symbolRenderingMode` | — | — | no | yes | — | — | — | — | — | — | — | — | — | 13 | 4 | 0/0 | 4/8 | 0/0 | 0/0 | 0/0 | 0/0 | 0/8 | 4/8 |
 | `symbolVariableValue` | — | — | no | no | — | — | — | — | — | — | — | — | — | — | — | 0/0 | 3/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 3/5 |
 | `controlTrackColor` | — | — | no | no | 2 | 6 | 19 | — | — | — | — | — | — | 2 | — | 0/0 | 1/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 1/5 |
 | `controlThumbColor` | — | — | no | no | 1 | 6 | 13 | — | — | — | — | — | — | 2 | — | 0/0 | 1/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 1/5 |
@@ -654,8 +654,8 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `activityOffset` | — | — | no | no | — | — | — | — | — | — | — | — | — | — | — | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | 0/4 |
 | `selectionHandles` | — | — | no | yes | — | — | 1 | — | — | — | — | — | — | — | — | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 0/6 |
 | `selectionHandleColor` | — | — | no | yes | — | — | 3 | — | — | — | — | — | — | — | — | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 0/6 |
-| `fontAscentOverride` | — | — | yes | yes | — | — | — | — | — | — | — | — | — | — | — | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/5 |
-| `fontDescentOverride` | — | — | yes | yes | — | — | — | — | — | — | — | — | — | — | — | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/5 |
+| `fontAscentOverride` | — | — | yes | yes | — | — | — | — | — | — | — | — | — | 12 | — | 0/0 | 3/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 3/5 |
+| `fontDescentOverride` | — | — | yes | yes | — | — | — | — | — | — | — | — | — | 12 | — | 0/0 | 3/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 3/5 |
 | `fontTracking` | — | — | yes | yes | — | — | — | — | — | — | — | — | — | — | — | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/5 |
 
 ## Table 2: measured Chrome CSS properties without a model mapping
