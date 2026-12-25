@@ -46,18 +46,58 @@ fn viewer(layout: bool, c: &Value) -> String {
         (false, false) => "—".into(),
     }
 }
-fn testable(t: &Value) -> String {
-    if t.is_null() {
-        return String::new();
-    }
-    let absent = ["placeholder", "noWebForm", "referenceCannotDraw"]
-        .iter()
-        .filter_map(|k| t[*k].as_u64())
-        .sum::<u64>();
+fn attribution(s: &Value) -> String {
+    let e = &s["gpuiExamples"];
+    let h = &s["hostComparisons"];
+    let raw = &h["raw"];
     format!(
-        "\nOf the `gpui` style cells, {} of {} that a picture of Chrome can test are drawn as Chrome draws them. A picture of Chrome cannot test the other {absent}: {} unresolved values drawn as labelled placeholders, {} values Chrome has no form of, and {} values the web reference cannot draw as Chrome draws them. They stay unsupported in the table.",
-        t["supported"], t["total"], t["placeholder"], t["noWebForm"], t["referenceCannotDraw"]
+        "Of the supported GPUI style cells, {} use Chrome as the primary reference, {} use a native host and {} have no classified reference. The remaining cells include {} unresolved placeholders, {} without official renderer proof and {} other unsupported examples. The legacy `gpuiChromeTestable` total includes native host matches.\n\nAcross {} host variants, the raw verdicts record {} direct matches, {} equivalent pictures, {} cases with no visible effect and {} with only unequal pictures.",
+        e["chrome"],
+        e["nativeHost"],
+        e["unattributed"],
+        e["placeholder"],
+        e["noOfficialProof"],
+        e["otherUnsupported"],
+        h["variants"],
+        raw["direct"],
+        raw["equivalent"],
+        raw["noVisibleEffect"],
+        raw["unequal"]
     )
+}
+
+fn source_rows(s: &Value, sources: &[&String]) -> String {
+    let mut rows = vec![];
+    for name in sources {
+        let source = &s["sourcePlatforms"][*name];
+        let hosts = &s["hostComparisons"]["byPlatform"][*name];
+        let mut cells = vec![code(name)];
+        cells.extend(
+            [
+                "registered",
+                "linked",
+                "aliases",
+                "bundles",
+                "noWrites",
+                "unconverted",
+                "mappedProperties",
+                "withoutGpuiExample",
+                "partialGpui",
+            ]
+            .map(|key| source[key].to_string()),
+        );
+        cells.extend(
+            ["direct", "equivalent", "noVisibleEffect", "unequal"].map(|key| {
+                if hosts.is_null() {
+                    "—".into()
+                } else {
+                    hosts[key].to_string()
+                }
+            }),
+        );
+        rows.push(row(cells));
+    }
+    rows.join("\n")
 }
 
 pub(super) fn render(matrix: &Value) -> Result<String> {
@@ -66,6 +106,11 @@ pub(super) fn render(matrix: &Value) -> Result<String> {
         .as_object()
         .ok_or("missing renderer summary")?
         .keys()
+        .collect::<Vec<_>>();
+    let sources = s["sourcePlatforms"]
+        .as_object()
+        .into_iter()
+        .flat_map(|m| m.keys())
         .collect::<Vec<_>>();
     let totals = names
         .iter()
@@ -81,10 +126,11 @@ pub(super) fn render(matrix: &Value) -> Result<String> {
     ]
     .map(str::to_owned)
     .to_vec();
+    header.extend(sources.iter().map(|name| format!("Input {name}")));
     header.extend(names.iter().copied().cloned());
     header.push("GPUI viewer".into());
     let mut divider = vec!["---".to_owned(); 5];
-    divider.extend(vec!["---:".to_owned(); names.len()]);
+    divider.extend(vec!["---:".to_owned(); sources.len() + names.len()]);
     divider.push("---".into());
     let mut styles = vec![row(header), row(divider)];
     let (mut layout, mut paint, mut unpainted, mut unrecorded) = (0, 0, 0, 0);
@@ -110,6 +156,11 @@ pub(super) fn render(matrix: &Value) -> Result<String> {
             yes(geometry),
             yes(&entry["inherited"]),
         ];
+        cells.extend(sources.iter().map(|name| {
+            entry["sourceInputs"][*name]
+                .as_array()
+                .map_or_else(|| "—".into(), |ids| ids.len().to_string())
+        }));
         cells.extend(names.iter().map(|n| fraction(&entry["renderers"][*n])));
         cells.push(viewer(*geometry == true, gpui));
         styles.push(row(cells));
@@ -144,7 +195,7 @@ pub(super) fn render(matrix: &Value) -> Result<String> {
         "- Native input converters: no files match `rules/input/*.json`. No native style converter exists yet: the Swift and Flutter map adapters emit no styles, so this matrix has no native input rows.".to_owned()
     } else {
         format!(
-            "- Native input converter registry entries: {}. See the [platform inventory](platform-inventory.md) for input bindings and their independent renderer evidence.",
+            "- Top-level input registry files: {}. See the [platform inventory](platform-inventory.md) for input bindings and their independent renderer evidence.",
             list(&matrix["inputConverters"]["entries"], true)
         )
     };
@@ -157,7 +208,8 @@ pub(super) fn render(matrix: &Value) -> Result<String> {
         unsupported = s["modelPropertiesWithoutRendererSupport"],
         inputs = s["inputConverterRegistryEntries"],
         totals = totals,
-        testable = testable(&s["gpuiChromeTestable"]),
+        attribution = attribution(s),
+        sources = source_rows(s, &sources),
         layout = layout,
         paint = paint,
         unpainted = unpainted,

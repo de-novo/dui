@@ -35,6 +35,30 @@
             "minLength": 1
           },
           "uniqueItems": true
+        },
+        "native": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "aliases",
+            "bundles",
+            "noWrites",
+            "unconverted"
+          ],
+          "properties": {
+            "aliases": {
+              "$ref": "#/$defs/inputNames"
+            },
+            "bundles": {
+              "$ref": "#/$defs/inputNames"
+            },
+            "noWrites": {
+              "$ref": "#/$defs/inputIds"
+            },
+            "unconverted": {
+              "$ref": "#/$defs/inputNames"
+            }
+          }
         }
       }
     },
@@ -112,7 +136,7 @@
           }
         },
         "gpuiChromeTestable": {
-          "description": "The GPUI style cells a picture of Chrome can test, and the unsupported ones it cannot, by why: an unresolved value drawn as a placeholder, a value with no web form, a value the web reference cannot draw as Chrome does.",
+          "description": "Legacy comparison tally, including native host matches. See gpuiExamples for primary attribution.",
           "type": "object",
           "additionalProperties": false,
           "required": [
@@ -142,6 +166,38 @@
             "referenceCannotDraw": {
               "type": "integer",
               "minimum": 0
+            }
+          }
+        },
+        "sourcePlatforms": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/source"
+          }
+        },
+        "gpuiExamples": {
+          "$ref": "#/$defs/examples"
+        },
+        "hostComparisons": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "variants",
+            "raw",
+            "byPlatform"
+          ],
+          "properties": {
+            "variants": {
+              "$ref": "#/$defs/count"
+            },
+            "raw": {
+              "$ref": "#/$defs/comparisons"
+            },
+            "byPlatform": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/$defs/comparisons"
+              }
             }
           }
         }
@@ -298,6 +354,144 @@
             "string",
             "null"
           ]
+        },
+        "sourceInputs": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/inputIds"
+          }
+        },
+        "gpuiExamples": {
+          "$ref": "#/$defs/examples"
+        },
+        "hostComparisons": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/comparisons"
+          }
+        }
+      }
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "inputIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "inputNames": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "examples": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "chrome",
+        "nativeHost",
+        "unattributed",
+        "placeholder",
+        "noOfficialProof",
+        "otherUnsupported"
+      ],
+      "properties": {
+        "chrome": {
+          "$ref": "#/$defs/count"
+        },
+        "nativeHost": {
+          "$ref": "#/$defs/count"
+        },
+        "unattributed": {
+          "$ref": "#/$defs/count"
+        },
+        "placeholder": {
+          "$ref": "#/$defs/count"
+        },
+        "noOfficialProof": {
+          "$ref": "#/$defs/count"
+        },
+        "otherUnsupported": {
+          "$ref": "#/$defs/count"
+        }
+      }
+    },
+    "comparisons": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "direct",
+        "equivalent",
+        "noVisibleEffect",
+        "unequal"
+      ],
+      "properties": {
+        "direct": {
+          "$ref": "#/$defs/count"
+        },
+        "equivalent": {
+          "$ref": "#/$defs/count"
+        },
+        "noVisibleEffect": {
+          "$ref": "#/$defs/count"
+        },
+        "unequal": {
+          "$ref": "#/$defs/count"
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "registered",
+        "linked",
+        "aliases",
+        "bundles",
+        "noWrites",
+        "unconverted",
+        "mappedProperties",
+        "withoutGpuiExample",
+        "partialGpui",
+        "gpuiExamples"
+      ],
+      "properties": {
+        "registered": {
+          "$ref": "#/$defs/count"
+        },
+        "linked": {
+          "$ref": "#/$defs/count"
+        },
+        "aliases": {
+          "$ref": "#/$defs/count"
+        },
+        "bundles": {
+          "$ref": "#/$defs/count"
+        },
+        "noWrites": {
+          "$ref": "#/$defs/count"
+        },
+        "unconverted": {
+          "$ref": "#/$defs/count"
+        },
+        "mappedProperties": {
+          "$ref": "#/$defs/count"
+        },
+        "withoutGpuiExample": {
+          "$ref": "#/$defs/count"
+        },
+        "partialGpui": {
+          "$ref": "#/$defs/count"
+        },
+        "gpuiExamples": {
+          "$ref": "#/$defs/examples"
         }
       }
     }

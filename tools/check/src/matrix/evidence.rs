@@ -1,0 +1,222 @@
+//! A GPUI cell has one primary attribution. Several hosts can compare the
+//! same cell, independently of which input IDs can write the property.
+use super::{Cell, Deserialize, Map, Result, Serialize, Set, fs};
+
+#[derive(Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct Examples {
+    pub chrome: usize,
+    pub native_host: usize,
+    pub unattributed: usize,
+    pub placeholder: usize,
+    pub no_official_proof: usize,
+    pub other_unsupported: usize,
+}
+
+impl Examples {
+    pub fn supported(&self) -> usize {
+        self.chrome + self.native_host + self.unattributed
+    }
+
+    pub fn add(&mut self, other: &Self) {
+        self.chrome += other.chrome;
+        self.native_host += other.native_host;
+        self.unattributed += other.unattributed;
+        self.placeholder += other.placeholder;
+        self.no_official_proof += other.no_official_proof;
+        self.other_unsupported += other.other_unsupported;
+    }
+
+    fn record(&mut self, cell: &Cell) {
+        if cell.status == "supported" {
+            let fixture = cell.fixture.as_deref().unwrap_or_default();
+            if fixture.starts_with("adapters/render-web/") {
+                self.chrome += 1;
+            } else if fixture.starts_with("rules/controls/measured/") {
+                self.native_host += 1;
+            } else {
+                self.unattributed += 1;
+            }
+        } else if cell.reason.as_deref() == Some("placeholder-only")
+            || cell.cell.ends_with("=unresolved")
+        {
+            self.placeholder += 1;
+        } else if cell.reason.as_deref() == Some("no-official-renderer-proof") {
+            self.no_official_proof += 1;
+        } else {
+            self.other_unsupported += 1;
+        }
+    }
+}
+
+#[derive(Deserialize)]
+pub(super) struct Verdicts {
+    hosts: Map<String, Host>,
+    cells: Map<String, String>,
+}
+
+#[derive(Deserialize)]
+struct Host {
+    host: String,
+}
+
+// Prefer a direct comparison over equivalence, then a warning. The order
+// only resolves duplicates of the very same (platform, full cell) pair.
+#[derive(Eq, PartialEq, Ord, PartialOrd, Copy, Clone)]
+enum Finding {
+    NoEffect,
+    Unequal,
+    Equivalent,
+    Direct,
+}
+
+#[derive(Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct Comparisons {
+    direct: usize,
+    equivalent: usize,
+    no_visible_effect: usize,
+    unequal: usize,
+}
+
+impl Comparisons {
+    fn record(&mut self, finding: Finding) {
+        match finding {
+            Finding::Direct => self.direct += 1,
+            Finding::Equivalent => self.equivalent += 1,
+            Finding::NoEffect => self.no_visible_effect += 1,
+            Finding::Unequal => self.unequal += 1,
+        }
+    }
+}
+
+fn platform(host: &str) -> Result<&'static str> {
+    Ok(match host.split('-').next() {
+        Some("android") => "Android",
+        Some("compose") => "Compose",
+        Some("flutter") => "Flutter",
+        Some("gtk") => "GTK",
+        Some("uikit" | "iphone") => "iOS",
+        Some("appkit") => "macOS",
+        _ => return Err(format!("unclassified GPUI host {host}").into()),
+    })
+}
+
+#[derive(Default)]
+pub(super) struct Evidence {
+    pub examples: Map<String, Examples>,
+    pub comparisons: Map<String, Map<String, Comparisons>>,
+    pub platforms: Map<String, Comparisons>,
+    pub raw: Comparisons,
+    pub variants: usize,
+}
+
+impl Evidence {
+    pub fn read(cells: &[Cell]) -> Result<Self> {
+        let path = "adapters/render-gpui/fixtures/platform-verdicts.json";
+        Self::collect(cells, serde_json::from_slice(&fs::read(path)?)?)
+    }
+
+    pub fn collect(cells: &[Cell], verdicts: Verdicts) -> Result<Self> {
+        let mut evidence = Self {
+            variants: verdicts.hosts.len(),
+            ..Self::default()
+        };
+        let mut known = Set::new();
+        for cell in cells {
+            if let Some((name, _)) = cell
+                .cell
+                .strip_prefix("style.")
+                .and_then(|s| s.split_once('='))
+            {
+                known.insert(cell.cell.as_str());
+                evidence
+                    .examples
+                    .entry(name.into())
+                    .or_default()
+                    .record(cell);
+            }
+        }
+        let mut best = Map::new();
+        for (key, note) in &verdicts.cells {
+            let (variant, cell) = key
+                .split_once(' ')
+                .ok_or_else(|| format!("invalid host verdict {key}"))?;
+            let host = verdicts
+                .hosts
+                .get(variant)
+                .ok_or_else(|| format!("unknown host variant {variant}"))?;
+            if !known.contains(cell) {
+                return Err(format!("unknown GPUI cell {cell} in {variant}").into());
+            }
+            let finding = if note.starts_with("shown in ") {
+                Finding::Direct
+            } else if note.starts_with("same picture as the proven ") {
+                Finding::Equivalent
+            } else if note.starts_with("no visible effect in ") {
+                Finding::NoEffect
+            } else if note.starts_with("used only where the pictures are not equal: ") {
+                Finding::Unequal
+            } else {
+                return Err(format!("unknown verdict for {key}: {note}").into());
+            };
+            evidence.raw.record(finding);
+            let entry = best.entry((platform(&host.host)?, cell)).or_insert(finding);
+            *entry = (*entry).max(finding);
+        }
+        for ((source, cell), finding) in best {
+            let (key, _) = cell["style.".len()..]
+                .split_once('=')
+                .ok_or("missing value")?;
+            evidence
+                .comparisons
+                .entry(key.into())
+                .or_default()
+                .entry(source.into())
+                .or_default()
+                .record(finding);
+            evidence
+                .platforms
+                .entry(source.into())
+                .or_default()
+                .record(finding);
+        }
+        Ok(evidence)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::{from_value, json};
+
+    #[test]
+    fn preserves_spaces_and_counts_one_global_cell_across_host_variants() -> Result {
+        let cells: Vec<Cell> = from_value(json!([
+            {"cell":"style.scrollEdgeLine=start end","status":"supported","fixture":"rules/controls/measured/android-layouts.v1.json"},
+            {"cell":"style.scrollEdgeLine=none","status":"unsupported","reason":"no-official-renderer-proof"}
+        ]))?;
+        let evidence = Evidence::collect(
+            &cells,
+            from_value(json!({
+                "hosts":{"android-layouts":{"host":"android-layouts"},"android":{"host":"android"},"uikit":{"host":"uikit"},"uikit@2x":{"host":"uikit"}},
+                "cells":{
+                    "android-layouts style.scrollEdgeLine=start end":"shown in example",
+                    "android style.scrollEdgeLine=start end":"same picture as the proven example",
+                    "uikit style.scrollEdgeLine=start end":"same picture as the proven other",
+                    "uikit@2x style.scrollEdgeLine=start end":"same picture as the proven other",
+                    "android style.scrollEdgeLine=none":"no visible effect in example",
+                    "uikit style.scrollEdgeLine=none":"used only where the pictures are not equal: other"
+                }
+            }))?,
+        )?;
+        assert_eq!(evidence.examples["scrollEdgeLine"].supported(), 1);
+        assert_eq!(evidence.raw.equivalent, 3);
+        assert_eq!(evidence.platforms["Android"].direct, 1);
+        assert_eq!(evidence.platforms["Android"].equivalent, 0);
+        assert_eq!(evidence.platforms["iOS"].equivalent, 1);
+        assert_eq!(evidence.platforms["Android"].no_visible_effect, 1);
+        assert_eq!(evidence.platforms["iOS"].unequal, 1);
+        Ok(())
+    }
+}
