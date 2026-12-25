@@ -462,3 +462,22 @@ fn a_message_names_a_file_only_as_a_whole() {
     assert!(names("src/my page.tsx:1:1", "http://host/my%20page.tsx"));
     assert!(!names("anything / at all", "http://host/"));
 }
+
+#[test]
+fn the_sources_are_needed_when_a_screen_begins_to_have_no_picture() {
+    let mut screens = Screens::new(["a", "b"].map(str::to_owned).to_vec(), 1);
+    assert!(!screens.take_need());
+    screens.finish("a", outcome(Err("no notes"), &[("/a", Some("1"))]), 2);
+    assert!(screens.take_need());
+    assert!(!screens.take_need(), "each time is told once");
+    // A screen that always fails does so after each save.
+    screens.finish("a", outcome(Err("no notes"), &[("/a", Some("2"))]), 3);
+    assert!(!screens.take_need());
+    // A failure keeps the last picture, which no static one replaces.
+    screens.finish("b", outcome(Ok(()), &[("/b", Some("1"))]), 4);
+    screens.finish("b", outcome(Err("no notes"), &[("/b", Some("2"))]), 5);
+    assert!(!screens.take_need());
+    screens.set_condition("b", Condition::Current, 6);
+    screens.server_gone(7);
+    assert!(screens.take_need());
+}

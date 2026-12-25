@@ -2,8 +2,9 @@
 //! now, and what it was made of.
 
 mod mistakes;
+mod places;
 
-use self::mistakes::Mistakes;
+use self::{mistakes::Mistakes, places::Places};
 use super::{
     Cancel, Condition, Frame, Outcome,
     kept::{Job, Restylable},
@@ -238,6 +239,9 @@ pub(super) struct Screens {
     known: BTreeMap<String, Screen>,
     /// What the server refuses, and what it said about that.
     mistakes: Mistakes,
+    places: Places,
+    /// A screen began to have nothing but what the sources say.
+    sources_needed: bool,
 }
 
 impl Screens {
@@ -250,6 +254,8 @@ impl Screens {
             order,
             known,
             mistakes: Mistakes::default(),
+            places: Places::default(),
+            sources_needed: false,
         }
     }
 
@@ -271,6 +277,7 @@ impl Screens {
                     "screen": name,
                     "condition": condition,
                     "reason": reason,
+                    "place": self.places.of(name),
                     "picture": screen.picture.as_ref().map(|picture| json!({
                         "number": picture.number,
                         "times": picture.times,
@@ -398,6 +405,8 @@ impl Screens {
             }
             Err(reason) => {
                 screen.condition = Condition::Failed(reason);
+                // One that failed before a save fails after it as well, most of the time.
+                self.sources_needed |= screen.picture.is_none() && screen.failed.is_none();
                 screen.failed = Some(outcome.inputs);
             }
         }
@@ -445,6 +454,7 @@ impl Screens {
             if screen.condition == Condition::Current {
                 screen.condition = Condition::Failed("The local server is gone".to_owned());
                 screen.revision = revision;
+                self.sources_needed = true;
             }
         }
     }
@@ -475,6 +485,11 @@ impl Screens {
                 screen.revision = revision;
             }
         }
+    }
+
+    /// Whether a screen began to need what the sources say. Asked once for each time.
+    pub(super) fn take_need(&mut self) -> bool {
+        std::mem::take(&mut self.sources_needed)
     }
 
     pub(super) fn is_any_loading(&self) -> bool {

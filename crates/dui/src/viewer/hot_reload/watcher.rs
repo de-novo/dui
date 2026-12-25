@@ -5,6 +5,7 @@ use super::{
     diff::{diff_graph, diff_model, patch_has_changes},
     extraction::{ChangedSources, SourceExtractor, projected_state},
     now_millis,
+    pace::{Pace, Turn},
     source_scan::{
         SourceScan, dependency_structure_changed, generated_output, scan_changed, scan_sources,
         settle_changes, source_edit,
@@ -18,10 +19,11 @@ use dui_core::source_model::SourceModel;
 use dui_lang_typescript::{LoadStats, ParseCache, WatchedEntries};
 use serde_json::{Value, json};
 use std::{
+    collections::BTreeSet,
     path::{Path, PathBuf},
     sync::{Arc, atomic::Ordering},
     thread,
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 const ACTIVE_POLL_INTERVAL: Duration = Duration::from_millis(10);
@@ -44,6 +46,7 @@ pub(super) fn watch_loop(
         watcher.wait();
         if let Some(edit) = watcher.next_edit() {
             watcher.publish_edit(&edit);
+            watcher.tell_pictures();
         }
     }
 }
@@ -54,6 +57,8 @@ struct Watcher {
     types: TypeOverlay,
     /// The files as they were when the last edit was noticed.
     scan: SourceScan,
+    /// The saves after it, whose analysis stands back for the pictures of a running server.
+    pace: Pace,
     source_edit_ns: u128,
     /// The model the clients have.
     previous: Arc<SourceModel>,
@@ -94,6 +99,7 @@ impl Watcher {
             },
             types,
             scan,
+            pace: Pace::default(),
             source_edit_ns: 0,
             previous: archive_model,
         }
@@ -106,10 +112,17 @@ impl Watcher {
             paths: &[],
             structure_changed: true,
         };
+        let extraction = Stopwatch::start();
         let (model, stats) = match self.extract(everything) {
             Ok(extracted) => extracted,
             Err(reason) => return self.mark_stale(reason),
         };
+        log_hot_timing(json!({
+            "kind":"hot-first",
+            "extractionMs":extraction.elapsed_ms(),
+            "parsedFiles":stats.parsed.len(),
+            "reusedFiles":stats.reused.len(),
+        }));
         if model == self.previous {
             return publish_state(&self.inner, |state| {
                 mark_ready(state);
@@ -130,6 +143,9 @@ impl Watcher {
     }
 
     fn wait(&self) {
+        if !self.inner.pictures().is_empty() {
+            return self.wait_beside_pictures();
+        }
         let active = self.inner.client_active_until_ms.load(Ordering::Relaxed) >= now_millis();
         thread::sleep(if active {
             ACTIVE_POLL_INTERVAL
@@ -138,23 +154,38 @@ impl Watcher {
         });
     }
 
+    /// Whoever needs the sources does not wait for the next look.
+    fn wait_beside_pictures(&self) {
+        let until = Instant::now() + self.pace.pause(Instant::now());
+        while Instant::now() < until && !self.inner.sources_needed.load(Ordering::SeqCst) {
+            thread::sleep(IDLE_POLL_INTERVAL);
+        }
+    }
+
     fn next_edit(&mut self) -> Option<Edit> {
-        let source_root = &self.extractor.source_root;
+        let source_root = self.extractor.source_root.clone();
         let timer = Stopwatch::start();
-        let first = scan_sources(source_root);
+        let first = scan_sources(&source_root);
+        let is_needed = self.inner.sources_needed.swap(false, Ordering::SeqCst);
         if first == self.scan {
+            self.forget_saves();
+            return None;
+        }
+        if !is_needed && self.stands_back(&first) {
             return None;
         }
         self.inner.executions.cancel_stale();
         let next = settle_changes(&self.scan, first, || {
             thread::sleep(ACTIVE_POLL_INTERVAL * 2);
-            scan_sources(source_root)
+            scan_sources(&source_root)
         });
         // Also cancel work queued while the editor was still saving.
         self.inner.executions.cancel_stale();
         if next == self.scan {
+            self.forget_saves();
             return None;
         }
+        self.pace.end();
         let scan_timing = json!({
             "scanMs":timer.elapsed_ms(),
             "scanStartWallMs":timer.wall_ms,
@@ -179,6 +210,47 @@ impl Watcher {
         })
     }
 
+    /// Whether the files `scan` are analysed later, after the pictures of a running server. Until
+    /// then it is said that the model is older than they are.
+    fn stands_back(&mut self, scan: &SourceScan) -> bool {
+        let pictures = self.inner.pictures();
+        if pictures.is_empty() {
+            return false;
+        }
+        let are_at_work = pictures.iter().any(|pictures| pictures.are_at_work());
+        match self.pace.turn(scan, are_at_work, Instant::now()) {
+            Turn::Analyse => false,
+            Turn::Wait => true,
+            Turn::Saved => {
+                let files: BTreeSet<String> = scan_changed(&self.scan, scan).into_iter().collect();
+                for pictures in pictures {
+                    pictures.hear_of_saves(&files);
+                }
+                self.mark_stale("saved-sources-not-analysed-yet".to_owned());
+                publish_state(&self.inner, |state| state.saved = files);
+                true
+            }
+        }
+    }
+
+    /// The files are again what the model was made of.
+    fn forget_saves(&mut self) {
+        if self.pace.end() {
+            publish_state(&self.inner, mark_ready);
+            self.tell_pictures();
+        }
+    }
+
+    /// The model is what the sources say, unless they could not be read.
+    fn tell_pictures(&self) {
+        let is_ready = |state: &HotState| state.watch_status == "ready";
+        if self.inner.state.lock().is_ok_and(|state| is_ready(&state)) {
+            for pictures in self.inner.pictures() {
+                pictures.take_sources(&self.previous);
+            }
+        }
+    }
+
     fn publish_edit(&mut self, edit: &Edit) {
         let changed = ChangedSources {
             paths: &edit.changed,
@@ -199,6 +271,8 @@ impl Watcher {
         if !model_changed {
             if edit.runtime_changed {
                 self.publish_rebuild();
+            } else {
+                self.mark_ready_again();
             }
             return;
         }
@@ -294,6 +368,14 @@ impl Watcher {
         });
     }
 
+    /// The model is what it was, and is not older than the sources any more.
+    fn mark_ready_again(&self) {
+        let is_ready = |state: &HotState| state.watch_status == "ready";
+        if self.inner.state.lock().is_ok_and(|state| !is_ready(&state)) {
+            publish_state(&self.inner, mark_ready);
+        }
+    }
+
     fn mark_stale(&self, reason: String) {
         publish_state(&self.inner, |state| {
             state.status_revision += 1;
@@ -307,4 +389,5 @@ fn mark_ready(state: &mut HotState) {
     state.status_revision += 1;
     state.watch_status = "ready";
     state.reason = None;
+    state.saved.clear();
 }

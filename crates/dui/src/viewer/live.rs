@@ -9,6 +9,7 @@ mod rest;
 mod saves;
 mod screens;
 mod selections;
+mod sources;
 mod turns;
 mod views;
 
@@ -254,6 +255,7 @@ impl Drawn {
             texts: SharedTexts::default(),
         });
         let rest = Cancel::new();
+        sources::start(&inner);
         rest::start(&inner, &rest.0);
         saves::start(&inner, &rest.0);
         let page = Cancel::new();
@@ -365,6 +367,9 @@ impl Inner {
         }
         state.revision = self.common.next_revision();
         change(&mut state);
+        if state.screens.take_need() {
+            self.source.session.need_sources();
+        }
         self.changed.notify_all();
         true
     }

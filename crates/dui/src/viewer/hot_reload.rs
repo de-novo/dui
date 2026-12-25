@@ -4,7 +4,10 @@
 mod build_age;
 mod diff;
 mod extraction;
+mod pace;
 mod source_scan;
+#[cfg(test)]
+mod standing_back_tests;
 mod state;
 #[cfg(test)]
 mod test_support;
@@ -13,16 +16,18 @@ mod type_overlay;
 mod watcher;
 
 pub(super) use build_age::newer_than_pictures;
+pub(super) use pace::ServedPictures;
 
 use super::execution::{ExecutionModel, ExecutionService};
 use dui_core::source_model::SourceModel;
 use serde_json::{Value, json};
 use state::{HotState, Inner};
 use std::{
+    collections::BTreeSet,
     path::{Path, PathBuf},
     sync::{
-        Arc, Condvar, Mutex,
-        atomic::{AtomicU64, Ordering},
+        Arc, Condvar, Mutex, Weak,
+        atomic::{AtomicBool, AtomicU64, Ordering},
     },
     thread,
     time::{Duration, Instant, SystemTime},
@@ -86,6 +91,7 @@ impl HotSession {
                 status_revision: 0,
                 watch_status: "starting",
                 reason: None,
+                saved: BTreeSet::new(),
                 model: ExecutionModel::new(Arc::clone(&archive_model)),
                 nodes: archive_nodes,
                 edges: archive_edges,
@@ -95,6 +101,8 @@ impl HotSession {
             }),
             changed: Condvar::new(),
             client_active_until_ms: AtomicU64::new(0),
+            pictures: Mutex::default(),
+            sources_needed: AtomicBool::new(false),
             executions: ExecutionService::new(),
         });
         let thread_inner = Arc::clone(&inner);
@@ -106,6 +114,26 @@ impl HotSession {
             inner,
             project: root,
         }
+    }
+
+    /// The analysis of a save stands back for `pictures` from now on, as long as they are there.
+    pub(crate) fn stand_back_for(&self, pictures: Weak<dyn ServedPictures>) {
+        if let Ok(mut known) = self.inner.pictures.lock() {
+            known.retain(|pictures| pictures.strong_count() > 0);
+            known.push(pictures);
+        }
+    }
+
+    /// The model, and the files that were saved after it.
+    pub(crate) fn sources(&self) -> Option<(Arc<ExecutionModel>, BTreeSet<String>)> {
+        let state = self.inner.state.lock().ok()?;
+        Some((Arc::clone(&state.model), state.saved.clone()))
+    }
+
+    /// A screen has no picture from the server and shows what the sources say: a save that was not
+    /// analysed yet is now.
+    pub(crate) fn need_sources(&self) {
+        self.inner.sources_needed.store(true, Ordering::SeqCst);
     }
 
     /// The folder of the application.

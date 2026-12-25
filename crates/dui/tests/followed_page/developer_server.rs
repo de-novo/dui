@@ -270,20 +270,46 @@ impl Viewer {
         fs::write(file, text).expect("source");
     }
 
+    /// A file of the project.
+    pub fn file(&self, name: &str) -> String {
+        let file = self.directory.path().join("project").join(name);
+        fs::read_to_string(file).expect("source")
+    }
+
+    /// The map and the model that the sources have by now, as text.
+    pub fn sources(&self) -> String {
+        self.get(&format!("/api/source-model?run={}", self.run))
+            .to_string()
+    }
+
+    /// Where the sources have `screen`.
+    pub fn place(&self, screen: &str) -> String {
+        let answer = self.live();
+        let mut screens = answer["screens"].as_array().expect("screens").iter();
+        let screen = screens.find(|card| card["screen"] == screen);
+        let place = screen.and_then(|screen| screen["place"].as_str());
+        place.expect("a place").to_owned()
+    }
+
     /// The card that is shown.
     pub fn card(&self) -> Card {
         let shown = self.screen.borrow();
         self.cards().remove(&*shown).expect("the shown screen")
     }
 
-    /// All cards, with the selected one shown.
-    pub fn cards(&self) -> BTreeMap<String, Card> {
+    /// What the viewer hears, with the selected card shown.
+    fn live(&self) -> Value {
         let run = &self.run;
         let screen = self.screen.borrow();
         let name = self.name;
         let query =
             format!("/api/live?run={run}&screen={screen}&width=400&height=300&viewer={name}");
-        let answer = self.get(&query);
+        self.get(&query)
+    }
+
+    /// All cards, with the selected one shown.
+    pub fn cards(&self) -> BTreeMap<String, Card> {
+        let answer = self.live();
         let screens = answer["screens"].as_array().expect("screens");
         let name = |screen: &Value| screen["screen"].as_str().unwrap_or_default().to_owned();
         let cards = screens.iter().map(|screen| (name(screen), card(screen)));

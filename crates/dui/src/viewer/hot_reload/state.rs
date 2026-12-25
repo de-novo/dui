@@ -1,14 +1,37 @@
 //! The published state of a hot session, which every client reads.
 
-use super::super::execution::{ExecutionModel, ExecutionService};
+use super::{
+    super::execution::{ExecutionModel, ExecutionService},
+    pace::ServedPictures,
+};
 use serde_json::Value;
-use std::sync::{Arc, Condvar, Mutex, atomic::AtomicU64};
+use std::{
+    collections::BTreeSet,
+    sync::{
+        Arc, Condvar, Mutex, Weak,
+        atomic::{AtomicBool, AtomicU64},
+    },
+};
 
 pub(super) struct Inner {
     pub(super) state: Mutex<HotState>,
     pub(super) changed: Condvar,
     pub(super) client_active_until_ms: AtomicU64,
     pub(super) executions: ExecutionService,
+    /// What the analysis of a save stands back for.
+    pub(super) pictures: Mutex<Vec<Weak<dyn ServedPictures>>>,
+    /// Somebody looks at what the sources say.
+    pub(super) sources_needed: AtomicBool,
+}
+
+impl Inner {
+    /// The pictures of the running server in each size. None when nothing follows a server.
+    pub(super) fn pictures(&self) -> Vec<Arc<dyn ServedPictures>> {
+        self.pictures
+            .lock()
+            .map(|known| known.iter().filter_map(Weak::upgrade).collect())
+            .unwrap_or_default()
+    }
 }
 
 pub(super) struct HotState {
@@ -17,6 +40,8 @@ pub(super) struct HotState {
     pub(super) status_revision: u64,
     pub(super) watch_status: &'static str,
     pub(super) reason: Option<String>,
+    /// The files that were saved after the model was made, while their analysis stands back.
+    pub(super) saved: BTreeSet<String>,
     pub(super) model: Arc<ExecutionModel>,
     pub(super) nodes: Vec<Value>,
     pub(super) edges: Vec<Value>,
