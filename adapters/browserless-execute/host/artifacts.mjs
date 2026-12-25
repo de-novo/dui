@@ -68,13 +68,24 @@ export function mountedAsset(url, moduleRole) {
   }
 }
 
-export function insideRoot(file, base = rootReal) {
-  let real;
-  try {
-    real = realpathSync(file);
-  } catch {
-    real = path.normalize(file);
+// The frames of every stack ask for the same few files. A file does not move while the page runs;
+// one that is not there yet can still come.
+const realFiles = new Map();
+function realFile(file) {
+  let real = realFiles.get(file);
+  if (real === undefined) {
+    try {
+      real = realpathSync(file);
+    } catch {
+      return path.normalize(file);
+    }
+    realFiles.set(file, real);
   }
+  return real;
+}
+
+export function insideRoot(file, base = rootReal) {
+  const real = realFile(file);
   return real === base || real.startsWith(base + path.sep);
 }
 
