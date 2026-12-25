@@ -313,9 +313,9 @@ export function companions(entry) {
     .concat(parts);
 }
 
-export function samples() {
+export function sampleRows() {
   const forms = registry.entries.flatMap(formsOf);
-  const rows = forms.flatMap(({ entry, others, parent }) =>
+  return forms.flatMap(({ entry, others, parent }) =>
     factsFor(entry).map(({ platform, path, value, unit, with: more = [], owner, container, ...own }) => {
       // A side the text direction mirrors needs that direction.
       const direction = entry.writes?.some((w) => (w.mirrored && !w.equal) || w.mirroredValues) ? { direction: "ltr" } : {};
@@ -327,6 +327,10 @@ export function samples() {
       return { facts, entry, others, place, value, unit };
     }),
   );
+}
+
+export function samples() {
+  const rows = sampleRows();
   const results = convertElements(rows.map(({ facts }) => facts));
   return rows.map(({ entry, others, place, value, unit }, index) => {
     const result = results[index];
