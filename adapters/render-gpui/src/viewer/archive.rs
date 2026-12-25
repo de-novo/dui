@@ -66,7 +66,11 @@ impl Archive {
         let mut cache = super::images::Cache::default();
         // The fonts come first: without its picture an image leaves a gap, and without its
         // font every line of a page is another one.
-        super::page_font_files::load(&self.font_files(), &mut cache, &mut read).await;
+        let (files, mono) = self.font_files();
+        if mono {
+            crate::page_fonts::mono::load(&mut read).await;
+        }
+        super::page_font_files::load(&files, &mut cache, &mut read).await;
         for card in &mut self.cards {
             card.images
                 .load(&card.component, &mut cache, &mut read)
@@ -81,7 +85,10 @@ impl Archive {
 
     /// The font files that the cards' models and the documents inside their frames name, each
     /// with the place of its model. Most cards share a model, and one without a model has none.
-    fn font_files(&self) -> BTreeSet<(String, String)> {
+    fn font_files(&self) -> (BTreeSet<(String, String)>, bool) {
+        use crate::page_fonts::mono;
+        let check_mono = crate::installed_fonts::web_fonts() && !mono::loaded();
+        let mut needs_mono = false;
         let own = (self.cards.iter()).map(|card| (&card.metadata, &card.images, &card.component));
         let others = (self.other_viewports.values().flatten())
             .map(|card| (&card.metadata, &card.images, &card.component));
@@ -92,10 +99,16 @@ impl Archive {
             if read.insert((Rc::as_ptr(metadata), &images.base)) {
                 models.push(metadata.as_ref());
             }
+            // A card carries its component outside the shared page metadata.
+            // Both can contain declarations for another theme or viewport.
+            if check_mono && !needs_mono {
+                needs_mono =
+                    mono::needed(component) || models.iter().any(|model| mono::needed(model));
+            }
             let names = (models.into_iter()).flat_map(crate::page_fonts::font_assets);
             files.extend(names.map(|name| (images.base.clone(), name)));
         }
-        files
+        (files, needs_mono)
     }
 
     fn link_declared_overlays(&mut self) {
@@ -193,9 +206,32 @@ mod tests {
             cards: vec![card("undrawn"), drawn],
             ..Archive::default()
         };
-        let names: Vec<String> = (archive.font_files().into_iter())
+        let names: Vec<String> = (archive.font_files().0.into_iter())
             .map(|(_, name)| name)
             .collect();
         assert_eq!(names, ["asset-inside.woff2", "asset-page.woff2"]);
+    }
+
+    #[test]
+    fn web_mono_is_ready_before_layout_and_does_not_load_for_other_screens() {
+        use crate::page_fonts::mono;
+        use dui_layout::font_matching::WEB_MONO_FILE;
+        crate::installed_fonts::WEB_TEST.set(true);
+        let mut archive = Archive::default();
+        let mut card = Card::undrawn("a".into(), "a".into(), "a".into(), None, "a".into());
+        card.component = Rc::new(json!({"root":{"kind":"element","tag":"div","style":[]}}));
+        archive.cards.push(card);
+        gpui::block_on(archive.load_images(async |name, _| panic!("unexpected {name}")));
+        assert!(!mono::loaded());
+        archive.cards[0].component = Rc::new(json!({"root":{"kind":"element","tag":"pre","style":[
+            {"property":"fontFamily","value":{"kind":"keyword","value":"ui-monospace, Menlo, monospace"}}
+        ]}}));
+        gpui::block_on(archive.load_images(async |name, _| {
+            assert_eq!(name, WEB_MONO_FILE);
+            Some(include_bytes!("../../fonts/RobotoMono.ttf").to_vec())
+        }));
+        assert!(mono::loaded());
+        gpui::block_on(archive.load_images(async |name, _| panic!("unexpected {name}")));
+        crate::installed_fonts::WEB_TEST.set(false);
     }
 }

@@ -4,6 +4,7 @@
 
 use super::{MAX_RUN_BYTES, MAX_SHAPES};
 use damascene_fonts_roboto::{ROBOTO_BOLD, ROBOTO_ITALIC, ROBOTO_MEDIUM, ROBOTO_REGULAR};
+use dui_layout::font_matching::{WEB_FALLBACK, WEB_MONO, packaged_family};
 use dui_layout::{FontMetrics, TextFont, TextMeasure, TextStyle, shaped_text};
 use harfrust::{Feature, FontRef, ShapePlan, ShaperData, UnicodeBuffer};
 use rustybuzz::ttf_parser::Face;
@@ -82,8 +83,65 @@ static FALLBACK: LazyLock<Font> = LazyLock::new(|| {
     ))
 });
 
+// This face has a constant hmtx advance, no HVAR deltas or MVAR and no
+// pair adjustments. Weight and synthetic slant only change the outlines.
+static MONO: LazyLock<Font> = LazyLock::new(|| {
+    Font::new(include_bytes!(
+        "../../../../adapters/render-gpui/fonts/RobotoMono.ttf"
+    ))
+});
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum FaceId {
+    Sans(usize),
+    Mono,
+    Fallback,
+}
+
+impl FaceId {
+    fn font(self) -> &'static Font {
+        match self {
+            Self::Sans(index) => &FONTS[index],
+            Self::Mono => &MONO,
+            Self::Fallback => &FALLBACK,
+        }
+    }
+
+    fn name(self) -> &'static str {
+        match self {
+            Self::Sans(_) => WEB_FALLBACK,
+            Self::Mono => WEB_MONO,
+            Self::Fallback => "Droid Sans Fallback",
+        }
+    }
+
+    fn for_char(self, font: &TextFont, ch: char) -> Self {
+        if self.font().face.glyph_index(ch).is_some() {
+            return self;
+        }
+        let sans = if self == Self::Mono {
+            Self::Sans(sans_face(font))
+        } else {
+            self
+        };
+        if sans.font().face.glyph_index(ch).is_none() && FALLBACK.face.glyph_index(ch).is_some() {
+            Self::Fallback
+        } else {
+            sans
+        }
+    }
+}
+
+fn primary(font: &TextFont) -> FaceId {
+    if packaged_family(&font.family) == WEB_MONO {
+        FaceId::Mono
+    } else {
+        FaceId::Sans(sans_face(font))
+    }
+}
+
 /// Use CSS weight order even for a request exactly between two installed weights.
-fn primary(font: &TextFont) -> usize {
+fn sans_face(font: &TextFont) -> usize {
     static FACES: LazyLock<[(u16, bool); 4]> = LazyLock::new(|| {
         FONTS
             .each_ref()
@@ -93,33 +151,26 @@ fn primary(font: &TextFont) -> usize {
         .expect("bundled faces")
 }
 
-fn uses_fallback(main: &Font, ch: char) -> bool {
-    main.face.glyph_index(ch).is_none() && FALLBACK.face.glyph_index(ch).is_some()
-}
-
 pub(super) fn face_name(text: &str, font: &TextFont) -> &'static str {
-    use dui_layout::font_matching::WEB_FALLBACK;
+    let main = primary(font);
     if text.is_ascii() {
-        return WEB_FALLBACK;
+        return main.name();
     }
-    let main = &FONTS[primary(font)];
-    let mut chars = text.chars().map(|ch| uses_fallback(main, ch));
-    let first = chars.next().unwrap_or(false);
-    if chars.any(|fallback| first != fallback) {
-        "Roboto and Droid Sans Fallback"
-    } else if first {
-        "Droid Sans Fallback"
+    let mut chars = text.chars().map(|ch| main.for_char(font, ch));
+    let first = chars.next().unwrap_or(main);
+    if chars.any(|face| first != face) {
+        "multiple bundled faces"
     } else {
-        WEB_FALLBACK
+        first.name()
     }
 }
 
 pub(super) fn first(style: &TextStyle) -> (f64, f64) {
-    FONTS[primary(&style.font)].metrics(style)
+    primary(&style.font).font().metrics(style)
 }
 
 pub(super) fn metrics(style: &TextStyle) -> FontMetrics {
-    let font = &FONTS[primary(&style.font)];
+    let font = primary(&style.font).font();
     let size = style.font.size.max(0.);
     let (over, under) = font.line(style);
     FontMetrics {
@@ -140,14 +191,12 @@ pub(super) struct Bundled {
     styles: Vec<(TextFont, Lines)>,
     count: usize,
     buffer: UnicodeBuffer,
-    plans: Vec<(usize, harfrust::Script, harfrust::Direction, ShapePlan)>,
+    plans: Vec<(FaceId, harfrust::Script, harfrust::Direction, ShapePlan)>,
 }
 
 impl Bundled {
-    fn advance(&mut self, index: usize, text: &str, size: f32, features: &[Feature]) -> f32 {
-        let face = FONTS
-            .get(index)
-            .unwrap_or_else(|| LazyLock::force(&FALLBACK));
+    fn advance(&mut self, index: FaceId, text: &str, size: f32, features: &[Feature]) -> f32 {
+        let face = index.font();
         let shaper = face.data.shaper(&face.font).build();
         let mut buffer = std::mem::take(&mut self.buffer);
         buffer.push_str(text);
@@ -201,7 +250,7 @@ impl Bundled {
             return *line;
         }
         let index = primary(font);
-        let main = &FONTS[index];
+        let main = index.font();
         let (mut over, mut under) = main.line(style);
         let size = shaped_text::glyph_size(style, true);
         let mut features: Vec<_> = font
@@ -221,14 +270,12 @@ impl Bundled {
         let (mut start, mut current) = (0, index);
         if !text.is_ascii() {
             for (i, ch) in text.char_indices() {
-                let next = if uses_fallback(main, ch) {
-                    let (a, b) = FALLBACK.line(style);
+                let next = index.for_char(font, ch);
+                if next != index {
+                    let (a, b) = next.font().line(style);
                     over = over.max(a);
                     under = under.max(b);
-                    FONTS.len()
-                } else {
-                    index
-                };
+                }
                 if next != current {
                     if i > start {
                         width += self.advance(current, &text[start..i], size, &features);

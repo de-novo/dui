@@ -796,3 +796,27 @@ fn a_symbol_outside_the_archived_face_uses_the_packaged_glyph() {
     // A whole run that mixes the two faces cannot be given to either alone.
     assert!(m.local("a➔", &style, None).is_err());
 }
+
+#[test]
+fn unavailable_monospace_uses_equal_columns_across_weight_and_slant() {
+    let dir = tempfile::tempdir().expect("dir");
+    let path = dir.path().join("model.json");
+    let (model, mut style) = fixture(dir.path());
+    let model = serde_json::from_value(model).expect("model");
+    let mut session = FontSession::new(&path);
+    let mut m = ArchiveText::new(&model, &mut session);
+    style.font.family = "ui-monospace, SFMono-Regular, Menlo, monospace".into();
+    style.font.size = 16.;
+    // Chrome 161 measures the variable upright file at 1229 units per 2048 em.
+    for (weight, italic) in [(400., false), (700., false), (400., true)] {
+        style.font.weight = weight;
+        style.font.italic = italic;
+        for text in ["i", "W", "1"] {
+            assert_eq!(m.measure(text, &style, None).width, 9.6015625);
+        }
+    }
+    assert_eq!(
+        m.report()["bundledByReason"]["system font not archived, drawn with Roboto Mono"],
+        9
+    );
+}

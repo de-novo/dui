@@ -4,6 +4,19 @@
 
 /// The first choice for a generic family or an absent system font on the web.
 pub const WEB_FALLBACK: &str = "Roboto";
+pub const WEB_MONO: &str = "Roboto Mono";
+pub const WEB_MONO_FILE: &str = "fonts/RobotoMono.ttf";
+
+/// The first packaged family of a stack, after trying the page's own faces.
+pub fn packaged_family(stack: &str) -> &'static str {
+    web_families(stack.split(','))
+        .find_map(|part| match part {
+            WebFamily::Packaged(name) => Some(name),
+            WebFamily::Named(name) if name.eq_ignore_ascii_case(WEB_MONO) => Some(WEB_MONO),
+            WebFamily::Named(_) => None,
+        })
+        .unwrap_or(WEB_FALLBACK)
+}
 
 /// A generic uses the viewer's packaged face. A name may instead match a face
 /// declared by the page. Keep quotes significant for names like "monospace".
@@ -39,8 +52,10 @@ pub fn web_families<'a>(
         match part.to_ascii_lowercase().as_str() {
             "ui-monospace" | "ui-sans-serif" | "ui-serif" | "ui-rounded" | "-apple-system"
             | "sf mono" | ".sf ns mono" | "math" | "emoji" | "fangsong" => None,
-            "system-ui" | "sans-serif" | "monospace" | "serif" | "cursive" | "fantasy"
-            | "blinkmacsystemfont" => Some(WebFamily::Packaged(WEB_FALLBACK)),
+            "monospace" => Some(WebFamily::Packaged(WEB_MONO)),
+            "system-ui" | "sans-serif" | "serif" | "cursive" | "fantasy" | "blinkmacsystemfont" => {
+                Some(WebFamily::Packaged(WEB_FALLBACK))
+            }
             _ => Some(WebFamily::Named(part)),
         }
     })
@@ -49,6 +64,20 @@ pub fn web_families<'a>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_absent_system_family_uses_the_first_generic_that_matches() {
+        assert_eq!(
+            packaged_family("ui-monospace, SFMono-Regular, Menlo, monospace"),
+            WEB_MONO
+        );
+        assert_eq!(
+            packaged_family("ui-monospace, system-ui, monospace"),
+            WEB_FALLBACK
+        );
+        assert_eq!(packaged_family("'monospace', serif"), WEB_FALLBACK);
+        assert_eq!(packaged_family("unknown, MoNoSpAcE"), WEB_MONO);
+    }
 
     #[test]
     fn a_generic_that_does_not_match_yields_to_the_page_face() {

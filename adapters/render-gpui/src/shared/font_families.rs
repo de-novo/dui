@@ -41,6 +41,12 @@ pub(super) fn shared_family_names(stack: &str, web: bool) -> Vec<String> {
     if crate::installed_fonts::web_fonts() {
         for family in web_families(stack.split(',')) {
             let name = family.name();
+            let alias = if name.eq_ignore_ascii_case(dui_layout::font_matching::WEB_MONO) {
+                crate::page_fonts::mono::alias()
+            } else {
+                None
+            };
+            let name = alias.as_deref().unwrap_or(name);
             if !families.iter().any(|known| known == name) {
                 families.push(name.to_owned());
             }
@@ -120,7 +126,14 @@ pub(crate) fn generic_family(name: &str) -> String {
     shared_family_names(name, true)
         .into_iter()
         .next()
-        .unwrap_or_else(|| platform_sans().to_owned())
+        .unwrap_or_else(|| {
+            if crate::installed_fonts::web_fonts() {
+                WEB_FALLBACK
+            } else {
+                "Arial"
+            }
+            .to_owned()
+        })
 }
 
 const WEB_FALLBACKS: &[&str] = &[WEB_FALLBACK, "Droid Sans Fallback"];

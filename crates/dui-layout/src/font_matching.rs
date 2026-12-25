@@ -8,7 +8,7 @@
 
 mod descriptors;
 mod web;
-pub use web::{WEB_FALLBACK, WebFamily, web_families};
+pub use web::{WEB_FALLBACK, WEB_MONO, WEB_MONO_FILE, WebFamily, packaged_family, web_families};
 
 pub use descriptors::{FaceRanges, FaceStyle, stretch_value};
 
