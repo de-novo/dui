@@ -81,17 +81,37 @@ fn two_viewers_of_one_size_leave_the_open_page_to_the_last_selection() {
     viewer.until_all("the map fills", is_current);
     server.wait_for_the_open_page();
     let other = viewer.beside();
+    let openings = server.openings();
     other.select("route:/a");
+    wait_until("the selection opens a page", || {
+        server.openings() > openings
+    });
+    // The picture on the map was current before the selection. Only the page that
+    // stays open can take in this message. Wait for the map to check its script too.
+    let marker = "/listening.js";
+    server.update(
+        marker,
+        "document.querySelector('main').append('listening at ' + location.pathname);",
+    );
+    other.until("the selected page listens", |card| {
+        is_current(card) && other.picture(card).contains("listening at /a")
+    });
+    wait_until("the map checks the update", || server.questions(marker) > 1);
     server.wait_for_the_open_page();
     let asked = || ["/", "/a"].map(|page| server.questions(page));
     let before = asked();
     // Each of them asks in turn, as two open windows do.
     for _ in 0..20 {
-        viewer.cards();
-        other.cards();
+        assert_eq!(viewer.shown(), "route:/a");
+        assert_eq!(other.shown(), "route:/a");
         thread::sleep(Duration::from_millis(100));
     }
     assert_eq!(asked(), before, "no page was opened anew");
+    assert_eq!(
+        server.openings(),
+        openings + 1,
+        "only the selection opened a page"
+    );
 }
 
 #[test]

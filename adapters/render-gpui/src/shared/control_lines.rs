@@ -153,7 +153,7 @@ impl SharedPainter<'_> {
             let setting = Setting::new(window, web, style).by_mode(values, window);
             (setting, 0.0)
         } else {
-            control_rows::only_line(entry, values, (window, web), height)
+            control_rows::only_line(entry, values, (window, web), height, f64::from(unit))
         };
         let wraps = area && keyword(values, "whiteSpace").is_none_or(|wrap| wrap != "pre");
         let lines = if wraps {
