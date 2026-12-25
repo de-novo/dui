@@ -85,6 +85,8 @@ pub(super) fn sfnt_with_tables(
             .iter()
             .map(|(tag, table)| (*tag, table.clone())),
     );
+    // sfnt directories are sorted by tag, including optional layout tables.
+    tables.sort_by_key(|(tag, _)| *tag);
     let mut data = vec![0; 12 + 16 * tables.len()];
     data[1] = 1;
     data[5] = tables.len() as u8;
