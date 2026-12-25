@@ -64,6 +64,7 @@ fn shows_image(element: &Element) -> bool {
         || element.props.contains_key("assetSrc")
         || element.generated_boxes.is_some()
         || element.embedded_document.is_some()
+        || crate::expand_image_assets::paints_with_a_picture(element)
         || element.marker.as_deref().is_some_and(marker_image)
         || (element.style.iter())
             .any(|declaration| declaration.property == StyleProperty::ListStyleImage)
