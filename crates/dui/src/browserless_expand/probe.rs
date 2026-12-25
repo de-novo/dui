@@ -148,17 +148,30 @@ pub(super) fn converted_output(
     // Asked for a page without an element of the client: it can still have put a text into its shell.
     let is_empty = || {
         // The model of a dialog is not the whole tree.
-        if dialog::binding(model, component).is_none() && has_plain_text(&output["tree"]) {
-            return false;
-        }
+        let quick = dialog::binding(model, component).is_none() && has_plain_text(&output["tree"]);
+        let since = std::time::Instant::now();
         let page = Page {
             component,
             width: f64::from(context.width),
             height: f64::from(context.height),
             root_font_size: None,
         };
-        model_of_output(context, model, component, &output, &proof_url)
-            .is_ok_and(|converted| draws_nothing(&converted, &page))
+        let full = model_of_output(context, model, component, &output, &proof_url)
+            .is_ok_and(|converted| draws_nothing(&converted, &page));
+        if let Some(file) = std::env::var_os("DUI_BOTH_ANSWERS") {
+            use std::io::Write as _;
+            let line = format!(
+                "{} quick={quick} empty={full} ms={} {proof_url}\n",
+                if quick && full { "DIFFERS" } else { "agrees" },
+                since.elapsed().as_millis()
+            );
+            let _ = std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(file)
+                .and_then(|mut file| file.write_all(line.as_bytes()));
+        }
+        full
     };
     let validated = match proof_component {
         None => validate_page_without_screen(&output, &is_empty).map(|()| None),
