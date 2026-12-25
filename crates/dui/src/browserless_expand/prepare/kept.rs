@@ -6,12 +6,11 @@ use super::{
         exact_json::parse_exact_json_value, probe::restyled_model, probe_context::ProbeContext,
         request::PrepareModelRequest,
     },
-    execute_first,
     first_run::{FirstRun, RecoveredReads},
     follow::{ServedDocument, ServedStep, failed, milliseconds, reason_of},
     layout_bridge::KnownGeometry,
+    opening,
     plan::{ExecutionPlan, plan_execution},
-    sample_session::choose_run,
 };
 use crate::restyle::SheetSwaps;
 use dui_core::source_model::SourceModel;
@@ -43,20 +42,18 @@ pub fn load_served_model<'a>(
 ) -> Result<Option<KeptDocument>, String> {
     let plan = plan_execution(model, request).map_err(reason_of)?;
     let started = Instant::now();
-    let first = execute_first(model, request, &plan, &plan.context);
-    let run = match choose_run(model, request, &plan, first) {
+    let FirstRun {
+        active,
+        output,
+        model: executed,
+        recovered,
+    } = match opening::open(model, request, &plan) {
         Ok(chosen) => chosen.run,
         Err(failure) => {
             take(failed(model, failure));
             return Ok(None);
         }
     };
-    let FirstRun {
-        active,
-        output,
-        model: executed,
-        recovered,
-    } = run;
     let loaded = milliseconds(started);
     let known = Mutex::default();
     let document = ServedDocument {

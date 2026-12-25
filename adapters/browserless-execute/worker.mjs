@@ -67,6 +67,7 @@ import { installCanvasContexts, installCanvasElements } from './canvas/canvas-el
 import { executionResult, writeResult } from './report/result.mjs';
 import { followServer } from './run/follow.mts';
 import { installNavigation } from './run/navigation.mts';
+import { signIn } from './run/sign-in.mts';
 import { driveRouteProbe, settleDocument, settlingProgress } from './run/settle.mjs';
 import { followMode, servedMode } from './host/options.mjs';
 
@@ -142,6 +143,7 @@ if (servedMode) installNavigation();
 await runDocument(mappedDialog);
 const progress = settlingProgress();
 await settleDocument(progress);
+await signIn(progress);
 await memoryCheckpoint('settled');
 await driveRouteProbe(progress);
 await memoryCheckpoint('probe-complete');
