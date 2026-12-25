@@ -4,7 +4,7 @@
 use super::{
     super::{
         exact_json::parse_exact_json_value, probe::restyled_model, probe_context::ProbeContext,
-        request::PrepareModelRequest,
+        request::PrepareModelRequest, shown_state::label,
     },
     first_run::{FirstRun, RecoveredReads},
     follow::{ServedDocument, ServedStep, Take, failed, milliseconds, reason_of},
@@ -13,7 +13,7 @@ use super::{
     plan::{ExecutionPlan, plan_execution},
 };
 use crate::restyle::SheetSwaps;
-use dui_core::source_model::SourceModel;
+use dui_core::source_model::{ShownState, SourceModel};
 use dui_css::cascade::ElementNames;
 use dui_ports::FollowEnd;
 use flate2::{Compression, read::GzDecoder, write::GzEncoder};
@@ -34,6 +34,9 @@ pub struct KeptDocument {
     output: Vec<u8>,
     elements: BTreeSet<ElementNames>,
     known: Mutex<KnownGeometry>,
+    state: Option<String>,
+    /// The state that is shown in place of the default, with the reason.
+    shown: Option<ShownState>,
 }
 
 /// What a page that stays open needs beside its document.
@@ -44,30 +47,33 @@ pub(crate) struct StaysOpen {
 }
 
 /// Executes the served document once and gives what it comes to.
-pub fn load_served_model<'a>(
+pub(super) fn load_page<'a>(
     model: &'a SourceModel,
     request: &'a PrepareModelRequest<'a>,
     take: impl FnOnce(ServedStep<'_>),
 ) -> Result<Option<KeptDocument>, String> {
     let plan = plan_execution(model, request).map_err(reason_of)?;
     let started = Instant::now();
+    let chosen = match opening::open(model, request, &plan) {
+        Ok(chosen) => chosen,
+        Err(failure) => {
+            take(failed(model, request, failure));
+            return Ok(None);
+        }
+    };
+    let state = chosen.state_name(request.state).map(str::to_owned);
     let FirstRun {
         active,
         output,
         model: executed,
         recovered,
-    } = match opening::open(model, request, &plan) {
-        Ok(chosen) => chosen.run,
-        Err(failure) => {
-            take(failed(model, failure));
-            return Ok(None);
-        }
-    };
+    } = chosen.run;
     let loaded = milliseconds(started);
     let known = Mutex::default();
     let document = ServedDocument {
         model,
         request,
+        state: state.as_deref(),
         plan: &plan,
         active: &active,
         recovered: &recovered,
@@ -82,10 +88,17 @@ pub fn load_served_model<'a>(
         active,
         recovered,
         known,
+        state,
+        shown: None,
     }))
 }
 
 impl KeptDocument {
+    /// The same document, which is that of the state `shown`.
+    pub(super) fn showing(self, shown: Option<ShownState>) -> Self {
+        Self { shown, ..self }
+    }
+
     /// The names that a selector can find in the document.
     pub fn elements(&self) -> &BTreeSet<ElementNames> {
         &self.elements
@@ -98,9 +111,14 @@ impl KeptDocument {
         known.refuted.is_some()
     }
 
+    /// The state that is shown in place of the default.
+    pub(super) fn shown(&self) -> Option<&ShownState> {
+        self.shown.as_ref()
+    }
+
     /// Opens the document again and keeps it open, with the sizes that it was told. A picture
     /// that `is_drawn` of it needs no other one while the server has nothing else.
-    pub(crate) fn follow(
+    pub(super) fn reopen(
         &self,
         model: &SourceModel,
         request: &PrepareModelRequest<'_>,
@@ -120,6 +138,7 @@ impl KeptDocument {
         let document = ServedDocument {
             model,
             request,
+            state: self.state.as_deref(),
             plan: &self.plan,
             active: &active,
             recovered: &self.recovered,
@@ -144,12 +163,17 @@ impl KeptDocument {
         let document = ServedDocument {
             model,
             request,
+            state: self.state.as_deref(),
             plan: &self.plan,
             active: &self.active,
             recovered: &self.recovered,
             known: &self.known,
         };
-        Ok(document.resumed(output, executed, times))
+        let mut step = document.resumed(output, executed, times);
+        if let (Some(shown), ServedStep::Settled(page, _)) = (&self.shown, &mut step) {
+            label(page, request, shown);
+        }
+        Ok(step)
     }
 }
 

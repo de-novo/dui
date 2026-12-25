@@ -10,12 +10,13 @@ pub(super) struct Beside<'a> {
     /// The state that is shown because the default one draws nothing.
     state: Option<&'a str>,
     data: Option<DataMark>,
-    /// Whether the page raised errors and went on.
-    errors: bool,
+    /// That the page raised errors, or that nothing proves the picture to be the application's.
+    note: Option<&'static str>,
 }
 
 /// How a caption says that the page raised errors.
 const PAGE_ERROR: &str = "page error";
+const UNVERIFIED: &str = "unverified";
 
 impl<'a> Beside<'a> {
     pub(super) fn of(card: &'a Card) -> Self {
@@ -23,7 +24,11 @@ impl<'a> Beside<'a> {
             ends_at: card.ends_at(),
             state: card.shown_state().map(|state| state.name.as_str()),
             data: card.data_mark(),
-            errors: card.raised_an_error(),
+            note: if card.raised_an_error() {
+                Some(PAGE_ERROR)
+            } else {
+                (!card.unverified().is_empty()).then_some(UNVERIFIED)
+            },
         }
     }
 
@@ -39,13 +44,13 @@ impl<'a> Beside<'a> {
 }
 
 /// The caption of a card with a picture: its name, where the application went, where the data is
-/// from, and whether the page raised errors. A card that ends elsewhere keeps its own name first, so that the two stay apart.
+/// from, and whether the page raised errors or is not verified. A card that ends elsewhere keeps its own name first, so that the two stay apart.
 pub(super) fn caption_text(name: &str, beside: &Beside<'_>, max: usize) -> String {
     let origins = beside.origins();
     let whole = captioned(name, &marks(beside, &origins), max);
     match beside
         .ends_at
-        .filter(|_| origins.is_empty() && !beside.errors)
+        .filter(|_| origins.is_empty() && beside.note.is_none())
     {
         Some(route) if !whole.starts_with(name) || whole.contains('…') => {
             cut(&format!("{name} → {route}"), max)
@@ -57,7 +62,7 @@ pub(super) fn caption_text(name: &str, beside: &Beside<'_>, max: usize) -> Strin
 /// What a caption says beside the name, from the fullest wording to the shortest.
 fn marks(beside: &Beside<'_>, origins: &[&str]) -> Vec<String> {
     let end = beside.ends_at.map(|route| format!("ends at {route}"));
-    let error = beside.errors.then_some(PAGE_ERROR);
+    let error = beside.note;
     let joined = |end: Option<&str>, origin: Option<&str>| {
         let parts: Vec<&str> = [end, origin, error].into_iter().flatten().collect();
         parts.join(" · ")
@@ -70,7 +75,7 @@ fn marks(beside: &Beside<'_>, origins: &[&str]) -> Vec<String> {
             .collect(),
     };
     // An error matters most when there is no room for all, then where the picture is from.
-    if origins.last().is_some() || beside.errors {
+    if origins.last().is_some() || beside.note.is_some() {
         marks.push(joined(None, origins.last().copied()));
     }
     marks.extend(error.map(str::to_owned));
@@ -100,7 +105,7 @@ pub(super) fn cut(text: &str, max: usize) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{Beside, caption_text};
+    use super::{Beside, PAGE_ERROR, caption_text};
     use crate::viewer::archive::DataMark;
 
     #[test]
@@ -155,7 +160,7 @@ mod tests {
                 ends_at,
                 state: Some("default@error"),
                 data: Some(DataMark::Mocked),
-                errors: false,
+                note: None,
             };
             caption_text("/start", &beside, max)
         };
@@ -172,7 +177,7 @@ mod tests {
             let beside = Beside {
                 ends_at,
                 data,
-                errors: true,
+                note: Some(PAGE_ERROR),
                 ..Beside::default()
             };
             caption_text("/start", &beside, max)

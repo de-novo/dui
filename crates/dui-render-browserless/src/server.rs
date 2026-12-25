@@ -5,6 +5,7 @@ use crate::process::{
     old_space_mebibytes, permission_path, resolve_program, rss_safety_cap_bytes,
     run_bounded_process, worker_output,
 };
+use crate::running;
 use dui_ports::{BrowserlessServerRenderJob, BrowserlessServerRenderOutput};
 use serde_json::Value;
 use std::{
@@ -85,7 +86,7 @@ pub(crate) fn render(
         serde_json::to_vec(&job.state)?,
     )?;
     let mut command = worker_command(node, job, directory.path());
-    let child = command.spawn()?;
+    let (child, _running) = running::start(&mut command)?;
     let (output, _cpu) = run_bounded_process(
         child,
         ProcessBudget::cpu(job.timeout).with_memory_cap(rss_safety_cap_bytes(job.memory_cap_bytes)),

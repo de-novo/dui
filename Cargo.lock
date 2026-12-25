@@ -253,6 +253,7 @@ dependencies = [
  "fontdb",
  "gif",
  "image-webp",
+ "libc",
  "png",
  "regex",
  "roxmltree",

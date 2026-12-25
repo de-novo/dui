@@ -16,8 +16,12 @@ pub mod budget;
 mod client;
 mod follow;
 mod process;
+mod running;
 mod server;
 mod snapshot;
+mod stuck;
+
+pub use running::end_workers;
 
 #[derive(Default)]
 pub struct BrowserlessRenderer {

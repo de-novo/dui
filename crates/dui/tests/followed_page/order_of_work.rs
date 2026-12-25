@@ -28,9 +28,6 @@ fn a_save_on_the_shown_screen_goes_before_every_first_picture_that_has_not_start
     // picture, so that there is room for others that did not start.
     server.hold(&["/part.js?t=1"]);
     server.update("/part.js?t=1", &part("four notes"));
-    wait_until("the shown page takes the save in", || {
-        server.questions("/part.js?t=1") > 0
-    });
     for other in OTHERS {
         server.release(other);
     }

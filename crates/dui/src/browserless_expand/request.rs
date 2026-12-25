@@ -6,6 +6,7 @@ use dui_core::source_model::SourceModel;
 use serde_json::Value;
 use std::{
     borrow::Cow,
+    net::IpAddr,
     path::{Path, PathBuf},
     sync::{Arc, atomic::AtomicBool},
 };
@@ -53,6 +54,8 @@ pub struct ExecuteOptions {
     pub html: Option<PathBuf>,
     /// The document comes from the running local server that `base_url` names.
     pub served: bool,
+    /// The address of that server, which can be named `localhost`.
+    pub served_address: Option<IpAddr>,
     pub module: Option<String>,
     pub virtual_clock: bool,
     pub bootstrap_js: Option<PathBuf>,
