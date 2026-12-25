@@ -352,28 +352,42 @@ mod tests {
     }
 
     #[test]
-    fn a_report_without_a_plain_text_leaves_the_question_to_the_layout() {
-        // Only the title of the document has letters.
-        let empty = reported_div(json!({}), " \n ");
-        assert!(!has_plain_text(&empty));
-        assert!(layout_finds_nothing(&empty));
+    fn a_text_that_no_page_draws_is_none_in_the_report_either() {
+        let blank = reported_div(json!({}), " \n ");
+        let hidden = ["script", "style", "template", "noscript", "title"].map(|tag| {
+            reported(json!({"kind":"element","tag":tag,"attributes":{},
+                "children":[{"kind":"text","value":"Desk lamp"}]}))
+        });
+        for tree in [blank].into_iter().chain(hidden) {
+            assert!(!has_plain_text(&tree), "{tree}");
+            assert!(layout_finds_nothing(&tree), "{tree}");
+        }
+    }
 
+    #[test]
+    fn a_text_that_something_around_it_may_hide_is_left_to_the_layout() {
         for attributes in [
             json!({"hidden":""}),
             json!({"popover":""}),
             json!({"style":"display: none"}),
-            json!({"style":"--a: 1; font-size: 0"}),
+            json!({"style":"visibility: hidden"}),
+            json!({"style":"opacity: 0"}),
+            json!({"style":"--a: 1; width: 0; height: 0; overflow: hidden"}),
+            json!({"style":"font-size: 0"}),
         ] {
             let tree = reported_div(attributes, "Desk lamp");
             assert!(!has_plain_text(&tree), "{tree}");
         }
-        let text = json!([{"kind":"text","value":"Desk lamp"}]);
-        for inner in [
-            json!({"kind":"element","tag":"details","attributes":{},"children":text}),
-            json!({"kind":"element","tag":"x-card","attributes":{},"children":text}),
-            json!({"kind":"element","tag":"div","attributes":{},"shadowRoot":{},"children":text}),
-        ] {
-            assert!(!has_plain_text(&reported(inner)));
+        // Closed ones, with the text deeper inside, and elements that draw it in their own way.
+        let text = json!([{"kind":"element","tag":"p","attributes":{},
+            "children":[{"kind":"text","value":"Desk lamp"}]}]);
+        for tag in ["details", "dialog", "select", "svg", "canvas", "x-card"] {
+            let tree =
+                reported(json!({"kind":"element","tag":tag,"attributes":{},"children":text}));
+            assert!(!has_plain_text(&tree), "{tag}");
         }
+        let with_shadow = json!({"kind":"element","tag":"div","attributes":{},"shadowRoot":{},
+            "children":text});
+        assert!(!has_plain_text(&reported(with_shadow)));
     }
 }
