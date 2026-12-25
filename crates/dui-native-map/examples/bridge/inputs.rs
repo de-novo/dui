@@ -10,6 +10,14 @@ use serde_json::{Value as V, to_vec};
 #[serde(tag = "op", rename_all = "camelCase")]
 pub enum Reader {
     Tables,
+    Content,
+    Language,
+    Localize,
+    Candidates {
+        prefixes: F,
+    },
+    Returned,
+    Argument,
     Lookup,
     Resolve {
         theme: F,
@@ -48,7 +56,17 @@ impl Reader {
             .as_ref()
             .map_err(<serde_json::Error as serde::de::Error>::custom)?;
         let name = value.text().unwrap_or_default();
+        use dui_native_map::content;
         match self {
+            Self::Language => to_vec(&content::language(&value.to_json())),
+            Self::Localize => to_vec(&content::localize(&value.to_json())),
+            Self::Content => to_vec(
+                &content::compile(value.items())
+                    .map_err(<serde_json::Error as serde::de::Error>::custom)?,
+            ),
+            Self::Candidates { prefixes } => to_vec(&content::candidates(&prefixes, name)),
+            Self::Returned => to_vec(&content::returned(&value)),
+            Self::Argument => to_vec(&content::argument(&value)),
             Self::Tables => {
                 let kinds = AREA.kinds.iter().map(|k| k.name).collect::<Vec<_>>();
                 let sets = AREA
@@ -70,7 +88,11 @@ impl Reader {
                 let arguments = db.arguments(&defining);
                 to_vec(&(candidates, family, defining, layer, arguments))
             }
-            Self::Resolve { theme } => to_vec(&db.resolve(value.items(), &theme)),
+            Self::Resolve { theme } => {
+                let facts = db.resolve(value.items(), &theme);
+                let expanded = db.expand(&facts);
+                to_vec(&(&facts, (expanded != facts).then_some(expanded)))
+            }
             Self::Expand => to_vec(&db.expand(value.items())),
             Self::Only { keys } => {
                 let names = keys.iter().map(String::as_str).collect::<Vec<_>>();

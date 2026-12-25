@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { shortcutText } from "./flutter-shortcuts.mjs";
-import { speakerAt } from "./local-words.mjs";
+import { speakerAt } from "./words.mts";
 
 const single = (key, held = {}) => ({ type: "widgets.SingleActivator", arguments: { trigger: `LogicalKeyboardKey.${key}`, ...held } });
 const text = (activator, environment) => shortcutText(activator, speakerAt(environment));

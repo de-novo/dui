@@ -1,9 +1,8 @@
 // What a native widget shows besides its style: texts, pictures, icons and child widgets.
 // rules/input/content.v1.json says for each argument where it goes. A platform control
 // takes its own arguments first (controls.mjs); this module reads the rest.
-import { returned } from "./callback-results.mjs";
+import { contentRules, returned } from "./content.mts";
 import { ACTIONS, partOf } from "./content-actions.mjs";
-import { contentRules } from "./content-rules.mjs";
 import { Missing } from "./missing-fact.mjs";
 import { isNaming } from "./named-arguments.mjs";
 import { holds } from "./rule-conditions.mjs";

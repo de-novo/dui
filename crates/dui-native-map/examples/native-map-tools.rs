@@ -29,6 +29,7 @@ struct Input {
     reader: Option<inputs::Reader>,
     matrix: Option<Operation>,
     drawing: Option<String>,
+    flutter: Option<String>,
     shape: Option<Shape>,
     #[serde(flatten)]
     rule: Rule,
@@ -51,6 +52,23 @@ fn convert(register: &Register, bytes: &[u8]) -> serde_json::Result<Vec<u8>> {
 }
 
 fn reply(register: &Register, input: Input) -> serde_json::Result<Vec<u8>> {
+    if let Some(name) = input.flutter {
+        use dui_native_map::flutter;
+        let value = input.value.unwrap_or(FactValue::Null);
+        return match name.as_str() {
+            "names" => serde_json::to_vec(&flutter::names()),
+            "wheels" => serde_json::to_vec(&flutter::wheel_bands(&value.to_json())),
+            "adapt" => serde_json::to_vec(&flutter::adapt(&value)),
+            "surroundings" => {
+                let scope = serde_json::from_value(value.to_json())?;
+                match flutter::resolve(&scope) {
+                    Ok(result) => serde_json::to_vec(&result),
+                    Err(error) => serde_json::to_vec(&serde_json::json!({"error":error})),
+                }
+            }
+            action => serde_json::to_vec(&flutter::action(action, &value.to_json())),
+        };
+    }
     if let Some(reader) = input.reader {
         return reader.reply(input.value.unwrap_or(FactValue::Null));
     }
