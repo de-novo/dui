@@ -7,7 +7,7 @@ mod screens;
 
 pub use super::archive::Drawing;
 pub use follow::{LiveSource, LiveView, follow};
-pub use screens::{LiveNotice, LiveScreens};
+pub use screens::{LiveNotice, LiveScreens, Seen};
 
 use super::{Archive, ProjectEntry, Viewer, archive::Card, rest::a_while};
 use gpui::{Context, Window};

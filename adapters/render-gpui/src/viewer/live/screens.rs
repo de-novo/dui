@@ -32,10 +32,24 @@ struct LiveScreen {
     refused: Option<String>,
 }
 
+/// What a frame showed of a screen.
+#[derive(Clone, Copy, Debug)]
+pub enum Seen {
+    /// It is out of view, or has no picture.
+    Nothing,
+    /// A picture from before it went out of view. The newest one is still to be drawn.
+    Outdated,
+    /// A part of the newest picture or a moved one, with an older one below.
+    Part,
+    /// The newest picture as it is on a resting map.
+    Whole,
+}
+
 /// A picture that somebody sees.
 #[derive(Clone, Copy)]
 struct OnWindow {
-    number: u64,
+    /// Nothing for one from before the screen went out of view.
+    number: Option<u64>,
     /// When it was complete, in milliseconds since 1970.
     since: f64,
 }
@@ -166,11 +180,10 @@ impl LiveScreens {
         }
     }
 
-    /// Notes what a frame showed of `screen`: whether it was its newest picture as it is on a
-    /// resting map; none when it showed no picture.
-    pub fn painted(&self, screen: &str, complete: Option<bool>) {
+    /// Notes what a frame showed of `screen`.
+    pub fn painted(&self, screen: &str, seen: Seen) {
         if let Some(live) = self.0.get(screen) {
-            live.note_painted(complete);
+            live.note_painted(seen);
         }
     }
 
@@ -250,23 +263,24 @@ impl LiveScreen {
     /// Whether an older picture stands in for one that is not completely painted yet.
     fn shows_older(&self) -> bool {
         let painted = self.painted.get();
-        painted.is_some_and(|painted| Some(painted.number) != self.number)
+        painted.is_some_and(|painted| painted.number != self.number)
     }
 
     /// Another picture than the newest one, or a moved one, leaves what was complete before.
-    fn note_painted(&self, complete: Option<bool>) {
+    fn note_painted(&self, seen: Seen) {
         let before = self.painted.get();
-        let now = match (complete, self.number, self.now_ms) {
-            (None, _, _) => None,
-            (Some(true), Some(number), Some(now_ms))
-                if before.is_none_or(|before| before.number != number) =>
-            {
-                let since = now_ms();
-                Some(OnWindow { number, since })
-            }
-            (Some(_), _, _) => before,
+        let number = match seen {
+            Seen::Nothing => return self.painted.set(None),
+            Seen::Part => return,
+            Seen::Outdated => None,
+            Seen::Whole => self.number,
         };
-        self.painted.set(now);
+        if let Some(now_ms) = self.now_ms
+            && before.is_none_or(|before| before.number != number)
+        {
+            let since = now_ms();
+            self.painted.set(Some(OnWindow { number, since }));
+        }
     }
 
     fn report(&self, screen: &str) -> Value {
@@ -285,7 +299,11 @@ impl LiveScreen {
             "number": self.number,
             "times": self.times,
         });
-        if let Some(OnWindow { number, since }) = self.painted.get() {
+        if let Some(OnWindow {
+            number: Some(number),
+            since,
+        }) = self.painted.get()
+        {
             report["painted"] = json!(number);
             report["paintedAtMs"] = json!(since);
         }
@@ -499,28 +517,38 @@ mod tests {
             };
             screens.take(picture, now_ms, |_, ()| Ok(()));
         };
-        let frame = |screens: &LiveScreens, complete: Option<bool>| {
-            screens.painted("home", complete);
+        let frame = |screens: &LiveScreens, seen: Seen| {
+            screens.painted("home", seen);
             let report = &screens.report()[0];
             (report["painted"].as_u64(), report["paintedAtMs"].as_f64())
         };
         draw(&mut screens, 1, || 10.0);
-        assert_eq!(frame(&screens, None), (None, None));
-        assert_eq!(frame(&screens, Some(false)), (None, None));
-        assert_eq!(frame(&screens, Some(true)), (Some(1), Some(10.0)));
+        assert_eq!(frame(&screens, Seen::Nothing), (None, None));
+        assert_eq!(frame(&screens, Seen::Part), (None, None));
+        assert_eq!(frame(&screens, Seen::Whole), (Some(1), Some(10.0)));
         // The next one is laid out, and the map moves: the one before is still what shows.
         draw(&mut screens, 2, || 20.0);
-        assert_eq!(frame(&screens, Some(false)), (Some(1), Some(10.0)));
+        assert_eq!(frame(&screens, Seen::Part), (Some(1), Some(10.0)));
         assert_eq!(screens.notice("home"), Some(LiveNotice::Loading));
-        assert_eq!(frame(&screens, Some(true)), (Some(2), Some(20.0)));
+        assert_eq!(frame(&screens, Seen::Whole), (Some(2), Some(20.0)));
         assert_eq!(screens.notice("home"), None);
-        assert_eq!(frame(&screens, Some(false)), (Some(2), Some(20.0)));
+        assert_eq!(frame(&screens, Seen::Part), (Some(2), Some(20.0)));
         assert_eq!(screens.notice("home"), None, "the map moves");
         // Another frame of the same picture is not a new one.
         screens.0.get_mut("home").expect("the screen").now_ms = Some(|| 30.0);
-        assert_eq!(frame(&screens, Some(true)), (Some(2), Some(20.0)));
-        assert_eq!(frame(&screens, None), (None, None));
-        assert_eq!(frame(&screens, Some(true)), (Some(2), Some(30.0)));
+        assert_eq!(frame(&screens, Seen::Whole), (Some(2), Some(20.0)));
+        assert_eq!(frame(&screens, Seen::Nothing), (None, None));
+        assert_eq!(frame(&screens, Seen::Whole), (Some(2), Some(30.0)));
+        // One that came while nobody looked is not what shows at first.
+        draw(&mut screens, 3, || 40.0);
+        assert_eq!(frame(&screens, Seen::Nothing), (None, None));
+        assert_eq!(screens.notice("home"), None);
+        for seen in [Seen::Outdated, Seen::Part] {
+            assert_eq!(frame(&screens, seen), (None, None));
+            assert_eq!(screens.notice("home"), Some(LiveNotice::Loading));
+        }
+        assert_eq!(frame(&screens, Seen::Whole), (Some(3), Some(40.0)));
+        assert_eq!(screens.notice("home"), None);
     }
 
     #[test]
