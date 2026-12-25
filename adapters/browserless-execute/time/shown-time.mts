@@ -9,12 +9,12 @@ export interface FinishedWork {
   incompleteFrom: number;
 }
 
-export type ShownMoment = 'last-change' | 'settled';
+export type ShownMoment = "last-change" | "settled";
 
 /**
  * A page whose work ends is shown after its last change: that is how it stays on the screen. A
  * page that goes on changing has no last change and is shown as it stood when it settled.
  */
 export function shownMoment({ capped, beyondHorizon, incompleteFrom }: FinishedWork): ShownMoment {
-  return capped || beyondHorizon || Number.isFinite(incompleteFrom) ? 'settled' : 'last-change';
+  return capped || beyondHorizon || Number.isFinite(incompleteFrom) ? "settled" : "last-change";
 }
