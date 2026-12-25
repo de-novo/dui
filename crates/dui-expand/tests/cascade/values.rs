@@ -339,10 +339,10 @@ fn an_svg_size_that_is_no_size_is_no_declaration() {
             .find(|declaration| declaration.property == sm::StyleProperty::Width)
             .map(|declaration| serde_json::to_value(&declaration.value).expect("json"))
     };
-    let pixels = |value: f64| Some(json!({"kind":"length","value":value,"unit":"px"}));
+    let pixels = |value: i32| Some(json!({"kind":"length","value":value,"unit":"px"}));
     for invalid in ["NaN", "undefined", "-1"] {
         assert_eq!(width(invalid, false), None, "{invalid}");
-        assert_eq!(width(invalid, true), pixels(40.0), "{invalid}");
+        assert_eq!(width(invalid, true), pixels(40), "{invalid}");
     }
-    assert_eq!(width("300", false), pixels(300.0));
+    assert_eq!(width("300", false), pixels(300));
 }
