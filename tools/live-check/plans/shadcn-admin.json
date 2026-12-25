@@ -22,6 +22,13 @@
     "replace": "text-2xl font-bold tracking-tight text-[{}]",
     "values": [
       "#aa11{n}"
+    ],
+    "screens": [
+      "route:/settings",
+      "route:/settings/account",
+      "route:/settings/appearance",
+      "route:/settings/display",
+      "route:/settings/notifications"
     ]
   },
   "shared": {
@@ -29,7 +36,7 @@
     "find": "Manage your account settings and set e-mail preferences.",
     "replace": "{}",
     "values": [
-      "Shared by five screens."
+      "Shared by five screens {n}."
     ],
     "screens": [
       "route:/settings",
@@ -44,7 +51,7 @@
     "find": "          <FontProvider>\n",
     "replace": "          <p>{}</p>\n          <FontProvider>\n",
     "values": [
-      "Loaded again"
+      "Loaded again {n}"
     ]
   },
   "fresh": {
@@ -74,5 +81,49 @@
         ]
       }
     ]
+  },
+  "seen": {
+    "shownMs": 3000,
+    "lastMs": 10000,
+    "calmLoad": 14,
+    "heading": "h1",
+    "size": {
+      "file": "src/features/settings/index.tsx",
+      "find": "<h1 className=",
+      "replace": "<h1 style={{ fontSize: '{}px' }} className=",
+      "values": [
+        "31",
+        "32",
+        "33",
+        "34",
+        "35"
+      ],
+      "screens": [
+        "route:/settings",
+        "route:/settings/account",
+        "route:/settings/appearance",
+        "route:/settings/display",
+        "route:/settings/notifications"
+      ]
+    },
+    "runtime": {
+      "file": "src/features/settings/profile/index.tsx",
+      "find": "export function SettingsProfile() {",
+      "replace": "export function SettingsProfile() { throw new Error('{}');",
+      "values": [
+        "Broken profile"
+      ]
+    },
+    "other": {
+      "file": "src/features/settings/account/index.tsx",
+      "find": "title='Account'",
+      "replace": "title='{}'",
+      "values": [
+        "Account still works {n}"
+      ],
+      "screens": [
+        "route:/settings/account"
+      ]
+    }
   }
 }

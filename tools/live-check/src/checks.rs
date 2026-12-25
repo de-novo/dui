@@ -242,7 +242,7 @@ fn break_shown<'p>(plan: &'p Plan, live: &mut Live) -> Result<(Saved<'p>, String
 
 /// Whether `line` stands in `reason` as a number of its own, not as a part of a longer one such
 /// as the time in an address.
-fn names_line(reason: &str, line: usize) -> bool {
+pub fn names_line(reason: &str, line: usize) -> bool {
     let mut numbers = reason.split(|letter: char| !letter.is_ascii_digit());
     numbers.any(|number| number.parse() == Ok(line))
 }

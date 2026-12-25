@@ -100,13 +100,38 @@ impl Before {
     }
 }
 
+/// A stylesheet can move when a rule elsewhere is added. Source offsets are evidence
+/// for navigation, not a change to the drawing. Keep declarations and their values.
+fn omit_offsets(value: &mut Value) {
+    match value {
+        Value::Array(items) => items.iter_mut().for_each(omit_offsets),
+        Value::Object(fields) => {
+            if let Some(Value::Object(location)) = fields.get_mut("location")
+                && location.contains_key("file")
+                && location.contains_key("start")
+                && location.contains_key("end")
+            {
+                for field in ["start", "end", "line", "column"] {
+                    location.remove(field);
+                }
+            }
+            fields.values_mut().for_each(omit_offsets);
+        }
+        Value::String(_) | Value::Number(_) | Value::Bool(_) | Value::Null => {}
+    }
+}
+
 /// The first place where two sent models draw something else.
 fn other_content(one: &str, other: &str) -> Result<Option<String>, Box<dyn Error>> {
     if one == other {
         return Ok(None);
     }
     let read = |text: &str| -> Result<Value, Box<dyn Error>> {
-        Ok(unshare_styles(serde_json::from_str(text)?)?)
+        let mut model = unshare_styles(serde_json::from_str(text)?)?;
+        for part in DRAWN {
+            omit_offsets(&mut model[part]);
+        }
+        Ok(model)
     };
     let (one, other) = (read(one)?, read(other)?);
     let mut parts = DRAWN.iter();
@@ -119,6 +144,25 @@ fn other_content(one: &str, other: &str) -> Result<Option<String>, Box<dyn Error
 mod tests {
     use super::other_content;
     use serde_json::json;
+
+    #[test]
+    fn a_moved_declaration_keeps_its_picture_but_a_new_value_does_not() {
+        let model = |end: u32, color: &str| {
+            json!({"components":[{"root":{"style":[{"property":"color","value":color,
+            "from":{"location":{"file":"built.css","start":0,"end":end}}}]}}]})
+            .to_string()
+        };
+        let first = model(10, "red");
+        assert_eq!(
+            other_content(&first, &model(20, "red")).expect("offset"),
+            None
+        );
+        assert!(
+            other_content(&first, &model(20, "blue"))
+                .expect("colour")
+                .is_some()
+        );
+    }
 
     #[test]
     fn only_what_is_drawn_is_content() {

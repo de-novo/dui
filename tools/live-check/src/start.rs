@@ -39,7 +39,12 @@ impl Drop for Started {
 
 impl Started {
     /// Copies `app`, starts everything, and writes the addresses into the plan.
-    pub fn new(dui: &Path, app: &Path, plan: &mut Plan) -> Result<Self, Box<dyn Error>> {
+    pub fn new(
+        dui: &Path,
+        app: &Path,
+        plan: &mut Plan,
+        seen: bool,
+    ) -> Result<Self, Box<dyn Error>> {
         let folder = env::temp_dir().join(format!("dui-live-check-{}", process::id()));
         fs::create_dir(&folder)?;
         let mut started = Self {
@@ -53,11 +58,19 @@ impl Started {
         let fill = |word: &String| word.replace("{port}", &port.to_string());
         let server: Vec<_> = plan.server.iter().map(fill).collect();
         started.run(&server, &copy, "server", port)?;
-        // The checks read what dui sends to its viewer. Nothing draws, so an empty one does.
         let viewer_files = started.folder.join("viewer");
-        fs::create_dir(&viewer_files)?;
-        fs::write(viewer_files.join("index.html"), "<!doctype html>")?;
-        fs::write(viewer_files.join("viewer.wasm"), "")?;
+        if seen {
+            let web = PathBuf::from(
+                env::var_os("DUI_GPUI_WEB_DIR").ok_or("set DUI_GPUI_WEB_DIR to the web build")?,
+            )
+            .canonicalize()?;
+            std::os::unix::fs::symlink(web, viewer_files)?;
+        } else {
+            // Only delivery checks can run with an empty viewer.
+            fs::create_dir(&viewer_files)?;
+            fs::write(viewer_files.join("index.html"), "<!doctype html>")?;
+            fs::write(viewer_files.join("viewer.wasm"), "")?;
+        }
         let run = started.map(&dui, &copy, plan)?;
         let origin = format!("http://localhost:{port}");
         let follow = started.follow(&dui, &run, &origin, (viewer, "home"))?;

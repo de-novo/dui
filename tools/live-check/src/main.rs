@@ -5,19 +5,24 @@
 //! `--dui` and `--app` the plan names servers that run already. The plan also has the changes to
 //! save ([`plan::Plan`]); a line is a number of the maintainer's list of expectations.
 //!
-//! Every check says how long it took and whether what the line expects was sent. The last line
-//! of the output counts the lines of the list; one counts when all its checks do. The checks
-//! read what dui sends to its viewer, not what the viewer draws of it.
+//! Add `--seen` for the painted checks. Set `DUI_CHROMIUM` to a headless Chrome and
+//! `DUI_GPUI_WEB_DIR` to the built web viewer. Without it the delivery checks report only
+//! what the server sent, including the independent fresh-start check (0).
 
 mod checks;
+mod content;
 mod first;
 mod fresh;
 mod live;
+mod paint;
 mod plan;
 mod redraws;
 mod saved;
+mod seen;
 mod start;
 mod texts;
+mod verdict;
+mod window;
 
 use live::Live;
 use plan::Plan;
@@ -43,27 +48,32 @@ fn main() -> ExitCode {
     }
 }
 
-const USAGE: &str = "usage: dui-live-check PLAN.json [--dui DUI --app FOLDER] [LINE...]";
+const USAGE: &str = "usage: dui-live-check PLAN.json [--dui DUI --app FOLDER] [--seen] [LINE...]";
 
 fn run() -> Result<bool, Box<dyn Error>> {
     let mut arguments = env::args().skip(1);
     let plan = arguments.next().ok_or(USAGE)?;
     let mut plan: Plan = serde_json::from_slice(&fs::read(plan)?)?;
     let (mut dui, mut app) = (None, None);
+    let mut seen = false;
     let mut lines: Vec<u32> = Vec::new();
     while let Some(argument) = arguments.next() {
         match argument.as_str() {
+            "--seen" => seen = true,
             "--dui" => dui = Some(arguments.next().ok_or(USAGE)?),
             "--app" => app = Some(arguments.next().ok_or(USAGE)?),
             line => lines.push(line.parse().map_err(|_| USAGE)?),
         }
     }
     let _started = match (dui, app) {
-        (Some(dui), Some(app)) => Some(set_up(&dui, &app, &mut plan)?),
+        (Some(dui), Some(app)) => Some(set_up(&dui, &app, &mut plan, seen)?),
         (None, None) => None,
         (Some(_), None) | (None, Some(_)) => return Err(USAGE.into()),
     };
     let mut live = Live::new(&plan.viewer, &plan)?;
+    if seen {
+        return seen::run(&plan, &mut live, &lines);
+    }
     println!("{}", load());
     checks::all_drawn(&mut live)?;
     let mut passed: BTreeMap<u32, bool> = BTreeMap::new();
@@ -86,9 +96,9 @@ fn run() -> Result<bool, Box<dyn Error>> {
     Ok(passed.values().all(|passes| *passes))
 }
 
-fn set_up(dui: &str, app: &str, plan: &mut Plan) -> Result<Started, Box<dyn Error>> {
+fn set_up(dui: &str, app: &str, plan: &mut Plan, seen: bool) -> Result<Started, Box<dyn Error>> {
     let since = Instant::now();
-    let started = Started::new(Path::new(dui), Path::new(app), plan)?;
+    let started = Started::new(Path::new(dui), Path::new(app), plan, seen)?;
     println!("app, server, map and dui after {:.1?}", since.elapsed());
     Ok(started)
 }

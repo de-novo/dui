@@ -32,6 +32,20 @@ pub struct Plan {
     pub reload: Change,
     /// Changes of a stylesheet, and another dui to compare the pictures after them with.
     pub fresh: Option<Fresh>,
+    pub seen: Option<Seen>,
+}
+
+/// The viewer measurement is opt-in. Existing delivery-only plans need no Chrome.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Seen {
+    pub shown_ms: u64,
+    pub last_ms: u64,
+    pub calm_load: f64,
+    pub heading: String,
+    pub size: Change,
+    pub runtime: Change,
+    pub other: Change,
 }
 
 #[derive(Deserialize)]
