@@ -313,3 +313,38 @@ fn white_space_longhands_compose_into_the_white_space_keyword() {
         assert!(title.unmodeled_style.is_empty(), "{rules:?}");
     }
 }
+
+#[test]
+fn an_svg_size_that_is_no_size_is_no_declaration() {
+    // Chrome 161: a script that does not know its numbers yet writes `width="NaN"`. The
+    // attribute has no effect, so the rule applies, or nothing does.
+    let width = |attribute: &str, ruled: bool| {
+        let class_name = if ruled { "card" } else { "other" };
+        let rule = rule(
+            "r1",
+            "card",
+            json!({"compounds":[{"classes":["card"]}]}),
+            ([0, 1, 0], None, 1, false),
+            "width",
+            vec![
+                json!({"cssProperty":"width","value":{"kind":"length","value":40.0,"unit":"px"}}),
+            ],
+            json!(null),
+        );
+        let mut chart = element("target@0", "svg", class_name, vec![], vec![]);
+        chart["props"]["width"] = json!({"kind":"literal","value":attribute});
+        let root = element("root@0", "section", "shell", vec![chart], vec![]);
+        let expanded = expand(&model(root, vec![rule], vec![]), Some(800.0));
+        target(&expanded.model)
+            .style
+            .iter()
+            .find(|declaration| declaration.property == sm::StyleProperty::Width)
+            .map(|declaration| serde_json::to_value(&declaration.value).expect("json"))
+    };
+    let pixels = |value: f64| Some(json!({"kind":"length","value":value,"unit":"px"}));
+    for invalid in ["NaN", "undefined", "-1"] {
+        assert_eq!(width(invalid, false), None, "{invalid}");
+        assert_eq!(width(invalid, true), pixels(40.0), "{invalid}");
+    }
+    assert_eq!(width("300", false), pixels(300.0));
+}
