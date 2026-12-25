@@ -32,10 +32,12 @@ mod network;
 mod stylesheet;
 #[cfg(test)]
 mod tests;
+mod together;
 
 pub use cache::{MAX_CACHE_BYTES, cache_root, cached, cached_blob, store};
 pub use network::public_ip;
 pub use stylesheet::{FetchedStylesheet, StylesheetIntake, fetch_stylesheet};
+pub use together::{MAX_AT_ONCE, MAX_AT_ONCE_PER_HOST, Wanted, fetch_all};
 
 use network::{check_url_policy, fetch_network};
 use sha2::{Digest, Sha256};
@@ -212,6 +214,14 @@ pub fn normalize_url(raw: &str) -> Result<String, String> {
 
 fn sha256_hex(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
+}
+
+/// The response for `raw_url` that the cache already holds, for a caller that asks the network for
+/// nothing.
+pub fn held(raw_url: &str, max_bytes: u64, mode: RequestMode) -> Option<RemoteResource> {
+    let url = normalize_url(raw_url).ok()?;
+    check_url_policy(&url::Url::parse(&url).ok()?).ok()?;
+    cached(cache_root()?.as_path(), &url, mode).filter(|hit| hit.bytes.len() as u64 <= max_bytes)
 }
 
 /// Fetch one remote resource under the fixed policy in one fetch mode, replaying the

@@ -1,6 +1,6 @@
 //! Owns what the last execution of a screen learned about opening it: whether its route is behind
-//! the hash and which stored keys it needs. The next execution, after a save for example, starts
-//! with that and runs once where finding it out took three runs or more.
+//! the hash, which stored keys it needs and which outside files it reads. The next execution, after
+//! a save for example, starts with that and runs once where finding it out took two runs or more.
 //!
 //! What is remembered is only where to start. The run has to prove the screen as every run does,
 //! and to ask for the same keys and the same part of its address; otherwise everything is found
@@ -11,7 +11,7 @@ use super::{
         probe_context::{ProbeContext, ProbeFailure},
         request::PrepareModelRequest,
         routes::observed_routing_mode_from_output,
-        runtime_rounds::context_with_hash_route,
+        runtime_rounds::{context_with_hash_route, context_with_runtime_resource_intake},
         session_material::observed_storage_reads,
     },
     cache_file,
@@ -21,7 +21,10 @@ use super::{
     plan::ExecutionPlan,
     session_search::{Chosen, Search, Session, choose_run, shows_sign_in},
 };
-use crate::session_state::SampleKey;
+use crate::{
+    remote_resources::{OutsideFile, exceeds_bounds, held_outside_files, outside_files_read},
+    session_state::SampleKey,
+};
 use dui_core::source_model::SourceModel;
 use dui_render_browserless::budget::resource_limit_of;
 use serde::{Deserialize, Serialize};
@@ -52,6 +55,9 @@ enum Shown {
 pub(super) struct Opening {
     behind_hash: bool,
     shown: Shown,
+    /// Pictures and the like of other addresses, which are asked for only while the page runs.
+    #[serde(default)]
+    outside_files: Vec<OutsideFile>,
 }
 
 impl Opening {
@@ -78,12 +84,44 @@ impl Opening {
         Self {
             behind_hash: is_behind_hash(&chosen.run.active) && !is_behind_hash(&plan.context),
             shown,
+            outside_files: outside_files_of(chosen),
         }
     }
 
     /// Whether the plan itself would start in the same way.
     fn is_plain(&self) -> bool {
-        !self.behind_hash && self.shown == Shown::Screen
+        !self.behind_hash && self.shown == Shown::Screen && self.outside_files.is_empty()
+    }
+
+    fn keep(&self, place: &PathBuf) {
+        if self.is_plain() {
+            // Nothing to remember; an entry of an earlier version of the application goes.
+            cache_file::remove(place);
+        } else {
+            cache_file::write(place, self);
+        }
+    }
+
+    /// `context` with the outside files that the cache still holds.
+    fn with_outside_files(&self, context: ProbeContext) -> ProbeContext {
+        if self.outside_files.is_empty() {
+            return context;
+        }
+        let held = held_outside_files(
+            &self.outside_files,
+            context.served,
+            &context.base_url,
+            &context.state,
+            &context.initial_remote_records,
+        );
+        context_with_runtime_resource_intake(&context, held)
+    }
+
+    /// Whether a file that the page no longer reads took the place of one that it asks for.
+    fn crowds_out(&self, chosen: &Chosen) -> bool {
+        let read = outside_files_of(chosen);
+        exceeds_bounds(&chosen.run.active.remote_unavailable)
+            && self.outside_files.iter().any(|file| !read.contains(file))
     }
 
     /// The screen, opened with what was learned, when the run confirms it. Otherwise the failure of
@@ -100,6 +138,7 @@ impl Opening {
         } else {
             plan.context.clone()
         };
+        context = self.with_outside_files(context);
         context.starting_answers = answers;
         let search = Search::new(model, request, plan, context);
         let chosen = match &self.shown {
@@ -124,10 +163,20 @@ impl Opening {
         };
         let output = &chosen.run.output;
         (asks_for_keys(output, chosen.session.sample_keys())
-            && (!self.behind_hash || keeps_routes_behind_hash(output)))
+            && (!self.behind_hash || keeps_routes_behind_hash(output))
+            && !self.crowds_out(&chosen))
         .then_some(chosen)
         .ok_or(None)
     }
+}
+
+fn outside_files_of(chosen: &Chosen) -> Vec<OutsideFile> {
+    let context = &chosen.run.active;
+    outside_files_read(
+        &context.remote_records,
+        &chosen.run.output,
+        &context.initial_remote_records,
+    )
 }
 
 fn is_behind_hash(context: &ProbeContext) -> bool {
@@ -214,15 +263,25 @@ fn start_again(
     let opening = known.unwrap_or(Opening {
         behind_hash: false,
         shown: Shown::Screen,
+        outside_files: Vec::new(),
     });
     let again = |answers| opening.reopen(model, request, plan, answers);
     let answered =
         StartingAnswers::read(request, plan).map_or(Err(None), |answers| again(Some(answers)));
-    if is_known {
+    let chosen = if is_known {
         answered.or_else(|_| again(None))
     } else {
         answered
+    }?;
+    let outside_files = outside_files_of(&chosen);
+    if outside_files != opening.outside_files {
+        let opening = Opening {
+            outside_files,
+            ..opening
+        };
+        opening.keep(&place);
     }
+    Ok(chosen)
 }
 
 /// Keeps how `chosen` was opened for the next execution.
@@ -230,13 +289,7 @@ pub(super) fn remember(request: &PrepareModelRequest<'_>, plan: &ExecutionPlan, 
     let Some(place) = place(request, plan) else {
         return;
     };
-    let opening = Opening::of(plan, chosen);
-    if opening.is_plain() {
-        // Nothing to remember; an entry of an earlier version of the application goes.
-        cache_file::remove(&place);
-    } else {
-        cache_file::write(&place, &opening);
-    }
+    Opening::of(plan, chosen).keep(&place);
 }
 
 /// The place of an entry. It names the request and not the build, because it is for the next one.
@@ -278,6 +331,7 @@ mod tests {
                 keys: vec![("storage".into(), "account".into())],
                 settled_url: json!("https://dui.local/#/login"),
             },
+            outside_files: Vec::new(),
         };
         let text = serde_json::to_string(&opening).expect("entry");
         assert_eq!(
@@ -288,8 +342,20 @@ mod tests {
         let plain = Opening {
             behind_hash: false,
             shown: Shown::Screen,
+            outside_files: Vec::new(),
         };
         assert!(plain.is_plain());
+        let earlier = r#"{"behind_hash":false,"shown":"Screen"}"#;
+        assert_eq!(
+            serde_json::from_str::<Opening>(earlier).expect("an entry without files"),
+            plain
+        );
+        let file = json!({"url":"https://a.example/1.png","kind":"img"});
+        let with_file = Opening {
+            outside_files: vec![serde_json::from_value(file).expect("file")],
+            ..plain
+        };
+        assert!(!with_file.is_plain());
     }
 
     #[test]
