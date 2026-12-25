@@ -149,21 +149,21 @@ export function datePicker(facts) {
 /// The rings of the dial, from its middle: the hours, and those after noon in a 24-hour one.
 const DIAL = { radius: 112, hours: 90, later: 54, circle: 40, dot: 6 };
 
-function hours(from, radius, type, more) {
+function hours(from, radius, type, prefix, more) {
   return Array.from({ length: 12 }, (_, at) => {
     const hour = at + 1;
     const turn = (hour * Math.PI) / 6;
     const [x, y] = [Math.sin(turn) * radius, -Math.cos(turn) * radius].map((value) => Math.round(value * 100) / 100);
-    const shown = from + hour;
-    return {
-      name: "hour",
+    const shown = (from + hour) % 24;
+    const number = (name, condition, style) => ({
+      name: prefix + name,
       type,
-      ...more,
-      style: { ...centred, position: "absolute", square: DIAL.circle, borderRadius: DIAL.circle / 2, left: DIAL.radius + x - DIAL.circle / 2, top: DIAL.radius + y - DIAL.circle / 2, ...more?.style },
-      when: [rule([`is:hour=${shown === 24 ? 0 : shown}`], { background: "$accent", color: "$inverse" })],
-      text: shown === 24 ? "00" : String(shown),
-    };
-  });
+      only: [...(more?.only ?? []), condition],
+      style: { ...centred, position: "absolute", square: DIAL.circle, borderRadius: DIAL.circle / 2, left: DIAL.radius + x - DIAL.circle / 2, top: DIAL.radius + y - DIAL.circle / 2, ...style },
+      text: shown === 0 ? "00" : String(shown),
+    });
+    return [number("number", `!is:hour=${shown}`, more?.style), number("chosen-number", `is:hour=${shown}`, { background: "$accent", color: "$inverse" })];
+  }).flat();
 }
 
 function dial(facts, top) {
@@ -175,8 +175,8 @@ function dial(facts, top) {
     parts: [
       { name: "hand", only: ["has:hour"], style: { position: "absolute", left: radius - 1, top: circle / 2 + radius - ring, width: 2, height: long, background: "$accent", transformOriginX: "50%", transformOriginY: "100%", transform: { rotate: { times: "hour", by: 30 } } } },
       { name: "centre", style: { position: "absolute", left: radius - dot / 2, top: radius - dot / 2, square: dot, borderRadius: dot / 2, background: "$accent" } },
-      ...hours(0, ring, "subhead"),
-      ...hours(12, DIAL.later, "caption", { only: ["variant:twenty-four"], style: { color: "$textSecondary" } }),
+      ...hours(0, ring, "subhead", ""),
+      ...hours(12, DIAL.later, "caption", "inner-", { only: ["variant:twenty-four"], style: { color: "$textSecondary" } }),
     ],
   };
 }

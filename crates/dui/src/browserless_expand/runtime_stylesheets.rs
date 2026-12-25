@@ -7,7 +7,7 @@ use super::{
 };
 use dui_core::source_model::{self as sm, SourceModel};
 use serde_json::{Map, Value};
-use std::{collections::BTreeSet, path::Path, sync::Mutex};
+use std::{path::Path, sync::Mutex};
 
 fn empty_runtime_cascade() -> sm::BuiltCssCascade {
     sm::BuiltCssCascade {
@@ -294,7 +294,7 @@ impl KnownStylesheets {
 
 /// Build the author cascade observed by the settled execution. The probe output is the
 /// ordering evidence: document owner nodes first, then adopted sheets. Every sheet is
-/// parsed through the same concatenated built-CSS path instead of being simulated.
+/// parsed through the same built-CSS path instead of being simulated.
 /// `remote` is the remote stylesheet input the shell gave the executor.
 pub(super) fn runtime_stylesheet_cascade(
     execution: &Value,
@@ -319,9 +319,9 @@ pub(super) fn runtime_stylesheet_cascade(
     let (mut table, drops) = if read.is_empty() {
         (empty_runtime_cascade(), Vec::new())
     } else {
-        match read_together(&read) {
-            Ok((table, drops, spanned)) => {
-                unknown_sheets.extend(spanned);
+        match read_each(&read) {
+            Ok((table, drops, misread)) => {
+                unknown_sheets.extend(misread);
                 (table, drops)
             }
             Err(reason) => return Some((unreadable_document(reason), Vec::new())),
@@ -333,89 +333,50 @@ pub(super) fn runtime_stylesheet_cascade(
     Some((table, drops))
 }
 
-type ReadTogether = (
+type ReadSheets = (
     sm::BuiltCssCascade,
     Vec<sm::Diagnostic>,
     Vec<sm::BuiltCssUnknownSheet>,
 );
 
-/// Parses the sheets as one source, and names those the parse did not read as a browser does.
-fn read_together(read: &[(&RuntimeSheet<'_>, String)]) -> Result<ReadTogether, &'static str> {
-    let sources: Vec<_> = read
+/// Parses every sheet on its own, as a browser does, into one cascade in document order, and
+/// names the sheets whose text the parser did not read as a browser does. What is wrong in one
+/// sheet stays in that sheet.
+fn read_each(read: &[(&RuntimeSheet<'_>, String)]) -> Result<ReadSheets, &'static str> {
+    let files = read
         .iter()
-        .enumerate()
-        .map(|(index, (sheet, css))| dui_css::StylesheetSource {
-            path: &sheet.path,
-            src: css,
-            order_tied: false,
-            order_group: index as u32,
-        })
-        .collect();
-    let combined = dui_css::combine_sources(&sources)
-        .map_err(|_| "the document's runtime stylesheets could not be combined")?;
-    let file = dui_css::StylesheetFile::parse("<dui-runtime-css>.css", combined.src)
+        .map(|(sheet, css)| dui_css::StylesheetFile::parse(&sheet.path, css.clone()))
+        .collect::<Result<Vec<_>, _>>()
         .map_err(|_| "the document's runtime stylesheets could not be parsed")?;
     // Recoverable syntax errors are handled per rule by the same parser the map path
-    // uses for build CSS; they do not make the whole document unreadable.
-    // A browser parses every sheet on its own. A top-level node that runs across a sheet
-    // boundary in the concatenated parse means the rules after it were not read the way
-    // the browser reads them, so every sheet it spans is unknown.
-    let spanned = sheets_spanned_by_parse_errors(&file, &combined.segments)
-        .into_iter()
-        .filter_map(|index| read.get(index))
-        .map(|(sheet, _)| {
+    // uses for build CSS; they do not make a whole sheet unreadable.
+    let misread = read
+        .iter()
+        .zip(&files)
+        .filter(|((sheet, _), file)| {
+            file.tree.root_node().is_error()
+                || sheet
+                    .css
+                    .is_some_and(dui_css::syntax::ends_inside_an_open_construct)
+        })
+        .map(|((sheet, _), _)| {
             sheet.unknown(
-                "css-parse: a syntax error, unclosed block or unterminated comment runs across this sheet's boundary, so its rules were not read as a browser reads them".to_owned(),
+                "css-parse: the sheet has a syntax error the parser could not recover from, or ends inside an open block, string or comment, so its rules were not read as a browser reads them".to_owned(),
                 false,
             )
         })
         .collect();
-    // Sheet starts keep each sheet's CSS Namespaces scope while source order remains
-    // document-wide.
-    let sheet_starts: Vec<u32> = combined
-        .segments
+    let inputs: Vec<_> = files
         .iter()
-        .map(|segment| segment.start)
+        .enumerate()
+        .map(|(index, file)| dui_css::IndependentStylesheet {
+            file,
+            order_tied: false,
+            order_group: index as u32,
+        })
         .collect();
-    let mut parsed = dui_css::parse_concatenated_file(&file, &sheet_starts);
-    dui_css::finish_concatenated_cascade(&mut parsed, &combined.segments, &combined.line_maps);
-    let mut table = parsed.model;
-    table.candidate_sets.clear();
-    Ok((table, parsed.drops, spanned))
-}
-
-/// Indexes of the concatenated segments whose parse is not their own. A browser parses each
-/// sheet on its own, so in a faithful concatenated parse every top-level node lies inside one
-/// segment. A node that runs across a boundary (a syntax error the parser could not recover
-/// from, an unclosed block or an unterminated comment) has taken text of the next sheet, so
-/// every segment it spans is reported.
-fn sheets_spanned_by_parse_errors(
-    file: &dui_css::StylesheetFile,
-    segments: &[dui_css::BuiltCssSegment],
-) -> BTreeSet<usize> {
-    let mut out = BTreeSet::new();
-    if segments.len() < 2 {
-        return out;
-    }
-    let segment_at = |byte: usize| {
-        segments
-            .iter()
-            .position(|segment| (byte as u32) < segment.end)
-            .unwrap_or(segments.len() - 1)
-    };
-    let root = file.tree.root_node();
-    let mut cursor = root.walk();
-    for node in root.children(&mut cursor) {
-        if node.end_byte() <= node.start_byte() {
-            continue;
-        }
-        let first = segment_at(node.start_byte());
-        let last = segment_at(node.end_byte() - 1);
-        if first != last {
-            out.extend(first..=last);
-        }
-    }
-    out
+    let parsed = dui_css::parse_independent_files(&inputs);
+    Ok((parsed.model, parsed.drops, misread))
 }
 
 fn append_runtime_stylesheet_files(model: &mut SourceModel, execution: &Value) {
