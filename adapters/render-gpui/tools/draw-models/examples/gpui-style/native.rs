@@ -7,11 +7,28 @@ use std::{cell::RefCell, collections::BTreeMap, path::Path, rc::Rc, sync::Arc};
 type Frames = Rc<RefCell<BTreeMap<&'static str, [f32; 4]>>>;
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
-fn style(view: Div, field: &Field) -> Div {
+fn style(mut view: Div, field: &Field) -> Div {
     use Field::*;
     let p = |n: i32| px(n as f32);
     match *field {
         Size(w, h) => view.w(p(w)).h(p(h)),
+        Min(w, h) => view.min_w(p(w)).min_h(p(h)),
+        Max(w, h) => view.max_w(p(w)).max_h(p(h)),
+        Position(position) => {
+            view.style().position = Some(position);
+            view
+        }
+        Inset(v) => {
+            let [t, r, b, l] = v.map(|n| n.map_or(gpui::Length::Auto, |v| p(v).into()));
+            view.top(t).right(r).bottom(b).left(l)
+        }
+        Overflow(x, y) => {
+            view.style().overflow.x = Some(x);
+            view.style().overflow.y = Some(y);
+            view
+        }
+        Shrink(n) => view.flex_shrink(n),
+        Basis(w) => view.flex_basis(p(w)),
         Flex => view.flex(),
         Direction(FlexDirection::Row) => view.flex_row(),
         Direction(FlexDirection::Column) => view.flex_col(),

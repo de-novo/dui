@@ -25,6 +25,23 @@ impl Field {
         use Field::*;
         match self {
             Size(w, h) => ("size", pair(w, h)),
+            Min(w, h) => ("min_size", pair(w, h)),
+            Max(w, h) => ("max_size", pair(w, h)),
+            Position(p) => ("position", json!(format!("{p:?}"))),
+            Inset(v) => {
+                let [top, right, bottom, left] =
+                    v.map(|edge| edge.map_or_else(|| json!({"value":"auto"}), length));
+                (
+                    "inset",
+                    json!({ "top":top,"right":right,"bottom":bottom,"left":left }),
+                )
+            }
+            Overflow(x, y) => (
+                "overflow",
+                json!({"x":{"value":format!("{x:?}")},"y":{"value":format!("{y:?}")}}),
+            ),
+            Shrink(f) => ("flex_shrink", json!(f)),
+            Basis(w) => ("flex_basis", length(w)),
             Flex => ("display", json!("Flex")),
             Direction(d) => ("flex_direction", json!(format!("{d:?}"))),
             ItemsCenter => ("align_items", json!("Center")),
