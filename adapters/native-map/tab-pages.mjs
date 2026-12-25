@@ -2,7 +2,7 @@
 // around the bar. An iPad shows the entries in a sidebar instead, with a heading over each group.
 import { isDeepStrictEqual } from "node:util";
 import { tabItemNumbers } from "./bar-appearance.mjs";
-import { holds } from "./rule-conditions.mjs";
+import { holds } from "./widgets.mts";
 import { areSwiped, dotsOf } from "./swiped-pages.mjs";
 import { pagesInSidebar } from "./tab-customization.mjs";
 import { asPinned, barAtTop } from "./top-tabs.mjs";

@@ -28,9 +28,23 @@ const decoder = new TextDecoder();
 const constants = new Map<string, string>();
 const batches = new Map<string, string>();
 const maxWireLength = 512;
+// Widget requests include their child arguments. Bound their cache by
+// total wire size as well as entry count, independently of constants.
+const maxBatchLength = 8192;
+let batchSize = 0;
 function remember(cache: Map<string, string>, key: string, reply: string) {
-  if (reply.length > maxWireLength) return;
-  if (cache.size >= 4096) cache.clear();
+  if (cache === batches) {
+    const size = key.length + reply.length;
+    if (size > maxBatchLength) return;
+    if (cache.size >= 32768 || batchSize + size > 12 * 1024 * 1024) {
+      cache.clear();
+      batchSize = 0;
+    }
+    batchSize += size;
+  } else {
+    if (reply.length > maxWireLength) return;
+    if (cache.size >= 4096) cache.clear();
+  }
   cache.set(key, reply);
 }
 
@@ -38,7 +52,7 @@ type Transfer = (key: string, value: unknown) => unknown;
 export function call(input: object, encode?: Transfer, decode?: Transfer) {
   const request = JSON.stringify(input, encode);
   const replies = encode ? batches : constants;
-  const cacheable = request.length <= maxWireLength;
+  const cacheable = request.length <= (encode ? maxBatchLength : maxWireLength);
   const hit = cacheable ? replies.get(request) : undefined;
   if (hit !== undefined) return JSON.parse(hit, decode);
   const bytes = encoder.encode(request);

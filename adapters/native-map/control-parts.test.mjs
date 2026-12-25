@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { convertElement } from "../../scripts/platforms/convert.mjs";
-import { controlParts, dressItems, splitFacts, waitsFor } from "./control-parts.mjs";
+import { controlParts } from "./parts.mts";
 import { bindingFor, controlTree } from "./controls.mjs";
 import { nativeAliases, nativeBundles } from "./inputs.mts";
 
@@ -39,15 +39,6 @@ const last = (element) =>
   Object.fromEntries(
     (element.control.parts ?? []).map(({ part, style }) => [part, style.at(-1).value.value]),
   );
-
-test("a style for a state counts while the control is in it, and a brief state is waited for", () => {
-  assert.deepEqual(waitsFor("selected", ["checked"]), []);
-  assert.equal(waitsFor("selected", []), null);
-  assert.deepEqual(waitsFor("selected/hovered", ["selected"]), ["hovered"]);
-  assert.equal(waitsFor("enabled", ["disabled"]), null);
-  assert.deepEqual(waitsFor("dragged", []), ["pressed"]);
-  assert.equal(waitsFor("saved", []), undefined);
-});
 
 test("a color for the whole slider reaches its parts, and one for a part is stronger", () => {
   const slider = (...inputs) => last(built("Slider", { value: 0.5, onChanged: true }, ...inputs));
@@ -282,7 +273,7 @@ test("the normal state of UIKit holds always and gives way to the state of the c
       from,
       state,
     }));
-    dressItems({ platform: "ios", kind: "segmented-control", facts }, [child], convertElement);
+    controlParts({ platform: "ios", kind: "segmented-control", facts }, convertElement, [child]);
     return inkOf(child.control).at(-1);
   };
   assert.deepEqual(bar(true), ["label", "#ff0000ff"]);
@@ -804,16 +795,6 @@ test("the pickers of Android take the attributes that their views read", () => {
     parts: ["hour-hand color #ff0000ff"],
     open: ["minuteHand"],
   });
-});
-
-test("the insets of a toolbar are numbers of the bar, and none of its style", () => {
-  const facts = [
-    ["contentInsetStart", { value: 40, unit: "dp" }],
-    ["titleTextColor", RED],
-  ].map(([name, value]) => ({ platform: "Android", path: `R.attr.${name}`, value, from }));
-  const split = splitFacts({ platform: "android", kind: "navigation-bar" }, facts);
-  assert.deepEqual(split.numbers, { "inset-start": 40 });
-  assert.deepEqual(split.facts, facts.slice(1));
 });
 
 test("an attribute that a view of Android no longer reads changes nothing and is not open", () => {

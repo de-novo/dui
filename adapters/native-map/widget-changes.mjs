@@ -4,7 +4,7 @@
 // meaning of each in `calls` and `modifiers`.
 import { childChanged } from "./child-changes.mjs";
 import { callsInState } from "./control-states.mjs";
-import { handedDown } from "./environment-values.mjs";
+import { handedDown } from "./widgets.mts";
 import { marked, moved, replaced } from "./list-entries.mjs";
 import { beside, isAnchored, layered, overlay } from "./overlays.mjs";
 import { searchedPane } from "./split-panes.mjs";
