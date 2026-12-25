@@ -22,6 +22,9 @@ impl Archive {
                 card.images.base = format!("{dir}/");
             }
         }
+        for card in &mut archive.cards {
+            card.put_model_away();
+        }
         Ok(archive)
     }
 
