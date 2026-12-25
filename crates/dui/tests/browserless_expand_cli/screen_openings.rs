@@ -81,6 +81,8 @@ impl App {
                 "920",
             ])
             .arg("--execute")
+            .arg("--execution-report")
+            .arg(self.root().join("report.json"))
             .arg("--out")
             .arg(&out);
         if let Some(state) = state {
