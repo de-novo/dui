@@ -2566,6 +2566,8 @@ fn a_language_without_hyphenation_rules_is_reported() {
 
 #[test]
 fn small_capitals_the_font_lacks_are_smaller_capitals() {
+    // `font-variant-caps` gives both its features and its keyword; the keyword asks.
+    let caps = |name: &str| (P::FontVariantCaps, keyword(name));
     let lines = |tags: &[&str], more: &[(P, sm::StyleValue)]| {
         let mut root = sized_text_root("root", "Ab 1e\u{301}", 100.0);
         root.style.push(declaration(
@@ -2596,7 +2598,7 @@ fn small_capitals_the_font_lacks_are_smaller_capitals() {
     let part = |text: &str, size: f64| (text.to_owned(), size, 10.0);
     // The pieces Chrome draws for Arial, which has no small capitals, at 70% of the size.
     assert_eq!(
-        lines(&["smcp"], &[]),
+        lines(&["smcp"], &[caps("small-caps")]),
         [
             part("A", 1.0),
             part("B", 0.7),
@@ -2604,9 +2606,12 @@ fn small_capitals_the_font_lacks_are_smaller_capitals() {
             part("E\u{301}", 0.7)
         ]
     );
-    assert_eq!(lines(&["c2sc", "smcp"], &[]), [part("AB 1E\u{301}", 0.7)]);
     assert_eq!(
-        lines(&["unic"], &[]),
+        lines(&["c2sc", "smcp"], &[caps("all-small-caps")]),
+        [part("AB 1E\u{301}", 0.7)]
+    );
+    assert_eq!(
+        lines(&["unic"], &[caps("unicase")]),
         [
             part("A", 0.7),
             part("b", 1.0),
@@ -2615,9 +2620,18 @@ fn small_capitals_the_font_lacks_are_smaller_capitals() {
         ]
     );
     assert_eq!(
-        lines(&["smcp"], &[(P::FontSynthesisSmallCaps, keyword("none"))]),
+        lines(
+            &["smcp"],
+            &[
+                caps("small-caps"),
+                (P::FontSynthesisSmallCaps, keyword("none"))
+            ]
+        ),
         [part("Ab 1e\u{301}", 1.0)]
     );
+    // The same feature in `font-feature-settings` asks for no small capitals: Chrome draws
+    // the text as it is when the font lacks them.
+    assert_eq!(lines(&["smcp"], &[]), [part("Ab 1e\u{301}", 1.0)]);
 }
 
 /// CSS Ruby 1 §3 and §4: the annotation over or under its base, the room it needs and what
