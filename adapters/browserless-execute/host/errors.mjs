@@ -43,13 +43,13 @@ export function serializeError(error, extra = {}) {
     ...(stack ? { stack } : {}),
   };
 }
-const isKnown = new WeakSet();
+export const caughtErrors = new WeakMap();
 /** Lists an error that the page caught, once. */
 function noteCaught(error, record) {
   if (loggedErrors.length >= LOGGED_ERRORS_KEPT) return;
   if (types.isNativeError(error)) {
-    if (isKnown.has(error)) return;
-    isKnown.add(error);
+    if (caughtErrors.has(error)) return;
+    caughtErrors.set(error, record);
   }
   loggedErrors.push(record);
 }

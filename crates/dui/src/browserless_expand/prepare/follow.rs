@@ -6,7 +6,7 @@ use super::{
     super::{
         backend_requests::{REQUEST_STATES, offered_states},
         evidence_values::record_evidence,
-        page_errors::{has_failed, page_error_first},
+        page_errors::{boundary_failure, has_failed, page_error_first},
         probe::{converted_output, execution_job},
         probe_context::{ProbeContext, ProbeFailure},
         request::{ExecutionPreparation, PrepareModelRequest},
@@ -228,14 +228,18 @@ impl<'a> ServedDocument<'a> {
         Ok(Some(file))
     }
 
-    /// What the server's own client shows over the page is a reason, not a picture.
+    /// Keep the last good picture for a server overlay or a mounted error boundary.
+    /// The document stays open so it can take in the repair.
     fn drawn(
         &self,
         mut run: ExecutedRun,
         mut times: Value,
         prepared: impl FnOnce(LayoutBridge<'a>) -> LayoutBridge<'a>,
     ) -> (ServedStep<'a>, Value) {
-        if let Some(message) = ServedFacts::of(&run.output).message {
+        if let Some(message) = ServedFacts::of(&run.output)
+            .message
+            .or_else(|| boundary_failure(&run.output))
+        {
             let step = refused(self.model, message, None, &run.output);
             return (step, run.output);
         }
@@ -298,8 +302,12 @@ pub(super) fn milliseconds(since: Instant) -> f64 {
 }
 
 /// What decides whether two executions of a document came to the same picture.
-fn document_text(output: &Value) -> (Value, ServedInputs) {
-    (output["html"].clone(), ServedFacts::of(output).inputs)
+fn document_text(output: &Value) -> (Value, ServedInputs, Option<String>) {
+    (
+        output["html"].clone(),
+        ServedFacts::of(output).inputs,
+        boundary_failure(output),
+    )
 }
 
 /// The step of an execution that gave no document.

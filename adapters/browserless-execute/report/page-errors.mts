@@ -3,11 +3,12 @@
 import path from "node:path";
 import { errors as raised, loggedErrors, moduleError } from "../host/errors.mjs";
 import type { ErrorEvidence } from "../host/errors.mjs";
-import { projectRoot } from "../host/options.mjs";
+import { projectRoot, servedMode } from "../host/options.mjs";
 import { isReplaced, servedAt, servedStatistics } from "../network/served-origin.mts";
 import { artifactFrames } from "../provenance/frames.mts";
 import { placeOfFrames } from "../provenance/written-places.mts";
 import type { Place } from "../provenance/written-places.mts";
+import { boundaryErrors } from "./error-boundaries.mts";
 
 /** How many scripts were loaded when an error was reported first. */
 const loadedThen = new WeakMap<ErrorEvidence, number>();
@@ -49,5 +50,10 @@ export function failedScripts(): string[] {
 
 /** The `errors` that are not over, each with its place in the source when a source map tells it. */
 export function currentErrors(errors: ErrorEvidence[]) {
-  return errors.filter((error) => !isOver(error)).map(placed);
+  const current = errors.filter((error) => !isOver(error));
+  if (!servedMode || errors !== loggedErrors || !current.length) return current.map(placed);
+  const held = boundaryErrors();
+  return current.map((error) =>
+    held.has(error) ? { ...placed(error), boundary: true } : placed(error),
+  );
 }

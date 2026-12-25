@@ -23,6 +23,16 @@ pub(super) fn threw(output: &Value) -> bool {
     output["moduleError"].is_object() || first(output, "errors").is_some()
 }
 
+/// A live page showing a boundary in place of a failed subtree. Other caught errors
+/// remain diagnostics, even when they have the same message or a source location.
+pub(super) fn boundary_failure(output: &Value) -> Option<String> {
+    output["loggedErrors"]
+        .as_array()?
+        .iter()
+        .find(|error| error["boundary"] == true)
+        .map(message)
+}
+
 /// The notes that a drawn page raised errors, and that it logged some that it caught.
 pub(super) fn page_errors_diagnostics(output: &Value) -> impl Iterator<Item = Diagnostic> {
     let note = |list, code: &str, did: &str| {
@@ -105,10 +115,24 @@ pub(super) fn message(error: &Value) -> String {
 #[cfg(test)]
 mod tests {
     use super::{
-        has_failed, page_error_first, page_errors_diagnostics, threw, unproven_message_diagnostic,
-        with_page_error,
+        boundary_failure, has_failed, page_error_first, page_errors_diagnostics, threw,
+        unproven_message_diagnostic, with_page_error,
     };
     use serde_json::json;
+
+    #[test]
+    fn only_a_mounted_boundary_fails_the_card_and_no_place_is_invented() {
+        let log = json!({"message":"warning","place":{"file":"src/log.ts","line":7}});
+        let mut output = json!({"loggedErrors":[log]});
+        assert_eq!(boundary_failure(&output), None);
+        output["loggedErrors"][1] = json!({"name":"Error","message":"broken","boundary":true});
+        assert_eq!(boundary_failure(&output).as_deref(), Some("Error: broken"));
+        output["loggedErrors"][1]["place"] = json!({"file":"src/page.tsx","line":4});
+        assert_eq!(
+            boundary_failure(&output).as_deref(),
+            Some("Error: broken (src/page.tsx:4)")
+        );
+    }
 
     #[test]
     fn an_error_of_the_page_is_told_from_a_page_that_is_missing_something() {

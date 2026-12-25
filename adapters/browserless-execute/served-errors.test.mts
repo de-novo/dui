@@ -12,7 +12,7 @@ const map = { version: 3, sources: ["part.ts"], names: [], mappings: ";AAIE" };
 const mapped = (script: string) =>
   `${script}\n//# sourceMappingURL=data:application/json;base64,${Buffer.from(JSON.stringify(map)).toString("base64")}`;
 
-type Listed = { message: string; place?: object };
+type Listed = { message: string; place?: object; boundary?: boolean };
 type Result = {
   html: string;
   completedWithoutFatalError: boolean;
@@ -192,4 +192,49 @@ test("a page that worked before stays open while it fails, and takes in the repa
   assert.deepEqual(await next(7), ["sorry", 1]);
   assert.deepEqual(await next(8), ["sorry", 0], "nothing draws the part again, as in a browser");
   assert.deepEqual(await next(9), ["whole", 0], "it is still the same page");
+});
+
+test("only an error held by a mounted error boundary fails the served picture", async (context) => {
+  const script = `
+    const fault = new Error('broken part');
+    const other = new Error('broken part');
+    console.error(other);
+    console.error(fault);
+    const instance = { state: { caught: fault } };
+    const boundary = { type: { getDerivedStateFromError() {} }, stateNode: instance };
+    const part = document.querySelector('p');
+    part.__reactFiber$test = { return: boundary };
+    part.textContent = 'fallback';
+    window.clearFailure = () => { instance.state = {}; part.textContent = 'whole'; };
+  `;
+  const { drawn, server, page } = await openPage(context, script, {
+    "/clear.js": "window.clearFailure();",
+  });
+  assert.deepEqual(
+    drawn.loggedErrors.map((error) => error.boundary),
+    [undefined, true],
+  );
+  assert.deepEqual(drawn.loggedErrors[1].place, place);
+  server.send("/clear.js");
+  const repaired: Result = page.result((await page.next()).result);
+  assert.deepEqual(
+    repaired.loggedErrors.map((error) => error.boundary),
+    [undefined, undefined],
+  );
+});
+
+test("a log alone, including a matching state on an ordinary component, is not a failure", async (context) => {
+  const { drawn } = await openPage(
+    context,
+    `
+    const fault = new Error('recoverable');
+    const instance = { state: { caught: fault } };
+    const part = document.querySelector('p');
+    part.__reactFiber$test = { return: { stateNode: instance } };
+    console.error(fault);
+    part.textContent = 'updated';
+  `,
+  );
+  assert.equal(drawn.loggedErrors.length, 1);
+  assert.equal(drawn.loggedErrors[0].boundary, undefined);
 });
