@@ -13035,8 +13035,17 @@
     },
     {
       "input": "Flutter/painting.TextStyle.height",
-      "property": "lineHeight",
-      "kind": "positive",
+      "writes": [
+        {
+          "property": "lineHeight",
+          "kind": "positive"
+        },
+        {
+          "property": "fontMetricsRounding",
+          "kind": "constant",
+          "constant": "line-from-bottom"
+        }
+      ],
       "context": [
         {
           "input": "Flutter/painting.TextStyle.leadingDistribution",
@@ -14070,6 +14079,13 @@
           "kind": "positive",
           "unset": true,
           "field": "height"
+        },
+        {
+          "property": "fontMetricsRounding",
+          "kind": "constant",
+          "field": "height",
+          "constant": "line-from-bottom",
+          "unset": true
         },
         {
           "property": "leadingDistribution",
@@ -16039,6 +16055,16 @@
           "needs": {
             "leadingDistribution": true
           }
+        },
+        {
+          "property": "fontMetricsRounding",
+          "kind": "constant",
+          "field": "height",
+          "constant": "line-from-bottom",
+          "needs": {
+            "leadingDistribution": true
+          },
+          "unset": true
         },
         {
           "property": "leadingDistribution",
@@ -24631,7 +24657,8 @@
         {
           "property": "rowGap",
           "kind": "gridItemGap",
-          "field": "rows"
+          "field": "rows",
+          "unresolved": "A single grid gap needs known, equal spacing between adjacent tracks"
         },
         {
           "property": "alignContent",
@@ -24682,7 +24709,8 @@
         {
           "property": "columnGap",
           "kind": "gridItemGap",
-          "field": "columns"
+          "field": "columns",
+          "unresolved": "A single grid gap needs known, equal spacing between adjacent tracks"
         },
         {
           "property": "justifyContent",

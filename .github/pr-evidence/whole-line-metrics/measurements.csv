@@ -1,0 +1,25 @@
+case,deviceScale,verdict,height,heightWithout,flutterInkTop,gpuiInkTop,inkTopWithout,changedPixels
+style.line_even_above-material3-dark,1,equal,23.0,22.54,14 37 60 83 106 129,14 37 60 83 106 129,14 37 59 82 104 127,870
+style.line_even_above-material3-light,1,equal,23.0,22.54,14 37 60 83 106 129,14 37 60 83 106 129,14 37 59 82 104 127,1056
+style.line_even_below-material3-dark,1,equal,22.0,22.4,14 36 58 80 102 124,14 36 58 80 102 124,14 36 59 81 104 126,870
+style.line_even_below-material3-light,1,equal,22.0,22.4,14 36 58 80 102 124,14 36 58 80 102 124,14 36 59 81 104 126,1056
+style.line_even_scaled-material3-dark,1,equal,29.0,28.525,16 45 74 103 132 161,16 45 74 103 132 161,16 45 73 102 130 159,1220
+style.line_even_scaled-material3-light,1,equal,29.0,28.525,15 44 73 102 131 160,15 44 73 102 131 160,15 44 72 101 129 158,1462
+style.line_proportional_above-material3-dark,1,equal,23.0,22.54,16 39 62 85 108 131,16 39 62 85 108 131,16 39 61 84 106 129,932
+style.line_proportional_above-material3-light,1,equal,23.0,22.54,16 39 62 85 108 131,16 39 62 85 108 131,16 39 61 84 106 129,1166
+style.line_proportional_below-material3-dark,1,equal,22.0,22.4,16 38 60 82 104 126,16 38 60 82 104 126,16 39 61 83 106 128,1130
+style.line_proportional_below-material3-light,1,equal,22.0,22.4,16 38 60 82 104 126,16 38 60 82 104 126,16 39 61 83 106 128,1416
+style.line_proportional_scaled-material3-dark,1,equal,29.0,28.525,18 47 76 105 134 163,18 47 76 105 134 163,18 46 75 103 132 160,1689
+style.line_proportional_scaled-material3-light,1,equal,29.0,28.525,18 47 76 105 134 163,18 47 76 105 134 163,18 46 75 103 132 160,2042
+style.line_even_above-material3-dark,2,equal,23.0,22.54,28 74 120 166 212 258,28 74 120 166 212 258,28 73 118 163 208 254,3614
+style.line_even_above-material3-light,2,equal,23.0,22.54,28 74 120 166 212 258,28 74 120 166 212 258,28 73 118 163 208 254,4123
+style.line_even_below-material3-dark,2,equal,22.0,22.4,28 72 116 160 204 248,28 72 116 160 204 248,28 73 118 162 207 252,3376
+style.line_even_below-material3-light,2,equal,22.0,22.4,28 72 116 160 204 248,28 72 116 160 204 248,28 73 118 162 207 252,3875
+style.line_even_scaled-material3-dark,2,equal,29.0,28.525,31 89 147 205 263 321,31 89 147 205 263 321,31 89 146 203 260 317,3782
+style.line_even_scaled-material3-light,2,equal,29.0,28.525,31 89 147 205 263 321,31 89 147 205 263 321,31 89 146 203 260 317,4192
+style.line_proportional_above-material3-dark,2,equal,23.0,22.54,32 78 124 170 216 262,32 78 124 170 216 262,33 78 123 168 213 258,3273
+style.line_proportional_above-material3-light,2,equal,23.0,22.54,32 78 124 170 216 262,32 78 124 170 216 262,33 78 123 168 213 258,3905
+style.line_proportional_below-material3-dark,2,equal,22.0,22.4,32 76 120 164 208 252,32 76 120 164 208 252,32 77 122 167 212 256,3810
+style.line_proportional_below-material3-light,2,equal,22.0,22.4,32 76 120 164 208 252,32 76 120 164 208 252,32 77 122 167 212 256,4440
+style.line_proportional_scaled-material3-dark,2,equal,29.0,28.525,37 95 153 211 269 327,37 95 153 211 269 327,37 94 151 208 265 322,5394
+style.line_proportional_scaled-material3-light,2,equal,29.0,28.525,36 94 152 210 268 326,36 94 152 210 268 326,36 93 150 207 264 321,6072

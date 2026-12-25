@@ -1510,6 +1510,10 @@
           "color": "$textPrimary"
         },
         "when": [
+          {
+            "if": ["variant:multiple-choice|checked-text"],
+            "style": {"paddingX": 0, "gap": 7, "minHeight": 0}
+          },
           {"if": ["slot:supporting-text"], "style": {"minHeight": 64}},
           {"if": ["selected"], "style": {"background": "$highlight"}},
           {"if": ["disabled"], "style": {"color": "$disabled"}},
@@ -1562,6 +1566,12 @@
                   {
                     "if": ["variant:choice"],
                     "style": {"fontSize": 18}
+                  },
+                  {
+                    "if": [
+                      "variant:multiple-choice|checked-text"
+                    ],
+                    "style": {"fontSize": 14}
                   }
                 ]
               },
@@ -1573,6 +1583,12 @@
                   {
                     "if": ["variant:choice"],
                     "style": {"fontSize": 18}
+                  },
+                  {
+                    "if": [
+                      "variant:multiple-choice|checked-text"
+                    ],
+                    "style": {"fontSize": 14}
                   }
                 ]
               },
@@ -1587,9 +1603,30 @@
           {"name": "trailing", "slot": "trailing"},
           {
             "name": "mark",
-            "only": ["checked", "!slot:trailing", "!variant:choice"],
+            "only": [
+              "checked",
+              "!slot:trailing",
+              "!variant:choice|multiple-choice|checked-text"
+            ],
             "style": {"square": 18, "color": "$accent"},
             "glyph": "check"
+          },
+          {
+            "name": "checked-box",
+            "only": ["variant:multiple-choice", "checked"],
+            "style": {"square": 18, "marginEnd": 7, "color": "$accent"},
+            "glyph": "checkedBox"
+          },
+          {
+            "name": "empty-box",
+            "only": ["variant:multiple-choice", "!checked"],
+            "style": {
+              "square": 18,
+              "marginEnd": 7,
+              "borderRadius": 2,
+              "border": 2,
+              "borderColor": "$control"
+            }
           }
         ]
       }
@@ -2673,11 +2710,13 @@
           "fontExtentPadding": "font-extents",
           "alignItems": "center",
           "height": 16,
+          "minHeight": 16,
           "width": "fill"
         },
         "parts": [
           {
             "name": "track",
+            "tintFill": true,
             "style": {
               "height": 4,
               "grow": 1,
@@ -2710,7 +2749,8 @@
                     "percent": 1
                   },
                   "background": "$accentFaint"
-                }
+                },
+                "tintFill": true
               },
               {
                 "name": "fill",
@@ -3259,6 +3299,7 @@
         "style": {
           "fontExtentPadding": "font-extents",
           "height": 18,
+          "minHeight": 18,
           "width": "fill",
           "minWidth": 128,
           "paddingX": 16
@@ -3283,6 +3324,7 @@
               },
               {
                 "name": "track",
+                "tintFill": true,
                 "only": ["!disabled"],
                 "style": {
                   "position": "absolute",

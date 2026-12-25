@@ -234,7 +234,7 @@ const MIRRORED_KEYWORDS = { start: "end", end: "start" };
 // value of that input, and `null` when the input then draws nothing. A missing or unlisted
 // value leaves the write unresolved, unless `missing` names the case of the SDK default and
 // `cases.other` holds that of every other value.
-function chosen(write, siblings, parent) {
+function chosen(write, siblings, parent, target) {
   if (!write.by) return write;
   const { input, cases, missing } = write.by;
   // `@parent` is the layout axis of the parent, which the producer states on the fact.
@@ -242,7 +242,15 @@ function chosen(write, siblings, parent) {
   const value = sibling === undefined ? missing : String(sibling.value);
   const key = value === undefined || Object.hasOwn(cases, value) ? value : "other";
   if (key === undefined || !Object.hasOwn(cases, key)) return;
-  return cases[key] && { ...write, ...cases[key], by: undefined };
+  if (!cases[key]) return cases[key];
+  const selected = { ...write, ...cases[key], by: undefined };
+  // A selector that is itself a component is accounted for only when
+  // this exact case contributes a declaration on the same target.
+  const gap = nativeGaps.get(input);
+  if (gap?.reason === "component" && gap.needs === target &&
+      key === sibling?.value && !sibling.problem && sibling.unit === undefined)
+    selected.component = sibling;
+  return selected;
 }
 
 // Every form a write can take, for callers that ask what an input may set.
@@ -297,7 +305,7 @@ function convertCompound(rule, fact) {
   // A value that the SDK documents to change nothing in this combination.
   let inert = false;
   for (const declared of rule.writes) {
-    const write = chosen(declared, fact.siblings, fact.parent);
+    const write = chosen(declared, fact.siblings, fact.parent, rule.input);
     if (write === null) {
       inert = true;
       continue;
@@ -351,8 +359,7 @@ function convertCompound(rule, fact) {
       if (write.unset) continue;
       // `null` asks for the platform's own value, which the SDK does not state.
       if (write.automatic) {
-        missing.push(write.property);
-        missing.reason ??= write.automatic;
+        missing.push({ property: write.property, reason: write.automatic });
         continue;
       }
       return;
@@ -365,7 +372,10 @@ function convertCompound(rule, fact) {
     }
     if (write.kind === "owner") {
       if (!Object.hasOwn(write.owners, fact.owner ?? "")) {
-        missing.push(write.property);
+        missing.push({
+          property: write.property,
+          reason: "Its SDK default depends on the owning view class, which the registry does not list for this owner",
+        });
         continue;
       }
     }
@@ -394,6 +404,11 @@ function convertCompound(rule, fact) {
       if (fact.direction === "rtl") converted.value = MIRRORED_KEYWORDS[converted.value];
     }
     if (!converted) {
+      // A write can be unknown independently of the other arguments.
+      if (write.unresolved) {
+        missing.push({ property: write.property, reason: write.unresolved });
+        continue;
+      }
       // A partial write: it has no meaning for the given constant, and another one may.
       if (write.partial && !Object.hasOwn(write.values ?? {}, String(value))) continue;
       return;
@@ -413,6 +428,7 @@ function convertCompound(rule, fact) {
       results.splice(results.indexOf(earlier), 1);
     }
     const result = { property, value: converted, precedence };
+    if (write.component) result.component = write.component;
     if (write.default) result.default = true;
     written.set(property, result);
     results.push(result);
@@ -451,7 +467,7 @@ function failed(rule, input, from, reason) {
 const gapOf = (value, size) => modelGap(value, size) ?? outlineGap(value, size) ?? "Unresolved native style value or unit";
 
 // `siblings` reads another resolved input of the same element by its defining name.
-export function convertNativeStyle({ platform, path, value, unit, from, owner, container, direction, size, parent, swapSides, yAxis, siblings }) {
+export function convertNativeStyle({ platform, path, value, unit, from, owner, container, direction, size, parent, swapSides, yAxis, siblings }, consumed) {
   const input = platform + "/" + path;
   // UIKit coordinates grow downwards. A macOS fact says so when its superview is flipped.
   yAxis = platform === "iOS" ? "down" : yAxis;
@@ -463,6 +479,7 @@ export function convertNativeStyle({ platform, path, value, unit, from, owner, c
       const sided = direction === undefined && convertCompound(rule, { ...given, direction: "ltr" });
       return failed(rule, input, from, sided ? DIRECTION_REASON : gapOf(value, size));
     }
+    for (const { component } of results) if (component) consumed?.add(component);
     const output = results.map(({ property, value, precedence, default: fallback }) => ({
       style: { property, value, from },
       precedence,
@@ -470,17 +487,16 @@ export function convertNativeStyle({ platform, path, value, unit, from, owner, c
       ...(fallback ? { default: true } : {}),
     }));
     if (results.missing.length) {
-      const reason =
-        results.missing.reason ??
-        "Its SDK default depends on the owning view class, which the registry does not list for this owner";
-      for (const property of results.missing)
+      for (const { property, reason } of results.missing)
         output.push({
           style: { property, value: unresolvedValue(from, reason), from },
           precedence: 0,
           input,
           placeholder: true,
         });
-      output.push({ unresolvedStyle: { ...from, reason }, input, properties: results.missing });
+      // Both axes can be unknown for different reasons on the same fact.
+      const reason = [...new Set(results.missing.map((item) => item.reason))].join(". ");
+      output.push({ unresolvedStyle: { ...from, reason }, input, properties: results.missing.map((item) => item.property) });
     }
     return output;
   }
@@ -691,6 +707,7 @@ function contextOf(rule, fact, facts) {
 // `others` holds the facts of the elements and states this part lies in, which a `by` write may read.
 export function convertNativeStyles(facts, sourceForGroup, others = []) {
   const groups = new Map();
+  const consumed = new Set();
   const siblings = (input, { own = false } = {}) => {
     const inputs = [input].flat();
     const named = (f) => inputs.includes(definingInput(f.platform + "/" + f.path)) && f.value !== undefined;
@@ -704,7 +721,7 @@ export function convertNativeStyles(facts, sourceForGroup, others = []) {
     const context = rule && contextOf(rule, fact, facts);
     if (context?.reason) return failed(rule, input, fact.from, "Not converted here: " + context.reason);
     if (context) fact = { ...fact, value: context.as };
-    if (!rule?.part) return convertNativeStyle(fact);
+    if (!rule?.part) return convertNativeStyle(fact, consumed);
     // Combine resolved parts only within one declaration. A syntax adapter
     // that holds the source bytes can join attribute spans for one element.
     const {
@@ -737,7 +754,9 @@ export function convertNativeStyles(facts, sourceForGroup, others = []) {
     }
   }
   // Each result keeps the position of the fact that produced it.
-  return results.flatMap((list, index) => list.map((result) => ({ ...result, index })));
+  return results.flatMap((list, index) =>
+    consumed.has(facts[index]) ? [] : list.map((result) => ({ ...result, index })),
+  );
 }
 
 // The properties an input can write, with the precedence its SDK documents. A constant

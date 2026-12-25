@@ -25647,6 +25647,13 @@
      "kind": "number",
      "value": 1.5
     }
+   ],
+   [
+    "fontMetricsRounding",
+    {
+     "kind": "keyword",
+     "value": "line-from-bottom"
+    }
    ]
   ],
   "unresolved": 0
@@ -28250,6 +28257,13 @@
     {
      "kind": "number",
      "value": 1.5
+    }
+   ],
+   [
+    "fontMetricsRounding",
+    {
+     "kind": "keyword",
+     "value": "line-from-bottom"
     }
    ],
    [
@@ -32291,6 +32305,13 @@
     {
      "kind": "number",
      "value": 1.5
+    }
+   ],
+   [
+    "fontMetricsRounding",
+    {
+     "kind": "keyword",
+     "value": "line-from-bottom"
     }
    ],
    [
@@ -62017,7 +62038,7 @@
     }
    ]
   ],
-  "unresolved": 1
+  "unresolved": 0
  },
  {
   "input": "macOS/AppKit.NSTextBlock.contentWidth",
@@ -62038,7 +62059,7 @@
     }
    ]
   ],
-  "unresolved": 1
+  "unresolved": 0
  },
  {
   "input": "macOS/AppKit.NSTextBlock.verticalAlignment",

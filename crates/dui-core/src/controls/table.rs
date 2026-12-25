@@ -123,6 +123,9 @@ pub(super) struct Part {
     pub style: Values,
     #[serde(default)]
     pub when: Vec<When>,
+    /// The app tints the fill through the opacity of this part in its current state.
+    #[serde(default)]
+    pub tint_fill: bool,
     /// What CSS `::selection` would hold for the text in this part.
     #[serde(default)]
     pub selection: Values,

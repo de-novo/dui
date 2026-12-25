@@ -1,7 +1,8 @@
 {
   "schemaVersion": 1,
-  "description": "The parts of a control that an app can style, by what they are on the screen, and the parts of the looks in rules/controls that draw them. `kinds` lists for each kind of control and each name its places: the name of a part in the look, or a rule. `looks` limits a rule to some looks and `if` to some conditions, `in` to what stands in some slots, `takes` names the property that takes a value in the place of another one, and `gives` hands the style to that part of the control in this place. `content:kind` stands for each control of that kind in the content. `fills` names the part that a style of the whole control fills, in a look that does not read that style itself. See docs/en/source-model.md, \"Parts of a control\".",
+  "description": "The parts of a control that an app can style, by what they are on the screen, and the parts of the looks in rules/controls that draw them. `kinds` lists for each kind of control and each name its places: the name of a part in the look, or a rule. `looks` limits a rule to some looks and `if` to some conditions, `in` to what stands in some slots, `takes` names the property that takes a value in the place of another one, and `gives` hands the style to that part of the control in this place. `content:kind` stands for each control of that kind in the content. `fills` names the part that a style of the whole control fills, in a look that does not read that style itself. `keepLookFill` excludes that fallback where the toolkit keeps its own fill. It leaves styles of the part itself alone. See docs/en/source-model.md, \"Parts of a control\".",
   "fills": {"controlThumbColor": "thumb", "controlTrackColor": "track"},
+  "keepLookFill": [{"look": "uikit", "kind": "switch", "property": "controlThumbColor"}],
   "parts": {
     "label": "The text that names the control, or one of its items",
     "title": "The main line of a row, a bar, a dialog or a page",
@@ -143,7 +144,7 @@
       "overline": ["overline"],
       "leading": ["leading"],
       "trailing": ["trailing"],
-      "mark": ["mark"],
+      "mark": ["mark", {"name": "checked-box", "looks": ["android-views"]}, {"name": "empty-box", "looks": ["android-views"], "takes": {"contentTintColor": "borderColor"}}],
       "arrow": ["open", "closed"],
       "state-layer": ["hover", "press", "focus"]
     },

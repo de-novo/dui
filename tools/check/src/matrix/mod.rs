@@ -1,5 +1,8 @@
 //! Assemble measured facts without inferring support from property names.
+mod consumers;
+mod evidence;
 mod markdown;
+mod sources;
 use crate::{Result, output};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -51,6 +54,7 @@ struct Cell {
     status: String,
     reason: Option<String>,
     detail: Option<String>,
+    fixture: Option<String>,
 }
 #[derive(Default, Copy, Clone, Serialize)]
 struct Count {
@@ -81,6 +85,7 @@ fn summarize(cells: Vec<Cell>) -> Result<Summary> {
         status,
         reason,
         detail,
+        ..
     } in cells
     {
         if !seen.insert(cell.clone()) {
@@ -310,12 +315,16 @@ pub fn run(check: bool) -> Result {
         return Err("css-property-effects.v1.json has no properties object".into());
     }
     let mut renderers = Map::new();
+    let mut evidence = evidence::Evidence::default();
     for file in files("rules/render")? {
         if file == "rules/render/schema.json" {
             continue;
         }
         let r: Renderer = serde_json::from_slice(&fs::read(&file)?)
             .map_err(|e| format!("{file} is not a renderer matrix: {e}"))?;
+        if r.platform == "gpui" {
+            evidence = evidence::Evidence::read(&r.cells)?;
+        }
         if renderers
             .insert(r.platform.clone(), summarize(r.cells)?)
             .is_some()
@@ -328,7 +337,7 @@ pub fn run(check: bool) -> Result {
     } else {
         Set::new()
     };
-    let matrix = build(
+    let mut matrix = build(
         serde_json::from_str(&facts(
             "expand",
             &[
@@ -341,6 +350,7 @@ pub fn run(check: bool) -> Result {
         renderers,
         entries,
     )?;
+    sources::Catalog::read()?.attach(&mut matrix, evidence)?;
     crate::schema::validate("rules/support-matrix.schema.json", &matrix)?;
     let paths = ["rules/support-matrix.v1.json", "docs/en/support-matrix.md"];
     let mut diffs = vec![];

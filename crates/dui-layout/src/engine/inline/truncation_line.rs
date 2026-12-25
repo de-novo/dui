@@ -342,7 +342,7 @@ impl CutLine<'_> {
             x,
             y: self.line.y,
             height: self.line.line_height,
-            baseline: self.line.y + self.line.baseline,
+            baseline: self.line.y + self.line.ink_baseline(),
             available: available.max(0.0),
             style: self.container_style.clone(),
         })

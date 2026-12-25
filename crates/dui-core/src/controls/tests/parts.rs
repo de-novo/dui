@@ -3,6 +3,8 @@
 use super::super::parts::PartNames;
 use super::*;
 
+mod android;
+
 fn app(property: &str, value: Value) -> Value {
     json!({ "property": property, "value": value,
         "from": { "syntax": "inline", "text": "app", "location": location() } })
@@ -73,6 +75,63 @@ fn what_the_app_says_of_a_part_is_the_strongest() {
     assert_eq!(thumb(control.clone(), whole.clone()), "#0000ff");
     control["parts"] = json!([said("thumb", &[], json!([color("background", "#ff0000")]))]);
     assert_eq!(thumb(control, whole), "#ff0000");
+}
+
+fn switch_with(look: &str, style: Value, parts: Value) -> SourceModel {
+    let control = json!({ "kind": "switch", "look": look, "state": ["checked"], "parts": parts });
+    let mut model = model(control, &[], style);
+    expand(&mut model, ColorScheme::Light).expect("the switch is drawn");
+    validate(&model).expect("the switch and its parts are valid");
+    model
+}
+
+/// The iPhone and Catalyst hosts both leave the knob white in control-switch-thumb.
+/// A style for the part itself is distinct from the tint of the whole switch.
+#[test]
+fn a_switch_keeps_only_the_fill_its_look_reserves() {
+    let blue = color("controlThumbColor", "#0060e0ff");
+    let green = color("controlTrackColor", "#208040ff");
+    let plain = switch_with("uikit", json!([]), json!([]));
+    let tinted = switch_with("uikit", json!([blue]), json!([]));
+    let knob = |model: &SourceModel| paint(part(root(model), "knob")).to_owned();
+    let track = |model: &SourceModel| paint(part(root(model), "track")).to_owned();
+    assert_eq!(knob(&plain), "#ffffff");
+    assert_eq!(knob(&tinted), knob(&plain));
+    assert_eq!(track(&tinted), track(&plain));
+    assert_eq!(drawn_in(root(&tinted), P::ControlThumbColor), "#0060e0ff");
+
+    let both = json!([blue, green]);
+    let separate = switch_with("uikit", both.clone(), json!([]));
+    assert_eq!(track(&separate), "#208040ff");
+    assert_eq!(knob(&separate), knob(&plain));
+    let red = said("thumb", &[], json!([color("background", "#c04020ff")]));
+    let explicit = switch_with("uikit", both, json!([red]));
+    assert_eq!(knob(&explicit), "#c04020ff");
+    assert_eq!(track(&explicit), track(&separate));
+}
+
+#[test]
+fn switch_tints_still_reach_other_looks_and_slider_thumbs() {
+    let blue = json!([color("controlThumbColor", "#0060e0ff")]);
+    // A look that reads the tint directly, and two that use the part fallback.
+    for (look, name) in [
+        ("android-views", "thumb"),
+        ("appkit", "knob"),
+        ("flutter", "handle"),
+    ] {
+        let plain = switch_with(look, json!([]), json!([]));
+        let tinted = switch_with(look, blue.clone(), json!([]));
+        assert_ne!(paint(part(root(&plain), name)), "#0060e0ff");
+        assert_eq!(paint(part(root(&tinted), name)), "#0060e0ff", "{look}");
+        assert_eq!(
+            paint(part(root(&tinted), "track")),
+            paint(part(root(&plain), "track"))
+        );
+    }
+    let control = json!({ "kind": "slider", "look": "uikit", "numbers": { "value": 0.4 } });
+    let mut slider = model(control, &[], blue);
+    expand(&mut slider, ColorScheme::Light).expect("the slider is drawn");
+    assert_eq!(paint(part(root(&slider), "thumb")), "#0060e0ff");
 }
 
 #[test]
@@ -330,6 +389,25 @@ fn part_names<'a>(part: &'a Part, found: &mut BTreeMap<&'a str, bool>) {
     }
     for inner in &part.parts {
         part_names(inner, found);
+    }
+}
+
+#[test]
+fn the_registry_rejects_unknown_kept_fill_targets() {
+    let table = include_str!("../../../../../rules/control-parts.v1.json");
+    PartNames::parse(table).expect("the shipped table is valid");
+    for (key, typo) in [
+        ("look", "uikt"),
+        ("kind", "swtich"),
+        ("property", "controlThumColor"),
+    ] {
+        let mut changed: Value = serde_json::from_str(table).expect("the rule registry");
+        changed["keepLookFill"][0][key] = json!(typo);
+        let error = PartNames::parse(&changed.to_string()).expect_err("unknown target");
+        assert!(
+            error.contains("keepLookFill") && error.contains(typo),
+            "{error}"
+        );
     }
 }
 
