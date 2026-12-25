@@ -31,11 +31,21 @@ pub fn headless_app() -> HeadlessAppContext {
 /// can open this one beside each other.
 #[cfg(test)]
 pub fn undrawn_app() -> HeadlessAppContext {
+    app_with(test_fonts(), || Ok(None))
+}
+
+/// [`undrawn_app`] for frames whose pixels a test reads.
+#[cfg(test)]
+pub fn drawn_app() -> HeadlessAppContext {
+    app_with(test_fonts(), gpui_kit::platform::current_headless_renderer)
+}
+
+#[cfg(test)]
+fn test_fonts() -> Arc<dyn PlatformTextSystem> {
     #[cfg(target_os = "macos")]
-    let fonts = Arc::new(gpui_platform_apple::AppleTextSystem::new());
+    return Arc::new(gpui_platform_apple::AppleTextSystem::new());
     #[cfg(not(target_os = "macos"))]
-    let fonts = gpui_kit::platform::current_platform(true).text_system();
-    app_with(fonts, || Ok(None))
+    gpui_kit::platform::current_platform(true).text_system()
 }
 
 fn app_with<R>(fonts: Arc<dyn PlatformTextSystem>, renderer: R) -> HeadlessAppContext
