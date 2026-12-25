@@ -109,7 +109,12 @@ def parse(data, file):
                     break
             namespace, _, key = name.rpartition(" ")
             if namespace == ANDROID:
-                item["literals"][key] = raw
+                # A framework indicator names a control variant. Keep its API name
+                # separate from the drawable fact, whose theme value may be unresolved.
+                if key == "checkMark" and raw.startswith("?android:attr/") and (match := THEME.fullmatch(raw)):
+                    item["literals"][key] = "R.attr." + match[1]
+                else:
+                    item["literals"][key] = raw
             if namespace != ANDROID or key not in fields or key in kept:
                 item["attributes"][name] = raw
             if namespace != ANDROID or not (key in fields or key in WORDS):

@@ -8,7 +8,7 @@
 use super::{
     draw::{Scene, Slots},
     table::{Part, Values},
-    value::{Style, property, rounded},
+    value::{Style, color, property, rounded},
 };
 use crate::source_model::{
     Control, ControlPart, Node, StyleDeclaration, StyleProperty as P, StyleValue as V,
@@ -31,17 +31,17 @@ pub(super) struct PartNames {
     /// the looks that do not read it themselves.
     pub fills: BTreeMap<String, String>,
     #[serde(default)]
-    pub keep_look_fill: Vec<KeptFill>,
+    keep_look_fill: Vec<KeptFill>,
 }
 
 /// A look that keeps its own fill despite a tint on the whole control.
 /// An explicit style of the part still applies.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(super) struct KeptFill {
-    pub look: String,
-    pub kind: String,
-    pub property: String,
+struct KeptFill {
+    look: String,
+    kind: String,
+    property: String,
 }
 
 /// One place where a look draws the part.
@@ -136,16 +136,32 @@ const INSIDE: &str = "content:";
 impl PartNames {
     pub fn built_in() -> Result<&'static Self, String> {
         static NAMES: OnceLock<Result<PartNames, String>> = OnceLock::new();
-        let read = || {
-            let text = include_str!("../../../../rules/control-parts.v1.json");
-            let names: PartNames = serde_json::from_str(text).map_err(|error| error.to_string())?;
-            if names.schema_version == 1 {
-                Ok(names)
-            } else {
-                Err("control-parts: unknown schema version".to_owned())
-            }
-        };
+        let read = || Self::parse(include_str!("../../../../rules/control-parts.v1.json"));
         NAMES.get_or_init(read).as_ref().map_err(Clone::clone)
+    }
+
+    pub(super) fn parse(text: &str) -> Result<Self, String> {
+        let names: Self = serde_json::from_str(text).map_err(|error| error.to_string())?;
+        if names.schema_version != 1 {
+            return Err("control-parts: unknown schema version".to_owned());
+        }
+        for kept in &names.keep_look_fill {
+            let invalid = || format!("control-parts: unknown keepLookFill target {kept:?}");
+            let part = names.fills.get(&kept.property).ok_or_else(invalid)?;
+            let control = super::Looks::built_in()?
+                .tables
+                .get(&kept.look)
+                .and_then(|table| table.controls.get(&kept.kind))
+                .ok_or_else(invalid)?;
+            let mut found = false;
+            for place in names.places(&kept.look, &kept.kind, part) {
+                named(&control.root, &place.name, &mut |_| found = true);
+            }
+            if !found {
+                return Err(invalid());
+            }
+        }
+        Ok(names)
     }
 
     /// The places of a part in one kind of control of a look.
@@ -306,6 +322,8 @@ impl Scene<'_> {
                                 ..declaration.clone()
                             });
                         }
+                    } else if part.tint_fill && declaration.property == P::Background {
+                        found.push(self.tint_fill(declaration, style)?);
                     } else if declaration.property == P::Background && is_ink(part, style) {
                         found.push(StyleDeclaration {
                             property: P::Color,
@@ -325,6 +343,28 @@ impl Scene<'_> {
             }
         }
         Ok(self.with_its_lines(on_the_edge(found, style), style))
+    }
+
+    /// Apply the drawable's alpha to the tint alone. The active fill may be a child
+    /// of the track and must stay opaque. Preserve any alpha in the source color.
+    fn tint_fill(
+        &self,
+        declaration: &StyleDeclaration,
+        style: &Style,
+    ) -> Result<StyleDeclaration, String> {
+        let mut tinted = declaration.clone();
+        if let (V::Color { value, .. }, Some(V::Color { value: base, .. })) =
+            (&declaration.value, style.get(&P::Background))
+            && let Some(alpha) = base.get(7..).filter(|alpha| !alpha.is_empty())
+        {
+            let alpha = u8::from_str_radix(alpha, 16).map_err(|error| error.to_string())?;
+            let share = f64::from(alpha) / 255.0;
+            tinted.value = V::Color {
+                value: color(&format!("{value}/{share}"), self)?,
+                css: None,
+            };
+        }
+        Ok(tinted)
     }
 
     /// In a look whose line height is a multiple of the size of the text, a text with another size

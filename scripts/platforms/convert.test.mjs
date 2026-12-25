@@ -407,6 +407,26 @@ test("Android XML preserves namespaces, Unicode spans, resource gaps and element
     );
   }
 });
+test("only a framework multiple-choice indicator selects the box on checked text", () => {
+  const xml = `<FrameLayout xmlns:a="http://schemas.android.com/apk/res/android">
+    <CheckedTextView a:checkMark="?android:attr/listChoiceIndicatorMultiple" a:checked="true" a:checkMarkTint="#80345678"/>
+    <CheckedTextView a:checkMark="?attr/listChoiceIndicatorMultiple" a:checked="true"/>
+    <CheckedTextView a:checkMark="@drawable/own" a:checked="true"/>
+    <CheckedTextView a:checked="true" a:checkMarkTint="#abcdef"/>
+  </FrameLayout>`;
+  const [, box, local, other, bare] = androidLayout("res/layout/choices.xml", xml);
+  assert.equal(box.control.variant, "multiple-choice");
+  assert.deepEqual(box.control.state, ["checked"]);
+  const [mark] = box.control.parts;
+  assert.equal(mark.part, "mark");
+  assert.equal(mark.style[0].property, "contentTintColor");
+  assert.equal(mark.style[0].value.value, "#34567880");
+  assert.equal(mark.style[0].from.text, 'a:checkMarkTint="#80345678"');
+  // Choosing the framework shape does not resolve the app's theme drawable.
+  assert.equal(box.parts[0].unresolvedStyle[0].text, 'a:checkMark="?android:attr/listChoiceIndicatorMultiple"');
+  for (const row of [local, other, bare]) assert.equal(row.control.variant, "checked-text");
+});
+
 test("Android XML rejects DTDs and malformed markup", () => {
   for (const xml of ['<!DOCTYPE node [<!ENTITY value "test">]><node/>', "<node>"])
     assert.throws(() => androidLayout("test.xml", xml));
