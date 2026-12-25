@@ -157,6 +157,15 @@ impl Request {
         }
     }
 
+    /// Whether the client named this server by its loopback address. A page of another site
+    /// whose name was pointed at this computer sends that name instead.
+    pub fn names_loopback(&self) -> bool {
+        let host = self.header("host").unwrap_or_default();
+        self.local_addr.is_some_and(|addr| {
+            host == addr.to_string() || host == format!("localhost:{}", addr.port())
+        })
+    }
+
     pub fn require_get(&self) -> Result<(), Response> {
         if self.method == "GET" {
             Ok(())

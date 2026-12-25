@@ -47,6 +47,10 @@ impl Expander<'_> {
                 .flatten()
                 .collect();
         }
+        for part in &mut control.parts {
+            part.style = self.rewrite_declarations(&part.style, scope);
+        }
+        control.parts.retain(|part| !part.style.is_empty());
         target.control = Some(control);
     }
 }

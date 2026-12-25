@@ -131,6 +131,8 @@ impl Scene<'_> {
                 }
                 given
             }
+            // `part:track`: the app gives this part of the control a style of its own.
+            "part" => self.said.iter().any(|one| one.part == test),
             // The value lies above a fraction of the range, or above another number of it.
             "above" => {
                 let limit = test.parse().or_else(|_| self.number(test));

@@ -2,6 +2,7 @@ type NetworkEntry = { url: string; type: string; reason?: string; source?: strin
 export type WorkerReport = {
   html: string;
   errors: unknown[];
+  missingBrowserApis?: string[];
   routing: { addressReads: { hash: boolean; pathname: boolean } };
   signIn?: {
     address: string;

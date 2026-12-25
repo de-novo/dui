@@ -195,6 +195,8 @@ const HOSTS = {
   // Desktop Compose draws Material 3 with Skia on the JVM; see scripts/platforms/compose-host.
   compose: {
     sameFaces: true,
+    // Whose converter reads a case that names a composable with what the app gave it.
+    toolkit: "Compose",
     measured: "rules/controls/measured/compose.v1.json",
     pictures: "target/compose-host/pictures",
     margin: 8,
@@ -379,7 +381,7 @@ const scale = Number(option("--scale", host.scale ?? 1));
 const measured = host.values ? valueCases(host.values, read(host.measured)) : read(host.measured);
 if (host.limit) for (const [id, one] of Object.entries(measured.cases)) one.captureLimit ??= host.limit(id, one);
 const tables = lookTables();
-const drawn = (one) => Boolean(host.tree || host.values || controlOf(tables, lookOf(one), one.kind));
+const drawn = (one) => Boolean(one.tree || host.tree || host.values || controlOf(tables, lookOf(one), one.kind));
 const bareModelOf = host.values ? valueModel(host.values, host.margin, windowOf) : model;
 /// The model of a case, its controls in the colors of the app and the system around them.
 function modelOf(id, one, ...rest) {
@@ -463,7 +465,7 @@ const sizedAs = ({ width, height }) => [declare("width", px(width)), declare("he
 /// A model of one case in one scene: the window background with the control at the margin.
 function model(id, one, scene, width, height) {
   const dark = scene.startsWith("dark");
-  const element = host.tree?.(one, dark ? "dark" : "light") ?? controlNode(one, scene);
+  const element = (host.tree ?? (one.tree && factTree(host.toolkit)))?.(one, dark ? "dark" : "light") ?? controlNode(one, scene);
   const inset = px(one.given?.inset ?? 0);
   const room = host.framesRoom?.(one)
     ? {
@@ -568,6 +570,16 @@ function raise(node, factor) {
   for (const child of node.children ?? []) raise(child, factor);
 }
 
+/// The icon font among the fonts of a host, as a file next to the models that draw with it. A
+/// symbol of an application names the family only, and no system has that font installed.
+const ICON_FONT = { family: "MaterialIcons", file: "MaterialIcons-Regular.otf", asset: "asset-material-icons.otf" };
+
+function withIconFont(node) {
+  const glyph = node.symbol?.glyph;
+  if (glyph?.families.includes(ICON_FONT.family)) glyph.asset ??= ICON_FONT.asset;
+  for (const child of node.children ?? []) withIconFont(child);
+}
+
 const rootOf = (job) => JSON.parse(fs.readFileSync(job.expanded, "utf8")).components[0].root;
 
 /// What the comparison of one case says. A text that is missing or has another color decides
@@ -667,6 +679,9 @@ for (const [id, one] of chosen) {
 // `--at` holds for the files after it.
 jobs.sort((a, b) => (a.case.moment ?? -1) - (b.case.moment ?? -1));
 if (!jobs.length) throw new Error(`no pictures of the ${look} host; run its script first`);
+// The faces the host's own pictures draw with, when it names them (DUI_DRAW_FONTS).
+const fonts = host.fonts?.();
+if (fonts) process.env.DUI_DRAW_FONTS = fonts;
 // The tables as they are on disk, so that a changed look needs no build.
 /// The tables of the looks, with the one that a host has in place of its own.
 function looksOf() {
@@ -687,10 +702,16 @@ async function expandAll(entries) {
     const share = entries.slice(at * FILES_OF_ONE_RUN, (at + 1) * FILES_OF_ONE_RUN);
     return run(path.join(repoRoot, "target/debug/examples/expand_controls"), looks.concat(share.flatMap((one) => [...(one.case.moment === undefined ? [] : ["--at", String(one.case.moment)]), one.model, one.expanded])));
   }));
-  if (!host.raised) return;
+  const iconFont = fonts && path.join(fonts, ICON_FONT.file);
+  const hasIcons = iconFont && fs.existsSync(iconFont);
+  if (!host.raised && !hasIcons) return;
   for (const { expanded: file } of entries) {
     const expanded = JSON.parse(fs.readFileSync(file, "utf8"));
-    raise(expanded.components[0].root, host.raised);
+    if (host.raised) raise(expanded.components[0].root, host.raised);
+    if (hasIcons) {
+      withIconFont(expanded.components[0].root);
+      fs.copyFileSync(iconFont, path.join(path.dirname(file), ICON_FONT.asset));
+    }
     fs.writeFileSync(file, JSON.stringify(expanded));
   }
 }
@@ -698,9 +719,6 @@ await expandAll(jobs);
 const list = path.join(out, "dui.tsv");
 const screenOf = (job) => host.screen?.(job.case) ?? { width: Math.ceil(job.width / scale), height: Math.ceil(job.height / scale) };
 fs.writeFileSync(list, jobs.map((job) => [job.expanded, job.dui, screenOf(job).width, screenOf(job).height, scale, host.screenScale ?? scale].join("\t")).join("\n"));
-// The faces the host's own pictures draw with, when it names them (DUI_DRAW_FONTS).
-const fonts = host.fonts?.();
-if (fonts) process.env.DUI_DRAW_FONTS = fonts;
 await drawInDui(list, { plainGlyphs: host.plainGlyphs });
 
 const limit = Number(option("--color", "24"));

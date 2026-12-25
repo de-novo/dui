@@ -11,7 +11,7 @@ mod split;
 mod words;
 
 pub use corner_shape::{LOGICAL_CORNER_SHAPES, logical_corner_shape, physical_corner_shape};
-pub use split::{SPLIT_CSS, split};
+pub use split::{SPLIT_CSS, keeps_the_parents_value, split};
 
 use corner_shape::corner_shape;
 use dui_core::source_model::{SimpleValue, StyleProperty as P, StyleValue as V};

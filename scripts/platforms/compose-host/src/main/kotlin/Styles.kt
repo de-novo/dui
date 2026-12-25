@@ -3,7 +3,6 @@
 // `style` the measured file records for the kind's cases.
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.ProgressIndicatorDefaults
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -105,25 +104,6 @@ fun textFieldStyle(outlined: Boolean): Map<String, Any> =
             "disabledPlaceholder" to disabledPlaceholderColor, "cursor" to cursorColor,
         )
     }
-
-@Composable
-fun filterChipStyle(states: Set<String>): Map<String, Any> {
-    val enabled = "disabled" !in states
-    val selected = "selected" in states
-    val style = FilterChipDefaults.filterChipColors().run {
-        colors(
-            "container" to containerColor, "label" to labelColor, "disabledContainer" to disabledContainerColor,
-            "disabledLabel" to disabledLabelColor, "selectedContainer" to selectedContainerColor,
-            "disabledSelectedContainer" to disabledSelectedContainerColor, "selectedLabel" to selectedLabelColor,
-            "selectedLeadingIcon" to selectedLeadingIconColor,
-        )
-    }
-    return style + mapOf(
-        "border" to border(FilterChipDefaults.filterChipBorder(enabled, selected)),
-        "height" to dp(FilterChipDefaults.Height),
-        "iconSize" to dp(FilterChipDefaults.IconSize),
-    )
-}
 
 @Composable
 fun segmentedStyle(): Map<String, Any> = SegmentedButtonDefaults.colors().run {

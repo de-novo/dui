@@ -39,6 +39,7 @@ import { withoutLimit } from "./scroll-room.mjs";
 import { startPadding, withStart } from "./start-items.mjs";
 import { speakerAt, withLanguage, withWords } from "./local-words.mjs";
 import { shownParts, withChildParts } from "./declared-parts.mjs";
+import { controlParts, dressItems, factsOfInner, factsOfOuter, splitFacts } from "./control-parts.mjs";
 import { factsInside, namedArguments } from "./named-arguments.mjs";
 import { withStoppedValues } from "./stopped-animations.mjs";
 import { withParts } from "./table-parts.mjs";
@@ -282,6 +283,12 @@ function styledKind(platform, node) {
   return rules.map(([name, { kindWhen }]) => wordOf(kindWhen, node.arguments[name])).find(Boolean) ?? kindIn(platform, node);
 }
 
+/** Whether what stands in a slot of a control is an icon: a symbol, or a widget around one. */
+function iconIn({ slots = {} }, children) {
+  const isIcon = (node) => node?.kind === "element" && (Boolean(node.symbol) || node.children?.some(isIcon) === true);
+  return (slot) => (slots[slot] ?? []).some((id) => isIcon(children.find((child) => child.id === id)));
+}
+
 /** What goes into each slot, from everything that was read of a widget. */
 function slotsOf(...found) {
   const filled = {};
@@ -325,7 +332,7 @@ function filledControl(node, read, own, rest) {
   filled = withLastLetter(filled, own.lastShows ?? rest.lastShows);
   // A field with an empty text is an empty field: its placeholder shows, and its label rests in it.
   if (FIELDS.has(read.control.kind) && filled.text?.every((item) => item === "")) delete filled.text;
-  if (filled.content) filled.content = withSelected(filled.content, own.select ?? rest.select);
+  if (filled.content) filled.content = withSelected(filled.content, own.select ?? rest.select, ({ type }) => bindingFor(node.platform, type)?.kind);
   filled = withWords(filled, control, node.speaker, changeRules(node.platform).words);
   return { control: withThemeColors(control, node.theme), slots: Object.entries(filled).sort(([a], [b]) => (a < b ? -1 : 1)) };
 }
@@ -375,8 +382,10 @@ export function controlScreen(root, convert) {
     const others = read ? Object.fromEntries(read.unresolved.map((name) => [name, own.rest[name]])) : own.rest;
     const rest = readContent({ ...named, arguments: others, kind: read?.control.kind }, (_, exact) => !exact);
     const from = { syntax: "inline", text: node.type ?? node.control?.kind ?? "", location };
-    const facts = [...(node.facts ?? []), ...factsInside({ ...node, kind })].filter((fact) => !own.handed.includes(fact));
-    const { style: declared = [], unresolvedStyle = [], parts: dressed = [] } = facts.length ? convert(facts) : {};
+    const facts = [...factsOfOuter(node.platform, node.type, node.facts ?? []), ...factsInside({ ...node, kind })].filter((fact) => !own.handed.includes(fact));
+    const { rest: general, told, numbers: sizes = {} } = read ? splitFacts({ ...read.control, platform: node.platform }, facts) : { rest: facts, told: [] };
+    if (Object.keys(sizes).length) read.control = { ...read.control, numbers: { ...read.control.numbers, ...sizes } };
+    const { style: declared = [], unresolvedStyle = [], parts: dressed = [] } = general.length ? convert(general) : {};
     // The platform's own default comes first, then what stands around the widget makes of it, so
     // that a declaration of the widget wins.
     const lastLetter = (own.lastShows ?? rest.lastShows) ? [["textMask", "none"]] : [];
@@ -426,10 +435,15 @@ export function controlScreen(root, convert) {
     const inside = withLazyItems(rules.lazyItems, node, [...withBetween(node, own.children), ...rest.children, ...held, ...(node.content ?? []), ...(node.children ?? [])], { nameOf, location, style });
     style.push(...startPadding(node, rules.lazyItems, style), ...declarations(slidDeclarations(node, style), from));
     // A group outside a control can still say which of its members is on.
-    if (!read) inside.splice(0, inside.length, ...withSelected(inside, own.select));
+    if (!read) inside.splice(0, inside.length, ...withSelected(inside, own.select, ({ type }) => bindingFor(node.platform, type)?.kind));
     node.icons = iconsIn(read?.control, "content");
     for (const child of inside.length || read ? inside : (defaultContent(node).content ?? [])) add(child);
-    const shown = shownParts(read ? dressed : withChildParts(dressed, children), element.tag, element.control);
+    const styled = read && { platform: node.platform, kind: read.control.kind, variant: read.control.variant, states: element.control.state, numbers: element.control.numbers, facts: told.length ? facts : general, isIcon: iconIn(element.control, children) };
+    const partial = styled && controlParts(styled, convert);
+    if (partial?.parts.length) element.control = { ...element.control, parts: partial.parts };
+    if (partial) dressItems(styled, children, convert);
+    const reported = partial ? [...dressed.filter(({ on }) => !on), ...partial.open] : dressed;
+    const shown = shownParts(read ? reported : withChildParts(dressed, children), element.tag, element.control);
     style.push(...shown.style);
     unresolvedStyle.push(...shown.unresolvedStyle);
     if (style.length) element.style = style;
@@ -444,7 +458,11 @@ export function controlScreen(root, convert) {
   };
   if (!root?.location) throw new Error("A widget tree needs a source location");
   const kindOf = ({ type }) => bindingFor(root.platform, type)?.kind;
-  const compose = (node) => composedArguments({ ...node, platform: root.platform });
+  const compose = (node) => {
+    const { platform } = root;
+    const inner = factsOfInner(platform, node.type, node.facts);
+    return composedArguments({ ...node, platform }, inner);
+  };
   const ready = themed(settled(root, changeRules(root.platform), kindOf), themeRules(root.platform), {
     compose,
     nameOf: (type, rules) => nameIn(root.platform, type, rules),
