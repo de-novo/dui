@@ -108,6 +108,15 @@ pub(super) fn paint_image_node(
         let whole = (node, model_node, drawing::Part::Whole);
         drawing::image(painter, whole, values, (area, opacity), (window, cx))
     } else if is_svg(model_node) {
+        if inline_drawing::through_transform(
+            painter,
+            model_node,
+            values,
+            (area, radii, opacity),
+            window,
+        ) {
+            return;
+        }
         for (image, draw) in
             inline_drawing::picture(painter, model_node, values, (area, opacity), window)
         {
