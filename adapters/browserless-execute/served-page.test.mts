@@ -43,6 +43,17 @@ test("a server is asked for parts of the page, never for the data the page fetch
   assert.deepEqual(pending.sort(), ["/api/plain", "/api/preload", "/api/xhr"]);
 });
 
+test("a page of words alone needs no script", async (context) => {
+  const server = await serve(context, {
+    "/": ["text/html", "<!doctype html><title>Words</title><p>words only</p>"],
+  });
+  const page = open(context, server.origin, false);
+  await page.ended;
+  const result = page.result();
+  assert.equal(result.completedWithoutFatalError, true);
+  assert.match(result.html, /<p>words only<\/p>/);
+});
+
 test("an answer that is no image fires the error of the image", async (context) => {
   const pixel = '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>';
   const image = (name: string) =>

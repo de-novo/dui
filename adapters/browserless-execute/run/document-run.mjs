@@ -6,7 +6,7 @@ import { assetPrefix, moduleLoadError, readArtifact, state } from '../host/artif
 import { serializeError, setModuleError } from '../host/errors.mjs';
 import { memoryCheckpoint } from '../host/memory.mjs';
 import {
-  bootstrapPath, documentScriptsMode, entryOverride, shellClassicScriptsMode,
+  bootstrapPath, documentScriptsMode, entryOverride, servedMode, shellClassicScriptsMode,
 } from '../host/options.mjs';
 import { define, window } from '../host/sandbox.mjs';
 import { documentScriptCounts } from '../scripts/classic-scripts.mjs';
@@ -39,7 +39,8 @@ export async function runDocument(dialog) {
       dialog?.activate();
     }
     await memoryCheckpoint('document-scripts');
-    if (!entryOverride) requireScriptEntry(lifecyclePlan);
+    // A server can answer for a route with a page that has no script at all.
+    if (!entryOverride && !servedMode) requireScriptEntry(lifecyclePlan);
   } catch (error) {
     setModuleError(serializeError(error, { type: 'module-error' }));
   }
