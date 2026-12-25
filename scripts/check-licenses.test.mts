@@ -417,3 +417,79 @@ test("release code that moved to a module of its own is still checked", () => {
   assert.equal(failures.length, 1);
   assert.match(failures[0] ?? "", /must not copy or package node_modules/);
 });
+
+test("the six licences of V8 are allowed only inside the v8 crate's record", async () => {
+  const { checkEmbedded, lockVersions } = await import("./check-licenses.mts");
+  const notices =
+    "V8 15.8.62.23 in the v8 crate 158.1.0 (rusty_v8 tag v158.1.0)\n" +
+    "=".repeat(79) +
+    "\nV8: LICENSE.fdlibm\nSource: x\n" +
+    "=".repeat(79) +
+    "\nV8: third_party/v8/builtins/LICENSE\nSource: x\n";
+  const v8 = (license: string, notice = "V8: LICENSE.fdlibm") => ({
+    package: "v8",
+    version: "158.1.0",
+    notices: "NOTICES",
+    components: [{ name: "c", license, notice }],
+  });
+  // Every exception must be used, so a record with only some of them names the others as unused.
+  const outsideAllowlist = (failures: string[]) =>
+    failures.filter((f) => f.includes("outside the allowlist"));
+  assert.deepEqual(outsideAllowlist(checkEmbedded(v8("SunPro"), ["158.1.0"], notices)), []);
+  assert.deepEqual(
+    outsideAllowlist(
+      checkEmbedded(v8("PSF-2.0", "V8: third_party/v8/builtins/LICENSE"), ["158.1.0"], notices),
+    ),
+    [],
+  );
+  // The same licence on any other package stays outside the allowlist.
+  const other = { ...v8("PSF-2.0"), package: "another-crate" };
+  assert.equal(
+    outsideAllowlist(
+      checkEmbedded(other, ["158.1.0"], notices.replace("v8 crate", "another-crate crate")),
+    ).length,
+    1,
+  );
+  // A licence that is neither allowed nor one of the six fails for v8 too.
+  assert.equal(outsideAllowlist(checkEmbedded(v8("GPL-2.0-only"), ["158.1.0"], notices)).length, 1);
+  // The record and its notices belong to the version in Cargo.lock.
+  assert.ok(
+    checkEmbedded(v8("SunPro"), ["159.0.0"], notices).some((f) =>
+      f.includes("Cargo.lock has v8 159.0.0"),
+    ),
+  );
+  assert.ok(
+    checkEmbedded(v8("SunPro"), ["158.1.0"], notices.replace("158.1.0", "157.0.0")).some((f) =>
+      f.includes("first line"),
+    ),
+  );
+  // A component whose notice is missing fails.
+  assert.ok(
+    checkEmbedded(v8("SunPro", "V8: LICENSE.v8"), ["158.1.0"], notices).some((f) =>
+      f.includes("no notice"),
+    ),
+  );
+  assert.deepEqual(
+    lockVersions(
+      '[[package]]\nname = "v8"\nversion = "158.1.0"\n[[package]]\nname = "v8-x"\nversion = "1.0.0"\n',
+      "v8",
+    ),
+    ["158.1.0"],
+  );
+});
+
+test("an approved V8 licence on an npm package is still refused", () => {
+  const lockfile: NpmLockfile = {
+    lockfileVersion: 3,
+    packages: {
+      "": { name: "sample" },
+      "node_modules/psf-pkg": { version: "1.0.0", license: "PSF-2.0" },
+      "node_modules/sunpro-pkg": { version: "1.0.0", license: "SunPro" },
+    },
+  };
+  const result = checkNpmLockfile({ root: "packages/sample", lockfile });
+  assert.equal(
+    result.failures.filter((failure) => failure.includes("outside the allowlist")).length,
+    2,
+  );
+});
