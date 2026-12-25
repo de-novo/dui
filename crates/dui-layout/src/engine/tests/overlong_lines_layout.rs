@@ -131,3 +131,36 @@ fn a_filled_last_line_has_no_space_before_its_ellipsis() {
     assert_eq!(shown("left"), (0.0, text.clone()));
     assert_eq!(shown("right"), (10.0, text));
 }
+
+/// Chrome 161: in a box of 300px, texts of 1095.3 and 4831.1 units of 1/64 px start at 9052
+/// and 7184 units when centered, and at 18104 and 14368 at the right.
+#[test]
+fn an_aligned_line_starts_on_a_whole_layout_unit() {
+    struct Units(DeterministicTextMeasurer);
+    impl TextMeasurer for Units {
+        fn measure(&mut self, text: &str, style: &TextStyle, width: Option<f64>) -> TextMeasure {
+            TextMeasure {
+                width: if text == "a" { 1095.3 } else { 4831.1 } / 64.0,
+                ..self.0.measure(text, style, width)
+            }
+        }
+    }
+    for (content, align, start) in [
+        ("a", "center", 9052.0),
+        ("b", "center", 7184.0),
+        ("a", "right", 18104.0),
+        ("b", "right", 14368.0),
+        ("a", "left", 0.0),
+    ] {
+        let mut root = element("root", "div", vec![text("t", content)]);
+        root.style.extend([
+            declaration(P::Display, keyword("block")),
+            declaration(P::Width, px(300.0)),
+            declaration(P::TextAlign, keyword(align)),
+        ]);
+        let mut measurer = Units(DeterministicTextMeasurer::default());
+        let tree = layout_test_tree_with_measurer(root, &mut measurer);
+        let line = &box_by_id(&tree, "root").text_lines[0];
+        assert_eq!(line.x * 64.0, start, "{content} {align}");
+    }
+}
