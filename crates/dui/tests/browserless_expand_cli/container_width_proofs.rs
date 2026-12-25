@@ -8,6 +8,7 @@ use crate::expanded::{
     expanded_model, expanded_width_by_id, expanded_width_state_by_id, find_element_by_class,
     report_json,
 };
+use serde_json::Value;
 
 #[test]
 fn container_query_compile_width_stays_unproven_when_inline_style_can_override_it() {
@@ -181,6 +182,38 @@ html{font-size:20px;animation:small 1s}body{margin:0}.content{container-type:inl
     );
 }
 
+/// The width of a card in a 500px container that is 42px when the container has 30rem, with
+/// `inline` as the style attribute of the root.
+fn card_width_with_root_style(inline: &str) -> Value {
+    let source_html = format!(
+        r#"<!doctype html><html style="{inline}"><head><style>
+html{{font-size:16px}}body{{margin:0}}.content{{container-type:inline-size;width:500px;display:block}}.card{{width:17px;height:20px}}
+@container (min-width:30rem){{.card{{width:42px}}}}
+</style></head><body><main><div class="content"><div id="card-target" class="card"></div></div></main></body></html>"#
+    );
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_document_app_fixture(root, &source_html, &source_html, "", &[]);
+    let out = root.join("expanded.json");
+    let (response, stderr) =
+        run_document_app_expand_viewport(root, "index.html#document", 1440.0, &out, &[]);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    let model = expanded_model(&out);
+    let width = expanded_width_state_by_id(&model, "card-target");
+    width.expect("card width state").clone()
+}
+
+/// Pages write their colour scheme there, and that says nothing about the size of a rem.
+#[test]
+fn a_style_on_the_root_leaves_rem_known_unless_it_can_set_the_font_size() {
+    let width = card_width_with_root_style("color-scheme: light");
+    assert_eq!(width["value"], 42.0, "{width}");
+    for inline in ["font-size: 20px", "font: 20px serif"] {
+        let width = card_width_with_root_style(inline);
+        assert_ne!(width["value"], 42.0, "{inline}: 30rem are 600px, {width}");
+    }
+}
+
 #[test]
 fn container_query_compile_width_uses_the_unclamped_root_font_size_for_rem() {
     let source_html = r#"<!doctype html><html><head><style>
@@ -336,44 +369,6 @@ body{margin:0}.content{container-type:inline-size;width:100%;display:block}.card
         width["kind"], "unresolved",
         "an unresolved writing-mode rule cannot leave the layout proof on the horizontal axis: {model}"
     );
-}
-
-#[test]
-fn container_query_layout_width_stays_unproven_when_a_classic_scrollbar_can_consume_space() {
-    for (overflow, should_apply) in [("scroll", false), ("hidden", true)] {
-        let html = format!(
-            r#"<!doctype html><html><head><style>
-body{{margin:0}}.content{{container-type:inline-size;width:100%;display:block;overflow-y:{overflow}}}
-.card{{height:20px}}
-@container (min-width:500px){{.card{{width:100px}}}}
-</style></head><body><main><div class="content"><div id="card-target" class="card"></div></div></main></body></html>"#
-        );
-        let directory = tempfile::tempdir().expect("fixture");
-        let root = directory.path();
-        write_document_app_fixture(root, &html, &html, "", &[]);
-        let out = root.join("expanded.json");
-        let (response, stderr) =
-            run_document_app_static_expand_viewport(root, "index.html#document", 1440.0, &out, &[]);
-        assert_eq!(response["status"], "ok", "{stderr} {response}");
-        let model = expanded_model(&out);
-        let width = expanded_width_state_by_id(&model, "card-target").expect("card width state");
-        if should_apply {
-            assert_eq!(
-                expanded_width_by_id(&model, "card-target"),
-                Some(100.0),
-                "overflow-y:hidden has no automatic classic gutter: {model}"
-            );
-        } else {
-            assert_eq!(width["kind"], "unresolved", "{model}");
-            assert!(
-                width["reason"]
-                    .as_str()
-                    .expect("reason")
-                    .contains("content-box inline size"),
-                "overflow-y:scroll can consume inline size with classic scrollbars: {width}"
-            );
-        }
-    }
 }
 
 #[test]

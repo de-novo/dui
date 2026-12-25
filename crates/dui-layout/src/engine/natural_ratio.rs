@@ -18,3 +18,33 @@ pub(super) fn apply(style: &mut Style, (width, height): (f64, f64)) {
     }
     style.aspect_ratio = Some((width / height) as f32);
 }
+
+/// A box that has a ratio and no size takes the width of its room (CSS 2.2 §10.3.2), less its
+/// margins, unless one of its sides is given. Says whether it does.
+pub(super) fn fill_room(style: &mut Style) -> bool {
+    let fills = style.size.width.is_auto() && style.size.height.is_auto();
+    if fills {
+        style.size.width = Dimension::stretch();
+        // It has no size of its own that could be aligned in the area of a grid.
+        style.justify_self = Some(AlignSelf::STRETCH);
+    }
+    fills
+}
+
+/// Whether `item`, which would fill its room, gets its width from the height of the row
+/// instead: a stretched item of a row with one line and a given height has a given height
+/// (CSS Flexbox 1 §9.8).
+pub(super) fn follows_row_height(row: &Style, item: &Style) -> bool {
+    let across = item.align_self.unwrap_or(row.align_items);
+    row.display == Display::Flex
+        && matches!(
+            row.flex_direction,
+            FlexDirection::Row | FlexDirection::RowReverse
+        )
+        && row.flex_wrap == FlexWrap::NoWrap
+        && row.size.height.into_option().is_some()
+        && !matches!(item.position, Position::Absolute | Position::Fixed)
+        && across.is_stretch_or_normal()
+        && !item.margin.top.is_auto()
+        && !item.margin.bottom.is_auto()
+}

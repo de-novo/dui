@@ -53,7 +53,8 @@ impl<T: Serialize> Serialize for WithField<'_, T> {
 }
 
 /// Whether an element can show an image that is published with the model: its own, that of
-/// its marker or generated boxes, an image button or the poster of a video.
+/// its marker or generated boxes, an image button, the poster of a video or an image of the
+/// document inside a frame.
 fn shows_image(element: &Element) -> bool {
     let marker_image =
         |marker: &ListMarker| matches!(marker.content, ListMarkerContent::Image { .. });
@@ -62,6 +63,8 @@ fn shows_image(element: &Element) -> bool {
         || element.tag == "video" && element.props.contains_key("poster")
         || element.props.contains_key("assetSrc")
         || element.generated_boxes.is_some()
+        || element.embedded_document.is_some()
+        || crate::expand_image_assets::paints_with_a_picture(element)
         || element.marker.as_deref().is_some_and(marker_image)
         || (element.style.iter())
             .any(|declaration| declaration.property == StyleProperty::ListStyleImage)
@@ -102,6 +105,15 @@ impl Tree {
             children,
             materialized,
         })
+    }
+
+    fn embedded_models<'a>(&'a self, models: &mut Vec<&'a Value>) {
+        if let Some(value) = &self.materialized {
+            embedded_models(value, models);
+        }
+        for child in &self.children {
+            child.embedded_models(models);
+        }
     }
 
     fn visit_assets(&mut self, visit: &mut impl FnMut(&mut Value)) {
@@ -175,6 +187,16 @@ impl Document {
         Ok(Self { metadata, entries })
     }
 
+    /// The page's model and those of the documents inside its frames. The page's own may lack
+    /// its components.
+    pub fn models(&self) -> Vec<&Value> {
+        let mut models = models_of(&self.metadata);
+        for entry in &self.entries {
+            entry.root.embedded_models(&mut models);
+        }
+        models
+    }
+
     pub fn visit_assets(&mut self, mut visit: impl FnMut(&mut Value)) {
         if let Some(components) = self
             .metadata
@@ -191,6 +213,30 @@ impl Document {
             entry.root.visit_assets(&mut visit);
         }
     }
+}
+
+/// The models of the documents inside the frames below a node.
+fn embedded_models<'a>(node: &'a Value, models: &mut Vec<&'a Value>) {
+    if let Some(model) = node.get("embeddedDocument") {
+        models.push(model);
+        roots_of(model, models);
+    }
+    for child in node["children"].as_array().into_iter().flatten() {
+        embedded_models(child, models);
+    }
+}
+
+fn roots_of<'a>(model: &'a Value, models: &mut Vec<&'a Value>) {
+    for component in model["components"].as_array().into_iter().flatten() {
+        embedded_models(&component["root"], models);
+    }
+}
+
+/// A model and the models of the documents inside its frames.
+pub(crate) fn models_of(model: &Value) -> Vec<&Value> {
+    let mut models = vec![model];
+    roots_of(model, &mut models);
+    models
 }
 
 impl Serialize for Document {

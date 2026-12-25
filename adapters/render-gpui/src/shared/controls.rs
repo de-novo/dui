@@ -38,6 +38,11 @@ pub(super) fn is_control_tag(tag: &str) -> bool {
     )
 }
 
+/// Whether a control draws its text itself. The content of a button is made of boxes.
+pub(super) fn is_field_tag(tag: &str) -> bool {
+    is_control_tag(tag) && tag != "button"
+}
+
 pub(super) fn select_is_closed(node: &Value) -> bool {
     if node.get("tag").and_then(Value::as_str) != Some("select") {
         return false;

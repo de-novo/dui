@@ -159,7 +159,7 @@ expression: model
     "version": 1,
     "supportBaseline": {
       "engine": "chromium",
-      "dataVersion": "chromium-support-v1.2026-12-23"
+      "dataVersion": "chromium-support-v1.2026-12-25"
     },
     "rules": [
       {
