@@ -5,3 +5,4 @@ pub(super) mod bases;
 pub(super) mod length_evidence;
 pub(super) mod resolution;
 pub(super) mod sizing_proof;
+mod stretched_items;
