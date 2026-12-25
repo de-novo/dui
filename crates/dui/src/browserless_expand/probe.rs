@@ -1,6 +1,7 @@
 //! Owns one executor run and the checks that turn its output into a model.
 
 use super::{
+    dialog,
     evidence_values::record_evidence,
     executed_model::model_with_executed_root,
     execution_evidence::{add_server_evidence, bind_executed_styles},
@@ -12,7 +13,7 @@ use super::{
     tree_validation::{
         ExecutedTreeValidation, validate_executed_tree, validate_page_without_screen,
     },
-    visible::{Page, draws_nothing},
+    visible::{Page, draws_nothing, has_plain_text},
 };
 use dui_core::source_model::{self as sm, SourceModel};
 use dui_ports::BrowserlessExecutionJob;
@@ -146,6 +147,10 @@ pub(super) fn converted_output(
     };
     // Asked for a page without an element of the client: it can still have put a text into its shell.
     let is_empty = || {
+        // The model of a dialog is not the whole tree.
+        if dialog::binding(model, component).is_none() && has_plain_text(&output["tree"]) {
+            return false;
+        }
         let page = Page {
             component,
             width: f64::from(context.width),
