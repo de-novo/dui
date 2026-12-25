@@ -5,7 +5,9 @@ use super::{
     context::{SharedPaintContext, is_image},
     control_text,
     decorated_box::use_edges,
-    group, media_controls, native_controls,
+    group, media_controls,
+    moved_groups::MovedGroups,
+    native_controls,
     paint_tree::control_native_chrome,
     style_values::{Values, color_value, keyword},
     surface_light,
@@ -35,6 +37,7 @@ pub(super) struct Known {
     raised: BTreeSet<String>,
     lamps: surface_light::Anchors,
     groups: group::Memo,
+    moved: MovedGroups,
 }
 
 pub(super) struct SharedPainter<'a> {
@@ -57,6 +60,8 @@ pub(super) struct SharedPainter<'a> {
     zooms: std::cell::OnceCell<bool>,
     /// The effects of the boxes so far.
     pub(super) effects: RefCell<Effects>,
+    /// The groups that a transform moved, at their place.
+    pub(super) moved: RefCell<MovedGroups>,
 }
 
 pub(super) fn paints_own_style(node: &BoxNode) -> bool {
@@ -86,6 +91,7 @@ impl<'a> SharedPainter<'a> {
             groups: group::Memo::default(),
             zooms: std::cell::OnceCell::new(),
             effects: RefCell::default(),
+            moved: RefCell::default(),
         }
     }
 
@@ -97,6 +103,7 @@ impl<'a> SharedPainter<'a> {
             raised: known.raised.into(),
             lamps: known.lamps,
             groups: known.groups,
+            moved: known.moved.into(),
             ..self
         }
     }
@@ -108,6 +115,7 @@ impl<'a> SharedPainter<'a> {
             raised: self.raised.into_inner(),
             lamps: self.lamps,
             groups: self.groups,
+            moved: self.moved.into_inner(),
         }
     }
 
