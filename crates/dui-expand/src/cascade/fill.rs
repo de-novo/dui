@@ -129,6 +129,45 @@ fn apply_declared_geometry(
     }
 }
 
+/// Gives the layers the stylesheet's values of `geometries`. The error is the text and the
+/// reason of a value that is not known.
+pub(super) fn apply_sheet_geometry(
+    layers: &mut [sm::FillLayer],
+    geometries: impl IntoIterator<Item = FillGeometry>,
+    ctx: ElementCascadeCtx<'_>,
+) -> Result<(), (String, String)> {
+    if layers.is_empty() {
+        return Ok(());
+    }
+    for geometry in geometries {
+        let css_property = geometry.css_property();
+        let applied = match raw_fill_geometry_decision(geometry, ctx) {
+            Decision::Absent => Some(()),
+            Decision::Unresolved { reason, .. } => {
+                return Err((format!("{css_property}: {reason}"), reason));
+            }
+            Decision::Winner {
+                value,
+                declaration_css_property,
+                ..
+            } => {
+                // The whole-position decision already applied this shorthand.
+                if matches!(geometry, FillGeometry::PositionX | FillGeometry::PositionY)
+                    && declaration_css_property != css_property
+                {
+                    continue;
+                }
+                apply_declared_geometry(geometry, layers, &value)
+            }
+        };
+        if applied.is_none() {
+            let reason = format!("{css_property} requires unsupported layered-fill evaluation");
+            return Err((format!("{css_property}: {reason}"), reason));
+        }
+    }
+    Ok(())
+}
+
 pub(super) fn compose_fill_geometry_decision(
     decision: Decision,
     ctx: ElementCascadeCtx<'_>,
@@ -142,45 +181,13 @@ pub(super) fn compose_fill_geometry_decision(
     else {
         return decision;
     };
-    let mut failure = None;
-    for geometry in FillGeometry::ALL {
-        if layers.is_empty() {
-            break;
-        }
-        let css_property = geometry.css_property();
-        let applied = match raw_fill_geometry_decision(geometry, ctx) {
-            Decision::Absent => Some(()),
-            Decision::Unresolved { reason, .. } => {
-                failure = Some((format!("{css_property}: {reason}"), reason));
-                break;
-            }
-            Decision::Winner {
-                value,
-                declaration_css_property,
-                ..
-            } => {
-                // The whole-position decision already applied this shorthand.
-                if matches!(geometry, FillGeometry::PositionX | FillGeometry::PositionY)
-                    && declaration_css_property != css_property
-                {
-                    continue;
-                }
-                apply_declared_geometry(geometry, &mut layers, &value)
-            }
-        };
-        if applied.is_none() {
-            let reason = format!("{css_property} requires unsupported layered-fill evaluation");
-            failure = Some((format!("{css_property}: {reason}"), reason));
-            break;
-        }
-    }
-    let value = match failure {
-        Some((text, reason)) => sm::StyleValue::Unresolved {
+    let value = match apply_sheet_geometry(&mut layers, FillGeometry::ALL, ctx) {
+        Err((text, reason)) => sm::StyleValue::Unresolved {
             text,
             reason,
             refinement: None,
         },
-        None => sm::StyleValue::FillLayers { layers },
+        Ok(()) => sm::StyleValue::FillLayers { layers },
     };
     Decision::Winner {
         value,

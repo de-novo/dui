@@ -1,16 +1,25 @@
 //! Shows a run as the developer's running server has it. The page of the shown screen stays open
 //! in dui's runtime; the other screens that a change reaches are loaded afresh, one after another.
 
+mod follower;
+mod kept;
+mod missed;
 mod page;
+mod repair;
 mod rest;
 mod saves;
 mod screens;
+mod turns;
 mod views;
 
 pub(super) use screens::ScreenSource;
 
-use crate::served_inputs::{ServedInput, ServedInputs};
-use screens::{Restylable, Screens};
+use crate::{
+    served_changes::SharedTexts,
+    served_inputs::{ServedInput, ServedInputs},
+};
+use kept::Restylable;
+use screens::{Note, Screens};
 use serde_json::{Value, json};
 use std::{
     sync::{
@@ -20,10 +29,13 @@ use std::{
     thread,
     time::{Duration, Instant},
 };
+use turns::Turns;
 use url::Url;
 use views::Views;
 
 const LONG_POLL: Duration = Duration::from_secs(8);
+/// How often to look whether a viewer is still there.
+const VIEWER_CHECK: Duration = Duration::from_secs(10);
 
 /// The run and the size that a viewer shows.
 #[derive(Clone, Debug, PartialEq)]
@@ -64,6 +76,8 @@ struct Inner {
     source: ScreenSource,
     state: Mutex<LiveState>,
     changed: Condvar,
+    /// What the server gave before.
+    texts: SharedTexts,
 }
 
 struct LiveState {
@@ -72,16 +86,29 @@ struct LiveState {
     /// The screen whose page stays open.
     shown: String,
     screens: Screens,
-    /// Counts what the server said, and what else asks for a look at all screens.
-    words: u64,
-    /// When the shown page took in something from the server last.
+    turns: Turns,
+    /// How far the page of the shown screen is.
+    page: Openness,
+    /// When the shown page took in something from the server last, or had everything of it.
     last_word: Option<Instant>,
-    /// The shown screen, and what to say about a saved file that the server is silent about.
-    silence: Option<(String, String)>,
+    /// Everything that the picture of the shown screen is made of was read after this.
+    read_after: Option<Instant>,
+    /// The shown screen, and what to say about a saved file that its page did not hear of.
+    silence: Option<(String, Note)>,
     /// What the server answered when all screens were looked at last.
     answers: ServedInputs,
     /// The stylesheets of the shown page.
     sheets: Vec<Arc<str>>,
+}
+
+/// Whether the page of the shown screen can take in what the server says.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Openness {
+    /// It loads what the server has now.
+    Opening,
+    /// It has loaded that. A page without a connection to the server stays like this.
+    Open,
+    Listening,
 }
 
 /// Ends what holds a copy of its flag.
@@ -173,9 +200,29 @@ impl LiveServer {
         }
         let mut drawn = Drawn::new(&self.common, frame.clone(), source);
         drawn.show(screen);
+        let is_first = views.len() == 0;
         views.add(frame, now, drawn);
         self.common.sizes.store(views.len(), Ordering::SeqCst);
+        if is_first {
+            let live = self.clone();
+            thread::spawn(move || live.end_after_the_last_viewer());
+        }
         Ok(())
+    }
+
+    /// Nobody asks any more once the last viewer is closed, and what is drawn must end all the
+    /// same. The next viewer has everything drawn again.
+    fn end_after_the_last_viewer(&self) {
+        loop {
+            thread::sleep(VIEWER_CHECK);
+            let Ok(mut views) = self.views.lock() else {
+                return;
+            };
+            if !views.end_unasked(Instant::now()) {
+                self.common.sizes.store(0, Ordering::SeqCst);
+                return;
+            }
+        }
     }
 
     /// The screens in `frame` that are newer than `since`, as soon as there is one.
@@ -203,8 +250,10 @@ impl Drawn {
             revision,
             shown: String::new(),
             screens: Screens::new(source.names(), revision),
-            words: 0,
+            turns: Turns::default(),
+            page: Openness::Opening,
             last_word: None,
+            read_after: None,
             silence: None,
             answers: ServedInputs::default(),
             sheets: Vec::new(),
@@ -215,6 +264,7 @@ impl Drawn {
             source,
             state: Mutex::new(state),
             changed: Condvar::new(),
+            texts: SharedTexts::default(),
         });
         let rest = Cancel::new();
         rest::start(&inner, &rest.0);
@@ -231,7 +281,10 @@ impl Drawn {
             return;
         }
         state.shown = screen.to_owned();
-        state.words += 1;
+        state.turns.rest();
+        state.turns.ask();
+        state.page = Openness::Opening;
+        state.read_after = None;
         // The old page ends here; its screen is one of the others now.
         self.page = Cancel::new();
         let cancel = Arc::clone(&self.page.0);
@@ -249,9 +302,38 @@ impl Common {
 }
 
 impl LiveState {
+    /// The shown page heard the server. What that changes is known when it took it in; what it
+    /// means for the other screens can be looked at already.
+    fn server_heard(&mut self) {
+        let now = Instant::now();
+        self.turns.hear(now);
+        self.take_as_word(now);
+    }
+
+    /// A word of the server can mean a change for any screen. What it only says again does not:
+    /// each question for a broken file makes it say the same to every open page.
     fn server_spoke(&mut self) {
-        self.words += 1;
-        self.last_word = Some(Instant::now());
+        self.turns.rest();
+        if !self.screens.take_echo() {
+            self.turns.ask();
+        }
+        self.take_as_word(Instant::now());
+    }
+
+    /// The page of the shown screen takes nothing in any more. One that was open has everything
+    /// that it loaded, and it is looked after whether the server has something else.
+    fn page_ended(&mut self) {
+        self.turns.rest();
+        if self.page == Openness::Listening {
+            self.page = Openness::Open;
+        }
+    }
+
+    /// What a page says before it listens is no answer to a save.
+    fn take_as_word(&mut self, now: Instant) {
+        if self.page == Openness::Listening {
+            self.last_word = Some(now);
+        }
     }
 }
 
@@ -278,8 +360,9 @@ impl Inner {
         }))
     }
 
-    /// Says from now on that the server is silent. Only something else is news for the viewer.
-    fn note(&self, cancel: &AtomicBool, silence: Option<(String, String)>) {
+    /// Says from now on what the shown page did not hear. Only something else is news for the
+    /// viewer.
+    fn note(&self, cancel: &AtomicBool, silence: Option<(String, Note)>) {
         if self.lock().is_some_and(|state| state.silence != silence) {
             self.change(cancel, |state| {
                 state.screens.note(silence.as_ref(), state.revision);

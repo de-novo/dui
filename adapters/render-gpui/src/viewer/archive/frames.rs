@@ -2,8 +2,8 @@
 //! viewer holds as many as its memory allows: the selected screen first, then those in view. A
 //! screen without one is drawn when it comes into view.
 
-use super::Archive;
-use crate::{RenderEnv, memory, model_in_turns::free_left};
+use super::{Archive, Card, Frame};
+use crate::{RenderEnv, Unfinished, memory, model_in_turns::free_left};
 use gpui::{Window, WindowTextSystem};
 use std::rc::Rc;
 
@@ -36,8 +36,26 @@ impl From<&Window> for Surface {
     }
 }
 
+/// How far a call brought the picture of a screen.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Drawing {
+    /// No screen waited for a picture.
+    Nothing,
+    /// The next call goes on. Until the last one the screen shows what it showed before.
+    Unfinished,
+    /// The screen has its picture, or says why it has none.
+    Done,
+}
+
+/// The screen that is being laid out.
+struct Begun {
+    card: usize,
+    layout: Unfinished,
+}
+
 /// The order in which screens get memory.
 pub(super) struct Frames {
+    begun: Option<Begun>,
     /// The screens in view, the most important one first.
     pub(super) in_view: Vec<usize>,
     pub(super) limit: usize,
@@ -46,6 +64,7 @@ pub(super) struct Frames {
 impl Default for Frames {
     fn default() -> Self {
         Self {
+            begun: None,
             in_view: Vec::new(),
             limit: LIMIT,
         }
@@ -57,12 +76,28 @@ impl Frames {
         let position = self.in_view.iter().position(|shown| *shown == card);
         position.unwrap_or(OUT_OF_VIEW)
     }
+
+    fn has_begun(&self, card: usize) -> bool {
+        self.begun.as_ref().is_some_and(|begun| begun.card == card)
+    }
+
+    /// Leaves the layout of `card` where it is: something that it was made from has changed.
+    pub(super) fn drop_begun(&mut self, card: usize) {
+        if self.has_begun(card) {
+            self.begun = None;
+        }
+    }
 }
 
 impl Archive {
     /// Says which screens are in view, the selected one first.
     pub fn show(&mut self, in_view: Vec<usize>) {
         self.frames.in_view = in_view;
+    }
+
+    /// The screens in view, the most important one first.
+    pub(in crate::viewer) fn in_view(&self) -> &[usize] {
+        &self.frames.in_view
     }
 
     /// Holds at most `bytes` before one more screen is drawn.
@@ -85,6 +120,7 @@ impl Archive {
     /// picture they have until it is their turn.
     pub fn lay_out(&mut self, env: &RenderEnv, surface: &Surface, only: Option<usize>) {
         if only.is_none() {
+            self.frames.begun = None;
             self.device_scale = surface.device_scale;
         }
         if let Err(reason) = self.select_viewport(env) {
@@ -107,44 +143,97 @@ impl Archive {
         }
     }
 
-    /// Takes a new picture of the screen `id`. One that is out of view waits.
-    pub fn draw_anew(
-        &mut self,
-        id: &str,
-        executed: Self,
-        env: &RenderEnv,
-        surface: &Surface,
-    ) -> Result<(), String> {
+    /// Takes a new picture of the screen `id`, which shows the old one until
+    /// [`Self::go_on_with`] drew it. False when nothing is left to do for it: a screen that is
+    /// out of view waits.
+    pub fn take_anew(&mut self, id: &str, executed: Self) -> Result<bool, String> {
         let index = self.replace_picture(id, executed)?;
         let card = &mut self.cards[index];
         if card.kept.is_some() && self.frames.rank(index) == OUT_OF_VIEW {
             card.wait(WAITING);
             card.put_model_away();
-        } else {
-            self.lay_out(env, surface, Some(index));
+            return Ok(false);
         }
-        Ok(())
+        card.wait_with_picture();
+        Ok(true)
     }
 
-    /// Draws the first screen in view that waits and for which there is room; whether it did.
-    pub fn draw_next(&mut self, env: &RenderEnv, surface: &Surface) -> bool {
-        let in_view = self.frames.in_view.iter();
-        let next = in_view.copied().find(|&card| {
-            let waits = |card: &super::Card| card.waits && card.has_model();
-            self.cards.get(card).is_some_and(waits) && self.can_have_room(card)
-        });
-        if let Some(card) = next {
-            self.draw(card, env, surface);
+    /// Draws the screen `id`, if it waits, until it is `late`.
+    pub fn go_on_with(
+        &mut self,
+        id: &str,
+        env: &RenderEnv,
+        surface: &Surface,
+        late: impl FnMut() -> bool,
+    ) -> Drawing {
+        let waiting = |card: &Card| card.id() == id && card.waits;
+        match self.cards.iter().position(waiting) {
+            Some(card) => self.draw_until(card, env, surface, late),
+            None => Drawing::Nothing,
         }
-        next.is_some()
     }
 
-    /// Draws a screen, unless more important ones leave no room for it.
-    fn draw(&mut self, index: usize, env: &RenderEnv, surface: &Surface) {
+    /// Draws the first screen in view that waits and for which there is room, until it is
+    /// `late`.
+    pub fn draw_next(
+        &mut self,
+        env: &RenderEnv,
+        surface: &Surface,
+        late: impl FnMut() -> bool,
+    ) -> Drawing {
+        match self.next_to_draw() {
+            Some(card) => self.draw_until(card, env, surface, late),
+            None => Drawing::Nothing,
+        }
+    }
+
+    /// The first screen in view that waits and for which there is room. When there is none,
+    /// those that still wait for their first picture say why.
+    pub(in crate::viewer) fn next_to_draw(&mut self) -> Option<usize> {
+        // A screen without a model waits for its file.
+        let waits = |card: &Card| card.waits && card.has_model();
+        let waits = |card: &usize| self.cards.get(*card).is_some_and(waits);
+        let in_view = self.frames.in_view.iter().copied();
+        let waiting: Vec<_> = in_view.filter(waits).collect();
+        let next = waiting
+            .iter()
+            .copied()
+            .find(|&card| self.frames.has_begun(card) || self.can_have_room(card));
+        if next.is_none() {
+            for card in waiting {
+                if self.cards[card].frame.is_err() {
+                    self.cards[card].wait(NO_ROOM);
+                }
+            }
+        }
+        next
+    }
+
+    /// Draws a screen at once.
+    fn draw(&mut self, card: usize, env: &RenderEnv, surface: &Surface) {
+        self.begin(card, env, surface);
+        self.go_on(|| false);
+    }
+
+    fn draw_until(
+        &mut self,
+        card: usize,
+        env: &RenderEnv,
+        surface: &Surface,
+        late: impl FnMut() -> bool,
+    ) -> Drawing {
+        if !self.frames.has_begun(card) {
+            self.begin(card, env, surface);
+        }
+        self.go_on(late)
+    }
+
+    /// Begins to draw a screen, unless more important ones leave no room for it.
+    fn begin(&mut self, index: usize, env: &RenderEnv, surface: &Surface) {
+        self.frames.begun = None;
         if !self.cards[index].has_model() {
             return;
         }
-        free_left(|| false);
         // The most important screen is drawn also when all others gave their pictures up.
         if !self.make_room(index) && self.frames.rank(index) != 0 {
             let card = &mut self.cards[index];
@@ -152,16 +241,42 @@ impl Archive {
             card.put_model_away();
             return;
         }
-        let env = &RenderEnv {
+        let env = RenderEnv {
             device_scale: surface.device_scale,
             ..env.clone()
         };
+        let layout = self.cards[index].begin_layout(env, surface);
+        match layout {
+            Ok(layout) => {
+                self.frames.begun = Some(Begun {
+                    card: index,
+                    layout,
+                });
+            }
+            Err(error) => self.end(index, Err(error)),
+        }
+    }
+
+    /// Goes on with the screen that is being laid out until it is `late`.
+    fn go_on(&mut self, late: impl FnMut() -> bool) -> Drawing {
+        let Some(Begun { card, layout }) = &mut self.frames.begun else {
+            return Drawing::Done;
+        };
+        let Some(frame) = layout.go_on(late) else {
+            return Drawing::Unfinished;
+        };
+        let card = *card;
+        self.frames.begun = None;
+        self.end(card, frame);
+        Drawing::Done
+    }
+
+    fn end(&mut self, index: usize, frame: Result<Frame, String>) {
         let card = &mut self.cards[index];
-        card.frame = card
-            .layout(env, surface)
+        card.frame = frame
+            .map(Rc::new)
             .map_err(|error| format!("Unrenderable · {error}"));
         card.waits = false;
-        card.put_model_away();
         self.make_room(index);
     }
 

@@ -150,6 +150,8 @@ pub(super) fn launch_desktop(tail: &[OsString]) -> Reply {
     };
     let output = cmd
         .args(arguments)
+        // The window drops nothing when it closes. Its temporary files go with those of dui.
+        .env("TMPDIR", tempfile::env::temp_dir())
         .output()
         .map_err(|e| failure(3, &e.to_string()))?;
     if !output.status.success() {

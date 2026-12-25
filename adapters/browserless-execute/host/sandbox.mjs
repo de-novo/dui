@@ -1,6 +1,6 @@
 // The document of this process and its global object. Creating it is the one import-time
 // effect: every other module only defines what `worker.mjs` installs later, in order.
-import { JSDOM, requestInterceptor } from 'jsdom';
+import { JSDOM, VirtualConsole, requestInterceptor } from 'jsdom';
 import { remoteStylesheetDecision } from '../remote-rules.mjs';
 import {
   bindWindowForResources, fetchLocal, remoteResourceEntry, resourceEntry, stylesheetFetchOwner,
@@ -79,8 +79,12 @@ const localResourceInterceptor = requestInterceptor(async (request, { element } 
   return new Response(null, { status: 404 });
 });
 
+// The report lists the exceptions of the page; the console gets what the engine itself cannot do.
+const ENGINE_ERRORS = ['css-parsing', 'not-implemented', 'resource-loading', 'xml-parsing'];
+
 export const dom = new JSDOM(html, {
   url: baseUrl,
+  virtualConsole: new VirtualConsole().forwardTo(console, { jsdomErrors: ENGINE_ERRORS }),
   runScripts: 'outside-only',
   includeNodeLocations: Boolean(documentScriptsMode && state._duiDialog),
   pretendToBeVisual: true,

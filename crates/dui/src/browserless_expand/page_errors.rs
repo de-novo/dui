@@ -18,6 +18,11 @@ pub(super) fn has_failed(output: &Value) -> bool {
         .is_some()
 }
 
+/// Whether an error stopped a part of the page, also one that a library reported in its place.
+pub(super) fn threw(output: &Value) -> bool {
+    output["moduleError"].is_object() || first(output, "errors").is_some()
+}
+
 /// The notes that a drawn page raised errors, and that it logged some that it caught.
 pub(super) fn page_errors_diagnostics(output: &Value) -> impl Iterator<Item = Diagnostic> {
     let note = |list, code: &str, did: &str| {
@@ -32,8 +37,25 @@ pub(super) fn page_errors_diagnostics(output: &Value) -> impl Iterator<Item = Di
         })
     };
     let raised = note("errors", "page-errors", "raised");
-    let logged = note("loggedErrors", "page-logged-errors", "caught and logged");
+    let logged = note("loggedErrors", "page-logged-errors", "caught");
     raised.into_iter().chain(logged)
+}
+
+/// The note that something covers the page which can be the server's own message to the developer.
+/// Nothing proves whose it is, so it is drawn.
+pub(super) fn unproven_message_diagnostic(output: &Value) -> Option<Diagnostic> {
+    const SHOWN: usize = 200;
+    let text = output["served"]["unprovenMessage"].as_str()?;
+    let words = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    let start: String = words.chars().take(SHOWN).collect();
+    let rest = if start == words { "" } else { "…" };
+    Some(Diagnostic {
+        code: "server-message-unproven".to_owned(),
+        message: format!(
+            "The text over the page can be a message of the development server or a part of the application: “{start}{rest}”"
+        ),
+        location: None,
+    })
 }
 
 /// Why a run ended without the asked page. An error on the way is the likely cause, so it is told
@@ -82,8 +104,32 @@ pub(super) fn message(error: &Value) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{has_failed, page_error_first, page_errors_diagnostics, with_page_error};
+    use super::{
+        has_failed, page_error_first, page_errors_diagnostics, threw, unproven_message_diagnostic,
+        with_page_error,
+    };
     use serde_json::json;
+
+    #[test]
+    fn an_error_of_the_page_is_told_from_a_page_that_is_missing_something() {
+        assert!(threw(&json!({"moduleError": {"message": "a"}})));
+        assert!(threw(&json!({"errors": [{"message": "a"}]})));
+        let silent = json!({"moduleError": null, "errors": [], "loggedErrors": [{"message": "a"}]});
+        assert!(!threw(&silent));
+    }
+
+    #[test]
+    fn a_text_that_can_be_the_servers_is_quoted_in_short() {
+        assert!(unproven_message_diagnostic(&json!({"served": {"message": "a"}})).is_none());
+        let note = |text: &str| {
+            let output = json!({"served": {"unprovenMessage": text}});
+            unproven_message_diagnostic(&output)
+                .expect("a note")
+                .message
+        };
+        assert!(note("Confirm\n order").ends_with("“Confirm order”"));
+        assert!(note(&"é".repeat(201)).ends_with("é…”"));
+    }
 
     #[test]
     fn only_a_page_that_raised_an_error_says_so() {
@@ -125,7 +171,7 @@ mod tests {
         assert_eq!(note.code, "page-logged-errors");
         assert!(
             note.message
-                .ends_with("logged 1 error(s) and went on. The first: Error: a")
+                .ends_with("caught 1 error(s) and went on. The first: Error: a")
         );
         assert_eq!(
             with_page_error("no root".into(), &caught),

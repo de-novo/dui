@@ -5,6 +5,7 @@ use crate::css_text::{components, split_top, words};
 pub use crate::position::parse_position;
 use crate::value::color;
 use dui_core::source_model::{self as m, StyleValue as V};
+use std::borrow::Cow;
 
 use crate::length_sum::{length_from_zero, style_value};
 
@@ -61,19 +62,24 @@ pub fn parse_layers(raw: &str) -> Option<Vec<m::FillLayer>> {
 fn image_reference(argument: &str) -> Option<m::FillImageReference> {
     let token = argument.trim();
     let url = match token.chars().next()? {
-        quote @ ('\'' | '"') => {
-            let quoted = token.strip_prefix(quote)?.strip_suffix(quote)?;
-            if quoted.contains(quote) {
-                return None;
-            }
-            quoted
-        }
+        '\'' | '"' => Cow::Owned(crate::syntax::decode_string_token(token)?),
         _ if token.contains(['\'', '"', '(', ')']) || token.chars().any(char::is_whitespace) => {
             return None;
         }
-        _ => token,
+        _ if token.contains('\\') => Cow::Owned(crate::syntax::unescape_css(token)),
+        _ => Cow::Borrowed(token),
     };
-    if url.is_empty() || url.contains('\\') || url.chars().any(char::is_control) {
+    let url = url.as_ref();
+    if url.is_empty() || url.chars().any(char::is_control) {
+        return None;
+    }
+    if (url.get(..11)).is_some_and(|start| start.eq_ignore_ascii_case("data:image/")) {
+        return Some(m::FillImageReference::External {
+            url: format!("data:image/{}", &url[11..]),
+        });
+    }
+    // The address of a file with an escape stays unresolved.
+    if token.contains('\\') {
         return None;
     }
     if let Some((scheme, rest)) = url.split_once("://")
@@ -88,11 +94,6 @@ fn image_reference(argument: &str) -> Option<m::FillImageReference> {
         }
         return Some(m::FillImageReference::External {
             url: format!("{}://{rest}", scheme.to_ascii_lowercase()),
-        });
-    }
-    if (url.get(..11)).is_some_and(|start| start.eq_ignore_ascii_case("data:image/")) {
-        return Some(m::FillImageReference::External {
-            url: format!("data:image/{}", &url[11..]),
         });
     }
     // An address from the root of the site; `//host/` is one of another site.
@@ -724,6 +725,14 @@ mod tests {
             reference(&format!("url(\"{svg}\")")),
             m::FillImageReference::External { url: svg.into() }
         );
+        // The quotes of the picture are escaped inside those of the address.
+        let quoted = r#"data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg"/>"#;
+        let escaped = format!("url(\"{}\")", quoted.replace('"', "\\\""));
+        let expected = m::FillImageReference::External { url: quoted.into() };
+        assert_eq!(reference(&escaped), expected);
+        let layers = parse_shorthand(&format!("{escaped} 50%/68px 48px no-repeat"));
+        assert!(matches!(&layers.expect("shorthand")[0].paint,
+                m::FillPaint::Image { reference, .. } if *reference == expected));
     }
 
     #[test]

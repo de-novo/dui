@@ -74,6 +74,19 @@ impl Screen {
 }
 
 #[test]
+fn a_model_is_read_in_the_form_in_which_it_is_sent() {
+    let model = models("style.corner")
+        .into_values()
+        .next()
+        .expect("a model");
+    let sent = dui_core::source_model::share_styles(model.clone());
+    assert!(dui_core::source_model::shares_styles(&sent.to_string()));
+    let read = |model: &Value| valid_model(&model.to_string());
+    assert_eq!(read(&sent), read(&model));
+    assert!(read(&sent).is_ok());
+}
+
+#[test]
 fn a_card_at_rest_on_a_map_shows_what_its_boxes_show() {
     let mut screen = Screen::new();
     let mut drawn = std::collections::BTreeSet::new();

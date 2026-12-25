@@ -8,6 +8,7 @@ use crate::{
     inline_svg::read_styles,
 };
 use serde_json::{Value, json};
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 
 /// Vector styles a child takes from its parent, other than those the shared style table
@@ -110,10 +111,16 @@ fn styles(
         if !wanted(property) {
             continue;
         }
-        // The rasterizer inherits by itself below the root. Writing the copy would also
-        // keep an element a `use` instantiates from taking the styles of the `use`.
-        if !root && declaration["provenance"] == "inherited" {
-            continue;
+        if !root {
+            match crate::svg_files::inside_drawing(declaration) {
+                None => continue,
+                Some(Cow::Owned(own)) => {
+                    winners.retain(|(name, ..)| *name != property);
+                    winners.push((property, own["value"].clone(), &declaration["from"]["text"]));
+                    continue;
+                }
+                Some(Cow::Borrowed(_)) => {}
+            }
         }
         // An attribute of the parent is a style too, which only the rasterizer knows.
         let inherits = !root && value["value"] == "inherit" && crate::is_inherited(property);

@@ -194,3 +194,38 @@ pub(super) enum AnimationLookup {
     // recurse into substitution. Treat dynamic names as possible matches.
     CustomProperty,
 }
+
+/// Where the rules of a candidate list stand in the table.
+pub(super) struct CandidateRuleIndices {
+    /// The rule at each place of the list; `None` for one that the table does not hold.
+    pub(super) by_place: Vec<Option<usize>>,
+    /// Each rule with its place, by rule.
+    places: Vec<(usize, usize)>,
+}
+
+impl CandidateRuleIndices {
+    pub(super) fn new(by_place: Vec<Option<usize>>) -> Self {
+        let mut places: Vec<_> = by_place
+            .iter()
+            .enumerate()
+            .filter_map(|(place, rule)| Some(((*rule)?, place)))
+            .collect();
+        places.sort_unstable();
+        Self { by_place, places }
+    }
+
+    pub(super) fn are_all_known(&self) -> bool {
+        self.places.len() == self.by_place.len()
+    }
+
+    /// The rules of the list among `rules`, in the order of the list.
+    pub(super) fn among(&self, rules: impl Iterator<Item = usize>) -> Vec<usize> {
+        let place_of = |rule: usize| {
+            let at = self.places.binary_search_by_key(&rule, |(rule, _)| *rule);
+            at.ok().map(|at| (self.places[at].1, rule))
+        };
+        let mut found: Vec<_> = rules.filter_map(place_of).collect();
+        found.sort_unstable();
+        found.into_iter().map(|(_, rule)| rule).collect()
+    }
+}

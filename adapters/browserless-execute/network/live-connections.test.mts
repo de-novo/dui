@@ -47,7 +47,8 @@ test("a page that is busy at its start keeps its connection to localhost", async
     const work = () => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 300);
     for (let part = 0; part < 4; part += 1) setTimeout(work, part);`;
   const port = await serve(context, addresses[0].address, script);
-  const pages = [1, 2, 3, 4].map(() => open(context, `http://localhost:${port}`, true));
+  const at = ["--served-address", addresses[0].address];
+  const pages = [1, 2, 3, 4].map(() => open(context, `http://localhost:${port}`, true, {}, at));
   const shown = pages.map(async (page) => {
     assert.equal((await page.next()).follow, "opened");
     return /<p>(.*?)<\/p>/.exec(page.result((await page.next()).result).html)?.[1];

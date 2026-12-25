@@ -1,13 +1,18 @@
 //! Executes the page that the server has for a screen, once or as long as the screen is shown.
 
-use super::{Condition, Inner, Outcome, ended, screens::Restylable};
+use super::{
+    Condition, Inner, LiveState, Openness, Outcome, ended,
+    follower::{Follower, Found},
+    kept::Restylable,
+    repair::{Ended, has_changed, unless_repaired, wait_for_repair},
+};
 use crate::{
     browserless_expand::{
         self, ExecuteOptions, ExecutionPreparation, KeptDocument, PrepareModelRequest,
-        PreparedExpansion, ServedStep,
+        PreparedExpansion, ServedStep, StaysOpen,
     },
     restyle::{Restyle, SheetSwaps},
-    served_inputs::{Reach, ServedInput, ServedInputs, ask, digest, reach},
+    served_inputs::{ServedFacts, ServedInputs},
     served_page::ServedPage,
     viewer::{
         executed_card::{executed_card, expansion_request},
@@ -19,8 +24,7 @@ use dui_expand::ExpandOptions;
 use dui_ports::FollowEnd;
 use serde_json::{Value, json};
 use std::{
-    collections::BTreeSet,
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::{Arc, atomic::AtomicBool},
     thread,
     time::{Duration, Instant, SystemTime},
@@ -28,63 +32,67 @@ use std::{
 use url::Url;
 
 const RETRY: Duration = Duration::from_secs(1);
-/// How often a script that the server refuses is asked for, or one that broke the page.
-const REPAIR_CHECK: Duration = Duration::from_millis(250);
-/// How often everything that a broken page loaded is asked for at first, and how often a script that
-/// broke it after a while.
-const WHOLE_CHECK: Duration = Duration::from_secs(2);
-/// How often everything is asked for after a while.
-const LATE_CHECK: Duration = Duration::from_secs(5);
-/// How long to wait for a refused script. The script that names it may be the one that is repaired.
-const REPAIR_WAIT: Duration = Duration::from_secs(10);
-/// How long a page that ended without a word of what it loaded waits, for a change of what is known
-/// of the server. A busy machine can be the reason for such an end.
-const UNNAMED_WAIT: Duration = Duration::from_secs(30);
+/// What the page of a screen says while it is opened and stays open.
+pub(super) enum PageStep {
+    Heard,
+    Unchanged,
+    /// The end of an execution and the stylesheets of the document.
+    Settled(Outcome, Vec<Arc<str>>),
+    Opened(Option<Box<ServedFacts>>),
+    Listens,
+    /// It has loaded `inputs`, computes for long already and takes in nothing more until `over` is
+    /// set. It has come to nothing yet.
+    Computing {
+        inputs: ServedInputs,
+        over: Arc<AtomicBool>,
+    },
+}
+
+pub(super) type TakeStep<'t> = &'t mut dyn FnMut(PageStep) -> bool;
 
 /// Follows the page of `screen` until `cancel`, over reloads and restarts of the server.
 pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
     let origin = &inner.common.origin;
-    let say = |condition: Condition| {
-        inner.change(cancel, |state| {
-            let revision = state.revision;
-            state.screens.set_condition(screen, condition, revision);
-        });
-    };
+    let say = |condition: Condition| say(inner, screen, condition, cancel);
     let folder = tempfile::tempdir().ok();
     let opened_with = folder.map(|folder| (folder.path().join("opened-with"), folder));
+    let opened_with = opened_with.as_ref().map(|(file, _)| file.as_path());
+    // A page that was kept for the picture saves the first one of two executions.
+    let mut is_kept_right = true;
+    let mut missed = ServedInputs::new();
+    // The page that did not come to rest before this one.
+    let mut stuck: Option<Ended> = None;
     while !ended(cancel) {
-        let mut opened = false;
-        let mut lost = None;
-        // What the page loaded that ended without a picture, and the scripts that broke it.
-        let mut failed = None;
-        let end = inner.source.work(screen, &inner.frame).and_then(|work| {
-            let mut page = Page::open(origin, work, cancel)?;
-            page.execute.opened_with = opened_with.as_ref().map(|(file, _)| file.clone());
-            browserless_expand::served_model(page.model(), &page.request(), &mut |step| {
-                let outcome = page.outcome(step);
-                if let Some((end, _)) = &outcome {
-                    // A save can break the page between its first picture and the one that stays.
-                    let is_broken = end.picture.is_err();
-                    failed = is_broken.then(|| (end.inputs.clone(), end.failed.clone()));
-                }
-                let goes_on = inner.change(cancel, |state| {
-                    let revision = state.revision;
-                    if let Some((outcome, sheets)) = outcome {
-                        let missing = state.screens.finish(screen, outcome, revision);
-                        // A page that is open already takes in the repair by itself.
-                        lost = missing.filter(|_| !opened);
-                        if lost.is_none() {
-                            state.sheets = sheets;
-                        }
-                    }
-                    state.server_spoke();
-                });
-                opened = true;
-                goes_on && lost.is_none()
-            })
-        });
-        if let Some(script) = lost {
+        inner.change(cancel, |state| state.page = Openness::Opening);
+        let before = stuck.take();
+        let opening = Opening {
+            opened_with,
+            is_kept_right,
+            known: &missed,
+        };
+        let run = |attempt: &Arc<AtomicBool>, at_rest: &AtomicBool| {
+            open(inner, screen, opening, attempt, at_rest)
+        };
+        let end = unless_repaired(inner, screen, before.as_ref(), cancel, run);
+        is_kept_right = false;
+        // A page that ended takes nothing in any more.
+        inner.change(cancel, LiveState::page_ended);
+        let Some((found, end)) = end else {
+            continue;
+        };
+        if let Some(script) = found.lost {
             wait_for_repair(origin, &script, cancel);
+            continue;
+        }
+        if found.is_overtaken {
+            inner.change(cancel, |state| state.server_spoke());
+            say(Condition::Loading);
+            continue;
+        }
+        if let Some(newly_missed) = found.missed {
+            is_kept_right = true;
+            missed.extend(newly_missed);
+            say(Condition::Loading);
             continue;
         }
         match end {
@@ -101,22 +109,14 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
                     state.screens.forget_failure(screen, revision);
                 });
             }
-            Ok(FollowEnd::Closed) => match failed {
-                // The card has the reason already.
-                Some((loaded, broken)) => {
-                    if has_changed(inner, screen, (&loaded, &broken), cancel) {
-                        // What comes next is about the new version, also when that is refused.
-                        inner.change(cancel, |state| state.server_spoke());
-                        say(Condition::Loading);
-                    }
-                }
-                None => {
-                    // Its process ended by itself. An error of the page has an outcome.
-                    let reason = "the process that runs the page ended before its first picture";
-                    say(Condition::Failed(format!("{reason}; it is started again")));
-                    thread::sleep(RETRY);
-                }
-            },
+            Ok(FollowEnd::Closed) => after_the_end(inner, screen, found.last, cancel),
+            // A new page may do better, but not twice with the same files.
+            Ok(FollowEnd::Stuck) => {
+                let same = |page: &Ended| before.is_some_and(|it| it.loaded == page.loaded);
+                stuck = found.last.filter(|page| {
+                    !same(page) || !has_changed(inner, screen, page, &|| !ended(cancel))
+                });
+            }
             Err(reason) => {
                 say(Condition::Failed(reason));
                 thread::sleep(RETRY);
@@ -125,79 +125,69 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
     }
 }
 
-/// How long to leave the server alone after it was asked for the scripts that broke a page, or for
-/// everything the page loaded, which took it `round`. The longer the error stands, the longer.
-fn pause_after(is_whole: bool, waited: Duration, round: Duration) -> Duration {
-    if is_whole {
-        let pause = (waited / 10).clamp(WHOLE_CHECK, LATE_CHECK);
-        pause.max(round * 4)
-    } else {
-        (waited / 20).clamp(REPAIR_CHECK, WHOLE_CHECK)
-    }
+fn say(inner: &Inner, screen: &str, condition: Condition, cancel: &AtomicBool) {
+    inner.change(cancel, |state| {
+        let revision = state.revision;
+        state.screens.set_condition(screen, condition, revision);
+    });
 }
 
-/// Waits until the server answers `script`, for a while.
-fn wait_for_repair(origin: &Url, script: &ServedInput, cancel: &AtomicBool) {
-    let started = Instant::now();
-    while !ended(cancel) && started.elapsed() < REPAIR_WAIT {
-        thread::sleep(REPAIR_CHECK);
-        let answers = ask(origin, [script.clone()].into(), |_, _| ());
-        if answers.is_some_and(|answers| answers.get(script) == Some(&Some(()))) {
-            return;
-        }
-    }
+/// What the page of a screen is opened with.
+#[derive(Clone, Copy)]
+struct Opening<'a> {
+    /// Where it writes what it had at its start, for a later page in its place.
+    opened_with: Option<&'a Path>,
+    /// The page that was kept for the picture can be opened again.
+    is_kept_right: bool,
+    /// The answers that pages before it missed.
+    known: &'a ServedInputs,
 }
 
-/// Waits until the server has another version of something that the failed page `loaded`: the same
-/// scripts would fail again. A page that listens to its server stays open and never gets here. The
-/// repair is most likely in one of the `broken` scripts, so they are asked for more often than the
-/// others: a developer's server can have a file for each module. False when nothing changed in a page
-/// that names nothing it loaded.
-fn has_changed(
+/// Opens the page of `screen` and keeps it open until `cancel` or until it ends. Sets `at_rest` as
+/// soon as it is open.
+fn open(
     inner: &Inner,
     screen: &str,
-    (loaded, broken): (&ServedInputs, &[ServedInput]),
-    cancel: &AtomicBool,
-) -> bool {
-    let is_named = !loaded.is_empty();
-    let known = inner.lock().map(|state| {
-        let pictured = state.screens.loaded(screen);
-        let mut known = [loaded, &pictured, &state.answers].into_iter();
-        known
-            .find(|inputs| !inputs.is_empty())
-            .cloned()
-            .unwrap_or_default()
-    });
-    let known = known.unwrap_or_default();
-    let started = Instant::now();
-    let mut broken_at = started;
-    let mut all_at = started + WHOLE_CHECK;
-    while !ended(cancel) && (is_named || started.elapsed() < UNNAMED_WAIT) {
-        thread::sleep(REPAIR_CHECK);
-        let round = Instant::now();
-        let is_whole = round >= all_at;
-        let wanted: BTreeSet<_> = if is_whole {
-            known.keys().cloned().collect()
-        } else if round >= broken_at {
-            broken.iter().cloned().collect()
-        } else {
-            BTreeSet::new()
-        };
-        if wanted.is_empty() {
-            continue;
+    opening: Opening<'_>,
+    cancel: &Arc<AtomicBool>,
+    at_rest: &AtomicBool,
+) -> (Found, Result<FollowEnd, String>) {
+    let mut follower = Follower::new(inner, screen, cancel, at_rest);
+    let stays = StaysOpen {
+        cancellation: Arc::clone(cancel),
+        opened_with: opening.opened_with.map(Path::to_owned),
+    };
+    let kept = opening.is_kept_right.then(|| follower.kept()).flatten();
+    let mut take = |step: PageStep| follower.take(step, opening.known);
+    let end = match kept {
+        Some((page, is_drawn)) => page.follow(stays, is_drawn, &mut take),
+        None => inner.source.work(screen, &inner.frame).and_then(|work| {
+            Page::open(&inner.common.origin, work, cancel)?.follow(stays, &mut take)
+        }),
+    };
+    (follower.found, end)
+}
+
+/// Waits after a page that ended by itself until it makes sense to open it again.
+fn after_the_end(inner: &Inner, screen: &str, last: Option<Ended>, cancel: &AtomicBool) {
+    match last {
+        // The card has the reason already, or the picture of a page that nothing keeps open: a
+        // server of built files tells it nothing.
+        Some(page) => {
+            if has_changed(inner, screen, &page, &|| !ended(cancel)) {
+                // What comes next is about the new version, also when that is refused.
+                inner.change(cancel, |state| state.server_spoke());
+                say(inner, screen, Condition::Loading, cancel);
+            }
         }
-        let now = ask(&inner.common.origin, wanted, |_, body| digest(&body));
-        if now.is_some_and(|now| reach(&known, &now) != Reach::Same) {
-            return true;
-        }
-        let next = Instant::now() + pause_after(is_whole, started.elapsed(), round.elapsed());
-        if is_whole {
-            all_at = next;
-        } else {
-            broken_at = next;
+        None => {
+            // Its process ended by itself. An error of the page has an outcome.
+            let reason = "the process that runs the page ended before its first picture";
+            let reason = Condition::Failed(format!("{reason}; it is started again"));
+            say(inner, screen, reason, cancel);
+            thread::sleep(RETRY);
         }
     }
-    false
 }
 
 /// Loads the page of `screen` once.
@@ -244,6 +234,18 @@ impl Restylable for KeptPage {
         self.document.is_refuted()
     }
 
+    fn follow(
+        &self,
+        stays: StaysOpen,
+        is_drawn: bool,
+        take: TakeStep<'_>,
+    ) -> Result<FollowEnd, String> {
+        let page = &self.page;
+        let mut take = |step: ServedStep<'_>| take(page.step(step));
+        let document = &self.document;
+        document.follow(page.model(), &page.request(), stays, is_drawn, &mut take)
+    }
+
     fn restyled(&self, swaps: &SheetSwaps) -> Result<(Arc<[u8]>, Value), String> {
         let request = self.page.request();
         let step = self.document.restyled(self.page.model(), &request, swaps)?;
@@ -285,6 +287,13 @@ impl Page {
         })
     }
 
+    /// Opens the page, draws it, and keeps it open.
+    fn follow(mut self, stays: StaysOpen, take: TakeStep<'_>) -> Result<FollowEnd, String> {
+        self.execute.opened_with = stays.opened_with;
+        let mut take = |step: ServedStep<'_>| take(self.step(step));
+        browserless_expand::served_model(self.model(), &self.request(), &mut take)
+    }
+
     fn model(&self) -> &SourceModel {
         self.work.model.source()
     }
@@ -303,8 +312,23 @@ impl Page {
         }
     }
 
-    /// The end of a step and the stylesheets of the document; nothing for a word of the server
-    /// that changed nothing.
+    fn step(&self, step: ServedStep<'_>) -> PageStep {
+        match step {
+            ServedStep::Heard => PageStep::Heard,
+            ServedStep::Listens => PageStep::Listens,
+            ServedStep::Opened(facts) => PageStep::Opened(facts),
+            ServedStep::Unchanged => PageStep::Unchanged,
+            ServedStep::Computing { inputs, over } => PageStep::Computing { inputs, over },
+            step @ ServedStep::Settled(..) => self
+                .outcome(step)
+                .map_or(PageStep::Unchanged, |(outcome, sheets)| {
+                    PageStep::Settled(outcome, sheets)
+                }),
+        }
+    }
+
+    /// The end of a step and the stylesheets of the document; nothing for a step that ends no
+    /// execution.
     fn outcome(&self, step: ServedStep<'_>) -> Option<(Outcome, Vec<Arc<str>>)> {
         let ServedStep::Settled(mut prepared, mut times) = step else {
             return None;
@@ -361,25 +385,4 @@ fn epoch_ms() -> f64 {
     SystemTime::now()
         .duration_since(SystemTime::UNIX_EPOCH)
         .map_or(0.0, |time| time.as_secs_f64() * 1000.0)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::pause_after;
-    use std::time::Duration;
-
-    #[test]
-    fn the_server_is_asked_more_rarely_the_longer_an_error_stands() {
-        let pauses = |is_whole| {
-            [0, 20, 40, 600].map(|waited| {
-                let round = Duration::from_millis(100);
-                pause_after(is_whole, Duration::from_secs(waited), round).as_millis()
-            })
-        };
-        assert_eq!(pauses(false), [250, 1000, 2000, 2000]);
-        assert_eq!(pauses(true), [2000, 2000, 4000, 5000]);
-        // A slow server is left alone for longer.
-        let slow = pause_after(true, Duration::ZERO, Duration::from_secs(3));
-        assert_eq!(slow, Duration::from_secs(12));
-    }
 }

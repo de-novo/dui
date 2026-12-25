@@ -28,6 +28,8 @@ export const heapCapBytes = num('--heap-cap-bytes', 0);
 export const documentScriptsMode = process.argv.includes('--document-scripts');
 // The page comes from a running local server at the origin of the base URL.
 export const servedMode = process.argv.includes('--served');
+// The address of that server, where its name is `localhost`.
+export const servedAddress = opt('--served-address');
 export const followMode = process.argv.includes('--follow');
 // Where a followed page leaves the errors that it opened with, for the one that is opened in its place.
 export const openedWithPath = opt('--opened-with');

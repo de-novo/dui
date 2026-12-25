@@ -118,7 +118,9 @@ impl Viewer {
             let active = self.selected.and_then(|i| self.active_value_set(i));
             obj.insert("activeValueSet".into(), json!(active));
             obj.insert("live".into(), self.live_report());
-            obj.insert("inView".into(), json!(painted.in_view));
+            let in_view = self.archive.in_view().iter();
+            let in_view: Vec<_> = in_view.map(|&i| self.archive.cards[i].id()).collect();
+            obj.insert("inView".into(), json!(in_view));
             obj.insert(
                 "pendingCard".into(),
                 json!(painted.pending_card.map(|i| &self.archive.cards[i].route)),

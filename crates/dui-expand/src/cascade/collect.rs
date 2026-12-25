@@ -10,6 +10,7 @@ use super::media::style_condition_state;
 use super::presentation::presentation_properties;
 use super::report::{CASCADE_REASON, CascadeDecisionItem, DecisionLog};
 use super::rule_lookup::{inferred_candidate_rule_ids, inferred_reference, singleton};
+use super::touched::{TouchedOn, TouchedProperties};
 use super::transform::{initial_grid_template_none_decision, initial_transform_none_decision};
 use super::user_agent::{
     important_element_attached_challenger, user_agent_has_important_candidate,
@@ -26,6 +27,7 @@ pub(super) struct DecisionCollector<'a> {
     /// Properties some rule, attribute or animation may set on an element that does not
     /// declare them.
     completion_properties: &'a BTreeSet<sm::StyleProperty>,
+    touched: TouchedProperties,
     pub(super) decisions: BTreeMap<String, Vec<CascadeDecisionItem>>,
     pub(super) log: DecisionLog,
 }
@@ -38,6 +40,14 @@ impl<'a> DecisionCollector<'a> {
         Self {
             pass,
             completion_properties,
+            touched: TouchedProperties::of(
+                pass,
+                completion_properties.iter().copied().chain(
+                    user_agent_properties()
+                        .iter()
+                        .map(|(property, _)| *property),
+                ),
+            ),
             decisions: BTreeMap::new(),
             log: DecisionLog::default(),
         }
@@ -107,7 +117,20 @@ impl<'a> DecisionCollector<'a> {
         presentation: &BTreeSet<sm::StyleProperty>,
         decided: &mut Vec<CascadeDecisionItem>,
     ) {
+        let touched = self.touched.on(ctx);
         for property in self.completion_properties.iter().copied() {
+            if is_untouched(touched.as_ref(), property) && !presentation.contains(&property) {
+                // A debug build asks the cascade all the same.
+                debug_assert!(
+                    matches!(
+                        decide_undeclared(ctx, property, self.pass.settled_execution),
+                        Decision::Absent
+                    ),
+                    "{property:?} of {} is decided by a rule that was not seen",
+                    element.id
+                );
+                continue;
+            }
             let already_decided = decided
                 .iter()
                 .any(|(_, existing, ..)| *existing == property);
@@ -127,7 +150,11 @@ impl<'a> DecisionCollector<'a> {
                 && property != sm::StyleProperty::ClipShape
                 && !presentation.contains(&property)
                 && !(self.pass.settled_execution
-                    && settled_animation::may_supply(ctx.table, &css_property))
+                    && settled_animation::may_supply(
+                        ctx.table,
+                        ctx.tree.table_identity,
+                        &css_property,
+                    ))
             {
                 continue;
             }
@@ -165,7 +192,20 @@ impl<'a> DecisionCollector<'a> {
             && let Some(ctx) = self.pass.of(element)
         {
             let decided = self.decisions.entry(element.id.clone()).or_default();
+            let touched = self.touched.on(ctx);
             for &(property, ref css_property) in user_agent_properties() {
+                if is_untouched(touched.as_ref(), property) {
+                    debug_assert!(
+                        !is_from_user_agent(&decide_undeclared(
+                            ctx,
+                            property,
+                            self.pass.settled_execution
+                        )),
+                        "{property:?} of {} is decided by a rule that was not seen",
+                        element.id
+                    );
+                    continue;
+                }
                 let declared = element
                     .style
                     .iter()
@@ -198,9 +238,7 @@ impl<'a> DecisionCollector<'a> {
                 if declared && !winner_is_important(ctx.table, table_id, &decision) {
                     continue;
                 }
-                if let Decision::Winner { from, .. } = &decision
-                    && from.syntax == sm::StyleSyntax::UserAgent
-                {
+                if is_from_user_agent(&decision) {
                     self.log
                         .record(&element.id, property, &reference, &decision);
                     decided.push((usize::MAX, property, reference.css_property, decision));
@@ -211,6 +249,28 @@ impl<'a> DecisionCollector<'a> {
             self.collect_user_agent(child);
         }
     }
+}
+
+/// Whether no rule or keyframe of the page sets this property on the element.
+fn is_untouched(touched: Option<&TouchedOn<'_>>, property: sm::StyleProperty) -> bool {
+    touched.is_some_and(|touched| !touched.contains(property))
+}
+
+fn is_from_user_agent(decision: &Decision) -> bool {
+    matches!(decision, Decision::Winner { from, .. } if from.syntax == sm::StyleSyntax::UserAgent)
+}
+
+/// What the cascade says of a property that the element does not declare.
+fn decide_undeclared(
+    ctx: ElementCascadeCtx<'_>,
+    property: sm::StyleProperty,
+    settled_execution: bool,
+) -> Decision {
+    inferred_reference(property).map_or(Decision::Absent, |(reference, css_property)| {
+        let table_id = ctx.tree.table_identity;
+        let rule_ids = inferred_candidate_rule_ids(ctx.table, table_id, &css_property);
+        decide_declaration(ctx, property, &reference, Some(rule_ids), settled_execution)
+    })
 }
 
 fn condition_may_hold(declaration: &sm::StyleDeclaration, ctx: ElementCascadeCtx<'_>) -> bool {

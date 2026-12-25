@@ -5,7 +5,7 @@ import { mkdirSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { MessageChannel, Worker, receiveMessageOnPort } from "node:worker_threads";
 import { sha256Hex } from "../host/digest.mjs";
-import { baseUrl, followMode, root, servedMode } from "../host/options.mjs";
+import { baseUrl, followMode, root, servedAddress, servedMode } from "../host/options.mjs";
 import { wallClockNow } from "../host/wall-clock.mjs";
 import { network } from "./ledger.mjs";
 import { noteServedInput } from "./served-inputs.mts";
@@ -36,7 +36,7 @@ export const RESOURCE_TIMEOUT = `No response bytes for ${RESOURCE_IDLE_MS / 1000
 const CLIENT = `
 const { parentPort, workerData } = require('node:worker_threads');
 const http = require('node:http');
-const { signal, port, origin, follow, idleMs, timeoutReason } = workerData;
+const { signal, port, origin, address, follow, idleMs, timeoutReason } = workerData;
 const flag = new Int32Array(signal);
 // This thread keeps running while the page waits synchronously for a file. Wake that
 // wait and also tell the event loop, in case the page is idle or awaiting a fetch.
@@ -54,7 +54,12 @@ if (follow) {
     pipe.once('end', end).once('error', end).resume();
   }
 }
-const agent = new http.Agent({ keepAlive: true, maxSockets: 24 });
+// A URL names localhost or an address; localhost is the address that the document came from.
+const lookup = (host, options, found) => {
+  const family = address.includes(':') ? 6 : 4;
+  process.nextTick(() => options.all ? found(null, [{ address, family }]) : found(null, address, family));
+};
+const agent = new http.Agent({ keepAlive: true, maxSockets: 24, ...(address ? { lookup } : {}) });
 function get(url, headers, hops, done) {
   const fail = (error) => done({ status: 0, error: String(error), final: url, type: null, body: null });
   const target = new URL(url);
@@ -110,6 +115,7 @@ if (servedMode) {
       signal: flag.buffer,
       port: port2,
       origin: servedOrigin,
+      address: servedAddress,
       follow: followMode,
       idleMs: RESOURCE_IDLE_MS,
       timeoutReason: RESOURCE_TIMEOUT,
@@ -124,9 +130,25 @@ if (servedMode) {
 const ACCEPT: Record<string, string> = {
   document: "text/html,application/xhtml+xml",
   style: "text/css,*/*;q=0.1",
+  image: "image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5",
 };
+// A server may answer these otherwise than a script of the same address.
+const ANSWERED_APART = new Set(["document", "style", "image", "font"]);
 function keyOf(url: string, destination: string) {
-  return destination === "document" || destination === "style" ? `${destination} ${url}` : url;
+  return ANSWERED_APART.has(destination) ? `${destination} ${url}` : url;
+}
+// The server of a single-page app answers an address that it does not have with the page of the
+// app. That is no image and no font, whatever the page says.
+function isPageInPlace(destination: string, { type, body }: Reply) {
+  if (destination !== "image" && destination !== "font") return false;
+  const isHtml = type?.split(";")[0].trim().toLowerCase() === "text/html";
+  return (
+    isHtml &&
+    Buffer.from(body ?? [])
+      .toString("latin1")
+      .trimStart()
+      .startsWith("<")
+  );
 }
 /** Asks for a resource that will be needed soon; a later read finds it on its way. */
 export function requestServed(url: string, destination = "script") {
@@ -190,7 +212,11 @@ function answerOf(url: string, destination: string): Answer {
     newestScripts.set(new URL(url).pathname, served.file);
     servedStatistics.scripts += 1;
   }
-  noteServedInput(url, destination, served && reply.body);
+  noteServedInput(
+    url,
+    destination,
+    isPageInPlace(destination, reply) ? null : served && reply.body,
+  );
   const answer = {
     served,
     fetched: false,

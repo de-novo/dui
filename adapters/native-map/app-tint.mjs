@@ -3,7 +3,7 @@
 // and none (`null`) brings the color of the system back. rules/input/app-tint.v1.json names where a
 // platform says it and the colors of a look that change with it.
 import { readFileSync } from "node:fs";
-import { color } from "./color-values.mjs";
+import { color } from "./rust.mts";
 
 const { platforms } = JSON.parse(readFileSync(new URL("../../rules/input/app-tint.v1.json", import.meta.url), "utf8"));
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);

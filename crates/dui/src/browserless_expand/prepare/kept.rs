@@ -4,23 +4,25 @@
 use super::{
     super::{
         exact_json::parse_exact_json_value, probe::restyled_model, probe_context::ProbeContext,
-        request::PrepareModelRequest,
+        request::PrepareModelRequest, shown_state::label,
     },
     first_run::{FirstRun, RecoveredReads},
-    follow::{ServedDocument, ServedStep, failed, milliseconds, reason_of},
+    follow::{ServedDocument, ServedStep, Take, failed, milliseconds, reason_of},
     layout_bridge::KnownGeometry,
     opening,
     plan::{ExecutionPlan, plan_execution},
 };
 use crate::restyle::SheetSwaps;
-use dui_core::source_model::SourceModel;
+use dui_core::source_model::{ShownState, SourceModel};
 use dui_css::cascade::ElementNames;
+use dui_ports::FollowEnd;
 use flate2::{Compression, read::GzDecoder, write::GzEncoder};
 use serde_json::{Value, json};
 use std::{
     collections::BTreeSet,
     io::Read as _,
-    sync::{Mutex, PoisonError},
+    path::PathBuf,
+    sync::{Arc, Mutex, PoisonError, atomic::AtomicBool},
     time::Instant,
 };
 
@@ -32,33 +34,46 @@ pub struct KeptDocument {
     output: Vec<u8>,
     elements: BTreeSet<ElementNames>,
     known: Mutex<KnownGeometry>,
+    state: Option<String>,
+    /// The state that is shown in place of the default, with the reason.
+    shown: Option<ShownState>,
+}
+
+/// What a page that stays open needs beside its document.
+pub(crate) struct StaysOpen {
+    pub(crate) cancellation: Arc<AtomicBool>,
+    /// Where it writes what it had at its start, for a later page in its place.
+    pub(crate) opened_with: Option<PathBuf>,
 }
 
 /// Executes the served document once and gives what it comes to.
-pub fn load_served_model<'a>(
+pub(super) fn load_page<'a>(
     model: &'a SourceModel,
     request: &'a PrepareModelRequest<'a>,
     take: impl FnOnce(ServedStep<'_>),
 ) -> Result<Option<KeptDocument>, String> {
     let plan = plan_execution(model, request).map_err(reason_of)?;
     let started = Instant::now();
+    let chosen = match opening::open(model, request, &plan) {
+        Ok(chosen) => chosen,
+        Err(failure) => {
+            take(failed(model, request, failure));
+            return Ok(None);
+        }
+    };
+    let state = chosen.state_name(request.state).map(str::to_owned);
     let FirstRun {
         active,
         output,
         model: executed,
         recovered,
-    } = match opening::open(model, request, &plan) {
-        Ok(chosen) => chosen.run,
-        Err(failure) => {
-            take(failed(model, failure));
-            return Ok(None);
-        }
-    };
+    } = chosen.run;
     let loaded = milliseconds(started);
     let known = Mutex::default();
     let document = ServedDocument {
         model,
         request,
+        state: state.as_deref(),
         plan: &plan,
         active: &active,
         recovered: &recovered,
@@ -73,10 +88,17 @@ pub fn load_served_model<'a>(
         active,
         recovered,
         known,
+        state,
+        shown: None,
     }))
 }
 
 impl KeptDocument {
+    /// The same document, which is that of the state `shown`.
+    pub(super) fn showing(self, shown: Option<ShownState>) -> Self {
+        Self { shown, ..self }
+    }
+
     /// The names that a selector can find in the document.
     pub fn elements(&self) -> &BTreeSet<ElementNames> {
         &self.elements
@@ -87,6 +109,43 @@ impl KeptDocument {
     pub fn is_refuted(&self) -> bool {
         let known = self.known.lock().unwrap_or_else(PoisonError::into_inner);
         known.refuted.is_some()
+    }
+
+    /// The state that is shown in place of the default.
+    pub(super) fn shown(&self) -> Option<&ShownState> {
+        self.shown.as_ref()
+    }
+
+    /// Opens the document again and keeps it open, with the sizes that it was told. A picture
+    /// that `is_drawn` of it needs no other one while the server has nothing else.
+    pub(super) fn reopen(
+        &self,
+        model: &SourceModel,
+        request: &PrepareModelRequest<'_>,
+        page: StaysOpen,
+        is_drawn: bool,
+        take: Take<'_>,
+    ) -> Result<FollowEnd, String> {
+        let active = ProbeContext {
+            cancellation: Some(page.cancellation),
+            opened_with: page.opened_with,
+            known_stylesheets: Some(Arc::default()),
+            ..self.active.clone()
+        };
+        // The document that is kept stays as it is.
+        let known = self.known.lock().unwrap_or_else(PoisonError::into_inner);
+        let known = Mutex::new(known.clone());
+        let document = ServedDocument {
+            model,
+            request,
+            state: self.state.as_deref(),
+            plan: &self.plan,
+            active: &active,
+            recovered: &self.recovered,
+            known: &known,
+        };
+        let drawn = is_drawn.then(|| unpack(&self.output)).flatten();
+        document.follow(drawn, take)
     }
 
     /// What the document comes to with other texts of its stylesheets, without running it.
@@ -104,12 +163,17 @@ impl KeptDocument {
         let document = ServedDocument {
             model,
             request,
+            state: self.state.as_deref(),
             plan: &self.plan,
             active: &self.active,
             recovered: &self.recovered,
             known: &self.known,
         };
-        Ok(document.resumed(output, executed, times))
+        let mut step = document.resumed(output, executed, times);
+        if let (Some(shown), ServedStep::Settled(page, _)) = (&self.shown, &mut step) {
+            label(page, request, shown);
+        }
+        Ok(step)
     }
 }
 

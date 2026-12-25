@@ -2,9 +2,10 @@
 
 use super::{
     Rect, Viewer,
-    archive::{Card, Frame, NO_ROOM, WAITING},
+    archive::{Card, Drawing, Frame, NO_ROOM, WAITING},
     caption::{Beside, caption_text, cut},
     edge,
+    rest::{a_while, idle},
     ui::Palette,
 };
 use dui_layout::BoxNode;
@@ -23,8 +24,6 @@ const FOR_LATER: Duration = Duration::from_millis(8);
 #[derive(Default)]
 pub(super) struct Painted {
     pub(super) screens: usize,
-    /// Unlike the filter results, these cards intersect the window.
-    pub(super) in_view: usize,
     /// First card still missing a picture, including one needed for the next move.
     pub(super) pending_card: Option<usize>,
     /// Screens in view that have no picture yet, or for which there is no memory.
@@ -190,8 +189,8 @@ impl Viewer {
         self.camera.frame(rect).intersects(&canvas)
     }
 
-    /// Draws one of the screens that came into view without a picture; another frame draws the
-    /// next one, so that the map stays usable meanwhile. None is drawn while the map moves.
+    /// Sees to the screens that came into view without a picture. None is laid out while the
+    /// map moves.
     pub(super) fn draw_waiting(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let rect_at = self.card_rects();
         let mut in_view: Vec<_> = self
@@ -203,21 +202,52 @@ impl Viewer {
             .collect();
         in_view.sort_by_key(|card| Some(*card) != self.selected);
         self.archive.show(in_view);
-        let rests = self.map_rests(cx);
-        // A layout takes long, so whoever waits sees each screen before the next one is laid out.
-        if rests && self.next_frame.may_lay_out() {
-            self.laying_out = self.archive.draw_next(&self.env, &(&*window).into());
+        if !self.map_rests(cx) {
+            return;
         }
-        if rests && !self.laying_out {
+        // A layout takes long, so whoever waits sees each screen before the next one is laid out.
+        let may_lay_out = self.next_frame.may_lay_out();
+        if may_lay_out {
+            self.laying_out = self.archive.next_to_draw().is_some();
+            self.lay_out_when_idle(window, cx);
+        }
+        if !self.laying_out && !self.live_awaited {
             self.read_next(&rect_at, window, cx);
         }
-        let reports = rests && !self.laying_out && self.make_reports();
+        let reports = !self.laying_out && self.make_reports();
         // Only when nothing else is to be done, so that nobody waits for it.
-        let leaves = rests && !self.laying_out && !reports && self.tidy();
-        if rests && self.laying_out || reports || leaves {
+        let leaves = !self.laying_out && !reports && self.tidy();
+        // The end of a layout asks for a frame itself.
+        if self.laying_out && !may_lay_out || reports || leaves {
             // What is asked for while a frame is made does not make another one.
             cx.on_next_frame(window, |_, _, cx| cx.notify());
         }
+    }
+
+    /// Lays one waiting screen out in parts when nothing else is to do: what the server says
+    /// about a save passes first. The next frame sees to the screen after it.
+    fn lay_out_when_idle(&mut self, window: &Window, cx: &mut Context<Self>) {
+        if !self.laying_out || self.live_awaited || self.layout_due {
+            return;
+        }
+        self.layout_due = true;
+        cx.spawn_in(window, async move |view, cx| {
+            loop {
+                idle(cx).await;
+                let drawing = view.update_in(cx, |view, window, cx| {
+                    let drawing = view.lay_out_a_part(window);
+                    if drawing != Drawing::Unfinished {
+                        view.layout_due = false;
+                        cx.notify();
+                    }
+                    drawing
+                });
+                if !matches!(drawing, Ok(Drawing::Unfinished)) {
+                    break;
+                }
+            }
+        })
+        .detach();
     }
 
     /// Reads the model of a screen in view, or of one that a small movement brings into view.
@@ -250,6 +280,13 @@ impl Viewer {
             });
         })
         .detach();
+    }
+
+    fn lay_out_a_part(&mut self, window: &Window) -> Drawing {
+        if !self.rest.rests() || self.live_awaited {
+            return Drawing::Nothing;
+        }
+        self.archive.draw_next(&self.env, &window.into(), a_while())
     }
 
     /// Frees what drawing a screen left behind. Whether there is more of it.
@@ -285,7 +322,8 @@ impl Viewer {
             rects[id] = Some(rect_at(pos));
         }
         let mut painted = Painted::default();
-        if self.laying_out && self.rest.rests() {
+        // A saved picture that is on its way does not wait for such a long frame.
+        if self.laying_out && !self.live_awaited && self.rest.rests() {
             painted.pace = crate::Pace::with_time(BETWEEN_LAYOUTS);
         }
         let canvas = Rect {
@@ -305,7 +343,6 @@ impl Viewer {
                 if let Some(rect) = *rect
                     && self.in_view(rect, window)
                 {
-                    painted.in_view += 1;
                     self.paint_screen(i, rect, &mut painted, window, cx);
                     if self.archive.cards[i].frame.is_err() || painted.pace.inexact() > 0 {
                         painted.pending_card.get_or_insert(i);

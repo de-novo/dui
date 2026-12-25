@@ -18,7 +18,7 @@ const PAGE = `<!doctype html><p>first</p><script>
   connect();
 </script>`;
 
-function start(port = 0) {
+function start(port = 0, host = "127.0.0.1") {
   const streams = new Set<http.ServerResponse>();
   const asked: string[] = [];
   const server = http.createServer(({ url }, response) => {
@@ -34,8 +34,8 @@ function start(port = 0) {
     asked: string[];
     send: (data: string) => void;
     stop: () => Promise<void>;
-  }>((resolve) =>
-    server.listen(port, "127.0.0.1", () =>
+  }>((resolve, reject) =>
+    server.once("error", reject).listen(port, host, () =>
       resolve({
         port: (server.address() as AddressInfo).port,
         asked,
@@ -77,6 +77,25 @@ test("a lost server is said once, and the page is asked for again only when it i
     [asked, []],
     "nothing was asked to find out",
   );
+});
+
+test("a server that was localhost is back at either address of this computer", async (context) => {
+  for (const name of ["localhost", "127.0.0.1"]) {
+    const server = await start();
+    const at = ["--served-address", "127.0.0.1"];
+    const page = open(context, `http://${name}:${server.port}`, true, {}, at);
+    assert.equal((await page.next()).follow, "opened");
+    assert.equal((await page.next()).follow, "unchanged", "the stream opened");
+    await server.stop();
+    assert.equal((await page.next()).follow, "lost");
+    const later = page.next();
+    const again = await start(server.port, "::1").catch(() => null);
+    if (!again) return context.skip("this computer has one address");
+    context.after(() => again.stop());
+    const pause = new Promise((resolve) => setTimeout(resolve, 2500, null));
+    const word = (await Promise.race([later, pause])) as { follow: string } | null;
+    assert.equal(word?.follow, name === "localhost" ? "reload" : undefined, name);
+  }
 });
 
 test("a connection that the page closes itself is not lost", async (context) => {

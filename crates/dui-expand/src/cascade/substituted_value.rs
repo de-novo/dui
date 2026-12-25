@@ -5,7 +5,9 @@ use super::color::{parse_color_text, split_top_level_whitespace};
 use super::value_text::style_value_css_text;
 use crate::options::Viewport;
 use dui_core::source_model as sm;
-use std::collections::BTreeSet;
+use std::cell::RefCell;
+use std::collections::{BTreeMap, BTreeSet};
+use std::rc::Rc;
 
 pub(super) fn parse_substituted_value(
     text: &str,
@@ -97,6 +99,43 @@ pub(super) fn evaluate_shorthand_components(text: &str, viewport: Option<Viewpor
         .join(" ")
 }
 
+/// A shorthand with its declaration and its longhands.
+type ExpandedShorthand = (String, sm::StyleSource, Rc<sm::BuiltCssDeclaration>);
+
+thread_local! {
+    /// The shorthands of this pass by their substituted value.
+    static SHORTHAND_CACHE: RefCell<BTreeMap<String, Vec<ExpandedShorthand>>> =
+        const { RefCell::new(BTreeMap::new()) };
+}
+
+pub(super) fn clear_shorthand_cache() {
+    SHORTHAND_CACHE.with(|cache| cache.borrow_mut().clear());
+}
+
+/// The longhands of a substituted shorthand. Each longhand of each element asks for them.
+fn expanded_shorthand(
+    css_property: &str,
+    value: &str,
+    from: &sm::StyleSource,
+) -> Rc<sm::BuiltCssDeclaration> {
+    let known = SHORTHAND_CACHE.with(|cache| {
+        let cache = cache.borrow();
+        let mut same_value = cache.get(value)?.iter();
+        let found = same_value.find(|(name, source, _)| name == css_property && source == from);
+        found.map(|(.., expanded)| expanded.clone())
+    });
+    known.unwrap_or_else(|| {
+        let expanded = dui_css::expand_declaration(css_property, value, false, from.clone());
+        let expanded = Rc::new(expanded);
+        SHORTHAND_CACHE.with(|cache| {
+            let mut cache = cache.borrow_mut();
+            let same_value = cache.entry(value.to_owned()).or_default();
+            same_value.push((css_property.to_owned(), from.clone(), expanded.clone()));
+        });
+        expanded
+    })
+}
+
 pub(super) fn decomposed_shorthand_value(
     declaration_css_property: &str,
     text: &str,
@@ -105,8 +144,7 @@ pub(super) fn decomposed_shorthand_value(
     viewport: Option<Viewport>,
 ) -> Option<sm::StyleValue> {
     let evaluated = evaluate_shorthand_components(text, viewport);
-    let expanded =
-        dui_css::expand_declaration(declaration_css_property, &evaluated, false, from.clone());
+    let expanded = expanded_shorthand(declaration_css_property, &evaluated, from);
     expanded
         .longhands
         .iter()

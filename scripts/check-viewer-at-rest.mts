@@ -132,7 +132,7 @@ type Sample = {
   zoom: number;
   cards: number;
   visible: number;
-  inView: number;
+  inView: string[];
   painted: number;
   waiting: number;
   inexact: number;
@@ -149,11 +149,11 @@ function complete(s: Sample, zoom: Zoom) {
     s.cards === screens &&
     s.visible === screens &&
     (zoom === "fit"
-      ? s.zoom > 0 && s.zoom < 1 && s.inView === screens
-      : Math.abs(s.zoom - 1) < 0.0001 && s.inView > 0) &&
+      ? s.zoom > 0 && s.zoom < 1 && s.inView?.length === screens
+      : Math.abs(s.zoom - 1) < 0.0001 && s.inView?.length > 0) &&
     s.waiting === 0 &&
     s.inexact === 0 &&
-    s.painted === s.inView &&
+    s.painted === s.inView?.length &&
     Number.isFinite(s.atMs)
   );
 }
@@ -196,13 +196,13 @@ async function atRest(page: ChromiumPage, zoom: Zoom) {
     ) {
       assert(s.frames > 0 && (s.submits > 0 || s.draws > 0), "Inactive GPUI counters");
       console.log(
-        `${zoom} (${s.zoom}) painted ${s.painted}/${s.inView}, waiting ${s.waiting}, peak since open ${s.maxWaiting}, inexact ${s.inexact}, ${last}`,
+        `${zoom} (${s.zoom}) painted ${s.painted}/${s.inView?.length}, waiting ${s.waiting}, peak since open ${s.maxWaiting}, inexact ${s.inexact}, ${last}`,
       );
       return;
     }
   }
   throw Error(
-    `${zoom} (${s.zoom}) did not rest: last pending card ${s.pendingCard ?? pending ?? "none"}, painted ${s.painted}/${s.inView}, visible ${s.visible}, waiting ${s.waiting}, inexact ${s.inexact}, atMs ${s.atMs}, ${s.frames} frames, ${s.submits} submits, ${s.draws} draws. ${last} ${s.error ?? ""}`,
+    `${zoom} (${s.zoom}) did not rest: last pending card ${s.pendingCard ?? pending ?? "none"}, painted ${s.painted}/${s.inView?.length}, visible ${s.visible}, waiting ${s.waiting}, inexact ${s.inexact}, atMs ${s.atMs}, ${s.frames} frames, ${s.submits} submits, ${s.draws} draws. ${last} ${s.error ?? ""}`,
   );
 }
 
@@ -238,7 +238,8 @@ try {
         }),
       ]),
     );
-    console.log(`Viewer at rest in ${Math.round(performance.now() - started)} ms`);
+    const seconds = ((performance.now() - started) / 1000).toFixed(2);
+    console.log(`Viewer at rest on ${screens} executed cards at fit and 1:1 in ${seconds} s`);
   } finally {
     server.stop();
   }

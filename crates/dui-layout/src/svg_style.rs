@@ -156,6 +156,12 @@ impl Declared<'_> {
         match self.value {
             V::Color { value, .. } => Attribute(name, value.clone()),
             V::Keyword { value } if value == "none" => Attribute(name, value.clone()),
+            // The rasterizer looks the color up where the element is drawn.
+            V::Keyword { value }
+                if name != "color" && value.eq_ignore_ascii_case("currentcolor") =>
+            {
+                Attribute(name, "currentColor".to_owned())
+            }
             _ => Unsupported("the vector color is unresolved"),
         }
     }

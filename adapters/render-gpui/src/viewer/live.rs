@@ -5,10 +5,11 @@
 mod follow;
 mod screens;
 
+pub use super::archive::Drawing;
 pub use follow::{LiveSource, LiveView, follow};
 pub use screens::{LiveNotice, LiveScreens};
 
-use super::{Archive, ProjectEntry, Viewer, archive::Card};
+use super::{Archive, ProjectEntry, Viewer, archive::Card, rest::a_while};
 use gpui::{Context, Window};
 use serde_json::Value;
 
@@ -21,11 +22,19 @@ pub struct LiveQuery {
 }
 
 /// What the server said about a screen.
-pub struct LiveAnswer<Picture> {
+pub struct LiveNews {
     pub screen: String,
     pub condition: LiveCondition,
-    /// A new picture or why it cannot be read, with its number and how long its steps took.
-    pub picture: Option<(u64, Result<Picture, String>, Value)>,
+    /// The server has a picture that is not drawn yet.
+    pub awaited: bool,
+}
+
+/// A picture of a screen or why it cannot be read, with its number and how long its steps took.
+pub struct LivePicture<Picture> {
+    pub screen: String,
+    pub number: u64,
+    pub picture: Result<Picture, String>,
+    pub times: Value,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -33,6 +42,8 @@ pub enum LiveCondition {
     #[default]
     Loading,
     Current,
+    /// The page of the screen is still being opened, and a file was saved since.
+    Opening(String),
     /// The picture is what the server has, but the server is silent about a saved file.
     Silent(String),
     /// The shown picture is not what the source says, and why.
@@ -47,6 +58,7 @@ impl LiveCondition {
         match answer["condition"].as_str()? {
             "loading" => Some(Self::Loading),
             "current" => Some(Self::Current),
+            "opening" => Some(Self::Opening(reason())),
             "silent" => Some(Self::Silent(reason())),
             "failed" => Some(Self::Failed(reason())),
             "unbuilt" => Some(Self::Unbuilt(reason())),
@@ -58,6 +70,7 @@ impl LiveCondition {
         match self {
             Self::Loading => "loading",
             Self::Current => "current",
+            Self::Opening(_) => "opening",
             Self::Silent(_) => "silent",
             Self::Failed(_) => "failed",
             Self::Unbuilt(_) => "unbuilt",
@@ -82,21 +95,63 @@ impl LiveView for Viewer {
         })
     }
 
+    fn live_in_view(&self) -> Vec<String> {
+        let in_view = self.archive.in_view().iter();
+        let cards = in_view.filter_map(|&card| self.archive.cards.get(card));
+        cards.map(|card| card.id().to_owned()).collect()
+    }
+
+    fn hear_live(&mut self, news: Vec<LiveNews>, cx: &mut Context<Self>) {
+        self.live.hear(news);
+        cx.notify();
+    }
+
     /// The map, its selection and its place stay as they are.
-    fn apply_live(
+    fn draw_live(
         &mut self,
-        answer: LiveAnswer<Archive>,
+        picture: LivePicture<Archive>,
+        now_ms: fn() -> f64,
+        _: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Drawing {
+        let screen = picture.screen.clone();
+        if let Some(picture) = self.live.begin(picture, now_ms) {
+            let taken = self.archive.take_anew(&screen, picture);
+            if taken == Ok(true) {
+                return Drawing::Unfinished;
+            }
+            self.live.end(&screen, taken.map(|_| ()), now_ms);
+        }
+        cx.notify();
+        Drawing::Done
+    }
+
+    fn go_on_live(
+        &mut self,
+        screen: &str,
         now_ms: fn() -> f64,
         window: &mut Window,
         cx: &mut Context<Self>,
-    ) {
-        let Self {
-            live, archive, env, ..
-        } = self;
-        live.take(answer, now_ms, |screen, picture| {
-            archive.draw_anew(screen, picture, env, &(&*window).into())
-        });
-        cx.notify();
+    ) -> Drawing {
+        if !self.rest.rests() {
+            return Drawing::Unfinished;
+        }
+        let surface = (&*window).into();
+        let drawing = self
+            .archive
+            .go_on_with(screen, &self.env, &surface, a_while());
+        if drawing == Drawing::Done {
+            self.live.end(screen, Ok(()), now_ms);
+            cx.notify();
+        }
+        drawing
+    }
+
+    fn await_live(&mut self, awaited: bool, cx: &mut Context<Self>) {
+        if self.live_awaited != awaited {
+            self.live_awaited = awaited;
+            cx.notify();
+        }
     }
 }
 

@@ -6,7 +6,7 @@
 // ClipDrawable, ScaleDrawable, StateListDrawable, FastScroller, ListView, ActionBar.
 import { Missing } from "./missing-fact.mjs";
 import { colorValue, insetClip, lengthValue, modelFact, plainNumber } from "./model-facts.mjs";
-import { sixDecimals } from "./rounding.mjs";
+import { sixDecimals } from "./rust.mts";
 import { numberOf } from "./scroll-facts.mjs";
 
 const dp = { unit: "dp" };
