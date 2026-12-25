@@ -127,6 +127,10 @@
       }
       @media (max-width: 759px) {
         :root[data-focused="true"] #find { left: auto; right: 10px; bottom: 12px; }
+        /* The zoom bar has the left of the same row. */
+        :root[data-focused="true"] #find:is(:focus, :not(:placeholder-shown)) {
+          width: min(210px, calc(100vw - 210px));
+        }
         #selection, #composer { width: auto; left: 11px; bottom: 61px; }
         #selection:not([hidden]) ~ #composer { bottom: 121px; }
         #tools { gap: 2px; }
