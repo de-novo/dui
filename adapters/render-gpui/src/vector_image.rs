@@ -10,6 +10,8 @@ use usvg::roxmltree;
 
 use crate::svg_baselines::Baselines;
 
+mod fine;
+
 /// An SVG image and what the file says about its size.
 pub(crate) struct Vector {
     tree: usvg::Tree,
@@ -207,10 +209,13 @@ impl Vector {
 
     fn sheet(&self, (columns, rows): (u32, u32), transform: Transform) -> Option<Sheet> {
         let moved = (self.baselines.as_ref()).and_then(|text| text.tree(transform));
+        let root = moved.as_ref().unwrap_or(&self.tree).root();
+        let fine = fine::steps(root, transform, columns as f32 * rows as f32);
         Some(Sheet {
-            pixmap: Pixmap::new(columns.max(LEAST_SIDE), rows.max(LEAST_SIDE))?,
+            pixmap: Pixmap::new(columns.max(LEAST_SIDE) * fine, rows.max(LEAST_SIDE) * fine)?,
             size: (columns, rows),
-            transform,
+            fine,
+            transform: transform.post_scale(fine as f32, fine as f32),
             moved,
             drawn: 0,
         })
@@ -222,7 +227,7 @@ impl Vector {
         let mut sheet = self.begin(whole, tile, unit).expect("a canvas");
         let tree = sheet.moved.as_ref().unwrap_or(&self.tree);
         resvg::render(tree, sheet.transform, &mut sheet.pixmap.as_mut());
-        sheet.pixels()
+        sheet.pixels().expect("pixels")
     }
 
     /// Draws on until all is drawn, or until `late` between two elements. Returns whether all
@@ -232,7 +237,7 @@ impl Vector {
         let canvas = &mut sheet.pixmap.as_mut();
         let mut parts = Vec::new();
         elements(tree.root(), sheet.transform, &mut parts);
-        let pixels = sheet.size.0 as f32 * sheet.size.1 as f32;
+        let pixels = sheet.size.0 as f32 * sheet.size.1 as f32 * (sheet.fine * sheet.fine) as f32;
         if work(tree.root(), sheet.transform, pixels) <= SMALL {
             resvg::render(tree, sheet.transform, canvas);
             return true;
@@ -274,7 +279,7 @@ impl Vector {
     fn draw(&self, columns: u32, rows: u32, transform: Transform) -> Option<Vec<u8>> {
         let mut sheet = self.sheet((columns, rows), transform)?;
         self.go_on(&mut sheet, || false);
-        Some(sheet.pixels())
+        sheet.pixels()
     }
 }
 
@@ -282,6 +287,8 @@ impl Vector {
 pub(crate) struct Sheet {
     pixmap: Pixmap,
     size: (u32, u32),
+    /// How many pixels of the canvas make one of the image, across and down.
+    fine: u32,
     transform: Transform,
     /// The drawing with its text moved, when it has some.
     moved: Option<usvg::Tree>,
@@ -291,9 +298,9 @@ pub(crate) struct Sheet {
 
 impl Sheet {
     /// The pixels as straight-alpha BGRA bytes.
-    fn pixels(self) -> Vec<u8> {
+    fn pixels(self) -> Option<Vec<u8>> {
         let (columns, rows) = self.size;
-        let mut data = cut(self.pixmap, columns, rows);
+        let mut data = cut(fine::averaged(self.pixmap, self.fine)?, columns, rows);
         for pixel in data.as_chunks_mut::<4>().0 {
             let alpha = u32::from(pixel[3]);
             if alpha > 0 && alpha < 255 {
@@ -303,13 +310,13 @@ impl Sheet {
             }
             pixel.swap(0, 2);
         }
-        data
+        Some(data)
     }
 
     /// The pixels as an atlas sprite.
     pub(crate) fn sprite(self) -> Option<Arc<gpui::RenderImage>> {
         let (columns, rows) = self.size;
-        sprite(columns, rows, self.pixels())
+        sprite(columns, rows, self.pixels()?)
     }
 }
 
