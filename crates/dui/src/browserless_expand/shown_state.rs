@@ -5,15 +5,16 @@
 //! empty card would say nothing about such a screen, although its design for that case is known.
 
 use super::{
-    backend_requests::{REQUEST_STATES, waiting_requests},
+    backend_requests::{REQUEST_STATES, offered_states, waiting_requests},
     evidence_values::record_evidence,
+    page_errors::threw,
     probe_context::ProbeFailure,
     request::{ExecutionPreparation, PrepareModelRequest, PreparedExpansion},
-    tree_validation::MOUNT_UNPROVEN,
+    tree_validation::left_nothing,
     visible::{Page, draws_nothing},
 };
 use crate::source_inputs::{is_loading_state, with_generated_state};
-use dui_core::source_model::{self as sm, SourceModel};
+use dui_core::source_model::{ShownState, SourceModel};
 use dui_expand::ExpandOptions;
 use serde_json::{Value, json};
 
@@ -31,30 +32,20 @@ pub(super) fn first_that_draws<'a>(
     own: ExecutionPreparation<'a>,
     prepare: impl Fn(&PrepareModelRequest<'_>) -> Prepared<'a>,
 ) -> Prepared<'a> {
-    let evidence = own.evidence.as_ref();
-    let Some(reason) = evidence.and_then(|evidence| evidence[DRAWS_NOTHING].as_str()) else {
-        return Ok(own);
-    };
     if request.state.is_some() {
         return Ok(own);
     }
+    let Some(empty) = EmptyPage::of(&own) else {
+        return Ok(own);
+    };
     let report = request.options.report_path.as_deref();
     let own_report = report.and_then(|path| std::fs::read(path).ok());
-    for name in others(evidence) {
-        let inputs = with_generated_state(request.inputs.cloned(), Some(&name));
-        let other = prepare(&PrepareModelRequest {
-            inputs: inputs.as_ref(),
-            state: Some(&name),
-            ..*request
-        });
-        if let Ok(other) = other
-            && other.failure.is_none()
-            && other
-                .evidence
-                .as_ref()
-                .is_none_or(|evidence| evidence[DRAWS_NOTHING].is_null())
+    for shown in empty.others() {
+        if let Ok(mut other) = in_state(request, &shown.name, &prepare)
+            && draws(&other)
         {
-            return Ok(labelled(other, request, &name, reason));
+            label(&mut other, request, &shown);
+            return Ok(other);
         }
     }
     if let (Some(path), Some(report)) = (report, own_report) {
@@ -64,10 +55,54 @@ pub(super) fn first_that_draws<'a>(
     Ok(own)
 }
 
-/// The other states that a run offered, in the order in which a card tries them.
-fn others(evidence: Option<&Value>) -> Vec<String> {
-    let offered = evidence.and_then(|evidence| evidence[REQUEST_STATES].as_array());
-    let mut names: Vec<String> = offered
+/// A page without anything to see.
+pub(super) struct EmptyPage {
+    reason: String,
+    others: Vec<String>,
+}
+
+impl EmptyPage {
+    /// What `own` says about the other states, when it draws nothing and there are any.
+    pub(super) fn of(own: &ExecutionPreparation<'_>) -> Option<Self> {
+        let evidence = own.evidence.as_ref()?;
+        let reason = evidence[DRAWS_NOTHING].as_str()?.to_owned();
+        let others = others(evidence);
+        (!others.is_empty()).then_some(Self { reason, others })
+    }
+
+    /// The states that can be shown instead, in the order in which a card tries them.
+    pub(super) fn others(&self) -> impl Iterator<Item = ShownState> {
+        self.others.iter().map(|name| ShownState {
+            name: name.clone(),
+            reason: self.reason.clone(),
+        })
+    }
+}
+
+/// Whether there is something to see in `other`.
+pub(super) fn draws(other: &ExecutionPreparation<'_>) -> bool {
+    let evidence = other.evidence.as_ref();
+    other.failure.is_none() && evidence.is_none_or(|evidence| evidence[DRAWS_NOTHING].is_null())
+}
+
+/// Gives `run` the request for the state `name` of the same screen.
+pub(super) fn in_state<T>(
+    request: &PrepareModelRequest<'_>,
+    name: &str,
+    run: impl FnOnce(&PrepareModelRequest<'_>) -> T,
+) -> T {
+    let inputs = with_generated_state(request.inputs.cloned(), Some(name));
+    run(&PrepareModelRequest {
+        inputs: inputs.as_ref(),
+        state: Some(name),
+        ..*request
+    })
+}
+
+/// The other states that a run offered.
+fn others(evidence: &Value) -> Vec<String> {
+    let mut names: Vec<String> = evidence[REQUEST_STATES]
+        .as_array()
         .into_iter()
         .flatten()
         .filter_map(|name| name.as_str().map(str::to_owned))
@@ -77,17 +112,12 @@ fn others(evidence: Option<&Value>) -> Vec<String> {
     names
 }
 
-/// `other` with its name on the screen that was asked for.
-fn labelled<'a>(
-    mut other: ExecutionPreparation<'a>,
+/// Puts the name of the state on the screen that was asked for.
+pub(super) fn label(
+    other: &mut ExecutionPreparation<'_>,
     request: &PrepareModelRequest<'_>,
-    name: &str,
-    reason: &str,
-) -> ExecutionPreparation<'a> {
-    let shown = sm::ShownState {
-        name: name.to_owned(),
-        reason: reason.to_owned(),
-    };
+    shown: &ShownState,
+) {
     let route = request.options.route.as_deref();
     let is_asked = |component: &str, own: Option<&str>| {
         component == request.component && (route.is_none() || own == route)
@@ -113,23 +143,29 @@ fn labelled<'a>(
         None => {}
     }
     other.evidence.get_or_insert_with(|| json!({}))["shownState"] = json!(shown);
-    other
 }
 
 /// Notes in a run that its page has nothing to see, and what it waits for.
 pub(super) fn note_empty_page(output: &mut Value, model: &SourceModel, options: &ExpandOptions) {
-    // Only another answer of a backend could draw more.
-    if !output[REQUEST_STATES].is_null() && draws_nothing(model, &Page::of(options)) {
+    // Only another answer of a backend could draw more, and not from a script that broke.
+    let is_empty = || draws_nothing(model, &Page::of(options));
+    if !output[REQUEST_STATES].is_null() && !threw(output) && is_empty() {
         let reason = empty_page_reason(output);
         record_evidence(output, DRAWS_NOTHING, json!(reason));
     }
 }
 
-/// The same for a run that failed because its client drew nothing at all.
-pub(super) fn note_unmounted_page(failure: &mut ProbeFailure) {
-    if let Some(output) = &failure.output
-        && failure.reason.starts_with(MOUNT_UNPROVEN)
-    {
+/// The same for a run that failed because its client drew nothing at all, with the states that
+/// were offered beside `state`.
+pub(super) fn note_unmounted_page(failure: &mut ProbeFailure, state: Option<&str>) {
+    let Some(output) = &failure.output else {
+        return;
+    };
+    // A screen can draw nothing at all until its first request is answered.
+    if let Some(states) = offered_states(state, &Value::Null, output) {
+        failure.evidence.get_or_insert_with(|| json!({}))[REQUEST_STATES] = states;
+    }
+    if left_nothing(output, &failure.reason) && !threw(output) {
         let reason = empty_page_reason(output);
         failure.reason = format!("{}; {reason}", failure.reason);
         failure.evidence.get_or_insert_with(|| json!({}))[DRAWS_NOTHING] = json!(reason);
@@ -153,7 +189,7 @@ mod tests {
     #[test]
     fn a_card_tries_the_empty_lists_before_the_error_and_never_the_loading() {
         let offered = json!({"requestStates":["a@loading","a@error","a@empty"]});
-        assert_eq!(others(Some(&offered)), ["a@empty", "a@error"]);
-        assert!(others(None).is_empty());
+        assert_eq!(others(&offered), ["a@empty", "a@error"]);
+        assert!(others(&json!({})).is_empty());
     }
 }

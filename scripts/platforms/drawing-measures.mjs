@@ -16,7 +16,7 @@ import { execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { composeMesh } from "../../adapters/native-map/mesh-fill.mjs";
+import { composeMesh } from "../../adapters/native-map/rust.mts";
 import { build, gradle, source as composeSource } from "./compose-controls.mjs";
 import { drawings } from "./drawing-calls.mjs";
 import { build as buildCatalyst } from "./uikit-controls.mjs";

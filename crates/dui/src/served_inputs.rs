@@ -1,7 +1,7 @@
 //! What a screen loaded from the running local server, and whether the server still answers the
 //! same. This tells which screens a change reaches, without running them.
 
-use crate::{loopback, served_documents::Link};
+use crate::{loopback, served_documents::Link, served_page::server_at};
 use serde::Deserialize;
 use serde_json::Value;
 use sha2::{Digest as _, Sha256};
@@ -33,6 +33,10 @@ impl ServedInput {
     /// A document, a script or a stylesheet.
     pub(crate) fn is_text(&self) -> bool {
         matches!(self.destination.as_str(), "document" | "script" | "style")
+    }
+
+    pub(crate) fn is_document(&self) -> bool {
+        self.destination == "document"
     }
 
     fn is_script(&self) -> bool {
@@ -243,16 +247,25 @@ fn answer(origin: &Url, input: &ServedInput) -> Option<Option<Vec<u8>>> {
         return Some(None);
     }
     let target = &url[Position::BeforePath..Position::AfterQuery];
-    let port = url.port_or_known_default()?;
+    let server = server_at(&url)?;
     for pause in PAUSES {
         thread::sleep(pause);
-        match loopback::get(port, target, &input.destination) {
+        match loopback::get(server, target, &input.destination) {
+            Ok(answer) if is_page_in_place(input, &answer) => return Some(None),
             Ok(answer) => return Some(Some(answer.body)),
             Err(loopback::Failure::Refused(_)) => return Some(None),
             Err(loopback::Failure::Unreachable(_)) => {}
         }
     }
     None
+}
+
+/// The server of a single-page app answers an address that it does not have with the page of the
+/// app. That is no image and no font, whatever the page says.
+fn is_page_in_place(input: &ServedInput, answer: &loopback::Answer) -> bool {
+    matches!(input.destination.as_str(), "image" | "font")
+        && answer.kind == "text/html"
+        && answer.body.trim_ascii_start().starts_with(b"<")
 }
 
 #[cfg(test)]

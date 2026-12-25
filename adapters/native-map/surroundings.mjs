@@ -30,7 +30,7 @@ import { flutterTypographyRules } from "./flutter-typography.mjs";
 import { notchRules } from "./notched-shapes.mjs";
 import { directionRules } from "./own-direction.mjs";
 import { limitRules } from "./parent-limits.mjs";
-import { sixDecimals } from "./rounding.mjs";
+import { sixDecimals } from "./rust.mts";
 import { edgeRules } from "./edge-texts.mjs";
 import { gtkDesktopRules } from "./gtk-desktop.mjs";
 import { gtkPlaceRules } from "./gtk-places.mjs";

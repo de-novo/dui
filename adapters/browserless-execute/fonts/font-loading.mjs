@@ -75,7 +75,7 @@ function dataFontSource(internal, source, absolute, common) {
   };
 }
 function artifactFontSource(internal, source, absolute, common) {
-  const file = resolveLocal(absolute);
+  const file = resolveLocal(absolute, false, 'font');
   if (!file) {
     return fontSourceResolution({ ...common, outcome: 'failure', reason: 'the same-origin font file is unavailable in the confined artifact' }, internal);
   }

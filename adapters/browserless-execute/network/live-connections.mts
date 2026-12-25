@@ -1,23 +1,19 @@
 // WebSocket and EventSource of a page of a running local server, to that one origin only. A
 // message waits in line until the document takes it: the page never runs in the middle of a drain.
 import http from "node:http";
-import { setDefaultAutoSelectFamilyAttemptTimeout } from "node:net";
 import { servedMode } from "../host/options.mjs";
 import { window } from "../host/sandbox.mjs";
+import { noteServerWords } from "../run/server-words.mts";
 import { noteUpdateClient } from "../run/update-client.mts";
 import { EventStreamParser, type StreamEvent } from "./event-stream.mts";
 import { network } from "./ledger.mjs";
 import { signInAttempt } from "./sign-in-attempt.mts";
+import { pinLocalhost, sameAddress } from "./served-address.mts";
 import { servedOrigin } from "./served-origin.mts";
 import { takingServerEvent } from "./update-requests.mts";
 
 // How long a browser waits before it connects to a stream again, unless the stream says it.
 const RECONNECTION_MS = 3000;
-
-// `localhost` names two addresses. Node gives the first a quarter of a second before it leaves it for
-// the second, where a server on this computer often does not listen. A page that works that long at
-// its start would lose the connection it has. An address where nobody listens refuses at once.
-const ADDRESS_MS = 60_000;
 
 type Delivery = () => void;
 const waiting: { delivery: Delivery; message: boolean }[] = [];
@@ -83,18 +79,14 @@ function pageBytes(data: ArrayBuffer): Uint8Array<ArrayBuffer> {
   bytes.set(new Uint8Array(data));
   return bytes;
 }
-function sameHost(url: URL) {
+function isOwnServer(url: URL) {
   const own = new URL(servedOrigin!);
-  const names = new Set(["127.0.0.1", "localhost", "[::1]"]);
-  return (
-    url.port === own.port &&
-    (url.hostname === own.hostname || (names.has(url.hostname) && names.has(own.hostname)))
-  );
+  return url.port === own.port && sameAddress(url.hostname, own.hostname);
 }
 
 export function liveConnections(PendingWebSocket: any, PendingEventSource: any) {
   if (!servedMode) return null;
-  setDefaultAutoSelectFamilyAttemptTimeout(ADDRESS_MS);
+  pinLocalhost();
   class LiveWebSocket extends window.EventTarget {
     static CONNECTING = 0;
     static OPEN = 1;
@@ -111,8 +103,7 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
       super();
       const target = new URL(String(url), window.document.baseURI);
       target.protocol = target.protocol.replace("http", "ws");
-      if (!sameHost(target) || signInAttempt.running) return new PendingWebSocket(url);
-      target.hostname = new URL(servedOrigin!).hostname;
+      if (!isOwnServer(target) || signInAttempt.running) return new PendingWebSocket(url);
       connections.opened += 1;
       noteUpdateClient();
       network.answered.push({ url: target.href, type: "WebSocket", source: "local-server" });
@@ -132,6 +123,7 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
       this.#socket.addEventListener("message", ({ data }) =>
         deliver(() => {
           connections.messages += 1;
+          noteServerWords(data);
           this.dispatchEvent(
             new window.MessageEvent("message", {
               data: this.#received(data),
@@ -205,7 +197,7 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
       }
       const target = new URL(String(url), window.document.baseURI);
       this.url = target.href;
-      if (!sameHost(target) || signInAttempt.running) return new PendingEventSource(url);
+      if (!isOwnServer(target) || signInAttempt.running) return new PendingEventSource(url);
       connections.opened += 1;
       noteUpdateClient();
       network.answered.push({ url: target.href, type: "EventSource", source: "local-server" });
@@ -249,6 +241,7 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
     #received({ type, data, lastEventId }: StreamEvent, origin: string) {
       if (this.readyState === 2) return;
       connections.messages += 1;
+      noteServerWords(data);
       this.dispatchEvent(new window.MessageEvent(type, { data, origin, lastEventId }));
     }
     // The stream ended: the browser connects again after the reconnection time.

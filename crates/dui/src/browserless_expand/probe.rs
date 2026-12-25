@@ -5,7 +5,7 @@ use super::{
     executed_model::model_with_executed_root,
     execution_evidence::{add_server_evidence, bind_executed_styles},
     navigation::navigation_destination,
-    page_errors::{message, page_errors_diagnostics, with_page_error},
+    page_errors::{message, page_errors_diagnostics, unproven_message_diagnostic, with_page_error},
     probe_context::{ProbeContext, ProbeFailure},
     routes::{RedirectExpectation, screen_matches_route, settled_route_from_execution},
     session_evidence::{attach_session_evidence, confirmed_fixture},
@@ -242,9 +242,8 @@ fn model_of_output(
     }
     bind_executed_styles(&mut converted, output, context);
     report_unavailable_resources(&mut converted, &context.remote_unavailable);
-    converted
-        .diagnostics
-        .extend(page_errors_diagnostics(output));
+    let notes = page_errors_diagnostics(output).chain(unproven_message_diagnostic(output));
+    converted.diagnostics.extend(notes);
     Ok(converted)
 }
 
@@ -285,6 +284,7 @@ pub(super) fn execution_job(
         document_scripts: context.static_document,
         shell_classic_scripts: context.shell_classic_scripts,
         served: context.served,
+        served_address: context.served_address,
         timeout: context.timeout,
         wall_backstop: None,
         memory_cap_bytes: context.memory_cap_bytes,

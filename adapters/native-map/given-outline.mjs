@@ -1,8 +1,8 @@
 // An outline that the app's own code computes for the laid-out size, such as the result of a
 // Flutter `CustomClipper` or of a Compose `Shape`. The caller runs that code and gives what it
 // returns: `{ rect }`, `{ oval }`, `{ roundRect: { rect, radii } }`, `{ superellipse: { rect,
-// radii } }` or `{ path }` with the operations of a recorded path (drawn-shapes.mjs).
-import { pathOf } from "./drawn-shapes.mjs";
+// radii } }` or `{ path }` with the operations of a recorded path (the Rust shape reader).
+import { pathOf } from "./rust.mts";
 import { pathShapeSegments } from "./vector-outline.mjs";
 
 const px = (value) => ({ value, unit: "px" });

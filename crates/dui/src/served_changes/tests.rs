@@ -37,8 +37,14 @@ impl Server {
                 };
                 let (status, body) = body.map_or((500, String::new()), |body| (200, body));
                 let length = body.len();
-                let answer =
-                    format!("HTTP/1.1 {status} x\r\ncontent-length: {length}\r\n\r\n{body}");
+                let kind = if body.starts_with('<') {
+                    "text/html;charset=utf-8"
+                } else {
+                    "text/plain"
+                };
+                let answer = format!(
+                    "HTTP/1.1 {status} x\r\ncontent-type: {kind}\r\ncontent-length: {length}\r\n\r\n{body}"
+                );
                 stream.write_all(answer.as_bytes()).expect("answer");
             }
         });
@@ -98,6 +104,32 @@ fn an_answer_that_differs_each_time_is_no_change() {
             .harmless(&server.script("/steady"), "before")
             .is_none()
     );
+}
+
+#[test]
+fn a_page_in_place_of_a_missing_image_or_font_is_a_refusal() {
+    let server = Server::new(&[("/face.png", "<p>first</p>")]);
+    let loaded = |destination: &str| ServedInput {
+        destination: destination.to_owned(),
+        ..server.script("/face.png")
+    };
+    let recorded: Recorded = ["image", "font", "empty"]
+        .map(|destination| (loaded(destination), BTreeSet::from([None])))
+        .into();
+    let answers = ServedChanges::default()
+        .look(&server.origin, &recorded, &[], |_| ())
+        .expect("answers");
+    assert_eq!(answers.now[&loaded("image")], None);
+    assert_eq!(answers.now[&loaded("font")], None);
+    let page = Some(digest(b"<p>first</p>"));
+    assert_eq!(answers.now[&loaded("empty")], page);
+
+    server.save(&[("/face.png", "the bytes of a face")]);
+    let answers = ServedChanges::default()
+        .look(&server.origin, &recorded, &[], |_| ())
+        .expect("answers");
+    let face = Some(digest(b"the bytes of a face"));
+    assert_eq!(answers.now[&loaded("image")], face);
 }
 
 #[test]

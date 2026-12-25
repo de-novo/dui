@@ -1,11 +1,13 @@
 //! Per-pass caches of the cascade.
 
+use super::declaration_shapes::DeclarationShapes;
 use super::evidence::{
-    AnimationLookup, AnimationOverrideEvidence, CandidateRuleIds, Decision,
+    AnimationLookup, AnimationOverrideEvidence, CandidateRuleIds, CandidateRuleIndices, Decision,
     ElementCascadeSignature, ElementStateRows, Tri, WritingProof,
 };
 use super::unmodeled::UnmodeledProperty;
 use dui_core::source_model as sm;
+use dui_css::animation_list::ListedAnimation;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
@@ -53,12 +55,36 @@ pub(super) fn uniform_shorthand_parts(css_property: &str) -> Option<Rc<Vec<Strin
     value
 }
 
+/// What is asked of the rules of a table about a property.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) enum RuleQuestion {
+    /// Which rules set the property itself?
+    Exact,
+    /// Which rules may decide it, by a logical name or a shorthand too?
+    Inferred,
+    /// Which rules of the page set it, for a property without a model field?
+    Unmodeled,
+    /// Which rules set it for the shaping of text?
+    FontInput,
+}
+
+/// The answers by table and question, and by property.
+pub(super) type RuleIdsCache =
+    BTreeMap<(usize, RuleQuestion), BTreeMap<String, Rc<CandidateRuleIds>>>;
+
+/// The table, the environment and the fingerprint of the last tree, and the scope of its
+/// evaluation.
+pub(super) type LastDecisionTree = ((usize, String, Vec<u8>), usize);
+
 pub(super) type RuleStateCache = BTreeMap<(usize, usize, usize), (Tri, Vec<String>)>;
 
 pub(super) type AnimationOverrideCache =
     BTreeMap<(usize, usize, usize, usize, AnimationLookup), Rc<AnimationOverrideEvidence>>;
 
-pub(super) type CandidateRuleIndexCache = BTreeMap<(usize, usize), Rc<Vec<Option<usize>>>>;
+pub(super) type ElementAnimationsCache =
+    BTreeMap<(usize, usize, usize, usize), Rc<Option<Vec<ListedAnimation>>>>;
+
+pub(super) type CandidateRuleIndexCache = BTreeMap<(usize, usize), Rc<CandidateRuleIndices>>;
 
 pub(super) type DecisionCache =
     BTreeMap<(usize, usize, sm::StyleProperty, usize, usize, bool), Decision>;
@@ -73,6 +99,8 @@ thread_local! {
     pub(super) static RULE_STATE_CACHE: RefCell<RuleStateCache> = const { RefCell::new(BTreeMap::new()) };
     pub(super) static ANIMATION_OVERRIDE_CACHE: RefCell<AnimationOverrideCache> =
         const { RefCell::new(BTreeMap::new()) };
+    pub(super) static ELEMENT_ANIMATIONS_CACHE: RefCell<ElementAnimationsCache> =
+        const { RefCell::new(BTreeMap::new()) };
     pub(super) static ANIMATION_CANDIDATE_IDS_CACHE: RefCell<BTreeMap<usize, Rc<CandidateRuleIds>>> =
         const { RefCell::new(BTreeMap::new()) };
     pub(super) static COMPOUND_MATCH_CACHE: RefCell<BTreeMap<(usize, usize, usize, usize), Tri>> =
@@ -81,7 +109,10 @@ thread_local! {
         const { RefCell::new(BTreeMap::new()) };
     pub(super) static COMPLETION_PROPERTIES_CACHE: RefCell<BTreeMap<usize, Rc<BTreeSet<sm::StyleProperty>>>> =
         const { RefCell::new(BTreeMap::new()) };
-    pub(super) static INFERRED_RULE_IDS_CACHE: RefCell<BTreeMap<(usize, String), Rc<CandidateRuleIds>>> =
+    pub(super) static RULE_IDS_CACHE: RefCell<RuleIdsCache> = const { RefCell::new(BTreeMap::new()) };
+    pub(super) static DECLARATION_SHAPES_CACHE: RefCell<BTreeMap<usize, Rc<DeclarationShapes>>> =
+        const { RefCell::new(BTreeMap::new()) };
+    pub(super) static KEYFRAME_PROPERTIES_CACHE: RefCell<BTreeMap<usize, BTreeMap<String, bool>>> =
         const { RefCell::new(BTreeMap::new()) };
     pub(super) static UNMODELED_LAYOUT_PROPERTIES_CACHE: RefCell<BTreeMap<usize, Rc<Vec<UnmodeledProperty>>>> =
         const { RefCell::new(BTreeMap::new()) };
@@ -111,7 +142,7 @@ thread_local! {
         const { RefCell::new(BTreeMap::new()) };
     pub(super) static TABLE_NEXT_ID: std::cell::Cell<usize> = const { std::cell::Cell::new(1) };
     pub(super) static LAST_DECISION_ENVIRONMENT: RefCell<Option<(usize, String)>> = const { RefCell::new(None) };
-    pub(super) static LAST_DECISION_TREE: RefCell<Option<(usize, String, Vec<u8>)>> = const { RefCell::new(None) };
+    pub(super) static LAST_DECISION_TREE: RefCell<Option<LastDecisionTree>> = const { RefCell::new(None) };
     pub(super) static CANDIDATE_CONTENT_IDS: RefCell<CandidateContentIdCache> =
         const { RefCell::new(BTreeMap::new()) };
     pub(super) static SELECTOR_NODE_INTERNS: RefCell<BTreeMap<(usize, usize, usize, usize), usize>> =
@@ -124,15 +155,41 @@ thread_local! {
     pub(super) static CSS_PROPERTY_NEXT_ID: std::cell::Cell<usize> = const { std::cell::Cell::new(1) };
 }
 
+/// Drop the rules that matched the elements of any tree but the one that was evaluated in `scope`.
+pub(super) fn forget_state_rows_of_other_trees(scope: Option<usize>) {
+    ELEMENT_STATE_ROWS.with(|cache| {
+        cache
+            .borrow_mut()
+            .retain(|(evaluated, _), _| Some(*evaluated) == scope);
+    });
+}
+
+/// The tree evaluated in the scope `now` is the same as the one in `before`, which is gone, so
+/// the same rules match its elements.
+pub(super) fn hand_over_state_rows(before: usize, now: usize) {
+    ELEMENT_STATE_ROWS.with(|cache| {
+        let rows = std::mem::take(&mut *cache.borrow_mut()).into_iter();
+        *cache.borrow_mut() = rows
+            .map(|((scope, element), row)| {
+                let scope = if scope == before { now } else { scope };
+                ((scope, element), row)
+            })
+            .collect();
+    });
+}
+
 /// Drop the rule lists of every table but this one. A list depends on the rules of its table
 /// alone, never on the elements, so the next screen with the same sheets can read it.
 pub(super) fn forget_rule_lists_of_other_tables(table_id: usize) {
+    DECLARATION_SHAPES_CACHE.with(|cache| cache.borrow_mut().retain(|table, _| *table == table_id));
     RULE_INDEX_CACHE.with(|cache| cache.borrow_mut().retain(|table, _| *table == table_id));
     ANIMATION_CANDIDATE_IDS_CACHE
         .with(|cache| cache.borrow_mut().retain(|table, _| *table == table_id));
     COMPLETION_PROPERTIES_CACHE
         .with(|cache| cache.borrow_mut().retain(|table, _| *table == table_id));
-    INFERRED_RULE_IDS_CACHE.with(|cache| cache.borrow_mut().retain(|key, _| key.0 == table_id));
+    RULE_IDS_CACHE.with(|cache| cache.borrow_mut().retain(|key, _| key.0 == table_id));
+    KEYFRAME_PROPERTIES_CACHE
+        .with(|cache| cache.borrow_mut().retain(|table, _| *table == table_id));
     UNMODELED_LAYOUT_PROPERTIES_CACHE
         .with(|cache| cache.borrow_mut().retain(|table, _| *table == table_id));
     CANDIDATE_RULE_IDS_CACHE.with(|cache| cache.borrow_mut().retain(|key, _| key.0 == table_id));

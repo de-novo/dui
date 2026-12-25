@@ -4,7 +4,11 @@ English | [简体中文](../zh-CN/platform-inventory.md) | [한국어](../ko/pla
 
 [Reference inputs](../../scripts/platforms/sources.json) define the collection scope independently of demo usage. The optional snapshot step needs Python 3.10+, Xcode SDK 26.5 and GPUI 0.3.0 in the Cargo cache. It skips existing inputs. Use a fresh directory to refresh moving references. Keep SDK data local.
 
+The Node platform tools use the WebAssembly build of `dui-native-map`. Install the Rust target once and run `npm run build:native-map` from the repository root before first use and after changing the converters.
+
 ```sh
+rustup target add wasm32-unknown-unknown
+npm run build:native-map
 python3 scripts/platforms/snapshot.py target/sdk-inputs
 python3 scripts/platforms/catalog.py target/sdk-inputs target/platforms
 python3 -B scripts/platforms/test_catalog.py

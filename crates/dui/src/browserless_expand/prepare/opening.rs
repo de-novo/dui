@@ -23,6 +23,7 @@ use super::{
 };
 use crate::session_state::SampleKey;
 use dui_core::source_model::SourceModel;
+use dui_render_browserless::budget::resource_limit_of;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{path::PathBuf, sync::Arc};
@@ -162,7 +163,10 @@ pub(super) fn open(
     }
     let first = execute_first(model, request, plan, &plan.context);
     let chosen = match first {
-        Err(failure) if broke_since(request, plan, &failure) => return Err(failure),
+        // Every other way to open it would compute for as long again.
+        Err(failure) if is_stuck(&failure) || broke_since(request, plan, &failure) => {
+            return Err(failure);
+        }
         first => choose_run(model, request, plan, first)?,
     };
     remember(request, plan, &chosen);
@@ -174,6 +178,10 @@ pub(super) fn open(
 fn asked_nothing(failure: &ProbeFailure) -> bool {
     let output = failure.output.as_ref();
     output.is_some_and(|output| output["measurementReads"]["count"] == 0)
+}
+
+fn is_stuck(failure: &ProbeFailure) -> bool {
+    failure.output.is_some() && resource_limit_of(&failure.reason).is_some()
 }
 
 fn broke_since(

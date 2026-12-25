@@ -162,6 +162,10 @@ impl EntryQuery<'_> {
         explicit_entry: bool,
         base_url: &str,
     ) -> Result<Option<StaticScripts>, Stop> {
+        // Its scripts are at the server, which the page asks for them as in a browser.
+        if self.options.served {
+            return Ok(None);
+        }
         let classification = classify_static_document(
             self.model,
             self.component,
@@ -226,7 +230,8 @@ impl EntryQuery<'_> {
             }
             return Ok(Some(module));
         }
-        if html_has_module_scripts(&self.document.html)
+        if self.options.served
+            || html_has_module_scripts(&self.document.html)
             || classic_scripts_in_document_order(self.execution)
             || self.route_shell
         {
