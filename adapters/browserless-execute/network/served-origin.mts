@@ -5,8 +5,9 @@ import { mkdirSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { MessageChannel, Worker, receiveMessageOnPort } from "node:worker_threads";
 import { sha256Hex } from "../host/digest.mjs";
-import { baseUrl, root, servedMode } from "../host/options.mjs";
+import { baseUrl, followMode, root, servedMode } from "../host/options.mjs";
 import { wallClockNow } from "../host/wall-clock.mjs";
+import { network } from "./ledger.mjs";
 import { noteServedInput } from "./served-inputs.mts";
 
 type Reply = {
@@ -26,40 +27,70 @@ type Answer = { served: ServedFile | null; fetched: boolean; freshUntil: number 
 
 export const servedOrigin = servedMode ? new URL(baseUrl).origin : null;
 
+// As for loopback reads in Rust, only a pause in the answer is limited.
+export const RESOURCE_IDLE_MS = 30_000;
+export const RESOURCE_TIMEOUT = `No response bytes for ${RESOURCE_IDLE_MS / 1000} seconds`;
+
 // The HTTP client lives in a thread: the runtime asks for a module while the graph is being
 // built, which is synchronous, and the thread keeps many requests open at the same time.
 const CLIENT = `
 const { parentPort, workerData } = require('node:worker_threads');
 const http = require('node:http');
-const { signal, port, origin } = workerData;
+const { signal, port, origin, follow, idleMs, timeoutReason } = workerData;
 const flag = new Int32Array(signal);
+// This thread keeps running while the page waits synchronously for a file. Wake that
+// wait and also tell the event loop, in case the page is idle or awaiting a fetch.
+if (follow) {
+  const input = require('node:fs').fstatSync(0);
+  if (input.isFIFO() || input.isSocket()) {
+    const { Socket } = require('node:net');
+    const pipe = new Socket({ fd: 0, readable: true, writable: false });
+    const end = () => {
+      Atomics.store(flag, 1, 1);
+      Atomics.add(flag, 0, 1);
+      Atomics.notify(flag, 0);
+      parentPort.postMessage('closed');
+    };
+    pipe.once('end', end).once('error', end).resume();
+  }
+}
 const agent = new http.Agent({ keepAlive: true, maxSockets: 24 });
 function get(url, headers, hops, done) {
+  const fail = (error) => done({ status: 0, error: String(error), final: url, type: null, body: null });
   const target = new URL(url);
-  if (target.origin !== origin) return done({ status: 0, error: 'another origin', final: url, type: null, body: null });
+  if (target.origin !== origin) return fail('another origin');
   const request = http.get(target, { agent, headers }, (response) => {
     const { statusCode: status, headers: h } = response;
     if (status >= 300 && status < 400 && h.location && hops < 5) {
-      response.resume();
+      response.destroy();
+      if (!URL.canParse(h.location, url)) return fail('invalid redirect');
       return get(new URL(h.location, url).href, headers, hops + 1, done);
     }
     const parts = [];
     response.on('data', (part) => parts.push(part));
     response.on('end', () => done({ status, final: url, type: h['content-type'] ?? null, cacheControl: h['cache-control'] ?? null, body: Buffer.concat(parts) }));
-    response.on('error', (error) => done({ status: 0, error: String(error), final: url, type: null, body: null }));
+    response.on('error', fail);
   });
-  request.on('error', (error) => done({ status: 0, error: String(error), final: url, type: null, body: null }));
+  request.setTimeout(idleMs, () => {
+    fail(timeoutReason);
+    request.destroy();
+  });
+  request.on('error', fail);
 }
 port.on('message', ({ id, url, headers }) => {
   const startedMs = performance.now();
+  // Both the request and its response can report the same interruption.
+  let finished = false;
   get(url, headers, 0, (reply) => {
+    if (finished) return;
+    finished = true;
     port.postMessage({ id, startedMs, endedMs: performance.now(), ...reply });
     Atomics.add(flag, 0, 1);
     Atomics.notify(flag, 0);
   });
 });
 `;
-const flag = new Int32Array(new SharedArrayBuffer(4));
+const flag = new Int32Array(new SharedArrayBuffer(8));
 const { port1, port2 } = new MessageChannel();
 let nextId = 1;
 const asked = new Map<string, number>();
@@ -73,9 +104,17 @@ export const servedStatistics = { requests: 0, bytes: 0, waitedMs: 0 };
 if (servedMode) {
   const client = new Worker(CLIENT, {
     eval: true,
-    workerData: { signal: flag.buffer, port: port2, origin: servedOrigin },
+    workerData: {
+      signal: flag.buffer,
+      port: port2,
+      origin: servedOrigin,
+      follow: followMode,
+      idleMs: RESOURCE_IDLE_MS,
+      timeoutReason: RESOURCE_TIMEOUT,
+    },
     transferList: [port2],
   });
+  client.once("message", () => process.exit());
   client.unref();
   port1.unref();
 }
@@ -104,10 +143,14 @@ export function requestServed(url: string, destination = "script") {
     },
   });
 }
+// One-shot page loads have no follow pipe. If the OS reparents the process, the
+// caller is gone even when the server keeps the response moving indefinitely.
+const caller = process.ppid;
 function waitFor(id: number): Reply {
   const started = wallClockNow();
   for (;;) {
     const seen = Atomics.load(flag, 0);
+    if (Atomics.load(flag, 1) || process.ppid !== caller) process.exit();
     for (let next = receiveMessageOnPort(port1); next; next = receiveMessageOnPort(port1)) {
       replies.set(next.message.id, next.message);
     }
@@ -134,6 +177,12 @@ function answerOf(url: string, destination: string): Answer {
   requestServed(url, destination);
   const reply = waitFor(asked.get(key)!);
   asked.delete(key);
+  if (reply.error) {
+    network.failed.push({ url, type: destination, source: "local-server", reason: reply.error });
+    // A document failure ends the execution before a network report is written.
+    if (destination === "document")
+      throw new Error(`the local server does not answer ${url}: ${reply.error}`);
+  }
   const served = savedFile(key, url, reply);
   noteServedInput(url, destination, served && reply.body);
   const answer = {

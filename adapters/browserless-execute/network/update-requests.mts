@@ -5,8 +5,15 @@
 // script it loaded. Any other request of the page is the application's own and never gets here.
 import { window } from "../host/sandbox.mjs";
 import { hostTaskBoundary, hostWork } from "../host/task-boundary.mjs";
+import { network } from "./ledger.mjs";
 import { signInAttempt } from "./sign-in-attempt.mts";
-import { scriptAddresses, servedOrigin, servedStatistics } from "./served-origin.mts";
+import {
+  RESOURCE_IDLE_MS,
+  RESOURCE_TIMEOUT,
+  scriptAddresses,
+  servedOrigin,
+  servedStatistics,
+} from "./served-origin.mts";
 
 let takingMessage = false;
 
@@ -61,32 +68,54 @@ async function readAnswer(
   headers: HeadersInit | undefined,
   redirects: number,
 ): Promise<Response | Redirect> {
-  const own = pageHeaders(headers);
-  const answer = await fetch(url, {
-    headers: own,
-    cache: "no-store",
-    redirect: "manual",
-  });
-  const location = answer.headers.get("location");
-  if ([301, 302, 303, 307, 308].includes(answer.status) && location) {
-    await answer.body?.cancel();
-    const next = new URL(location, url);
-    if (next.origin !== servedOrigin || next.username || next.password)
-      throw new TypeError("Invalid update redirect");
-    if (redirects === MAX_REDIRECTS) throw new TypeError(`${url} redirects too often`);
-    next.hash = "";
-    // Let the normal fetch decision check the next address, including its declared answer.
-    return { location: next.href, status: answer.status, headers: own };
+  const controller = new AbortController();
+  const idle = setTimeout(() => controller.abort(new Error(RESOURCE_TIMEOUT)), RESOURCE_IDLE_MS);
+  try {
+    const own = pageHeaders(headers);
+    const answer = await fetch(url, {
+      signal: controller.signal,
+      headers: own,
+      cache: "no-store",
+      redirect: "manual",
+    });
+    idle.refresh();
+    const location = answer.headers.get("location");
+    if ([301, 302, 303, 307, 308].includes(answer.status) && location) {
+      await answer.body?.cancel();
+      const next = new URL(location, url);
+      if (next.origin !== servedOrigin || next.username || next.password)
+        throw new TypeError("Invalid update redirect");
+      if (redirects === MAX_REDIRECTS) throw new TypeError(`${url} redirects too often`);
+      next.hash = "";
+      // Let the normal fetch decision check the next address, including its declared answer.
+      return { location: next.href, status: answer.status, headers: own };
+    }
+    const parts: Uint8Array[] = [];
+    const reader = answer.body?.getReader();
+    if (reader) {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        idle.refresh();
+        parts.push(value);
+      }
+    }
+    const body = Buffer.concat(parts);
+    servedStatistics.bytes += body.byteLength;
+    const { status, statusText } = answer;
+    const empty = status === 204 || status === 205 || status === 304;
+    const given = new Headers(answer.headers);
+    // The body is decoded already.
+    given.delete("content-encoding");
+    given.delete("content-length");
+    const response = new Response(empty ? null : body, { status, statusText, headers: given });
+    Object.defineProperty(response, "url", { value: answer.url, configurable: true });
+    return response;
+  } catch (error) {
+    const reason = controller.signal.aborted ? RESOURCE_TIMEOUT : String(error);
+    network.failed.push({ url, type: "fetch", source: "local-server", reason });
+    throw error;
+  } finally {
+    clearTimeout(idle);
   }
-  const body = await answer.arrayBuffer();
-  servedStatistics.bytes += body.byteLength;
-  const { status, statusText } = answer;
-  const empty = status === 204 || status === 205 || status === 304;
-  const given = new Headers(answer.headers);
-  // The body is decoded already.
-  given.delete("content-encoding");
-  given.delete("content-length");
-  const response = new Response(empty ? null : body, { status, statusText, headers: given });
-  Object.defineProperty(response, "url", { value: answer.url, configurable: true });
-  return response;
 }

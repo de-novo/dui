@@ -1,6 +1,5 @@
 // Keeps the settled document of a running local server open: the page's own update client gets
 // what the server sends, applies it, and every settled change is written as a new result.
-import { fstatSync } from "node:fs";
 import { out } from "../host/options.mjs";
 import { window } from "../host/sandbox.mjs";
 import { wallClockNow } from "../host/wall-clock.mjs";
@@ -22,19 +21,7 @@ import { serverMessage } from "./update-client.mts";
 
 type Write = (file: string) => Promise<void>;
 
-/**
- * The caller holds the other end of a pipe: nobody reads the page's facts once it is closed. The
- * wait for that alone does not keep a page open that nothing can change any more.
- */
-function endWithCaller() {
-  const input = fstatSync(0);
-  if (!input.isFIFO() && !input.isSocket()) return;
-  process.stdin.on("end", () => process.exit()).resume();
-  process.stdin.unref();
-}
-
 export async function followServer(progress: object, write: Write) {
-  endWithCaller();
   let changed = false;
   let number = 0;
   const observer = new window.MutationObserver(() => {
