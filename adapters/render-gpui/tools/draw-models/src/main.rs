@@ -253,6 +253,7 @@ fn show(
     let (report, texts, boxes) = cx
         .update_window(window.into(), |view, window, cx| {
             let card = lay_out(model, &env, window)?;
+            measure_tree(&card.layout.tree, model, &env, window);
             let boxes = env::var_os("DUI_DRAW_BOXES")
                 .map(|_| flatten_layout_evidence(&card.layout.tree, Some(&card.context)));
             let report = (card.report(model), painted_texts(&card.layout.tree), boxes);
@@ -290,6 +291,46 @@ fn with_refused(mut report: Value, refused: Vec<(&'static str, &'static str)>) -
         }));
     }
     report
+}
+
+fn measure_tree(tree: &dui_layout::BoxTree, model: &Value, env: &RenderEnv, window: &Window) {
+    let ms = |start: Instant| start.elapsed().as_secs_f64() * 1000.0;
+    for _ in 0..3 {
+        let start = Instant::now();
+        let again = lay_out(model, env, window);
+        println!("TREE lay out again {:.1} ms {}", ms(start), again.is_ok());
+        let start = Instant::now();
+        let bytes = serde_json::to_vec(tree).unwrap_or_default();
+        println!(
+            "TREE write {:.1} ms {} bytes {}",
+            ms(start),
+            bytes.len(),
+            tree.component
+        );
+        let start = Instant::now();
+        let read = serde_json::from_slice::<dui_layout::BoxTree>(&bytes);
+        println!(
+            "TREE read {:.1} ms {}",
+            ms(start),
+            read.is_ok_and(|read| read == *tree)
+        );
+        let model = serde_json::to_vec(model).unwrap_or_default();
+        let start = Instant::now();
+        let read = serde_json::from_slice::<Value>(&model);
+        println!(
+            "TREE read the model {:.1} ms {} bytes {}",
+            ms(start),
+            model.len(),
+            read.is_ok()
+        );
+        let _ = std::fs::write(
+            format!(
+                "target/split-live/tree-{}.json",
+                tree.component.replace('/', "_")
+            ),
+            bytes,
+        );
+    }
 }
 
 /// Prints how long the CPU works on a frame of a card that was already painted once: the
