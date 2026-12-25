@@ -41,7 +41,8 @@ pub(crate) use planes::{
     depth_order, enter_plane, front_to_back, holds_planes, in_plane, with_plane,
 };
 use warp_maths::{
-    accumulate, along_axes, changes_nothing, local_rect, planar, similarity, tangent, turned_away,
+    accumulate, along_axes, changes_nothing, local_rect, only_moves, planar, similarity, tangent,
+    turned_away,
 };
 pub(crate) use warp_maths::{flat_plane, similar};
 use warped_images::{Key, paint_warped};
@@ -71,6 +72,9 @@ struct Warp {
     visible: bool,
     /// The box shows its back and hides it.
     turned_away: bool,
+    /// The corner, before every transform, of the last box around that was put on whole pixels
+    /// ([`onto_pixels`]).
+    corner: (f64, f64),
 }
 
 thread_local! {
@@ -206,6 +210,39 @@ impl Moved {
     }
 }
 
+/// Whose transform it is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Owner {
+    /// Only the perspective or the 3D context of the parent acts on the box.
+    Around,
+    /// The box has a transform of its own.
+    Box,
+    /// The box has a transform of its own and stands in a web page.
+    WebBox,
+}
+
+/// How far a browser moves a box of a web page before it applies its transform: to the nearest
+/// whole pixel, counted from the last box around it that was moved so. The origin of the
+/// transform goes with it, and so does all that is inside. A transform that only moves the box
+/// leaves it at its part of a pixel. Measured in Chrome 161 with scales and rotations of boxes
+/// and drawings at five parts of a pixel, and with one such box inside another.
+fn onto_pixels(
+    corner: (f64, f64),
+    node: &BoxNode,
+    transform: &BoxTransform,
+    owner: Owner,
+    device: f64,
+) -> Option<(f64, f64)> {
+    let applies = owner == Owner::WebBox
+        && device > 0.0
+        && !transform.shares_depth
+        && !only_moves(&transform.local);
+    applies.then(|| {
+        let step = |at: f64| (at * device + 0.5).floor() / device - at;
+        (step(node.x - corner.0), step(node.y - corner.1))
+    })
+}
+
 /// How a transformed box is painted.
 enum Way {
     /// The transform changes nothing, so the box is painted where it is.
@@ -217,18 +254,25 @@ enum Way {
     Hidden,
 }
 
-/// `own` says whether the box has a transform of its own, not only the perspective or the
-/// 3D context of its parent.
+/// `scale` is that of the painter and `device` the pixels to a point of the window.
 fn way(
     outer: Option<&Warp>,
     node: &BoxNode,
     transform: &BoxTransform,
-    own: bool,
-    scale: f64,
+    owner: Owner,
+    (scale, device): (f64, f64),
     screen: warp_raster::Rect,
 ) -> Way {
     let base = outer.map_or(t::IDENTITY, |warp| warp.depth);
-    let total = accumulate(&base, node, transform, scale);
+    let own = owner != Owner::Around;
+    let around = outer.map_or((0.0, 0.0), |warp| warp.corner);
+    let moved = onto_pixels(around, node, transform, owner, device);
+    let corner = if moved.is_some() {
+        (node.x, node.y)
+    } else {
+        around
+    };
+    let total = accumulate(&base, node, transform, scale, moved.unwrap_or_default());
     let plane = t::plane(&total);
     let holds_planes = holds_planes(node);
     let turned_away = turned_away(transform, own, outer.is_some_and(|warp| warp.turned_away));
@@ -271,16 +315,16 @@ fn way(
         local_clips: local_clips.unwrap_or_default(),
         visible,
         turned_away,
+        corner,
     }))
 }
 
 /// Paint a transformed box. `paint` paints the box and its subtree, untransformed: where it is
-/// told to move them, or else in their own coordinates. `own` says whether the box has a
-/// transform of its own.
+/// told to move them, or else in their own coordinates.
 pub(crate) fn paint(
     node: &BoxNode,
     transform: &BoxTransform,
-    own: bool,
+    owner: Owner,
     scale: f32,
     window: &mut Window,
     cx: &mut App,
@@ -291,8 +335,8 @@ pub(crate) fn paint(
         current().as_ref(),
         node,
         transform,
-        own,
-        f64::from(scale),
+        owner,
+        (f64::from(scale), f64::from(window.scale_factor())),
         screen,
     ) {
         Way::Hidden => {}
@@ -322,13 +366,13 @@ impl Pointer {
         }
     }
 
-    /// The pointer inside a box; `own` as for [`paint`]. `None` when neither the box nor a
+    /// The pointer inside a box; `own` is whether it has a transform of its own. `None` when neither the box nor a
     /// plane inside it can be hit.
     pub fn enter(mut self, node: &BoxNode, own: bool) -> Option<Self> {
         let Some(transform) = &node.transform else {
             return Some(self);
         };
-        self.depth = accumulate(&self.depth, node, transform, 1.0);
+        self.depth = accumulate(&self.depth, node, transform, 1.0, (0.0, 0.0));
         self.turned_away = turned_away(transform, own, self.turned_away);
         (holds_planes(node) || self.local().is_some()).then_some(self)
     }
@@ -483,6 +527,7 @@ mod tests {
             local_clips: vec![clip],
             visible: true,
             turned_away: false,
+            corner: (0.0, 0.0),
         };
         let moved = [[3.0, 0.0, 10.3], [0.0, 1.5, 5.0], [0.0, 0.0, 1.0]];
         let square = vec![(0.0, 0.0), (8.0, 0.0), (8.0, 4.0), (0.0, 4.0)];
@@ -687,7 +732,7 @@ mod tests {
 
     fn warp_of(outer: Option<&Warp>, node: &BoxNode, screen: warp_raster::Rect) -> Warp {
         let transform = node.transform.as_ref().expect("transform");
-        match way(outer, node, transform, true, 1.0, screen) {
+        match way(outer, node, transform, Owner::Box, (1.0, 1.0), screen) {
             Way::Warped(warp) => *warp,
             Way::InPlace | Way::Moved(..) => panic!("moved"),
             Way::Hidden => panic!("hidden"),
@@ -824,7 +869,7 @@ mod tests {
         // The two half turns cancel, so the child paints upright at its own place.
         let transform = back.transform.as_ref().expect("transform");
         let Way::Moved(Moved { scale: k, x, y }) =
-            way(Some(&warp), back, transform, true, 1.0, WINDOW)
+            way(Some(&warp), back, transform, Owner::Box, (1.0, 1.0), WINDOW)
         else {
             panic!("not upright");
         };
@@ -832,7 +877,14 @@ mod tests {
         let plain = &card.children[1];
         let transform = plain.transform.as_ref().expect("transform");
         assert!(matches!(
-            way(Some(&warp), plain, transform, false, 1.0, WINDOW),
+            way(
+                Some(&warp),
+                plain,
+                transform,
+                Owner::Around,
+                (1.0, 1.0),
+                WINDOW
+            ),
             Way::Hidden
         ));
     }
@@ -845,11 +897,60 @@ mod tests {
         let way_of = |x: f64| {
             let node = boxed("a", place, &t::translation(x, 0.0, 0.0), json!({}), vec![]);
             let transform = node.transform.clone().expect("transform");
-            way(None, &node, &transform, true, 1.0, WINDOW)
+            way(None, &node, &transform, Owner::Box, (1.0, 1.0), WINDOW)
         };
         assert!(matches!(way_of(0.0), Way::InPlace));
         assert!(matches!(way_of(30.0), Way::Moved(..)));
         assert!(matches!(way_of(30.5), Way::Warped(_)));
+    }
+
+    #[test]
+    fn a_turned_or_scaled_box_of_a_page_goes_to_whole_pixels_first() {
+        let at = |x: f64, matrix: &Matrix4, inside| {
+            boxed("a", (x, x, 40.0, 20.0), matrix, json!({}), inside)
+        };
+        let of = |outer: Option<&Warp>, node: &BoxNode, owner, device| {
+            let transform = node.transform.clone().expect("transform");
+            let Way::Warped(warp) = way(outer, node, &transform, owner, (1.0, device), WINDOW)
+            else {
+                panic!("not warped");
+            };
+            *warp
+        };
+        let corner = |warp: &Warp, node: &BoxNode| {
+            t::map_point(&warp.plane, node.x, node.y).expect("a point")
+        };
+        let near = |a: (f64, f64), b: (f64, f64)| {
+            assert!(
+                (a.0 - b.0).abs() < 1e-9 && (a.1 - b.1).abs() < 1e-9,
+                "{a:?} {b:?}"
+            );
+        };
+        for matrix in [t::scaling(1.5), turn(30.0)] {
+            // The box, its transform and what is inside stand as those of a box at 10.
+            let (between, whole) = (at(10.4, &matrix, vec![]), at(10.0, &matrix, vec![]));
+            let moved = of(None, &between, Owner::WebBox, 1.0);
+            let expected = of(None, &whole, Owner::WebBox, 1.0);
+            near(corner(&moved, &between), corner(&expected, &whole));
+            // Two pixels to a point: 10.4 is nearest to 10.5.
+            let half = at(10.5, &matrix, vec![]);
+            let fine = of(None, &between, Owner::WebBox, 2.0);
+            let expected = of(None, &half, Owner::Box, 2.0);
+            near(corner(&fine, &between), corner(&expected, &half));
+            // An inner box counts from the outer one: 15.8 is 5.4 inside of 10.4.
+            let inner = at(15.8, &matrix, vec![]);
+            let placed = at(15.0, &matrix, vec![]);
+            let base = of(None, &whole, Owner::WebBox, 1.0);
+            let found = of(Some(&moved), &inner, Owner::WebBox, 1.0);
+            let expected = of(Some(&base), &placed, Owner::WebBox, 1.0);
+            near(corner(&found, &inner), corner(&expected, &placed));
+            // An app of another platform keeps its place.
+            let native = of(None, &between, Owner::Box, 1.0);
+            assert!((corner(&native, &between).0 - corner(&moved, &between).0).abs() > 0.1);
+        }
+        let slid = at(10.4, &t::translation(3.5, 0.0, 0.0), vec![]);
+        let slide = of(None, &slid, Owner::WebBox, 1.0);
+        near(corner(&slide, &slid), (13.9, 10.4));
     }
 
     #[test]
