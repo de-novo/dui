@@ -86,33 +86,40 @@ impl<'de> Visitor<'de> for FactValueVisitor {
     fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str("a JSON value")
     }
+
     fn visit_unit<E: de::Error>(self) -> Result<FactValue, E> {
         Ok(FactValue::Null)
     }
+
     fn visit_bool<E: de::Error>(self, value: bool) -> Result<FactValue, E> {
         Ok(FactValue::Bool(value))
     }
+
     fn visit_i64<E: de::Error>(self, value: i64) -> Result<FactValue, E> {
         Ok(FactValue::Number(Number {
             value: value as f64,
             whole: true,
         }))
     }
+
     fn visit_u64<E: de::Error>(self, value: u64) -> Result<FactValue, E> {
         Ok(FactValue::Number(Number {
             value: value as f64,
             whole: true,
         }))
     }
+
     fn visit_f64<E: de::Error>(self, value: f64) -> Result<FactValue, E> {
         Ok(FactValue::Number(Number {
             value,
             whole: false,
         }))
     }
+
     fn visit_str<E: de::Error>(self, value: &str) -> Result<FactValue, E> {
         Ok(FactValue::Text(value.to_owned()))
     }
+
     fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<FactValue, A::Error> {
         let mut items = Vec::new();
         while let Some(item) = seq.next_element()? {
@@ -120,6 +127,7 @@ impl<'de> Visitor<'de> for FactValueVisitor {
         }
         Ok(FactValue::List(items))
     }
+
     fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<FactValue, A::Error> {
         let mut fields = Vec::new();
         while let Some((key, value)) = map.next_entry::<String, FactValue>()? {

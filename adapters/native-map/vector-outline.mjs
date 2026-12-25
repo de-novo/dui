@@ -1,7 +1,7 @@
 // The outline of a vector shape and the user-space rectangle a drawing shows, for inputs set
 // on their own: `CAShapeLayer.path`, the `pathData` of an Android or Compose vector and its
 // viewport. A whole vector image arrives as one drawing instead (scripts/platforms/vector-image.mjs).
-import { pathOf } from "./drawn-shapes.mjs";
+import { pathOf } from "./rust.mts";
 import { segmentsOf, subpaths } from "./path-geometry.mjs";
 
 const NAMES = { quad: "quadratic" };

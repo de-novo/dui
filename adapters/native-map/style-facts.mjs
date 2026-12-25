@@ -1,9 +1,8 @@
 // Convert one element's resolved SDK facts. The caller owns element identity,
 // modifier order, resource resolution and source locations. Never evaluate text.
 import { rustValue } from "./rust.mts";
-import { onlyAlpha } from "./gradient-masks.mjs";
 import registry from "../../rules/input/native.v1.json" with { type: "json" };
-import { convertShape, hasOnly, hex, isColor, SHAPE_KINDS } from "./native-shapes.mjs";
+import { convertShape, hasOnly, SHAPE_KINDS } from "./native-shapes.mjs";
 import { convertKind, NATIVE_GROUPS, NATIVE_KINDS } from "./native-kinds.mjs";
 import { SET_GROUPS } from "./native-sets.mjs";
 import { FOREGROUND_GROUPS } from "./foreground-layers.mjs";
@@ -133,53 +132,8 @@ function constant(meaning) {
   return rustValue("constant", undefined, undefined, undefined, { constant: meaning });
 }
 
-// One axis-aligned gradient whose ends lie on the line through the box centre.
-// `begin` and `end` are fractions of the box, so the angle and the stop positions
-// do not depend on the laid-out size. Other geometry needs the size and stays unresolved.
-export function axisGradient(gradient, unit, { isMask = false } = {}) {
-  const point = (p) =>
-    hasOnly(p, ["x", "y"]) && Number.isFinite(p.x) && Number.isFinite(p.y)
-      ? unit === "alignment"
-        ? { x: (p.x + 1) / 2, y: (p.y + 1) / 2 }
-        : { x: p.x, y: p.y }
-      : undefined;
-  if (!hasOnly(gradient, ["colors", "stops", "begin", "end", "tileMode"])) return;
-  const { colors, stops = null, tileMode = "clamp" } = gradient;
-  const begin = point(gradient.begin);
-  const end = point(gradient.end);
-  if (!begin || !end || tileMode !== "clamp" || !Array.isArray(colors) || colors.length < 2)
-    return;
-  // Platforms interpolate unpremultiplied or do not document it. Opaque stops agree.
-  if (!colors.every((c) => isColor(c) && (isMask || c[3] === 255))) return;
-  if (stops !== null) {
-    if (!Array.isArray(stops) || stops.length !== colors.length) return;
-    if (!stops.every((t, k) => Number.isFinite(t) && t >= 0 && t <= 1 && (!k || t >= stops[k - 1])))
-      return;
-  }
-  let angle, from, to;
-  if (begin.x === 0.5 && end.x === 0.5 && begin.y !== end.y) {
-    [angle, from, to] = begin.y < end.y ? [180, begin.y, end.y] : [0, 1 - begin.y, 1 - end.y];
-  } else if (begin.y === 0.5 && end.y === 0.5 && begin.x !== end.x) {
-    [angle, from, to] = begin.x < end.x ? [90, begin.x, end.x] : [270, 1 - begin.x, 1 - end.x];
-  } else return;
-  const at = (t) => ({ value: (from + t * (to - from)) * 100, unit: "percent" });
-  const even = stops === null && from === 0 && to === 1;
-  return {
-    kind: "fillLayers",
-    layers: [
-      {
-        paint: {
-          kind: "linearGradient",
-          angle,
-          stops: colors.map((color, k) =>
-            even
-              ? { color: hex(color) }
-              : { color: hex(color), start: at(stops ? stops[k] : k / (colors.length - 1)) },
-          ),
-        },
-      },
-    ],
-  };
+export function axisGradient(value, coordinates, { isMask = false } = {}) {
+  return rustValue(isMask ? "alphaGradient" : "axisGradient", value, undefined, undefined, { coordinates });
 }
 
 function convertValue(kind, value, unit, values, options = {}) {
@@ -204,8 +158,6 @@ function convertValue(kind, value, unit, values, options = {}) {
   if (NATIVE_KINDS.has(kind)) return convertKind(kind, value, unit, options);
   if (ANDROID_KINDS.has(kind)) return convertAndroid(kind, value, unit, options);
   if (VIEW_KINDS.has(kind)) return convertView(kind, value, unit, options);
-  if (kind === "axisGradient") return axisGradient(value, options.coordinates);
-  if (kind === "alphaGradient") return axisGradient(onlyAlpha(value), options.coordinates, { isMask: true });
   if (kind === "translate") {
     if (!hasOnly(value, ["x", "y"])) return;
     const [x, y] = [value.x, value.y].map((v) => convertValue("signedDp", v?.value, v?.unit));
