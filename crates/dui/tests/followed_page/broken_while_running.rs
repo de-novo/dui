@@ -3,6 +3,7 @@
 
 use super::developer_server::{PATIENCE, Server, Viewer, is_current, next};
 use std::{
+    sync::atomic::Ordering,
     thread,
     time::{Duration, Instant},
 };
@@ -95,6 +96,32 @@ fn a_page_that_broke_before_it_listens_is_repaired_by_what_its_scripts_are() {
     server.save(Some(script("", "")));
     let repaired = viewer.until("the repair shows", is_current);
     assert!(viewer.picture(&repaired).contains("three notes"));
+}
+
+#[test]
+fn a_server_that_speaks_of_each_refusal_is_not_asked_on_and_on() {
+    let server = Server::default();
+    let viewer = Viewer::open(&server, &script("", ""));
+    let first = viewer.until("the page opens", is_current);
+    server.give("/part.js", Some(String::new()));
+    server.save(Some(script("", "import('/part.js').catch(() => {})")));
+    let good = next(&viewer, "the page with its part shows", &first);
+
+    server.wait_for_the_open_page();
+    server.is_loud.store(true, Ordering::SeqCst);
+    server.give("/part.js", None);
+    server.tell("/part.js");
+    let refused = viewer.until("the refusal shows", |card| card.condition == "failed");
+    assert!(refused.reason.contains("/part.js"), "{refused:?}");
+    assert_eq!(refused.picture, good.picture, "the last good picture stays");
+    let before = asked(&server);
+    thread::sleep(Duration::from_secs(4));
+    let after = asked(&server);
+    assert!(after[1] - before[1] <= 12, "{before:?} {after:?}");
+
+    server.give("/part.js", Some(String::new()));
+    server.tell("/part.js");
+    viewer.until("the repair shows", is_current);
 }
 
 #[test]

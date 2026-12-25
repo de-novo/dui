@@ -8,7 +8,10 @@ use std::{
     net::{TcpListener, TcpStream},
     path::Path,
     process::{Child, Command, Stdio},
-    sync::{Arc, Mutex},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
+    },
     thread,
     time::{Duration, Instant},
 };
@@ -23,6 +26,8 @@ pub const PATIENCE: Duration = Duration::from_secs(60);
 pub struct Server {
     files: Arc<Mutex<BTreeMap<String, Option<String>>>>,
     streams: Arc<Mutex<Vec<TcpStream>>>,
+    /// Whether it tells all open pages of a file that it refuses, each time it is asked for.
+    pub is_loud: Arc<AtomicBool>,
     /// How often each path was asked for.
     pub asked: Arc<Mutex<BTreeMap<String, usize>>>,
 }
@@ -63,7 +68,12 @@ impl Server {
         let file = self.files.lock().expect("files").get(&path).cloned();
         let (status, text) = match file {
             Some(Some(text)) => ("200 OK", text),
-            Some(None) => ("500 Broken", "it does not compile".to_owned()),
+            Some(None) => {
+                if self.is_loud.load(Ordering::SeqCst) {
+                    self.tell(&path);
+                }
+                ("500 Broken", "it does not compile".to_owned())
+            }
             None => ("404 Not Found", String::new()),
         };
         let is_page = text.starts_with("<!doctype html>");
@@ -106,7 +116,8 @@ impl Server {
         self.streams.lock().expect("streams").len()
     }
 
-    fn tell(&self, word: &str) {
+    /// Sends `word` to all open pages.
+    pub fn tell(&self, word: &str) {
         for stream in self.streams.lock().expect("streams").iter_mut() {
             let message = format!("data: {word}\n\n");
             stream.write_all(message.as_bytes()).unwrap_or_default();
