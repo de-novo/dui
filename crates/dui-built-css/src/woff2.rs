@@ -42,6 +42,30 @@ impl Tables {
         self.block.len()
     }
 
+    /// Give shapers an sfnt directory over just the decoded tables. This is a
+    /// view for reading metrics, not a loadable font: transformed data (e.g.
+    /// outlines) stays inaccessible and no checksums are manufactured.
+    pub fn into_shaping_data(self) -> Vec<u8> {
+        let count = self.ranges.values().flatten().count();
+        let start = 12 + 16 * count;
+        let mut bytes = vec![0; start];
+        bytes[..4].copy_from_slice(&[0, 1, 0, 0]);
+        bytes[4..6].copy_from_slice(&(count as u16).to_be_bytes());
+        // The parser limits the directory to 256 entries and the block to
+        // 8 MiB. BTreeMap iteration puts the directory in tag order.
+        let entries = self
+            .ranges
+            .into_iter()
+            .filter_map(|(tag, range)| Some((tag, range?)));
+        for (record, (tag, range)) in bytes[12..].chunks_exact_mut(16).zip(entries) {
+            record[..4].copy_from_slice(&tag);
+            record[8..12].copy_from_slice(&((start + range.start) as u32).to_be_bytes());
+            record[12..].copy_from_slice(&(range.len() as u32).to_be_bytes());
+        }
+        bytes.extend_from_slice(&self.block);
+        bytes
+    }
+
     pub fn parse(data: &[u8]) -> Option<Self> {
         if data.len() < 48
             || !data.starts_with(b"wOF2")
@@ -130,6 +154,12 @@ mod tests {
         let tables = Tables::parse(&data).expect("bounded font");
         assert_eq!(tables.get(b"hmtx"), None);
         assert_eq!(tables.get(b"name"), Some(&b"CDEF"[..]));
+        let bytes = tables.into_shaping_data();
+        assert_eq!(&bytes[4..6], &1u16.to_be_bytes());
+        assert_eq!(&bytes[12..16], b"name");
+        assert_eq!(&bytes[20..24], &30u32.to_be_bytes());
+        assert_eq!(&bytes[24..28], &4u32.to_be_bytes());
+        assert_eq!(&bytes[30..], b"CDEF");
         for len in 0..data.len() {
             assert!(Tables::parse(&data[..len]).is_none());
         }

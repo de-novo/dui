@@ -7,8 +7,8 @@ use damascene_fonts_roboto::{ROBOTO_BOLD, ROBOTO_ITALIC, ROBOTO_MEDIUM, ROBOTO_R
 use dui_layout::font_matching::{WEB_FALLBACK, WEB_MONO, packaged_family};
 use dui_layout::{FontMetrics, TextFont, TextMeasure, TextStyle, shaped_text};
 use harfrust::{Feature, FontRef, ShapePlan, ShaperData, UnicodeBuffer};
-use rustybuzz::ttf_parser::Face;
 use std::{collections::HashMap, sync::LazyLock};
+use ttf_parser::Face;
 
 struct Font {
     face: Face<'static>,
