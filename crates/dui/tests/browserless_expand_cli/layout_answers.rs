@@ -123,3 +123,58 @@ fn answers_that_cannot_be_read_are_as_good_as_none() {
     assert_eq!((runs(&saved), started(&saved)), (2, &Value::Null));
     assert_eq!(drawn(&expanded), (json!("320"), true));
 }
+
+/// The page of `page` with `more` after its first question.
+fn asking(more: &str) -> String {
+    format!(
+        "{}\nconst wide = box.clientWidth;\n{more}",
+        page("Second", 320)
+    )
+}
+
+#[test]
+fn a_question_that_the_boxes_answered_already_takes_no_further_run() {
+    // The page asks for the second size only once it knows the first one.
+    let (first, expanded) = app(&asking(
+        "if (wide > 0) label.dataset.wide = String(main.clientHeight);",
+    ))
+    .show(None);
+    assert_eq!(runs(&first), 2, "{first}");
+    let (height, _) = drawn(&expanded);
+    let height: f64 = height.as_str().expect("height").parse().expect("number");
+    assert!(height > 20.0, "{height}");
+}
+
+#[test]
+fn a_box_that_nobody_asked_for_may_change_in_the_last_run() {
+    let (first, expanded) = app(&asking("if (wide > 0) label.style.height = '90px';")).show(None);
+    assert_eq!(runs(&first), 2, "{first}");
+    assert_eq!(drawn(&expanded).0, json!("320"));
+}
+
+#[test]
+fn an_element_that_was_not_there_before_needs_its_own_run() {
+    let (first, expanded) = app(&asking(
+        "if (wide > 0) {
+             const late = document.createElement('div');
+             late.style.width = '70px';
+             main.append(late);
+             label.dataset.wide = String(late.clientWidth);
+         }",
+    ))
+    .show(None);
+    assert_eq!(runs(&first), 3, "{first}");
+    assert_eq!(drawn(&expanded).0, json!("70"));
+}
+
+#[test]
+fn a_run_that_comes_to_the_same_page_takes_over_its_layout() {
+    let script = page("Second", 320).replace("label.dataset.wide = String", "void ");
+    let (first, _) = app(&script).show(None);
+    let rounds = &first["evidence"]["layoutBridge"]["rounds"];
+    assert_eq!(runs(&first), 2, "{first}");
+    assert_eq!(
+        (&rounds[0]["layoutOfRound"], &rounds[1]["layoutOfRound"]),
+        (&Value::Null, &json!(1))
+    );
+}

@@ -91,6 +91,8 @@ pub(super) struct LayoutBridge<'a> {
     known: KnownGeometry,
     /// The digests of the font files that the current run loaded.
     loaded_fonts: BTreeSet<String>,
+    /// Whether the run before had the same ones. The live layouts of the current run used those.
+    fonts_stayed: bool,
     last: Option<LastLayout>,
     /// A document that stays open cannot run again.
     stays_open: bool,
@@ -157,6 +159,7 @@ impl<'a> LayoutBridge<'a> {
                 ..KnownGeometry::default()
             },
             loaded_fonts: BTreeSet::new(),
+            fonts_stayed: false,
             last: None,
             stays_open: false,
             kept: None,
@@ -271,10 +274,11 @@ impl<'a> LayoutBridge<'a> {
                         .map_err(BridgeStop::Probe)?;
                     let before = run.replace(output, model);
                     let fonts = std::mem::take(&mut self.loaded_fonts);
-                    self.last = Some(LastLayout::new(round, before, fonts, *expansion));
                     self.known.given = Some(feedback);
                     self.given_paths = reply_paths;
                     self.take_fonts(run);
+                    self.fonts_stayed = self.loaded_fonts == fonts;
+                    self.last = Some(LastLayout::new(round, before, fonts, *expansion));
                 }
             }
         }

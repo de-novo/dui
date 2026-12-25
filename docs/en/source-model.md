@@ -447,6 +447,14 @@ When the fourth round ends without a fixed point, `layoutBridge.stopReason` is `
 - **Otherwise** it names the first answer that the new layout does not confirm, or says that the page asked for something else, and the usual rounds go on. When these end without a fixed point, the page runs again from the beginning without the kept answers, so that they cannot decide the result.
 - **What is not kept.** Answers of a page that reads nothing, that loads fonts at run time, or that still waits for a rectangle at an earlier time.
 
+**When a later run is the last one (decided 2026-12-25).** Rounds end at a fixed point: the boxes and the lookups of a run equal the ones it was given. A run is also the last one when another run could read nothing else:
+
+- Its own layout confirms every answer that it used. A box that the page did not ask for may differ.
+- It asked for something else than the run before, and every added question was answered from a box that is still the same. A question without an answer that has one now, an element that moved, a scroll, a list of reads that was cut off, or an answer of a live layout that the next run plans in another way still leads to another run.
+- The next run would get the same schedule, and the page loaded the same fonts as in the run before.
+
+When a run comes to the same page as the one before it, with the same fonts, dui takes over its styles and layout. `layoutBridge.rounds[].layoutOfRound` then names that round.
+
 A repeated rectangle read can reuse a complete answer for the same connected element, API and path without advancing the previous round's lookup cursor. The report keeps both occurrences and records the original 1-based read number in `repeatOf`. This requires unchanged DOM, stylesheet revision and URL, no active scroll and no overlap with the pre-write request or its prefix. A mutation before the next lookup prevents resuming the prior sequence. Size-only, hidden and inline boxes cannot establish a repeat. Once alignment breaks, a raw path cannot recover a rejected repeat, a detached target or a path known to have changed owners.
 
 If a rectangle target moved or disappeared in the first settled execution and has no proven final box, its path schedules a live measurement on replay. The path alone cannot supply the answer. For `getBoundingClientRect` and `getClientRects`, the worker checks that the element is connected to the current document and that there is no active scroll. The CLI lays out the tree with the stylesheets and URL at the call. An identical snapshot can reuse its layout within the same expansion. Only a complete box earns `readTime: true`. A changed path or removal remains visible in `settledXpath`.

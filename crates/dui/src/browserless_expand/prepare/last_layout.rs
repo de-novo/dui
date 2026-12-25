@@ -43,6 +43,15 @@ impl LastLayout {
             && self.expansion.was_made_for(pending_observer)
             && self.fonts == *fonts
             && self.model == *model;
+        eprintln!(
+            "DP round {} same {same} converged {} pending {} fonts {} model {} components {}",
+            self.round,
+            self.expansion.fixed_point.converged,
+            self.expansion.was_made_for(pending_observer),
+            self.fonts == *fonts,
+            self.model == *model,
+            self.model.components == model.components
+        );
         same.then_some((self.round, self.expansion))
     }
 }

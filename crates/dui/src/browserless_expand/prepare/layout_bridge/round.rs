@@ -16,7 +16,7 @@ use super::{
         answers::refuted_answer,
         bridge_report::{MAX_ROUNDS, round_evidence},
         first_run::ExecutedRun,
-        kept_answers::KeptAnswers,
+        kept_answers::{KeptAnswers, confirms},
         last_layout::LastLayout,
         measurement_schedule::MeasuredRound,
         round_expansion::{RoundExpansion, RoundInput, has_pending_observer},
@@ -91,13 +91,17 @@ impl LayoutBridge<'_> {
         let expanded = &laid_out.expansion.fixed_point.expanded;
         let read_scheduled =
             self.sample_read_time(&measured, snapshot.as_ref(), &expanded.model, routes);
+        self.schedule.note_unstable_reads(&laid_out.reads);
+        let reply_paths = self.schedule.reply_paths(width_only);
         let fixed_point = !viewport_scheduled
             && !targets_scheduled
             && !read_scheduled
             && (self.reads_agree(&measured)
-                || (round == 1 && self.start_is_confirmed(&measured, run)));
-        self.schedule.note_unstable_reads(&laid_out.reads);
-        let reply_paths = self.schedule.reply_paths(width_only);
+                || if round == 1 {
+                    self.start_is_confirmed(&measured, run)
+                } else {
+                    self.given_is_confirmed(&measured, &reply_paths)
+                });
         self.end_round(round, laid_out, fixed_point, reply_paths, &run.model)
     }
 
@@ -331,6 +335,21 @@ impl LayoutBridge<'_> {
                 .start
                 .as_ref()
                 .is_some_and(|start| start.are_confirmed(round.reads, round.lookups, round.boxes))
+    }
+
+    /// Whether another run would be told to do the same, and would read the same.
+    fn given_is_confirmed(
+        &self,
+        round: &MeasuredRound<'_>,
+        reply_paths: &BTreeSet<String>,
+    ) -> bool {
+        self.fonts_stayed
+            && self.given_paths == *reply_paths
+            && self.known.given.as_ref().is_some_and(|given| {
+                self.schedule
+                    .is_described_in(given, self.replies.compact_documents)
+                    && confirms(given, round.reads, round.lookups, round.boxes)
+            })
     }
 
     fn stop_without_layout(
