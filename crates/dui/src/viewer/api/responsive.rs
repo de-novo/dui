@@ -14,11 +14,8 @@ use serde_json::{Value, json};
 /// Accepts commands only from the viewer's own page on this computer.
 pub(super) fn answer(request: &Request, state: &SharedState) -> Result<Response, Response> {
     let host = request.header("host").unwrap_or_default();
-    let loopback = request.local_addr.is_some_and(|addr| {
-        host == addr.to_string() || host == format!("localhost:{}", addr.port())
-    });
     if request.method != "POST"
-        || !loopback
+        || !request.names_loopback()
         || request.header("origin") != Some(&format!("http://{host}"))
         || request.header("content-type") != Some("application/json")
     {

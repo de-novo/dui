@@ -1,0 +1,9 @@
+<ProgressBar xmlns:android="http://schemas.android.com/apk/res/android"
+    style="?android:attr/progressBarStyleHorizontal"
+    android:layout_width="160dp"
+    android:layout_height="wrap_content"
+    android:progress="40"
+    android:progressBackgroundTint="#208040"
+    android:progressTint="#c04020"
+    android:secondaryProgress="60"
+    android:secondaryProgressTint="#204080" />

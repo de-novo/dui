@@ -55,7 +55,8 @@ export function searchField(facts) {
               words("text", ["slot:text"]),
               words("placeholder", ["!slot:text"], { color: facts.textColor("search-field-expanded", "$hint") }),
               { ...glyph("clear", "clear", { width: clear.width, height: clear.width }), only: ["slot:text"] },
-              { name: "line", style: { position: "absolute", left: 0, right: 0, bottom: 0.4, height: 0.6, background: "$control" }, when: [rule(["focused"], { background: "$accent" })] },
+              // The background of the plate is a drawable that holds the line too.
+              { name: "line", only: ["!part:surface"], style: { position: "absolute", left: 0, right: 0, bottom: 0.4, height: 0.6, background: "$control" }, when: [rule(["focused"], { background: "$accent" })] },
             ],
           },
         ],

@@ -578,7 +578,7 @@
           "arguments": {"navigationIcon": {"slot": "leading"}}
         },
         "CheckableDropdownMenuItem": {"kind":"menu-item","arguments":{"text":{"slot":"label"},"leadingIcon":{"slot":"icon"}}},
-        "Checkbox": {"kind": "checkbox"},
+        "Checkbox": {"kind": "checkbox", "arguments": {"onCheckedChange": {"numberWhen": ["shown-only", null]}}},
         "CircularProgressIndicator": {
           "kind": "progress-ring",
           "arguments": {"progress": {"number": "value"}},
@@ -631,7 +631,7 @@
         },
         "ElevatedSuggestionChip": {
           "kind": "chip",
-          "variant": "assist",
+          "variant": "suggestion",
           "arguments": {
             "leadingIcon": {"slot": "icon"},
             "trailingIcon": {"slot": "trailing-icon"},
@@ -870,7 +870,7 @@
           "variant": "morphing",
           "arguments": {"isRefreshing": {"state": "indeterminate"}}
         },
-        "RadioButton": {"kind": "radio-button", "arguments": {"selected": {"state": "checked"}}},
+        "RadioButton": {"kind": "radio-button", "arguments": {"selected": {"state": "checked"}, "onClick": {"numberWhen": ["shown-only", null]}}},
         "RangeSlider": {"kind": "range-slider", "arguments": {"value": {"range": ["start", "value"]}}},
         "RichTooltip": {"kind": "tooltip", "variant": "rich", "arguments": {"action": {"slot": "action"}}},
         "Scaffold": {
@@ -968,7 +968,7 @@
         },
         "SuggestionChip": {
           "kind": "chip",
-          "variant": "assist",
+          "variant": "suggestion",
           "arguments": {
             "leadingIcon": {"slot": "icon"},
             "trailingIcon": {"slot": "trailing-icon"},
@@ -1035,7 +1035,7 @@
           "arguments": {"navigationIcon": {"slot": "leading"}, "subtitle": {"slot": "subtitle"}}
         },
         "TopSearchBar": {"kind": "navigation-bar", "variant": "top-search", "arguments": {"searchBar": {"slot": "content"}}},
-        "TriStateCheckbox": {"kind": "checkbox"},
+        "TriStateCheckbox": {"kind": "checkbox", "arguments": {"onClick": {"numberWhen": ["shown-only", null]}}},
         "VerticalDivider": {"kind": "divider", "variant": "vertical"},
         "VerticalFloatingToolbar": {
           "kind": "toolbar",
@@ -1304,8 +1304,8 @@
         "material.CheckboxListTile": {"kind": "list-row"},
         "material.CheckboxMenuButton": {"kind": "menu-item"},
         "material.CheckedPopupMenuItem": {"kind": "menu-item"},
-        "material.Chip": {"kind": "chip", "variant": "input"},
-        "material.ChoiceChip": {"kind": "chip", "variant": "filter"},
+        "material.Chip": {"kind": "chip", "variant": "raw"},
+        "material.ChoiceChip": {"kind": "chip", "variant": "filter", "arguments": {"onSelected": {"present": "disabled", "when": null}}},
         "material.CircleAvatar": {"kind": "avatar"},
         "material.CircularProgressIndicator": {
           "kind": "progress-ring",
@@ -1341,7 +1341,7 @@
         "material.ExpansionPanelList.radio": {"kind": "panel-list"},
         "material.ExpansionTile": {"kind": "expander"},
         "material.FilledButton": {"kind": "button"},
-        "material.FilterChip": {"kind": "chip", "variant": "filter"},
+        "material.FilterChip": {"kind": "chip", "variant": "filter", "arguments": {"onSelected": {"present": "disabled", "when": null}}},
         "material.FlexibleSpaceBar": {"kind": "navigation-bar"},
         "material.FloatingActionButton": {"kind": "floating-action-button", "arguments": {"mini": {"size": {"true": "small", "false": null}}}},
         "material.GridTileBar": {"kind": "grid-cell"},
@@ -1409,7 +1409,7 @@
         "material.RefreshProgressIndicator": {"kind": "refresh-indicator", "state": ["indeterminate"]},
         "material.ReorderableListView": {"kind": "list"},
         "material.Scaffold": {"kind": "page"},
-        "material.Scrollbar": {"kind": "scrollbar"},
+        "material.Scrollbar": {"kind": "scrollbar", "arguments": {"trackVisibility": {"numberWhen": ["track", true]}}},
         "material.SearchAnchor.bar": {"kind": "search-field"},
         "SearchAnchor.docked": {"kind": "search-view", "variant": "docked"},
         "SearchAnchor.full-screen": {"kind": "search-view", "variant": "full-screen"},
@@ -1499,7 +1499,7 @@
         "widgets.ListWheelScrollView": {"kind": "picker-wheel"},
         "widgets.Placeholder": {"kind": "placeholder-box"},
         "widgets.PlatformMenuBar": {"kind": "menu-bar"},
-        "widgets.RawScrollbar": {"kind": "scrollbar"},
+        "widgets.RawScrollbar": {"kind": "scrollbar", "variant": "raw", "arguments": {"trackVisibility": {"numberWhen": ["track", true]}}},
         "widgets.SystemContextMenu": {"kind": "text-selection-toolbar", "look": "cupertino"},
         "widgets.Text": {"kind": "text-label"}
       },
