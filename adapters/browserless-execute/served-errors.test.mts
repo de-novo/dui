@@ -11,6 +11,9 @@ const map = { version: 3, sources: ["part.ts"], names: [], mappings: ";AAIE" };
 const mapped = (script: string) =>
   `${script}\n//# sourceMappingURL=data:application/json;base64,${Buffer.from(JSON.stringify(map)).toString("base64")}`;
 
+type Result = { html: string; errors: Listed[]; loggedErrors: Listed[] };
+type Listed = { message: string; place?: object };
+
 const FAULTS = {
   rejection: "Promise.reject(new Error('nobody handles this'))",
   timer: "setTimeout(() => { throw new Error('nobody handles this'); }, 50)",
@@ -60,3 +63,35 @@ for (const [name, fault] of Object.entries(FAULTS)) {
     assert.deepEqual(repaired.errors, []);
   });
 }
+
+test("an error that the page caught and logged is listed apart, until the script is repaired", async (context) => {
+  const project = realpathSync(mkdtempSync(path.join(tmpdir(), "dui-errors-")));
+  context.after(() => rmSync(project, { recursive: true }));
+  mkdirSync(path.join(project, "src"));
+  writeFileSync(path.join(project, "src/part.ts"), "");
+  // The second one holds words only, and the same error twice is one.
+  const caught = `const fault = new Error('no part');\ntry { throw fault } catch (error) { console.error('%o', error); console.error('words'); console.error(error); }`;
+  const server = await serve(context, {
+    "/": ["text/html", '<!doctype html><p>first</p><script type="module" src="/main.js"></script>'],
+    "/main.js": [
+      "text/javascript",
+      "new EventSource('/events').onmessage = ({ data }) => import(data); import('/src/part.ts');",
+    ],
+    "/src/part.ts": ["text/javascript", mapped(`\n${caught}`)],
+    "/src/part.ts?t=2": [
+      "text/javascript",
+      mapped("document.querySelector('p').textContent = 'repaired';"),
+    ],
+  });
+  const page = open(context, server.origin, true, {}, ["--project-root", project]);
+  const drawn: Result = page.result((await page.next()).result);
+  assert.equal((await page.next()).follow, "unchanged", "the stream opened");
+  assert.deepEqual(drawn.errors, []);
+  assert.deepEqual(
+    drawn.loggedErrors.map(({ message, place }) => ({ message, place })),
+    [{ message: "no part", place: { file: "src/part.ts", line: 5, column: 3 } }],
+  );
+  server.send("/src/part.ts?t=2");
+  const repaired: Result = page.result((await page.next()).result);
+  assert.deepEqual(repaired.loggedErrors, []);
+});

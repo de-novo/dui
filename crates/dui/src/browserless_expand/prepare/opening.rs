@@ -17,6 +17,7 @@ use super::{
     cache_file,
     first_run::execute_first,
     kept_answers::StartingAnswers,
+    opened_before,
     plan::ExecutionPlan,
     session_search::{Chosen, Search, Session, choose_run, shows_sign_in},
 };
@@ -150,9 +151,22 @@ pub(super) fn open(
         return Ok(chosen);
     }
     let first = execute_first(model, request, plan, &plan.context);
-    let chosen = choose_run(model, request, plan, first)?;
+    let chosen = match first {
+        Err(failure) if broke_since(request, plan, &failure) => return Err(failure),
+        first => choose_run(model, request, plan, first)?,
+    };
     remember(request, plan, &chosen);
+    opened_before::remember(request, plan, &chosen);
     Ok(chosen)
+}
+
+fn broke_since(
+    request: &PrepareModelRequest<'_>,
+    plan: &ExecutionPlan,
+    failure: &ProbeFailure,
+) -> bool {
+    let output = failure.output.as_ref();
+    output.is_some_and(|output| opened_before::broke_since(request, plan, output))
 }
 
 /// The screen that the last execution of the same request opened, opened in the same way and with

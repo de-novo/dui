@@ -13,7 +13,7 @@ import { sitePrefix } from '../document/shell-content.mjs';
 import { clipboard, secureContext } from '../dom/clipboard.mjs';
 import { fontFaceEvidence } from '../fonts/font-evidence.mjs';
 import { artifactConflict, artifactReads, assetPrefix, state } from '../host/artifacts.mjs';
-import { errors, moduleError, reportedErrors, runtimeFaults, uncaughtErrors } from '../host/errors.mjs';
+import { errors, loggedErrors, moduleError, reportedErrors, runtimeFaults, uncaughtErrors } from '../host/errors.mjs';
 import { memoryCheckpoint, memoryEvidence } from '../host/memory.mjs';
 import {
   baseUrl, documentScriptsMode, fixedNow, height, htmlPath, out, projectRoot, root, seed,
@@ -156,6 +156,7 @@ export function executionResult(dialog, progress) {
     uncaughtErrors: currentErrors(uncaughtErrors),
     reportedErrors: currentErrors(reportedErrors),
     errors: currentErrors(errors),
+    loggedErrors: currentErrors(loggedErrors),
     missingBrowserApis,
     network: snapshot?.network ?? network,
     clipboard,

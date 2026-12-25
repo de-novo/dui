@@ -5,7 +5,7 @@ use super::{
     executed_model::model_with_executed_root,
     execution_evidence::{add_server_evidence, bind_executed_styles},
     navigation::navigation_destination,
-    page_errors::{message, page_errors_diagnostic, with_page_error},
+    page_errors::{message, page_errors_diagnostics, with_page_error},
     probe_context::{ProbeContext, ProbeFailure},
     routes::{RedirectExpectation, screen_matches_route, settled_route_from_execution},
     session_evidence::{attach_session_evidence, confirmed_fixture},
@@ -229,7 +229,9 @@ fn model_of_output(
     }
     bind_executed_styles(&mut converted, output, context);
     report_unavailable_resources(&mut converted, &context.remote_unavailable);
-    converted.diagnostics.extend(page_errors_diagnostic(output));
+    converted
+        .diagnostics
+        .extend(page_errors_diagnostics(output));
     Ok(converted)
 }
 

@@ -23,7 +23,7 @@ impl<'a> Beside<'a> {
             ends_at: card.ends_at(),
             state: card.shown_state().map(|state| state.name.as_str()),
             data: card.data_mark(),
-            errors: !card.raised_errors().is_empty(),
+            errors: card.raised_an_error(),
         }
     }
 

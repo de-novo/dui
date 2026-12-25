@@ -1,4 +1,5 @@
 // Errors of the executed application, as evidence.
+import { types } from 'node:util';
 import { applicationStack } from '../application-stack.mjs';
 import { moduleLoadErrors } from './artifacts.mjs';
 import { window } from './sandbox.mjs';
@@ -12,6 +13,11 @@ export const runtimeFaults = [];
 // What the page handed to `reportError()` itself. It dealt with these and went on, so they end nothing:
 // https://html.spec.whatwg.org/multipage/webappapis.html#dom-reporterror
 export const reportedErrors = [];
+// The error objects that the page gave to `console.error()`. It caught these, as a part that draws
+// something else instead of what failed does, and tells the developer.
+export const loggedErrors = [];
+// A page can log in a loop; the first ones say what is wrong.
+const LOGGED_ERRORS_KEPT = 50;
 export let moduleError = null;
 export function setModuleError(error) {
   moduleError = error;
@@ -71,8 +77,25 @@ function observeReportedErrors() {
   });
 }
 
+function observeLoggedErrors() {
+  const seen = new WeakSet();
+  const { console } = window;
+  console.error = new Proxy(console.error, {
+    apply(log, self, args) {
+      for (const given of args) {
+        if (!types.isNativeError(given) || seen.has(given)) continue;
+        if (loggedErrors.length >= LOGGED_ERRORS_KEPT) break;
+        seen.add(given);
+        loggedErrors.push(serializeError(given, { type: 'logged-error' }));
+      }
+      return Reflect.apply(log, self, args);
+    },
+  });
+}
+
 export function installWindowErrorHandlers() {
   observeReportedErrors();
+  observeLoggedErrors();
   window.addEventListener('error', (event) => {
     event.preventDefault();
     const error = event.error ?? event.message;

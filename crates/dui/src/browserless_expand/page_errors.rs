@@ -1,32 +1,38 @@
 //! Owns what the errors mean that a page raised and went on after: those it handed to
 //! `reportError()`, those in a timer or an event, and rejected promises that nobody handled. A
-//! browser keeps the page that is drawn and lists the errors, so the page still counts.
+//! browser keeps the page that is drawn and lists the errors, so the page still counts. An error
+//! that the page caught and gave to `console.error()` is listed apart: the page dealt with it.
 
 use dui_core::source_model::Diagnostic;
 use serde_json::Value;
 
-fn first(output: &Value) -> Option<(&Value, usize)> {
-    let errors = output.get("errors")?.as_array()?;
+fn first<'o>(output: &'o Value, list: &str) -> Option<(&'o Value, usize)> {
+    let errors = output.get(list)?.as_array()?;
     Some((errors.first()?, errors.len()))
 }
 
-/// The note that a drawn page raised errors.
-pub(super) fn page_errors_diagnostic(output: &Value) -> Option<Diagnostic> {
-    let (error, count) = first(output)?;
-    Some(Diagnostic {
-        code: "page-errors".to_owned(),
-        message: format!(
-            "The page raised {count} error(s) and went on. The first: {}",
-            message(error)
-        ),
-        location: None,
-    })
+/// The notes that a drawn page raised errors, and that it logged some that it caught.
+pub(super) fn page_errors_diagnostics(output: &Value) -> impl Iterator<Item = Diagnostic> {
+    let note = |list, code: &str, did: &str| {
+        let (error, count) = first(output, list)?;
+        Some(Diagnostic {
+            code: code.to_owned(),
+            message: format!(
+                "The page {did} {count} error(s) and went on. The first: {}",
+                message(error)
+            ),
+            location: None,
+        })
+    };
+    let raised = note("errors", "page-errors", "raised");
+    let logged = note("loggedErrors", "page-logged-errors", "caught and logged");
+    raised.into_iter().chain(logged)
 }
 
 /// Why a run ended without the asked page. An error on the way is the likely cause, so it is told
 /// together with what is missing.
 pub(super) fn with_page_error(reason: String, output: &Value) -> String {
-    match first(output) {
+    match first(output, "errors").or_else(|| first(output, "loggedErrors")) {
         Some((error, _)) => format!("{reason}; the page raised {}", message(error)),
         None => reason,
     }
@@ -50,20 +56,20 @@ pub(super) fn message(error: &Value) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{page_errors_diagnostic, with_page_error};
+    use super::{page_errors_diagnostics, with_page_error};
     use serde_json::json;
 
     #[test]
     fn only_a_page_that_raised_an_error_says_so() {
         let silent = json!({"errors": []});
-        assert!(page_errors_diagnostic(&silent).is_none());
+        assert_eq!(page_errors_diagnostics(&silent).count(), 0);
         assert_eq!(with_page_error("no root".into(), &silent), "no root");
 
         let told = json!({"errors": [
             {"name": "TypeError", "message": "no label",
                 "place": {"file": "src/label.tsx", "line": 7, "column": 3}},
             {"message": "again"}]});
-        let note = page_errors_diagnostic(&told).expect("a note");
+        let note = page_errors_diagnostics(&told).next().expect("a note");
         assert!(note.message.contains("2 error(s)"), "{}", note.message);
         assert!(
             note.message
@@ -72,6 +78,24 @@ mod tests {
         assert_eq!(
             with_page_error("no root".into(), &told),
             "no root; the page raised TypeError: no label (src/label.tsx:7)"
+        );
+    }
+
+    #[test]
+    fn an_error_that_the_page_caught_is_a_note_of_its_own() {
+        let caught = json!({"errors": [], "loggedErrors": [{"name": "Error", "message": "a"}]});
+        let notes: Vec<_> = page_errors_diagnostics(&caught).collect();
+        let [note] = &notes[..] else {
+            panic!("one note: {notes:?}");
+        };
+        assert_eq!(note.code, "page-logged-errors");
+        assert!(
+            note.message
+                .ends_with("logged 1 error(s) and went on. The first: Error: a")
+        );
+        assert_eq!(
+            with_page_error("no root".into(), &caught),
+            "no root; the page raised Error: a"
         );
     }
 }
