@@ -17,6 +17,8 @@ pub struct ProjectEntry {
     pub writable_comments: bool,
     /// `dui open --server` marks the run whose screens come from the developer's own server.
     pub follows_server: bool,
+    /// `dui open` can give a font of the computer for a character the viewer's fonts lack.
+    pub glyph_fonts: bool,
 }
 
 /// Multi-project / multi-run manifest loaded from `projects.json`, `runs.json`, or built-in showcase.
@@ -140,6 +142,7 @@ impl ProjectManifest {
                 source_inputs,
                 diff,
                 writable_comments: comments.is_some() && item["writableComments"] == true,
+                glyph_fonts: item["glyphFonts"] == true,
                 comments,
                 follows_server: item["followsServer"] == true,
             });

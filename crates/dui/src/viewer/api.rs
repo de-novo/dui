@@ -4,6 +4,7 @@ mod archive;
 mod audit;
 mod comments;
 mod diff;
+mod glyph_fonts;
 mod live;
 mod responsive;
 mod source_model;
@@ -24,6 +25,7 @@ pub(super) fn answer(request: &Request, state: &SharedState, assets: &ViewerAsse
         "/api/comments" | "/api/comments/" => comments::answer(request, state),
         "/api/diff" | "/api/diff/" => diff::compare(request, state),
         "/api/diff/overlay" => diff::overlay(request, state),
+        "/api/glyph-fonts" => glyph_fonts::answer(request),
         path => match path.strip_prefix("/archive/") {
             Some(member) => archive::answer(request, member, state),
             None => viewer_file(request, assets),

@@ -6,6 +6,7 @@ mod edge;
 pub mod evidence;
 #[path = "../../fixtures/map.rs"]
 mod fixture;
+mod glyph_fonts;
 mod images;
 mod launch;
 pub mod live;
@@ -17,6 +18,7 @@ mod status;
 mod ui;
 pub mod value_sets;
 pub use fixture::demo;
+pub use glyph_fonts::GlyphFonts;
 pub use launch::{LaunchOptions, is_safe_key};
 
 use crate::RenderEnv;
@@ -92,6 +94,7 @@ pub fn builtin_showcase() -> Vec<ProjectBundle> {
             comments: None,
             writable_comments: false,
             follows_server: false,
+            glyph_fonts: false,
         },
         archive: Archive::read(&demo()),
         loaded: true,
@@ -131,6 +134,7 @@ pub fn builtin_showcase() -> Vec<ProjectBundle> {
             comments: Some("showcase/workspace/comments.json".into()),
             writable_comments: false,
             follows_server: false,
+            glyph_fonts: false,
         },
         archive: workspace_archive,
         loaded: true,
@@ -165,6 +169,7 @@ pub fn builtin_showcase() -> Vec<ProjectBundle> {
             comments: Some("showcase/dispatch/comments.json".into()),
             writable_comments: false,
             follows_server: false,
+            glyph_fonts: false,
         },
         archive: dispatch_archive,
         loaded: true,
@@ -266,6 +271,7 @@ impl Viewer {
                 comments: None,
                 writable_comments: false,
                 follows_server: false,
+                glyph_fonts: false,
             },
             archive: input,
             loaded: true,
@@ -295,6 +301,7 @@ impl Viewer {
                     comments: None,
                     writable_comments: false,
                     follows_server: false,
+                    glyph_fonts: false,
                 },
                 archive: Err("No projects in manifest".into()),
                 loaded: true,
