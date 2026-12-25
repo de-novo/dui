@@ -23,14 +23,29 @@ pub(super) fn check(check: &mut Check<'_>) -> Result<()> {
     let started = Instant::now();
     let _server = Started::late_server(check.plan)?;
     let mut first = None;
+    let mut frames = 0;
+    let mut gap = transition_gap(&source, &plan.screens);
     loop {
-        check.window.drain(|_| {})?;
+        // Every reported frame matters, including the ones between two polls.
+        check.window.drain(|frame| {
+            frames += 1;
+            if gap.is_none() {
+                gap = transition_gap(frame, &plan.screens);
+            }
+            if first.is_none() && frame.live.iter().any(|c| c.painted.is_some()) {
+                first = Some(started.elapsed());
+            }
+        })?;
         let frame = &check.window.frame;
-        if first.is_none() && frame.live.iter().any(|c| c.painted.is_some()) {
-            first = Some(started.elapsed());
-        }
         let pending = pending(frame, &plan.screens);
         if pending.is_empty() {
+            if let Some(problem) = gap {
+                check.verdict.wrong.push(problem);
+            } else {
+                check.verdict.details.push(format!(
+                    "{frames} frames checked, each source warning lasted through the last frame before its first server paint"
+                ));
+            }
             check.verdict.details.push(format!(
                 "first server picture after {:.2?}, all {} painted after {:.2?}",
                 first.ok_or("no server paint")?,
@@ -40,6 +55,7 @@ pub(super) fn check(check: &mut Check<'_>) -> Result<()> {
             break;
         }
         if started.elapsed() > WAIT {
+            check.verdict.wrong.extend(gap);
             check
                 .verdict
                 .wrong
@@ -77,6 +93,31 @@ pub(super) fn check(check: &mut Check<'_>) -> Result<()> {
         ));
     }
     Ok(())
+}
+
+/// Layout can already have a number while the source card is still on the window.
+fn transition_gap(frame: &Frame, screens: &[String]) -> Option<String> {
+    if frame.blank != 0 || frame.waiting != 0 {
+        return Some(format!(
+            "discovery left {} blank and {} waiting",
+            frame.blank, frame.waiting
+        ));
+    }
+    for name in screens {
+        let Some(card) = frame.card(name).filter(|_| frame.in_view.contains(name)) else {
+            return Some(format!("{name} left the map during discovery"));
+        };
+        if card.painted.is_none()
+            && (card.condition != "unstyled"
+                || !card.reason.as_deref().is_some_and(|r| r.contains("build")))
+        {
+            return Some(format!(
+                "{name} lost its build warning before its first paint at {} ms ({})",
+                frame.at_ms, card.condition
+            ));
+        }
+    }
+    None
 }
 
 /// Read the computed size of the heading itself. A source class, unused rule or a
@@ -129,6 +170,28 @@ mod tests {
         assert!(super::heading(&node, "h1", "Settings", 24.0));
         assert!(!super::heading(&node, "h1", "Users", 24.0));
         assert!(!super::heading(&node, "h1", "Settings", 1.5));
+    }
+
+    #[test]
+    fn a_complete_replacement_does_not_excuse_a_gap_beforehand() {
+        let mut frame: Frame = serde_json::from_value(json!({
+            "atMs":1,"blank":0,"waiting":0,"inexact":0,"inView":["a","b"],
+            "live":[{"screen":"a","condition":"unstyled","reason":"needs a build","number":2},
+                    {"screen":"b","condition":"current","number":1,"painted":1,"paintedAtMs":1}],
+            "pan":[0,0],"zoom":1,"selection":null
+        }))
+        .expect("frame");
+        let screens = ["a".to_owned(), "b".to_owned()];
+        let gap = |frame: &Frame| super::transition_gap(frame, &screens);
+        assert!(gap(&frame).is_none());
+        frame.blank = 1;
+        assert!(gap(&frame).is_some());
+        frame.blank = 0;
+        frame.live[0].condition = "current".into();
+        assert!(gap(&frame).is_some());
+        frame.live[0].painted = Some(2);
+        frame.live[0].painted_at_ms = Some(2.);
+        assert!(gap(&frame).is_none());
     }
 
     #[test]

@@ -2,7 +2,10 @@
 
 use super::{LiveCondition, LiveNews, LivePicture};
 use serde_json::{Value, json};
-use std::{cell::Cell, collections::BTreeMap};
+use std::{
+    cell::{Cell, RefCell},
+    collections::BTreeMap,
+};
 
 /// How many lines of the server's reason are shown over a screen.
 const REASON_LINES: usize = 8;
@@ -26,6 +29,8 @@ struct LiveScreen {
     now_ms: Option<fn() -> f64>,
     /// The picture that is on the window, complete.
     painted: Cell<Option<OnWindow>>,
+    /// The missing styles of the source card on the window, until its first live paint.
+    source_styles: RefCell<Option<String>>,
     /// The picture that is being drawn.
     coming: Option<Coming>,
     /// Why the newest picture of the server is not the shown one, until another one comes.
@@ -275,12 +280,25 @@ impl LiveScreen {
 
     /// Another picture than the newest one, or a moved one, leaves what was complete before.
     fn note_painted(&self, seen: Seen) {
+        if self.number.is_none()
+            && let LiveCondition::Unstyled(reason) = &self.said
+        {
+            let mut styles = self.source_styles.borrow_mut();
+            if styles.as_ref() != Some(reason) {
+                *styles = Some(reason.clone());
+            }
+        }
         let before = self.painted.get();
         let number = match seen {
             Seen::Nothing => return self.painted.set(None),
             Seen::Part => return,
             Seen::Outdated => None,
-            Seen::Whole => self.number,
+            Seen::Whole => {
+                if self.number.is_some() {
+                    self.source_styles.take();
+                }
+                self.number
+            }
         };
         if let Some(now_ms) = self.now_ms
             && before.is_none_or(|before| before.number != number)
@@ -290,8 +308,19 @@ impl LiveScreen {
         }
     }
 
-    fn report(&self, screen: &str) -> Value {
+    /// Discovery, download and layout can all finish before the old picture leaves the map.
+    fn shown_condition(&self) -> LiveCondition {
         let condition = self.condition();
+        if matches!(condition, LiveCondition::Loading | LiveCondition::Current)
+            && let Some(reason) = self.source_styles.borrow().as_ref()
+        {
+            return LiveCondition::Unstyled(reason.clone());
+        }
+        condition
+    }
+
+    fn report(&self, screen: &str) -> Value {
+        let condition = self.shown_condition();
         let reason = match &condition {
             LiveCondition::Failed(reason)
             | LiveCondition::Opening(reason)
@@ -321,7 +350,7 @@ impl LiveScreen {
     fn notice(&self) -> Option<LiveNotice> {
         // While the first picture of the server is on its way, the archived one stands there.
         let any = self.number.is_some() || self.awaited;
-        match self.condition() {
+        match self.shown_condition() {
             LiveCondition::Current => self.shows_older().then_some(LiveNotice::Loading),
             LiveCondition::Loading => self.number.map(|_| LiveNotice::Loading),
             LiveCondition::Opening(reason) => Some(LiveNotice::Opening(lines(&reason))),
@@ -423,13 +452,46 @@ mod tests {
             place: None,
         };
         screens.hear(vec![news(LiveCondition::Unstyled(reason.to_owned()))]);
-        let report = screens.report();
-        assert_eq!(report[0]["condition"], "unstyled");
-        assert_eq!(report[0]["reason"], reason);
-        assert!(report[0]["painted"].is_null());
-        screens.hear(vec![news(LiveCondition::Current)]);
+        let unstyled = |screens: &LiveScreens| {
+            assert_eq!(
+                screens.notice("home"),
+                Some(LiveNotice::Unstyled(vec![reason.to_owned()]))
+            );
+            let report = screens.report();
+            assert_eq!(report[0]["condition"], "unstyled");
+            assert_eq!(report[0]["reason"], reason);
+            assert!(report[0]["painted"].is_null());
+        };
+        screens.painted("home", Seen::Whole);
+        unstyled(&screens);
+        screens.hear(vec![news(LiveCondition::Loading)]);
+        screens.painted("home", Seen::Whole);
+        unstyled(&screens);
+        screens.hear(vec![LiveNews {
+            awaited: true,
+            ..news(LiveCondition::Current)
+        }]);
+        let picture = LivePicture {
+            screen: "home".to_owned(),
+            number: 7,
+            times: json!({}),
+            picture: Ok(()),
+        };
+        screens.begin(picture, || 1.);
+        unstyled(&screens);
+        screens.end("home", Ok(()), || 2.);
+        for seen in [Seen::Nothing, Seen::Outdated, Seen::Part] {
+            screens.painted("home", seen);
+            unstyled(&screens);
+        }
+        screens.painted("home", Seen::Whole);
         assert!(screens.notice("home").is_none());
-        assert!(screens.report()[0]["reason"].is_null());
+        let report = screens.report();
+        assert_eq!(report[0]["condition"], "current");
+        assert_eq!(report[0]["painted"], 7);
+        assert!(report[0]["reason"].is_null());
+        screens.painted("home", Seen::Nothing);
+        assert!(screens.notice("home").is_none());
     }
 
     #[test]

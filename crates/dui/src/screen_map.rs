@@ -10,6 +10,31 @@ pub fn capture(project: &Path, capture: bool) -> Reply {
     capture_target(project, None, capture)
 }
 
+/// Map only from source entries. An implicit open of an exported app must stop here
+/// if there is no entry, before discovery can start a host.
+pub(crate) fn web_sources(project: &Path) -> Result<Option<Value>, (u8, Value)> {
+    if let Some(reply) = crate::route_inventory::publish_if_supported(project)? {
+        return reply.map(Some);
+    }
+    // An explicit host/profile keeps its existing route discovery and capture contract.
+    if !project.join("dui.json").exists() {
+        let non_tsx_framework =
+            crate::surface::is_next_project(project) || crate::vue::is_vue_project(project);
+        if !non_tsx_framework && let Some(entry) = crate::tsx_map::entry(project)? {
+            return crate::tsx_map::publish(project, &entry).map(Some);
+        }
+        if !non_tsx_framework
+            && let Some(entry) = crate::nextjs::discover_root_layout_entry(project)
+        {
+            return crate::tsx_map::publish(project, &entry).map(Some);
+        }
+        if !non_tsx_framework && let Some(entry) = dui_lang_html::conventional_entry(project) {
+            return crate::html_map::publish(project, &entry).map(Some);
+        }
+    }
+    Ok(None)
+}
+
 pub(crate) enum WebTarget<'a> {
     Url(&'a str),
     BuildDir(&'a Path),
@@ -35,25 +60,9 @@ pub(crate) fn capture_target(
     }
     if target.is_none()
         && !capture
-        && let Some(reply) = crate::route_inventory::publish_if_supported(&project)?
+        && let Some(report) = web_sources(&project)?
     {
-        return reply;
-    }
-    // An explicit host/profile keeps its existing route discovery and capture contract.
-    if !capture && target.is_none() && !project.join("dui.json").exists() {
-        let non_tsx_framework =
-            crate::surface::is_next_project(&project) || crate::vue::is_vue_project(&project);
-        if !non_tsx_framework && let Some(entry) = crate::tsx_map::entry(&project)? {
-            return crate::tsx_map::publish(&project, &entry);
-        }
-        if !non_tsx_framework
-            && let Some(entry) = crate::nextjs::discover_root_layout_entry(&project)
-        {
-            return crate::tsx_map::publish(&project, &entry);
-        }
-        if !non_tsx_framework && let Some(entry) = dui_lang_html::conventional_entry(&project) {
-            return crate::html_map::publish(&project, &entry);
-        }
+        return Ok(report);
     }
     let work = tempfile::tempdir().map_err(io)?;
     let manifest = work.path().join("map.json");

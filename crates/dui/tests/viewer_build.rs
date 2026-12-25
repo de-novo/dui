@@ -121,6 +121,47 @@ fn http_get(url: &str, path: &str) -> String {
 }
 
 #[test]
+fn open_reads_an_exported_web_app_without_git_or_starting_its_scripts() {
+    let dir = tempfile::tempdir().expect("temp");
+    let root = dir.path();
+    let web = root.join("viewer");
+    std::fs::create_dir(&web).expect("viewer");
+    std::fs::write(web.join("index.html"), "<!doctype html>").expect("viewer index");
+    std::fs::write(web.join("app.wasm"), b"\0asm\x01\0\0\0").expect("wasm");
+    let app = root.join("app");
+    std::fs::create_dir_all(app.join("src")).expect("project");
+    std::fs::write(app.join("package.json"), r#"{"devDependencies":{"vite":"*"},"scripts":{"dev":"touch launched","build":"touch launched"}}"#).expect("manifest");
+    std::fs::write(
+        app.join("vite.config.mjs"),
+        r#"import {writeFileSync} from 'node:fs'; writeFileSync('launched', 'config')"#,
+    )
+    .expect("config");
+    std::fs::write(
+        app.join("src/App.tsx"),
+        "export default function App(){return <main>Export</main>}",
+    )
+    .expect("entry");
+    let mut viewer = cli(root)
+        .current_dir(&app)
+        .env("DUI_GPUI_WEB_DIR", &web)
+        .args(["open", "--no-open"])
+        .stdout(Stdio::piped())
+        .spawn()
+        .expect("open");
+    let mut line = String::new();
+    BufReader::new(viewer.stdout.take().expect("stdout"))
+        .read_line(&mut line)
+        .expect("url");
+    let response = http_get(line.trim(), "/archive/runs.json");
+    let _ = viewer.kill();
+    let _ = viewer.wait();
+    let (_, body) = response.split_once("\r\n\r\n").expect("HTTP response");
+    let runs: Value = serde_json::from_str(body).expect("runs");
+    assert!(runs[0]["key"].is_string(), "{runs}");
+    assert!(!app.join("launched").exists() && !app.join(".git").exists());
+}
+
+#[test]
 fn open_viewer_selection_matches_embedded_assets() {
     let dir = tempfile::tempdir().expect("temp");
     let root = dir.path();

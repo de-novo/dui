@@ -1,19 +1,16 @@
 //! The run that `dui open` starts with in the folder of a project: its screens as the sources
 //! are now, without a `dui map` before.
 
-use crate::{archive, screen_map, viewer};
-use serde_json::Value;
+use crate::{archive, failure, screen_map, surface, viewer};
 use std::path::{Path, PathBuf};
 
 /// The run of the project in the current folder. None in any other folder; the viewer lists the
 /// saved runs there.
 pub(super) fn here() -> Option<PathBuf> {
     let folder = std::env::current_dir().ok()?.canonicalize().ok()?;
-    if !is_project(&folder) {
-        return None;
-    }
+    let map = project_map(&folder)?;
     let home = archive::home_dir().ok()?;
-    of(&home, &folder, |folder| screen_map::capture(folder, false))
+    of(&home, &folder, map)
 }
 
 /// The newest saved run of the project in `folder`. When there is none, or a file is newer than
@@ -40,16 +37,26 @@ fn of(
     made.or_else(|| saved.map(|saved| saved.folder))
 }
 
-/// Whether to read `folder` unasked: a kind of project that dui knows, or a repository.
-fn is_project(folder: &Path) -> bool {
-    let has_surface = crate::surface::detect_map_surface(folder)
-        .is_ok_and(|surface| surface.is_some_and(|surface| surface != Value::Null));
-    has_surface || folder.join(".git").exists()
+/// A Vite app and a directory without a known surface both resolve to None. Use the
+/// same manifest and config signals as map, without treating any package as an app.
+fn project_map(folder: &Path) -> Option<fn(&Path) -> crate::ports::Reply> {
+    if folder.join(".git").exists() || surface::detect_map_surface(folder).ok()?.is_some() {
+        return Some(|folder| screen_map::capture(folder, false));
+    }
+    let profile = surface::read_project_profile(folder).ok()?;
+    let signals = surface::probe_project_surface_signals(folder, &profile);
+    if signals.has_vite || (signals.has_package_json && signals.has_static_html) {
+        return Some(|folder| {
+            screen_map::web_sources(folder)?
+                .ok_or_else(|| failure(2, "no source entry for this project"))
+        });
+    }
+    None
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{is_project, of};
+    use super::{of, project_map};
     use serde_json::json;
     use std::{
         cell::Cell,
@@ -97,11 +104,40 @@ mod tests {
     }
 
     #[test]
+    fn a_web_export_without_git_uses_sources_and_never_falls_through_to_host_discovery() {
+        let folder = tempfile::tempdir().expect("folder");
+        let root = folder.path();
+        fs::write(
+            root.join("package.json"),
+            r#"{"devDependencies":{"vite":"*"},"scripts":{"dev":"touch launched"}}"#,
+        )
+        .expect("manifest");
+        let read = project_map(root).expect("Vite project");
+        let (_, reason) = read(root).expect_err("no source entry");
+        assert_eq!(reason["reason"], "no source entry for this project");
+        assert!(!root.join("launched").exists());
+        fs::create_dir(root.join("src")).expect("sources");
+        fs::write(
+            root.join("src/App.tsx"),
+            "export default function App(){return <main>Hello</main>}",
+        )
+        .expect("entry");
+        assert!(project_map(root).is_some());
+        assert!(!root.join(".git").exists());
+    }
+
+    #[test]
     fn a_folder_of_anything_else_is_not_read() {
         let folder = tempfile::tempdir().expect("folder");
         fs::write(folder.path().join("notes.txt"), "").expect("file");
-        assert!(!is_project(folder.path()));
+        assert!(project_map(folder.path()).is_none());
+        fs::write(
+            folder.path().join("package.json"),
+            r#"{"scripts":{"dev":"echo unused"}}"#,
+        )
+        .expect("manifest");
+        assert!(project_map(folder.path()).is_none());
         fs::create_dir(folder.path().join(".git")).expect("repository");
-        assert!(is_project(folder.path()));
+        assert!(project_map(folder.path()).is_some());
     }
 }
