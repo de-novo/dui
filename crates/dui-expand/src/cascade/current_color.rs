@@ -55,7 +55,7 @@ fn mixed_color(
     if !text.to_ascii_lowercase().contains("currentcolor") {
         return None;
     }
-    mixed_with(text, &current_color_value(ctx.at(start?))?)
+    mixed_with(text, &color_of(start, ctx)?)
 }
 
 fn current_color_value(ctx: ElementCascadeCtx<'_>) -> Option<sm::StyleValue> {
@@ -143,7 +143,19 @@ fn current_color_value(ctx: ElementCascadeCtx<'_>) -> Option<sm::StyleValue> {
             Decision::Unresolved { .. } => return None,
         }
     }
-    // CSS Color 4 §6.1: the initial color is `CanvasText` in the scheme of the root.
+    initial_color(ctx)
+}
+
+/// The color of an element, or the initial one above the root.
+fn color_of(element: Option<usize>, ctx: ElementCascadeCtx<'_>) -> Option<sm::StyleValue> {
+    match element {
+        Some(element) => current_color_value(ctx.at(element)),
+        None => initial_color(ctx),
+    }
+}
+
+/// CSS Color 4 §6.1: the initial color is `CanvasText` in the scheme of the root.
+fn initial_color(ctx: ElementCascadeCtx<'_>) -> Option<sm::StyleValue> {
     let root = ctx
         .tree
         .by_id
@@ -314,7 +326,7 @@ pub(super) fn resolve_current_color(
                         css: None,
                     })
                 } else {
-                    start.and_then(|start| current_color_value(ctx.at(start)))
+                    color_of(start, ctx)
                 };
                 if let Some(color) = color {
                     Decision::Winner {
