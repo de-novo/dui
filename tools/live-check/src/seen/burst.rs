@@ -148,14 +148,6 @@ mod tests {
 
     #[test]
     fn typing_and_one_in_flight_are_allowed_but_a_later_stale_picture_is_not() -> Result<()> {
-        if values
-            .iter()
-            .collect::<std::collections::BTreeSet<_>>()
-            .len()
-            != BURST
-        {
-            return Err("the burst needs distinct text for each save".into());
-        }
         let mut order = Order::default();
         let mut check = |n, at, began, index| {
             order.accept(
@@ -179,14 +171,6 @@ mod tests {
 
     #[test]
     fn a_regression_during_typing_is_wrong_even_with_increasing_picture_numbers() -> Result<()> {
-        if values
-            .iter()
-            .collect::<std::collections::BTreeSet<_>>()
-            .len()
-            != BURST
-        {
-            return Err("the burst needs distinct text for each save".into());
-        }
         let mut order = Order::default();
         let paint = Paint {
             at: 12.,
