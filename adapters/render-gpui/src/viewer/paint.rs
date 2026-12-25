@@ -410,7 +410,8 @@ impl Viewer {
                 });
             }
             Err(err) => {
-                if card.waits {
+                // One that came later waits for the server, and there is nothing here to draw.
+                if card.waits || err == WAITING {
                     painted.waiting += 1;
                 } else {
                     painted.unrenderable += 1;

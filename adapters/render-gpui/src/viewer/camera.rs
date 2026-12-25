@@ -42,7 +42,7 @@ impl Camera {
             return Self {
                 zoom: 0.01,
                 columns: count,
-                pitch: w * 0.0132,
+                pitch: f32::from(viewport.width) * 0.0132,
                 origin: area.origin,
                 fitted: true,
                 label_band: 32.,
