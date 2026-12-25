@@ -322,6 +322,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "dui-check"
+version = "0.2.1"
+dependencies = [
+ "glob",
+ "regex",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "dui-core"
 version = "0.2.1"
 dependencies = [
@@ -632,6 +642,12 @@ checksum = "ee8cfcc411d9adbbaba82fb72661cc1bcca13e8bba98b364e62b2dba8f960159"
 dependencies = [
  "weezl",
 ]
+
+[[package]]
+name = "glob"
+version = "0.3.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e4eba85ea1d0a966a983acd07deee566e67395d2d96b6fb39e62b5a833f1eb0b"
 
 [[package]]
 name = "harfrust"

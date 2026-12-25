@@ -18,13 +18,20 @@ pub(crate) fn image_with_opacity(
     }
     let size = image.size(0);
     let mut data = image.as_bytes(0)?.to_vec();
-    for alpha in data.iter_mut().skip(3).step_by(4) {
-        *alpha = (*alpha as f32 * opacity).round() as u8;
-    }
+    fade(&mut data, opacity);
     let buffer = image::RgbaImage::from_raw(size.width.0 as u32, size.height.0 as u32, data)?;
     Some(Arc::new(gpui::RenderImage::new(
         smallvec::SmallVec::from_elem(image::Frame::new(buffer), 1),
     )))
+}
+
+/// Gives straight-alpha pixels an opacity.
+pub(crate) fn fade(pixels: &mut [u8], opacity: f32) {
+    if opacity < 1.0 {
+        for alpha in pixels.iter_mut().skip(3).step_by(4) {
+            *alpha = (f32::from(*alpha) * opacity).round() as u8;
+        }
+    }
 }
 
 /// The member of an image paint that keeps its pixels as they are stored.

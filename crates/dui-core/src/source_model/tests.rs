@@ -255,7 +255,7 @@ fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
-/// Shapes the JSON Schema also rejects (`scripts/check-source-model.mts`).
+/// Shapes the JSON Schema also rejects (`tools/check/model-cases.json`).
 #[test]
 fn reader_rejects_bad_shapes() {
     let cases: Vec<(&str, Mutation)> = vec![

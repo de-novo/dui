@@ -121,6 +121,8 @@ function normalizeMappedSource(sourceRoot, source, mapFile, address) {
   return path.normalize(candidates[0] ?? cleaned);
 }
 function loadSourceMap(file) {
+  const known = sourceMapCache.get(file);
+  if (known !== undefined) return known;
   const key = path.normalize(file);
   if (sourceMapCache.has(key)) return sourceMapCache.get(key);
   let decoded = null;
