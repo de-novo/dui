@@ -4,6 +4,10 @@
 //! A browser drops it up to its semicolon and reads on (CSS Syntax 3 §5.5.4). The grammar
 //! instead gives up on the rest of the block or the whole sheet, so the parser gets spaces
 //! in its place. The byte ranges of everything else stay.
+//!
+//! The name of a container before its condition gets spaces too: in the block of a rule the
+//! grammar takes `@container card (width > 1px) { --a: b;` for one statement, which lost that
+//! declaration and gave the rest of the block to the rule around it, without the condition.
 
 use super::ident::consume_ident_token;
 use super::string::{find_subslice, skip_string};
@@ -43,7 +47,7 @@ struct Scan<'a> {
     at: usize,
     depth: usize,
     unread: Vec<Range<usize>>,
-    /// Semicolons that end nothing the grammar reads.
+    /// Semicolons that end nothing, and names of containers, that the grammar cannot read.
     empty: Vec<Range<usize>>,
 }
 
@@ -95,6 +99,9 @@ impl<'a> Scan<'a> {
         let end = self.end_of(start, stops);
         self.at = end;
         if self.bytes.get(end) == Some(&b'{') {
+            if at_rule && self.depth > 0 {
+                self.empty.extend(self.container_name(start, end));
+            }
             self.depth += 1;
             self.at += 1;
             return;
@@ -107,6 +114,23 @@ impl<'a> Scan<'a> {
             }
         }
         self.skip_semicolon();
+    }
+
+    /// The name in the at-rule from `start` to `end`, when it is `@container` with a name and a
+    /// condition (CSS Conditional 5 §container-rule).
+    fn container_name(&self, start: usize, end: usize) -> Option<Range<usize>> {
+        const KEYWORD: &str = "@container";
+        let after = start + KEYWORD.len();
+        let keyword = self.text.get(start..after)?;
+        let from = self.after_spaces(after);
+        if !keyword.eq_ignore_ascii_case(KEYWORD) || from == after {
+            return None;
+        }
+        let to = consume_ident_token(self.text, from)?;
+        let condition = self.after_spaces(to);
+        // `style(…)` is a condition, and so is what `not` starts.
+        let named = condition > to && condition < end;
+        (named && !self.text[from..to].eq_ignore_ascii_case("not")).then_some(from..to)
     }
 
     fn skip_semicolon(&mut self) {
@@ -206,6 +230,8 @@ mod tests {
             "@keyframes k{33.3%{a:b}to{c:d}}",
             "@layer base{:where(.a)[b=c],d>e{f:g}}",
             "a:hover{b:c}}d{e:f}",
+            "a{@container not (b){c:d}@container style(--e:f){g:h}@container i{j:k}}",
+            "@container a (b){c{d:e}}",
         ] {
             assert!(unread_declarations(css).is_empty(), "{css}");
             assert_eq!(without_unread_declarations(Cow::Borrowed(css)), css);
@@ -219,6 +245,14 @@ mod tests {
             ("a{b\n c;d:e}", "a{ \n   d:e}"),
             ("a{;b:c;;}", "a{ b:c; }"),
             ("a{é \"é\";b:c}", "a{        b:c}"),
+            (
+                "a{@container b-c (width>1px){--d:e;f:g}}",
+                "a{@container     (width>1px){--d:e;f:g}}",
+            ),
+            (
+                "@layer a{b{@Container c not (d){e:f}}}",
+                "@layer a{b{@Container   not (d){e:f}}}",
+            ),
         ] {
             assert_eq!(without_unread_declarations(Cow::Borrowed(css)), read);
         }

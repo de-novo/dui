@@ -449,6 +449,42 @@ fn dotted_nested_and_anonymous_layers_follow_cascade_5_order() {
 }
 
 #[test]
+fn a_condition_on_a_named_container_in_a_rule_holds_for_its_whole_block() {
+    // Regression: the custom property was lost and the filter applied at every width.
+    let css = ".cell{--shadow:drop-shadow(0 1px 2px #000);filter:var(--shadow,);
+        @container content (width >= 500px){--shadow:  ;filter:var(--shadow,)}}
+        .next{color:red}";
+    let file = crate::parse_stylesheet("bundle.css", css.into(), &mut tree_sitter::Parser::new())
+        .expect("css parse");
+    let table = parse_file(&file).model;
+    let rules: Vec<_> = table
+        .rules
+        .iter()
+        .map(|rule| {
+            let names = rule.declarations.iter().map(|d| d.css_property.as_str());
+            let containers = rule.containers.iter().map(|c| c.query.as_str());
+            (
+                rule.selector.as_str(),
+                names.collect::<Vec<_>>(),
+                containers.collect::<Vec<_>>(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        rules,
+        [
+            (".cell", vec!["--shadow", "filter"], vec![]),
+            (
+                ".cell",
+                vec!["--shadow", "filter"],
+                vec!["content (width >= 500px)"]
+            ),
+            (".next", vec!["color"], vec![]),
+        ]
+    );
+}
+
+#[test]
 fn scope_starting_style_container_and_color_functions_preserve_limits() {
     let css = "@scope(:root:not([data-theme=light])) to ([data-theme=light]){.scoped{color:#334455}}\
             @starting-style{.dialog{opacity:0}}\
