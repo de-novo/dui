@@ -559,3 +559,21 @@ test("a decoration image is a picture over the gradient of its box", () => {
   open("Flutter", [["painting.BoxDecoration.image", { image, ...tint("multiply") }]]);
   open("Flutter", [["painting.BoxDecoration.image", { fit: { value: "cover" } }]]);
 });
+
+test("a Flutter height keeps its factor and rounds only the completed line", () => {
+  const height = ["painting.TextStyle.height", 1.6];
+  const leading = ["painting.TextStyle.leadingDistribution", "even"];
+  const expected = { lineHeight: number(1.6), fontMetricsRounding: word("line-from-bottom"), leadingDistribution: number(0.5) };
+  assert.deepEqual(resolved("Flutter", [height, leading], unordered), expected);
+  assert.deepEqual(open("Flutter", [height]), {});
+  const style = { height: { value: 1.6 }, leadingDistribution: { value: "even" } };
+  for (const path of ["widgets.Text.style", "widgets.DefaultTextStyle.style"]) {
+    assert.deepEqual(resolved("Flutter", [[path, style]]), expected);
+    assert.equal(resolved("Flutter", [[path, { fontSize: dp(14) }]]).fontMetricsRounding, undefined);
+  }
+  assert.deepEqual(open("Flutter", [["widgets.Text.style", { height: style.height }]]), {});
+  assert.deepEqual(resolved("Flutter", [["widgets.DefaultTextStyle.style", { height: style.height }]]), {
+    ...expected,
+    leadingDistribution: word("proportional"),
+  });
+});

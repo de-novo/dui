@@ -1178,9 +1178,10 @@ Some style values change no standard control, so no measured look shows them. A 
 
 The models come from the converters of the native inputs, not from a look ([`style-cases.mjs`](../../adapters/render-gpui/scripts/style-cases.mjs)). So an equal picture that changes without the value proves both the drawing and the conversion. The comparison knows the cases as the hosts `android-layouts`, `flutter-styles`, `compose-styles` and `gtk-styles`.
 
+Flutter's `TextStyle.height` sets the line height factor and [`fontMetricsRounding: line-from-bottom`](source-model.md). The six-line cases use both even and proportional leading. With 14 px Roboto, factors 1.6 and 1.61 give 22 and 23 logical px per line. At text scale 1.25, factor 1.63 gives 29 px. [The host test](../../scripts/platforms/flutter-host/test/line_metrics_test.dart) measures each baseline from the rounded line bottom using the fractional descent. Device scale changes the picture resolution and leaves those logical distances intact.
+
 What the cases found and the model cannot say yet:
 
-- **Whole line heights in Flutter.** Flutter rounds the height of a line to whole logical pixels after it applies the height factor, and measures the baseline from the bottom of the line. 14 px with a factor of 1.6 makes a line of 22 px, where dui keeps 22.4. The cases use heights without a fraction.
 - **`RawScrollbar.padding`** also shortens the thumb: its share is (viewport − padding) / (content − padding). The model's scrollbar insets only move the track, so the cases set the margins and leave the padding out.
 - **A thumb that always shows over the content** (`thumbVisibility`, `fadeScrollbars="false"`) has no value of its own. The cases state a classic scrollbar environment instead.
 - **`LineHeightStyle.Mode.PerLine` in Compose.** Android's text layout gives the lines after a taller line that line's font metrics too. dui measures every line by its own content, so the cases put the taller word in the last line.
