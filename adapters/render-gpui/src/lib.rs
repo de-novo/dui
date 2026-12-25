@@ -109,6 +109,7 @@ mod report;
 mod ripple;
 mod shadow_list;
 mod svg_files;
+mod svg_fonts;
 mod values;
 pub mod viewer;
 pub use card::{
@@ -158,12 +159,12 @@ pub use shared::{
 };
 #[cfg(test)]
 pub(crate) use svg_files::serialized_inline_svg;
-#[cfg(target_family = "wasm")]
-pub use svg_files::set_svg_fallback;
 pub(crate) use svg_files::{
     serialize_svg_with, serialized_inline_svg_in_box, svg_attribute_of, svg_declaration,
     svg_declarations, svg_options, svg_viewbox, xml_escape,
 };
+#[cfg(target_family = "wasm")]
+pub use svg_fonts::set_svg_fallback;
 pub(crate) use values::{
     LengthValue, RValue, as_length, gpui_absolute, pixels_f32, px_length_value, uniform_edge_value,
     zero_length,
