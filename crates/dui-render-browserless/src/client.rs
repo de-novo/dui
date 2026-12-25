@@ -90,6 +90,8 @@ pub(crate) fn worker_command(
     }
     if job.served {
         command.arg("--served");
+        // The worker ends when this process is gone.
+        command.arg("--caller").arg(std::process::id().to_string());
     }
     if let Some(address) = job.served_address {
         command.arg("--served-address").arg(address.to_string());
