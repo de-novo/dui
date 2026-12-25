@@ -39841,6 +39841,16 @@
       "reason": "no-official-renderer-proof"
     },
     {
+      "cell": "style.truncationPosition=start-flush",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.truncationPosition=middle-flush",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
       "cell": "style.truncationPosition=inherit",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
