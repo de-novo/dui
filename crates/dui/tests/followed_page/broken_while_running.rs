@@ -116,7 +116,8 @@ fn a_server_that_speaks_of_each_refusal_is_not_asked_on_and_on() {
     thread::sleep(Duration::from_secs(4));
     let after = asked(&server);
     assert!(before[1] >= 2, "the word is followed: {before:?}");
-    assert!(after[1] - before[1] <= 5, "{before:?} {after:?}");
+    // Once a second for the look at all screens, and once for the page, which hears of it.
+    assert!(after[1] - before[1] <= 12, "{before:?} {after:?}");
     assert_eq!(viewer.card(), good, "a page that is open goes on");
 }
 
