@@ -254,7 +254,10 @@ fn apply_rules(root: &mut sm::Node, pass: CascadePass<'_>) -> DecisionLog {
         (*cascade_model_properties(pass.table, pass.tree.table_identity)).clone();
     completion_properties.extend(tree_presentation_properties(pass.tree));
     if pass.settled_execution {
-        completion_properties.extend(settled_animation::completion_properties(pass.table));
+        completion_properties.extend(settled_animation::completion_properties(
+            pass.table,
+            pass.tree.table_identity,
+        ));
     }
     let mut collector = DecisionCollector::new(pass, &completion_properties);
     collector.collect(root);
