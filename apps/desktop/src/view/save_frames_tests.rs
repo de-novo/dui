@@ -3,7 +3,7 @@
 use crate::snapshot;
 use dui_render_gpui::viewer::{
     Archive, Viewer,
-    live::{Drawing, LivePicture, LiveView},
+    live::{Drawing, LiveCondition, LiveNews, LivePicture, LiveView},
 };
 use gpui_kit::{AppContext, HeadlessAppContext, WindowHandle, px, size};
 use serde_json::{Value, json};
@@ -45,7 +45,7 @@ fn now_ms() -> f64 {
 /// A screen full of small boxes in one color.
 fn page([r, g, b]: [u8; 3]) -> String {
     let location = json!({"file": "a.html", "line": 1, "column": 1, "start": 0, "end": 1});
-    let from = json!({"syntax": "stylesheet", "text": "", "location": location});
+    let from = json!({"syntax": "stylesheet", "text": "css", "location": location});
     let style =
         |property: &str, value: Value| json!({"property": property, "value": value, "from": from});
     let pixels = |count: usize| json!({"kind": "length", "value": count, "unit": "px"});
@@ -53,7 +53,7 @@ fn page([r, g, b]: [u8; 3]) -> String {
     let row = [
         style("height", pixels(4)),
         style("borderRadius", pixels(1)),
-        style("backgroundColor", color),
+        style("background", color),
     ];
     let element = |id: String, style: Value, children: Vec<Value>| {
         json!({"kind": "element", "id": id, "tag": "div", "location": location, "style": style,
@@ -113,6 +113,17 @@ impl Map {
 
     /// Lays a saved picture out, as following a server does, and shows it.
     fn save(&mut self, number: u64, page: &str) {
+        let news = LiveNews {
+            screen: "home".to_owned(),
+            condition: LiveCondition::Current,
+            awaited: true,
+        };
+        self.cx
+            .update_window(self.window.into(), |view, _, cx| {
+                let view = view.downcast::<Viewer>().expect("the viewer");
+                view.update(cx, |viewer, cx| viewer.hear_live(vec![news], cx));
+            })
+            .expect("window");
         let picture = LivePicture {
             screen: "home".to_owned(),
             number,
@@ -139,27 +150,40 @@ impl Map {
 
     fn colors(&mut self) -> Colors {
         let picture = self.cx.capture_screenshot(self.window.into());
-        let picture = picture.expect("a picture").into_raw();
-        let count = |color: [u8; 3]| {
-            let is = |pixel: &&[u8]| pixel[..3] == color;
-            picture.chunks_exact(4).filter(is).count()
-        };
-        Colors {
-            red: count(RED),
-            blue: count(BLUE),
+        let picture = picture.expect("a picture");
+        let above = picture.height() / 4;
+        let mut colors = Colors::default();
+        for (_, y, pixel) in picture.enumerate_pixels() {
+            let part = if y < above {
+                &mut colors.top
+            } else {
+                &mut colors.below
+            };
+            part.red += usize::from(pixel.0[..3] == RED);
+            part.blue += usize::from(pixel.0[..3] == BLUE);
         }
+        colors
     }
 }
 
-/// How many pixels of the window have the color of each page.
-#[derive(Clone, Copy, Debug, PartialEq)]
-struct Colors {
+/// How many pixels have the color of each page.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+struct Count {
     red: usize,
     blue: usize,
 }
 
+/// The colors in the upper quarter of the window, where the card can say that its picture is
+/// old, and below it.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+struct Colors {
+    top: Count,
+    below: Count,
+}
+
 /// Saves `page` over a card that shows `old` and gives what it shows at the end. Every frame
-/// until then shows one of the two pictures, and the viewer says which.
+/// until then shows one of the two pictures; the viewer says which, and marks an old one from
+/// the server.
 fn saved(map: &mut Map, number: u64, page: &str, old: (Colors, Said)) -> (Colors, Said) {
     map.save(number, page);
     let shown = map.rest();
@@ -167,13 +191,15 @@ fn saved(map: &mut Map, number: u64, page: &str, old: (Colors, Said)) -> (Colors
     assert_ne!(new.0, old.0);
     assert_eq!((new.1.inexact, new.1.painted), (0, Some(number)));
     for (frame, (colors, said)) in shown.iter().enumerate() {
-        let expected = if said.painted == Some(number) {
-            new.0
-        } else {
-            assert_eq!(said.painted, old.1.painted, "frame {frame}");
-            old.0
-        };
-        assert_eq!((*colors, said.blank), (expected, 0), "frame {frame}");
+        assert_eq!(said.blank, 0, "frame {frame}");
+        if said.painted == Some(number) {
+            assert_eq!(*colors, new.0, "frame {frame}");
+            continue;
+        }
+        assert_eq!(said.painted, old.1.painted, "frame {frame}");
+        assert_eq!(colors.below, old.0.below, "frame {frame}");
+        let marked = colors.top != old.0.top;
+        assert_eq!(marked, old.1.painted.is_some(), "frame {frame}");
     }
     // The new picture took more than one frame, so there was something to wait for.
     assert!(shown.iter().any(|(_, said)| said.inexact > 0));
@@ -184,9 +210,9 @@ fn saved(map: &mut Map, number: u64, page: &str, old: (Colors, Said)) -> (Colors
 fn a_saved_card_shows_the_old_picture_until_the_new_one_is_complete() {
     let mut map = Map::new(&page(RED));
     let red = *map.rest().last().expect("a frame");
-    assert!(red.0.red > 1000 && red.0.blue == 0, "{red:?}");
+    assert!(red.0.top.red > 1000 && red.0.below.red > 1000, "{red:?}");
     let blue = saved(&mut map, 1, &page(BLUE), red);
-    assert_eq!((blue.0.red, blue.0.blue), (0, red.0.red));
+    assert_eq!((blue.0.below.red, blue.0.below.blue), (0, red.0.below.red));
     let again = saved(&mut map, 2, &page(RED), blue);
     assert_eq!(again.0, red.0);
 }
@@ -201,7 +227,7 @@ fn a_second_save_before_the_first_is_painted_shows_no_empty_card_either() {
     let shown = map.rest();
     for (colors, said) in &shown {
         assert!(
-            colors.red == old.red || colors.blue == old.red,
+            colors.below.red == old.below.red || colors.below.blue == old.below.red,
             "{colors:?}"
         );
         assert_eq!(said.blank, 0);

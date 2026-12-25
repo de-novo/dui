@@ -102,22 +102,20 @@ impl UiLang {
     pub fn live_notice(self, notice: &LiveNotice) -> &'static str {
         match (self, notice) {
             (Self::En, _) => notice.title(),
-            (Self::Ko, LiveNotice::Loading) => "이전 화면: 변경을 불러오는 중",
-            (Self::Ko, LiveNotice::Opening(_)) => "이 화면을 아직 여는 중입니다",
-            (Self::Ko, LiveNotice::Silent(_)) => {
-                "이전 화면일 수 있음: 저장한 파일에 서버가 응답하지 않았습니다"
-            }
-            (Self::Ko, LiveNotice::Old(_)) => "이전 화면: 마지막 변경이 반영되지 않았습니다",
-            (Self::Ko, LiveNotice::NotShown(_)) => "실행 중인 서버가 이 화면을 보여주지 않습니다",
-            (Self::Ko, LiveNotice::Unbuilt(_)) => {
-                "이전 화면일 수 있음: 최신 소스로 만든 화면이 아닙니다"
-            }
+            (Self::Ko, LiveNotice::Loading) => "이전 화면: 불러오는 중",
+            (Self::Ko, LiveNotice::Opening(_)) => "아직 여는 중",
+            (Self::Ko, LiveNotice::Computing) => "계산 중, 이전 화면일 수도",
+            (Self::Ko, LiveNotice::Silent(_)) => "이전일 수도: 서버 무응답",
+            (Self::Ko, LiveNotice::Old(_)) => "이전 화면: 변경 반영 안 됨",
+            (Self::Ko, LiveNotice::NotShown(_)) => "서버에 없는 화면",
+            (Self::Ko, LiveNotice::Unbuilt(_)) => "이전일 수도: 새 소스 있음",
             (Self::ZhCn, LiveNotice::Loading) => "旧画面：正在加载更改",
             (Self::ZhCn, LiveNotice::Opening(_)) => "此界面仍在打开",
-            (Self::ZhCn, LiveNotice::Silent(_)) => "可能是旧画面：服务器未响应已保存的文件",
-            (Self::ZhCn, LiveNotice::Old(_)) => "旧画面：最后一次更改未显示",
-            (Self::ZhCn, LiveNotice::NotShown(_)) => "运行中的服务器未显示此界面",
-            (Self::ZhCn, LiveNotice::Unbuilt(_)) => "可能是旧画面：并非由最新源代码生成",
+            (Self::ZhCn, LiveNotice::Computing) => "仍在计算，可能是旧画面",
+            (Self::ZhCn, LiveNotice::Silent(_)) => "可能是旧画面：服务器无响应",
+            (Self::ZhCn, LiveNotice::Old(_)) => "旧画面：最后更改未显示",
+            (Self::ZhCn, LiveNotice::NotShown(_)) => "服务器未显示此界面",
+            (Self::ZhCn, LiveNotice::Unbuilt(_)) => "可能是旧画面：有更新的源码",
         }
     }
 
@@ -438,3 +436,29 @@ static ZH_CN: Strings = Strings {
     zoom_full: "实际大小",
     compare_next: "与下一次捕获对比",
 };
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_small_card_has_room_for_every_notice_in_every_language() {
+        let notices = [
+            LiveNotice::Loading,
+            LiveNotice::Opening(Vec::new()),
+            LiveNotice::Computing,
+            LiveNotice::Silent(Vec::new()),
+            LiveNotice::Old(Vec::new()),
+            LiveNotice::NotShown(Vec::new()),
+            LiveNotice::Unbuilt(Vec::new()),
+        ];
+        for language in [UiLang::En, UiLang::Ko, UiLang::ZhCn] {
+            for notice in &notices {
+                let words = language.live_notice(notice);
+                // A Korean or Chinese character takes the room of about two Latin letters.
+                let letters: usize = words.chars().map(|c| 1 + usize::from(!c.is_ascii())).sum();
+                assert!(letters <= 28, "{words}");
+            }
+        }
+    }
+}

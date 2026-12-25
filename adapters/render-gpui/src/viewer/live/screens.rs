@@ -52,6 +52,8 @@ pub enum LiveNotice {
     Loading,
     /// The page of the screen is not open yet, so a saved file does not show.
     Opening(Vec<String>),
+    /// The page took in a change and is not at rest yet.
+    Computing,
     /// Nobody knows whether a saved file changes the picture.
     Silent(Vec<String>),
     /// The last change does not show.
@@ -63,20 +65,22 @@ pub enum LiveNotice {
 }
 
 impl LiveNotice {
+    /// A few words, the ones that matter first: a small card has room for about 28 letters.
     pub fn title(&self) -> &'static str {
         match self {
-            Self::Loading => "Old picture: loading the change",
-            Self::Opening(_) => "This screen is still opening",
-            Self::Silent(_) => "Perhaps an old picture: the server did not answer a save",
-            Self::Old(_) => "Old picture: the last change does not show",
-            Self::NotShown(_) => "The running server does not show this screen",
-            Self::Unbuilt(_) => "Perhaps an old picture: it is not made from the newest source",
+            Self::Loading => "Old, loading the change",
+            Self::Opening(_) => "Still opening",
+            Self::Computing => "Still computing, maybe old",
+            Self::Silent(_) => "Maybe old: server silent",
+            Self::Old(_) => "Old: last change not shown",
+            Self::NotShown(_) => "Not shown by the server",
+            Self::Unbuilt(_) => "Maybe old: source is newer",
         }
     }
 
     pub fn reason(&self) -> &[String] {
         match self {
-            Self::Loading => &[],
+            Self::Loading | Self::Computing => &[],
             Self::Opening(reason)
             | Self::Silent(reason)
             | Self::Old(reason)
@@ -154,11 +158,11 @@ impl LiveScreens {
         }
     }
 
-    /// Notes what a frame showed. `complete` says of a screen whether it showed its newest
-    /// picture as it is on a resting map; none for a screen that showed no picture.
-    pub fn painted(&self, complete: impl Fn(&str) -> Option<bool>) {
-        for (screen, live) in &self.0 {
-            live.note_painted(complete(screen));
+    /// Notes what a frame showed of `screen`: whether it was its newest picture as it is on a
+    /// resting map; none when it showed no picture.
+    pub fn painted(&self, screen: &str, complete: Option<bool>) {
+        if let Some(live) = self.0.get(screen) {
+            live.note_painted(complete);
         }
     }
 
@@ -172,7 +176,9 @@ impl LiveScreens {
     pub fn settled(&self, screen: &str) -> Option<(u64, bool)> {
         let live = self.0.get(screen)?;
         let current = match live.condition() {
-            LiveCondition::Loading | LiveCondition::Opening(_) => return None,
+            LiveCondition::Loading | LiveCondition::Opening(_) | LiveCondition::Computing => {
+                return None;
+            }
             LiveCondition::Current | LiveCondition::Silent(_) => true,
             LiveCondition::Failed(_) | LiveCondition::Unbuilt(_) => false,
         };
@@ -207,12 +213,18 @@ impl LiveScreen {
     /// The condition of the shown picture.
     fn condition(&self) -> LiveCondition {
         match &self.said {
-            LiveCondition::Current | LiveCondition::Opening(_) | LiveCondition::Silent(_)
+            LiveCondition::Current
+            | LiveCondition::Opening(_)
+            | LiveCondition::Computing
+            | LiveCondition::Silent(_)
                 if self.awaited =>
             {
                 LiveCondition::Loading
             }
-            LiveCondition::Current | LiveCondition::Opening(_) | LiveCondition::Silent(_) => {
+            LiveCondition::Current
+            | LiveCondition::Opening(_)
+            | LiveCondition::Computing
+            | LiveCondition::Silent(_) => {
                 let refused = self.refused.clone().map(LiveCondition::Failed);
                 refused.unwrap_or_else(|| self.said.clone())
             }
@@ -220,6 +232,12 @@ impl LiveScreen {
                 self.said.clone()
             }
         }
+    }
+
+    /// Whether an older picture stands in for one that is not completely painted yet.
+    fn shows_older(&self) -> bool {
+        let painted = self.painted.get();
+        painted.is_some_and(|painted| Some(painted.number) != self.number)
     }
 
     /// Another picture than the newest one, or a moved one, leaves what was complete before.
@@ -245,7 +263,7 @@ impl LiveScreen {
             | LiveCondition::Opening(reason)
             | LiveCondition::Silent(reason)
             | LiveCondition::Unbuilt(reason) => Some(reason),
-            LiveCondition::Loading | LiveCondition::Current => None,
+            LiveCondition::Loading | LiveCondition::Computing | LiveCondition::Current => None,
         };
         let mut report = json!({
             "screen": screen,
@@ -265,9 +283,10 @@ impl LiveScreen {
         // While the first picture of the server is on its way, the archived one stands there.
         let any = self.number.is_some() || self.awaited;
         match self.condition() {
-            LiveCondition::Current => None,
+            LiveCondition::Current => self.shows_older().then_some(LiveNotice::Loading),
             LiveCondition::Loading => self.number.map(|_| LiveNotice::Loading),
             LiveCondition::Opening(reason) => Some(LiveNotice::Opening(lines(&reason))),
+            LiveCondition::Computing => Some(LiveNotice::Computing),
             LiveCondition::Silent(reason) => Some(LiveNotice::Silent(lines(&reason))),
             LiveCondition::Failed(reason) if any => Some(LiveNotice::Old(lines(&reason))),
             LiveCondition::Failed(reason) => Some(LiveNotice::NotShown(lines(&reason))),
@@ -286,6 +305,22 @@ fn lines(reason: &str) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_small_card_has_room_for_the_title_of_every_notice() {
+        let notices = [
+            LiveNotice::Loading,
+            LiveNotice::Opening(Vec::new()),
+            LiveNotice::Computing,
+            LiveNotice::Silent(Vec::new()),
+            LiveNotice::Old(Vec::new()),
+            LiveNotice::NotShown(Vec::new()),
+            LiveNotice::Unbuilt(Vec::new()),
+        ];
+        for title in notices.map(|notice| notice.title()) {
+            assert!(title.len() <= 28, "{title}");
+        }
+    }
 
     #[test]
     fn a_picture_that_is_not_what_the_source_says_is_labelled_old() {
@@ -312,7 +347,9 @@ mod tests {
         let opening = picture(LiveCondition::Opening(saved()), Some(4)).notice();
         assert_eq!(opening, Some(LiveNotice::Opening(vec![saved()])));
         let title = opening.map(|notice| notice.title());
-        assert_eq!(title, Some("This screen is still opening"));
+        assert_eq!(title, Some("Still opening"));
+        let computing = picture(LiveCondition::Computing, Some(4));
+        assert_eq!(computing.notice(), Some(LiveNotice::Computing));
         let silent = LiveCondition::Silent(saved());
         assert_eq!(
             picture(silent, Some(4)).notice(),
@@ -418,6 +455,11 @@ mod tests {
     fn a_picture_is_painted_from_when_it_is_complete_until_it_leaves_the_window() {
         let mut screens = LiveScreens::default();
         let draw = |screens: &mut LiveScreens, number, now_ms| {
+            screens.hear(vec![LiveNews {
+                screen: "home".to_owned(),
+                condition: LiveCondition::Current,
+                awaited: true,
+            }]);
             let picture = LivePicture {
                 screen: "home".to_owned(),
                 number,
@@ -427,7 +469,7 @@ mod tests {
             screens.take(picture, now_ms, |_, ()| Ok(()));
         };
         let frame = |screens: &LiveScreens, complete: Option<bool>| {
-            screens.painted(|_| complete);
+            screens.painted("home", complete);
             let report = &screens.report()[0];
             (report["painted"].as_u64(), report["paintedAtMs"].as_f64())
         };
@@ -438,7 +480,11 @@ mod tests {
         // The next one is laid out, and the map moves: the one before is still what shows.
         draw(&mut screens, 2, || 20.0);
         assert_eq!(frame(&screens, Some(false)), (Some(1), Some(10.0)));
+        assert_eq!(screens.notice("home"), Some(LiveNotice::Loading));
         assert_eq!(frame(&screens, Some(true)), (Some(2), Some(20.0)));
+        assert_eq!(screens.notice("home"), None);
+        assert_eq!(frame(&screens, Some(false)), (Some(2), Some(20.0)));
+        assert_eq!(screens.notice("home"), None, "the map moves");
         // Another frame of the same picture is not a new one.
         screens.0.get_mut("home").expect("the screen").now_ms = Some(|| 30.0);
         assert_eq!(frame(&screens, Some(true)), (Some(2), Some(20.0)));

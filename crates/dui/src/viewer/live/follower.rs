@@ -80,6 +80,8 @@ impl<'a> Follower<'a> {
             PageStep::Unchanged => self.change(LiveState::server_spoke),
             PageStep::Settled(outcome, sheets) => self.settled(outcome, sheets),
             PageStep::Computing { inputs, over } => {
+                let screen = self.screen;
+                self.change(|state| state.screens.set_computing(Some(screen), state.revision));
                 let computes = || !ended(self.cancel) && !ended(&over);
                 self.found.is_overtaken = is_overtaken(self.inner, self.screen, &inputs, &computes);
                 !self.found.is_overtaken

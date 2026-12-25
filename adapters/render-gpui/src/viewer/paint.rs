@@ -11,7 +11,7 @@ use super::{
 use dui_layout::BoxNode;
 use dui_layout::transform::{Homography, map_point};
 use gpui::*;
-use std::{collections::BTreeMap, time::Duration};
+use std::time::Duration;
 
 /// What a frame of a resting map has for pictures while screens are being laid out, one of which
 /// takes longer.
@@ -24,14 +24,14 @@ const FOR_LATER: Duration = Duration::from_millis(8);
 #[derive(Default)]
 pub(super) struct Painted {
     pub(super) screens: usize,
+    /// First card still missing a picture, including one needed for the next move.
+    pub(super) pending_card: Option<usize>,
     /// Screens in view that have no picture yet, or for which there is no memory.
     pub(super) waiting: usize,
     /// Screens whose report was made. Only these count into `unresolved` and `unrenderable`.
     pub(super) reported: usize,
     pub(super) unresolved: usize,
     pub(super) unrenderable: usize,
-    /// Whether a screen that shows a picture shows its newest one, complete. The others show none.
-    pub(super) complete: BTreeMap<usize, bool>,
     /// What the frame has still time for.
     pub(super) pace: crate::Pace,
 }
@@ -346,22 +346,22 @@ impl Viewer {
                     && self.in_view(rect, window)
                 {
                     self.paint_screen(i, rect, &mut painted, window, cx);
+                    if self.archive.cards[i].frame.is_err() || painted.pace.inexact() > 0 {
+                        painted.pending_card.get_or_insert(i);
+                    }
+                } else {
+                    self.live.painted(self.archive.cards[i].id(), None);
                 }
             }
             // A screen that waits to be seen needs the memory more.
             if painted.waiting == 0 && self.archive.has_room_to_spare() {
-                self.prepare_to_move(&rects, &mut painted.pace, window, cx);
+                self.prepare_to_move(&rects, &mut painted, window, cx);
             }
         });
         let pace = &painted.pace;
         if (self.next_frame).follows(pace.inexact(), pace.needs_frame()) {
             window.request_animation_frame();
         }
-        self.live.painted(|screen| {
-            let mut cards = self.archive.cards.iter();
-            let card = cards.position(|card| card.id() == screen)?;
-            painted.complete.get(&card).copied()
-        });
         let selected = self.selected.and_then(|i| rects[i]);
         (self.status)(self.status_report(&painted, selected, window));
         crate::raster::forward(cx);
@@ -370,15 +370,18 @@ impl Viewer {
     fn prepare_to_move(
         &self,
         rects: &[Option<Rect>],
-        pace: &mut crate::Pace,
+        painted: &mut Painted,
         window: &mut Window,
         cx: &mut App,
     ) {
-        for (card, rect) in self.archive.cards.iter().zip(rects) {
+        for (i, (card, rect)) in self.archive.cards.iter().zip(rects).enumerate() {
             if let (Some(rect), Ok(frame)) = (*rect, &card.frame)
                 && self.in_view(rect, window)
             {
-                frame.prepare_to_move(rect, pace, window, cx);
+                frame.prepare_to_move(rect, &mut painted.pace, window, cx);
+                if painted.pace.needs_frame() {
+                    painted.pending_card.get_or_insert(i);
+                }
             }
         }
     }
@@ -422,6 +425,7 @@ impl Viewer {
                 });
             }
             Err(err) => {
+                self.live.painted(card.id(), None);
                 if card.waits {
                     painted.waiting += 1;
                 } else {
@@ -493,9 +497,9 @@ impl Viewer {
         let pace = &mut painted.pace;
         let (inexact, blank) = (pace.inexact(), pace.blank());
         let failures = frame.paint_on_map(rect.origin, zoom, pace, window, cx);
-        if pace.blank() == blank {
-            painted.complete.insert(i, pace.inexact() == inexact);
-        }
+        let shows = pace.blank() == blank;
+        let complete = shows.then_some(pace.inexact() == inexact);
+        self.live.painted(self.archive.cards[i].id(), complete);
         // Paint the static report cannot know about, such as an effect
         // group the CPU raster refused, counts for the card too.
         painted.unrenderable += failures.len();
