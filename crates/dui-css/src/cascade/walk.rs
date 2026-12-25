@@ -22,9 +22,6 @@ fn walk_children<S: Stylesheet + ?Sized>(
 ) {
     let mut i = 0usize;
     while i < kids.len() {
-        if stylesheet_root {
-            state.begin_sheet_for_byte(kids[i].start_byte());
-        }
         if let Some(dotted) = parse_dotted_layer_at(file.src(), kids, i) {
             if stylesheet_root {
                 state.namespace_closed = true;
