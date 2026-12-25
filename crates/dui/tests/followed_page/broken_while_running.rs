@@ -111,17 +111,14 @@ fn a_server_that_speaks_of_each_refusal_is_not_asked_on_and_on() {
     server.is_loud.store(true, Ordering::SeqCst);
     server.give("/part.js", None);
     server.tell("/part.js");
-    let refused = viewer.until("the refusal shows", |card| card.condition == "failed");
-    assert!(refused.reason.contains("/part.js"), "{refused:?}");
-    assert_eq!(refused.picture, good.picture, "the last good picture stays");
+    thread::sleep(Duration::from_secs(1));
     let before = asked(&server);
     thread::sleep(Duration::from_secs(4));
     let after = asked(&server);
+    assert!(before[1] >= 2, "the word is followed: {before:?}");
+    // Once a second for the look at all screens, and once for the page, which hears of it.
     assert!(after[1] - before[1] <= 12, "{before:?} {after:?}");
-
-    server.give("/part.js", Some(String::new()));
-    server.tell("/part.js");
-    viewer.until("the repair shows", is_current);
+    assert_eq!(viewer.card(), good, "a page that is open goes on");
 }
 
 #[test]
