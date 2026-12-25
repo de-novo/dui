@@ -7,6 +7,7 @@
 
 mod aliases;
 mod hidden;
+pub(crate) mod mono;
 mod palettes;
 mod plan;
 mod registry;
@@ -29,7 +30,10 @@ use std::{borrow::Cow, rc::Rc, sync::Arc};
 /// The page faces of one model, kept alive while a card of the page is drawn. Cards of the
 /// same page share them; they are freed with the last of those cards.
 #[derive(Clone, Debug, Default)]
-pub struct PageFonts(Option<Rc<Page>>);
+pub struct PageFonts {
+    page: Option<Rc<Page>>,
+    missing_mono: bool,
+}
 
 impl PageFonts {
     /// The faces of `model`, from files the viewer provided or, outside the browser, from the
@@ -37,7 +41,10 @@ impl PageFonts {
     pub fn load(model: &Value, env: &RenderEnv) -> Self {
         let directory = env.asset_dir.clone();
         let mut read = |asset: &str| archive_file(directory.as_deref(), asset);
-        Self(registry::page(model, &mut read))
+        Self {
+            page: registry::page(model, &mut read),
+            missing_mono: mono::missing(model),
+        }
     }
 
     /// `model` with the page's family names replaced by their aliases.
@@ -47,7 +54,7 @@ impl PageFonts {
 
     /// The same with rests between the nodes. A model that nobody else needs is not copied.
     pub(crate) async fn page_model_in_turns<'a>(&self, model: Cow<'a, Value>) -> Cow<'a, Value> {
-        let Some(page) = &self.0 else {
+        let Some(page) = &self.page else {
             return model;
         };
         let rename = |part: &mut Value| aliases::rewrite(part, page);
@@ -64,8 +71,16 @@ impl PageFonts {
     /// name, with the reason. Faces a browser would not load either are unresolved; faces it
     /// would load are unrenderable.
     pub fn report(&self) -> Vec<RenderIssue> {
-        let Some(page) = &self.0 else {
-            return Vec::new();
+        let fallback = self.missing_mono.then(|| {
+            crate::issue(
+                "fontFamily",
+                dui_layout::font_matching::WEB_MONO,
+                "the packaged monospaced face did not load".to_owned(),
+                true,
+            )
+        });
+        let Some(page) = &self.page else {
+            return fallback.into_iter().collect();
         };
         let faces = page.families.iter().flat_map(|family| {
             family.faces.iter().filter_map(move |face| {
@@ -116,6 +131,7 @@ impl PageFonts {
             .chain(refused)
             .chain(unprepared)
             .chain(limited)
+            .chain(fallback)
             .collect()
     }
 }

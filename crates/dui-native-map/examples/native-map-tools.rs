@@ -1,6 +1,7 @@
 //! Synchronous WebAssembly entry for development tools only. Node copies the
 //! request into a buffer owned by this instance, then reads the reply before
 //! the next call. No host functions, WASI or foreign pointers.
+mod bridge;
 use dui_native_map::drawing::{self, path};
 use dui_native_map::foundation::{
     color::color,
@@ -24,13 +25,32 @@ struct Input {
     #[serde(default)]
     unit: FactUnit,
     matrix: Option<Operation>,
+    drawing: Option<String>,
     shape: Option<Shape>,
     #[serde(flatten)]
     rule: Rule,
 }
 
 fn convert(register: &Register, bytes: &[u8]) -> serde_json::Result<Vec<u8>> {
-    let input: Input = serde_json::from_slice(bytes)?;
+    if bytes.first() == Some(&b'[') {
+        let inputs: Vec<Input> = serde_json::from_slice(bytes)?;
+        let mut batch = vec![b'['];
+        for (i, input) in inputs.into_iter().enumerate() {
+            if i > 0 {
+                batch.push(b',')
+            }
+            batch.extend(reply(register, input)?);
+        }
+        batch.push(b']');
+        return Ok(batch);
+    }
+    reply(register, serde_json::from_slice(bytes)?)
+}
+
+fn reply(register: &Register, input: Input) -> serde_json::Result<Vec<u8>> {
+    if let Some(name) = input.drawing {
+        return serde_json::to_vec(&input.value.as_ref().and_then(|v| bridge::convert(&name, v)));
+    }
     if let Some(operation) = input.matrix {
         return serde_json::to_vec(&operation.apply());
     }
@@ -58,6 +78,12 @@ fn convert(register: &Register, bytes: &[u8]) -> serde_json::Result<Vec<u8>> {
                 Err(reason) => serde_json::to_vec(&reason),
             }
         }
+        "$groups" => serde_json::to_vec(
+            &drawing::groups::GROUPS
+                .iter()
+                .map(|g| (g.name, g.unresolved))
+                .collect::<Vec<_>>(),
+        ),
         "$names" => serde_json::to_vec(
             &register
                 .names()
@@ -144,6 +170,7 @@ enum Shape {
     Rect,
     Arc(f64, f64),
     Corners(FactValue),
+    RoundBox(FactValue),
     Rounded([drawing::shapes::Radius; 4]),
     Superellipse([drawing::shapes::Radius; 4]),
     Path(bool),
@@ -159,6 +186,9 @@ impl Shape {
                 None => to_vec(&incomplete_rect(value)),
             },
             Self::Arc(start, sweep) => to_vec(&rect.map(|r| r.arc(start, sweep))),
+            Self::RoundBox(spec) => {
+                to_vec(&rect.and_then(|r| Some(r.outline(Some(r.radii(&spec)?)))))
+            }
             Self::Corners(given) => to_vec(&rect.and_then(|r| r.radii(&given))),
             Self::Rounded(radii) => to_vec(&rect.map(|r| r.outline(Some(radii)))),
             Self::Superellipse(radii) => {
@@ -230,4 +260,22 @@ fn missing_origins_are_omitted_and_uncomputable_ends_are_null() {
     let reply = path_reply(&path, false).expect("reply");
     let wire: serde_json::Value = serde_json::from_slice(&reply).expect("json");
     assert_eq!(wire["path"]["segments"], serde_json::json!(segments));
+}
+
+#[test]
+fn batch_matches_single_requests_in_order() {
+    use serde_json::{Value as V, json};
+    let register = Register::new(AREAS, &[]).expect("drawing registry");
+    let requests = [
+        json!({"shape":{"path":false},"value":{"data":"M3 2h7v9z"}}),
+        json!({"shape":"rect","value":{"left":1,"top":0,"right":9,"bottom":4}}),
+        json!({"shape":{"path":false},"value":{"data":"?"}}),
+        json!({"drawing":"contourCount","value":[[]]}),
+    ];
+    let run = |v: V| {
+        let bytes = serde_json::to_vec(&v).expect("request");
+        serde_json::from_slice::<V>(&convert(&register, &bytes).expect("conversion"))
+            .expect("reply")
+    };
+    assert_eq!(run(json!(requests)), json!(requests.map(run)));
 }

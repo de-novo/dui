@@ -61,7 +61,7 @@ The web viewer reads these query parameters next to `?manifest=` and `?archive=`
 | `?run=<key>` or `?project=<key>` | Opens that project or run. `project` wins when both are present. |
 | `?view=compare` | Selects the first screen and opens the `Diff` tab. |
 | `?compare=<beforeKey>` | Same as `view=compare`. On `dui open` it also fetches `/api/diff?before=<beforeKey>&after=<activeKey>&pixels=0` and attaches that diff. |
-| `?reports=all` | Makes the report of what a picture does not show for every drawn screen. Without it, the viewer makes that report only for a screen whose element the inspector shows. |
+| `?reports=all` | Makes the report of what a picture does not show for every drawn screen. Without it, the viewer makes that report only for a screen whose element the inspector shows. A new picture is shown first and its report is made after it. Until then the inspector keeps the lines of the report before in grey, under a heading that says “updating…”. |
 
 Keys must be letters, digits, `-`, `_` or `.` and at most 128 characters. Other values are ignored.
 

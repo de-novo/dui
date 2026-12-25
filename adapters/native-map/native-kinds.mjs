@@ -8,13 +8,10 @@ import { appleLineHeight, lineHeightFactor } from "./line-height.mjs";
 import { popoverRoom, reservedMargin } from "./anchored-boxes.mjs";
 import { extendedEdges, safeAreaIgnore, safeAreaRegions } from "./safe-area.mjs";
 import { tabStopSet } from "./tab-stops.mjs";
-import { givenOutline } from "./given-outline.mjs";
 import { outlineBox, outlineClip, shapePath } from "./apple-outlines.mjs";
-import { pathOutline, vectorViewport } from "./vector-outline.mjs";
-import { composeForeground } from "./foreground-layers.mjs";
 import { OPEN_FLUTTER_KINDS } from "./open-flutter-kinds.mjs";
 import { OPEN_PROPERTY_KINDS } from "./open-property-kinds.mjs";
-import { meshLayers } from "./mesh-gradient.mjs";
+import { meshLayers } from "./drawing.mts";
 import { imagePaint } from "./rust.mts";
 import { isPlacedElsewhere, PLACED_KINDS } from "./placed-frames.mjs";
 
@@ -365,7 +362,6 @@ function maskedRadius(value, unit, { corner, radius, siblings, yAxis }) {
 }
 
 const KINDS = {
-  givenOutline,
   filterAmount,
   filterHue,
   filterBlur,
@@ -400,11 +396,9 @@ const KINDS = {
   extendedEdges,
   reservedMargin,
   popoverRoom,
-  pathOutline,
   ...OPEN_PROPERTY_KINDS,
   ...PLACED_KINDS,
   ...OPEN_FLUTTER_KINDS,
-  composeForeground,
   appleLineHeight,
   lineHeightFactor,
 };
@@ -611,5 +605,4 @@ export const NATIVE_GROUPS = {
     tabStopSet,
     "A tab stop is invalid, two share a place, or its side needs the text direction",
   ],
-  vectorViewport: [vectorViewport, "A vector viewport needs its width and its height"],
 };

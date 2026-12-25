@@ -101,11 +101,25 @@ pub(super) fn matched_weight(
     if let Some(known) = WEIGHTS.with(|known| known.borrow().get(&key).copied()) {
         return known.into();
     }
-    let matched = lighter_family(family, weight).unwrap_or_else(|| {
-        face_weight(weight, |weight| {
-            system.resolve_font(&exact_gpui_font(family, weight.into(), italic))
+    let bundled =
+        crate::installed_fonts::web_fonts() && family == super::font_families::platform_sans();
+    let matched = if bundled {
+        static FACES: std::sync::LazyLock<[(u16, bool); 4]> = std::sync::LazyLock::new(|| {
+            crate::web_faces().map(|data| {
+                let face = ttf_parser::Face::parse(data, 0).expect("bundled face");
+                (face.weight().to_number(), face.is_italic())
+            })
+        });
+        let i = dui_layout::font_matching::static_face(&*FACES, weight.into(), italic)
+            .expect("bundled faces");
+        f32::from(FACES[i].0)
+    } else {
+        lighter_family(family, weight).unwrap_or_else(|| {
+            face_weight(weight, |weight| {
+                system.resolve_font(&exact_gpui_font(family, weight.into(), italic))
+            })
         })
-    });
+    };
     WEIGHTS.with(|known| known.borrow_mut().insert(key, matched));
     matched.into()
 }
@@ -379,17 +393,7 @@ pub(super) fn field_character_widths(
     Some((average.max(average.round()), ascent))
 }
 
-/// The size at which the glyphs of a style are drawn. Chrome cuts it to hundredths of a pixel
-/// (measured with 14 sizes in three fonts): text of 13.3333px advances as at 13.33px.
-/// It cuts the size before `textFit` scales the text, and not after.
-pub(super) fn glyph_size(style: &TextStyle, web: bool) -> f32 {
-    let part = style.font.glyphs.map_or(1.0, |shape| shape.size);
-    let size = (style.font.size * part).max(0.0);
-    // The noise of the factors of a size must not take a whole hundredth away.
-    let fit = style.font.fit_scale.filter(|fit| *fit > 0.0).unwrap_or(1.0);
-    let cut = |size: f64| (size / fit * 100.0 + 1e-3).floor() / 100.0 * fit;
-    (if web { cut(size) } else { size }) as f32
-}
+pub(super) use dui_layout::shaped_text::glyph_size;
 
 /// Whether an OpenType feature gives a character another glyph.
 pub(super) fn has_glyph_for(
