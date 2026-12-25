@@ -1,16 +1,31 @@
 // Proof-tool API for the widget tree. The Rust pass consumes the original
 // ordered calls and modifiers together, including their nested widgets.
-import { changeRules, environmentInputs, nameIn } from "./content.mts";
+import { changeRules, environmentInputs, nameIn, contentRules } from "./content.mts";
 import { transfer } from "./inputs.mts";
 const tree = (tree: string, value: object) =>
   transfer({ op: "widget", action: { tree } }, value) ?? undefined;
 export const settled = (root: object) => tree("settle", root);
 export const callRule = (platform: string, type: string, name: string) =>
   tree("call", { platform, type, name });
-export const besideTarget = (view: { type?: string }, rule?: { holders?: object }) =>
-  view.type && rule?.holders && Object.hasOwn(rule.holders, view.type)
-    ? tree("tip", { view, rule })
+type Parent = { type?: string; platform: string; arguments?: object; theme?: object };
+export function windowAt(view: View, parent: Parent, root: boolean) {
+  const { platform, type, arguments: args, theme } = parent;
+  const rules = changeRules(platform);
+  if (
+    !rules.windows &&
+    !rules.tooltips?.holders?.[view.type ?? ""] &&
+    !contentRules(platform, view.type ?? "", "").exact?.$opens
+  )
+    return [view, false];
+  return tree("window", { platform, view, parent: { type, arguments: args, theme }, root });
+}
+export function arranged(platform: string, view: View, theme?: object) {
+  const { windows, drawers, overflow, carousels, modelLists, lazyItems, movedBars } =
+    changeRules(platform);
+  return windows || drawers || overflow || carousels || modelLists || lazyItems || movedBars
+    ? tree("arrange", { platform, view, theme })
     : view;
+}
 export const overlay = (place: string, items: unknown[]) => tree("overlay", { place, items });
 export const isAnchored = (place: string) => tree("anchored", { place });
 export const beside = (view: object, items: unknown[], options: object) =>
@@ -18,7 +33,6 @@ export const beside = (view: object, items: unknown[], options: object) =>
 export const aligned = (items: unknown[], alignment?: string) =>
   tree("aligned", { items, alignment });
 export const standing = (view: object, alignment?: string) => tree("standing", { view, alignment });
-export const menuPlace = (rule: object) => tree("menu", { rule });
 
 type Found = { slots: Record<string, unknown[]> };
 export function panes(found: Found, items: unknown[], { rule }: { rule: object }) {
@@ -114,4 +128,23 @@ export function selectIn(screen: { textSelection?: object }, view: object, selec
   const result = tree("select", { view, selected, occupied: Boolean(screen.textSelection) });
   if (typeof result === "string") return result;
   if (result) screen.textSelection = result;
+}
+
+type ListView = View & {
+  platform: string;
+  slides?: object;
+  facts?: object[];
+  location: object;
+  start?: object;
+  pageCount?: number;
+};
+export function listContent(node: ListView, items: unknown[], style: object[]) {
+  const { platform, type, facts, location, start, pageCount, slides, arguments: args } = node;
+  if (!slides && !changeRules(platform).lazyItems) return [items, undefined, []];
+  return tree("children", {
+    platform,
+    view: { type, arguments: args, facts, location, start, pageCount, slides },
+    items,
+    style,
+  });
 }

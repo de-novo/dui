@@ -6,14 +6,30 @@ use super::{
     overlay as merge,
 };
 
+mod anchors;
+mod bars;
 mod calls;
+mod carousel;
+mod cells;
+mod drawers;
+pub mod keylines;
 pub mod layout;
+mod lazy;
+mod lists;
+mod models;
 mod modifiers;
+mod overflow;
 pub mod panes;
 pub mod placement;
 mod routes;
 pub mod selection;
-pub mod tips;
+mod tips;
+mod windows;
+
+fn reported(mut view: F, message: String) -> F {
+    view.put("unknown", F::Text(message));
+    view
+}
 
 fn text(s: &str) -> F {
     F::Text(s.to_owned())
@@ -234,3 +250,18 @@ impl Tree<'_> {
 }
 
 pub use modifiers::style_word;
+
+impl Tree<'_> {
+    pub fn arrange(&self, item: F, theme: &F) -> F {
+        let anchored = self.anchor(item, theme);
+        let moved = self.moved_bar(&anchored).unwrap_or(anchored);
+        self.with_start(&moved).unwrap_or(moved)
+    }
+
+    pub fn children(&self, item: &F, items: &[F], style: &F) -> (Vec<F>, Option<F>, Vec<F>) {
+        let (children, padding) = self
+            .lazy(item, items, style)
+            .unwrap_or_else(|| (items.to_vec(), None));
+        (children, padding, bars::slide(item, style))
+    }
+}

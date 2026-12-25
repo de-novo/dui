@@ -2,7 +2,7 @@ use dui_native_map::{
     FactValue as F,
     content::{
         Catalog,
-        widgets::{layout, panes, placement, selection, tips},
+        widgets::{layout, panes, placement, selection},
     },
 };
 use serde::Deserialize;
@@ -19,10 +19,11 @@ pub enum Tree {
     Select,
     Settle,
     Call,
-    Tip,
+    Window,
+    Arrange,
+    Children,
     Overlay,
     Anchored,
-    Menu,
     Beside,
     Standing,
     Aligned,
@@ -54,10 +55,13 @@ impl Tree {
                 v.string("type").unwrap_or_default(),
                 v.string("name").unwrap_or_default(),
             )),
-            Self::Tip => to_vec(&tips::beside(view, rule)),
+            Self::Window => {
+                to_vec(&tree.window(view, v.at("parent"), v.at("root") == &F::Bool(true)))
+            }
+            Self::Arrange => to_vec(&tree.arrange(view.clone(), v.at("theme"))),
+            Self::Children => to_vec(&tree.children(view, items, v.at("style"))),
             Self::Overlay => to_vec(&placement::layer(place, items)),
             Self::Anchored => to_vec(&placement::anchored(place)),
-            Self::Menu => to_vec(&placement::menu(rule)),
             Self::Beside => to_vec(&placement::beside(
                 view,
                 items,
