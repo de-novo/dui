@@ -12,13 +12,13 @@ serde_json.workspace = true
 taffy.workspace = true
 unicode-bidi.workspace = true
 unicode-linebreak.workspace = true
+unicode-properties.workspace = true
 unicode-segmentation.workspace = true
 
 [dev-dependencies]
 serde_json.workspace = true
 fontdb.workspace = true
 rustybuzz.workspace = true
-unicode-properties.workspace = true
 unicode-script.workspace = true
 
 [[example]]

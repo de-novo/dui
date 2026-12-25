@@ -11,10 +11,6 @@ use serde_json::{Value as V, to_vec};
 pub enum Reader {
     Tables,
     Lookup,
-    Canonical {
-        platform: String,
-    },
-    EveryState,
     Resolve {
         theme: F,
     },
@@ -54,11 +50,13 @@ impl Reader {
                     .iter()
                     .map(|g| (g.name, g.unresolved))
                     .collect::<Vec<_>>();
-                to_vec(&(db, kinds, sets))
+                to_vec(&(db, kinds, sets, inputs::placement::siblings()))
             }
-            Self::Lookup => to_vec(&db.lookup(name)),
-            Self::Canonical { platform } => to_vec(&inputs::canonical(&platform, name)),
-            Self::EveryState => to_vec(&inputs::every_state(value)),
+            Self::Lookup => {
+                let (candidates, family, defining) = db.lookup(name);
+                let layer = dui_native_map::drawing::layers::is_layer_input(name);
+                to_vec(&(candidates, family, defining, layer))
+            }
             Self::Resolve { theme } => to_vec(&db.resolve(value.items(), &theme)),
             Self::Expand => to_vec(&db.expand(value.items())),
             Self::Only { keys } => {

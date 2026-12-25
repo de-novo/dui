@@ -890,3 +890,16 @@ fn pair_variations_are_relative_to_the_pair_set() {
     assert_eq!(data.advance("aa", 400, &shaping, &mut plans), Some(0.58));
     assert_eq!(data.advance("aa", 900, &shaping, &mut plans), Some(0.88));
 }
+
+#[test]
+fn missing_emoji_use_one_advance_per_cluster() {
+    let mut style = TextStyle::default();
+    style.font.size = 14.;
+    let mut bundled = super::bundled::Bundled::default();
+    for text in ["👋🏼", "✌🏼", "👨‍👩‍👧‍👦", "🇰🇷"] {
+        assert_eq!(bundled.shape(text, &style).0, 18., "{text}");
+    }
+    assert_eq!(bundled.shape("👋🏼✌🏼", &style).0, 36.);
+    let plain = bundled.shape("ab", &style).0;
+    assert_eq!(bundled.shape("a👋🏼✌🏼b", &style).0, plain + 36.);
+}

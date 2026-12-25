@@ -395,15 +395,16 @@ pub(crate) fn glyph_mask(
         .flatten()
 }
 
-/// [`coverage`] of the glyphs `range` of the line, counted across its runs.
+/// [`coverage_from`] of the glyphs `range` of the line, counted across its runs. `place` is the
+/// scale and where the line starts inside a pixel.
 pub(crate) fn coverage_of(
     line: &ShapedLine,
-    scale: f32,
+    (scale, start): (f32, f32),
     cx: &App,
     range: std::ops::Range<usize>,
 ) -> Option<(GrayImage, i32, i32)> {
     let painter = cx.try_global::<ShadowPainter>()?;
-    Key::of_glyphs(line, scale, 0.0, Vec::new(), range)?.mask(painter.fonts.as_ref())
+    Key::of_glyphs(line, scale, start, Vec::new(), range)?.mask(painter.fonts.as_ref())
 }
 
 pub struct Shadows<'a> {

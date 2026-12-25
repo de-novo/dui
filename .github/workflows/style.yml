@@ -61,11 +61,11 @@ jobs:
       - run: python3 -B scripts/platforms/test_catalog.py
       - name: Test the converters of the platforms
         run: node --test scripts/platforms/*.test.mjs adapters/native-map/*.test.mjs adapters/render-gpui/scripts/*.test.m?s
-      - run: node scripts/support-matrix.mts --check
+      - run: npm run support:matrix -- --check
       - name: Check the GPUI column and its documents against the picture verdicts
         run: |
-          node adapters/render-gpui/scripts/check-column.mjs
-          node adapters/render-gpui/scripts/update-docs.mjs --check
+          npm run check:column
+          npm run docs:column -- --check
       - name: Validate the versioned source model
         run: npm run check:source-model
       - name: Run html5lib tokenizer conformance tests

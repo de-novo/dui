@@ -334,10 +334,15 @@ impl<'a> SharedPainter<'a> {
             // The text clip of an ancestor leaves out what has a transform of its own
             // (measured in Chrome); its own text clip still applies.
             let _glyphs = own.then(crate::glyph_paint::suspend);
+            let owner = match (own, self.context.web) {
+                (false, _) => crate::transform::Owner::Around,
+                (true, false) => crate::transform::Owner::Box,
+                (true, true) => crate::transform::Owner::WebBox,
+            };
             crate::transform::paint(
                 node,
                 transform,
-                own,
+                owner,
                 self.scale,
                 window,
                 cx,

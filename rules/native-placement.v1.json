@@ -1,0 +1,24 @@
+{
+  "siblings": {
+    "maskedRadius": {
+      "radius": "{radius}",
+      "desktopRadius": "macOS/QuartzCore.CALayer.cornerRadius"
+    },
+    "layerShadow": { "path": "{platform}/QuartzCore.CALayer.shadowPath" },
+    "menuPoint": { "padding": "Flutter/widgets.Padding.padding" },
+    "badgePoint": { "size": "Flutter/material.Badge.largeSize" },
+    "popoverRoom": { "arrow": "iOS/UIKit.UIPopoverBackgroundViewMethods.arrowHeight()" },
+    "scrollbarMargins": {
+      "orientation": [
+        "Flutter/widgets.RawScrollbar.scrollbarOrientation",
+        "Flutter/material.Scrollbar.scrollbarOrientation",
+        "Flutter/widgets.ScrollbarPainter.scrollbarOrientation"
+      ]
+    }
+  },
+  "menuPadding": 8,
+  "badgeSize": 16,
+  "badgeOffset": 4,
+  "badgeDrop": 8,
+  "popoverArrow": 13
+}

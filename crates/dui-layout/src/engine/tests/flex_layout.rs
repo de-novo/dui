@@ -415,6 +415,35 @@ fn a_shrunk_row_counts_the_width_of_an_item_that_hides_its_overflow() {
     assert_eq!(widths("hidden", 0.0), [184.0, 0.0]);
 }
 
+/// Measured in Chrome 161 with a 20px line: text higher than its flex container overflows it
+/// on both sides in the middle, over its top at the end and under its bottom at the start.
+#[test]
+fn text_higher_than_its_flex_container_overflows_as_it_is_aligned() {
+    use sm::StyleProperty as P;
+    let top = |direction: &str, align: &str, height: f64| {
+        let label = element("root", "div", vec![text("label", "H")]);
+        let mut root = displayed(label, "flex");
+        let property = if direction == "row" {
+            P::AlignItems
+        } else {
+            P::JustifyContent
+        };
+        root.style.extend([
+            declaration(P::Direction, keyword(direction)),
+            declaration(property, keyword(align)),
+            declaration(P::Height, px(height)),
+            declaration(P::LineHeight, px(20.0)),
+        ]);
+        layout_test_tree(root).root.text_lines[0].y
+    };
+    for direction in ["row", "column"] {
+        let tops = |align| [18.0, 17.0, 10.0, 26.0].map(|height| top(direction, align, height));
+        assert_eq!(tops("center"), [-1.0, -1.5, -5.0, 3.0], "{direction}");
+        assert_eq!(tops("end"), [-2.0, -3.0, -10.0, 6.0], "{direction}");
+        assert_eq!(tops("start"), [0.0; 4], "{direction}");
+    }
+}
+
 /// The lines of a 200px container with `display`, an 8px gap, an icon and then `texts`.
 fn text_beside_an_icon(display: &str, texts: &[&str]) -> Vec<(String, f64, f64)> {
     use sm::StyleProperty as P;
