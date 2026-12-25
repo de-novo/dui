@@ -63,6 +63,10 @@ pub(super) fn axis(
     )
 }
 
+pub(crate) fn unit_gradient(v: serde_json::Value) -> Option<serde_json::Value> {
+    serde_json::to_value(convert(serde_json::from_value(v).ok()?, false, false)?).ok()
+}
+
 pub(super) fn aligned(v: &serde_json::Value) -> Option<serde_json::Value> {
     let gradient = serde_json::from_value(v.clone()).ok()?;
     serde_json::to_value(convert(gradient, true, false)?).ok()

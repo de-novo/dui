@@ -44,7 +44,7 @@ function transfer(reader: object, value: unknown, batch = false) {
   );
 }
 
-const [tables, kinds, sets] = call({ reader: { op: "tables" } });
+const [tables, kinds, sets, nearby] = call({ reader: { op: "tables" } });
 export const nativeAliases = new Map(Object.entries(tables.aliases));
 export const nativeBundles = new Map(Object.entries(tables.bundles));
 export const nativeGaps = new Map(Object.entries(tables.gaps));
@@ -58,8 +58,13 @@ export function sdkTheme(platform: string, name: string) {
   return tables.themes[key];
 }
 
-type Names = [candidates: string[], family: string, defining: string];
+type Names = [candidates: string[], family: string, defining: string, layer: boolean];
 const names = new Map<string, Names>();
+
+// Cache misses leave the drawing pass enabled. A modifier can have
+// synthesized an input after the name lookup.
+export const mayHaveLayer = (input: string) => names.get(input)?.[3] !== false;
+
 function lookup(value: string): Names {
   const previous = names.get(value);
   if (previous) return previous;
@@ -74,11 +79,6 @@ export const throughFamilies = (input: string, known: (s: string) => boolean) =>
 export const familyInput = (input?: string) => (input === undefined ? undefined : lookup(input)[1]);
 export const definingInput = (input?: string) =>
   input === undefined ? undefined : lookup(input)[2];
-export const canonicalPath = (platform: string, value: string) =>
-  call({ reader: { op: "canonical", platform }, value });
-export const inEveryState = (fact: object) => transfer({ op: "everyState" }, fact);
-export const resolveNamedValues = (facts: object[], theme = {}) =>
-  transfer({ op: "resolve", theme }, facts);
 export const expandBundles = (facts: object[]) => transfer({ op: "expand" }, facts);
 
 // Remaining SDK constructors run between the two Rust passes. A batch
@@ -118,12 +118,13 @@ export function textTab(value: unknown) {
 }
 
 type Context = {
+  platform?: string;
   direction?: string;
-  siblings?: (input: string | string[], options: { own: boolean }) => unknown;
+  siblings?: (input: string | string[], options?: { own: boolean }) => unknown;
 };
 type Options = Context & Record<string, unknown>;
 type Entry = { fact: Context; rule: Options };
-function element(options: Options, { direction, siblings }: Context) {
+function element(kind: string, options: Options, { direction, siblings, platform }: Context) {
   const facts: Record<string, unknown> = {};
   if (siblings)
     for (const key of ["translation", "first", "width", "height", "surface"]) {
@@ -131,23 +132,48 @@ function element(options: Options, { direction, siblings }: Context) {
       if (typeof name === "string" || Array.isArray(name))
         facts[key] = siblings(name, { own: true });
     }
+  if (siblings)
+    for (const [role, names] of Object.entries<string | string[]>(nearby[kind] ?? {})) {
+      facts[role] = siblings(
+        typeof names === "string"
+          ? names.replace(/\{(\w+)\}/g, (_, key: string) =>
+              String((key === "platform" ? platform : options[key]) ?? ""),
+            )
+          : names,
+      );
+    }
   return { direction, siblings: facts };
 }
 
 export function convertShape(kind: string, value: unknown, unit?: string, options: Options = {}) {
-  const reader = { op: "shape", kind, unit, options, element: element(options, options) };
-  return call({ reader, value }) ?? undefined;
-}
-
-function group(kind: string, value: Entry[]) {
-  const first = value[0];
-  const reader = { op: "group", kind, element: first ? element(first.rule, first.fact) : {} };
-  return call({ reader, value }) ?? undefined;
-}
-
-export const SET_GROUPS = Object.fromEntries(
-  sets.map(([kind, reason]: [string, string]) => [
+  const reader = {
+    op: "shape",
     kind,
-    [(entries: Entry[]) => group(kind, entries), reason],
-  ]),
-);
+    unit,
+    options,
+    element: { ...element(kind, options, options), sdkType: typeOf(value as object) },
+  };
+  return call({ reader, value }) ?? undefined;
+}
+
+function group(kind: string, value: Entry[], placed: boolean) {
+  const first = value[0];
+  const reader = {
+    op: "group",
+    kind,
+    element: first ? { ...element(kind, first.rule, first.fact), placed } : {},
+  };
+  return call({ reader, value }) ?? undefined;
+}
+
+export const inputGroups = (isPlaced: (fact: Context) => boolean) =>
+  Object.fromEntries(
+    sets.map(([kind, reason]: [string, string]) => [
+      kind,
+      [
+        (entries: Entry[]) =>
+          group(kind, entries, kind === "layerFrame" && isPlaced(entries[0].fact)),
+        reason,
+      ],
+    ]),
+  );

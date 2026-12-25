@@ -52,21 +52,20 @@ declare var __duiProbe: {
     const nativeClearTimeout = globalThis.clearTimeout;
     const mounted = performance.now();
     const mountTimers = new Set<unknown>();
-    // The callback of a tracked timer while it runs: scheduling itself again is a loop.
+    // Keep the callback identity on every turn of a poll. If a repeat runs unwrapped,
+    // its next timeout looks like new mount work again.
     let running: unknown;
     globalThis.setTimeout = function (handler: TimerHandler, delay?: number, ...args: unknown[]) {
-      const track =
-        typeof handler === "function" &&
-        handler !== running &&
-        (delay ?? 0) <= 1000 &&
-        performance.now() - mounted < 1500;
+      const duringMount =
+        typeof handler === "function" && (delay ?? 0) <= 1000 && performance.now() - mounted < 1500;
+      const track = duringMount && handler !== running;
       let id: unknown;
-      const run = track
-        ? (...values: unknown[]) => {
+      const run = duringMount
+        ? function (this: unknown, ...values: unknown[]) {
             mountTimers.delete(id);
             running = handler;
             try {
-              (handler as (...v: unknown[]) => void)(...values);
+              Reflect.apply(handler, this, values);
             } finally {
               running = undefined;
             }

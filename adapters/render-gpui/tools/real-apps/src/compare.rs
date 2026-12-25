@@ -1,6 +1,6 @@
 //! One screen as dui draws it against the same screen in Chrome.
 
-use crate::{colors, ink, model::Paths, picture::Picture};
+use crate::{colors, drawings, ink, model::Paths, picture::Picture, words};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, fs};
@@ -10,23 +10,23 @@ const FAR: f64 = 4.0;
 const COLOR: u8 = 24;
 
 #[derive(Deserialize)]
-struct Element {
-    xpath: String,
-    tag: String,
-    class: String,
-    rect: [f64; 4],
-    seen: bool,
+pub struct Element {
+    pub xpath: String,
+    pub tag: String,
+    pub class: String,
+    pub rect: [f64; 4],
+    pub seen: bool,
     css: Value,
 }
 
 #[derive(Deserialize)]
-struct Text {
-    xpath: String,
-    text: String,
-    rect: [f64; 4],
-    lines: usize,
-    seen: bool,
-    font: String,
+pub struct Text {
+    pub xpath: String,
+    pub text: String,
+    pub rect: [f64; 4],
+    pub lines: usize,
+    pub seen: bool,
+    pub font: String,
 }
 
 fn json_file(path: &str) -> Result<Value, String> {
@@ -38,7 +38,7 @@ fn number(value: &Value) -> f64 {
     value.as_f64().unwrap_or_default()
 }
 
-fn rect_of(value: &Value) -> [f64; 4] {
+pub fn rect_of(value: &Value) -> [f64; 4] {
     ["x", "y", "width", "height"].map(|side| number(&value[side]))
 }
 
@@ -48,7 +48,7 @@ fn off(a: [f64; 4], b: [f64; 4], sides: std::ops::Range<usize>) -> f64 {
         .fold(0.0, f64::max)
 }
 
-fn round(rect: [f64; 4]) -> [f64; 4] {
+pub fn round(rect: [f64; 4]) -> [f64; 4] {
     rect.map(|value| (value * 10.0).round() / 10.0)
 }
 
@@ -58,7 +58,7 @@ fn parent(xpath: &str) -> &str {
 
 /// Whether an element is a part of a drawing. The report of dui has the drawing as one box, so
 /// only its picture tells whether the parts are right.
-fn in_drawing(xpath: &str) -> bool {
+pub fn in_drawing(xpath: &str) -> bool {
     xpath
         .split_once("/svg[")
         .is_some_and(|(_, rest)| rest.contains('/'))
@@ -66,12 +66,12 @@ fn in_drawing(xpath: &str) -> bool {
 
 /// Whether the text is that of a field, which the report does not list. The ink of its line and
 /// the picture are compared.
-fn of_field(xpath: &str) -> bool {
+pub fn of_field(xpath: &str) -> bool {
     let tag = xpath
         .rsplit('/')
         .next()
         .and_then(|step| step.split('[').next());
-    matches!(tag, Some("input" | "textarea"))
+    matches!(tag, Some("input" | "textarea" | "select"))
 }
 
 fn in_view(rect: [f64; 4], width: f64, height: f64) -> bool {
@@ -86,7 +86,7 @@ fn plain(text: &str) -> String {
         .collect()
 }
 
-fn union(a: [f64; 4], b: [f64; 4]) -> [f64; 4] {
+pub fn union(a: [f64; 4], b: [f64; 4]) -> [f64; 4] {
     let (x, y) = (a[0].min(b[0]), a[1].min(b[1]));
     [
         x,
@@ -280,6 +280,8 @@ pub fn compare(model: &str, dui: &str, chrome: &str) -> Result<Value, String> {
         Picture::read(&format!("{chrome}.png"))?,
     );
     let places = own.differing(&other, COLOR)?;
+    let each = words::compare(&words, &report, &paths, (&own, &other));
+    let drawn = drawings::compare(&elements, (&own, &other));
     let size = (own.width as f64, own.height as f64);
     let known = report["boxes"].as_array().into_iter().flatten();
     let known = known
@@ -301,6 +303,8 @@ pub fn compare(model: &str, dui: &str, chrome: &str) -> Result<Value, String> {
         "pixels": places.len(), "share": (share * 1e4).round() / 1e2,
         "boxes": boxes(&elements, &known, &paths, size),
         "texts": texts(words, &report, &paths, size),
+        "words": each,
+        "drawings": drawn,
         "colors": painted,
         "ink": ink::compare(&report["texts"], &own, &other),
         "blame": blame(&elements, &places, &paths),
