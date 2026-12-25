@@ -1,5 +1,5 @@
 // Runs the virtual task queue until it is empty or reaches a bound.
-import { errors, serializeError } from '../host/errors.mjs';
+import { recordThrown } from '../host/errors.mjs';
 import { window } from '../host/sandbox.mjs';
 import { hostTaskBoundary } from '../host/task-boundary.mjs';
 import { captureRequestedTimeSnapshot, captureRest } from '../report/time-snapshot.mjs';
@@ -61,11 +61,11 @@ export async function drainVirtualTimers(maxRecurringCallbacks = 512, maxCallbac
     if (chosen.timer.recurring) recurringFired += 1;
     beginVirtualTask(chosen.timer);
     timeObserver.observe(window.document, timeObserverOptions);
+    const { callback, args, owner, animationFrame } = chosen.timer;
     try {
-      const { callback, args, owner, animationFrame } = chosen.timer;
       Reflect.apply(callback, owner, animationFrame ? [virtualNow] : args);
     } catch (error) {
-      errors.push(serializeError(error, { type: 'timer-error' }));
+      recordThrown(error, { type: 'timer-error' }, owner);
     }
     await hostTaskBoundary();
     attributeTimeMutations(timeObserver.takeRecords());

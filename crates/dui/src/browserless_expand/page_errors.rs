@@ -37,7 +37,7 @@ pub(super) fn page_errors_diagnostics(output: &Value) -> impl Iterator<Item = Di
         })
     };
     let raised = note("errors", "page-errors", "raised");
-    let logged = note("loggedErrors", "page-logged-errors", "caught and logged");
+    let logged = note("loggedErrors", "page-logged-errors", "caught");
     raised.into_iter().chain(logged)
 }
 
