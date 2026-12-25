@@ -18,9 +18,9 @@ pub(super) fn has_failed(output: &Value) -> bool {
         .is_some()
 }
 
-/// Whether an error that nothing caught stopped a script of the page.
+/// Whether an error stopped a part of the page, also one that a library reported in its place.
 pub(super) fn threw(output: &Value) -> bool {
-    output["moduleError"].is_object() || first(output, "uncaughtErrors").is_some()
+    output["moduleError"].is_object() || first(output, "errors").is_some()
 }
 
 /// The notes that a drawn page raised errors, and that it logged some that it caught.
@@ -93,8 +93,8 @@ mod tests {
     #[test]
     fn an_error_of_the_page_is_told_from_a_page_that_is_missing_something() {
         assert!(threw(&json!({"moduleError": {"message": "a"}})));
-        assert!(threw(&json!({"uncaughtErrors": [{"message": "a"}]})));
-        let silent = json!({"moduleError": null, "uncaughtErrors": [], "errors": []});
+        assert!(threw(&json!({"errors": [{"message": "a"}]})));
+        let silent = json!({"moduleError": null, "errors": [], "loggedErrors": [{"message": "a"}]});
         assert!(!threw(&silent));
     }
 
