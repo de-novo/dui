@@ -22,6 +22,10 @@ every run: the font's dates are fixed.
   metrics are its own: an ascent of 1.1em and a descent of 0.4em, so a strut of this family
   makes lines 1.5em high. The signs a formula enlarges (cell_math_forms.py) have larger
   forms and pieces: a root sign, a pair of brackets, a sum, an integral, a brace and an arrow.
+- cell-palette.ttf: a colour font (COLR version 0) of ASCII boxes 0.6em wide, each drawn as a
+  left and a right half in the first and second colour of its palette. Its three palettes
+  (CPAL version 1) are a plain one, one marked for a light background and one marked for a
+  dark background, so that `font-palette: normal`, `light` and `dark` each draw other colours.
 
 Usage: python generate-cell-fonts.py OUT_DIR
 """
@@ -30,6 +34,7 @@ import sys
 from pathlib import Path
 
 import cell_math_forms
+from fontTools.colorLib.builder import buildCOLR, buildCPAL
 from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import newTable
@@ -209,6 +214,33 @@ def build_math(out: Path) -> None:
     font.save(out)
 
 
+# The palettes of cell-palette.ttf, each its two colours as RGBA in 0 to 1, and how CPAL marks
+# it: 0 for none, 1 usable with a light background, 2 usable with a dark background.
+PALETTES = [
+    ((0.80, 0.10, 0.10, 1.0), (0.10, 0.30, 0.85, 1.0), 0),
+    ((0.10, 0.55, 0.20, 1.0), (0.95, 0.75, 0.10, 1.0), 1),
+    ((0.55, 0.10, 0.60, 1.0), (0.10, 0.10, 0.10, 1.0), 2),
+]
+
+
+def build_palette(out: Path) -> None:
+    ascii = "".join(chr(code) for code in range(0x21, 0x7F))
+    halves = {}
+    layers = {}
+    for char in ascii:
+        name = f"uni{ord(char):04X}"
+        halves[f"{name}.left"] = (600, [(60, 0, 300, 700)])
+        halves[f"{name}.right"] = (600, [(300, 0, 540, 700)])
+        layers[name] = [(f"{name}.left", 0), (f"{name}.right", 1)]
+    font = boxes_font(ascii, "DuiCellPalette", 600, 900, -100, ink=(0, 700), more=halves)
+    font["COLR"] = buildCOLR(layers, version=0)
+    font["CPAL"] = buildCPAL(
+        [[first, second] for first, second, _ in PALETTES],
+        paletteTypes=[flag for _, _, flag in PALETTES],
+    )
+    font.save(out)
+
+
 def build_optical(out: Path) -> None:
     family = "DuiCellOptical"
     ascii = [chr(code) for code in range(0x21, 0x7F)]
@@ -270,6 +302,7 @@ def main() -> None:
     build_boxes(ascii, "DuiCellBoxes", out / "cell-boxes.ttf", 600, 900, -100)
     build_optical(out / "cell-optical.ttf")
     build_math(out / "cell-math.ttf")
+    build_palette(out / "cell-palette.ttf")
 
 
 if __name__ == "__main__":
