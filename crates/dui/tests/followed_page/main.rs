@@ -8,6 +8,7 @@ mod ended;
 mod just_selected;
 mod order_of_work;
 mod plain_site;
+mod proof;
 mod routes;
 mod state_that_draws;
 mod stuck;
