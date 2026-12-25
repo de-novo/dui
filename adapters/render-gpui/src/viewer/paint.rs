@@ -241,8 +241,11 @@ impl Viewer {
                 self.prepare_to_move(&rects, &mut painted.pace, window, cx);
             }
         });
-        self.pictures_ready.set(painted.pace.inexact() == 0);
-        if painted.pace.needs_frame() {
+        // Before this frame no screen was looked for that waits, because the pictures were not
+        // ready. When they are now, another frame looks for it; nobody else may ask for one.
+        let ready = painted.pace.inexact() == 0;
+        let became_ready = ready && !self.pictures_ready.replace(ready);
+        if painted.pace.needs_frame() || became_ready {
             window.request_animation_frame();
         }
         let selected = self.selected.and_then(|i| rects[i]);
