@@ -34,7 +34,7 @@ async function after(
       `<!doctype html><main></main><script type="${type}" src="${at}"></script>
       <script type="module" src="/main.js"></script>`,
     ],
-    "/main.js": ["text/javascript", "document.querySelector('main').textContent = 'orders';"],
+    "/main.js": ["text/javascript", "document.querySelector('main').append('orders');"],
     [at]: ["text/javascript", script],
   });
   const page = open(context, server.origin, true, {}, ["--project-root", project]);
@@ -73,10 +73,25 @@ test("a text of an unknown script that the server did not say is drawn and not v
 });
 
 test("a bundle that draws the page too can show a dialog of its own", async (context) => {
-  const draws = `const list = document.createElement('ul'); document.querySelector('main').after(list);`;
-  const { follow, unproven } = await after(context, draws + shows("data"), "Order 17 is ready");
-  assert.equal(follow, "changed");
-  assert.equal(unproven, "Order 17 is ready");
+  const main = "document.querySelector('main')";
+  for (const [draws, type] of [
+    [`${main}.after(document.createElement('ul'));`, "module"],
+    [`${main}.after(document.createElement('ul'));`, "text/javascript"],
+    [`${main}.innerHTML = '<ul></ul>';`, "module"],
+    [`${main}.outerHTML = '<main><ul></ul></main>';`, "module"],
+    [`${main}.insertAdjacentHTML('afterend', '<ul></ul>');`, "module"],
+  ]) {
+    const script = draws + shows("data");
+    const { follow, unproven } = await after(
+      context,
+      script,
+      "Order 17 is ready",
+      "/client.js",
+      type,
+    );
+    assert.equal(follow, "changed", `${draws} ${type}`);
+    assert.equal(unproven, "Order 17 is ready");
+  }
 });
 
 test("an installed client that repeats the server's words has its message held back", async (context) => {

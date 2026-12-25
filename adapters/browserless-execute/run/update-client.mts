@@ -3,37 +3,11 @@
 // developer (an error, a status), not a part of the application's picture. An application can have
 // a connection and dialogs of its own, so a text is only held back when it repeats what the server
 // said or what failed. Any other one is drawn, and the picture says that it is not verified.
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { root } from "../host/options.mjs";
 import { window } from "../host/sandbox.mjs";
-import { elementProvenance, onElementCreated } from "../provenance/elements.mjs";
-import type { Frame } from "../provenance/frames.mts";
+import { onElementCreated } from "../provenance/elements.mjs";
 import { isProjectCode, isProjectModule } from "../provenance/project-files.mts";
+import { type Scripts, drawnBy, noteMaker, scriptsOn } from "./page-scripts.mts";
 import { quotesServer } from "./server-words.mts";
-
-// The scripts of the page on a stack, innermost first. A bundle can run its modules from text and
-// name each one itself (`sourceURL`); such names tell the client from the application in one file.
-type Scripts = { modules: string[]; files: string[]; frames: Frame[] };
-const served = path.join(root, "served") + path.sep;
-function scriptsOn(stack: string): Scripts {
-  const places = [...stack.matchAll(/(?:\(|at )([^\s()]+):(\d+):(\d+)\)?$/gm)];
-  // A module goes by its address, another script by its path.
-  const frames = places
-    .filter(([, name]) => name.includes(served))
-    .map(([, name, line, column]) => ({
-      file: name.startsWith("file:") ? fileURLToPath(name) : name,
-      line: Number(line),
-      column: Number(column),
-    }));
-  return {
-    modules: places
-      .map(([, name]) => name)
-      .filter((name) => /^(?!(?:file|node|evalmachine):)[a-z][a-z.+-]*:/i.test(name)),
-    files: frames.map(({ file }) => file),
-    frames,
-  };
-}
 
 const files = new Set<string>();
 const folders = new Set<string>();
@@ -68,6 +42,7 @@ function madeByFile([maker, ...callers]: string[]): boolean {
 
 function noteElement(element: Element, stack: string) {
   const scripts = scriptsOn(stack);
+  noteMaker(element, scripts);
   const own = scripts.modules.length
     ? folders.has(folderOf(scripts.modules[0]))
     : madeByFile(scripts.files);
@@ -128,7 +103,7 @@ function drewThePage(): boolean {
   );
   return drawn.some((top) =>
     [top, ...top.querySelectorAll("*")].some((element) =>
-      files.has(elementProvenance.get(element)?.generated?.file ?? ""),
+      drawnBy(element).some((file) => files.has(file)),
     ),
   );
 }
