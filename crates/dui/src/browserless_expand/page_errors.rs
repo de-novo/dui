@@ -36,11 +36,30 @@ pub(super) fn page_errors_diagnostics(output: &Value) -> impl Iterator<Item = Di
     raised.into_iter().chain(logged)
 }
 
-/// Why a run ended without the asked page. An error on the way is the likely cause, so it comes
-/// first: a card shows only the beginning of a long reason.
+/// Why a run ended without the asked page. An error on the way is the likely cause, so it is told
+/// together with what is missing.
 pub(super) fn with_page_error(reason: String, output: &Value) -> String {
-    match first(output, "errors").or_else(|| first(output, "loggedErrors")) {
-        Some((error, _)) => format!("{}; {reason}", message(error)),
+    match likely_cause(output) {
+        Some(error) => format!("{reason}{RAISED}{error}"),
+        None => reason,
+    }
+}
+
+const RAISED: &str = "; the page raised ";
+
+fn likely_cause(output: &Value) -> Option<String> {
+    let (error, _) = first(output, "errors").or_else(|| first(output, "loggedErrors"))?;
+    Some(message(error))
+}
+
+/// The same `reason` for a card, which shows only the beginning of a long one: the error of the
+/// page, with its place, comes before what dui says of it.
+pub(super) fn page_error_first(reason: String, output: &Value) -> String {
+    let Some(error) = likely_cause(output) else {
+        return reason;
+    };
+    match reason.strip_suffix(&format!("{RAISED}{error}")) {
+        Some(own) => format!("{error}; {own}"),
         None => reason,
     }
 }
@@ -63,7 +82,7 @@ pub(super) fn message(error: &Value) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{has_failed, page_errors_diagnostics, with_page_error};
+    use super::{has_failed, page_error_first, page_errors_diagnostics, with_page_error};
     use serde_json::json;
 
     #[test]
@@ -83,10 +102,16 @@ mod tests {
             note.message
                 .ends_with("TypeError: no label (src/label.tsx:7)")
         );
+        let reason = with_page_error("no root".into(), &told);
         assert_eq!(
-            with_page_error("no root".into(), &told),
+            reason,
+            "no root; the page raised TypeError: no label (src/label.tsx:7)"
+        );
+        assert_eq!(
+            page_error_first(reason, &told),
             "TypeError: no label (src/label.tsx:7); no root"
         );
+        assert_eq!(page_error_first("no server".into(), &told), "no server");
     }
 
     #[test]
@@ -104,7 +129,7 @@ mod tests {
         );
         assert_eq!(
             with_page_error("no root".into(), &caught),
-            "Error: a; no root"
+            "no root; the page raised Error: a"
         );
     }
 }

@@ -4,7 +4,7 @@
 
 use super::{
     super::{
-        page_errors::has_failed,
+        page_errors::{has_failed, page_error_first},
         probe::{converted_output, execution_job},
         probe_context::{ProbeContext, ProbeFailure},
         request::{ExecutionPreparation, PrepareModelRequest},
@@ -247,7 +247,8 @@ fn document_text(output: &Value) -> (Value, ServedInputs) {
 /// The step of an execution that gave no document.
 pub(super) fn failed<'a>(model: &'a SourceModel, failure: ProbeFailure) -> ServedStep<'a> {
     let output = failure.output.unwrap_or_default();
-    refused(model, failure.reason, failure.evidence, &output)
+    let reason = page_error_first(failure.reason, &output);
+    refused(model, reason, failure.evidence, &output)
 }
 
 fn refused<'a>(
