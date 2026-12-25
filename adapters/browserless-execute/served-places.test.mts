@@ -6,7 +6,11 @@ import path from "node:path";
 import { test } from "node:test";
 import { open, serve } from "./test-support/served-page.mts";
 
-type Node = { attributes?: { id?: string }; provenance?: { original?: object }; children?: Node[] };
+type Node = {
+  attributes?: { id?: string };
+  provenance?: { original?: object; generated?: object };
+  children?: Node[];
+};
 
 function find(node: Node, id: string): Node | undefined {
   if (node.attributes?.id === id) return node;
@@ -55,5 +59,24 @@ at("svelte", { __svelte_meta: { loc: { file: "src/App.svelte", line: 3, column: 
     file: path.join(project, "src/App.svelte"),
     line: 3,
     column: 5,
+  });
+});
+
+test("an element that only a script names is at the script's address, the same in every run", async (context) => {
+  // Regression: the place was the temporary file of the run, so no two runs gave the same model.
+  const server = await serve(context, {
+    "/": ["text/html", '<!doctype html><script type="module" src="/lib/toast.js"></script>'],
+    "/lib/toast.js": [
+      "text/javascript",
+      "const made = document.createElement('p');\nmade.id = 'toast';\ndocument.body.append(made);",
+    ],
+  });
+  const page = open(context, server.origin, false);
+  await page.ended;
+  const { tree } = page.result() as { tree: Node };
+  assert.deepEqual(find(tree, "toast")?.provenance?.generated, {
+    file: "/lib/toast.js",
+    line: 1,
+    column: 23,
   });
 });
