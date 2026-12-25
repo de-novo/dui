@@ -99,30 +99,6 @@ export function blurRamp(value, unit, { backdrop }) {
   return quoted((backdrop ? "backdrop " : "") + [head, ...steps].join(", "));
 }
 
-// --- Lights ---
-
-const radians = (degrees) => (degrees * Math.PI) / 180;
-/** The members that `DirectionalLight.fromAngles` and `SpotLight.fromAngles` compute. */
-export function lightFromAngles(light) {
-  const [plane, up] = [number(light.planeAngleDegrees), number(light.elevationDegrees)];
-  if (light.planeAngleDegrees === undefined) return light;
-  if (plane === undefined || up === undefined) return;
-  const across = Math.cos(radians(up));
-  const [x, y] = [Math.cos(radians(plane)), Math.sin(radians(plane))];
-  if (light.type === "distant")
-    return { ...light, directionX: tidy(across * x), directionY: tidy(across * y), directionZ: tidy(Math.sin(radians(up))) };
-  const height = number(light.elevation);
-  if (!(up > 0 && up <= 90) || height === undefined) return;
-  const reach = (height * across) / Math.sin(radians(up));
-  return { ...light, targetOffset: { x: tidy(-reach * x), y: tidy(-reach * y) } };
-}
-
-/** `SurfaceMaterial.diffuse(…).specular(…)`: each call keeps what the one before it set. */
-export const chainedMaterial = (value) => {
-  const { base, ...own } = value;
-  return base ? { ...chainedMaterial(base), ...own } : own;
-};
-
 // --- Bullets ---
 
 const round = (shape) =>

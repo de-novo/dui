@@ -33,15 +33,32 @@ export const layoutMeasurements = (() => {
 // the node did not survive to settle). An extra rectangle read of an already measured
 // object in the same unchanged document can reuse its answer without consuming the
 // next prior lookup. All other divergences end alignment.
-export const MAX_BOX_LOOKUPS = 4096;
+const MAX_BOX_LOOKUPS = 4096;
 export const boxLookups = [];
-export let boxLookupCount = 0;
+let boxLookupCount = 0;
 export let boxLookupsAligned = true;
 export let priorLookupIndex = 0;
 export function takeLookupIndex() {
   const index = boxLookupCount;
   boxLookupCount += 1;
   return index;
+}
+let forgottenLookups = 0;
+/** Keeps `row` at `index`, unless the list is full. */
+export function keepLookup(index, row) {
+  if (index - forgottenLookups < MAX_BOX_LOOKUPS) boxLookups[index] = row;
+}
+/** Drops the lookups that `isKept` says no to. The others keep their numbers. */
+export function forgetLookups(isKept) {
+  boxLookups.forEach((row, index) => {
+    if (!row || isKept(index)) return;
+    boxLookups[index] = null;
+    forgottenLookups += 1;
+  });
+}
+/** How many lookups the report is about. */
+export function reportedLookupCount() {
+  return boxLookupCount - forgottenLookups;
 }
 export function advancePriorLookup() {
   priorLookupIndex++;

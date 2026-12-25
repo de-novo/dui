@@ -3,10 +3,14 @@ use serde::Serialize;
 use serde_json::{Value as V, json};
 use std::collections::BTreeMap;
 
-pub fn layer_of(v: &V) -> Option<V> {
-    let input = v["input"].as_str().unwrap_or_default();
+enum LayerKey {
+    Block,
+    Index,
+}
+
+fn key(input: &str) -> Option<LayerKey> {
     if input == "layerTransform" {
-        return Some(json!("block"));
+        return Some(LayerKey::Block);
     }
     let name = input.strip_prefix("Compose/androidx.compose.ui.")?;
     if matches!(
@@ -15,11 +19,24 @@ pub fn layer_of(v: &V) -> Option<V> {
             | "draw.BlurKt.blur"
             | "graphics.GraphicsLayerModifierKt.graphicsLayer"
     ) {
-        return v.get("index").cloned();
+        return Some(LayerKey::Index);
     }
     (name.starts_with("graphics.GraphicsLayerScope.")
         || name.starts_with("graphics.layer.GraphicsLayer."))
-    .then(|| json!("block"))
+    .then_some(LayerKey::Block)
+}
+
+/// A negative answer rules out layer additions for any style or index.
+/// The proof tools can carry this bit alongside their input-name lookup.
+pub fn is_layer_input(input: &str) -> bool {
+    key(input).is_some()
+}
+
+pub fn layer_of(v: &V) -> Option<V> {
+    match key(v["input"].as_str()?)? {
+        LayerKey::Block => Some(json!("block")),
+        LayerKey::Index => v.get("index").cloned(),
+    }
 }
 
 pub fn groups(items: &[V]) -> Vec<Vec<usize>> {

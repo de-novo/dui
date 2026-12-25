@@ -62,14 +62,15 @@ pub(super) fn layout_proven_container_sizes(
         cascade_report.map(cascade_decisions).as_ref(),
         execution_time,
     );
-    let layout = PageLayout::of(fonts, model, input, index.inline_containment.clone())?;
-    let sizes = dui_layout_reads::proven_container_inline_sizes(
+    let mut layout = PageLayout::of(fonts, model, input, index.inline_containment.clone())?;
+    let (sizes, proofs) = dui_layout_reads::container_sizes_and_proofs(
         index,
         &layout.tree,
         &layout.facts,
         layout.texts.estimated_advances_only(),
         model.built_css_cascade.as_ref(),
     );
+    layout.keep_evidence(evidence, proofs);
     Ok((sizes, layout))
 }
 

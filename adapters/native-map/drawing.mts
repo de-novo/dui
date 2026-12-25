@@ -1,5 +1,6 @@
 // Node callers of the Rust drawing converters. The remaining platform
 // readers supply resolved brushes and drawables and own the control state.
+import { mayHaveLayer } from "./inputs.mts";
 import { call } from "./rust.mts";
 
 export const operation = (drawing: string, ...value: unknown[]) =>
@@ -12,16 +13,7 @@ const reader =
 export const polygonCorners = reader("polygonCorners");
 export const polygonPoints = reader("polygonPoints");
 export const needsSize = reader("needsSize");
-export const pathShapeSegments = reader("pathShapeSegments");
 export const pathOutline = reader("pathOutline");
-export const shares = reader("shares");
-export const shifted = reader("shifted");
-export const turned = reader("turned");
-export const scaled = reader("scaled");
-export const affineOutline = reader("affine");
-export const mirror = reader("mirror");
-export const allBut = reader("allBut");
-export const sideBySide = reader("sideBySide");
 export const subpaths = reader("subpaths");
 export const segmentsOf = reader("segmentsOf");
 export const contourCount = reader("contourCount");
@@ -40,7 +32,6 @@ export const layerOf = reader("layerOf");
 
 export const clipInside = reader("clipInside");
 export const filterInside = reader("filterInside");
-export const byteMatrix = reader("byteMatrix");
 
 type Animation = { geometry?: object; tracks?: unknown[] };
 type Fade = { index: number; geometry?: object; track?: object };
@@ -62,6 +53,7 @@ type Result = { index: number; input: string; style?: { property: string; value:
 type Addition = { after: number; property: string; value: unknown };
 
 export function withLayers(items: Result[], pass = "withLayers") {
+  if (!items.some(({ input }) => mayHaveLayer(input))) return items;
   const additions: Addition[] = operation(
     pass,
     items.map(({ index, input, style }) => ({

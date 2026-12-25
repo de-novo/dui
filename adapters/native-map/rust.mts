@@ -23,12 +23,22 @@ const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
 // Small identical requests recur across elements (especially rule constants).
-// Cache wire text, never caller-owned objects or identity-bearing transfers.
-const replies = new Map<string, string>();
+// Cache wire text only. Decode against this call's reference table even on
+// a hit. Keep short batches separate so they do not evict the constants.
+const constants = new Map<string, string>();
+const batches = new Map<string, string>();
+const maxWireLength = 512;
+function remember(cache: Map<string, string>, key: string, reply: string) {
+  if (reply.length > maxWireLength) return;
+  if (cache.size >= 4096) cache.clear();
+  cache.set(key, reply);
+}
+
 type Transfer = (key: string, value: unknown) => unknown;
 export function call(input: object, encode?: Transfer, decode?: Transfer) {
   const request = JSON.stringify(input, encode);
-  const cacheable = !encode && request.length <= 512;
+  const replies = encode ? batches : constants;
+  const cacheable = request.length <= maxWireLength;
   const hit = cacheable ? replies.get(request) : undefined;
   if (hit !== undefined) return JSON.parse(hit, decode);
   const bytes = encoder.encode(request);
@@ -37,11 +47,22 @@ export function call(input: object, encode?: Transfer, decode?: Transfer) {
   const length = wasm.convert_value();
   if (!length) throw new Error("Invalid native-map tool request");
   const reply = decoder.decode(new Uint8Array(wasm.memory.buffer, wasm.result(), length));
-  if (cacheable && reply.length <= 512) {
-    if (replies.size >= 4096) replies.clear();
-    replies.set(request, reply);
-  }
+  if (cacheable) remember(replies, request, reply);
   return JSON.parse(reply, decode);
+}
+
+// A later SDK constructor can change a record. Reuse an answer only
+// when the final request has exactly the same wire representation.
+export function prefetch(inputs: object[]) {
+  const pending = new Map<string, object>();
+  for (const input of inputs) {
+    const key = JSON.stringify(input);
+    if (key.length <= maxWireLength && !constants.has(key)) pending.set(key, input);
+  }
+  if (pending.size < 2) return;
+  const replies = call([...pending.values()]);
+  let i = 0;
+  for (const key of pending.keys()) remember(constants, key, JSON.stringify(replies[i++]));
 }
 
 const kinds = new Set<string>(call({ kind: "$names" }));
@@ -91,7 +112,6 @@ export const rotation = (...rotation: number[]) => call({ matrix: { rotation } }
 export const concat = (...concat: number[][]) => call({ matrix: { concat } });
 export const invert = (invert: number[]) => call({ matrix: { invert } }) ?? undefined;
 
-export const imagePaint = (value: unknown) => call({ kind: "$imagePaint", value }) ?? undefined;
 export const imageSource = (picture: unknown, options: unknown) =>
   call({ kind: "$particle", value: [picture, options] }) ?? undefined;
 export const composeMesh = (value: unknown) => call({ kind: "$mesh", value }) ?? undefined;

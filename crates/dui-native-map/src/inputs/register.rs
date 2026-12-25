@@ -26,6 +26,9 @@ fn options(rule: &Rule) -> F {
     if let Some(key) = &rule.part {
         opts.put("part", F::Text(key.clone()))
     }
+    if let Some(n) = rule.plus {
+        opts.put("plus", F::numeric(n))
+    }
     if let Some(n) = rule.factor {
         opts.put("factor", F::numeric(n))
     }
@@ -38,6 +41,10 @@ fn options(rule: &Rule) -> F {
 fn convert(kind: &str, v: Option<&F>, ctx: &KindContext<'_>) -> Converted {
     let opts = options(ctx.rule);
     let missing = match kind {
+        "popoverRoom" if v == Some(&F::Bool(false)) => Some("popover arrow height"),
+        "autoresizing" => Some("original frame"),
+        "shapePath" | "outlineBox" | "outlineClip" => Some("resolved shape constructors"),
+        "maskedRadius" => Some("corner radius"),
         "castDepth" => Some("translation"),
         "circle" => Some("width and height"),
         "families" if opts.has("first") => Some("first family"),
@@ -69,6 +76,7 @@ fn combine(kind: &str, group: &[GroupEntry<'_>]) -> Option<Vec<Write>> {
         .iter()
         .map(|entry| {
             let mut fact = F::object([]);
+            fact.put("platform", F::Text(entry.fact.platform.clone()));
             fact.assign("value", entry.fact.value.as_ref());
             fact.assign("unit", unit(&entry.fact.unit).as_ref());
             F::object([("fact", fact), ("rule", options(entry.rule))])
@@ -97,6 +105,68 @@ pub static AREA: Area = Area {
     name: "inputs",
     controls: &[],
     kinds: values! {
+        "outlineBox",
+        "outlineClip",
+        "shapePath",
+        "autoresizing",
+        "layerConstraints",
+        "markPositions",
+        "fontLeading",
+        "hundredths",
+        "multiplyFilter",
+        "luminanceFilter",
+        "matrixFields",
+        "layerPerspective",
+        "styleShadow",
+        "depthTurn",
+        "gridColor",
+        "byteMatrix",
+        "backdropBlur",
+        "mergedOutline",
+        "listMarker",
+        "surfaceLights",
+        "surfaceReflection",
+        "surfaceRelief",
+        "lightBlend",
+
+        "filterAmount",
+        "filterHue",
+        "filterBlur",
+        "filterAdd",
+        "filterShadow",
+        "matrixTransform",
+        "turn",
+        "frameOriginY",
+        "share",
+        "negativeDp",
+        "exponent",
+        "scriptSteps",
+        "strokePercent",
+        "strokeOnly",
+        "underlineLine",
+        "underlineStyle",
+        "gradientFill",
+        "gridItems",
+        "gridItemGap",
+        "shapeRadius",
+        "shapeCorner",
+        "concentricMinimum",
+        "shapeOverflow",
+        "shapeClip",
+        "shapeSquare",
+        "maskedRadius",
+        "safeAreaIgnore",
+        "safeAreaRegions",
+        "extendedEdges",
+        "appleLineHeight",
+        "lineHeightFactor",
+
+        "reservedMargin",
+        "popoverRoom",
+        "quarterTurns",
+        "offsetPart",
+        "strokeAlign",
+
         "boxShadows",
         "transforms",
         "filters",
@@ -127,6 +197,25 @@ pub static AREA: Area = Area {
         "surfaceTint",
     },
     groups: sets! {
+        "layerEdges" => "The edges that a layer smooths are a list of its four, for a layer that may smooth them",
+        "monochrome" => "A monochrome effect needs an opaque color, its amount and its bias",
+        "threshold" => "An alpha threshold needs its color and its amount",
+        "invisibleMarks" => "The marks of invisible characters are switched on or off",
+        "indicatorInsets" => "The insets of the two scroll indicators need equal shared edges and the text direction",
+        "viewConstraints" => "The other view of a constraint, its attribute or the insets of its guide are not known",
+
+        "layerShadow" => "Layer shadow properties are invalid, or the direction of the y axis is not known",
+        "layerFrame" => "A view position needs its size, and the direction of the superview's y axis",
+        "paragraphIndent" => "A paragraph indent is invalid or needs the width of the text container",
+        "layerGradient" => "The layer gradient is incomplete, slanted or not opaque",
+
+        "scrollbarMargins" => "The margins of a scrollbar need its orientation and, for left or right, the text direction",
+        "boxOffset" => "The offset of a popup needs both lengths, and the text direction for a horizontal one",
+        "followerLink" => "The link of a follower needs known alignments and offsets",
+        "menuPoint" => "The place of a menu needs its alignment, its offset and the text direction",
+        "badgePoint" => "The place of a badge needs its alignment, its offset and the text direction",
+        "tooltipGap" => "The offset of a tooltip is not a length",
+
         "nineSlice" => "A border image is invalid or names an image that needs resolution",
         "iconEffect" => "An icon effect is invalid, or several shadows overlap",
         "facadeTransform" => "The transform properties are invalid or compose in an undocumented order",

@@ -10,6 +10,17 @@ export let measurementReadsTruncated = 0;
 export function countMeasurementRead() {
   measurementReadCount += 1;
 }
+let forgottenReads = 0;
+/** Drops the reads that `isKept` says no to, also from the count of the report. */
+export function forgetReads(isKept) {
+  const kept = measurementReads.filter(isKept);
+  forgottenReads += measurementReads.length - kept.length;
+  measurementReads.splice(0, measurementReads.length, ...kept);
+}
+/** How many reads the report is about. The other count numbers all of them. */
+export function reportedReadCount() {
+  return measurementReadCount - forgottenReads;
+}
 export const unresolvedMeasurementElements = new WeakMap();
 // Layout taint (#922). A read answered with a non-finite value (NaN) hands application code
 // a number Chrome never returns. Every comparison with it is false, so the code silently takes

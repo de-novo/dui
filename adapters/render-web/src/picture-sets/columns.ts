@@ -97,6 +97,24 @@ export function columnPictures(): void {
         ),
       ]),
     );
+    // The text starts at a quarter and at three quarters of a pixel, and stays there.
+    picture(
+      "backgroundClip",
+      "text-parts-of-a-pixel",
+      [20.25, 20.75].map((start) =>
+        div(
+          {
+            marginStart: `${start}px`,
+            width: "120px",
+            fontSize: "14px",
+            fillLayers: fill(gradient(90, "#ff0000", "#0000ff")),
+            backgroundClip: "text",
+            color: "#00000000",
+          },
+          [span({}, "Illumination")],
+        ),
+      ),
+    );
     picture("boxDecorationBreak", "clone-start-edges", [
       div({ width: "120px", fontSize: "16px" }, [
         span(
