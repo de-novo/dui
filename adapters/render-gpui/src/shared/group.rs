@@ -18,7 +18,8 @@ use super::{
     clips::overflow_clip,
     control_lines::SetText,
     controls::is_field_tag,
-    edge_cutout, glyph_ink,
+    drawing, edge_cutout, glyph_ink,
+    images::Image,
     painter::SharedPainter,
     projected_layer,
     style_values::{Rect, Values, frame, number},
@@ -38,6 +39,7 @@ use std::hash::{Hash, Hasher};
 mod behind;
 mod blending;
 mod box_paint;
+mod canvas;
 mod description;
 mod filter_passes;
 mod glass;
@@ -89,6 +91,14 @@ pub(super) trait Glyphs {
 
     /// The text of a form control, set in its box.
     fn field(&self, painter: &SharedPainter<'_>, node: &BoxNode) -> Option<SetText>;
+
+    /// The picture of a canvas element and where it goes in the content box `area`.
+    fn canvas(
+        &self,
+        painter: &SharedPainter<'_>,
+        node: &BoxNode,
+        area: Rect,
+    ) -> Option<(Image, Rect)>;
 }
 
 /// Glyphs shaped by the window's text system, as `paint_fragment` shapes them.
@@ -136,6 +146,22 @@ impl Glyphs for WindowGlyphs<'_> {
 
     fn field(&self, painter: &SharedPainter<'_>, node: &BoxNode) -> Option<SetText> {
         painter.field_text(node, self.window)
+    }
+
+    fn canvas(
+        &self,
+        painter: &SharedPainter<'_>,
+        node: &BoxNode,
+        area: Rect,
+    ) -> Option<(Image, Rect)> {
+        let entry = painter.context.nodes.get(&node.id)?;
+        drawing::image(
+            painter,
+            (node, entry, drawing::Part::Whole),
+            &painter.values(node),
+            (area, 1.0),
+            (self.window, self.cx),
+        )
     }
 }
 
@@ -282,6 +308,9 @@ impl Drawer<'_, '_> {
                     && let Some(entry) = self.painter.context.nodes.get(&node.id)
                 {
                     self.image(out, node, entry, alpha)?;
+                }
+                if canvas::is_drawn(self.painter, &node.id) {
+                    self.canvas(out, node, alpha, glyphs)?;
                 }
                 if is_field_tag(self.painter.tag(node)) {
                     return self.field(out, node, alpha, glyphs);

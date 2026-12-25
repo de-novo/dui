@@ -403,7 +403,7 @@ impl Drawer<'_, '_> {
 }
 
 /// Puts an image into the rectangle beside it, cut to the rounded `area`.
-fn image_into(
+pub(super) fn image_into(
     out: &mut Raster,
     (image, draw): &(Image, Rect),
     (area, radii): (Rect, EllipticalRadii),

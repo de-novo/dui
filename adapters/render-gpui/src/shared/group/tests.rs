@@ -41,6 +41,10 @@ impl Glyphs for Blocks {
     fn field(&self, _: &SharedPainter<'_>, _: &BoxNode) -> Option<SetText> {
         None
     }
+
+    fn canvas(&self, _: &SharedPainter<'_>, _: &BoxNode, _: Rect) -> Option<(Image, Rect)> {
+        None
+    }
 }
 
 /// Test keys in a spec's styles: `#text` makes a text run, `#tag` sets the tag, `#props` the props,

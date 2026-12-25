@@ -31,6 +31,10 @@ impl Glyphs for Flag {
     fn field(&self, _: &SharedPainter<'_>, _: &BoxNode) -> Option<SetText> {
         None
     }
+
+    fn canvas(&self, _: &SharedPainter<'_>, _: &BoxNode, _: Rect) -> Option<(Image, Rect)> {
+        None
+    }
 }
 
 fn drawn(text_color: &str) -> Raster {

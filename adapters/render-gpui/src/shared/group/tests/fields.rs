@@ -57,6 +57,19 @@ fn an_embedded_box_without_a_size_keeps_no_group_from_being_drawn() {
 }
 
 #[test]
+fn a_canvas_is_drawn_by_its_commands_when_all_of_them_are_known() {
+    let canvas = |commands: Value| {
+        json!({"kind":"element","id":"i","tag":"canvas","props":{},"style":[],"children":[],
+            "drawing":{"width":300.0,"height":150.0,"commands":commands,
+                "source":"canvas-2d"}})
+    };
+    let known = canvas(json!([{"op":"save"},{"op":"restore"}]));
+    assert_eq!(refusal_around(known, (300.0, 150.0)), None);
+    let open = canvas(json!([{"op":"unsupported","name":"putImageData","reason":"pixels"}]));
+    assert!(refusal_around(open, (300.0, 150.0)).is_some());
+}
+
+#[test]
 fn a_field_with_the_look_of_the_page_is_drawn_and_a_native_one_is_not() {
     let own = [("backgroundColor", color("#ffffff"))];
     assert_eq!(refusal_of("text", json!({}), &own), None);

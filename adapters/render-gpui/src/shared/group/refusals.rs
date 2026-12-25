@@ -109,7 +109,10 @@ fn decoration_refusal(painter: &SharedPainter<'_>, node: &BoxNode) -> Option<&'s
     }
     let values = own(painter, node)?;
     let tag = painter.tag(node);
-    if is_embedded(tag) && node.width > 0.0 && node.height > 0.0
+    if is_embedded(tag)
+        && node.width > 0.0
+        && node.height > 0.0
+        && !super::canvas::is_drawn(painter, &node.id)
         || painter.native(node, values).is_some()
         || is_field_tag(tag) && !is_plain_field(painter, node)
     {
@@ -232,6 +235,7 @@ fn step_refusal(
                 .nodes
                 .get(&node.id)
                 .is_some_and(crate::shared::drawing::has_drawing)
+                && !super::canvas::is_drawn(painter, &node.id)
             {
                 return Some("drawings inside an effect group are not drawn on the CPU");
             }
