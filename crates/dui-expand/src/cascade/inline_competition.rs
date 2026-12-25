@@ -18,16 +18,17 @@ use dui_core::source_model as sm;
 use std::collections::BTreeSet;
 
 pub(super) fn apply_inline_cascade_competition(node: &mut sm::Node, pass: CascadePass<'_>) {
-    if let sm::Node::Element(element) = node
-        && let Some(ctx) = pass.of(element)
-    {
-        compete(
-            element,
-            InlineCompetition {
-                ctx,
-                settled_execution: pass.settled_execution,
-            },
-        );
+    if let sm::Node::Element(element) = node {
+        match pass.of(element) {
+            Some(ctx) => compete(
+                element,
+                InlineCompetition {
+                    ctx,
+                    settled_execution: pass.settled_execution,
+                },
+            ),
+            None => background::settle_without_sheets(element),
+        }
     }
     for child in node.children_mut() {
         apply_inline_cascade_competition(child, pass);
@@ -52,8 +53,8 @@ fn compete(element: &mut sm::Element, competition: InlineCompetition<'_>) {
     if ctx.table.unknown_sheets.is_empty() {
         mask_composed = competition.compose_masks(element);
         competition.substitute_variables(element);
-        competition.compose_backgrounds(element);
     }
+    competition.compose_backgrounds(element);
     let contested: Vec<(sm::StyleProperty, bool)> = element
         .style
         .iter()
@@ -189,13 +190,16 @@ impl InlineCompetition<'_> {
     }
 
     /// Inline background longhands without an image take the stylesheet's image layers, and
-    /// an inline background without a blend mode keeps the stylesheet's.
+    /// an inline background takes the geometry and the blend mode it does not declare.
     fn compose_backgrounds(self, element: &mut sm::Element) {
         for declaration in &mut element.style {
             if declaration.property != sm::StyleProperty::FillLayers
                 || declaration.from.syntax != sm::StyleSyntax::Inline
-                || declaration.when.is_some()
             {
+                continue;
+            }
+            let undeclared = background::take_undeclared(declaration);
+            if declaration.when.is_some() || !self.ctx.table.unknown_sheets.is_empty() {
                 continue;
             }
             let longhands = FillGeometry::ALL
@@ -212,11 +216,12 @@ impl InlineCompetition<'_> {
                     declaration.value = background::compose_inline(text, sheet);
                 }
             } else if let sm::StyleValue::FillLayers { layers } = &mut declaration.value
-                && background::keep_sheet_blend_mode(layers, self.ctx).is_none()
+                && let Err((text, reason)) =
+                    background::keep_sheet_values(layers, undeclared, self.ctx)
             {
                 declaration.value = sm::StyleValue::Unresolved {
-                    text: declaration.from.text.clone(),
-                    reason: "the stylesheet background-blend-mode cannot be applied to the inline background layers".into(),
+                    text: text.unwrap_or_else(|| declaration.from.text.clone()),
+                    reason,
                     refinement: None,
                 };
             }

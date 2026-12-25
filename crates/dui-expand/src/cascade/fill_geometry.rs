@@ -52,6 +52,18 @@ impl FillGeometry {
         }
     }
 
+    /// Whether a layer of an inline block says this geometry. The blend mode has its own rule.
+    pub(super) fn is_declared(self, layer: &sm::FillLayer) -> bool {
+        match self {
+            Self::Size => layer.size.is_some(),
+            Self::Position | Self::PositionX | Self::PositionY => layer.position.is_some(),
+            Self::Repeat => layer.repeat.is_some(),
+            Self::Origin => layer.origin.is_some(),
+            Self::Clip => layer.clip.is_some(),
+            Self::BlendMode => true,
+        }
+    }
+
     pub(super) fn apply(self, layers: &mut [sm::FillLayer], text: &str) -> Option<()> {
         use dui_css::fill;
         match self {

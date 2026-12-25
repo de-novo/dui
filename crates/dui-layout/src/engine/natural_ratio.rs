@@ -2,13 +2,20 @@
 //! only when that axis is automatic; a box whose width and height are both given lengths
 //! ignores it.
 
-use taffy::prelude::*;
+use taffy::{prelude::*, style::ExpandedDimension};
 
 /// Gives the leaf `style` the ratio `width / height` of its natural size unless it already
-/// has one or both of its sides are given lengths. The layout library would otherwise raise
-/// a given height to the width over the ratio.
+/// has one or both of its sides are given. The layout library would otherwise raise a given
+/// height to the width over the ratio, and carry the largest width over to the height.
+///
+/// A share is given only for a box outside the flow: its containing block always has a size
+/// by then (CSS 2.2 §10.1 and §10.5), while a share of an automatic height is automatic.
 pub(super) fn apply(style: &mut Style, (width, height): (f64, f64)) {
-    let given = |side: Dimension| side.into_option().is_some();
+    let placed = matches!(style.position, Position::Absolute | Position::Fixed);
+    let given = |side: Dimension| {
+        side.into_option().is_some()
+            || placed && matches!(side.expand(), ExpandedDimension::Percent(_))
+    };
     if style.aspect_ratio.is_some()
         || width <= 0.0
         || height <= 0.0

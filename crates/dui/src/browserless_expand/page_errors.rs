@@ -37,7 +37,7 @@ pub(super) fn page_errors_diagnostics(output: &Value) -> impl Iterator<Item = Di
         })
     };
     let raised = note("errors", "page-errors", "raised");
-    let logged = note("loggedErrors", "page-logged-errors", "caught and logged");
+    let logged = note("loggedErrors", "page-logged-errors", "caught");
     raised.into_iter().chain(logged)
 }
 
@@ -171,7 +171,7 @@ mod tests {
         assert_eq!(note.code, "page-logged-errors");
         assert!(
             note.message
-                .ends_with("logged 1 error(s) and went on. The first: Error: a")
+                .ends_with("caught 1 error(s) and went on. The first: Error: a")
         );
         assert_eq!(
             with_page_error("no root".into(), &caught),

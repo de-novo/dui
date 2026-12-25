@@ -132,6 +132,42 @@ fn an_element_that_is_no_drawing_is_reported() {
 }
 
 #[test]
+fn a_symbol_takes_the_color_of_the_place_that_uses_it() {
+    // An executed page writes the color of the definition's place on every element there.
+    let ink = |property: &str, color: &str, provenance: Value| {
+        json!({"property":property,"value":{"kind":"color","value":color},"provenance":provenance,
+               "from":{"syntax":"stylesheet","text":property}})
+    };
+    let blue =
+        |node: &mut Value| node["style"] = json!([ink("color", "#0000ff", json!("inherited"))]);
+    let sprite = |paint: Value| {
+        let mut symbol = symbol("currentColor");
+        blue(&mut symbol);
+        blue(&mut symbol["children"][0]);
+        let style = symbol["children"][0]["style"].as_array_mut();
+        style.expect("style").push(paint);
+        let mut sprite = svg(
+            "sprite",
+            vec![symbol, el("use", "use", json!({"href":"#i"}), vec![])],
+        );
+        sprite["style"] = json!([ink("color", "#0000ff", Value::Null)]);
+        sprite
+    };
+    let page = |paint: Value| {
+        let mut icon = icon("icon");
+        icon["style"] = json!([ink("color", "#ff0000", Value::Null)]);
+        page(vec![sprite(paint), icon])
+    };
+    let recorded = json!(dui_core::source_model::StyleDeclarationProvenance::CurrentColor);
+    let own = page(ink("fillPaint", "#0000ff", recorded));
+    assert_eq!(middle(&own, "icon"), (RED, 0));
+    assert_eq!(middle(&own, "sprite"), ([0, 0, 255, 255], 0));
+    // A paint that the symbol declares stays.
+    let fixed = page(ink("fillPaint", "#0000ff", Value::Null));
+    assert_eq!(middle(&fixed, "icon"), ([0, 0, 255, 255], 0));
+}
+
+#[test]
 fn many_references_out_of_a_drawing_are_one_reason() {
     let uses = ["a", "b"].map(|id| {
         let target = json!({"href": format!("#{id}")});
