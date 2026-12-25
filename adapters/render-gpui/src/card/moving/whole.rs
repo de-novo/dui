@@ -76,7 +76,7 @@ impl Card {
         }
         let next = (kept.next_whole.take()).filter(|next| next.picture.fits(&look));
         let next = next.unwrap_or_else(|| self.begin_whole(&look, frame, window));
-        match self.go_on(next, pace.until, window, cx) {
+        match self.go_on(next, pace.until(), window, cx) {
             Ok(picture) => {
                 kept.whole = Some(picture);
                 pace.unprepared -= 1;
