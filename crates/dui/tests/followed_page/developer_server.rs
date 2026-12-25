@@ -152,10 +152,12 @@ impl Server {
         asked.get(path).copied().unwrap_or_default()
     }
 
-    /// Waits until the page that stays open listens: no other one opened for a while.
+    /// Waits for a pause in openings. A pause alone does not say which page listens.
     pub fn wait_for_the_open_page(&self) {
+        let started = Instant::now();
         let mut before = 0;
-        while before != self.openings() {
+        while before == 0 || before != self.openings() {
+            assert!(started.elapsed() < PATIENCE, "no page stays open");
             before = self.openings();
             thread::sleep(Duration::from_secs(1));
         }
@@ -347,6 +349,11 @@ impl Viewer {
     pub fn select(&self, screen: &str) {
         screen.clone_into(&mut self.screen.borrow_mut());
         self.cards();
+    }
+
+    /// The screen whose page stays open, whichever viewer asks.
+    pub fn shown(&self) -> Value {
+        self.live()["shown"].clone()
     }
 
     /// Saves a file of the project, which the server does not hear of.
