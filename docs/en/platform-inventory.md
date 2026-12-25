@@ -947,7 +947,13 @@ A row of a shortcuts window for a gesture shows a hand in GTK. The hand is GTK's
 
 A list, a grid or a table that shows a model has parts of its own. The title of a section is a `list-section-header`; in a table its variant is `table`, and it takes the whole width. The arrow and the indent of a row in a tree are a `tree-expander` inside the row, with the numbers `depth`, `children` for a row that can open and `bare` without `indent-for-icon`. A column that can be sorted (`sortable`) keeps the room of the arrow. A cell of a `GtkGridView` takes `share` of the width. A cell of a `GtkIconView` has the variant `icons`: all are 62 points wide, their text wraps in that width, and each is as high as the highest of its line. In a header, `ascending` or `descending` is the place of the sorted column, whose arrow follows its title.
 
+A GTK label with `ellipsize` set to `start` or `middle` keeps the last letter at the end of its line. The converter writes `truncationPosition: start-flush` or `middle-flush`. For a `GtkInscription`, the two GTK looks keep the authored `start` or `middle` on the control and apply the corresponding flush value to its text. After rounding the text runs, the layout adds the remaining space to the ellipsis advance. The glyph keeps its measured width.
+
+The [archived inscription comparison](../../.github/pr-evidence/gtk-ellipsis/README.md) covers both themes, four scenes, two scales and four overflow settings. All 64 pictures compare equal. Removing the authored position restores the default end ellipsis. Removing the explicit `end` has no visible effect, so that case gives no independent proof of the position.
+
 GTK's GPU renderers put the baseline of a text on the nearest whole pixel. Only the Cairo renderer, which the host uses, puts it on quarters of a pixel, so some texts of the pictures stand up to half a pixel from where a screen shows them.
+
+The comparison counts text pixels separately. One limit remains for Adwaita Sans. The renderer does not apply the weight axis of this variable font, so bold labels look too light and regular ones too heavy.
 
 In a tree, a cell that is an expander (`is-expander`) shows the picture of `pixbuf-expander-open` for open and for closed rows. With `pixbuf-expander-closed` alone it shows its own `pixbuf`. That is what GTK 4.24.1 draws, so dui does the same.
 
@@ -956,7 +962,7 @@ Two cells of a list move by the number that an app sets, so their pictures are f
 - A `GtkCellRendererProgress` that pulses shows a block of one fifth of its bar, in whole points. Each pulse moves it by one twelfth of the free room, and 24 pulses take it there and back. Its bar is as high as its text, 18 points.
 - A `GtkCellRendererSpinner` has twelve spokes of 2 by 5 points that start 3 points from its middle. The opacity of each is one twelfth more than that of the one before, and each pulse turns the wheel by 30 degrees. The spokes are black in both schemes.
 
-Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk`, the counts over all states and the four scenes are 868 equal, 24 near, 0 different and 4 limited of 896. The look written from the documentation alone had 118 equal, 75 near and 587 different of 784.
+Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk`, the original 896-picture run across the four scenes recorded 868 equal, 24 near, 0 different and 4 limited. The look written from the documentation alone had 118 equal, 75 near and 587 different of 784.
 
 | Kind | Equal | Near | Different | Limited | What differs |
 |---|---|---|---|---|---|
@@ -1007,7 +1013,7 @@ Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs -
 
 An app without libadwaita shows GTK's own default theme, the `gtk` look. `DUI_GTK_THEME=gtk run.sh ROOT OUT` draws it. Copy that `OUT` to `target/gtk-default-host`; the same `gtk-controls.mjs --write` then records [`rules/controls/measured/gtk-default.v1.json`](../../rules/controls/measured/gtk-default.v1.json), and `node scripts/platforms/gtk-look.mjs --write` turns it into [`rules/controls/gtk.v1.json`](../../rules/controls/gtk.v1.json). The look extends no other: every color of the theme differs from those of `adwaita`, so no entry would draw the same. The builders of `scripts/platforms/gtk-look` are shared where only colors differ; the edges, graded fills and lines of this theme are in `scripts/platforms/gtk-default-look`. A kind the host does not draw is not in the table. The `gtk` bindings give the `adwaita` look, because source code alone does not say which theme runs; an input that knows names the look.
 
-Compared with `--host gtk-default`, the counts are 854 equal, 38 near, 0 different and 4 limited of 896:
+Compared with `--host gtk-default`, the counts are 854 equal, 38 near, 0 different and 4 limited in the original 896-picture run.
 
 | Kind | Equal | Near | Different | Limited | What differs |
 |---|---|---|---|---|---|
@@ -1169,8 +1175,6 @@ Compared with `--host android-material2`, all 446 pictures of the 223 cases are 
 - An exposed dropdown menu is a `drop-down-list`: the text field with an arrow at its end. An error gives the arrow the color of the error and adds no second mark. A row of a menu has the highlight of the framework's lists, not the one of Material. A `Spinner` keeps the look of the framework.
 
 A layout names a view of the library by its class or by its style. The design is the one that the view's own style names, `@style/Widget.Material3.*` or `@style/Widget.MaterialComponents.*`, or else that of the theme, `Theme.Material3.*` or `Theme.MaterialComponents.*`, given as `androidLayout(file, xml, {theme})`. Without either it is Material 3, except for a class that only the older design has. With such a theme or style a plain `Button`, `CheckBox` or `RadioButton` is the library's view too, as the library's own inflater decides. The text typed into a `TextInputEditText` belongs to the `TextInputLayout` around it, and a button inside a `MaterialButtonToggleGroup` is a segment. A toolbar gives the picture buttons in it a style of their own, with larger pictures, and a floating toolbar is upright when the row in it is. A `NavigationView` has round corners inside a `DrawerLayout` and none beside the page. A `RecyclerView` whose `layoutManager` is `CarouselLayoutManager` is a carousel; its items come from the application's adapter, so the layout alone leaves it empty. A drawer and a `SearchView` show their open state, although an application starts with both closed: a layout does not say when they open.
-
-Two limits do not show in these counts, because text pixels count apart. The renderer does not apply the weight axis of the variable font Adwaita Sans, so bold labels look too light and regular ones too heavy. An inscription cut at the start or in the middle keeps its last letter at the end of the box in GTK, and dui puts the letters right after the ellipsis.
 
 macOS thickens the strokes of glyphs for its own screens (`AppleFontSmoothing`). Android and GTK do not, so the comparison with these hosts turns that off for the program that draws our pictures, under a name of its own (`draw-models-plain`); the setting of the user stays as it is.
 

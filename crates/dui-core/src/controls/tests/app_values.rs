@@ -465,3 +465,31 @@ fn the_places_of_marks_are_numbers_in_the_range_of_the_control() {
     let own = json!({ "mark-after-1": 0.5 });
     assert_eq!(taken(own, "auto"), [None, Some(0.5), None]);
 }
+
+#[test]
+fn gtk_label_keeps_the_authored_cut_and_flushes_the_suffix_in_either_slot() {
+    for look in ["adwaita", "gtk"] {
+        for slot in ["content", "text"] {
+            for (given, applied) in [
+                ("start", "start-flush"),
+                ("middle", "middle-flush"),
+                ("end", "end"),
+            ] {
+                let label = json!({ "kind": "text-label", "look": look });
+                let style = json!([{
+                    "property": "truncationPosition", "value": keyword(given),
+                    "from": { "syntax": "inline", "text": "own", "location": location() }
+                }]);
+                let mut model = model(label, &[slot], style);
+                expand(&mut model, ColorScheme::Light).expect("draw label");
+                validate(&model).expect("valid label");
+                let label = root(&model);
+                assert_eq!(value(label, P::TruncationPosition), &keyword(given));
+                assert_eq!(
+                    value(part(label, slot), P::TruncationPosition),
+                    &keyword(applied)
+                );
+            }
+        }
+    }
+}

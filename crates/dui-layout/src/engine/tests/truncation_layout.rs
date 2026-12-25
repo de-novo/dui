@@ -533,3 +533,50 @@ fn a_space_that_hangs_after_a_wrapped_line_brings_no_ellipsis() {
         assert!(target.inline_ellipses.is_empty());
     }
 }
+
+#[test]
+fn flush_ellipsis_leaves_the_suffix_at_the_line_end_without_stretching_ink() {
+    use sm::StyleProperty as P;
+    let line = |position: &str, width: f64, value: &str, direction: &str| {
+        let mut node = inline_truncation_case("label", vec![text("source", value)], "ellipsis");
+        node.style[1] = declaration(P::Width, px(width));
+        node.style.extend([
+            declaration(P::TruncationPosition, keyword(position)),
+            declaration(P::WritingDirection, keyword(direction)),
+        ]);
+        let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(node)]));
+        let label = box_by_id(&tree, "label");
+        assert!(label.unresolved.is_empty(), "{label:#?}");
+        label.text_lines.clone()
+    };
+    for position in ["start", "middle"] {
+        let flush = format!("{position}-flush");
+        for width in [50., 58., 63.] {
+            let compact = line(position, width, "abcdefghij", "ltr");
+            let filled = line(&flush, width, "abcdefghij", "ltr");
+            assert_eq!(compact.len(), filled.len());
+            for (before, after) in compact.iter().zip(&filled) {
+                assert_eq!(before.text, after.text);
+                assert!((before.width - after.width).abs() < 0.01);
+                if !after.text.ends_with('j') {
+                    assert_eq!(before.x, after.x);
+                }
+            }
+            let tail = filled
+                .iter()
+                .find(|run| run.text.ends_with('j'))
+                .expect("suffix");
+            assert!((tail.x + tail.width - width).abs() < 0.01, "{filled:?}");
+        }
+        let short = line(&flush, 50., "abc", "ltr");
+        assert_eq!(short[0].text, "abc");
+        assert_eq!(short[0].x, 0.);
+        let rtl = line(&flush, 70., "אבגדהוזחטיכל", "rtl");
+        let suffix = rtl
+            .iter()
+            .find(|run| run.text.ends_with('ל'))
+            .expect("RTL suffix");
+        assert!(suffix.x.abs() < 0.01, "{rtl:?}");
+        assert!(rtl.iter().any(|run| run.text == "…"));
+    }
+}
