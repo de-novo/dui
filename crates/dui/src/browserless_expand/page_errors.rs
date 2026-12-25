@@ -171,7 +171,7 @@ mod tests {
         assert_eq!(note.code, "page-logged-errors");
         assert!(
             note.message
-                .ends_with("logged 1 error(s) and went on. The first: Error: a")
+                .ends_with("caught 1 error(s) and went on. The first: Error: a")
         );
         assert_eq!(
             with_page_error("no root".into(), &caught),
