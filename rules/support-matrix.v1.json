@@ -5,6 +5,7 @@
       "rules/input/app-tint.v1.json",
       "rules/input/calendar-formats.v1.json",
       "rules/input/content.v1.json",
+      "rules/input/control-parts.v1.json",
       "rules/input/core-image.v1.json",
       "rules/input/drawing.v1.json",
       "rules/input/flutter-typography.v1.json",
@@ -43218,7 +43219,7 @@
   ],
   "summary": {
     "chromePropertiesMeasured": 733,
-    "inputConverterRegistryEntries": 15,
+    "inputConverterRegistryEntries": 16,
     "modelProperties": 552,
     "modelPropertiesWithoutRendererSupport": 64,
     "renderers": {
