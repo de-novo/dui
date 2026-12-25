@@ -434,12 +434,34 @@ fn materialize_node_in(
         wrap_shape_alpha::materialize_wrap_shapes(node, materializer, outcome);
         materialize_own_image(node, materializer, outcome, generated);
         materialize_generated_boxes(node, materializer, outcome);
+        if let Some(document) = node.get_mut("embeddedDocument") {
+            materialize_document(document, materializer, outcome);
+        }
     }
     if let Some(children) = node.get_mut("children").and_then(Value::as_array_mut) {
         for child in children {
             materialize_node_in(child, materializer, outcome, generated);
         }
     }
+}
+
+/// The images of the document inside a frame, which was served and loaded on its own.
+fn materialize_document(
+    document: &mut Value,
+    materializer: &mut Materializer,
+    outcome: &mut MaterializeOutcome,
+) {
+    let served_root = std::mem::replace(&mut materializer.served_root, served_root_of(document));
+    let own = RemoteImages::of_metadata(document);
+    let remote = std::mem::replace(&mut materializer.remote, own);
+    let components = document.get_mut("components").and_then(Value::as_array_mut);
+    for component in components.into_iter().flatten() {
+        if let Some(root) = component.get_mut("root") {
+            materialize_node(root, materializer, outcome);
+        }
+    }
+    materializer.served_root = served_root;
+    materializer.remote = remote;
 }
 
 /// Stamp intrinsic image dimensions without copying any asset bytes. Browserless

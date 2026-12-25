@@ -29,6 +29,7 @@ use stop::Stop;
 mod built_document;
 mod client_entry;
 mod first_run;
+mod frames;
 mod layout_bridge;
 mod live_replies;
 mod measurement_schedule;
@@ -43,7 +44,19 @@ pub fn prepare_model<'a>(
     model: &'a SourceModel,
     request: &PrepareModelRequest<'_>,
 ) -> Result<ExecutionPreparation<'a>, (u8, Value)> {
-    prepare(model, request, None)
+    prepare_page(model, request, &[])
+}
+
+/// Prepares one page and the pages inside its frames. `above` holds the addresses of the pages
+/// around it.
+fn prepare_page<'a>(
+    model: &'a SourceModel,
+    request: &PrepareModelRequest<'_>,
+    above: &[url::Url],
+) -> Result<ExecutionPreparation<'a>, (u8, Value)> {
+    let mut preparation = prepare(model, request, None)?;
+    frames::open_frames(model, request, &mut preparation, above);
+    Ok(preparation)
 }
 
 /// `observed_redirect` is the report of a redirect already followed once. No second one is.

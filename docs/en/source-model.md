@@ -902,7 +902,9 @@ A size, color or shape without a published source is not in a table. The control
 
 `embeddedDocument` is the document inside a frame, as a source model of its own with its own files, components and stylesheets. The HTML adapter reads it from a literal `srcdoc` of an `iframe`. Its file is the text of the attribute, named `<page>#srcdoc-<offset>`, so its locations count from the start of that text. It is a page of its own: it inherits nothing from the page around it, and its viewport is the content box of the frame. `dui expand` expands it with the page's environment. When a size of the frame is not in px, what depends on the viewport, such as `vw` and media queries, stays unresolved. A document may hold frames too.
 
-A frame that loads a file or an address (`src`), `object` and `embed` have no `embeddedDocument` yet, and renderers report them.
+When a page is executed, a frame whose address (`src`) is a screen of the same app gets the page of that screen. The page runs on its own, with the state and environment of the page around it and the laid-out content box of the frame as its viewport. The scripts of the two pages do not see each other. At most four frames of a page are opened, three frames deep, and a page shows itself once. A frame without a box, one that a `sandbox` keeps from running scripts or from its origin, and one of another site are not run. A frame of the app that cannot be opened stays empty, with the diagnostic `frame-document-not-opened`; the execution evidence lists every frame under `frames`. When the page inside is unverified, so is the screen around it.
+
+The remaining frames with a `src`, `object` and `embed` have no `embeddedDocument` yet, and renderers report them.
 
 ### Icons and particles
 

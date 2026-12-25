@@ -518,13 +518,17 @@ fn run_work(
         &model_path,
         &work.asset_root,
     );
-    if failed.is_none() && model.pointer("/executedDocument/remoteResources").is_some() {
-        crate::expand_font_assets::materialize_font_assets_with_runtime(
-            &model,
-            &model_path,
-            Some(&work.asset_root.join("expanded.json")),
-            &preparation.runtime_fonts,
-        );
+    let loads_fonts =
+        |model: &&Value| (model.pointer("/executedDocument/remoteResources")).is_some();
+    if failed.is_none() {
+        for model in (crate::expanded_json::models_of(&model).into_iter()).filter(loads_fonts) {
+            crate::expand_font_assets::materialize_font_assets_with_runtime(
+                model,
+                &model_path,
+                Some(&work.asset_root.join("expanded.json")),
+                &preparation.runtime_fonts,
+            );
+        }
     }
     let verification = failed
         .is_none()

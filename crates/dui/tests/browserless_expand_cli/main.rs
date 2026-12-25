@@ -23,6 +23,7 @@ mod expansion_output;
 mod fetch;
 mod fixture;
 mod flow_reads;
+mod frame_documents;
 mod grid_reads;
 mod inert_declarations;
 mod inserted_rules;
