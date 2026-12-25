@@ -31,6 +31,9 @@ fn inputs() -> Result<Hashes> {
     }
     for file in [
         format!("{TOOL}/Cargo.lock"),
+        format!("{TOOL}/src/main.rs"),
+        "adapters/render-gpui/src/shared/foreground.rs".into(),
+        "adapters/render-gpui/src/shared/box_paint.rs".into(),
         "adapters/render-gpui/src/paint_order.rs".into(),
     ] {
         hashes.insert(file.clone(), digest(&fs::read(file)?));
@@ -78,7 +81,16 @@ impl Archive {
         let bytes = self.read(root, &format!("{folder}/scores.tsv"))?;
         let mut rows = BTreeMap::new();
         let mut layout = 0;
-        for line in std::str::from_utf8(&bytes)?.lines().skip(1) {
+        let mut lines = std::str::from_utf8(&bytes)?.lines();
+        if lines.next()
+            != Some(concat!(
+                "case\tissues\tlayoutChanged\tprepaintChanged\trgb\talpha\trgbOver2\t",
+                "alphaOver2\tmaxRGB\tmaxAlpha\tnativeEffect\tduiEffect"
+            ))
+        {
+            return Err(format!("unexpected GPUI score columns in {folder}").into());
+        }
+        for line in lines {
             let (name, counts) = line.split_once('\t').ok_or("bad score row")?;
             let numbers = counts
                 .split('\t')
@@ -114,7 +126,21 @@ impl Archive {
             }
             layout += pre;
         }
-        if rows.len() != expected || !rows.contains_key("base") {
+        let required: &[&str] = if folder.starts_with("ordinary/") {
+            &[
+                "base",
+                "omit-reverse-border_widths",
+                "omit-reverse-border_color",
+            ]
+        } else {
+            &[
+                "base",
+                "omit-frame-border_widths",
+                "omit-frame-border_color",
+                "omit-later-background",
+            ]
+        };
+        if rows.len() != expected || required.iter().any(|name| !rows.contains_key(name)) {
             return Err(format!("{folder}: expected base and {} removals", expected - 1).into());
         }
         self.counts.insert(

@@ -60,6 +60,12 @@ pub(super) fn capture() -> Result {
 /// single-value control checked in measure() is deliberately stricter.
 fn removals(root: &Path) -> Result {
     for (w, h) in super::SIZES {
+        let control = root.join(format!("overlap/{w}x{h}/dui"));
+        let rgba = fs::read(control.join("without-order.png.rgba"))?;
+        let png = fs::read(control.join("without-order.png"))?;
+        if super::pixels::decode(&png, w, h)? != rgba {
+            return Err("order control does not preserve raw RGBA".into());
+        }
         for (suite, node) in [("ordinary", "reverse"), ("overlap", "frame")] {
             let dir = root.join(format!("{suite}/{w}x{h}"));
             let load = |name: &str| -> Result<serde_json::Value> {

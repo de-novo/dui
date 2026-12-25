@@ -91,10 +91,15 @@ fn register(proofs: &mut Proofs, write: bool) -> Result {
     Ok(())
 }
 
-pub(crate) fn style_ledger(write: bool) -> Result {
+fn verified_proofs(write: bool) -> Result<Proofs> {
     gpui_style::check()?;
     let mut proofs: Proofs = serde_json::from_slice(&fs::read(LEDGER)?)?;
     register(&mut proofs, write)?;
+    Ok(proofs)
+}
+
+pub(crate) fn style_ledger(write: bool) -> Result {
+    let proofs = verified_proofs(write)?;
     if write {
         fs::write(
             LEDGER,
@@ -134,11 +139,16 @@ fn from_host<'a>(cell: &'a str, proofs: &Proofs) -> Row<'a> {
         };
         if key == gpui_style::HOST {
             return Row {
-                cell, status:"supported",
-                mapping:Some("GPUI Style paints the frame border above its child and below the later sibling".into()),
-                fixture:Some(gpui_style::FIXTURE.into()),
-                check:Some("cargo run --locked --quiet -p dui-check -- gpui-style".into()),
-                reason:None,detail:Some(detail),
+                cell,
+                status: "supported",
+                mapping: Some(
+                    "GPUI Style paints the frame border above its child and below the later sibling"
+                        .into(),
+                ),
+                fixture: Some(gpui_style::FIXTURE.into()),
+                check: Some("cargo run --locked --quiet -p dui-check -- gpui-style".into()),
+                reason: None,
+                detail: Some(detail),
             };
         }
         let mut command = vec![
@@ -358,8 +368,7 @@ pub fn run(write_column: bool, list: bool) -> Result {
         );
         return Ok(());
     }
-    style_ledger(false)?;
-    let proofs: Proofs = serde_json::from_slice(&fs::read(LEDGER)?)?;
+    let proofs = verified_proofs(false)?;
     let verdicts = verdicts()?;
     let mut rows = vec![];
     for (cell, entry) in items {
@@ -481,7 +490,15 @@ mod tests {
         assert!(register(&mut proofs, false).is_err());
         register(&mut proofs, true)?;
         register(&mut proofs, false)?;
-        let row = from_host(gpui_style::CELL, &proofs);
+        let web = serde_json::json!({"status":"unsupported","reason":NO_PROOF});
+        let verdicts = Verdicts {
+            chrome: String::new(),
+            options: vec![],
+            pictures: BTreeMap::new(),
+        };
+        let row = derive(gpui_style::CELL, &web, &verdicts, &proofs)?;
+        assert_eq!(row.status, "supported");
+        assert!(row.check.is_some_and(|s| s.ends_with("-- gpui-style")));
         assert_eq!(row.fixture.as_deref(), Some(gpui_style::FIXTURE));
         let extra = "style.opacity=number";
         assert_eq!(from_host(extra, &proofs).status, "unsupported");
