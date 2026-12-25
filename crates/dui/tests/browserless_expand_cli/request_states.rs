@@ -114,6 +114,21 @@ fetch('/api/me').then(() => start('Welcome'), () => start('Offline'));
     )
 }
 
+/// Makes the component of the fixture a screen.
+fn add_screen(root: &Path) {
+    let path = root.join("model/source-model.json");
+    let mut model = report_json(&path);
+    model["screens"] = json!([{
+        "id": "route:/demo",
+        "name": "Demo",
+        "route": "/demo",
+        "component": "src/routes/login.tsx#LoginCard",
+        "origin": "syntax",
+        "location": model["components"][0]["location"],
+    }]);
+    fs::write(path, model.to_string()).expect("model");
+}
+
 /// The execution and the model of the screen when no state is asked for.
 fn card(root: &Path) -> (Value, Value) {
     let out = root.join("card.json");
@@ -135,6 +150,7 @@ document.body.appendChild(main);";
         let directory = tempfile::tempdir().expect("fixture");
         let root = directory.path();
         write_fixture(root, &late_start(hidden));
+        add_screen(root);
         let (execution, model) = card(root);
         let shown = &model["screens"][0]["shownState"];
         assert_eq!(shown["name"], "default@error", "{execution}");

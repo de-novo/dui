@@ -285,6 +285,10 @@ mod tests {
     use serde_json::{Value, json};
 
     fn element(id: &str, tag: &str, style: Value, children: Value) -> Value {
+        let mut style = style;
+        for declaration in style.as_array_mut().expect("style") {
+            declaration["from"] = json!({"syntax":"inline","text":"style","location":location()});
+        }
         json!({"kind":"element","id":id,"tag":tag,"location":location(),
             "style":style,"children":children})
     }
