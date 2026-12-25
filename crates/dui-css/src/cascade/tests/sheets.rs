@@ -2,9 +2,7 @@
 
 use super::support::source;
 use crate::cascade::shorthand::expand::expand_declaration;
-use crate::cascade::stylesheet::{
-    IndependentStylesheet, parse_concatenated_file, parse_file, parse_independent_files,
-};
+use crate::cascade::stylesheet::{IndependentStylesheet, parse_file, parse_independent_files};
 use dui_core::source_model as m;
 
 #[test]
@@ -90,39 +88,27 @@ fn default_namespace_qualifies_every_compound_of_later_rules() {
 }
 
 #[test]
-fn concatenated_sheets_keep_namespace_scopes_separate() {
+fn sheets_of_one_document_keep_namespace_scopes_separate() {
     let first = "@namespace url(http://www.w3.org/2000/svg);\ntext { display: block; }";
     let second = "text { margin: 0; }";
     let third = "@namespace url(http://www.w3.org/1999/xhtml);\np { margin: 0; }";
-    let sources = [
-        crate::StylesheetSource {
-            path: "first.css",
-            src: first,
+    let files = [
+        ("first.css", first),
+        ("second.css", second),
+        ("third.css", third),
+    ]
+    .map(|(path, src)| {
+        crate::StylesheetFile::parse(path, src.to_owned()).expect("parse a namespace sheet")
+    });
+    let mut inputs = Vec::new();
+    for (index, file) in files.iter().enumerate() {
+        inputs.push(IndependentStylesheet {
+            file,
             order_tied: false,
-            order_group: 0,
-        },
-        crate::StylesheetSource {
-            path: "second.css",
-            src: second,
-            order_tied: false,
-            order_group: 1,
-        },
-        crate::StylesheetSource {
-            path: "third.css",
-            src: third,
-            order_tied: false,
-            order_group: 2,
-        },
-    ];
-    let combined = crate::combine_sources(&sources).expect("combine namespace sheets");
-    let file = crate::StylesheetFile::parse("combined.css", combined.src)
-        .expect("parse concatenated namespace sheets");
-    let starts: Vec<u32> = combined
-        .segments
-        .iter()
-        .map(|segment| segment.start)
-        .collect();
-    let table = parse_concatenated_file(&file, &starts);
+            order_group: index as u32,
+        });
+    }
+    let table = parse_independent_files(&inputs);
     let namespaces: Vec<Option<&str>> = table
         .model
         .rules

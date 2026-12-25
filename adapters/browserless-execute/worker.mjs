@@ -4,6 +4,8 @@
 // Importing `host/sandbox.mjs` creates the document. Every other module only defines what
 // the steps below install. Their order is part of the behavior: a later step can wrap what
 // an earlier one installed, and mutation observers are notified in the order of creation.
+// The facts about the window come first: the DOM engine keeps what it finds when it loads.
+import './style/window-facts/environment.mts';
 import { state } from './host/artifacts.mjs';
 import { hostTaskBoundary } from './host/task-boundary.mjs';
 import { memoryCheckpoint } from './host/memory.mjs';
@@ -13,10 +15,12 @@ import { installMissingAccessorProbes, installMissingBrowserApiProbes } from './
 import { installCrypto, installPlatformGlobals } from './host/platform-globals.mjs';
 import { installNavigatorState } from './host/navigator.mjs';
 import { installPlatformNames } from './host/platform-names.mjs';
+import { installStandardInterfaces } from './host/standard-interfaces.mts';
 import { installFrames } from './host/frames.mjs';
 import { installTimers } from './time/virtual-tasks.mjs';
 import { installFocusFixup } from './time/focus-fixup.mjs';
 import { installTimeObserver } from './time/time-mutations.mjs';
+import { installBroadcastChannel } from './time/broadcast-channel.mts';
 import { installMessaging } from './time/messages.mjs';
 import { installScheduler } from './time/scheduler.mjs';
 import { installIdleCallbacks } from './time/idle-callbacks.mjs';
@@ -76,6 +80,7 @@ installDialogClose();
 const mappedDialog = mappedDialogActivation(state._duiDialog);
 installPopovers();
 installMessaging();
+installBroadcastChannel();
 installIdleCallbacks();
 installScheduler();
 installPerformance();
@@ -83,6 +88,7 @@ installTimeObserver();
 installReferenceRelTokens();
 installLinkResources();
 installPlatformGlobals();
+installStandardInterfaces();
 installBlobStreams();
 installRequestGlobals();
 installViewportGlobals();

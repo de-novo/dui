@@ -26,7 +26,7 @@ pub fn cascade_model(project: &Path) -> Result<Option<BuiltCssCascadeEvidence>, 
     };
     if input.files.is_empty() {
         // No single document cascade is proven. Keep the diagnostic and an unknown
-        // participant instead of asking combine_sources to concatenate zero sheets.
+        // participant instead of an empty cascade that claims there are no styles.
         let file = dui_css::StylesheetFile::parse("<dui-built-css>.css", String::new())?;
         let mut cascade = dui_css::parse_file(&file).model;
         cascade.unknown_sheets.push(m::BuiltCssUnknownSheet {
@@ -56,21 +56,20 @@ pub fn cascade_model(project: &Path) -> Result<Option<BuiltCssCascadeEvidence>, 
             sha256: format!("{:x}", Sha256::digest(src.as_bytes())),
             imports: vec![],
         });
-        sheets.push((project_path(&ordered.path), src, ordered));
+        sheets.push((
+            dui_css::StylesheetFile::parse(project_path(&ordered.path), src)?,
+            ordered,
+        ));
     }
-    let sources: Vec<_> = sheets
+    let inputs: Vec<_> = sheets
         .iter()
-        .map(|(path, src, ordered)| dui_css::StylesheetSource {
-            path,
-            src,
+        .map(|(file, ordered)| dui_css::IndependentStylesheet {
+            file,
             order_tied: ordered.order_tied,
             order_group: ordered.order_group,
         })
         .collect();
-    let combined = dui_css::combine_sources(&sources)?;
-    let file = dui_css::StylesheetFile::parse("<dui-built-css>.css", combined.src)?;
-    let mut cascade = dui_css::parse_file(&file);
-    dui_css::finish_concatenated_cascade(&mut cascade, &combined.segments, &combined.line_maps);
+    let cascade = dui_css::parse_independent_files(&inputs);
     // Parse-time drops are correct per CSS Syntax but never silent.
     let mut diagnostics = input.diagnostics;
     diagnostics.extend(cascade.drops.iter().cloned());
