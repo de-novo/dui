@@ -13,8 +13,8 @@ const LARGEST_FILE: usize = 16 * 1024 * 1024;
 
 static INSTALLED: OnceLock<Database> = OnceLock::new();
 
-/// The request names characters only, never a font or a file.
-/// Answers `?text=<characters>[&monospace=1]` with a font file that has all of them.
+/// Answers `?text=<characters>[&monospace=1]` with a font file that has all of them. The request
+/// names characters only, never a font or a file.
 pub(super) fn answer(request: &Request) -> Result<Response, Response> {
     request.require_same_origin()?;
     request.require_get()?;
@@ -92,19 +92,8 @@ mod tests {
         net::{Ipv4Addr, TcpListener, TcpStream},
     };
 
-    const FONTS: &str = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../adapters/render-gpui/fixtures/page-fonts/fonts/"
-    );
-
-    fn fonts(names: &[&str]) -> Database {
-        let mut fonts = Database::new();
-        for name in names {
-            let file = std::fs::read(format!("{FONTS}{name}")).expect("fixture");
-            fonts.load_font_data(file);
-        }
-        fonts
-    }
+    /// A font with the digit nine and a space.
+    const NINE: &[u8] = include_bytes!("../../../tests/fixtures/font-shaping/1583-digits.ttf");
 
     /// The status line for a request with these headers; `{addr}` is the server's address.
     fn status(headers: &str) -> String {
@@ -134,11 +123,9 @@ mod tests {
 
     #[test]
     fn a_font_is_given_only_for_characters_it_draws() {
-        let fonts = fonts(&["DuiTestVar.ttf"]);
-        let file = std::fs::read(format!("{FONTS}DuiTestVar.ttf")).expect("fixture");
-        let drawn = (Face::parse(&file, 0).expect("a face")).glyph_index('A');
-        assert!(drawn.is_some(), "the fixture has an A");
-        assert_eq!(font_with(&fonts, "A", false), Some(file));
-        assert_eq!(font_with(&fonts, "A\u{2318}", false), None);
+        let mut fonts = Database::new();
+        fonts.load_font_data(NINE.to_vec());
+        assert_eq!(font_with(&fonts, "9", false).as_deref(), Some(NINE));
+        assert_eq!(font_with(&fonts, "9\u{2318}", false), None);
     }
 }
