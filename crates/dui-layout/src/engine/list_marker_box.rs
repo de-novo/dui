@@ -133,7 +133,7 @@ pub(super) fn finish_list_marker_box(out: &mut BoxNode, marker: &PreparedListMar
         }
         part.fragment.height = height;
         part.fragment.baseline = box_ascent;
-        part.fragment.marker_symbol = symbol.take();
+        part.fragment.marker_symbol = symbol.take().map(Box::new);
         text_lines.push(part.fragment);
     }
     out.children.insert(

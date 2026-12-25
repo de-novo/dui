@@ -93,10 +93,12 @@ mod tests {
         }));
         let mut context = SharedPaintContext::default();
         let float = [("float".to_owned(), RValue::Keyword("left".into()))];
-        context.styles.insert("f".into(), float.clone().into());
         context
             .styles
-            .insert("r::first-letter".into(), float.into());
+            .insert("f".into(), std::sync::Arc::new(float.clone().into()));
+        context
+            .styles
+            .insert("r::first-letter".into(), std::sync::Arc::new(float.into()));
         let red = FirstLine {
             color: 0xff0000ff,
             host: "r".into(),

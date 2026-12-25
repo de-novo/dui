@@ -114,8 +114,11 @@ pub(crate) fn declaration_background(
 }
 
 pub fn canvas_background(model: &Value, env: &RenderEnv) -> u32 {
-    let effective_env = render_env_for_model(model, env);
-    let env = &effective_env;
+    own_canvas_background(model, &render_env_for_model(model, env))
+}
+
+/// The same in the environment of the model itself: see [`render_env_for_model`].
+pub(crate) fn own_canvas_background(model: &Value, env: &RenderEnv) -> u32 {
     let document = model.get("documentStyle");
     let html = document
         .and_then(|style| style.get("root"))
