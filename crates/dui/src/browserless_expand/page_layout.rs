@@ -1,11 +1,19 @@
 //! The layout of an expanded page, kept for the next question about the same page.
 
 use crate::archive_text::{ArchiveText, FontSession, PageTexts};
-use dui_core::source_model::SourceModel;
+use dui_core::source_model::{self as sm, SourceModel};
 use dui_layout::{BoxTree, LayoutFacts, LayoutInput, layout_model_with_inline_containment};
-use std::collections::BTreeSet;
+use std::{borrow::Cow, collections::BTreeSet};
+
+/// A borrowed evidence tree is the page root itself. Only a tree with
+/// pending styles converted to unmodeled declarations needs to travel along.
+struct PageEvidence {
+    pending: Option<sm::Node>,
+    proofs: dui_layout_reads::LayoutProofs,
+}
 
 pub(crate) struct PageLayout {
+    evidence: Option<Box<PageEvidence>>,
     input: LayoutInput,
     contained: BTreeSet<String>,
     pub(super) tree: BoxTree,
@@ -26,12 +34,42 @@ impl PageLayout {
             layout_model_with_inline_containment(model, &input, &mut measurer, &contained)
                 .map_err(|error| format!("layout-unavailable: {error}"))?;
         Ok(Self {
+            evidence: None,
             input,
             contained,
             tree,
             facts,
             texts: measurer.into_texts(),
         })
+    }
+
+    /// The index borrows the evidence, so move it here only after the
+    /// container proof has consumed the index.
+    pub(super) fn keep_evidence(
+        &mut self,
+        evidence: Cow<'_, sm::Node>,
+        proofs: dui_layout_reads::LayoutProofs,
+    ) {
+        let pending = match evidence {
+            Cow::Borrowed(_) => None,
+            Cow::Owned(tree) => Some(tree),
+        };
+        self.evidence = Some(Box::new(PageEvidence { pending, proofs }));
+    }
+
+    pub(super) fn take_evidence<'a>(
+        &mut self,
+        input: &LayoutInput,
+        root: &'a sm::Node,
+    ) -> Option<(Cow<'a, sm::Node>, dui_layout_reads::LayoutProofs)> {
+        if self.input != *input {
+            return None;
+        }
+        let page = self.evidence.take()?;
+        Some((
+            page.pending.map_or(Cow::Borrowed(root), Cow::Owned),
+            page.proofs,
+        ))
     }
 
     /// Whether a layout of the same model for `input` would be this one.
@@ -66,12 +104,30 @@ mod tests {
 
     #[test]
     fn a_kept_layout_gives_the_same_answers_as_a_new_one() {
-        let model = page();
+        check_page(page(), false);
+        let mut model = page();
+        let sm::Node::Element(root) = &mut model.components[0].root else {
+            panic!("missing root")
+        };
+        root.style.push(
+            serde_json::from_value(json!({
+                "property":"hyphenation", "value":{"kind":"keyword","value":"auto"},
+                "from":{"text":"hyphens: auto","syntax":"stylesheet","location":root.location}
+            }))
+            .expect("pending style"),
+        );
+        check_page(model, true);
+    }
+
+    fn check_page(model: SourceModel, pending: bool) {
         let mut fonts = FontSession::new(std::path::Path::new("model.json"));
+        let report = dui_expand::BuiltCssCascadeReport::default();
         let mut answers = |known| {
-            measurement_feedback(
+            let result = measurement_feedback(
                 &mut fonts,
-                &mut json!({"reads":[]}),
+                &mut json!({"reads":[{
+                    "api":"getBoundingClientRect","status":"unknown","xpath":"/html[1]"
+                }]}),
                 &model,
                 "page",
                 MeasurementViewport {
@@ -80,11 +136,12 @@ mod tests {
                     root_font_size: Some(16.0),
                     empty_cascade_complete: true,
                 },
-                None,
+                Some(&report),
                 known,
             )
-            .expect("answers")
-            .answers
+            .expect("answers");
+            assert!(result.layout.expect("layout").evidence.is_none());
+            result.answers
         };
         let new = answers(None);
         let input = |width| LayoutInput {
@@ -98,7 +155,21 @@ mod tests {
         };
         let layout = |width| {
             let mut fonts = FontSession::new(std::path::Path::new("model.json"));
-            PageLayout::of(&mut fonts, &model, input(width), BTreeSet::new()).expect("layout")
+            let (_, page) = super::super::container_fixed_point::layout_proven_container_sizes(
+                &mut fonts,
+                &model,
+                "page",
+                width,
+                400.0,
+                Some(16.0),
+                Some(&report),
+            )
+            .expect("container layout");
+            assert_eq!(
+                page.evidence.as_ref().expect("proofs").pending.is_some(),
+                pending
+            );
+            page
         };
         assert!(layout(120.0).answers(&input(120.0), &BTreeSet::new()));
         assert_eq!(answers(Some(layout(120.0))), new);
