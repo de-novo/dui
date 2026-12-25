@@ -28,16 +28,22 @@ pub(super) enum Position {
     /// At the end of a last line that holds as much of the text after it as fits, also a part
     /// of a word. Without an ellipsis the line runs on past the edge.
     EndFilled,
-    Start,
-    Middle,
+    Start {
+        flush: bool,
+    },
+    Middle {
+        flush: bool,
+    },
 }
 
 impl Position {
     pub(super) fn of(style: &ComputedStyle) -> Self {
         match keyword(&style.values, sm::StyleProperty::TruncationPosition) {
             Some("end-filled") => Self::EndFilled,
-            Some("start") => Self::Start,
-            Some("middle") => Self::Middle,
+            Some("start") => Self::Start { flush: false },
+            Some("start-flush") => Self::Start { flush: true },
+            Some("middle") => Self::Middle { flush: false },
+            Some("middle-flush") => Self::Middle { flush: true },
             Some(_) | None => Self::End,
         }
     }
@@ -127,17 +133,17 @@ pub(super) fn truncate(
         // android.googlesource.com): the tail that fits comes first, in half the room for the
         // middle, and the head takes what the tail leaves.
         let tail_room = match position {
-            Position::Middle => room / 2.0,
-            Position::Start => room,
+            Position::Middle { .. } => room / 2.0,
+            Position::Start { .. } => room,
             Position::EndFilled | Position::End => 0.0,
         };
         let (mut tail, used) = kept(cut.iter().rev(), tail_room, true, measurer);
         let head_room = match position {
-            Position::Middle => room - used,
+            Position::Middle { .. } => room - used,
             Position::EndFilled | Position::End => room,
-            Position::Start => 0.0,
+            Position::Start { .. } => 0.0,
         };
-        let (mut head, _) = kept(cut.iter(), head_room, false, measurer);
+        let (mut head, head_width) = kept(cut.iter(), head_room, false, measurer);
         // The labels of Apple show no space before the ellipsis.
         if position == Position::EndFilled {
             while head.last().is_some_and(|token| token.space) {
@@ -152,7 +158,18 @@ pub(super) fn truncate(
             .map_or(0, |segment| segment.bidi.paragraph);
         out.extend_from_slice(&tokens[done..part.tokens.start]);
         out.extend(head);
-        out.push(ellipsis.token(paragraph));
+        let mut marker = ellipsis.token(paragraph);
+        if matches!(
+            position,
+            Position::Start { flush: true } | Position::Middle { flush: true }
+        ) && !tail.is_empty()
+        {
+            // The extra advance belongs after the marker in logical order. Keep the
+            // segment at its measured width. Bidi places the spare advance on the
+            // opposite side of the glyph in a right-to-left paragraph.
+            marker.width += (room - used - head_width).max(0.0);
+        }
+        out.push(marker);
         out.extend(tail);
         done = part.tokens.end;
     }
