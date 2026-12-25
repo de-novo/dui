@@ -28,6 +28,10 @@ impl ServedInput {
         matches!(self.destination.as_str(), "script" | "style")
     }
 
+    pub(crate) fn is_document(&self) -> bool {
+        self.destination == "document"
+    }
+
     fn is_script(&self) -> bool {
         self.destination == "script"
     }
