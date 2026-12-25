@@ -30,8 +30,13 @@ fn cut(picture: &Picture, [x, y, width, height]: [f64; 4]) -> Option<Vec<[u8; 3]
     })
 }
 
+/// How far two colours are from each other, 765 for black and white.
+pub fn apart(a: [u8; 3], b: [u8; 3]) -> u32 {
+    (0..3).map(|c| u32::from(a[c].abs_diff(b[c]))).sum()
+}
+
 /// The ink in full pixels of black on white. The most frequent colour is the background.
-fn ink(pixels: &[[u8; 3]]) -> f64 {
+pub fn ink(pixels: &[[u8; 3]]) -> f64 {
     let mut counts: BTreeMap<[u8; 3], usize> = BTreeMap::new();
     for pixel in pixels {
         *counts.entry(*pixel).or_default() += 1;
@@ -39,16 +44,14 @@ fn ink(pixels: &[[u8; 3]]) -> f64 {
     let Some((back, _)) = counts.into_iter().max_by_key(|(_, count)| *count) else {
         return 0.0;
     };
-    let apart =
-        |pixel: &[u8; 3]| -> u32 { (0..3).map(|c| u32::from(pixel[c].abs_diff(back[c]))).sum() };
     pixels
         .iter()
-        .map(|pixel| f64::from(apart(pixel)))
+        .map(|pixel| f64::from(apart(*pixel, back)))
         .sum::<f64>()
         / 765.0
 }
 
-fn percent(share: f64) -> f64 {
+pub fn percent(share: f64) -> f64 {
     (share * 1e3).round() / 1e1
 }
 
