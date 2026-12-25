@@ -16061,6 +16061,9 @@
           "kind": "constant",
           "field": "height",
           "constant": "line-from-bottom",
+          "needs": {
+            "leadingDistribution": true
+          },
           "unset": true
         },
         {

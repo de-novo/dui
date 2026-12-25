@@ -25,6 +25,8 @@ pub(in crate::engine) struct InlineStrut {
     pub(in crate::engine) above: f64,
     /// Every line is exactly as tall as the strut (`lineStrutMode: exact`).
     pub(in crate::engine) exact: bool,
+    /// Round each complete line in logical pixels, keeping its descent.
+    pub(in crate::engine) round_from_bottom: bool,
 }
 
 impl InlineStrut {
@@ -56,6 +58,7 @@ pub(in crate::engine) fn fallback_inline_strut(line_height: f64) -> InlineStrut 
         under_first: 0.0,
         above: 0.0,
         exact: false,
+        round_from_bottom: false,
     }
 }
 
@@ -84,6 +87,7 @@ pub(in crate::engine) fn inline_strut_metrics(
         under_first: 0.0,
         above: 0.0,
         exact: false,
+        round_from_bottom: false,
     }
 }
 
@@ -136,6 +140,13 @@ impl InlineLine {
         } else {
             (self.line_height, self.baseline) =
                 strutless_line_metrics(&self.entries, tokens, floor);
+        }
+        // A line may get its ascent and descent from different runs. Round their
+        // sum once before advancing to the next line, never the running total.
+        if strut.is_some_and(|s| s.round_from_bottom) {
+            let height = self.line_height.round();
+            self.baseline += height - self.line_height;
+            self.line_height = height;
         }
     }
 }

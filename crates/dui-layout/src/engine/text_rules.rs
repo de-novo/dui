@@ -145,9 +145,10 @@ impl TextRules {
             }
             Some(_) | None => Share::Half,
         };
-        let leading_share = leading_share.on_whole_lines(
-            keyword(&style.values, sm::StyleProperty::FontMetricsRounding) == Some("line"),
-        );
+        let leading_share = leading_share.with_rounding(keyword(
+            &style.values,
+            sm::StyleProperty::FontMetricsRounding,
+        ));
         Self {
             strictness,
             chinese_or_japanese,
@@ -1371,19 +1372,22 @@ pub(super) enum Share {
     /// As `Part`, or by the ascent and the descent without a number, and then the line and what it
     /// has above its baseline are rounded (`fontMetricsRounding: line`).
     Whole(Option<f64>),
+    /// Keep both sides fractional until the line has all its runs and its strut.
+    FromBottom(Option<f64>),
 }
 
 impl Share {
-    /// This share where the line is rounded with its leading, and not the font without it.
-    fn on_whole_lines(self, whole: bool) -> Self {
-        if !whole {
-            return self;
-        }
-        match self {
-            Self::Half => Self::Whole(Some(0.5)),
-            Self::Part(part) => Self::Whole(Some(part)),
-            Self::Proportional => Self::Whole(None),
-            Self::Whole(part) => Self::Whole(part),
+    fn with_rounding(self, rounding: Option<&str>) -> Self {
+        let part = match self {
+            Self::Half => Some(0.5),
+            Self::Part(part) => Some(part),
+            Self::Proportional => None,
+            Self::Whole(part) | Self::FromBottom(part) => part,
+        };
+        match rounding {
+            Some("line") => Self::Whole(part),
+            Some("line-from-bottom") => Self::FromBottom(part),
+            _ => self,
         }
     }
 
@@ -1391,7 +1395,7 @@ impl Share {
     /// browsers round them, unless a native share says otherwise.
     pub(super) fn around(self, (ascent, descent): (f64, f64)) -> (f64, f64) {
         match self {
-            Self::Part(_) | Self::Whole(_) => (ascent, descent),
+            Self::Part(_) | Self::Whole(_) | Self::FromBottom(_) => (ascent, descent),
             Self::Half | Self::Proportional => (ascent.round(), descent.round()),
         }
     }
@@ -1415,8 +1419,8 @@ pub(super) fn leading(ascent: f64, descent: f64, line_height: f64, share: Share)
         Share::Half => {
             return crate::inline_leading_metrics(ascent, descent, line_height);
         }
-        Share::Part(share) => leading * share,
-        Share::Proportional => by_ascent(ascent, descent, leading),
+        Share::Part(share) | Share::FromBottom(Some(share)) => leading * share,
+        Share::Proportional | Share::FromBottom(None) => by_ascent(ascent, descent, leading),
         Share::Whole(share) => {
             let above = share.map_or_else(
                 || by_ascent(ascent, descent, leading),
