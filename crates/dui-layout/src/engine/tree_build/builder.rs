@@ -85,6 +85,8 @@ pub(in crate::engine) struct Builder<'a> {
     pub(in crate::engine) size_contained: BTreeMap<u64, Size<Option<f64>>>,
     pub(in crate::engine) size_boundaries: Vec<containment::SizeBoundary>,
     pub(in crate::engine) capped_column_items: BTreeSet<u64>,
+    /// Drawings with only a ratio, which take the width of their room.
+    pub(super) room_filling_drawings: BTreeSet<u64>,
     pub(in crate::engine) intrinsic_limits: Vec<intrinsic_limits::IntrinsicLimits>,
     pub(in crate::engine) writing_mode_evidence: BTreeMap<String, WritingModeOrientation>,
     /// The vertical subtrees laid out in their own logical frame.
@@ -166,6 +168,7 @@ impl<'a> Builder<'a> {
             size_contained: BTreeMap::new(),
             size_boundaries: Vec::new(),
             capped_column_items: BTreeSet::new(),
+            room_filling_drawings: BTreeSet::new(),
             intrinsic_limits: Vec::new(),
             writing_mode_evidence: writing_modes.evidence,
             orthogonal: writing_modes.orthogonal,

@@ -179,6 +179,9 @@ impl TextIndent {
 pub(super) struct IntrinsicSize {
     pub(super) width: Option<f64>,
     pub(super) height: Option<f64>,
+    /// The two sides only say the ratio: a drawing with a view box and no size of its own is
+    /// as wide as the room it has (CSS 2.2 §10.3.2).
+    pub(super) only_ratio: bool,
 }
 
 impl IntrinsicSize {
@@ -186,6 +189,7 @@ impl IntrinsicSize {
         Self {
             width: Some(width),
             height: Some(height),
+            only_ratio: false,
         }
     }
 
