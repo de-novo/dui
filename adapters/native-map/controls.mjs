@@ -6,9 +6,7 @@ import { tintAt } from "./app-tint.mjs";
 import { withModelNames, withOwnConstraints } from "./auto-layout-tree.mjs";
 import { barSlots } from "./bar-items.mjs";
 import { calendarOf, calendarParts } from "./calendar-values.mjs";
-import { settled, besideTarget } from "./tree.mts";
-import { withCurrentTab } from "./current-tab.mjs";
-import { withCounter } from "./field-counter.mjs";
+import { settled, besideTarget, layout, contextual, implied, withoutLimit, selectIn } from "./tree.mts";
 import { asCall, withContentColors } from "./content-colors.mjs";
 import { withDeviceParts } from "./device-parts.mjs";
 import { iconsInside, usualIcons, withIcons } from "./icon-theme.mjs";
@@ -18,8 +16,6 @@ import { composedArguments } from "./composed-widgets.mjs";
 import { themed } from "./theme-arguments.mjs";
 import { colorReaders, withThemeColors } from "./theme-colors.mjs";
 import { withInlineContent } from "./annotated-texts.mjs";
-import { standIn, withoutResult } from "./called-widgets.mjs";
-import { withLayout } from "./included-layouts.mjs";
 import { withLazyItems } from "./lazy-items.mjs";
 import { withModelRows } from "./gtk-model-lists.mjs";
 import { withWheelBands } from "./flutter.mts";
@@ -28,15 +24,12 @@ import { withMovedDrawer } from "./moved-drawers.mjs";
 import { withOverflow } from "./overflow-items.mjs";
 import { asWindow, withAnchor, withButtonOrder, withPeekingSheet, withScrim } from "./own-windows.mjs";
 import { withRestingCarousel } from "./resting-carousels.mjs";
-import { withImpliedParts, withRoute } from "./route-bars.mjs";
-import { withoutLimit } from "./scroll-room.mjs";
 import { startPadding, withStart } from "./start-items.mjs";
-import { speakerAt, withLanguage, withWords } from "./words.mts";
+import { speakerAt, withWords } from "./words.mts";
 import { shownParts, withChildParts, controlParts, factsOfInner, factsOfOuter, splitFacts } from "./parts.mts";
-import { atPlace, statesAt, declarations, dialogSlots, offeredRoom, withLastLetter, entryControl, prepare, readControl, styled, withBetween, withFacts } from "./widgets.mts";
+import { statesAt, declarations, dialogSlots, offeredRoom, withLastLetter, entryControl, prepare, readControl, styled, withBetween, withFacts } from "./widgets.mts";
 import { withStoppedValues } from "./stopped-animations.mjs";
 import { withParts } from "./table-parts.mjs";
-import { selectIn } from "./text-selection.mjs";
 
 export { bindingFor, readControl };
 
@@ -136,7 +129,7 @@ export function controlScreen(root, convert) {
   const rootId = root?.id ?? "root";
   const build = (written, id, parent) => {
     const nameOf = (type, names) => nameIn(parent.platform, type, names);
-    const child = withLayout(changeRules(parent.platform).layouts, standIn(changeRules(parent.platform).replacedBy, written, nameOf), nameOf);
+    const child = layout(parent.platform, written);
     const one = isText(child) ? asCall(changeRules(parent.platform).contentColors, child, parent.texts) : child;
     const item = isText(one) ? one : besideTarget(withWindow(parent.platform, one), changeRules(parent.platform).tooltips);
     const location = item.location ?? parent.location;
@@ -145,12 +138,10 @@ export function controlScreen(root, convert) {
     if (opened) return build(opened, id, parent);
     const theme = tintAt(parent.platform, item, parent.theme);
     const rules = changeRules(parent.platform);
-    const still = withCounter(rules.fieldCounter, withCurrentTab(rules.tabPages, withStoppedValues(rules.animations, item), nameOf), nameOf);
-    const routed = withRoute(rules.routeBars, still, nameOf);
-    const spoken = withLanguage({ platform: parent.platform, apple: parent.apple, theme, ...routed, location }, parent.environment, rules.words);
-    const placed = { ...atPlace(spoken, parent.environment, parent.platform), speaker: undefined };
+    const still = withStoppedValues(rules.animations, item);
+    const placed = contextual(parent.platform, { platform: parent.platform, apple: parent.apple, theme, ...still, location }, parent.environment);
     placed.speaker = speakerAt(placed.environment, screen, rules.words);
-    const whole = withParts(placed.speaker.complete(withImpliedParts(rules.routeBars, withDeviceParts(rules, placed), nameOf)), (one) => styledKind(parent.platform, one));
+    const whole = withParts(placed.speaker.complete(implied(parent.platform, withDeviceParts(rules, placed), screen)), (one) => styledKind(parent.platform, one));
     const rested = withScrim(rules.windows, withPeekingSheet(rules.windows, withButtonOrder(rules.windows, withOverflow(rules.overflow, withMovedDrawer(rules.drawers, withRestingCarousel(rules.carousels, withModelRows(rules.modelLists, whole)), placed.environment?.density)))), theme);
     const complete = withAnchor(rules.windows, rested, { isControl: kindIn(parent.platform, rested) !== undefined });
     const colored = withContentColors(rules.contentColors, withInlineContent(rules.inlineContent, withStart(rules.lazyItems, withMovedBar(rules.movedBars, complete)), nameOf), { around: parent.texts, nameOf });
@@ -219,7 +210,7 @@ export function controlScreen(root, convert) {
     const uncalled = [...own.uncalled, ...rest.uncalled];
     for (const name of [...own.unresolved, ...rest.unresolved, ...Object.keys(rest.rest)])
       unresolvedStyle.push({ ...from, reason: uncalled.includes(name) ? `What the code in ${name} of ${node.type} returns is not known` : `The argument ${name} of ${node.type} is not ${what}` });
-    const unknown = node.unknown ?? withoutResult(node, (type) => kind !== undefined || contentRules(node.platform, type).exact !== undefined);
+    const unknown = node.unknown ?? prepared.unknown;
     if (unknown) unresolvedStyle.push({ ...from, reason: unknown });
     const inside = withLazyItems(rules.lazyItems, node, [...withBetween(prepared.between, own.children), ...rest.children, ...held, ...(node.content ?? []), ...(node.children ?? [])], { nameOf, location, style });
     style.push(...startPadding(node, rules.lazyItems, style), ...declarations(slidDeclarations(node, style), from));

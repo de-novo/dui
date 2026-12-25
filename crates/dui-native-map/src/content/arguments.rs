@@ -111,6 +111,8 @@ pub enum Pass {
 
 #[derive(Serialize)]
 pub struct Prepared {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub unknown: Option<String>,
     between: Option<F>,
     arguments: F,
     inside: Vec<String>,
@@ -272,6 +274,7 @@ impl Catalog {
         let kind = read.as_ref().and_then(|v| v.at("control").string("kind"));
         let shared = self.rules(platform, name, kind).plan(&rest, Pass::Shared);
         Prepared {
+            unknown: self.tree(platform).unknown(node, node.has("kind")),
             arguments,
             inside,
             class,

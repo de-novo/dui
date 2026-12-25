@@ -7,9 +7,12 @@ use super::{
 };
 
 mod calls;
+pub mod layout;
 mod modifiers;
 pub mod panes;
 pub mod placement;
+mod routes;
+pub mod selection;
 pub mod tips;
 
 fn text(s: &str) -> F {

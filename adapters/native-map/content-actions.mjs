@@ -10,7 +10,7 @@ import { accessories } from "./cell-accessories.mjs";
 import { calendarParts, isCalendarValue } from "./calendar-values.mjs";
 import { namedEntries } from "./content.mts";
 import { iconSymbol } from "./icon-names.mjs";
-import { beside, isAnchored, overlay, standing, column, panes } from "./tree.mts";
+import { beside, isAnchored, overlay, standing, column, panes, selects, selectsTexts } from "./tree.mts";
 import { grid } from "./cell-grids.mjs";
 import { stack } from "./page-bars.mjs";
 import { cellPulseActions } from "./cell-pulses.mjs";
@@ -43,7 +43,7 @@ import { groundActions } from "./grounds.mjs";
 import { gtkShortcutsActions } from "./gtk-shortcuts.mjs";
 import { hosted, windowTabs } from "./window-tabs.mjs";
 import { runs } from "./text-runs.mjs";
-import { selects, selectsTexts } from "./text-selection.mjs";
+
 import { output, pieces } from "./written-values.mjs";
 import { movedContentActions } from "./moved-content.mjs";
 import { pagingActions } from "./paging-view.mjs";

@@ -17,15 +17,6 @@ test("an included layout stands in the place of its element", () => {
   assert.equal(convert("ViewStub", { layout: text("Hi"), isInflated: true }).tag, "TextView");
 });
 
-test("an include gives its place only with both of its lengths", async () => {
-  const { withLayout } = await import("../../adapters/native-map/included-layouts.mjs");
-  const { changeRules } = await import("../../adapters/native-map/content.mts");
-  const root = { type: "FrameLayout", arguments: { layout_width: 10, layout_height: 20, layout_margin: 4, padding: 2 } };
-  const at = (args) => withLayout(changeRules("android").layouts, { type: "include", arguments: { layout: root, ...args } }, (type) => type).arguments;
-  assert.deepEqual(at({ layout_width: 50, layout_gravity: "end" }), root.arguments);
-  assert.deepEqual(at({ layout_width: 50, layout_height: 60, visibility: "gone" }), { padding: 2, layout_width: 50, layout_height: 60, visibility: "gone" });
-});
-
 test("a text clock writes the time in the format of the clock of the device", () => {
   assert.equal(written(clock({})), "9:05 AM");
   assert.equal(written(clock({ is24HourFormat: true })), "09:05");

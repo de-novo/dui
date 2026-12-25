@@ -32,7 +32,6 @@ pub enum Widget {
     Entry,
     Declarations,
     Dialog,
-    Place,
     States,
     Offered,
     Starts,
@@ -60,11 +59,6 @@ impl Widget {
                 v.at("facts").items(),
             )),
             Self::Entry => to_vec(&bindings::entry(v.at("rule"), v.at("parent"))),
-            Self::Place => to_vec(&content::environment::place(
-                v.at("node"),
-                v.at("outer"),
-                environment(),
-            )),
             Self::States => to_vec(&content::environment::states(
                 v.at("env"),
                 environment().at("values"),

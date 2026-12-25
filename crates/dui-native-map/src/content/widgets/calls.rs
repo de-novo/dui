@@ -10,6 +10,17 @@ fn position(value: &F) -> Option<usize> {
         .map(|n| n as usize)
 }
 
+// List insertion and removal follow Array.toSpliced. Indexed replacement
+// instead requires a real entry and reports a missing index as unread.
+fn splice_index(value: Option<&F>, len: usize) -> usize {
+    let n = value.and_then(F::number).unwrap_or_default().trunc();
+    if n < 0. {
+        len.saturating_sub((-n) as usize)
+    } else {
+        (n as usize).min(len)
+    }
+}
+
 fn translated(x: f64, y: f64, entry: F) -> F {
     let dp = |n| F::object([("value", F::numeric(n)), ("unit", text("dp"))]);
     let op = F::object([("translate", F::object([("x", dp(x)), ("y", dp(y))]))]);
@@ -67,15 +78,19 @@ fn changed(list_value: &F, rule: &F, given: &F) -> Option<F> {
     });
     if rule.has("clear") {
         items.clear()
-    } else if let Some(k) = arg("keyed") {
-        items.retain(|item| item.field("at") != Some(k));
-        let mut entry = F::object([("at", k.clone())]);
+    } else if rule.has("keyed") {
+        let k = arg("keyed");
+        items.retain(|item| item.field("at") != k);
+        let mut entry = F::object([]);
+        entry.assign("at", k);
         entry.assign("value", value);
         items.push(entry)
-    } else if let Some(values) = arg("adds") {
-        items.extend_from_slice(list(values))
-    } else if let Some(values) = arg("drops") {
-        items.retain(|entry| !list(values).contains(entry))
+    } else if rule.has("adds") {
+        items.extend_from_slice(list(arg("adds").unwrap_or(&F::Null)))
+    } else if rule.has("drops") {
+        if let Some(values) = arg("drops") {
+            items.retain(|entry| !list(values).contains(entry))
+        }
     } else if let Some(mark) = rule.field("mark") {
         let current = items.get_mut(position(arg("at")?)?)?;
         let F::Bool(enabled) = arg("unless")? else {
@@ -91,23 +106,23 @@ fn changed(list_value: &F, rule: &F, given: &F) -> Option<F> {
         } else {
             F::object([("control", mark.clone()), ("content", F::List(vec![inner]))])
         };
-    } else if let Some(size) = arg("moves") {
+    } else if rule.has("moves") {
+        let size = arg("moves")?;
         let item = items.get_mut(position(arg("at")?)?)?;
         let offset = (size.at("width").number()?, size.at("height").number()?);
         *item = edited(item, None, Some(offset))?
-    } else if let Some(index) = arg("remove") {
-        let idx = position(index)?;
+    } else if rule.has("remove") {
+        let idx = splice_index(arg("remove"), items.len());
         if idx < items.len() {
             items.remove(idx);
         }
-    } else if let Some(index) = arg("replace") {
-        let item = items.get_mut(position(index)?)?;
-        *item = edited(item, value, None)?
+    } else if rule.has("replace") {
+        let item = items.get_mut(position(arg("replace")?)?)?;
+        *item = edited(item, Some(value?), None)?
     } else {
         let idx = arg("at")
-            .and_then(position)
-            .unwrap_or(items.len())
-            .min(items.len());
+            .filter(|v| **v != F::Null)
+            .map_or(items.len(), |v| splice_index(Some(v), items.len()));
         items.insert(idx, value?.clone())
     }
     Some(F::List(items))
@@ -183,7 +198,15 @@ fn set(args: &mut F, rule: &F, given: &F) -> Option<()> {
             Some(place)
         };
         if let Some(k) = key.filter(|k| !k.is_empty()) {
-            args.assign(k, given.field("_"))
+            // A named setter still supplies the argument if its callback
+            // has no result. Keep the key so the reader reports the gap.
+            args.put(
+                k,
+                given
+                    .field("_")
+                    .cloned()
+                    .unwrap_or_else(|| F::object([("\0undefined", F::Bool(true))])),
+            )
         }
     }
     Some(())

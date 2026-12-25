@@ -2,7 +2,7 @@ use dui_native_map::{
     FactValue as F,
     content::{
         Catalog,
-        widgets::{panes, placement, tips},
+        widgets::{layout, panes, placement, selection, tips},
     },
 };
 use serde::Deserialize;
@@ -11,6 +11,12 @@ use serde_json::{Result, to_vec};
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Tree {
+    Layout,
+    Context,
+    Implied,
+    Scroll,
+    Selection,
+    Select,
     Settle,
     Call,
     Tip,
@@ -33,6 +39,16 @@ impl Tree {
         let place = v.string("place").unwrap_or_default();
         let rule = v.at("rule");
         match self {
+            Self::Layout => to_vec(&tree.layout(view)),
+            Self::Context => to_vec(&tree.placed(view, v.at("outer"), v.at("lengths"))),
+            Self::Implied => to_vec(&tree.implied(view)),
+            Self::Scroll => to_vec(&layout::scroll(items, v.at("style"), v.at("from"))),
+            Self::Selection => to_vec(&selection::read(v.at("value"), rule)),
+            Self::Select => to_vec(&selection::apply(
+                view,
+                v.at("selected"),
+                v.at("occupied") == &F::Bool(true),
+            )),
             Self::Settle => to_vec(&tree.settled(v)),
             Self::Call => to_vec(&tree.call(
                 v.string("type").unwrap_or_default(),

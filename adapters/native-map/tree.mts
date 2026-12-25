@@ -1,6 +1,6 @@
 // Proof-tool API for the widget tree. The Rust pass consumes the original
 // ordered calls and modifiers together, including their nested widgets.
-import "./content.mts";
+import { changeRules, environmentInputs, nameIn } from "./content.mts";
 import { transfer } from "./inputs.mts";
 const tree = (tree: string, value: object) =>
   transfer({ op: "widget", action: { tree } }, value) ?? undefined;
@@ -30,4 +30,88 @@ export function column(found: Found, width: unknown, context: { rule: object; gi
   const slots = tree("column", { width, rule: context.rule, given: context.given });
   if (!slots) return false;
   Object.assign(found.slots, slots);
+}
+
+// The host supplies ICU grapheme counts only. Rust chooses the text,
+// counter, maximum and error state from the widget and its controller.
+const segmenter = new Intl.Segmenter("en", { granularity: "grapheme" });
+type View = { type?: string; arguments?: Record<string, unknown>; environment?: object };
+function lengths(given: Record<string, unknown> = {}) {
+  const out: Record<string, number> = Object.create(null);
+  function count(v: unknown) {
+    if (typeof v === "string" && /[^\x20-\x7e]/.test(v))
+      out[v] = Array.from(segmenter.segment(v)).length;
+  }
+  for (const v of Object.values(given)) {
+    count(v);
+    if (v && typeof v === "object") Object.values((v as View).arguments ?? {}).forEach(count);
+  }
+  return out;
+}
+export function layout(platform: string, view: View | string) {
+  const rules = changeRules(platform);
+  if (
+    typeof view === "string" ||
+    (!Object.hasOwn(view, "result") &&
+      ![rules.layouts, rules.replacedBy].some(
+        (table) => table && view.type && Object.hasOwn(table, nameIn(platform, view.type, table)),
+      ))
+  )
+    return view;
+  return tree("layout", { platform, view });
+}
+export function contextual(platform: string, view: View, outer?: object) {
+  const { type, arguments: args, environment } = view;
+  const rules = changeRules(platform);
+  if (
+    !environment &&
+    !Object.keys(outer ?? {}).length &&
+    !rules.tabPages &&
+    !rules.fieldCounter &&
+    !rules.routeBars &&
+    !rules.words?.holders?.[type ?? ""] &&
+    !environmentInputs(platform).some((k) => args && Object.hasOwn(args, k))
+  )
+    return view;
+  return tree("context", {
+    platform,
+    view,
+    outer,
+    lengths: rules.fieldCounter ? lengths(args) : undefined,
+  });
+}
+export function implied(platform: string, view: View, screen: { language?: { source: string } }) {
+  const bars = changeRules(platform).routeBars?.bars;
+  if (!bars || !view.type || !Object.hasOwn(bars, nameIn(platform, view.type, bars))) return view;
+  const reply = tree("implied", { platform, view });
+  if (!reply) return view;
+  const [item, language] = reply;
+  if (language && screen.language?.source !== "default") screen.language = language;
+  return item;
+}
+type Element = { kind: string; style?: object[] };
+export function withoutLimit(children: Element[], style: object[], from: object) {
+  if (!children.length || !style.length) return;
+  const reply = tree("scroll", {
+    items: children.map(({ kind, style }) => ({ kind, style })),
+    style,
+    from,
+  });
+  if (reply) for (const i of reply.indices) (children[i].style ??= []).push(reply.declaration);
+}
+export function selects(
+  found: { selected?: object; numbers: { selecting?: number } },
+  value: unknown,
+  { rule }: { rule: object },
+) {
+  const patch = tree("selection", { value, rule });
+  if (!patch) return false;
+  if (patch.selected) found.selected = patch.selected;
+  if (patch.selecting) found.numbers.selecting = patch.selecting;
+}
+export const selectsTexts = selects;
+export function selectIn(screen: { textSelection?: object }, view: object, selected: object) {
+  const result = tree("select", { view, selected, occupied: Boolean(screen.textSelection) });
+  if (typeof result === "string") return result;
+  if (result) screen.textSelection = result;
 }
