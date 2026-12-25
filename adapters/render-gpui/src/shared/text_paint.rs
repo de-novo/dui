@@ -266,6 +266,8 @@ impl SharedPainter<'_> {
                 *line = Arc::new(formula_text::on_rows(&line, (exact, baseline), device));
             }
         }
+        // How far over its own place the row put the text.
+        let drift = (node.y + fragment.baseline) as f32 - baseline;
         let origin: Point<Pixels> = point(
             px((node.x + fragment.x) as f32),
             px(baseline - f32::from(ascent)),
@@ -331,7 +333,7 @@ impl SharedPainter<'_> {
             return;
         }
         for lines in &lines {
-            lines.paint(origin, false, &paint, window);
+            lines.paint((origin, drift), false, &paint, window);
         }
         glyph_ink::GlyphInk {
             line: &line,
@@ -346,7 +348,7 @@ impl SharedPainter<'_> {
         }
         .paint(window, cx);
         for lines in &lines {
-            lines.paint(origin, true, &paint, window);
+            lines.paint((origin, drift), true, &paint, window);
         }
         if !fragment.list_marker
             && let Some(marks) = crate::emphasis::Marks::new(owner)
