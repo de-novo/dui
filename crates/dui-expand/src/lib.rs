@@ -38,7 +38,10 @@ mod text_selection;
 mod viewport;
 mod viewport_reads;
 
-pub use cascade::{BuiltCssCascadeReport, BuiltCssUndecidedContainerRule};
+pub use cascade::{
+    BuiltCssCascadeReport, BuiltCssUndecidedContainerRule,
+    is_misspelled_svg_presentation_attribute,
+};
 pub use environment::safe_area_input;
 pub use environment_layer::{chromium_font_size_minimums, valid_bcp47_language_tag};
 pub use inputs::{evaluate_static_expression, input_values};
