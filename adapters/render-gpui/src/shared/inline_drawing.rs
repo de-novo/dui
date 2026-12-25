@@ -178,7 +178,8 @@ impl SharedPaintContext {
             .map(|(_, _, begun)| begun);
         let begun = begun.or_else(|| {
             let root_box = Some((f64::from(content.0), f64::from(content.1)));
-            let svg = serialized_inline_svg_in_box(node, color, env, (root_box, text)).ok()?;
+            let whole = self.whole_drawing(id, node);
+            let svg = serialized_inline_svg_in_box(&whole, color, env, (root_box, text)).ok()?;
             Some(Begun::new(Vector::read(svg.as_bytes())?, grid, opacity))
         });
         let mut tiles = Vec::new();

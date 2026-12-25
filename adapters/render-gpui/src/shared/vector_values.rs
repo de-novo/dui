@@ -2,8 +2,11 @@
 //! and knows neither tokens, the units of layout nor the elements around the drawing, so
 //! each element gets its computed values (SVG 2 §6.6).
 
-use super::{paint_units::ElementUnits, style_values::Values};
-use crate::{ComputedStyle, LengthValue, RValue, RenderEnv, compute_style_in, condition_applies};
+use super::{node_table::without_origins, paint_units::ElementUnits, style_values::Values};
+use crate::{
+    ComputedStyle, LengthValue, RValue, RenderEnv, compute_wanted_style, condition_applies,
+    inline_svg::read_styles,
+};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
@@ -166,41 +169,63 @@ fn own_attribute(node: &Value, property: &str) -> bool {
     })
 }
 
-/// A copy of a drawing with the computed values of all its elements, without the styles that
-/// the text of the drawing does not depend on.
-pub(super) fn drawing<'u>(
-    node: &Value,
-    parent: &Values,
-    tokens: &BTreeMap<String, Value>,
-    env: &RenderEnv,
-    units: &dyn Fn(&Value) -> ElementUnits<'u>,
-    root: bool,
-) -> Value {
-    let Value::Object(fields) = node else {
-        return node.clone();
-    };
-    if fields.get("kind").and_then(Value::as_str) != Some("element") {
-        return node.clone();
+/// A copy of a drawing with the computed values of all its elements. It leaves out what the text
+/// of the drawing does not depend on: other styles, and where in the source or in the page the
+/// elements come from.
+pub(super) struct Drawing<'a, 'u> {
+    pub(super) tokens: &'a BTreeMap<String, Value>,
+    pub(super) env: &'a RenderEnv,
+    pub(super) units: &'a dyn Fn(&Value) -> ElementUnits<'u>,
+}
+
+impl Drawing<'_, '_> {
+    /// The copy of the drawing `root`, which keeps its own id and place.
+    pub(super) fn copy(&self, root: &Value, parent: &Values) -> Value {
+        self.node(root, parent, &mut 0, true)
     }
-    let own = units(node);
-    let computed = compute_style_in(node, parent, tokens, env, own);
-    let mut out = serde_json::Map::new();
-    for (name, value) in fields {
-        let value = match (name.as_str(), value) {
-            ("children", Value::Array(children)) => children
-                .iter()
-                .map(|child| drawing(child, &computed.values, tokens, env, units, false))
-                .collect(),
-            ("style", _) => continue,
-            _ => value.clone(),
+
+    /// `count` numbers what is in the drawing. In place of the ids of the page the numbers make
+    /// equal drawings equal wherever they stand.
+    fn node(&self, node: &Value, parent: &Values, count: &mut usize, root: bool) -> Value {
+        let Value::Object(fields) = node else {
+            return node.clone();
         };
-        out.insert(name.clone(), value);
+        let element = fields.get("kind").and_then(Value::as_str) == Some("element");
+        let kept = fields.iter().filter(|(name, _)| match name.as_str() {
+            "location" => root,
+            "style" | "children" => !element,
+            _ => true,
+        });
+        let mut out = without_origins(kept);
+        if !root && out.contains_key("id") {
+            out.insert("id".into(), count.to_string().into());
+            *count += 1;
+        }
+        if !element {
+            return Value::Object(out);
+        }
+        let tag = node["tag"].as_str().unwrap_or_default();
+        let own = (self.units)(node);
+        let needed = |property: &str| read_styles::needs_style(tag, property);
+        let (tokens, env) = (self.tokens, self.env);
+        let computed = compute_wanted_style(node, parent, tokens, env, own, &needed);
+        let wanted = |property: &str| read_styles::reads_style(tag, property);
+        let style = styles(node, &computed, tokens, env, (own, root), &wanted);
+        if style.as_array().is_some_and(|style| !style.is_empty()) {
+            out.insert("style".into(), style);
+        }
+        match fields.get("children") {
+            Some(Value::Array(children)) => {
+                let children = children
+                    .iter()
+                    .map(|child| self.node(child, &computed.values, count, false));
+                out.insert("children".into(), children.collect());
+            }
+            Some(other) => {
+                out.insert("children".into(), other.clone());
+            }
+            None => {}
+        }
+        Value::Object(out)
     }
-    let tag = node.get("tag").and_then(Value::as_str).unwrap_or_default();
-    let wanted = |property: &str| crate::inline_svg::read_styles::reads_style(tag, property);
-    let style = styles(node, &computed, tokens, env, (own, root), &wanted);
-    if style.as_array().is_some_and(|style| !style.is_empty()) {
-        out.insert("style".into(), style);
-    }
-    Value::Object(out)
 }

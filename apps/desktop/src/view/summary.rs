@@ -27,7 +27,8 @@ impl DuiDesktopView {
         for ((_, screen_id, width, height), card) in &self.model_cards {
             match card {
                 CardModel::Painted(painted) => {
-                    let report = &painted.card.report;
+                    // The card made it when it was laid out.
+                    let report = painted.card.known_report().unwrap_or_default();
                     *painted_from.entry(painted.origin.label()).or_insert(0) += 1;
                     report_issues += report.unresolved.len() + report.unrenderable.len();
                     unverified += usize::from(!painted.unverified.is_empty());
@@ -35,7 +36,7 @@ impl DuiDesktopView {
                         "screen": screen_id,
                         "viewport": [width, height],
                         "model": painted.origin.label(),
-                        "report": report,
+                        "report": *report,
                         "unverified": painted.unverified,
                     }));
                 }
