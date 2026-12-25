@@ -5,12 +5,25 @@
 
 use super::sfnt::{Tables, i16_at, set_u16, u16_at, u32_at};
 
-/// Add the spacing at `size` to the advances and remove the table. A font without it, or with
+/// The spacing a face takes from its table.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Tracking {
+    pub size: f64,
+    /// Whether the rest of a unit counts, as in Chrome. Core Text adds whole units and drops
+    /// it: so at each of 229 sizes from 6 to 120 on macOS 26.5.
+    pub parts: bool,
+}
+
+/// Add the spacing at a size to the advances and remove the table. A font without it, or with
 /// one that is cut short, keeps its advances.
-pub(super) fn apply(tables: &mut Tables, size: f64) {
-    let Some(units) = tables.get(b"trak").and_then(|trak| units(trak, size)) else {
+pub(super) fn apply(tables: &mut Tables, tracking: Tracking) {
+    let Some(units) = tables
+        .get(b"trak")
+        .and_then(|trak| units(trak, tracking.size))
+    else {
         return;
     };
+    let units = if tracking.parts { units } else { units.trunc() };
     let long = (tables.get(b"hhea")).and_then(|hhea| u16_at(hhea, 34));
     if let (Some(long), Some(hmtx)) = (long, tables.get_mut(b"hmtx")) {
         for at in (0..usize::from(long)).map(|glyph| glyph * 4) {
@@ -25,8 +38,7 @@ pub(super) fn apply(tables: &mut Tables, size: f64) {
 }
 
 /// The font units that the normal track of the horizontal table adds at `size`, between the
-/// sizes the table has; outside of them it stays as at the nearest. Core Text adds whole units
-/// and drops the rest: so at each of 229 sizes from 6 to 120 on macOS 26.5.
+/// sizes the table has; outside of them it stays as at the nearest.
 fn units(trak: &[u8], size: f64) -> Option<f64> {
     let fixed = |at| u32_at(trak, at).map(|value| f64::from(value as i32) / 65536.0);
     let data = usize::from(u16_at(trak, 6)?);
@@ -52,7 +64,7 @@ fn units(trak: &[u8], size: f64) -> Option<f64> {
             } else {
                 1.0
             };
-            return Some((before.1 + (next.1 - before.1) * part.max(0.0)).trunc());
+            return Some(before.1 + (next.1 - before.1) * part.max(0.0));
         }
         before = next;
     }
@@ -82,25 +94,33 @@ mod tests {
             [3.0, 6.0, 17.0, 24.5, 32.0, 90.0].map(at),
             [82.0, 82.0, -52.0, -13.0, 26.0, 26.0]
         );
-        // -36.4 and 5.2: the rest of a unit is dropped on both sides of zero.
-        assert_eq!([20.0, 28.0].map(at), [-36.0, 5.0]);
+        assert!((at(20.0) + 36.4).abs() < 1e-9 && (at(28.0) - 5.2).abs() < 1e-9);
         assert_eq!(units(&table()[..30], 17.0), None);
     }
 
-    #[test]
-    fn the_spacing_goes_to_every_glyph_that_has_an_advance() {
+    /// The advances of a letter of 1024 and of a mark at `size`.
+    fn spaced(size: f64, parts: bool) -> (Option<u16>, Option<u16>) {
         let mut tables = Tables::default();
         let mut hhea = vec![0; 36];
         set_u16(&mut hhea, 34, 2);
         tables.tables.insert(*b"hhea", hhea);
         tables.tables.insert(*b"hmtx", vec![4, 0, 0, 0, 0, 0, 0, 0]);
         tables.tables.insert(*b"trak", table());
-        apply(&mut tables, 17.0);
-        let hmtx = tables.get(b"hmtx").expect("advances");
-        assert_eq!(
-            (u16_at(hmtx, 0), u16_at(hmtx, 4)),
-            (Some(1024 - 52), Some(0))
-        );
+        apply(&mut tables, Tracking { size, parts });
         assert!(tables.get(b"trak").is_none());
+        let hmtx = tables.get(b"hmtx").expect("advances");
+        (u16_at(hmtx, 0), u16_at(hmtx, 4))
+    }
+
+    #[test]
+    fn the_spacing_goes_to_every_glyph_that_has_an_advance() {
+        assert_eq!(spaced(17.0, false), (Some(1024 - 52), Some(0)));
+    }
+
+    #[test]
+    fn a_browser_keeps_the_rest_of_a_unit() {
+        // -41.6 at 19.
+        assert_eq!(spaced(19.0, false), (Some(1024 - 41), Some(0)));
+        assert_eq!(spaced(19.0, true), (Some(1024 - 42), Some(0)));
     }
 }
