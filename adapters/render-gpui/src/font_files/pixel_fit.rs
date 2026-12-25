@@ -48,7 +48,11 @@ pub(super) fn leave_out(file: &[u8], tables: &mut Tables) -> Result<(), String> 
 
 /// The font `file` with its glyphs left as they were drawn, for the text system of the browser.
 /// A file that cannot be changed stays as it is: text that is pressed flat is better than none.
+/// So does a collection, any face of which may have the characters that it was fetched for.
 pub fn without_pixel_fit(file: Cow<'static, [u8]>) -> Cow<'static, [u8]> {
+    if file.starts_with(b"ttcf") {
+        return file;
+    }
     let changed = Tables::read(&file, 0).and_then(|mut tables| {
         leave_out(&file, &mut tables)?;
         Ok(tables.write())
@@ -141,8 +145,9 @@ mod tests {
     }
 
     #[test]
-    fn a_file_that_is_no_font_stays_as_it_is() {
-        let file: &[u8] = b"no font";
-        assert_eq!(without_pixel_fit(Cow::Borrowed(file)), file);
+    fn a_file_that_is_no_single_font_stays_as_it_is() {
+        for file in [&b"no font"[..], b"ttcf and its faces"] {
+            assert_eq!(without_pixel_fit(Cow::Borrowed(file)), file);
+        }
     }
 }
