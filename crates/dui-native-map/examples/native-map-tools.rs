@@ -71,7 +71,6 @@ fn reply(register: &Register, input: Input) -> serde_json::Result<Vec<u8>> {
     };
     let kind = input.rule.kind.as_deref().unwrap_or_default();
     match kind {
-        "$imagePaint" => serde_json::to_vec(&value.and_then(drawing::image_paint)),
         "$particle" => serde_json::to_vec(&value.and_then(drawing::particle_image)),
         "$mesh" => serde_json::to_vec(&value.and_then(drawing::compose_mesh)),
         "$parse" => match path::parse(value.and_then(FactValue::text).unwrap_or_default()) {

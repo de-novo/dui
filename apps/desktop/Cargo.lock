@@ -1649,6 +1649,7 @@ dependencies = [
  "taffy",
  "unicode-bidi",
  "unicode-linebreak",
+ "unicode-properties",
  "unicode-segmentation",
 ]
 

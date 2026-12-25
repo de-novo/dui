@@ -179,3 +179,54 @@ pub fn measure(
         ascent: first_ascent,
     }
 }
+
+/// The emoji em Chrome uses on macOS. The line ascent and the advance of
+/// a missing emoji cluster both round this value to a whole CSS pixel.
+pub fn emoji_em(size: f64) -> f64 {
+    (size * 1.25).min(size.max(12.0 + size / 2.0))
+}
+
+/// Emoji presentation candidates, in UTF-8 byte order. Callers must check
+/// that the actual font lacks the cluster before reserving a fallback cell.
+pub fn emoji_clusters(text: &str) -> impl Iterator<Item = std::ops::Range<usize>> + '_ {
+    use unicode_properties::{EmojiStatus as Status, UnicodeEmoji};
+    text.grapheme_indices(true).filter_map(|(start, cluster)| {
+        let mut chars = cluster.chars();
+        let first = chars.next()?;
+        if !first.is_emoji_char() || cluster.contains('\u{fe0e}') {
+            return None;
+        }
+        let default = matches!(
+            first.emoji_status(),
+            Status::EmojiPresentation | Status::EmojiPresentationAndModifierBase
+        );
+        let flag = matches!(first, '🇦'..='🇿') && matches!(chars.next(), Some('🇦'..='🇿'));
+        let modified = matches!(first.emoji_status(), Status::EmojiModifierBase)
+            && cluster.chars().any(|ch| matches!(ch, '🏻'..='🏿'));
+        let selected =
+            cluster.contains('\u{fe0f}') && (!first.is_ascii() || cluster.ends_with('\u{20e3}'));
+        (default || flag || modified || selected).then_some(start..start + cluster.len())
+    })
+}
+
+#[cfg(test)]
+mod emoji_tests {
+    use super::*;
+
+    #[test]
+    fn emoji_presentation_is_one_cell_per_grapheme() {
+        let text = "1 © ✌ ☺︎ 👋🏼 ✌🏼 👨‍👩‍👧‍👦 🇰🇷 😄😄 ©️ 1️⃣";
+        let clusters: Vec<_> = emoji_clusters(text).map(|range| &text[range]).collect();
+        assert_eq!(clusters, ["👋🏼", "✌🏼", "👨‍👩‍👧‍👦", "🇰🇷", "😄", "😄", "©️", "1️⃣"]);
+        for (size, expected) in [
+            (12., 15.),
+            (14., 18.),
+            (16., 20.),
+            (18., 21.),
+            (24., 24.),
+            (32., 32.),
+        ] {
+            assert_eq!(emoji_em(size).round(), expected);
+        }
+    }
+}

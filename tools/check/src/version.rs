@@ -1,0 +1,150 @@
+use crate::{Package, Result, output, packages};
+use regex::Regex;
+use serde::Serialize;
+use std::{fs, process::Command};
+
+const NOTES: [&str; 3] = [
+    "CHANGELOG.md",
+    "docs/ko/changelog.md",
+    "docs/zh-CN/changelog.md",
+];
+
+pub fn check(published: bool) -> Result {
+    let workspace = packages("Cargo.toml")?;
+    let version = &workspace
+        .iter()
+        .find(|p| p.name == "dui")
+        .ok_or("missing dui")?
+        .version;
+    let stable = Regex::new(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")?;
+    if !stable.is_match(version) {
+        return Err(format!("expected a stable version, got {version}").into());
+    }
+    let desktop = packages("apps/desktop/Cargo.toml")?;
+    for (file, members) in [
+        ("Cargo.lock", &workspace),
+        ("apps/desktop/Cargo.lock", &desktop),
+    ] {
+        let lock = fs::read_to_string(file)?;
+        for pkg in members {
+            check_package(version, file, &lock, pkg)?;
+        }
+    }
+    let latest = published
+        .then(|| output(Command::new("sh").args(["scripts/install", "--print-ref"])))
+        .transpose()?;
+    let mut previous = None;
+    for file in NOTES {
+        let contents = fs::read_to_string(file)?;
+        let headings = contents
+            .lines()
+            .filter(|s| s.starts_with("## ["))
+            .collect::<Vec<_>>();
+        if previous
+            .as_ref()
+            .is_some_and(|old: &Vec<String>| *old != headings)
+        {
+            return Err(file.into());
+        }
+        check_notes(
+            file,
+            version,
+            &contents,
+            &headings,
+            latest.as_deref().map(str::trim),
+            &stable,
+        )?;
+        previous = Some(headings.into_iter().map(str::to_owned).collect());
+    }
+    #[derive(Serialize)]
+    struct Report<'a> {
+        version: &'a str,
+        crates: Vec<&'a str>,
+        notes: [&'a str; 3],
+    }
+    let crates = workspace
+        .iter()
+        .chain(&desktop)
+        .map(|p| p.name.as_str())
+        .collect();
+    println!(
+        "{}",
+        serde_json::to_string(&Report {
+            version,
+            crates,
+            notes: NOTES
+        })?
+    );
+    Ok(())
+}
+
+fn check_package(version: &str, file: &str, lock: &str, pkg: &Package) -> Result {
+    if pkg.version != version {
+        return Err(pkg.name.clone().into());
+    }
+    let name = format!("\nname = \"{}\"\n", pkg.name);
+    let block = lock
+        .split("[[package]]")
+        .skip(1)
+        .find(|s| s.contains(&name) && !s.contains("\nsource = "));
+    if !block.is_some_and(|s| s.contains(&format!("\nversion = \"{version}\"\n"))) {
+        return Err(format!("{file}: {}", pkg.name).into());
+    }
+    Ok(())
+}
+
+fn check_notes(
+    file: &str,
+    version: &str,
+    contents: &str,
+    headings: &[&str],
+    latest: Option<&str>,
+    stable: &Regex,
+) -> Result {
+    let dated = Regex::new(r"^## \[(v[^\]]+)\] - [0-9]{4}-[0-9]{2}-[0-9]{2}$")?;
+    let release = headings
+        .get(1)
+        .and_then(|s| dated.captures(s))
+        .and_then(|c| c.get(1))
+        .map(|m| m.as_str())
+        .filter(|s| stable.is_match(&s[1..]))
+        .ok_or_else(|| format!("{file}: missing latest dated release"))?;
+    let pending = headings[0] == format!("## [Unreleased] — v{version}");
+    if !pending && (headings[0] != "## [Unreleased]" || release[1..] != *version) {
+        return Err(format!(
+            "{file}: workspace version must match the pending or released version"
+        )
+        .into());
+    }
+    let comparison = format!("/compare/{release}...HEAD");
+    if !contents
+        .lines()
+        .any(|s| s.starts_with("[Unreleased]: ") && s.ends_with(&comparison))
+    {
+        return Err(format!("{file}: Unreleased comparison").into());
+    }
+    if let Some(tag) = latest
+        && tag != release
+        && !(pending && tag == format!("v{version}"))
+    {
+        return Err(format!("{file}: latest install ref {tag} disagrees with {release}").into());
+    }
+    Ok(())
+}
+
+#[test]
+fn wrong_workspace_version() {
+    let error = check_notes(
+        "CHANGELOG.md",
+        "0.2.1",
+        "",
+        &["## [Unreleased]", "## [v0.2.0] - 2026-12-01"],
+        None,
+        &Regex::new(".*").expect("valid"),
+    )
+    .expect_err("wrong version");
+    assert_eq!(
+        error.to_string(),
+        "CHANGELOG.md: workspace version must match the pending or released version"
+    );
+}

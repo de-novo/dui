@@ -8,6 +8,7 @@ use crate::warp_raster;
 use crate::warp_raster::{Extent, Layer, Region, Sampling};
 use dui_layout::transform::Homography;
 use gpui::{Bounds, Corners, Pixels, RenderImage, Window, point, px};
+use std::any::Any;
 use std::borrow::Cow;
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -69,7 +70,7 @@ fn sampled_image(
     paint_warped(
         window,
         Key(vec![Arc::as_ptr(&image) as usize as u64]),
-        Some(image),
+        Some(image as Source),
         &warp,
         (local_rect(image_bounds), sampling),
         region,
@@ -296,13 +297,16 @@ struct Cache {
     entries: HashMap<Key, Entry>,
 }
 
+/// What a layer shows, kept as long as a key names it by its address.
+pub(super) type Source = Arc<dyn Any>;
+
 /// The rasters of a layer and their device pixels, from the corner of its extent.
 pub(super) type Warped = Vec<(Arc<RenderImage>, Extent)>;
 
 struct Entry {
     tick: u64,
     pixels: usize,
-    _source: Option<Arc<RenderImage>>,
+    _source: Option<Source>,
     warped: Warped,
 }
 
@@ -326,7 +330,7 @@ impl Cache {
     fn insert(
         &mut self,
         key: Key,
-        source: Option<Arc<RenderImage>>,
+        source: Option<Source>,
         warped: Warped,
     ) -> Vec<Arc<RenderImage>> {
         let pixels = warped
@@ -368,11 +372,65 @@ impl Cache {
 pub(super) fn paint_warped<'a>(
     window: &mut Window,
     mut key: Key,
-    source: Option<Arc<RenderImage>>,
+    source: Option<Source>,
     warp: &Warp,
     (rect, sampling): (warp_raster::Rect, Sampling),
-    mut region: Region,
+    region: Region,
     pixels: impl FnOnce() -> Option<(Cow<'a, [u8]>, u32, u32)>,
+) {
+    key.0.push(match sampling {
+        Sampling::Supersampled => 0,
+        Sampling::Composited => 1,
+        Sampling::Aliased => 2,
+    });
+    paint_made(window, (key, source), warp, rect, region, |made| {
+        let Some((pixels, width, height)) = pixels() else {
+            return Vec::new();
+        };
+        let layer = Layer {
+            pixels: &pixels,
+            width,
+            height,
+            rect,
+            sampling,
+        };
+        made.tiles(|tile| warp_raster::warp(&layer, &warp.plane, made.region, tile, made.device))
+    });
+}
+
+/// What the pixels of a layer are made for: the part of the screen in device pixels, what cuts
+/// it, and the device pixels to a point.
+pub(super) struct Made<'a> {
+    pub(super) region: &'a Region,
+    extent: Extent,
+    pub(super) device: f64,
+}
+
+impl Made<'_> {
+    /// The parts of the screen that a raster can hold, each made by `tile`.
+    pub(super) fn tiles(&self, tile: impl Fn(Extent) -> Option<warp_raster::Warped>) -> Warped {
+        let [left, top, ..] = self.extent;
+        warp_raster::tiles(self.extent)
+            .into_iter()
+            .filter_map(|[x0, y0, x1, y1]| {
+                let made = tile([x0, y0, x1, y1])?;
+                Some((
+                    warp_raster::render_image(made)?,
+                    [x0 - left, y0 - top, x1 - left, y1 - top],
+                ))
+            })
+            .collect()
+    }
+}
+
+/// Paints a layer whose device pixels `make` makes when the cache does not have them yet.
+pub(super) fn paint_made(
+    window: &mut Window,
+    (mut key, source): (Key, Option<Source>),
+    warp: &Warp,
+    rect: warp_raster::Rect,
+    mut region: Region,
+    make: impl FnOnce(&Made<'_>) -> Warped,
 ) {
     if !warp.visible {
         return;
@@ -383,33 +441,13 @@ pub(super) fn paint_warped<'a>(
     };
     region.polygons.extend(warp.local_clips.iter().cloned());
     key.place(&warp.plane, rect, &region, extent, device);
-    key.0.push(match sampling {
-        Sampling::Supersampled => 0,
-        Sampling::Composited => 1,
-        Sampling::Aliased => 2,
-    });
     let (left, top) = (extent[0], extent[1]);
     let cached = CACHE.with(|cache| cache.borrow_mut().get(&key));
     let warped = cached.unwrap_or_else(|| {
-        let warped: Warped = pixels().map_or_else(Vec::new, |(pixels, width, height)| {
-            let layer = Layer {
-                pixels: &pixels,
-                width,
-                height,
-                rect,
-                sampling,
-            };
-            warp_raster::tiles(extent)
-                .into_iter()
-                .filter_map(|tile| {
-                    let warped = warp_raster::warp(&layer, &warp.plane, &region, tile, device)?;
-                    let [x0, y0, x1, y1] = tile;
-                    Some((
-                        warp_raster::render_image(warped)?,
-                        [x0 - left, y0 - top, x1 - left, y1 - top],
-                    ))
-                })
-                .collect()
+        let warped = make(&Made {
+            region: &region,
+            extent,
+            device,
         });
         let dropped = CACHE.with(|cache| cache.borrow_mut().insert(key, source, warped.clone()));
         if !dropped.is_empty() {

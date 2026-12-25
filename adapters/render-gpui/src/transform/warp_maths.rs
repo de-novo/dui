@@ -46,6 +46,15 @@ pub(super) fn changes_nothing(m: &Matrix4) -> bool {
         .all(|(cell, own)| (cell - own).abs() <= TOLERANCE)
 }
 
+/// Whether a matrix only moves points in their plane, or leaves them where they are.
+pub(super) fn only_moves(m: &Matrix4) -> bool {
+    let near = |cell: f64, own: f64| (cell - own).abs() <= TOLERANCE;
+    planar(m)
+        && t::affine(&t::plane(m)).is_some_and(|[a, b, c, d, ..]| {
+            near(a, 1.0) && near(b, 0.0) && near(c, 0.0) && near(d, 1.0)
+        })
+}
+
 /// `(horizontal scale, vertical scale, x, y)` when the homography is a translation with a
 /// positive scale along each axis.
 pub(super) fn along_axes(h: &Homography) -> Option<(f64, f64, f64, f64)> {
@@ -116,8 +125,10 @@ pub(super) fn accumulate(
     node: &BoxNode,
     transform: &BoxTransform,
     scale: f64,
+    (right, down): (f64, f64), // how far the box and its transform are moved before
 ) -> Matrix4 {
     let step = t::around(&scaled(&transform.local, scale), node.x, node.y, 0.0);
+    let step = t::multiply(&t::translation(right, down, 0.0), &step);
     if transform.shares_depth {
         t::multiply(base, &step)
     } else {

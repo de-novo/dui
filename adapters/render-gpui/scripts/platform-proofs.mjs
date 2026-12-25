@@ -143,14 +143,6 @@ export function writeHostProofs(host, entry, findings, file = proofsPath) {
 /** Whether a finding proves its cell: an equal picture it shows in, or the same picture. */
 export const isProof = (finding) => finding.startsWith("shown in ") || finding.startsWith("same picture as the proven ");
 
-/** What the hosts say of one cell, in host order: `{ host, finding }`. */
-export function cellFindings(proofs, cell) {
-  return Object.keys(proofs.hosts)
-    .sort()
-    .map((host) => ({ host, finding: proofs.cells[`${host} ${cell}`] }))
-    .filter((one) => one.finding);
-}
-
 const VIEWPORT = {
   width: ["vw", "svw", "lvw", "dvw", "cqw", "cqi"],
   height: ["vh", "svh", "lvh", "dvh", "cqh", "cqb"],

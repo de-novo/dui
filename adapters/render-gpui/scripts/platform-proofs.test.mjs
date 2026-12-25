@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { columnCell } from "./column-cells.mjs";
-import { cellFindings, cellForm, cellUses, hostFindings, rewrittenModel, sameLength, sameValueTries, triedPictures, valueWords, withoutCell } from "./platform-proofs.mjs";
+import { cellForm, cellUses, hostFindings, rewrittenModel, sameLength, sameValueTries, triedPictures, valueWords, withoutCell } from "./platform-proofs.mjs";
 
 const declare = (property, value) => ({ property, value });
 const model = {
@@ -45,26 +44,6 @@ test("a host proves a cell only where the value changes an equal picture", () =>
     "style.b=x": "no visible effect in one (light)",
     "style.c=x": "used only where the pictures are not equal: near-one",
   });
-});
-
-const proofs = {
-  hosts: { gtk: { host: "gtk", source: "GTK 4", options: [] }, android: { host: "android", source: "Android 17", options: [] } },
-  cells: { "gtk style.a=x": "shown in label-overflow (light)", "android style.a=x": "no visible effect in badge (dark)", "android style.b=x": "no visible effect in badge (dark)" },
-};
-const notDrawable = (cell) => ({ cell, status: "unsupported", reason: "no-official-renderer-proof" });
-const verdicts = { chrome: "Chrome 1", options: [], pictures: {} };
-
-test("a value Chrome cannot draw is proven by the host picture that shows it", () => {
-  assert.deepEqual(cellFindings(proofs, "style.a=x").map(({ host }) => host), ["android", "gtk"]);
-  const row = columnCell("style.a=x", notDrawable("style.a=x"), verdicts, proofs);
-  assert.equal(row.status, "supported");
-  assert.equal(row.fixture, "rules/controls/measured/gtk.v1.json");
-  assert.equal(row.check, "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk --filter label-overflow");
-});
-
-test("a value no host picture shows says what the hosts found", () => {
-  assert.match(columnCell("style.b=x", notDrawable("style.b=x"), verdicts, proofs).detail, /; android host: no visible effect in badge \(dark\)$/);
-  assert.match(columnCell("style.c=x", notDrawable("style.c=x"), verdicts, proofs).detail, /; no host picture uses it$/);
 });
 
 const screen = { width: 200, height: 100 };

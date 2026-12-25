@@ -1,5 +1,6 @@
 // Node callers of the Rust drawing converters. The remaining platform
 // readers supply resolved brushes and drawables and own the control state.
+import { mayHaveLayer } from "./inputs.mts";
 import { call } from "./rust.mts";
 
 export const operation = (drawing: string, ...value: unknown[]) =>
@@ -62,6 +63,7 @@ type Result = { index: number; input: string; style?: { property: string; value:
 type Addition = { after: number; property: string; value: unknown };
 
 export function withLayers(items: Result[], pass = "withLayers") {
+  if (!items.some(({ input }) => mayHaveLayer(input))) return items;
   const additions: Addition[] = operation(
     pass,
     items.map(({ index, input, style }) => ({

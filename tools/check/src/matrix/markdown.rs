@@ -1,0 +1,214 @@
+use crate::Result;
+use serde_json::Value;
+
+fn code(name: &str) -> String {
+    format!("`{name}`")
+}
+fn list(values: &Value, quoted: bool) -> String {
+    let names = values
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(|s| if quoted { code(s) } else { s.to_owned() })
+        .collect::<Vec<_>>();
+    if names.is_empty() {
+        "—".into()
+    } else {
+        names.join(", ")
+    }
+}
+fn yes(value: &Value) -> String {
+    if *value == true {
+        "yes".into()
+    } else {
+        "no".into()
+    }
+}
+fn row(cells: Vec<String>) -> String {
+    format!(
+        "| {} |",
+        cells
+            .into_iter()
+            .map(|v| v.replace('|', "\\|").replace('\n', " "))
+            .collect::<Vec<_>>()
+            .join(" | ")
+    )
+}
+fn fraction(c: &Value) -> String {
+    format!("{}/{}", c["supported"], c["total"])
+}
+fn viewer(layout: bool, c: &Value) -> String {
+    match (layout, c["total"].as_u64().unwrap_or_default() > 0) {
+        (true, true) => format!("layout {}", fraction(c)),
+        (true, false) => "layout".into(),
+        (false, true) => fraction(c),
+        (false, false) => "—".into(),
+    }
+}
+fn testable(t: &Value) -> String {
+    if t.is_null() {
+        return String::new();
+    }
+    let absent = ["placeholder", "noWebForm", "referenceCannotDraw"]
+        .iter()
+        .filter_map(|k| t[*k].as_u64())
+        .sum::<u64>();
+    format!(
+        "\nOf the `gpui` style cells, {} of {} that a picture of Chrome can test are drawn as Chrome draws them. A picture of Chrome cannot test the other {absent}: {} unresolved values drawn as labelled placeholders, {} values Chrome has no form of, and {} values the web reference cannot draw as Chrome draws them. They stay unsupported in the table.",
+        t["supported"], t["total"], t["placeholder"], t["noWebForm"], t["referenceCannotDraw"]
+    )
+}
+
+pub(super) fn render(matrix: &Value) -> Result<String> {
+    let s = &matrix["summary"];
+    let names = s["renderers"]
+        .as_object()
+        .ok_or("missing renderer summary")?
+        .keys()
+        .collect::<Vec<_>>();
+    let totals = names
+        .iter()
+        .map(|name| row(vec![code(name), fraction(&s["renderers"][*name])]))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let mut header = [
+        "Model property",
+        "CSS input names",
+        "Effect class",
+        "Affects geometry",
+        "Inherited",
+    ]
+    .map(str::to_owned)
+    .to_vec();
+    header.extend(names.iter().copied().cloned());
+    header.push("GPUI viewer".into());
+    let mut divider = vec!["---".to_owned(); 5];
+    divider.extend(vec!["---:".to_owned(); names.len()]);
+    divider.push("---".into());
+    let mut styles = vec![row(header), row(divider)];
+    let (mut layout, mut paint, mut unpainted, mut unrecorded) = (0, 0, 0, 0);
+    for entry in matrix["modelProperties"]
+        .as_array()
+        .ok_or("missing model properties")?
+    {
+        let geometry = &entry["affectsGeometry"];
+        let gpui = &entry["renderers"]["gpui"];
+        if *geometry == true {
+            layout += 1
+        } else if gpui["supported"].as_u64().unwrap_or_default() > 0 {
+            paint += 1
+        } else if gpui["total"].as_u64().unwrap_or_default() > 0 {
+            unpainted += 1
+        } else {
+            unrecorded += 1
+        }
+        let mut cells = vec![
+            code(entry["property"].as_str().ok_or("missing property")?),
+            list(&entry["cssInputNames"], true),
+            list(&entry["effectClasses"], false),
+            yes(geometry),
+            yes(&entry["inherited"]),
+        ];
+        cells.extend(names.iter().map(|n| fraction(&entry["renderers"][*n])));
+        cells.push(viewer(*geometry == true, gpui));
+        styles.push(row(cells));
+    }
+    let mut gaps = vec![];
+    for gap in matrix["styleGaps"].as_array().ok_or("missing gaps")? {
+        gaps.push(row(vec![
+            code(gap["cssProperty"].as_str().ok_or("missing name")?),
+            gap["category"]
+                .as_str()
+                .ok_or("missing category")?
+                .to_owned(),
+        ]));
+    }
+    let mut header = vec!["Cell".to_owned()];
+    header.extend(names.iter().copied().cloned());
+    let mut others = vec![row(header), row(vec!["---".into(); names.len() + 1])];
+    for entry in matrix["nonStyleCells"]
+        .as_array()
+        .ok_or("missing non-style cells")?
+    {
+        let mut cells = vec![code(entry["cell"].as_str().ok_or("missing cell")?)];
+        cells.extend(names.iter().map(|n| {
+            entry["renderers"][*n]["status"]
+                .as_str()
+                .unwrap_or("—")
+                .to_owned()
+        }));
+        others.push(row(cells));
+    }
+    let registry = if s["inputConverterRegistryEntries"] == 0 {
+        "- Native input converters: no files match `rules/input/*.json`. No native style converter exists yet: the Swift and Flutter map adapters emit no styles, so this matrix has no native input rows.".to_owned()
+    } else {
+        format!(
+            "- Native input converter registry entries: {}. See the [platform inventory](platform-inventory.md) for input bindings and their independent renderer evidence.",
+            list(&matrix["inputConverters"]["entries"], true)
+        )
+    };
+    Ok(format!(
+        include_str!("page.md"),
+        registry = registry,
+        props = s["modelProperties"],
+        measured = s["chromePropertiesMeasured"],
+        missing = s["unmappedChromeProperties"],
+        unsupported = s["modelPropertiesWithoutRendererSupport"],
+        inputs = s["inputConverterRegistryEntries"],
+        totals = totals,
+        testable = testable(&s["gpuiChromeTestable"]),
+        layout = layout,
+        paint = paint,
+        unpainted = unpainted,
+        unrecorded = unrecorded,
+        styles = styles.join("\n"),
+        gaps = gaps.join("\n"),
+        others = others.join("\n")
+    ))
+}
+
+#[test]
+fn viewer_uses_geometry_and_paint_independently() {
+    let c = serde_json::json!({"supported":2,"total":3});
+    assert_eq!(viewer(true, &c), "layout 2/3");
+    assert_eq!(viewer(false, &c), "2/3");
+    assert_eq!(viewer(true, &Value::Null), "layout");
+    assert_eq!(viewer(false, &Value::Null), "—");
+}
+
+#[test]
+fn markdown_counts_layout_paint_and_unproven_cells_separately() -> Result {
+    let matrix = serde_json::json!({
+        "summary":{"renderers":{"gpui":{"supported":1,"total":3}}},
+        "modelProperties":[
+            {"property":"a","renderers":{"gpui":{"supported":1,"total":2}}},
+            {"property":"b","affectsGeometry":true,"renderers":{"gpui":{"supported":0,"total":0}}},
+            {"property":"c","renderers":{"gpui":{"supported":0,"total":1}}}
+        ],
+        "styleGaps":[{"cssProperty":"gap","category":"conservative"}],
+        "nonStyleCells":[]
+    });
+    let page = render(&matrix)?;
+    assert_eq!(page, render(&matrix)?);
+    for text in [
+        "Generated by `cargo run --locked -p dui-check -- matrix`",
+        "| GPUI viewer |",
+        "| `gap` | conservative |",
+        "- Consumed by dui-layout: 1",
+        "- Paint only: 1",
+        "- Unsupported gpui style cells and no geometry consumption: 1",
+        "- Recorded by neither source: 0",
+    ] {
+        assert!(page.contains(text), "missing {text}");
+    }
+    assert!(!page.contains("| Canvas viewer |"));
+    for (name, result) in [("a", "1/2"), ("b", "layout"), ("c", "0/1")] {
+        assert!(
+            page.lines()
+                .any(|line| line.starts_with(&format!("| `{name}` |"))
+                    && line.ends_with(&format!("| {result} |")))
+        );
+    }
+    Ok(())
+}

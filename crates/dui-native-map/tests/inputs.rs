@@ -122,8 +122,8 @@ fn invalid_layer_does_not_leave_a_partial_write() {
     assert!(groups::combine("fillLayerSet", entries.items(), &ctx).is_none());
 }
 
-// One compact recording per observed shape and outcome. A single matching
-// font axis is also exercised directly because no fixture calls it alone.
+// Compact recordings cover every registered kind, including direct probes
+// for fontAxis and shapeSquare, which the fixtures do not call alone.
 #[test]
 fn structured_values_round_trip_through_the_model() {
     use dui_core::source_model::StyleValue;
@@ -169,4 +169,124 @@ fn unresolved_bundle_member_does_not_hide_its_siblings() {
         Some("Unknown named value missing")
     );
     assert_eq!(out[1].at("value").number(), Some(0.5));
+}
+
+#[test]
+fn scrollbar_margins_are_logical_and_require_the_orientation() {
+    let mut ctx = ElementInputs::default();
+    let facts = fact(
+        r#"[
+        {"rule":{"part":"cross"},"fact":{"value":2,"unit":"dp"}},
+        {"rule":{"part":"padding"},"fact":{"value":{"right":3,"top":4}}}
+    ]"#,
+    );
+    let run = |c: &ElementInputs| groups::combine("scrollbarMargins", facts.items(), c);
+    assert!(run(&ctx).is_none());
+    ctx.siblings
+        .insert("orientation".into(), json!({"value":"right"}));
+    assert!(run(&ctx).is_none());
+    ctx.direction = Some("rtl".into());
+    let margins = run(&ctx).expect("orientation and direction");
+    assert_eq!(margins[0]["property"], "scrollbarInsetStart");
+    assert_eq!(margins[0]["value"]["value"].as_f64(), Some(5.));
+    assert_eq!(margins[1]["value"]["value"].as_f64(), Some(4.));
+}
+
+#[test]
+fn follower_keeps_its_unlinked_position_and_own_anchor() {
+    let facts = fact(
+        r#"[
+        {"rule":{"part":"follower"},"fact":{"value":{"x":1,"y":-1},"direction":"rtl"}},
+        {"rule":{"part":"linked"},"fact":{"value":{"dx":5,"dy":0}}},
+        {"rule":{"part":"unlinked"},"fact":{"value":{"dx":9,"dy":0}}}
+    ]"#,
+    );
+    let writes = groups::combine("followerLink", facts.items(), &ElementInputs::default())
+        .expect("follower");
+    let left = &writes[1]["value"]["expression"]["terms"][0];
+    assert_eq!(left["side"], "100%");
+    assert_eq!(left["fallback"]["value"].as_f64(), Some(4.));
+    assert_eq!(
+        writes[4]["value"]["operations"][0]["translate"]["x"]["value"].as_f64(),
+        Some(-100.)
+    );
+}
+
+#[test]
+fn layer_anchor_after_frame_keeps_position_and_moves_the_edges() {
+    let entries = fact(
+        r#"[
+        {"rule":{"part":"frame"},"fact":{"platform":"iOS","value":{
+            "x":{"value":5,"unit":"dp"},"y":{"value":9,"unit":"dp"},
+            "width":{"value":30,"unit":"dp"},"height":{"value":40,"unit":"dp"}
+        }}},
+        {"rule":{"part":"anchor"},"fact":{"value":{"x":{"value":1},"y":{"value":0}}}}
+    ]"#,
+    );
+    let mut ctx = ElementInputs::default();
+    let run =
+        |ctx: &ElementInputs| groups::combine("layerFrame", entries.items(), ctx).expect("frame");
+    let normal = run(&ctx);
+    assert_eq!(normal[1]["value"]["value"].as_f64(), Some(-10.));
+    assert_eq!(normal[2]["value"]["value"].as_f64(), Some(29.));
+    ctx.placed = true;
+    assert_eq!(run(&ctx), &normal[6..]);
+}
+
+#[test]
+fn shadow_uses_its_outline_only_when_a_path_is_present() {
+    let entries = fact(r#"[{"rule":{"part":"opacity"},"fact":{"platform":"iOS","value":0.5}}]"#);
+    let mut ctx = ElementInputs::default();
+    let run =
+        |ctx: &ElementInputs| groups::combine("layerShadow", entries.items(), ctx).expect("shadow");
+    assert_eq!(run(&ctx)[0]["property"], "filter");
+    ctx.siblings
+        .insert("path".into(), json!({"value":{"path":"M0 0"}}));
+    let outlined = run(&ctx);
+    assert_eq!(outlined[2]["property"], "shadowBlur");
+    assert_eq!(outlined[2]["value"]["value"].as_f64(), Some(6.));
+    assert_eq!(outlined[4]["value"]["value"], "#00000080");
+}
+
+#[test]
+fn last_gradient_assignment_wins_and_invalidates_the_whole_group() {
+    let entries = fact(
+        r#"[
+        {"rule":{"part":"colors"},"fact":{"value":[[0,0,0,255],[255,255,255,255]]}},
+        {"rule":{"part":"type"},"fact":{"value":"axial"}},
+        {"rule":{"part":"type"},"fact":{"value":"radial"}}
+    ]"#,
+    );
+    let run = |n| {
+        groups::combine(
+            "layerGradient",
+            &entries.items()[..n],
+            &ElementInputs::default(),
+        )
+    };
+    assert_eq!(run(2).expect("axial")[0]["property"], "fillLayers");
+    assert!(run(3).is_none());
+}
+
+#[test]
+fn indent_is_relative_to_the_leading_margin() {
+    let entries = fact(
+        r#"[
+        {"rule":{"part":"first"},"fact":{"value":4,"unit":"dp"}},
+        {"rule":{"part":"head"},"fact":{"value":10,"unit":"dp"}},
+        {"rule":{"part":"tail"},"fact":{"value":30,"unit":"dp"}}
+    ]"#,
+    );
+    let run = |n| {
+        groups::combine(
+            "paragraphIndent",
+            &entries.items()[..n],
+            &ElementInputs::default(),
+        )
+    };
+    assert_eq!(
+        run(2).expect("indent")[0]["value"]["value"].as_f64(),
+        Some(-6.)
+    );
+    assert!(run(3).is_none());
 }
