@@ -15,7 +15,7 @@ use std::{
 
 /// From when on a piece of work is long, and how much later it is told again: the developer may have
 /// saved by then, and a page that opens may have loaded more.
-const LONG: Duration = Duration::from_secs(2);
+pub(super) const LONG: Duration = Duration::from_secs(2);
 
 /// The report of a page that was ended for `reason`; nothing when the end can have another cause
 /// than the page: a busy machine makes a process wait.
