@@ -387,6 +387,19 @@ impl Control<'_> {
         }
     }
 
+    /// The height of the line in a closed menu. The browser's own look keeps a normal line
+    /// whatever `line-height` says; without it the menu has the line of its style. Measured in
+    /// Chrome 161: 16px with `line-height: 1.5` is 24px high, and 10px with `10px`.
+    fn menu_line(&mut self) -> Result<f64, String> {
+        if !self.plain() {
+            return Ok(self.option_line()? + 2.0 * self.zoom);
+        }
+        match self.text.line_height {
+            Some(_) => self.line(false),
+            None => self.option_line(),
+        }
+    }
+
     /// A closed menu: the widest option, with the arrow unless the page took the look away.
     fn menu(&mut self) -> ControlIntrinsic {
         let rows = select_rows(self.element);
@@ -407,9 +420,7 @@ impl Control<'_> {
         ControlIntrinsic {
             fallback_width: None,
             width: Ok(widest.ceil() + arrow * self.zoom),
-            height: self
-                .option_line()
-                .map(|line| line + if self.plain() { 0.0 } else { 2.0 * self.zoom }),
+            height: self.menu_line(),
         }
     }
 
