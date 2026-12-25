@@ -14,7 +14,7 @@ use super::{
     visible::{Page, draws_nothing},
 };
 use crate::source_inputs::{is_loading_state, with_generated_state};
-use dui_core::source_model::{self as sm, ShownState, SourceModel};
+use dui_core::source_model::{ShownState, SourceModel};
 use dui_expand::ExpandOptions;
 use serde_json::{Value, json};
 
