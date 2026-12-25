@@ -1313,10 +1313,11 @@ fn an_ellipsis_cuts_a_right_to_left_word_at_its_end() {
             .collect::<Vec<_>>()
     };
     let part = |text: &str, x: f64| (text.to_owned(), x);
-    // Chrome keeps the first three letters of the second word, at its right end.
+    // Chrome keeps the first three letters of the second word, at its right end. The first
+    // word starts at 59.9375px.
     assert_eq!(
         shown("rtl"),
-        [part("…", 9.6), part("עול", 29.6), part("שלום", 60.0)]
+        [part("…", 9.6), part("עול", 29.6), part("שלום", 59.9)]
     );
     // In a left-to-right box the right side is cut: the last letters stay, on the left.
     assert_eq!(
@@ -1363,8 +1364,9 @@ fn a_clamped_line_ends_with_an_ellipsis_as_in_chrome() {
         [part("ccc ddd", 31.1), part("…", 100.0)]
     );
     assert_eq!(
+        // Chrome: 19.9375px.
         shown("text-align:right", long),
-        [part("ccc ddd", 20.0), part("…", 88.9)]
+        [part("ccc ddd", 19.9), part("…", 88.9)]
     );
     assert_eq!(
         shown("direction:rtl", "hello world hello world hello"),
