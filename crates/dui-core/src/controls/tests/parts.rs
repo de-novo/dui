@@ -496,7 +496,9 @@ fn a_larger_text_has_higher_lines_where_they_follow_its_size() {
         length(part(root(&model), "label"), P::LineHeight)
     };
     let large = || json!([dp("fontSize", 21.0)]);
-    assert_eq!(line("flutter", large()), 30.0);
+    // theme_test.dart measures labelLarge.height = 1.43. The model retains the
+    // multiplier through the size override before Flutter rounds the line to 30.
+    assert_eq!(line("flutter", large()), 30.03);
     assert_eq!(line("compose", large()), 20.0);
     let both = json!([dp("fontSize", 21.0), dp("lineHeight", 22.0)]);
     assert_eq!(line("flutter", both), 22.0);
@@ -590,11 +592,12 @@ fn the_boxes_beside_the_label_of_a_chip_have_the_size_of_its_lines() {
             other => panic!("{other:?}"),
         }
     };
-    assert_eq!(chip(json!([])), 20.0);
+    // FilterChip inherits labelLarge.height (1.43) at both sizes in theme_test.dart.
+    assert_eq!(chip(json!([])), 20.02);
     let large = said(
         "label",
         &[],
         json!([dp("fontSize", 28.0), color("color", "#ff0000")]),
     );
-    assert_eq!(chip(json!([large])), 40.0);
+    assert_eq!(chip(json!([large])), 40.04);
 }
