@@ -31,9 +31,9 @@ function placed(error: ErrorEvidence): ErrorEvidence & { place?: Place } {
   return { ...error, place: { ...place, file } };
 }
 
-/** Whether something that the page runs now failed, caught or not. */
-export function hasFailed(): boolean {
-  return [...raised, ...loggedErrors].some((error) => !isOver(error));
+/** What failed of the scripts that the page runs now, caught or not. */
+export function failures(): ErrorEvidence[] {
+  return [...raised, ...loggedErrors].filter((error) => !isOver(error));
 }
 
 /** The `errors` that are not over, each with its place in the source when a source map tells it. */

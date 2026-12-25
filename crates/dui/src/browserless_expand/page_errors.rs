@@ -11,6 +11,13 @@ fn first<'o>(output: &'o Value, list: &str) -> Option<(&'o Value, usize)> {
     Some((errors.first()?, errors.len()))
 }
 
+/// Whether something of the page failed, caught or not.
+pub(super) fn has_failed(output: &Value) -> bool {
+    first(output, "errors")
+        .or_else(|| first(output, "loggedErrors"))
+        .is_some()
+}
+
 /// The notes that a drawn page raised errors, and that it logged some that it caught.
 pub(super) fn page_errors_diagnostics(output: &Value) -> impl Iterator<Item = Diagnostic> {
     let note = |list, code: &str, did: &str| {
@@ -56,13 +63,14 @@ pub(super) fn message(error: &Value) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{page_errors_diagnostics, with_page_error};
+    use super::{has_failed, page_errors_diagnostics, with_page_error};
     use serde_json::json;
 
     #[test]
     fn only_a_page_that_raised_an_error_says_so() {
         let silent = json!({"errors": []});
         assert_eq!(page_errors_diagnostics(&silent).count(), 0);
+        assert!(!has_failed(&silent));
         assert_eq!(with_page_error("no root".into(), &silent), "no root");
 
         let told = json!({"errors": [
@@ -84,6 +92,7 @@ mod tests {
     #[test]
     fn an_error_that_the_page_caught_is_a_note_of_its_own() {
         let caught = json!({"errors": [], "loggedErrors": [{"name": "Error", "message": "a"}]});
+        assert!(has_failed(&caught));
         let notes: Vec<_> = page_errors_diagnostics(&caught).collect();
         let [note] = &notes[..] else {
             panic!("one note: {notes:?}");

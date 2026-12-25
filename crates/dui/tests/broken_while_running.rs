@@ -9,24 +9,28 @@ use std::{
     net::{TcpListener, TcpStream},
     path::Path,
     process::{Child, Command, Stdio},
-    sync::{Arc, Mutex},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicUsize, Ordering},
+    },
     thread,
     time::{Duration, Instant},
 };
 
 const PAGE: &str = r#"<!doctype html><html><head><title>Notes</title></head>
 <body><main></main><script type="module" src="/main.js"></script></body></html>"#;
-/// The second line of the script is line 5, column 3 of `main.ts`.
-const MAP: &str = r#"{"version":3,"sources":["main.ts"],"names":[],"mappings":";AAIE"}"#;
+/// The third line of the script is line 5, column 3 of `main.ts`.
+const MAP: &str = r#"{"version":3,"sources":["main.ts"],"names":[],"mappings":";;AAIE"}"#;
 /// How long a slow machine may take for one step.
 const PATIENCE: Duration = Duration::from_secs(60);
 
-/// The script of the page as the server gives it: `before` runs on its second line, before
+/// The script of the page as the server gives it: `before` runs on its third line, before
 /// anything is drawn, and `after` at its end.
 fn script(before: &str, after: &str) -> String {
     let map: String = MAP.bytes().map(|byte| format!("%{byte:02x}")).collect();
     format!(
-        "new EventSource('/events').onmessage = () => location.reload();
+        "new EventSource('/events').onmessage = ({{ data }}) =>
+  data === 'saved' ? location.reload() : import(data);
 {before};
 const note = document.createElement('p');
 note.textContent = 'three notes';
@@ -41,6 +45,8 @@ document.querySelector('main').append(note);
 struct Server {
     files: Arc<Mutex<BTreeMap<String, Option<String>>>>,
     streams: Arc<Mutex<Vec<TcpStream>>>,
+    /// How often the page itself was asked for.
+    openings: Arc<AtomicUsize>,
 }
 
 impl Server {
@@ -73,6 +79,9 @@ impl Server {
             self.streams.lock().expect("streams").push(stream);
             return;
         }
+        if path == "/" {
+            self.openings.fetch_add(1, Ordering::SeqCst);
+        }
         let file = self.files.lock().expect("files").get(&path).cloned();
         let (status, text) = match file {
             Some(Some(text)) => ("200 OK", text),
@@ -87,13 +96,27 @@ impl Server {
         stream.write_all(answer.as_bytes()).unwrap_or_default();
     }
 
-    /// Gives `text` as the script from now on and tells the open pages.
+    /// Gives `text` as the script from now on and has the open pages load themselves again.
     fn save(&self, text: Option<String>) {
+        self.give("/main.js", text);
+        self.tell("saved");
+    }
+
+    /// Gives `text` as another version of a part, which the open pages take in.
+    fn update(&self, part: &str, text: &str) {
+        self.give(part, Some(text.to_owned()));
+        self.tell(part);
+    }
+
+    fn give(&self, path: &str, text: Option<String>) {
         let mut files = self.files.lock().expect("files");
-        files.insert("/main.js".into(), text);
-        drop(files);
+        files.insert(path.to_owned(), text);
+    }
+
+    fn tell(&self, word: &str) {
         for stream in self.streams.lock().expect("streams").iter_mut() {
-            stream.write_all(b"data: saved\n\n").unwrap_or_default();
+            let message = format!("data: {word}\n\n");
+            stream.write_all(message.as_bytes()).unwrap_or_default();
         }
     }
 }
@@ -217,6 +240,13 @@ fn dui(root: &Path) -> Command {
     command
 }
 
+/// The next picture after `last`.
+fn next(viewer: &Viewer, what: &str, last: &Card) -> Card {
+    viewer.until(what, |card| {
+        is_current(card) && card.picture != last.picture
+    })
+}
+
 fn is_current(card: &Card) -> bool {
     card.condition == "current"
 }
@@ -258,20 +288,54 @@ fn a_late_error_leaves_the_page_and_is_listed_until_the_repair() {
         "Promise.reject(new Error('too late'))",
         "setTimeout(() => { throw new Error('too late') }, 20)",
     ] {
-        let next = |what: &str, last: &Card| {
-            viewer.until(what, |card| {
-                is_current(card) && card.picture != last.picture
-            })
-        };
         server.save(Some(script("", fault)));
-        let broken = next("the page with the error shows", &last);
+        let broken = next(&viewer, "the page with the error shows", &last);
         let picture = viewer.picture(&broken);
         assert!(picture.contains("three notes"), "{fault}");
         assert!(picture.contains("The first: Error: too late"), "{fault}");
         server.save(Some(script("", "")));
-        last = next("the repair shows", &broken);
+        last = next(&viewer, "the repair shows", &broken);
         let picture = viewer.picture(&last);
         assert!(picture.contains("three notes"), "{fault}");
         assert!(!picture.contains("too late"), "{fault}");
     }
+}
+
+/// A part that draws `drawing` in place of the page and asks how high the first element is then.
+fn part(drawing: &str) -> String {
+    format!(
+        "const main = document.querySelector('main');
+main.innerHTML = '{drawing}';
+main.title = main.firstElementChild.getBoundingClientRect().height;"
+    )
+}
+
+#[test]
+fn a_page_that_draws_an_error_itself_stays_open_for_the_repair() {
+    let server = Server::default();
+    let viewer = Viewer::open(&server);
+    let good = part("<p style=\"height:40px\">three notes</p>");
+    server.give("/part.js", Some(good.clone()));
+    let first = viewer.until("the page opens", is_current);
+    server.save(Some(script("", "import('/part.js')")));
+    let drawn = next(&viewer, "the page with its part shows", &first);
+    assert!(viewer.picture(&drawn).contains("three notes"));
+
+    let caught = "console.error(new Error('no notes'));";
+    let sorry = part("<h1 style=\"height:90px\">sorry</h1>");
+    server.update("/part.js?t=1", &format!("{sorry}\n{caught}"));
+    let broken = next(&viewer, "the page with its own error shows", &drawn);
+    let picture = viewer.picture(&broken);
+    assert!(picture.contains("sorry"));
+    assert!(picture.contains("The first: Error: no notes"));
+
+    let openings = server.openings.load(Ordering::SeqCst);
+    server.update("/part.js?t=2", &good);
+    let repaired = next(&viewer, "the repair shows", &broken);
+    let picture = viewer.picture(&repaired);
+    assert!(picture.contains("three notes"));
+    assert!(!picture.contains("no notes"));
+    thread::sleep(Duration::from_millis(1500));
+    assert_eq!(server.openings.load(Ordering::SeqCst), openings);
+    assert_eq!(viewer.card(), repaired, "it is the same page");
 }

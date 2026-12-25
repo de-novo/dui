@@ -28,8 +28,14 @@ const FAULTS = {
 };
 const REPAIRED = "/src/part.ts?t=2";
 
-/** A page that draws with `part`, which can be repaired. */
-async function openPage(context: TestContext, part: string) {
+const shows = (words: string) => `document.querySelector('p').textContent = '${words}';`;
+
+/** A page that draws with `part`, which can be repaired. `versions` are other ones of it. */
+async function openPage(
+  context: TestContext,
+  part: string,
+  versions: Record<string, string> = { [REPAIRED]: shows("repaired") },
+) {
   const project = realpathSync(mkdtempSync(path.join(tmpdir(), "dui-errors-")));
   context.after(() => rmSync(project, { recursive: true }));
   mkdirSync(path.join(project, "src"));
@@ -41,10 +47,9 @@ async function openPage(context: TestContext, part: string) {
       "new EventSource('/events').onmessage = ({ data }) => import(data); import('/src/part.ts');",
     ],
     "/src/part.ts": ["text/javascript", mapped(part)],
-    [REPAIRED]: [
-      "text/javascript",
-      mapped("document.querySelector('p').textContent = 'repaired';"),
-    ],
+    ...Object.fromEntries(
+      Object.entries(versions).map(([file, text]) => [file, ["text/javascript", mapped(text)]]),
+    ),
     "/other.js": ["text/javascript", "document.querySelector('p').title = 'other';"],
   });
   const page = open(context, server.origin, true, {}, ["--project-root", project]);
@@ -108,4 +113,30 @@ test("a page that logs words only goes on after an update", async (context) => {
   assert.equal((await page.next()).follow, "changed");
   server.send("/other.js");
   assert.equal((await page.next()).follow, "changed", "it is still the same page");
+});
+
+test("a page that worked before stays open while it fails, and takes in the repair", async (context) => {
+  const part = (version: number) => `/src/part.ts?t=${version}`;
+  const { server, page } = await openPage(context, shows("whole"), {
+    [part(2)]: `${shows("sorry")}\n${FAULTS.rejection};`,
+    [part(3)]: `${shows("sorry")}\n${FAULTS.timer};`,
+    [part(4)]: shows("whole"),
+    [part(5)]: `\n${FAULTS.rejection};`,
+    [part(6)]: "",
+    [part(7)]: `${shows("sorry")}\n${FAULTS.rejection};`,
+    [part(8)]: "",
+  });
+  const next = async (version: number) => {
+    server.send(part(version));
+    const result: Result = page.result((await page.next()).result);
+    return [text(result), result.errors.length];
+  };
+  assert.deepEqual(await next(2), ["sorry", 1]);
+  assert.deepEqual(await next(3), ["sorry", 1], "another error does not end it");
+  assert.deepEqual(await next(4), ["whole", 0]);
+  assert.deepEqual(await next(5), ["whole", 1], "an error is news without a change");
+  assert.deepEqual(await next(6), ["whole", 0], "and so is its end");
+  assert.deepEqual(await next(7), ["sorry", 1]);
+  assert.deepEqual(await next(8), ["sorry", 0], "nothing draws the part again");
+  assert.equal((await page.next()).because, "errors", "a fresh page has to");
 });

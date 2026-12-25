@@ -4,6 +4,7 @@
 
 use super::{
     super::{
+        page_errors::has_failed,
         probe::{converted_output, execution_job},
         probe_context::{ProbeContext, ProbeFailure},
         request::{ExecutionPreparation, PrepareModelRequest},
@@ -75,6 +76,7 @@ pub fn served_model(
         return Ok(FollowEnd::Stopped);
     }
     let mut opened = Some(document_text(&output));
+    let opened_well = !has_failed(&output);
     // The page that stays open is told the same sizes as the one that was drawn.
     let folder = tempfile::tempdir().map_err(|error| error.to_string())?;
     let given = document.given(folder.path())?;
@@ -90,8 +92,11 @@ pub fn served_model(
                 take(ServedStep::Unchanged)
             }
             FollowStep::Settled(result) => {
+                // A page that failed takes in the repair only while it stays open. What it draws
+                // until then has other sizes.
+                let waits_for_repair = opened_well && has_failed(&result.output);
                 let goes_on = take(document.changed(result));
-                refuted = document.known().refuted.is_some();
+                refuted = document.known().refuted.is_some() && !waits_for_repair;
                 goes_on && !refuted
             }
             FollowStep::Unchanged => take(ServedStep::Unchanged),
