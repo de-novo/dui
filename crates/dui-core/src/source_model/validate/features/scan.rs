@@ -148,6 +148,12 @@ impl FeatureScan {
                     &format!("/screens/{index}/endsAt"),
                 );
             }
+            if screen.shown_state.is_some() {
+                self.mark(
+                    ReaderFeature::ScreenShownState,
+                    &format!("/screens/{index}/shownState"),
+                );
+            }
         }
         for (index, component) in model.components.iter().enumerate() {
             let pointer = format!("/components/{index}");

@@ -1,0 +1,192 @@
+//! The words under a card.
+
+use super::archive::{Card, DataMark};
+
+/// What a caption says beside the name of a card.
+#[derive(Clone, Copy, Default)]
+pub(super) struct Beside<'a> {
+    /// The route where the application went.
+    ends_at: Option<&'a str>,
+    /// The state that is shown because the default one draws nothing.
+    state: Option<&'a str>,
+    data: Option<DataMark>,
+    /// Whether the page raised errors and went on.
+    errors: bool,
+}
+
+/// How a caption says that the page raised errors.
+const PAGE_ERROR: &str = "page error";
+
+impl<'a> Beside<'a> {
+    pub(super) fn of(card: &'a Card) -> Self {
+        Self {
+            ends_at: card.ends_at(),
+            state: card.shown_state().map(|state| state.name.as_str()),
+            data: card.data_mark(),
+            errors: card.raised_an_error(),
+        }
+    }
+
+    /// Where the picture is from, from the fullest wording to the shortest. The name of a state
+    /// says already that no server gave its data.
+    fn origins(&self) -> Vec<&'a str> {
+        match (self.state, self.data) {
+            (Some(state), _) => vec![state],
+            (None, Some(data)) => data.words().to_vec(),
+            (None, None) => Vec::new(),
+        }
+    }
+}
+
+/// The caption of a card with a picture: its name, where the application went, where the data is
+/// from, and whether the page raised errors. A card that ends elsewhere keeps its own name first, so that the two stay apart.
+pub(super) fn caption_text(name: &str, beside: &Beside<'_>, max: usize) -> String {
+    let origins = beside.origins();
+    let whole = captioned(name, &marks(beside, &origins), max);
+    match beside
+        .ends_at
+        .filter(|_| origins.is_empty() && !beside.errors)
+    {
+        Some(route) if !whole.starts_with(name) || whole.contains('…') => {
+            cut(&format!("{name} → {route}"), max)
+        }
+        _ => whole,
+    }
+}
+
+/// What a caption says beside the name, from the fullest wording to the shortest.
+fn marks(beside: &Beside<'_>, origins: &[&str]) -> Vec<String> {
+    let end = beside.ends_at.map(|route| format!("ends at {route}"));
+    let error = beside.errors.then_some(PAGE_ERROR);
+    let joined = |end: Option<&str>, origin: Option<&str>| {
+        let parts: Vec<&str> = [end, origin, error].into_iter().flatten().collect();
+        parts.join(" · ")
+    };
+    let mut marks: Vec<String> = match origins {
+        [] => vec![joined(end.as_deref(), None)],
+        origins => origins
+            .iter()
+            .map(|words| joined(end.as_deref(), Some(words)))
+            .collect(),
+    };
+    // An error matters most when there is no room for all, then where the picture is from.
+    if origins.last().is_some() || beside.errors {
+        marks.push(joined(None, origins.last().copied()));
+    }
+    marks.extend(error.map(str::to_owned));
+    marks.retain(|words| !words.is_empty());
+    marks
+}
+
+/// The least of a name that a caption keeps beside a mark.
+const LEAST_NAME: usize = 3;
+
+/// A caption of at most `max` characters. The mark stays when the name does not fit.
+fn captioned(name: &str, marks: &[String], max: usize) -> String {
+    let beside = marks.iter().find_map(|words| {
+        let room = max.checked_sub(words.chars().count() + 3)?;
+        (room >= LEAST_NAME).then(|| format!("{} · {words}", cut(name, room)))
+    });
+    beside.unwrap_or_else(|| cut(marks.last().map_or(name, String::as_str), max))
+}
+
+pub(super) fn cut(text: &str, max: usize) -> String {
+    if text.chars().count() > max {
+        format!("{}…", text.chars().take(max - 1).collect::<String>())
+    } else {
+        text.into()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Beside, caption_text};
+    use crate::viewer::archive::DataMark;
+
+    #[test]
+    fn a_caption_says_that_data_is_mocked_at_every_width() {
+        let captioned = |name, data, max| {
+            let beside = Beside {
+                data,
+                ..Beside::default()
+            };
+            caption_text(name, &beside, max)
+        };
+        let mocked = Some(DataMark::Mocked);
+        assert_eq!(captioned("/orders", None, 40), "/orders");
+        assert_eq!(captioned("/orders", mocked, 40), "/orders · mock data");
+        assert_eq!(captioned("/orders", mocked, 16), "/or… · mock data");
+        assert_eq!(captioned("/orders", mocked, 10), "mock data");
+        let own = Some(DataMark::OwnSignIn);
+        let full = "/orders · signed in by the app's own form";
+        assert_eq!(captioned("/orders", own, 41), full);
+        assert_eq!(captioned("/orders", own, 21), "/orders · own sign-in");
+        assert_eq!(captioned("/orders", own, 12), "own sign-in");
+        for max in 3..60 {
+            for mark in [None, mocked, own] {
+                assert!(captioned("/orders/archive", mark, max).chars().count() <= max);
+            }
+        }
+    }
+
+    #[test]
+    fn a_caption_says_where_the_application_went() {
+        let caption = |data, max| {
+            let beside = Beside {
+                ends_at: Some("/home"),
+                data,
+                ..Beside::default()
+            };
+            caption_text("/start", &beside, max)
+        };
+        assert_eq!(caption(None, 40), "/start · ends at /home");
+        assert_eq!(caption(None, 16), "/start → /home");
+        assert_eq!(caption(None, 11), "/start → /…");
+        assert_eq!(caption(None, 4), "/st…");
+        let own = Some(DataMark::OwnSignIn);
+        assert_eq!(caption(own, 40), "/start · ends at /home · own sign-in");
+        assert_eq!(caption(own, 23), "/start · own sign-in");
+    }
+
+    #[test]
+    fn a_caption_names_the_state_that_is_shown_instead_of_the_default() {
+        let caption = |ends_at, max| {
+            let beside = Beside {
+                ends_at,
+                state: Some("default@error"),
+                data: Some(DataMark::Mocked),
+                errors: false,
+            };
+            caption_text("/start", &beside, max)
+        };
+        assert_eq!(caption(None, 40), "/start · default@error");
+        assert_eq!(caption(None, 14), "default@error");
+        let both = "/start · ends at /home · default@error";
+        assert_eq!(caption(Some("/home"), 40), both);
+        assert_eq!(caption(Some("/home"), 24), "/start · default@error");
+    }
+
+    #[test]
+    fn a_caption_says_that_the_page_raised_an_error() {
+        let caption = |ends_at, data, max| {
+            let beside = Beside {
+                ends_at,
+                data,
+                errors: true,
+                ..Beside::default()
+            };
+            caption_text("/start", &beside, max)
+        };
+        assert_eq!(caption(None, None, 40), "/start · page error");
+        let mocked = Some(DataMark::Mocked);
+        assert_eq!(caption(None, mocked, 40), "/start · mock data · page error");
+        let all = "/start · ends at /home · mock data · page error";
+        assert_eq!(caption(Some("/home"), mocked, 50), all);
+        assert_eq!(
+            caption(Some("/home"), mocked, 32),
+            "/start · mock data · page error"
+        );
+        assert_eq!(caption(Some("/home"), None, 20), "/start · page error");
+        assert_eq!(caption(Some("/home"), mocked, 10), "page error");
+    }
+}

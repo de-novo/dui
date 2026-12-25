@@ -5,12 +5,14 @@ use super::{
     executed_model::model_with_executed_root,
     execution_evidence::{add_server_evidence, bind_executed_styles},
     navigation::navigation_destination,
+    page_errors::{message, page_errors_diagnostics, with_page_error},
     probe_context::{ProbeContext, ProbeFailure},
     routes::{RedirectExpectation, screen_matches_route, settled_route_from_execution},
     session_evidence::{attach_session_evidence, confirmed_fixture},
     tree_validation::{
         ExecutedTreeValidation, validate_executed_tree, validate_page_without_screen,
     },
+    visible::{Page, draws_nothing},
 };
 use dui_core::source_model::{self as sm, SourceModel};
 use dui_ports::BrowserlessExecutionJob;
@@ -20,13 +22,11 @@ use std::path::PathBuf;
 pub(super) fn structured_runtime_failure(output: &Value) -> Option<(String, Value)> {
     let failure = output.get("failure").and_then(Value::as_object);
     let module_error = output.get("moduleError").and_then(Value::as_object);
-    let uncaught = output.get("uncaughtErrors").and_then(Value::as_array);
-    let has_uncaught = uncaught.is_some_and(|items| !items.is_empty());
     let incomplete = output
         .get("completedWithoutFatalError")
         .and_then(Value::as_bool)
         != Some(true);
-    if failure.is_none() && module_error.is_none() && !has_uncaught && !incomplete {
+    if failure.is_none() && module_error.is_none() && !incomplete {
         return None;
     }
     let code = failure
@@ -42,7 +42,6 @@ pub(super) fn structured_runtime_failure(output: &Value) -> Option<(String, Valu
         .filter(|value| !value.is_null())
         .cloned()
         .or_else(|| module_error.map(|entry| Value::Object(entry.clone())))
-        .or_else(|| uncaught.and_then(|items| items.first()).cloned())
         .or_else(|| {
             output
                 .get("errors")
@@ -51,17 +50,7 @@ pub(super) fn structured_runtime_failure(output: &Value) -> Option<(String, Valu
                 .cloned()
         })
         .unwrap_or_else(|| json!({"message": "uncaught runtime error"}));
-    let name = error.get("name").and_then(Value::as_str);
-    let message = error
-        .get("message")
-        .and_then(Value::as_str)
-        .unwrap_or("unknown runtime error");
-    let reason = match name {
-        Some(name) if !name.is_empty() && !message.starts_with(name) => {
-            format!("{code}: {name}: {message}")
-        }
-        _ => format!("{code}: {message}"),
-    };
+    let reason = format!("{code}: {}", message(&error));
     let evidence = json!({
         "code": code,
         "error": error,
@@ -155,8 +144,19 @@ pub(super) fn converted_output(
         Some(there) => there.screen.map(|screen| screen.component.as_str()),
         None => Some(context.opened_component(component)),
     };
+    // Asked for a page without an element of the client: it can still have put a text into its shell.
+    let is_empty = || {
+        let page = Page {
+            component,
+            width: f64::from(context.width),
+            height: f64::from(context.height),
+            root_font_size: None,
+        };
+        model_of_output(context, model, component, &output, &proof_url)
+            .is_ok_and(|converted| draws_nothing(&converted, &page))
+    };
     let validated = match proof_component {
-        None => validate_page_without_screen(&output).map(|()| None),
+        None => validate_page_without_screen(&output, &is_empty).map(|()| None),
         Some(proof_component) => validate_executed_tree(
             model,
             proof_component,
@@ -164,6 +164,7 @@ pub(super) fn converted_output(
             Some(&context.project_root),
             &proof_url,
             ExecutedTreeValidation {
+                draws_nothing: &is_empty,
                 static_document: context.static_document,
                 allow_static_module_scripts: context.static_document_module_scripts,
                 route_shell: context.route_shell,
@@ -172,7 +173,10 @@ pub(super) fn converted_output(
     };
     let route_provenance = match validated {
         Ok(provenance) => provenance,
-        Err(reason) => return Err(ProbeFailure::with_output(reason, output, None)),
+        Err(reason) => {
+            let reason = with_page_error(reason, &output);
+            return Err(ProbeFailure::with_output(reason, output, None));
+        }
     };
     if let Some(there) = &destination {
         output["metrics"]["archiveDestination"] = json!(there.route);
@@ -238,6 +242,9 @@ fn model_of_output(
     }
     bind_executed_styles(&mut converted, output, context);
     report_unavailable_resources(&mut converted, &context.remote_unavailable);
+    converted
+        .diagnostics
+        .extend(page_errors_diagnostics(output));
     Ok(converted)
 }
 
@@ -282,6 +289,7 @@ pub(super) fn execution_job(
         wall_backstop: None,
         memory_cap_bytes: context.memory_cap_bytes,
         output_size_cap_bytes: 64 * 1024 * 1024,
+        opened_with: context.opened_with.clone(),
         cancellation: context.cancellation.clone(),
     }
 }

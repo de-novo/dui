@@ -6,10 +6,7 @@
 //! to the image under `justify-content: space-between`, and does not stretch a lone image
 //! to the height of the box.
 
-use super::{
-    inline::flow_children::FlowInlineNode,
-    tree_build::{builder::Builder, item_context::ItemContext},
-};
+use super::tree_build::{builder::Builder, item_context::ItemContext};
 use crate::style::ComputedStyle;
 use dui_core::source_model as sm;
 use taffy::NodeId;
@@ -30,17 +27,7 @@ impl Builder<'_> {
         if !generated || self.child_item_context == ItemContext::Flow {
             return None;
         }
-        let parts: Vec<FlowInlineNode<'_>> = element
-            .visual_children()
-            .iter()
-            .map(|node| FlowInlineNode {
-                node,
-                inherited: style.clone(),
-            })
-            .collect();
-        let previous = std::mem::replace(&mut self.child_item_context, ItemContext::Flow);
-        let block = self.build_anonymous_block(&parts, style, true, None);
-        self.child_item_context = previous;
-        Some(block.into_iter().collect())
+        let nodes: Vec<&sm::Node> = element.visual_children().iter().collect();
+        Some(self.build_item_run(&nodes, style).into_iter().collect())
     }
 }

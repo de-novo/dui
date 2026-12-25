@@ -19,7 +19,7 @@ use crate::{
     paint_order::{Chain, Effect, Painted, Step, Styles},
     turns,
 };
-use dui_layout::{BoxNode, BoxTree, TextLineFragment};
+use dui_layout::{BlockEllipsisAnchor, BoxNode, BoxTree, TextLineFragment};
 use gpui::{App, IntoElement, Styled, Window, fill};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -421,12 +421,7 @@ impl<'a> SharedPainter<'a> {
         // Current layouts emit the measured ellipsis in textLines too.
         // Anchor-only trees still need a glyph, at the supplied baseline.
         for anchor in &node.inline_ellipses {
-            if node.text_lines.iter().any(|f| {
-                f.text == "…"
-                    && f.line == anchor.line
-                    && f.x == anchor.x
-                    && f.baseline == anchor.baseline
-            }) {
+            if ellipsis_is_line(node, anchor) {
                 continue;
             }
             let fragment = TextLineFragment {
@@ -475,6 +470,16 @@ impl<'a> SharedPainter<'a> {
             self.paint_control_content((node, opacity), entry, &values, window, cx);
         }
     }
+}
+
+/// Whether the layout gives the mark for cut text as a line of text too.
+pub(super) fn ellipsis_is_line(node: &BoxNode, anchor: &BlockEllipsisAnchor) -> bool {
+    node.text_lines.iter().any(|line| {
+        line.text == "…"
+            && line.line == anchor.line
+            && line.x == anchor.x
+            && line.baseline == anchor.baseline
+    })
 }
 
 /// Element painting the shared-layout box tree. The canvas fills the viewport; every box

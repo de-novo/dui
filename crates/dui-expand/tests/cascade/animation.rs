@@ -157,9 +157,9 @@ fn keyframe_var_longhand_targets_keep_unanimated_properties_proven() {
 
 #[test]
 fn keyframe_unexpanded_shorthand_var_keeps_every_property_unknown() {
-    // `scroll-timeline` has no local longhand expansion, so a pending substitution in its
-    // value cannot be attributed to a proven property set.
-    let css = "@keyframes ring { to { scroll-timeline: var(--ring) } }\
+    // `all` writes nearly every property (CSS Cascade 5 §3.2) and has no list of longhands, so
+    // a pending substitution in its value cannot be attributed to a proven property set.
+    let css = "@keyframes ring { to { all: var(--ring) } }\
         .panel[data-state=closed] { animation: .3s ease-out ring; height: 120px }\
         [hidden] { display: none }";
     let source = keyframe_var_source(css);

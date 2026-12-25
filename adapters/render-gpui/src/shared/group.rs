@@ -16,7 +16,10 @@
 use super::{
     box_shape, clip_coverage,
     clips::overflow_clip,
-    edge_cutout, glyph_ink,
+    control_lines::SetText,
+    controls::is_field_tag,
+    drawing, edge_cutout, glyph_ink,
+    images::Image,
     painter::SharedPainter,
     projected_layer,
     style_values::{Rect, Values, frame, number},
@@ -26,6 +29,7 @@ use super::{
 use crate::{
     paint_order::{Chain, Painted, Step},
     raster::{self, Raster},
+    text_shadow::{LineInk, line_ink},
     transform::Upright,
     turns,
 };
@@ -36,6 +40,7 @@ use std::hash::{Hash, Hasher};
 mod behind;
 mod blending;
 mod box_paint;
+mod canvas;
 mod description;
 mod filter_passes;
 mod glass;
@@ -75,17 +80,26 @@ const TOO_LARGE: &str = "the effect group is too large for the CPU raster";
 const COARSE: &str = "the effect group is drawn below the device resolution to fit the CPU raster";
 const UNDRAWN: &str = "the effect group could not be drawn on the CPU raster";
 
-/// Glyph coverage of a text fragment at a raster scale, its line starting `start` device
-/// pixels inside a pixel: the coverage, the device offset of its top-left corner from the
-/// line origin, and the line's ascent in pixels. `None` when
-/// the line has colour glyphs or cannot be shaped.
+/// The ink of a text fragment at a raster scale, its line starting `start` device pixels
+/// inside a pixel, and the line's ascent in pixels. `None` when the line cannot be shaped.
 pub(super) trait Glyphs {
-    fn coverage(
+    fn line(
         &mut self,
         fragment: &dui_layout::TextLineFragment,
         text: &str,
         at: (f32, f32),
-    ) -> Option<(image::GrayImage, i32, i32, f32)>;
+    ) -> Option<(LineInk, f32)>;
+
+    /// The text of a form control, set in its box.
+    fn field(&self, painter: &SharedPainter<'_>, node: &BoxNode) -> Option<SetText>;
+
+    /// The picture of a canvas element and where it goes in the content box `area`.
+    fn canvas(
+        &self,
+        painter: &SharedPainter<'_>,
+        node: &BoxNode,
+        area: Rect,
+    ) -> Option<(Image, Rect)>;
 }
 
 /// Glyphs shaped by the window's text system, as `paint_fragment` shapes them.
@@ -97,12 +111,12 @@ struct WindowGlyphs<'w> {
 }
 
 impl Glyphs for WindowGlyphs<'_> {
-    fn coverage(
+    fn line(
         &mut self,
         fragment: &dui_layout::TextLineFragment,
         text: &str,
         (scale, start): (f32, f32),
-    ) -> Option<(image::GrayImage, i32, i32, f32)> {
+    ) -> Option<(LineInk, f32)> {
         let runs = styled_runs(self.window.text_system(), text, &fragment.style, self.web);
         let font_size = text_font::glyph_size(&fragment.style, self.web);
         let mut line = self.window.text_system().shape_line(
@@ -127,16 +141,28 @@ impl Glyphs for WindowGlyphs<'_> {
             // Glyphs in another form than their font's are not in its coverage.
             return None;
         }
-        if line
-            .runs
-            .iter()
-            .any(|run| run.glyphs.iter().any(|glyph| glyph.is_emoji))
-        {
-            // Colour glyphs are not coverage; the GPU path draws them.
-            return None;
-        }
-        let (mask, left, top) = crate::text_shadow::coverage_from(&line, scale, start, self.cx)?;
-        Some((mask, left, top, f32::from(line.ascent)))
+        let ink = line_ink(&line, scale, start, self.cx)?;
+        Some((ink, f32::from(line.ascent)))
+    }
+
+    fn field(&self, painter: &SharedPainter<'_>, node: &BoxNode) -> Option<SetText> {
+        painter.field_text(node, self.window)
+    }
+
+    fn canvas(
+        &self,
+        painter: &SharedPainter<'_>,
+        node: &BoxNode,
+        area: Rect,
+    ) -> Option<(Image, Rect)> {
+        let entry = painter.context.nodes.get(&node.id)?;
+        drawing::image(
+            painter,
+            (node, entry, drawing::Part::Whole),
+            &painter.values(node),
+            (area, 1.0),
+            (self.window, self.cx),
+        )
     }
 }
 
@@ -282,6 +308,12 @@ impl Drawer<'_, '_> {
                     && let Some(entry) = self.painter.context.nodes.get(&node.id)
                 {
                     self.image(out, node, entry, alpha)?;
+                }
+                if canvas::is_drawn(self.painter, &node.id) {
+                    self.canvas(out, node, alpha, glyphs)?;
+                }
+                if is_field_tag(self.painter.tag(node)) {
+                    return self.field(out, node, alpha, glyphs);
                 }
                 if self.painter.has_content(node) {
                     self.within(out, inside, own, &mut |out: &mut Raster| {
@@ -500,14 +532,7 @@ fn holds_projected_layer(steps: &[Step<'_>]) -> bool {
 impl SharedPainter<'_> {
     /// `values` with every pixel length at the painted scale.
     pub(super) fn scaled_values<'v>(&self, values: &'v Values) -> std::borrow::Cow<'v, Values> {
-        if self.scale == 1.0 {
-            return std::borrow::Cow::Borrowed(values);
-        }
-        let mut scaled = values.clone();
-        for value in scaled.values_mut() {
-            value.scale_pixels(self.scale);
-        }
-        std::borrow::Cow::Owned(scaled)
+        super::style_values::at_scale(values, self.scale)
     }
 
     /// The cache key of a raster drawn at `scale` from `description`.

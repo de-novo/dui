@@ -2,13 +2,9 @@
 import { readSync, writeSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 import { serializeNode } from '../document/document-tree.mjs';
-import { vectorReplacement } from '../document/icon-slots.mjs';
-import {
-  runtimeAccessibilityNode, runtimeDocumentOwner, runtimeOnlyLeaf, runtimeResourceHint,
-} from '../document/runtime-additions.mjs';
+import { connectedAdditions } from '../document/document-mutations.mjs';
 import { documentScriptsMode } from '../host/options.mjs';
 import { window } from '../host/sandbox.mjs';
-import { shippedPaths } from '../provenance/elements.mjs';
 import { collectStylesheets } from '../style/stylesheets.mjs';
 
 export let deliverySnapshot;
@@ -47,26 +43,10 @@ export function snapshotLimit(doc) {
   if (html.length > 524_288) return 'delivery-html-limit';
   if (Buffer.byteLength(html) > snapshotFrameLimit) return 'delivery-byte-limit';
 }
-// A synchronous layout read can precede the mutation observer callback.
-// Count the selected live nodes independently here. These partial counts
-// only travel on measurement snapshots, never as final mutation evidence.
-function liveDocumentCounts(doc) {
-  if (!documentScriptsMode) return undefined;
-  const counts = { runtimeOnlyLeafCount: 0, runtimeResourceHintCount: 0, runtimeAccessibilityCount: 0, runtimeContainerCount: 0, runtimeIconCount: 0 };
-  for (const element of doc.querySelectorAll('*')) {
-    if (shippedPaths.has(element)) continue;
-    if (vectorReplacement(element) && element.localName === 'svg') counts.runtimeIconCount += 1;
-    else if (runtimeOnlyLeaf(element)) counts.runtimeOnlyLeafCount += 1;
-    else if (runtimeResourceHint(element)) counts.runtimeResourceHintCount += 1;
-    else if (runtimeAccessibilityNode(element)) counts.runtimeAccessibilityCount += 1;
-    else if (runtimeDocumentOwner(element)) counts.runtimeContainerCount += 1;
-  }
-  return counts;
-}
 export function liveDocumentSnapshot(doc) {
   return { tree: serializeNode(doc.documentElement, false, true),
     stylesheets: collectStylesheets(), settledUrl: window.location.href,
-    documentScripts: liveDocumentCounts(doc) };
+    documentScripts: documentScriptsMode ? { connectedGeneratedCount: connectedAdditions() } : undefined };
 }
 export function rectangleBytes(snapshot) {
   return JSON.stringify({ rectangle: true, targets: [], ...snapshot });

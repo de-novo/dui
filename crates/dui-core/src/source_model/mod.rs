@@ -170,7 +170,7 @@ pub use property::StyleProperty;
 pub use reader::{ReaderCapabilities, ReaderFeature};
 pub use ripple::{Ripple, RippleGlitter};
 pub use role::{ElementRole, ElementRoleProvenance};
-pub use screen::Screen;
+pub use screen::{Screen, ShownState};
 pub use settled::{role_tag, settled, settles};
 pub use shadow::{
     ShadowAssignedNode, ShadowAssignedNodeKind, ShadowRootMode, ShadowRootOmission,

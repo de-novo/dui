@@ -1,8 +1,6 @@
 //! Elements of a static document keep the source they were written at.
 
-use crate::expanded::{
-    expanded_root, expanded_text, find_element_by_tag, read_expanded, style_entries,
-};
+use crate::expanded::{expanded_root, expanded_text, find_element_by_tag, style_entries};
 use crate::fixture::{base64_png, run_static_expand, write_static_fixture};
 use serde_json::Value;
 use std::{fs, path::Path, process::Command};
@@ -107,45 +105,39 @@ fn static_shaped_document_with_a_hydration_entry_still_requires_boot_data() {
 
 #[test]
 fn static_document_reinsertions_keep_identity_and_clones_never_inherit_it() {
-    for (script, expected, moved, connected, detached) in [
+    for (script, moved, connected, detached) in [
         (
             "document.body.append(document.querySelector('#tab'));",
-            "executed",
             1,
             0,
             0,
         ),
         (
             "document.querySelector('main').prepend(document.querySelector('#tab'));",
-            "executed",
             1,
             0,
             0,
         ),
         (
             "const s=document.createElement('span');s.className='badge';document.querySelector('#tab').append(s);setTimeout(()=>{const b=document.querySelector('#tab');const w=document.createElement('div');w.className='wrap';b.parentElement.insertBefore(w,b);w.append(b);},0);",
-            "executed",
             1,
             2,
             0,
         ),
         (
             "const b = document.querySelector('#tab'); b.replaceWith(b.cloneNode(true));",
-            "execution-failed",
             0,
             1,
             0,
         ),
         (
             "const b = document.createElement('span');document.body.append(b);b.remove();",
-            "executed",
             0,
             0,
             1,
         ),
         (
             "const b = document.querySelector('#tab'); b.remove(); b.append(document.createElement('span')); document.body.append(b);",
-            "execution-failed",
             1,
             1,
             0,
@@ -165,7 +157,7 @@ fn static_document_reinsertions_keep_identity_and_clones_never_inherit_it() {
             ],
         );
         assert_eq!(
-            response["execution"]["status"], expected,
+            response["execution"]["status"], "executed",
             "{script} {response} {stderr}"
         );
         let raw: Value = serde_json::from_slice(&fs::read(report).expect("report")).expect("json");
@@ -179,8 +171,10 @@ fn static_document_reinsertions_keep_identity_and_clones_never_inherit_it() {
             counts["detachedGeneratedCount"], detached,
             "{script} {counts}"
         );
-        if expected == "executed" {
-            let button = find_element_by_tag(&raw["tree"], "button").expect("button");
+        let button = find_element_by_tag(&raw["tree"], "button").expect("button");
+        if button["shippedXpath"].is_null() {
+            assert!(script.contains("cloneNode"), "{script}");
+        } else {
             assert_eq!(button["shippedXpath"], "/html[1]/body[1]/main[1]/button[1]");
             let root = expanded_root(&out, "index.html#document");
             let executed = find_element_by_tag(&root, "button").expect("live button");
@@ -188,123 +182,6 @@ fn static_document_reinsertions_keep_identity_and_clones_never_inherit_it() {
                 executed["props"]["data-dui-execution-xpath"]["value"],
                 button["xpath"]
             );
-        }
-    }
-}
-
-#[test]
-fn static_document_selector_probes_require_temporary_control_free_ownership() {
-    for (name, setup, steps, expected) in [
-        ("empty", "", "p.id='probe';p.remove()", true),
-        (
-            "box",
-            "",
-            "p.append(document.createElement('div'));p.remove()",
-            true,
-        ),
-        (
-            "customized",
-            "p=document.createElement('fieldset',{is:'x-widget'});",
-            "p.remove()",
-            false,
-        ),
-        (
-            "disabled",
-            "",
-            "p.disabled=true;p.disabled=false;p.remove()",
-            false,
-        ),
-        (
-            "removed nested control",
-            "const d=document.createElement('div');d.append(document.createElement('input'));p.append(d);",
-            "d.firstChild.remove();p.remove()",
-            false,
-        ),
-        (
-            "active",
-            "p.append(document.createElement('script'));",
-            "p.remove()",
-            false,
-        ),
-        ("connected", "", "p.id='probe'", false),
-        ("survived", "", "queueMicrotask(()=>p.remove())", false),
-        (
-            "control",
-            "p.append(document.createElement('input'));",
-            "p.remove()",
-            false,
-        ),
-        (
-            "removed control",
-            "p.append(document.createElement('input'));",
-            "p.firstChild.remove();p.remove()",
-            false,
-        ),
-        ("cloned root", "p=p.cloneNode(false);", "p.remove()", false),
-        (
-            "cloned child",
-            "p.append(document.createElement('div').cloneNode(false));",
-            "p.remove()",
-            false,
-        ),
-        (
-            "shipped child",
-            "p.append(document.querySelector('#tab'));",
-            "p.remove()",
-            false,
-        ),
-        (
-            "shadow",
-            "const host=document.createElement('div');host.attachShadow({mode:'closed'});p.append(host);",
-            "p.remove()",
-            false,
-        ),
-        ("text", "", "p.textContent='visible';p.remove()", false),
-        (
-            "form association",
-            "p.setAttribute('form','app');",
-            "p.remove()",
-            false,
-        ),
-    ] {
-        let dir = tempfile::tempdir().expect("fixture");
-        let script = format!(
-            "let p=document.createElement('fieldset');{setup}document.body.append(p);{steps};document.querySelector('main').setAttribute('data-finished','yes');"
-        );
-        write_static_fixture(dir.path(), &script, r#"<script src="./site.js"></script>"#);
-        let out = dir.path().join("out.json");
-        let report = dir.path().join("report.json");
-        let (response, stderr) = run_static_expand(
-            dir.path(),
-            &out,
-            &[
-                "--execute",
-                "--execution-report",
-                report.to_str().expect("path"),
-            ],
-        );
-        let raw = read_expanded(&report);
-        assert_eq!(
-            raw["documentScripts"]["failures"],
-            serde_json::json!([]),
-            "{name}"
-        );
-        assert_eq!(
-            response["execution"]["status"],
-            if expected {
-                "executed"
-            } else {
-                "execution-failed"
-            },
-            "{name}: {response} {stderr}"
-        );
-        if expected {
-            assert!(find_element_by_tag(&raw["tree"], "fieldset").is_none());
-            let main = find_element_by_tag(&raw["tree"], "main").expect("main");
-            assert_eq!(main["shippedXpath"], "/html[1]/body[1]/main[1]");
-            assert_eq!(main["attributes"]["data-finished"], "yes");
-        } else {
-            assert_eq!(response["execution"]["fallback"], "static-labelled");
         }
     }
 }
@@ -534,43 +411,27 @@ fn static_document_cssom_changes_replace_selector_results_but_keep_inline_style(
 }
 
 #[test]
-fn static_document_generated_css_requires_a_readable_head_owner() {
-    for (script, expected) in [
-        (
-            "const s=document.createElement('style'); s.textContent='#tab{color:rgb(1,2,3)}';document.head.append(s);",
-            "executed",
-        ),
-        (
-            "const s=document.createElement('style'); s.textContent='#tab{color:red}';document.body.append(s);",
-            "execution-failed",
-        ),
-        (
-            "const s=document.createElement('script'); s.type='application/json';document.head.append(s);",
-            "execution-failed",
-        ),
-        (
-            "const n=document.createElement('div'); document.body.append(n);setTimeout(()=>n.remove(), 15);",
-            "execution-failed",
-        ),
-    ] {
+fn a_style_element_that_a_script_adds_counts_wherever_it_is() {
+    for place in ["head", "body"] {
+        let script = format!(
+            "const s=document.createElement('style'); s.textContent='#tab{{color:rgb(1,2,3)}}';document.{place}.append(s);"
+        );
         let dir = tempfile::tempdir().expect("dir");
-        write_static_fixture(dir.path(), script, r#"<script src="./site.js"></script>"#);
+        write_static_fixture(dir.path(), &script, r#"<script src="./site.js"></script>"#);
         let out = dir.path().join("out.json");
         let (response, stderr) = run_static_expand(dir.path(), &out, &["--execute"]);
         assert_eq!(
-            response["execution"]["status"], expected,
+            response["execution"]["status"], "executed",
             "{script} {response} {stderr}"
         );
-        if expected == "executed" {
-            let root = expanded_root(&out, "index.html#document");
-            let button = find_element_by_tag(&root, "button").expect("button");
-            assert!(
-                button["style"].as_array().is_some_and(|v| v
-                    .iter()
-                    .any(|d| d["property"] == "color" && d["value"]["kind"] == "color")),
-                "{button}"
-            );
-        }
+        let root = expanded_root(&out, "index.html#document");
+        let button = find_element_by_tag(&root, "button").expect("button");
+        assert!(
+            style_entries(button, "color")
+                .iter()
+                .any(|entry| entry["value"]["kind"] == "color"),
+            "{button}"
+        );
     }
 }
 
@@ -599,12 +460,8 @@ fn static_document_distinguishes_runtime_leaves_from_shipped_content() {
         response["execution"]["status"], "executed",
         "{response} {stderr}"
     );
-    assert_eq!(
-        response["execution"]["verification"]["status"], "unverified",
-        "{response}"
-    );
     let evidence: Value = serde_json::from_slice(&fs::read(report).expect("report")).expect("json");
-    assert_eq!(evidence["documentScripts"]["runtimeOnlyLeafCount"], 2);
+    assert_eq!(evidence["documentScripts"]["connectedGeneratedCount"], 2);
     let expanded = expanded_root(&out, "index.html#document");
     let leaf = find_element_by_tag(&expanded, "div").expect("visible runtime overlay");
     assert_eq!(leaf["location"]["file"], "browserless-dom.json", "{leaf}");

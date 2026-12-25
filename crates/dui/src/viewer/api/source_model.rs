@@ -93,6 +93,7 @@ fn execute(
         revision,
         source_edit_ns,
         host_language: crate::os_language::preferred_language(),
+        host_scrollbar: crate::os_scrollbar::environment(),
         inputs_hash: None,
         component: component.to_owned(),
         route: request.given("route").map(str::to_owned),
@@ -125,11 +126,8 @@ fn static_result(status: &str, reason: &str, revision: u64) -> Response {
 
 fn time_selection(request: &Request) -> Result<ExecuteTimeSelection, Response> {
     match request.given("time") {
-        None => Ok(ExecuteTimeSelection::Combined),
-        Some("settle") => Ok(ExecuteTimeSelection::Settle),
-        Some(value) => value
-            .parse()
-            .map(ExecuteTimeSelection::TimeMs)
-            .map_err(|_| Response::error(400, "missing-or-invalid-time")),
+        None => Ok(ExecuteTimeSelection::default()),
+        Some(value) => ExecuteTimeSelection::from_text(value)
+            .ok_or_else(|| Response::error(400, "missing-or-invalid-time")),
     }
 }

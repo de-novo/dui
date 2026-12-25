@@ -235,6 +235,7 @@ impl Builder<'_> {
             width: shared_width.or_else(|| proven(width_auto, "width", control.width)),
             height: proven(height_auto, "height", control.height),
             only_ratio: false,
+            proportional: controls::kind_of(element) == Some(crate::controls::InputKind::Image),
         })
     }
 }

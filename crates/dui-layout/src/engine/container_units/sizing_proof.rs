@@ -2,7 +2,8 @@
 
 use super::{
     axis::ContainerAxis,
-    stretched_items::{column_item_stretches_inline, stretched_fractional_grid_item},
+    grid_columns::{columns_beside_contents, stretched_grid_item},
+    stretched_items::column_item_stretches_inline,
 };
 use crate::engine::{
     tree_build::{
@@ -378,15 +379,15 @@ impl AxisProof<'_, '_> {
             Display::Flex => column_item_stretches_inline(record, style, parent, parent_style),
             Display::Grid => {
                 // CSS Grid §6.6: an item that spans no column with an `auto` minimum has an
-                // automatic minimum of zero, and these columns all have a minimum of zero.
-                self.definite_with(true)
-                    && stretched_fractional_grid_item(
+                // automatic minimum of zero. In any other column the item has to set a
+                // minimum of its own, or its contents count.
+                columns_beside_contents(parent_style)
+                    .is_some_and(|zero_minimum| self.definite_with(zero_minimum))
+                    && stretched_grid_item(
                         self.builder,
                         self.indices,
-                        record,
-                        style,
-                        parent,
-                        parent_style,
+                        (record, style),
+                        (parent, parent_style),
                     )
                     && parent.display.as_deref() != Some("inline")
             }
