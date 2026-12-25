@@ -211,7 +211,7 @@ pub enum StyleProperty {
     /// decoration ink. The same on-screen concept covers native underline stroke patterns.
     TextDecorationStyle,
     /// CSS Text Decoration text-decoration-thickness: the stroke thickness of decoration
-    /// ink. Font-dependent automatic values stay unresolved until font metrics prove them.
+    /// ink. The keyword selects a sizing rule. The renderer computes its used width.
     TextDecorationThickness,
     /// CSS Text Decoration text-underline-offset: the outward or inward offset of underline
     /// ink from its zero position. Decoration ink is paint-only.

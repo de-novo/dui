@@ -402,22 +402,6 @@ export function deriveCells(): {
     style(property, { kind: "token" }, "token");
     if (accepted.unresolved) style(property, { kind: "unresolved" }, "unresolved");
   }
-  for (const keyword of ["auto", "from-font"]) {
-    cells.push({
-      id: `style.textDecorationThickness=${keyword}`,
-      group: "style",
-      property: "textDecorationThickness",
-      value: {
-        kind: "unresolved",
-        text: keyword,
-        reason:
-          keyword === "auto"
-            ? "text-decoration-thickness auto requires user-agent or font metrics to choose a thickness"
-            : "text-decoration-thickness from-font requires first-available-font underline metrics",
-        refinement: { kind: "keyword", value: keyword },
-      },
-    });
-  }
   for (const form of ["full", "line-only", "none"]) {
     cells.push({ id: `input.text-decoration=${form}`, group: "input", name: form });
   }

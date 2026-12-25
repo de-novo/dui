@@ -1,5 +1,6 @@
 # dui 源码模型
 > 2026-12-26：英文版新增了以边框盒为图层范围的合成方式 `opacityCompositing: bounded-group`。本译文尚未同步。
+> 2026-12-26：英文版新增了 `textDecorationThickness` 的 `auto` 和 `from-font` 关键字及无法读取字体度量时的处理规则。本译文尚未同步。
 > 2026-12-26：英文版新增了 Flutter 行高和基线的 `fontMetricsRounding: line-from-bottom` 取整规则及测量用例。本译文尚未同步。
 > 2026-12-26：英文版新增了 `invisibleCharacterMarks` 的 `separators` 和 `ignorables` 以及 GTK 和 TextKit 的测量结果。本译文尚未同步。
 > 2026-12-26：英文版新增了在内容上方绘制边框的 `foregroundLayers: border` 值。本译文尚未同步。

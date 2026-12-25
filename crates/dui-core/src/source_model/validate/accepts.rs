@@ -296,17 +296,6 @@ pub fn style_keywords(property: StyleProperty) -> Vec<&'static str> {
     words
 }
 
-pub(super) fn accepts_refinement(property: StyleProperty, value: &StyleValue) -> bool {
-    if accepts(property, value) {
-        return true;
-    }
-    property == StyleProperty::TextDecorationThickness
-        && matches!(
-            value,
-            StyleValue::Keyword { value } if value == "auto" || value == "from-font"
-        )
-}
-
 fn underline_position_keywords(value: &str) -> bool {
     let tokens = value.split_ascii_whitespace().collect::<Vec<_>>();
     match tokens.as_slice() {

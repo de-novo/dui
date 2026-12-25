@@ -1,5 +1,6 @@
 # dui 소스 모델
 > 2026-12-26: 영어판에 그리기 범위를 상자로 제한하는 합성 방식 `opacityCompositing: bounded-group`이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-26: 영어판에 `textDecorationThickness`의 `auto`와 `from-font` 키워드 및 글꼴 측정값을 구할 수 없을 때의 처리 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-26: 영어판에 Flutter의 줄 높이와 기준선을 계산하는 `fontMetricsRounding: line-from-bottom` 규칙과 측정 사례가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-26: 영어판에 `invisibleCharacterMarks`의 `separators`와 `ignorables`, GTK와 TextKit의 측정 결과가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-26: 영어판에 내용 위에 테두리를 그리는 `foregroundLayers: border` 값이 추가되었다. 이 번역은 아직 동기화되지 않았다.
