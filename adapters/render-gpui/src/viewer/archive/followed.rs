@@ -23,7 +23,7 @@ pub(super) struct Followed {
 impl Archive {
     /// Takes in the screens and links that the sources have by now, and names the cards that
     /// came. The `selected` card keeps its place also when its screen is gone.
-    pub(in crate::viewer) fn follow_map(
+    pub fn follow_map(
         &mut self,
         map: &Value,
         selected: Option<usize>,
