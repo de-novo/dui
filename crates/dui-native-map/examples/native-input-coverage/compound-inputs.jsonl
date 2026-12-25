@@ -25,6 +25,7 @@
 [{"input":"Compose/androidx.compose.ui.graphics.vector.VectorGroup.scaleY","value":2}]
 [{"input":"Compose/androidx.compose.ui.graphics.vector.VectorGroup.translationX","value":12,"unit":"px"}]
 [{"input":"Compose/androidx.compose.ui.graphics.vector.VectorGroup.translationY","value":12,"unit":"px"}]
+[{"input":"Compose/androidx.compose.ui.text.AnnotatedString.Builder.withBulletList","value":{"bullet.shape":{"value":"RectangleShape"},"bullet.width":{"value":0.5,"unit":"em"},"bullet.height":{"value":0.5,"unit":"em"},"bullet.padding":{"value":0.3,"unit":"em"}}}]
 [{"input":"Flutter/cupertino.CupertinoPicker.useMagnifier","value":true},{"input":"Flutter/cupertino.CupertinoPicker.magnification","value":1.25}]
 [{"input":"Flutter/material.DatePickerThemeData.rangePickerBackgroundColor","value":[255,255,255,255]},{"input":"Flutter/material.DatePickerThemeData.rangePickerElevation","value":3,"unit":"dp"},{"input":"Flutter/material.DatePickerThemeData.rangePickerSurfaceTintColor","value":[218,34,55,255]}]
 [{"input":"Flutter/widgets.SizedBox.width","value":20,"unit":"dp","on":"overlay"},{"input":"Flutter/widgets.SizedBox.height","value":20,"unit":"dp","on":"overlay"},{"input":"Flutter/material.InkResponse.highlightShape","value":"circle"}]

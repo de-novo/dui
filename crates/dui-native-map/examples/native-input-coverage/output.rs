@@ -90,3 +90,55 @@ pub fn changes<'a>(
     }
     Ok(found)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn element(style: Value, parts: Value) -> Element {
+        serde_json::from_value(json!({"style":style,"parts":parts,"unresolvedStyle":[]}))
+            .expect("element")
+    }
+
+    fn effect(full: &Element, control: &Element) -> bool {
+        let declared = BTreeSet::from(["width".to_owned()]);
+        !changes(full, control, &declared, &[])
+            .expect("compare")
+            .is_empty()
+    }
+
+    #[test]
+    fn compare_each_part_and_state_even_if_the_same_property_follows() {
+        let part = |on: &str, state: &str, n: i32| {
+            json!({"on":on,"state":state,"unresolvedStyle":[],
+           "style":[{"property":"width","value":{"kind":"length","value":n,"unit":"px"}}]})
+        };
+        let a = part("icon", "hot", 5);
+        let b = part("label", "hot", 6);
+        let c = part("icon", "cold", 7);
+        let before = element(json!([]), json!([a, b, c]));
+        let reordered = element(json!([]), json!([c, a, b]));
+        assert!(!effect(&reordered, &before));
+        let changed = element(json!([]), json!([part("icon", "hot", 6), b, c]));
+        assert!(effect(&changed, &before));
+    }
+
+    #[test]
+    fn neither_an_overridden_write_nor_a_placeholder_is_a_witness() {
+        let width = |value: Value| json!({"property":"width","value":value});
+        let first = width(json!({"kind":"length","value":12,"unit":"px"}));
+        let last = width(json!({"kind":"length","value":16,"unit":"px"}));
+        let control = element(json!([last]), json!([]));
+        assert!(!effect(&element(json!([first, last]), json!([])), &control));
+        for value in [
+            json!({"kind":"unresolved","reason":"missing","text":"width"}),
+            json!({"kind":"color","value":"#112233ff"}),
+        ] {
+            assert!(!effect(
+                &element(json!([width(value)]), json!([])),
+                &control
+            ));
+        }
+    }
+}

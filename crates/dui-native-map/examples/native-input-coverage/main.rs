@@ -48,13 +48,7 @@ fn node<T: DeserializeOwned>(script: &str, input: &[u8]) -> Result<T> {
 fn main() -> Result<()> {
     let catalog = Catalog::read()?;
     let mut cases = inputs::cases(&catalog, node(SAMPLES, &[])?)?;
-    let controls = cases.len();
-    let expected: Vec<_> = inputs::controls()
-        .map(|(case, expected)| {
-            cases.push(case);
-            expected
-        })
-        .collect();
+    cases.extend(inputs::controls());
     let mut missing = catalog.destinations.clone();
     // Send the full list and the identical list minus exactly one occurrence. In
     // particular, a group may need its subject in the middle, not at the end.
@@ -63,13 +57,13 @@ fn main() -> Result<()> {
     if results.len() != pairs.len() {
         return Err("native converter did not return one result per element".into());
     }
-    for (index, (case, pair)) in cases.iter().zip(results.chunks_exact(2)).enumerate() {
+    for (case, [full, control]) in cases.iter().zip(results.as_chunks::<2>().0) {
         let properties = &catalog.destinations[&case.id];
-        let changes = output::changes(&pair[0], &pair[1], properties, catalog.defaults(&case.id))?;
-        if index >= controls {
+        let changes = output::changes(full, control, properties, catalog.defaults(&case.id))?;
+        if let Some(expected) = case.expected {
             assert_eq!(
                 changes,
-                expected[index - controls].into_iter().collect(),
+                expected.iter().copied().collect(),
                 "negative control for {}",
                 case.id
             );
@@ -79,7 +73,10 @@ fn main() -> Result<()> {
     }
     if !missing.is_empty() {
         for (id, props) in &missing {
-            let count = cases[..controls].iter().filter(|c| c.id == *id).count();
+            let count = cases
+                .iter()
+                .filter(|c| c.expected.is_none() && c.id == *id)
+                .count();
             eprintln!("{id}: no attributable typed change in {count} cases for {props:?}");
         }
         return Err(format!("{} native inputs lack a witness", missing.len()).into());

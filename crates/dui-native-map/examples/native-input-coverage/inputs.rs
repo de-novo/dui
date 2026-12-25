@@ -97,6 +97,7 @@ pub struct Case {
     pub id: String,
     facts: Vec<Value>,
     at: usize,
+    pub expected: Option<&'static [&'static str]>,
 }
 
 impl Case {
@@ -130,7 +131,9 @@ fn fact(id: &str, mut fields: Value) -> Result<Value> {
     }
     fields["platform"] = json!(platform);
     fields["path"] = json!(path);
-    fields["from"] = json!({"syntax":"inline","text":id,"location":{"file":"sample","line":1,"column":1,"start":0,"end":id.len()}});
+    // One line is one declaration. The converter groups components of a text
+    // shadow by source span, so all members must refer to the same declaration.
+    fields["from"] = json!({"syntax":"inline","text":"sample","location":{"file":"sample","line":1,"column":1,"start":0,"end":6}});
     Ok(fields)
 }
 
@@ -146,7 +149,7 @@ pub fn cases(catalog: &Catalog, samples: Vec<Vec<Value>>) -> Result<Vec<Case>> {
         let at = facts.len() - 1;
         examples.entry(id).or_default().push((facts, at));
     }
-    let extra = fs::read_to_string("fixtures/native-styles/compound-inputs.jsonl")?;
+    let extra = include_str!("compound-inputs.jsonl");
     for line in extra.lines() {
         let mut ids = Vec::new();
         let mut facts = Vec::new();
@@ -176,6 +179,7 @@ pub fn cases(catalog: &Catalog, samples: Vec<Vec<Value>>) -> Result<Vec<Case>> {
                     id: id.clone(),
                     facts,
                     at: *at,
+                    expected: None,
                 });
             }
         }
@@ -183,29 +187,31 @@ pub fn cases(catalog: &Catalog, samples: Vec<Vec<Value>>) -> Result<Vec<Case>> {
     Ok(out)
 }
 
-pub fn controls() -> impl Iterator<Item = (Case, Option<&'static str>)> {
-    [
-        ("Android/R.attr.layout_width", json!({"value":"bad"}), None),
+pub fn controls() -> impl Iterator<Item = Case> {
+    // A bad length, disabled line color, an all-default bullet list, and a
+    // real width whose incidental box-sizing default must not earn credit.
+    let cases: [(&str, Value, &[&str]); 4] = [
+        ("Android/R.attr.layout_width", json!({"value":"bad"}), &[]),
         (
             "GTK/TextTag.underline-rgba",
             json!({"value":[1,2,3,255]}),
-            None,
+            &[],
+        ),
+        (
+            "Compose/androidx.compose.ui.text.AnnotatedString.Builder.withBulletList",
+            json!({"value":{}}),
+            &[],
         ),
         (
             "Android/R.attr.layout_width",
             json!({"value":33,"unit":"dp"}),
-            Some("width"),
+            &["width"],
         ),
-    ]
-    .into_iter()
-    .map(|(id, fields, expected)| {
-        (
-            Case {
-                id: id.into(),
-                facts: vec![fact(id, fields).expect("control fact")],
-                at: 0,
-            },
-            expected,
-        )
+    ];
+    cases.into_iter().map(|(id, fields, expected)| Case {
+        id: id.into(),
+        facts: vec![fact(id, fields).expect("control fact")],
+        at: 0,
+        expected: Some(expected),
     })
 }
