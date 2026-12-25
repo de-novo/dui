@@ -200,8 +200,8 @@ document.body.dataset.sizes = values.join(',');
 #[test]
 fn feature_detected_missing_browser_apis_are_reported_without_library_matching() {
     let output = run_timer_fixture(
-        r#"if (typeof BroadcastChannel === 'undefined') {
-  document.body.setAttribute('data-broadcast-channel', 'missing');
+        r#"if (typeof SharedWorker === 'undefined') {
+  document.body.setAttribute('data-shared-worker', 'missing');
 }
 if (typeof window.MessageChannel === 'undefined') {
   document.body.setAttribute('data-message-channel', 'missing');
@@ -211,7 +211,7 @@ if (typeof window.MessageChannel === 'undefined') {
         .as_array()
         .expect("missingBrowserApis");
     assert!(
-        missing.iter().any(|name| name == "BroadcastChannel"),
+        missing.iter().any(|name| name == "SharedWorker"),
         "{missing:?}"
     );
     assert!(
@@ -225,19 +225,19 @@ fn missing_browser_api_diagnostics_preserve_window_feature_detection() {
     let output = run_timer_fixture(&order_recorder(
         r#"const owner = document.defaultView;
 if (owner instanceof Window && owner instanceof EventTarget) mark('window');
-if (!Object.hasOwn(owner, 'BroadcastChannel')) mark('absent');
+if (!Object.hasOwn(owner, 'SharedWorker')) mark('absent');
 if (!('LaunchParams' in owner)) mark('guarded');
-if ('BroadcastChannel' in owner) new owner.BroadcastChannel('unexpected');
+if ('SharedWorker' in owner) new owner.SharedWorker('unexpected');
 else mark('fallback');
-if (owner.BroadcastChannel === undefined) mark('undefined');
-try { BroadcastChannel; } catch (error) { mark(error.name); }
+if (owner.SharedWorker === undefined) mark('undefined');
+try { SharedWorker; } catch (error) { mark(error.name); }
 const element = document.createElement('div');
-element.id = 'BroadcastChannel';
+element.id = 'SharedWorker';
 document.body.append(element);
-if ('BroadcastChannel' in owner && owner.BroadcastChannel === element) mark('named');
+if ('SharedWorker' in owner && owner.SharedWorker === element) mark('named');
 element.remove();
-owner.BroadcastChannel = class {};
-if ('BroadcastChannel' in owner && new BroadcastChannel() instanceof owner.BroadcastChannel) mark('installed');"#,
+owner.SharedWorker = class {};
+if ('SharedWorker' in owner && new SharedWorker() instanceof owner.SharedWorker) mark('installed');"#,
     ));
     assert_eq!(
         order_attribute(&output),
@@ -254,7 +254,7 @@ if ('BroadcastChannel' in owner && new BroadcastChannel() instanceof owner.Broad
     assert_eq!(
         missing
             .iter()
-            .filter(|name| *name == "BroadcastChannel")
+            .filter(|name| *name == "SharedWorker")
             .count(),
         1,
         "{missing:?}"

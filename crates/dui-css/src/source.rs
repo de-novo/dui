@@ -2,8 +2,8 @@
 //!
 //! Adapters own file discovery and reading. This crate receives already loaded text and, when
 //! available, the tree-sitter tree produced from exactly that text.
-use crate::syntax::{consume_css_escape, find_subslice, skip_string};
-use std::borrow::Cow;
+use crate::syntax::{consume_css_escape, find_subslice, skip_string, without_unread_declarations};
+use std::{borrow::Cow, ops::Range};
 
 use dui_core::source_model::Location;
 use tree_sitter::{Node as Ast, Parser, Tree};
@@ -29,6 +29,19 @@ pub trait Stylesheet {
                 + 1,
             start: node.start_byte() as u32,
             end: node.end_byte() as u32,
+        }
+    }
+
+    /// The place of a byte range that no node of the tree stands for.
+    fn loc_of(&self, range: Range<usize>) -> Location {
+        let before = &self.src()[..range.start];
+        let line_start = before.rfind('\n').map_or(0, |end| end + 1);
+        Location {
+            file: self.path().into(),
+            line: before.matches('\n').count() as u32 + 1,
+            column: before[line_start..].chars().count() as u32 + 1,
+            start: range.start as u32,
+            end: range.end as u32,
         }
     }
 }
@@ -110,7 +123,16 @@ impl Stylesheet for OffsetStylesheetFile {
     }
 
     fn loc(&self, node: Ast<'_>) -> Location {
-        let mut loc = self.file.loc(node);
+        self.shifted(self.file.loc(node))
+    }
+
+    fn loc_of(&self, range: Range<usize>) -> Location {
+        self.shifted(self.file.loc_of(range))
+    }
+}
+
+impl OffsetStylesheetFile {
+    fn shifted(&self, mut loc: Location) -> Location {
         if loc.line == 1 {
             loc.column = self.column.saturating_add(loc.column.saturating_sub(1));
         }
@@ -159,9 +181,15 @@ pub fn parse_stylesheet(
 /// Escapes are valid identifier code points too (CSS Syntax §2.1): `\#` or a hex escape
 /// can occur in an ID selector even though the grammar accepts escapes only in class
 /// names. Replace each complete escape with same-length ASCII name bytes so the grammar
-/// sees the same rule structure. A keyframe offset gets a digit for its decimal point
+/// sees the same rule structure. What a browser drops from a block becomes spaces
+/// (`syntax::unread_declarations`), and a keyframe offset gets a digit for its decimal point
 /// (`keyframe_offsets`). Selectors and values still come from the original source.
 pub fn parser_input(src: &str) -> Cow<'_, str> {
+    crate::keyframe_offsets::without_points(without_unread_declarations(with_plain_tokens(src)))
+}
+
+/// `src` with ASCII name bytes for every url body, escape and non-ASCII name.
+pub(crate) fn with_plain_tokens(src: &str) -> Cow<'_, str> {
     let bytes = src.as_bytes();
     let mut masked: Option<Vec<u8>> = None;
     let mut i = 0usize;
@@ -202,12 +230,12 @@ pub fn parser_input(src: &str) -> Cow<'_, str> {
             _ => i += 1,
         }
     }
-    crate::keyframe_offsets::without_points(match masked.map(String::from_utf8) {
+    match masked.map(String::from_utf8) {
         Some(Ok(text)) => Cow::Owned(text),
         // Only whole UTF-8 sequences are replaced by ASCII bytes, so the
         // result is always UTF-8; fall back to the source if that ever does not hold.
         Some(Err(_)) | None => Cow::Borrowed(src),
-    })
+    }
 }
 
 fn is_name_byte(byte: u8) -> bool {

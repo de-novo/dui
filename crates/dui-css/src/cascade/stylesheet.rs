@@ -1,5 +1,6 @@
 //! Reads one or more stylesheets into a cascade table.
 
+use super::diagnostics::unread_declaration_diagnostics;
 use super::table::{CascadeTable, Context, WalkState, empty_cascade_table, finish_cascade_table};
 use super::walk::walk;
 use crate::source::Stylesheet;
@@ -14,42 +15,11 @@ pub struct IndependentStylesheet<'a, S: Stylesheet + ?Sized> {
 }
 
 pub fn parse_file<S: Stylesheet + ?Sized>(file: &S) -> CascadeTable {
-    parse_file_impl(file, Vec::new())
-}
-
-/// Parse concatenated sheets without letting one sheet's `@namespace` scope into the next.
-/// `sheet_starts` is the ordered byte offset of every sheet in the concatenated text.
-pub fn parse_concatenated_file<S: Stylesheet + ?Sized>(
-    file: &S,
-    sheet_starts: &[u32],
-) -> CascadeTable {
-    let mut starts: Vec<usize> = sheet_starts.iter().map(|start| *start as usize).collect();
-    starts.sort_unstable();
-    starts.dedup();
-    parse_file_impl(file, starts)
-}
-
-fn parse_file_impl<S: Stylesheet + ?Sized>(file: &S, sheet_starts: Vec<usize>) -> CascadeTable {
-    let mut out = empty_cascade_table();
-    let root = file.tree().root_node();
-    let error_ranges = unrecoverable_errors(file.src(), root)
-        .into_iter()
-        .map(|node| (node.start_byte(), node.end_byte()))
-        .collect();
-    let mut state = WalkState {
-        layers: LayerTree::default(),
-        serial: 0,
-        order: 0,
-        error_ranges,
-        default_namespace: None,
-        sheet_starts,
-        active_sheet: None,
-        namespace_closed: false,
-        out: &mut out,
-    };
-    walk(file, root, &Context::default(), &mut state);
-    let progress = state.into_progress();
-    finish_cascade_table(out, progress.0, &[], &[])
+    parse_independent_files(&[IndependentStylesheet {
+        file,
+        order_tied: false,
+        order_group: 0,
+    }])
 }
 
 /// Parse independent sheets as one document-ordered cascade without letting a parse error,
@@ -67,6 +37,7 @@ pub fn parse_independent_files<S: Stylesheet + ?Sized>(
     let mut keyframes_ranges = Vec::new();
     for input in inputs {
         let file = input.file;
+        out.drops.extend(unread_declaration_diagnostics(file));
         let rules_start = out.model.rules.len();
         let keyframes_start = out.model.keyframes.len();
         let root = file.tree().root_node();
@@ -80,8 +51,6 @@ pub fn parse_independent_files<S: Stylesheet + ?Sized>(
             order,
             error_ranges,
             default_namespace: None,
-            sheet_starts: Vec::new(),
-            active_sheet: None,
             namespace_closed: false,
             out: &mut out,
         };

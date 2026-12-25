@@ -36,9 +36,7 @@ pub use shorthand::background::{
 };
 pub use shorthand::expand::expand_declaration;
 pub use shorthand::list_style::parse_list_style;
-pub use stylesheet::{
-    IndependentStylesheet, parse_concatenated_file, parse_file, parse_independent_files,
-};
+pub use stylesheet::{IndependentStylesheet, parse_file, parse_independent_files};
 pub use table::CascadeTable;
 pub use text::split_declarations;
 pub use typed_value::typed_value;
