@@ -60,16 +60,25 @@ fn an_address_that_a_later_save_replaced_is_not_asked_for_again() {
         server.update(&format!("/part.js?t={number}"), &text);
     };
     let asked = |number: usize| server.questions(&format!("/part.js?t={number}"));
+    // The shown page can finish before the map even knows that the other pictures
+    // are old. Wait for the saved version on each of them before saving again.
+    let all_show = |number: usize| {
+        let text = format!("{number} notes");
+        let cards = viewer.until_all("all screens have it", |card| {
+            is_current(card) && viewer.picture(card).contains(&text)
+        });
+        assert_eq!(cards.len(), 1 + OTHERS.len());
+    };
     for number in 1..=5 {
         save(number);
         card = next(&viewer, "the save shows", &card);
         assert!(viewer.picture(&card).contains(&format!("{number} notes")));
-        viewer.until_all("all screens have it", is_current);
+        all_show(number);
     }
     let before = [asked(1), asked(2)];
     save(6);
     next(&viewer, "the last save shows", &card);
-    viewer.until_all("all screens have it", is_current);
+    all_show(6);
     assert_eq!([asked(1), asked(2)], before);
 }
 
