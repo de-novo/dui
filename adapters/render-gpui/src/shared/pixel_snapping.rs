@@ -338,7 +338,11 @@ mod tests {
             (settled.width, settled.height) = (10.3, 10.3);
             let value = crate::RValue::Keyword(edges.into());
             let values = Values::from([("edgeAntialiasing".into(), value)]);
-            settle_edges(&mut settled, &[("b".to_owned(), values)].into(), 1.0);
+            settle_edges(
+                &mut settled,
+                &StyleTable::from_iter([("b".to_owned(), values)]),
+                1.0,
+            );
             settled
         };
         let rough = settled("none");
@@ -358,7 +362,11 @@ mod tests {
             (settled.x, settled.width) = (10.5, 10.0);
             let value = crate::RValue::Keyword(edges.into());
             let values = Values::from([("edgeAntialiasing".into(), value)]);
-            settle_edges(&mut settled, &[("b".to_owned(), values)].into(), 1.0);
+            settle_edges(
+                &mut settled,
+                &StyleTable::from_iter([("b".to_owned(), values)]),
+                1.0,
+            );
             settled.x + settled.width
         };
         assert_eq!([right_edge("none"), right_edge("top")], [20.0, 21.0]);
@@ -474,7 +482,7 @@ mod tests {
                 .map(|(name, value)| ((*name).to_owned(), value.clone()));
             apply(
                 &mut day,
-                &[("b".to_owned(), values.collect())].into(),
+                &StyleTable::from_iter([("b".to_owned(), values.collect())]),
                 1.0,
                 false,
             );
