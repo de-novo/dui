@@ -289,10 +289,12 @@ async fn collect_element(
         }
         // SVG painting walks the children of the drawing.
         if node["tag"] == "svg" {
-            let own_units = |node: &Value| element_units(&units, node);
-            let drawing = crate::wip_time("drawing", || {
-                vector_values::drawing(node, inherited.values, tokens, env, &own_units, true)
-            });
+            let drawing = vector_values::Drawing {
+                tokens,
+                env,
+                units: &|node: &Value| element_units(&units, node),
+            };
+            let drawing = crate::wip_time("drawing", || drawing.copy(node, inherited.values));
             crate::wip_time("keep_drawing", || context.keep_drawing(id, drawing));
         } else {
             crate::wip_time("paint_node", || {
@@ -488,7 +490,6 @@ pub(super) async fn settled_paint_context(
         &mut context,
     )
     .await;
-    context.drawings.settle();
     Some(context)
 }
 
