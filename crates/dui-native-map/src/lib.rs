@@ -8,6 +8,7 @@
 
 mod areas;
 pub mod drawing;
+pub mod flutter;
 pub mod foundation;
 pub mod inputs;
 pub mod not_ported;
