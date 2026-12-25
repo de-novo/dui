@@ -272,6 +272,12 @@ pub enum FollowStep {
     /// The page computed for longer than its work budget and was ended. `output` names what it
     /// had loaded.
     Stuck { reason: String, output: Value },
+    /// The page computes for long already after a word of the server and takes in nothing more
+    /// until `over` is set. `output` names what it had loaded.
+    Computing {
+        output: Value,
+        over: Arc<AtomicBool>,
+    },
 }
 
 /// Why a followed document ended.

@@ -88,3 +88,27 @@ fn a_repair_is_not_kept_waiting_by_the_page_that_hangs() {
     println!("the repair showed after {:?}", repaired.elapsed());
     assert!(viewer.picture(&good).contains("five notes"));
 }
+
+#[test]
+fn a_repair_ends_the_page_that_computes_since_the_save_before() {
+    let server = Server::default();
+    server.give("/part.js", Some(text("four notes")));
+    let viewer = Viewer::open(&server, SCRIPT);
+    let good = viewer.until("the page opens", is_current);
+    server.wait_for_the_open_page();
+    server.give("/part.js", Some(LOOP.to_owned()));
+    server.give("/part.js?2", Some(LOOP.to_owned()));
+    server.tell("/part.js?2");
+    thread::sleep(Duration::from_secs(1));
+    // A server that names files by their version gives the present one at each address.
+    server.give("/part.js", Some(text("five notes")));
+    server.give("/part.js?2", Some(text("five notes")));
+    let repaired = Instant::now();
+    let good = next(&viewer, "the repair shows", &good);
+    println!("the repair showed after {:?}", repaired.elapsed());
+    assert!(viewer.picture(&good).contains("five notes"));
+    assert!(
+        repaired.elapsed() < Duration::from_secs(9),
+        "the limit was waited for"
+    );
+}

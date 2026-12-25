@@ -2,7 +2,7 @@
 
 use super::{
     Condition, Inner, Outcome, ended,
-    repair::{Ended, has_changed, unless_repaired, wait_for_repair},
+    repair::{Ended, has_changed, is_overtaken, unless_repaired, wait_for_repair},
     screens::Restylable,
 };
 use crate::{
@@ -51,6 +51,7 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
     while !ended(cancel) {
         let mut opened = false;
         let mut lost = None;
+        let mut overtaken = false;
         // What the page loaded, once it ended.
         let mut last = None;
         let before = stuck.take();
@@ -59,6 +60,11 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
             let mut page = Page::open(origin, work, attempt)?;
             page.execute.opened_with = opened_with.as_ref().map(|(file, _)| file.clone());
             browserless_expand::served_model(page.model(), &page.request(), &mut |step| {
+                if let ServedStep::Computing { inputs, over } = &step {
+                    let goes_on = || !ended(attempt) && !ended(over);
+                    overtaken = is_overtaken(inner, screen, inputs, &goes_on);
+                    return !overtaken;
+                }
                 let outcome = page.outcome(step);
                 if let Some((end, _)) = &outcome {
                     last = Some(Ended::of(end));
@@ -85,6 +91,11 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
         };
         if let Some(script) = lost {
             wait_for_repair(origin, &script, cancel);
+            continue;
+        }
+        if overtaken {
+            inner.change(cancel, |state| state.server_spoke());
+            say(Condition::Loading);
             continue;
         }
         match end {

@@ -69,6 +69,28 @@ pub(super) fn unless_repaired<T>(
     (!ended(&repaired)).then_some(end)
 }
 
+/// Waits while a page computes for long, after a change of what it loaded into `inputs`. True as soon
+/// as the server has another version of what came with that change: the page cannot hear of it.
+pub(super) fn is_overtaken(
+    inner: &Inner,
+    screen: &str,
+    inputs: &ServedInputs,
+    computes: &dyn Fn() -> bool,
+) -> bool {
+    let pictured = inner.lock().map(|state| state.screens.loaded(screen));
+    let mut loaded = inputs.clone();
+    // The page has older files as well, which may have another version for as long as it is open.
+    loaded.retain(|input, answer| {
+        !input.is_document() && pictured.as_ref().and_then(|it| it.get(input)) != Some(answer)
+    });
+    let page = Ended {
+        likely: loaded.keys().take(LIKELY_FILES).cloned().collect(),
+        loaded,
+        is_drawn: false,
+    };
+    !page.loaded.is_empty() && has_changed(inner, screen, &page, computes)
+}
+
 /// Waits until the server answers `script`, for a while.
 pub(super) fn wait_for_repair(origin: &Url, script: &ServedInput, cancel: &AtomicBool) {
     let started = Instant::now();
