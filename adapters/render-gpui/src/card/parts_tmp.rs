@@ -52,6 +52,7 @@ fn parts() {
             part("report", &mut || drop(report.take()));
             part("kept", &mut || drop(kept.take()));
             part("nodes", &mut || drop(std::mem::take(&mut context.nodes)));
+            part("drawings", &mut || drop(std::mem::take(&mut context.drawings)));
             part("styles", &mut || drop(std::mem::take(&mut context.styles)));
             let mut context = Some(context);
             part("context rest", &mut || drop(context.take()));

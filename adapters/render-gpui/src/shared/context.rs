@@ -23,17 +23,17 @@ pub struct SharedPaintContext {
     // Inline fragment owners can be absent from the layout box hierarchy.
     pub(crate) scroll_x: RefCell<BTreeMap<String, f64>>,
     pub(super) clips: BTreeMap<String, Vec<sm::ClipShapeClip>>,
-    pub(super) opacities: BTreeMap<String, f32>,
+    pub(crate) opacities: BTreeMap<String, f32>,
     pub(crate) styles: super::style_table::StyleTable,
     /// The element that holds each element and text node.
-    pub(super) parents: BTreeMap<String, String>,
+    pub(crate) parents: BTreeMap<String, String>,
     /// The boxes whose decoration lines cross each text node, outermost first.
-    pub(super) decorations: BTreeMap<String, Vec<Rc<DecoratingBox>>>,
+    pub(crate) decorations: BTreeMap<String, Vec<Rc<DecoratingBox>>>,
     /// The model comes from web sources: see [`text_font::is_web`].
     pub(super) web: bool,
     pub(crate) nodes: super::node_table::NodeTable,
-    pub(super) drawings: super::drawing_copies::DrawingCopies,
-    pub(super) units: Rc<LengthUnitsById>,
+    pub(crate) drawings: super::drawing_copies::DrawingCopies,
+    pub(crate) units: Rc<LengthUnitsById>,
     /// The text boxes of each element's drawing, as layout broke them into lines.
     pub(crate) drawing_text: Rc<DrawingTextLayouts>,
     pub(crate) marker_color_overrides: BTreeMap<String, u32>,
