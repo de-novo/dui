@@ -1,7 +1,7 @@
 //! Operating-system language reading. This module is the shell boundary for issue #793:
 //! expansion itself stays pure and receives the result as an explicit input.
 
-#[cfg(any(target_os = "macos", target_os = "windows"))]
+#[cfg(any(target_os = "macos", target_os = "windows", all(test, unix)))]
 use std::process::Command;
 
 /// Returns the user's first preferred UI language as a canonical BCP 47 tag.
@@ -20,14 +20,11 @@ pub(crate) fn report_language() -> (Option<String>, &'static str) {
 fn raw_preferred_language() -> Option<String> {
     #[cfg(target_os = "macos")]
     {
-        let output = Command::new("defaults")
-            .args(["read", "-g", "AppleLanguages"])
-            .output()
-            .ok()?;
-        if !output.status.success() {
-            return None;
-        }
-        parse_apple_languages(&String::from_utf8_lossy(&output.stdout))
+        apple_languages(
+            Command::new("defaults")
+                .args(["read", "-g", "AppleLanguages"])
+                .stdin(std::process::Stdio::null()),
+        )
     }
 
     #[cfg(target_os = "linux")]
@@ -64,6 +61,31 @@ fn raw_preferred_language() -> Option<String> {
     {
         None
     }
+}
+
+/// On macOS a concurrent spawn can inherit a pipe between its creation and setting
+/// close-on-exec. An open page could then keep a loader waiting for pipe EOF
+/// long after `defaults` exited. Read its answer as soon as the command exits.
+#[cfg(any(target_os = "macos", all(test, unix)))]
+fn apple_languages(command: &mut Command) -> Option<String> {
+    use std::{
+        io::{Read as _, Seek as _},
+        process::Stdio,
+    };
+
+    let mut output = tempfile::tempfile().ok()?;
+    let status = command
+        .stdout(output.try_clone().ok()?)
+        .stderr(Stdio::null())
+        .status()
+        .ok()?;
+    if !status.success() {
+        return None;
+    }
+    output.rewind().ok()?;
+    let mut languages = String::new();
+    output.read_to_string(&mut languages).ok()?;
+    parse_apple_languages(&languages)
 }
 
 /// Parses the parenthesized comma list printed by `defaults read -g AppleLanguages`.
@@ -132,6 +154,33 @@ fn canonical_tag(tag: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn a_child_that_keeps_the_output_open_cannot_delay_the_language() {
+        use std::{io::pipe, sync::mpsc, thread, time::Duration};
+
+        // The command exits, but its other process keeps both output descriptors
+        // until the test closes the input. This forces the inherited-writer race.
+        let (input, release) = pipe().expect("input");
+        let (send, receive) = mpsc::channel();
+        thread::scope(|scope| {
+            scope.spawn(move || {
+                let script = r#"exec 3<&0
+                    (read -r line <&3) &
+                    printf '(\n    "ko-KR"\n)\n'"#;
+                let language =
+                    apple_languages(Command::new("sh").args(["-c", script]).stdin(input));
+                send.send(language).expect("reader");
+            });
+            let answer = receive.recv_timeout(Duration::from_secs(5));
+            drop(release);
+            assert_eq!(
+                answer.expect("the command exited").as_deref(),
+                Some("ko-KR")
+            );
+        });
+    }
 
     #[test]
     fn apple_languages_uses_the_first_quoted_entry() {
