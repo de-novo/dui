@@ -34,6 +34,8 @@ const REPAIR_WAIT: Duration = Duration::from_secs(10);
 /// How long a page that ended without a word of what it loaded waits, for a change of what is known
 /// of the server. A busy machine can be the reason for such an end.
 const UNNAMED_WAIT: Duration = Duration::from_secs(30);
+/// How often a server that tells its pages nothing is asked for another version of a drawn one.
+const BUILD_CHECK: Duration = Duration::from_secs(1);
 
 /// Follows the page of `screen` until `cancel`, over reloads and restarts of the server.
 pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
@@ -47,17 +49,16 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
     while !ended(cancel) {
         let mut opened = false;
         let mut lost = None;
-        // What the page loaded that opened without a picture.
-        let mut failed = None;
+        // What the page loaded, and how often to ask for another version of it once it ended.
+        let mut last = None;
         let end = inner.source.work(screen, &inner.frame).and_then(|work| {
             let page = Page::open(origin, work, cancel)?;
             browserless_expand::served_model(page.model(), &page.request(), &mut |step| {
                 let outcome = page.outcome(step);
-                if !opened {
-                    let end = outcome.as_ref().map(|(end, _)| end);
-                    failed = end
-                        .filter(|end| end.picture.is_err())
-                        .map(|end| end.inputs.clone());
+                if let Some((end, _)) = &outcome {
+                    let is_drawn = end.picture.is_ok();
+                    let pause = if is_drawn { BUILD_CHECK } else { REPAIR_CHECK };
+                    last = Some((end.inputs.clone(), pause));
                 }
                 let goes_on = inner.change(cancel, |state| {
                     let revision = state.revision;
@@ -88,10 +89,11 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
             }
             // The picture is right while a fresh page opens.
             Ok(FollowEnd::Renewed) => {}
-            Ok(FollowEnd::Closed) => match failed {
-                // The card has the reason already.
-                Some(loaded) => {
-                    if has_changed(inner, screen, &loaded, cancel) {
+            Ok(FollowEnd::Closed) => match last {
+                // The card has the reason already, or the picture of a page that nothing keeps
+                // open: a server of built files tells it nothing.
+                Some((loaded, pause)) => {
+                    if has_changed(inner, screen, (&loaded, pause), cancel) {
                         // What comes next is about the new version, also when that is refused.
                         inner.change(cancel, |state| state.server_spoke());
                         say(Condition::Loading);
@@ -122,9 +124,14 @@ fn wait_for_repair(origin: &Url, script: &ServedInput, cancel: &AtomicBool) {
     }
 }
 
-/// Waits until the server has another version of something that the failed page `loaded`: the same
-/// scripts would fail again. False when nothing changed.
-fn has_changed(inner: &Inner, screen: &str, loaded: &ServedInputs, cancel: &AtomicBool) -> bool {
+/// Waits until the server has another version of something that the ended page `loaded`: the same
+/// scripts would come to the same again. It asks after each `pause`. False when nothing changed.
+fn has_changed(
+    inner: &Inner,
+    screen: &str,
+    (loaded, pause): (&ServedInputs, Duration),
+    cancel: &AtomicBool,
+) -> bool {
     let is_named = !loaded.is_empty();
     let known = inner.lock().map(|state| {
         let pictured = state.screens.loaded(screen);
@@ -137,7 +144,7 @@ fn has_changed(inner: &Inner, screen: &str, loaded: &ServedInputs, cancel: &Atom
     let known = known.unwrap_or_default();
     let started = Instant::now();
     while !ended(cancel) && (is_named || started.elapsed() < UNNAMED_WAIT) {
-        thread::sleep(REPAIR_CHECK);
+        thread::sleep(pause);
         let wanted = known.keys().cloned().collect();
         let now = ask(&inner.common.origin, wanted, |_, body| digest(&body));
         if now.is_some_and(|now| reach(&known, &now) != Reach::Same) {

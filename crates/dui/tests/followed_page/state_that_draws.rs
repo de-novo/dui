@@ -1,8 +1,6 @@
 //! Which state the card of a followed page shows while the default one draws nothing.
 
-use developer_server::{Server, Viewer, is_current, next};
-
-mod developer_server;
+use super::developer_server::{Server, Viewer, is_current, next};
 
 /// A page that draws nothing until its server says who is there, or that nobody can be asked.
 /// `at_once` runs before.
