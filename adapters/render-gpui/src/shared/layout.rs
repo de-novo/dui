@@ -5,13 +5,15 @@ use super::{
     native_paint, node_styles::settled_paint_context, text_font, text_runs::GlyphCoverage,
 };
 use crate::{LayoutBox, RenderEnv};
-use dui_core::source_model::SourceModel;
 use dui_layout::{
     BoxNode, BoxTree, EdgeSizes, LayoutInput, LengthUnitsById, TextLineFragment, TextMeasurer,
-    TextStyle, drawing_text::DrawingTextLayouts, layout_model_with_units,
+    TextStyle,
+    drawing_text::DrawingTextLayouts,
+    layout_model_with_units,
+    turns::{finish, turn},
 };
 use gpui::WindowTextSystem;
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use serde_json::Value;
 use std::{collections::BTreeMap, rc::Rc};
 
@@ -39,11 +41,11 @@ impl SharedLayout {
     /// What painting this layout of the model needs. Unlike [`shared_paint_context`] it
     /// knows the lengths in units of fonts, lines and query containers.
     pub fn paint_context(&self, model: &Value, env: &RenderEnv) -> Option<SharedPaintContext> {
-        self.page_context(&self.fonts.page_model(model), env)
+        finish(self.page_context(&self.fonts.page_model(model), env))
     }
 
-    /// The same for a model that names the page's own fonts already.
-    pub(crate) fn page_context(
+    /// The same for a model that names the page's own fonts already, in turns.
+    pub(crate) async fn page_context(
         &self,
         model: &Value,
         env: &RenderEnv,
@@ -55,12 +57,12 @@ impl SharedLayout {
             env,
             Some(&self.tree.component),
             (self.units.clone(), self.drawing_text.clone()),
-        )?;
+        )
+        .await?;
+        turn().await;
         first_line::locate(&mut context, &self.tree.root);
         native_paint::follow_containers(&self.tree.root, &mut context);
         super::text_selection::prepare(&mut context, model, env, self.selection.clone());
-        context.placeholders =
-            super::placeholder::collect(&context, &crate::collect_tokens(model), env);
         Some(context)
     }
 
@@ -83,25 +85,27 @@ pub fn layout_shared(
     text_system: Rc<WindowTextSystem>,
 ) -> Result<SharedLayout, String> {
     let fonts = crate::page_fonts::PageFonts::load(model, env);
-    layout_page(
+    finish(layout_page(
         &fonts.page_model(model),
         fonts.clone(),
         env,
         component,
         text_system,
-    )
+    ))
 }
 
-/// The same for a model that names its own `fonts` already.
-pub(crate) fn layout_page(
+/// The same for a model that names its own `fonts` already, in turns.
+pub(crate) async fn layout_page(
     model: &Value,
     fonts: crate::page_fonts::PageFonts,
     env: &RenderEnv,
     component: Option<&str>,
     text_system: Rc<WindowTextSystem>,
 ) -> Result<SharedLayout, String> {
-    let source = SourceModel::deserialize(model)
+    let source = crate::model_in_turns::read(model)
+        .await
         .map_err(|error| format!("model does not parse as schema v1: {error}"))?;
+    turn().await;
     let component_id = component
         .map(str::to_owned)
         .or_else(|| source.components.first().map(|entry| entry.id.clone()))
@@ -133,6 +137,7 @@ pub(crate) fn layout_page(
         missing_by_probe.insert(probe, coverage.missing.get() - before);
     }
     let probe_missing = coverage.missing.get();
+    turn().await;
     let input = LayoutInput {
         component: component_id,
         width: env.width as f64,
@@ -143,13 +148,16 @@ pub(crate) fn layout_page(
         color_scheme: Some(env.color_scheme.clone()),
     };
     let (tree, units) = layout_model_with_units(&source, &input, &mut measurer)
+        .await
         .map_err(|error| error.to_string())?;
+    turn().await;
     let drawing_text = source
         .components
         .iter()
         .find(|entry| entry.id == tree.component)
         .map(|entry| dui_layout::drawing_text::lay_out_drawings(&entry.root, &mut measurer))
         .unwrap_or_default();
+    turn().await;
     let selection = dui_layout::text_selection_boxes(&source, &input, &tree, &mut measurer);
     Ok(SharedLayout {
         selection: Rc::new(selection),

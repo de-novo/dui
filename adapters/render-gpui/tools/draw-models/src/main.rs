@@ -9,6 +9,7 @@
 //! With `DUI_DRAW_MAP` each model is painted as a card on a map that moved and came to rest,
 //! in as many frames as it takes: the pictures must be the same.
 //! With `DUI_DRAW_BOXES` set the report also has the place of every element (`boxes`).
+//! With `DUI_DRAW_STEPS` set a card is laid out with a rest after every step.
 //! With `DUI_DRAW_FRAMES=N` each model is painted `N` times more and the times are printed.
 
 #[cfg(test)]
@@ -16,8 +17,8 @@ mod tests;
 
 use dui_core::source_model::{SourceModel, unshared_text};
 use dui_render_gpui::{
-    Card, Pace, RenderEnv, begin_frame, card_env, flatten_layout_evidence, know_font_files,
-    painted_texts, register_text_system, weight_faces,
+    Card, Pace, RenderEnv, Unfinished, begin_frame, card_env, flatten_layout_evidence,
+    know_font_files, painted_texts, register_text_system, weight_faces,
 };
 use gpui::prelude::*;
 use gpui::{
@@ -33,6 +34,7 @@ use std::{
     process,
     rc::Rc,
     sync::Arc,
+    time::{Duration, Instant},
 };
 
 /// What the painter refused, as a property and a reason.
@@ -215,6 +217,27 @@ fn draw(
     Ok(with_refused(report, refused.take()))
 }
 
+/// The laid-out card. With `DUI_DRAW_STEPS` it is laid out with a rest after every step, as a
+/// viewer does with a screen that takes longer than its frame, and the longest step is printed.
+fn lay_out(model: &Value, env: &RenderEnv, window: &Window) -> Result<Card, String> {
+    let text = window.text_system().clone();
+    if env::var_os("DUI_DRAW_STEPS").is_none() {
+        return Card::lay_out(model, env, None, text);
+    }
+    let mut unfinished = Unfinished::new(Rc::new(model.clone()), env.clone(), None, text);
+    let (mut steps, mut longest) = (0, Duration::ZERO);
+    loop {
+        let start = Instant::now();
+        let card = unfinished.go_on(|| true);
+        steps += 1;
+        longest = longest.max(start.elapsed());
+        if let Some(card) = card {
+            eprintln!("{steps} steps, the longest {} ms", longest.as_millis());
+            return card;
+        }
+    }
+}
+
 /// Shows `model` in the window at the place of `camera`. Returns its report and what the painter refuses.
 fn show(
     cx: &mut HeadlessAppContext,
@@ -230,7 +253,7 @@ fn show(
     let refused = Refused::default();
     let (report, texts, boxes) = cx
         .update_window(window.into(), |view, window, cx| {
-            let card = Card::lay_out(model, &env, None, window.text_system().clone())?;
+            let card = lay_out(model, &env, window)?;
             let boxes = env::var_os("DUI_DRAW_BOXES")
                 .map(|_| flatten_layout_evidence(&card.layout.tree, Some(&card.context)));
             let report = (card.report.clone(), painted_texts(&card.layout.tree), boxes);

@@ -4,19 +4,23 @@
 //! so a screen looks the same wherever it is shown.
 
 use crate::{
-    RenderEnv, RenderReport, SharedLayout, SharedPaintContext, analyze_model, canvas_background,
+    RenderEnv, RenderReport, SharedLayout, SharedPaintContext, canvas_background,
+    model_in_turns::free,
     page_fonts::PageFonts,
     render_env_for_model,
-    report::analyze_settled,
+    report::report_in_turns,
     report_layout, resolve_document_color_scheme,
     shared::{PlacedCard, Screen, layout_page},
 };
+use dui_layout::turns::{finish, turn};
 use gpui::{App, Bounds, IntoElement, Pixels, Point, Styled, Window, WindowTextSystem};
 use serde_json::Value;
-use std::{cell::RefCell, collections::BTreeMap, path::PathBuf, rc::Rc, sync::Arc};
+use std::{borrow::Cow, cell::RefCell, collections::BTreeMap, path::PathBuf, rc::Rc, sync::Arc};
 
 mod moving;
+mod unfinished;
 pub use moving::Pace;
+pub use unfinished::Unfinished;
 
 /// The archived files a viewer read itself, by asset name. A card given them reads no other
 /// file.
@@ -68,14 +72,30 @@ impl Card {
         files: Option<&ArchiveFiles>,
         text: Rc<WindowTextSystem>,
     ) -> Result<Self, String> {
+        finish(Self::lay_out_in_turns(model, env, files, text))
+    }
+
+    /// The same with rests between the steps: see [`Unfinished`].
+    async fn lay_out_in_turns(
+        model: &Value,
+        env: &RenderEnv,
+        files: Option<&ArchiveFiles>,
+        text: Rc<WindowTextSystem>,
+    ) -> Result<Self, String> {
         let env = render_env_for_model(model, env);
         let fonts = PageFonts::load(model, &env);
-        let page = fonts.page_model(model);
-        let layout = layout_page(&page, fonts.clone(), &env, None, text.clone())?;
+        turn().await;
+        let page = fonts.page_model_in_turns(model).await;
+        turn().await;
+        let layout = layout_page(&page, fonts.clone(), &env, None, text.clone()).await?;
+        turn().await;
         let mut context = layout
             .page_context(&page, &env)
+            .await
             .ok_or("the laid-out component has no root to paint")?;
-        drop(page);
+        if let Cow::Owned(page) = page {
+            free(page).await;
+        }
         if let Some(files) = files {
             context.archive_only = true;
             for (name, bytes) in files {
@@ -84,16 +104,16 @@ impl Card {
         } else if let Some(folder) = &env.asset_dir {
             crate::card_images::share(&mut context, folder);
         }
-        let mut report = if layout.settles {
-            analyze_model(model, &env)
-        } else {
-            analyze_settled(model, &env)
-        };
+        turn().await;
+        let mut report = report_in_turns(model, &env, layout.settles).await;
+        turn().await;
         report_layout(&mut report, &layout.tree);
         crate::glyph_smoothing::report_in_shared_window(model, &mut report);
+        turn().await;
         // Images whose bytes the painter cannot draw are known once the context loaded them.
         context.report_unloaded_images(&env, &mut report);
         layout.report_page_fonts(&mut report);
+        turn().await;
         context.embedded = crate::shared::embedded_document::lay_out(
             &context.nodes,
             &layout.tree.root,
