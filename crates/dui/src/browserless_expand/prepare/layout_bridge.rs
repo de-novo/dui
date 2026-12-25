@@ -17,6 +17,7 @@ use super::{
     bridge_report::{BridgeReport, MAX_ROUNDS},
     first_run::{ExecutedRun, RecoveredReads, layout_options},
     kept_answers::{self, KeptAnswers, StartingAnswers},
+    kept_containers::KeptContainers,
     last_layout::LastLayout,
     live_replies::{LiveLayout, LiveReplies},
     measurement_schedule::MeasurementSchedule,
@@ -102,6 +103,7 @@ pub(super) struct LayoutBridge<'a> {
     start: Option<Arc<StartingAnswers>>,
     kept: Option<KeptAnswers>,
     kept_place: Option<PathBuf>,
+    kept_containers: KeptContainers,
     times: StepTimes,
 }
 
@@ -130,6 +132,7 @@ impl<'a> LayoutBridge<'a> {
         let start = context.starting_answers.clone();
         let start = start.filter(|_| recovered.rectangles.is_empty());
         let told = start.as_ref().map(|start| start.measurements());
+        let kept_containers = KeptContainers::read(request, plan);
         Self {
             source,
             component: request.component,
@@ -158,8 +161,9 @@ impl<'a> LayoutBridge<'a> {
             report: BridgeReport::default(),
             canvas_sizes: BTreeMap::new(),
             known: KnownGeometry {
+                containers: kept_containers.sizes().clone(),
                 given: told.cloned(),
-                ..KnownGeometry::default()
+                refuted: None,
             },
             loaded_fonts: BTreeSet::new(),
             fonts_stayed: false,
@@ -167,6 +171,7 @@ impl<'a> LayoutBridge<'a> {
             stays_open: false,
             kept: None,
             kept_place: kept_answers::place(request, plan),
+            kept_containers,
             start,
             times: StepTimes::default(),
         }
@@ -208,6 +213,7 @@ impl<'a> LayoutBridge<'a> {
             let kept = self.kept.as_ref();
             kept_answers::keep(place, kept.filter(|_| !has_fonts));
         }
+        self.kept_containers.keep(&self.known.containers);
         check_result(&run.output, recovered)?;
         if let Some(difference) = self.check_repetition(run, second, &feedback_path)? {
             if let Some(expanded) = &mut expanded {

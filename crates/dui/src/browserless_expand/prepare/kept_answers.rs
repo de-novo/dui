@@ -17,7 +17,7 @@ use super::{
     first_run::layout_options,
     live_replies::{LiveLayout, LiveReplies},
     more_questions,
-    opening::request_key,
+    opening::window_key,
     plan::ExecutionPlan,
 };
 use crate::archive_text::FontSession;
@@ -102,11 +102,7 @@ pub(super) fn keep(place: &PathBuf, answers: Option<&KeptAnswers>) {
 
 /// The place of the answers for a request. They hold for one size of the window.
 pub(super) fn place(request: &PrepareModelRequest<'_>, plan: &ExecutionPlan) -> Option<PathBuf> {
-    let context = &plan.context;
-    let mut key = request_key(request, plan)?;
-    key["window"] = json!([context.width, context.height]);
-    key["given"] = context.state["environment"].clone();
-    cache_file::place(FOLDER, &key)
+    cache_file::place(FOLDER, &window_key(request, plan)?)
 }
 
 /// The answers that an execution starts with, and what its live layouts need beside them.
