@@ -2,7 +2,7 @@
 
 use crate::fixture::write_fixture;
 use crate::route_fixture::{
-    compiler_fetch_read, patch_session_model, run_session_expand, session_shape,
+    compiler_fetch_read, patch_session_model, run_session_expand,
 };
 use serde_json::Value;
 use std::{fs, path::Path, process::Command};
