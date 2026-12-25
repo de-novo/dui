@@ -55,6 +55,7 @@ fn layout_proven_container_sizes(
         .executed_document
         .as_ref()
         .and_then(|document| document.time.as_ref());
+    let lap = Instant::now();
     let evidence = dui_layout_reads::geometry_evidence(root);
     let index = dui_layout_reads::measurement_elements(
         &evidence,
@@ -62,7 +63,11 @@ fn layout_proven_container_sizes(
         cascade_report.map(cascade_decisions).as_ref(),
         execution_time,
     );
+    crate::load_parts::note("l evidence and index", lap);
+    let lap = Instant::now();
     let layout = PageLayout::of(fonts, model, input, index.inline_containment.clone())?;
+    crate::load_parts::note("l PageLayout::of", lap);
+    let lap = Instant::now();
     let sizes = dui_layout_reads::proven_container_inline_sizes(
         index,
         &layout.tree,
@@ -70,6 +75,7 @@ fn layout_proven_container_sizes(
         layout.texts.estimated_advances_only(),
         model.built_css_cascade.as_ref(),
     );
+    crate::load_parts::note("l container sizes", lap);
     Ok((sizes, layout))
 }
 

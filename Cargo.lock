@@ -434,6 +434,7 @@ dependencies = [
 name = "dui-render-browserless"
 version = "0.2.1"
 dependencies = [
+ "dui-core",
  "dui-ports",
  "libc",
  "miniz_oxide 0.9.1",
