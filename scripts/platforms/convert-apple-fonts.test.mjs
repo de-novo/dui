@@ -145,3 +145,57 @@ test("a font that only the font files or the screen know says so", () => {
   const metric = api("UIKit.UIFontMetrics.scaledFont(for:)", { self: api("UIKit.UIFontMetrics.init(forTextStyle:)", { textStyle: "body" }), font: system });
   assert.match(reasonOf(metric, {}), /environment: contentSize/);
 });
+
+const phone = read("rules/controls/measured/uikit-phone.v1.json");
+const catalyst = read("rules/controls/measured/uikit.v1.json");
+const face = read("rules/input/native-values/apple-system-font.v1.json");
+const device = { ...screen, system: phone.system };
+const systemAt = (size) => ({ pointSize: dp(size), design: { value: "default" } });
+
+test("the measured system face agrees with the independent UIKit font readings", () => {
+  const sizes = new Set();
+  for (const { parts } of Object.values(phone.cases)) {
+    const actual = parts?.font;
+    if (actual?.family !== ".AppleSystemUIFont" || actual.weight !== 0) continue;
+    const style = styleOf(systemAt(actual.pointSize), device);
+    const extent = face.metrics.find(({ pointSize }) => pointSize === actual.pointSize);
+    assert.ok(Math.abs(actual.ascender - extent.ascender) < 0.0001);
+    assert.ok(Math.abs(actual.descender - extent.descender) < 0.0001);
+    assert.equal(style.fontAscentOverride.value * actual.pointSize, extent.ascender);
+    assert.equal(style.fontDescentOverride.value * actual.pointSize, -extent.descender);
+    sizes.add(actual.pointSize);
+  }
+  assert.deepEqual([...sizes].sort(), [15, 17, 18]);
+});
+
+test("SwiftUI title leading keeps the baseline distance exactly once at the resolved size", () => {
+  const title = api("SwiftUICore.Font.title");
+  for (const [variant, distance] of [["standard", 34], ["tight", 32], ["loose", 36]]) {
+    const given = api("SwiftUICore.Font.leading(_:)", { self: title, leading: variant });
+    const { style, unresolvedStyle } = convert(given, device, "SwiftUICore.View.font(_:)");
+    assert.deepEqual(unresolvedStyle, []);
+    const values = Object.fromEntries(style.map(({ property, value }) => [property, value.value]));
+    const extent = (values.fontAscentOverride + values.fontDescentOverride) * values.fontSize;
+    assert.equal(extent, 33.4140625);
+    assert.ok(Math.abs(extent + values.fontLeading - distance) < 0.0001);
+  }
+  const explicit = styleOf({ ...systemAt(28), leading: dp(5) }, device);
+  assert.equal(explicit.fontLeading.value, 5);
+  assert.equal(explicit.fontAscentOverride.value, 1950 / 2048);
+  const override = styleOf({ ...systemAt(28), ascentOverride: { value: 0.8 } }, device);
+  assert.equal(override.fontAscentOverride.value, 0.8);
+  assert.equal(override.fontDescentOverride, undefined);
+});
+
+test("only the measured runtime, regular system face and sizes take the overrides", () => {
+  for (const other of [undefined, catalyst.system, { ...phone.system, catalyst: true },
+    { ...phone.system, os: "unknown" }, { ...phone.system, idiom: "pad" }]) {
+    assert.deepEqual(styleOf(system, { ...screen, system: other }), styleOf(system));
+  }
+  for (const given of [
+    systemAt(21), { pointSize: dp(28) }, { pointSize: dp(28), familyName: { value: "Helvetica Neue" } },
+    { ...systemAt(28), weight: { value: "bold" } }, { ...systemAt(28), italic: { value: true } },
+    { ...systemAt(28), design: { value: "serif" } }, { ...systemAt(28), width: { value: "expanded" } },
+  ]) assert.deepEqual(styleOf(given, device), styleOf(given));
+  assert.equal(styleOf(system, device).fontDescentOverride.value, 494 / 2048);
+});

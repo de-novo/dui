@@ -40,4 +40,7 @@ export const appkit = {
   "table-stripes-beyond": striped(132, "light", WHITE),
   "text-tightened": cut(168, 0.2),
   "text-not-tightened": cut(168, 0),
+  // The space after "at" fits before the ellipsis, but the next letter does
+  // not. AppKit omits that space. A cut inside "night" cannot show this.
+  "text-before-space": cut(151, 0),
 };

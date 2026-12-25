@@ -8,6 +8,7 @@ use crate::foundation::{color::hex, number::six_decimals as tidy};
 use serde_json::{Value as V, json};
 mod effects;
 mod fill;
+mod font_metrics;
 mod geometry;
 mod grid;
 mod layers;

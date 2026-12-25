@@ -1,0 +1,43 @@
+{
+  "catalyst" : false,
+  "design" : "default",
+  "idiom" : "phone",
+  "metrics" : [
+    {
+      "ascender" : 14.2822265625,
+      "descender" : -3.6181640625,
+      "pointSize" : 15
+    },
+    {
+      "ascender" : 16.1865234375,
+      "descender" : -4.1005859375,
+      "pointSize" : 17
+    },
+    {
+      "ascender" : 17.138671875,
+      "descender" : -4.341796875,
+      "pointSize" : 18
+    },
+    {
+      "ascender" : 19.04296875,
+      "descender" : -4.82421875,
+      "pointSize" : 20
+    },
+    {
+      "ascender" : 26.66015625,
+      "descender" : -6.75390625,
+      "pointSize" : 28
+    },
+    {
+      "ascender" : 32.373046875,
+      "descender" : -8.201171875,
+      "pointSize" : 34
+    }
+  ],
+  "os" : "Version 26.5 (Build 23F77)",
+  "platform" : "iOS",
+  "postScriptName" : ".SFUI-Regular",
+  "schemaVersion" : 1,
+  "source" : "scripts/platforms/apple-system-font.swift, CoreText on Fonts/Core/SFUI.ttf",
+  "weight" : "regular"
+}
