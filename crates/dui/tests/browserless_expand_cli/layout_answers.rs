@@ -191,17 +191,19 @@ fn an_element_that_was_not_there_before_needs_its_own_run() {
 
 #[test]
 fn a_run_that_comes_to_the_same_page_takes_over_its_layout() {
-    // Whether a picture is in view is asked for by the page, and no script sees the answer.
-    let script = page("Second", 320).replace(
-        "label.dataset.wide = String(box.clientWidth);",
-        "const picture = new Image(40, 20);
-         picture.loading = 'lazy';
-         picture.src = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
-         main.append(picture);",
-    );
-    let (first, _) = app(&script).show(None);
-    let rounds = &first["evidence"]["layoutBridge"]["rounds"];
-    assert_eq!(runs(&first), 2, "{first}");
+    // The page asks for the size and does nothing with it, so another answer changes nothing.
+    let page = |text, width| {
+        page(text, width).replace(
+            "label.dataset.wide = String(box.clientWidth);",
+            "void box.clientWidth;",
+        )
+    };
+    let app = app(&page("First", 320));
+    app.show(None);
+    app.save(&page("Second", 200));
+    let (saved, _) = app.show(None);
+    let rounds = &saved["evidence"]["layoutBridge"]["rounds"];
+    assert_eq!(runs(&saved), 2, "{saved}");
     assert_eq!(
         (&rounds[0]["layoutOfRound"], &rounds[1]["layoutOfRound"]),
         (&Value::Null, &json!(1))
