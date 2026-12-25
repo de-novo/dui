@@ -5,6 +5,8 @@ export type RequestFacts = {
   mode: string;
   credentials: string;
   hasAuthorHeaders: boolean;
+  /** The headers of the page, if any, ask for no other bytes of a file. */
+  headersKeepFile: boolean;
   hasBody: boolean;
   explicitCredentials: boolean;
   graphql?: { query: string; operationName: string | null };

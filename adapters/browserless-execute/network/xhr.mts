@@ -1,6 +1,7 @@
 // XMLHttpRequest, as the standard describes it (https://xhr.spec.whatwg.org/), over the answers of
 // the selected state and the build. A request that nothing answers stays in flight.
 import { define, window } from "../host/sandbox.mjs";
+import { keepsFile } from "./author-headers.mts";
 import type { AnswerParts } from "./declared-answer.mts";
 import { handlerAttributes } from "./handler-attributes.mts";
 import type { NetworkFact } from "./ledger.mjs";
@@ -21,7 +22,7 @@ const RESPONSE_TYPES = ["", "arraybuffer", "blob", "document", "json", "text"];
 const invalidState = (message: string) => new DOMException(message, "InvalidStateError");
 const invalidAccess = (message: string) => new DOMException(message, "InvalidAccessError");
 
-type Opened = { method: string; url: string; sync: boolean; authorHeaders: boolean };
+type Opened = { method: string; url: string; sync: boolean; headers: string[] };
 type Received = { parts: AnswerParts; url: string };
 
 class DocumentXMLHttpRequest extends XhrEventTarget {
@@ -71,7 +72,7 @@ class DocumentXMLHttpRequest extends XhrEventTarget {
     this.#stopWaiting();
     this.#sent = false;
     this.#uploadedBytes = null;
-    this.#opened = { method: name, url: absolute, sync: !async, authorHeaders: false };
+    this.#opened = { method: name, url: absolute, sync: !async, headers: [] };
     this.#received = null;
     this.#object = null;
     if (this.#state !== OPENED) this.#enter(OPENED);
@@ -79,7 +80,7 @@ class DocumentXMLHttpRequest extends XhrEventTarget {
 
   setRequestHeader(name: string, value: string) {
     const opened = this.#unsent();
-    if (checkedHeader(name, value)) opened.authorHeaders = true;
+    if (checkedHeader(name, value)) opened.headers.push(String(name));
   }
 
   send(body: unknown = null) {
@@ -201,12 +202,13 @@ class DocumentXMLHttpRequest extends XhrEventTarget {
     }
     return this.#opened;
   }
-  #facts({ method, url, authorHeaders }: Opened, body: unknown): RequestFacts {
+  #facts({ method, url, headers }: Opened, body: unknown): RequestFacts {
     return {
       method,
       mode: "cors",
       credentials: this.#withCredentials ? "include" : "same-origin",
-      hasAuthorHeaders: authorHeaders,
+      hasAuthorHeaders: headers.length > 0,
+      headersKeepFile: headers.every(keepsFile),
       hasBody: body !== null,
       explicitCredentials: this.#withCredentials,
       ...graphqlEvidenceFor(method, url, requestBodyText(body)),

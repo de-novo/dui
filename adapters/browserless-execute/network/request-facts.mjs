@@ -1,17 +1,19 @@
 // The facts of a request that decide whether a recorded answer may be used.
+import { keepsFile } from './author-headers.mts';
 import { network } from './ledger.mjs';
 import { executedOrigin } from './served-resources.mjs';
 
 // Only the presence of author headers matters for fixed-request replay.
 // Normalize HeadersInit once, including tuple lists and cross-realm iterables.
 // An unreadable list cannot prove an ordinary, header-free GET.
-function hasAuthorHeaders(input, init) {
+function authorHeaderFacts(input, init) {
   try {
     const override = init?.headers;
     const headers = override === undefined ? input?.headers : override;
-    return headers != null && !new globalThis.Headers(headers).keys().next().done;
+    const names = headers == null ? [] : [...new globalThis.Headers(headers).keys()];
+    return { hasAuthorHeaders: names.length > 0, headersKeepFile: names.every(keepsFile) };
   } catch {
-    return true;
+    return { hasAuthorHeaders: true, headersKeepFile: false };
   }
 }
 const REQUEST_BODY_TEXT_LIMIT = 1_048_576;
@@ -115,7 +117,7 @@ export async function fetchRequestFacts(input, init, urlText) {
     method,
     mode,
     credentials,
-    hasAuthorHeaders: hasAuthorHeaders(input, init),
+    ...authorHeaderFacts(input, init),
     hasBody: body !== undefined && body !== null,
     explicitCredentials: credentials === 'include',
     ...graphqlEvidenceFor(method, urlText, bodyEvidence),
@@ -152,6 +154,10 @@ export function credentialedRequest(type, absolute) {
   if (!url.username && !url.password) return false;
   network.failed.push({ type, url: url.origin, reason: 'URL credentials are unsupported' });
   return true;
+}
+// A static build hands out the same file for every GET whose headers ask for no other bytes.
+export function readsWholeFile(fact) {
+  return incompatibleRequestReason(fact.headersKeepFile ? { ...fact, hasAuthorHeaders: false } : fact) === null;
 }
 export function incompatibleRequestReason(fact) {
   if (fact.method !== 'GET') return 'the request method is not GET';
