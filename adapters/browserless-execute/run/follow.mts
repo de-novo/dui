@@ -12,6 +12,7 @@ import {
 import { serverReturned } from "../network/lost-server.mts";
 import { servedStatistics } from "../network/served-origin.mts";
 import { noteStyleInputChange } from "../time/clock.mjs";
+import { allowAnimationsAgain } from "../time/script-animations.mjs";
 import { settleAgain } from "../time/time-states.mjs";
 import { forgetReload, nextDocument } from "./navigation.mts";
 import { needsRenewal } from "./renewal.mts";
@@ -57,6 +58,7 @@ export async function followServer(progress: object, write: Write) {
     const started = wallClockNow();
     const { waitedMs, requests } = servedStatistics;
     settleAgain();
+    allowAnimationsAgain();
     noteStyleInputChange();
     changed = false;
     const events = takeServerEvents();
