@@ -9,7 +9,7 @@ use super::{
 };
 use crate::{
     served_changes::ServedChanges,
-    served_inputs::{ServedInput, ServedInputs},
+    served_inputs::{ServedInput, ServedInputs, replaced},
 };
 use std::{
     sync::{
@@ -44,6 +44,8 @@ pub(super) struct Follower<'a> {
     has_begun: bool,
     /// What the page that stays open loaded, also since it is open.
     loaded: ServedInputs,
+    /// Older versions of what it loaded, which its worker goes on naming.
+    replaced: ServedInputs,
     pub(super) found: Found,
 }
 
@@ -62,6 +64,7 @@ impl<'a> Follower<'a> {
             started: Instant::now(),
             has_begun: false,
             loaded: ServedInputs::new(),
+            replaced: ServedInputs::new(),
             found: Found::default(),
         }
     }
@@ -135,11 +138,12 @@ impl<'a> Follower<'a> {
         self.inner.change(self.cancel, change)
     }
 
-    fn settled(&mut self, outcome: Outcome, sheets: Vec<Arc<str>>) -> bool {
+    fn settled(&mut self, mut outcome: Outcome, sheets: Vec<Arc<str>>) -> bool {
         // A save can break the page between its first picture and the one that stays.
         let is_broken = outcome.picture.is_err();
         self.found.last = Some(Ended::of(&outcome));
         self.loaded.extend(outcome.inputs.clone());
+        self.leave_replaced_out(&mut outcome.inputs);
         // A page that is open already takes in the repair by itself.
         let is_first = !std::mem::replace(&mut self.has_begun, true);
         let mut lost = None;
@@ -159,5 +163,14 @@ impl<'a> Follower<'a> {
         });
         self.found.lost = lost;
         goes_on && self.found.lost.is_none()
+    }
+
+    /// Each save gives a file one more address. Without this, all of them would be asked for after
+    /// each later save.
+    fn leave_replaced_out(&mut self, inputs: &mut ServedInputs) {
+        if let Some(state) = self.inner.lock() {
+            self.replaced.extend(replaced(inputs, &state.answers));
+        }
+        inputs.retain(|input, answer| self.replaced.get(input) != Some(answer));
     }
 }

@@ -18,6 +18,8 @@ struct LiveScreen {
     said: LiveCondition,
     /// The server has a picture that is not drawn yet.
     awaited: bool,
+    /// Where the sources have it.
+    place: Option<String>,
     number: Option<u64>,
     times: Value,
     /// The picture that is being drawn.
@@ -83,12 +85,18 @@ impl LiveScreens {
         self.0.clear();
     }
 
+    /// The screen `name` is gone, and nothing that was said about it is true.
+    pub fn forget(&mut self, name: &str) {
+        self.0.remove(name);
+    }
+
     /// Takes in what the server said, before the pictures that go with it are there.
     pub fn hear(&mut self, news: Vec<LiveNews>) {
         for news in news {
             let live = self.0.entry(news.screen).or_default();
             live.said = news.condition;
             live.awaited = news.awaited;
+            live.place = news.place;
         }
     }
 
@@ -148,6 +156,11 @@ impl LiveScreens {
     /// What to say over the picture of `screen`, when it is not what the source says.
     pub fn notice(&self, screen: &str) -> Option<LiveNotice> {
         self.0.get(screen)?.notice()
+    }
+
+    /// Where the sources have `screen`, when the server said it.
+    pub fn place(&self, screen: &str) -> Option<&str> {
+        self.0.get(screen)?.place.as_deref()
     }
 
     /// The number of the picture of `screen` and whether it is what the server has, unless a
@@ -329,6 +342,7 @@ mod tests {
                 screen: "home".to_owned(),
                 condition: condition.clone(),
                 awaited: read.is_some(),
+                place: None,
             }]);
             if let Some((number, picture)) = read {
                 let picture = LivePicture {
@@ -378,6 +392,7 @@ mod tests {
                 screen: "home".to_owned(),
                 condition: LiveCondition::Current,
                 awaited: true,
+                place: None,
             }]);
             let picture = LivePicture {
                 screen: "home".to_owned(),
@@ -404,6 +419,21 @@ mod tests {
     }
 
     #[test]
+    fn the_newest_place_of_a_screen_is_the_shown_one() {
+        let mut screens = LiveScreens::default();
+        assert_eq!(screens.place("home"), None);
+        for place in ["src/home.tsx:3:1", "src/home.tsx", "src/home.tsx:5:1"] {
+            screens.hear(vec![LiveNews {
+                screen: "home".to_owned(),
+                condition: LiveCondition::Current,
+                awaited: false,
+                place: Some(place.to_owned()),
+            }]);
+            assert_eq!(screens.place("home"), Some(place));
+        }
+    }
+
+    #[test]
     fn what_the_server_said_stands_before_its_picture_is_drawn() {
         let mut screens = LiveScreens::default();
         let mut hear = |condition: LiveCondition, awaited: bool| {
@@ -411,6 +441,7 @@ mod tests {
                 screen: "home".to_owned(),
                 condition,
                 awaited,
+                place: None,
             }]);
             (screens.notice("home"), screens.settled("home"))
         };
@@ -426,6 +457,7 @@ mod tests {
                 screen: "home".to_owned(),
                 condition,
                 awaited,
+                place: None,
             }]);
             (screens.notice("home"), screens.settled("home"))
         };

@@ -183,7 +183,7 @@ impl Viewer {
                 );
         }
         match &card.frame {
-            Err(error) => body.child(error.clone()).children(card.source.clone()),
+            Err(error) => body.child(error.clone()).children(self.source_of(card)),
             Ok(frame) => self.node_details(body, card, frame),
         }
     }
@@ -401,7 +401,7 @@ impl Viewer {
             .nodes
             .get(&node.id)
             .and_then(|n| location(&n["location"]))
-            .or_else(|| card.source.clone());
+            .or_else(|| self.source_of(card));
         body = body
             .child(div().font_weight(FontWeight::BOLD).child(node.id.clone()))
             .child(format!(

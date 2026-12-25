@@ -9,6 +9,7 @@ use std::{
     net::{TcpListener, TcpStream},
     path::{Path, PathBuf},
     process::{Child, Command, ExitStatus, Stdio},
+    rc::Rc,
     sync::{
         Arc, Condvar, Mutex,
         atomic::{AtomicBool, Ordering},
@@ -165,21 +166,26 @@ impl Server {
 
 /// `dui serve --server` over a run of the page.
 pub struct Viewer {
-    process: Child,
+    /// Ends with the viewer that started it.
+    process: Option<Child>,
+    /// Which of the open viewers it is.
+    name: &'static str,
     address: String,
     run: String,
     /// The folder of the run.
     folder: PathBuf,
     /// The selected screen.
     screen: RefCell<String>,
-    directory: tempfile::TempDir,
+    directory: Rc<tempfile::TempDir>,
 }
 
 impl Drop for Viewer {
     fn drop(&mut self) {
         // One that ended already cannot be killed.
-        self.process.kill().unwrap_or_default();
-        self.process.wait().map(|_| ()).unwrap_or_default();
+        if let Some(process) = &mut self.process {
+            process.kill().unwrap_or_default();
+            process.wait().map(|_| ()).unwrap_or_default();
+        }
     }
 }
 
@@ -243,16 +249,30 @@ impl Viewer {
             .expect("address");
         let address = address.trim().trim_start_matches("http://").to_owned();
         let mut viewer = Self {
-            process,
+            process: Some(process),
+            name: "first",
             address,
             run: String::new(),
             screen: RefCell::new("route:/".to_owned()),
             folder: run.into(),
-            directory,
+            directory: Rc::new(directory),
         };
         let runs = viewer.get("/archive/runs.json");
         viewer.run = runs[0]["key"].as_str().expect("key").to_owned();
         viewer
+    }
+
+    /// A second window with the same size that shows the same run.
+    pub fn beside(&self) -> Self {
+        Self {
+            process: None,
+            name: "second",
+            address: self.address.clone(),
+            run: self.run.clone(),
+            screen: self.screen.clone(),
+            folder: self.folder.clone(),
+            directory: Rc::clone(&self.directory),
+        }
     }
 
     /// The model of the first page as another `dui` reads it from the server at `origin`.
@@ -291,16 +311,18 @@ impl Viewer {
 
     /// Asks dui to end, as the computer does when it shuts down, and waits for it.
     pub fn interrupt(&mut self) -> ExitStatus {
-        let process = self.process.id().to_string();
-        let asked = Command::new("kill").args(["-TERM", &process]).status();
+        let process = self.process.as_mut().expect("the viewer that started dui");
+        let number = process.id().to_string();
+        let asked = Command::new("kill").args(["-TERM", &number]).status();
         assert!(asked.expect("kill").success());
-        self.process.wait().expect("the end of dui")
+        process.wait().expect("the end of dui")
     }
 
     /// Ends dui without a chance to do anything.
     pub fn kill(&mut self) {
-        self.process.kill().expect("kill");
-        self.process.wait().expect("the end of dui");
+        let process = self.process.as_mut().expect("the viewer that started dui");
+        process.kill().expect("kill");
+        process.wait().expect("the end of dui");
     }
 
     /// Runs another dui beside this one, for a moment.
@@ -322,18 +344,63 @@ impl Viewer {
         fs::write(file, text).expect("source");
     }
 
+    /// A file of the project.
+    pub fn file(&self, name: &str) -> String {
+        let file = self.directory.path().join("project").join(name);
+        fs::read_to_string(file).expect("source")
+    }
+
+    /// The map and the model that the sources have by now, as text.
+    pub fn sources(&self) -> String {
+        self.get(&format!("/api/source-model?run={}", self.run))
+            .to_string()
+    }
+
+    /// The screens that the viewer keeps on its map by now, those that it takes away, and how
+    /// they lead to each other.
+    pub fn map(&self) -> (BTreeSet<String>, BTreeSet<String>, BTreeSet<String>) {
+        let map = &self.live()["map"];
+        let text = |value: &Value| value.as_str().unwrap_or_default().to_owned();
+        let list = |name: &str| map[name].as_array().cloned().unwrap_or_default();
+        let links = list("edges");
+        let links = links
+            .iter()
+            .map(|link| format!("{} -> {}", text(&link["source"]), text(&link["target"])));
+        (
+            list("nodes").iter().map(|node| text(&node["id"])).collect(),
+            list("gone").iter().map(text).collect(),
+            links.collect(),
+        )
+    }
+
+    /// Where the sources have `screen`.
+    pub fn place(&self, screen: &str) -> String {
+        let answer = self.live();
+        let mut screens = answer["screens"].as_array().expect("screens").iter();
+        let screen = screens.find(|card| card["screen"] == screen);
+        let place = screen.and_then(|screen| screen["place"].as_str());
+        place.expect("a place").to_owned()
+    }
+
     /// The card that is shown.
     pub fn card(&self) -> Card {
         let shown = self.screen.borrow();
         self.cards().remove(&*shown).expect("the shown screen")
     }
 
-    /// All cards, with the selected one shown.
-    pub fn cards(&self) -> BTreeMap<String, Card> {
+    /// What the viewer hears, with the selected card shown.
+    fn live(&self) -> Value {
         let run = &self.run;
         let screen = self.screen.borrow();
-        let query = format!("/api/live?run={run}&screen={screen}&width=400&height=300");
-        let answer = self.get(&query);
+        let name = self.name;
+        let query =
+            format!("/api/live?run={run}&screen={screen}&width=400&height=300&viewer={name}");
+        self.get(&query)
+    }
+
+    /// All cards, with the selected one shown.
+    pub fn cards(&self) -> BTreeMap<String, Card> {
+        let answer = self.live();
         let screens = answer["screens"].as_array().expect("screens");
         let name = |screen: &Value| screen["screen"].as_str().unwrap_or_default().to_owned();
         let cards = screens.iter().map(|screen| (name(screen), card(screen)));

@@ -1,73 +1,25 @@
 //! What is known about each screen of the run: its picture, whether that is what the server has
 //! now, and what it was made of.
 
+mod following;
 mod mistakes;
+mod order;
+mod places;
+mod source;
 
-use self::mistakes::Mistakes;
+pub(in crate::viewer) use self::source::ScreenSource;
+use self::{mistakes::Mistakes, places::Places};
 use super::{
-    Cancel, Condition, Frame, Outcome,
+    Condition, Outcome,
     kept::{Job, Restylable},
 };
 use crate::{
     restyle::{Restyle, SheetSwaps},
     served_changes::{Harmless, Recorded, ServedAnswers},
     served_inputs::{Reach, ServedInput, ServedInputs, lost, reach, refusal},
-    viewer::{execution::ExecutionWork, hot_reload::HotSession},
 };
 use serde_json::{Value, json};
-use std::{collections::BTreeMap, path::PathBuf, sync::Arc};
-
-/// The screens of a run, as its source has them now.
-pub(in crate::viewer) struct ScreenSource {
-    pub(in crate::viewer) session: HotSession,
-    pub(in crate::viewer) archive_root: PathBuf,
-    pub(in crate::viewer) asset_root: PathBuf,
-}
-
-impl ScreenSource {
-    /// In the order of the map.
-    pub(super) fn names(&self) -> Vec<String> {
-        self.session
-            .execution_snapshot()
-            .map(|(_, model, _)| {
-                let screens = &model.source().screens;
-                screens.iter().map(|screen| screen.id.clone()).collect()
-            })
-            .unwrap_or_default()
-    }
-
-    /// The execution of `screen`, against the model that the source has now.
-    pub(super) fn work(&self, screen: &str, frame: &Frame) -> Result<ExecutionWork, String> {
-        let (revision, model, source_edit_ns) = self
-            .session
-            .execution_snapshot()
-            .ok_or("watch-state-poisoned")?;
-        let screens = &model.source().screens;
-        let known = screens
-            .iter()
-            .find(|known| known.id == screen)
-            .ok_or("screen-not-found")?;
-        let mut work = ExecutionWork {
-            background: false,
-            asset_root: self.asset_root.clone(),
-            component: known.component.clone(),
-            route: known.route.clone(),
-            state: None,
-            time: Default::default(),
-            width: frame.width,
-            height: Some(frame.height),
-            revision,
-            source_edit_ns,
-            host_language: crate::os_language::preferred_language(),
-            host_scrollbar: crate::os_scrollbar::environment(),
-            inputs_hash: None,
-            archive_root: self.archive_root.clone(),
-            model: Arc::clone(&model),
-        };
-        work.fix_inputs()?;
-        Ok(work)
-    }
-}
+use std::{collections::BTreeMap, sync::Arc};
 
 pub(super) struct Picture {
     pub(super) number: u64,
@@ -106,6 +58,8 @@ struct Screen {
     unconfirmed: bool,
     /// Whether it was loaded before. When it waits then, somebody changed something of it.
     loaded: bool,
+    /// It was not there when the map was drawn first: somebody made it just now.
+    added: bool,
 }
 
 impl Screen {
@@ -123,6 +77,7 @@ impl Screen {
             waiting: Vec::new(),
             unconfirmed: false,
             loaded: false,
+            added: false,
         }
     }
 
@@ -152,8 +107,9 @@ impl Screen {
         self.inputs.extend(inputs);
     }
 
-    /// The condition when the server answers `now`; nothing when that says nothing new.
-    fn after(&self, now: &ServedInputs) -> Option<Condition> {
+    /// The condition when the server gives these `answers`; nothing when they say nothing new.
+    fn after(&self, answers: &ServedAnswers) -> Option<Condition> {
+        let now = &answers.now;
         let pictured = self.picture.as_ref().map(|_| reach(&self.inputs, now));
         if pictured == Some(Reach::Same) {
             return Some(if self.waiting.is_empty() {
@@ -173,8 +129,15 @@ impl Screen {
         }
         match pictured? {
             Reach::Same | Reach::Changed => Some(Condition::Loading),
+            // Another program may need the refused file no more, which only a load can tell.
+            Reach::Refused(_) if self.is_other_program(answers) => Some(Condition::Loading),
             Reach::Refused(url) => Some(Condition::Failed(refusal(&url))),
         }
+    }
+
+    fn is_other_program(&self, answers: &ServedAnswers) -> bool {
+        let mut inputs = self.inputs.iter();
+        inputs.any(|(input, before)| answers.is_other_program(input, before))
     }
 
     /// Forgets an execution that ended with one of these messages about another file.
@@ -242,6 +205,9 @@ pub(super) struct Screens {
     known: BTreeMap<String, Screen>,
     /// What the server refuses, and what it said about that.
     mistakes: Mistakes,
+    places: Places,
+    /// A screen began to have nothing but what the sources say.
+    sources_needed: bool,
 }
 
 impl Screens {
@@ -254,6 +220,8 @@ impl Screens {
             order,
             known,
             mistakes: Mistakes::default(),
+            places: Places::default(),
+            sources_needed: false,
         }
     }
 
@@ -276,6 +244,7 @@ impl Screens {
                     "screen": name,
                     "condition": condition,
                     "reason": reason,
+                    "place": self.places.of(name),
                     "picture": screen.picture.as_ref().map(|picture| json!({
                         "number": picture.number,
                         "times": picture.times,
@@ -414,6 +383,8 @@ impl Screens {
             }
             Err(reason) => {
                 screen.condition = Condition::Failed(reason);
+                // One that failed before a save fails after it as well, most of the time.
+                self.sources_needed |= screen.picture.is_none() && screen.failed.is_none();
                 screen.failed = Some(outcome.inputs);
             }
         }
@@ -461,6 +432,7 @@ impl Screens {
             if screen.condition == Condition::Current {
                 screen.condition = Condition::Failed("The local server is gone".to_owned());
                 screen.revision = revision;
+                self.sources_needed = true;
             }
         }
     }
@@ -486,7 +458,7 @@ impl Screens {
             } else {
                 screen.accept(answers);
                 screen.forget(&over);
-                let after = screen.after(&answers.now);
+                let after = screen.after(answers);
                 after.map(|condition| self.mistakes.explained(condition, screen, &answers.now))
             };
             if let Some(condition) = condition {
@@ -498,42 +470,14 @@ impl Screens {
         }
     }
 
+    /// Whether a screen began to need what the sources say. Asked once for each time.
+    pub(super) fn take_need(&mut self) -> bool {
+        std::mem::take(&mut self.sources_needed)
+    }
+
     pub(super) fn is_any_loading(&self) -> bool {
         let mut screens = self.known.values();
         screens.any(|screen| screen.condition == Condition::Loading)
-    }
-
-    /// The screen to draw next when the server answers `now`: of those that wait, one that needs
-    /// no loading, then one that somebody changed, otherwise the nearest one to `shown` in the
-    /// map. When none waits, one whose picture is not confirmed by an execution.
-    pub(super) fn next(
-        &self,
-        shown: &str,
-        now: &ServedInputs,
-        taken: &BTreeMap<String, Cancel>,
-    ) -> Option<(String, Job)> {
-        let place = |name: &str| self.order.iter().position(|other| other == name);
-        let here = place(shown).unwrap_or(0);
-        let nothing_waits = !self.is_any_loading();
-        self.order
-            .iter()
-            .enumerate()
-            .filter(|(_, name)| *name != shown && !taken.contains_key(*name))
-            .filter_map(|(index, name)| Some((index, name, self.known.get(name)?)))
-            .filter(|(_, _, screen)| {
-                screen.condition == Condition::Loading || (nothing_waits && screen.unconfirmed)
-            })
-            .map(|(index, name, screen)| {
-                let job = screen.job(now);
-                let turn = (
-                    matches!(job, Job::Load),
-                    !screen.loaded,
-                    index.abs_diff(here),
-                );
-                (turn, name, job)
-            })
-            .min_by_key(|(turn, ..)| *turn)
-            .map(|(_, name, job)| (name.clone(), job))
     }
 }
 

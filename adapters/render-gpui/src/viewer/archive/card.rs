@@ -144,6 +144,20 @@ impl Card {
         self.shown_state = executed.shown_state;
     }
 
+    /// What the sources call the screen by now.
+    pub(super) fn rename(&mut self, name: Option<&str>, route: &str) {
+        if let Some(name) = name {
+            name.clone_into(&mut self.name);
+        }
+        route.clone_into(&mut self.route);
+    }
+
+    /// Leaves `reason` in place of the picture and of all it was made from.
+    pub(super) fn remove_picture(&mut self, reason: &str) {
+        let (id, name, route) = (self.id.clone(), self.name.clone(), self.route.clone());
+        *self = Self::undrawn(id, name, route, None, reason.to_owned());
+    }
+
     pub fn has_controls(&self) -> bool {
         !self.states.is_empty()
             || !self.overlays.is_empty()
