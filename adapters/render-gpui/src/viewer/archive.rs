@@ -15,6 +15,7 @@ mod mocked;
 mod node_facts;
 mod overlay;
 mod projection;
+mod raised_errors;
 mod reading;
 mod run;
 mod source_inputs;

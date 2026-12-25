@@ -88,6 +88,21 @@ fn mocked_section(data: &[MockedData], p: &Palette) -> Option<Div> {
     })
 }
 
+/// Lists what the page raised and went on after.
+fn errors_section(errors: &[&str], p: &Palette) -> Option<Div> {
+    let rows = errors
+        .iter()
+        .map(|error| p.notice(11., (*error).to_owned()));
+    (!errors.is_empty()).then(|| {
+        div()
+            .flex()
+            .flex_col()
+            .gap(px(4.))
+            .child(heading("Page errors", p.secondary))
+            .children(rows)
+    })
+}
+
 impl Viewer {
     pub(super) fn inspect_body(
         &self,
@@ -105,6 +120,7 @@ impl Viewer {
             .gap(px(if self.small(window) { 6. } else { 10. }))
             .p(px(14.))
             .overflow_y_scroll();
+        body = body.children(errors_section(&card.raised_errors(), &p));
         body = body.children(mocked_section(&card.mocked_data(), &p));
         if !card.states.is_empty() {
             body = body

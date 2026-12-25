@@ -1,9 +1,16 @@
 //! The model of a card that is drawn already, small until the card has to be laid out anew.
 
+use super::{mocked, raised_errors};
 use dui_core::source_model::unshare_styles;
 use flate2::{Compression, read::GzDecoder, write::GzEncoder};
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::io::{Read as _, Write as _};
+
+/// What a card that gives its model up still says beside its picture.
+pub(super) fn facts_beside_the_picture(metadata: &Value) -> Value {
+    let errors: Vec<&Value> = raised_errors::notes(metadata).collect();
+    json!({"mockValues": mocked::only_origins(metadata), "diagnostics": errors})
+}
 
 /// The compressed text of a model with shared styles.
 pub(super) struct KeptModel(Box<[u8]>);
