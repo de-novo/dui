@@ -2,7 +2,7 @@
 // row from a factory, and the older views read the columns of a table of values. A factory runs
 // code of the app or builds a template, so its `result` has the view of each row on show.
 // `modelLists` of rules/input/content names the classes.
-import { returned } from "./callback-results.mjs";
+import { returned } from "./content.mts";
 import { modelRows } from "./gtk-models.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);

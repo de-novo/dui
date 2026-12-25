@@ -1,6 +1,6 @@
 // What a widget opens in a window of its own: the dialog of a preference row, the list of a
 // closed list or that under a field. `$opens` of rules/input/content.v1.json names it.
-import { contentRules } from "./content-rules.mjs";
+import { contentRules } from "./content.mts";
 import { isAnchored, overlay } from "./overlays.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);

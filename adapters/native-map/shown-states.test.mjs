@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { contentRules } from "./content-rules.mjs";
+import { contentRules } from "./content.mts";
 import { maskBits, shownStates } from "./shown-states.mjs";
 
 const rule = contentRules("macos", "AppKit.NSButton").exact.$shows;

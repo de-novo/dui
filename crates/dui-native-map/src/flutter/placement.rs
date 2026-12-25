@@ -11,7 +11,7 @@ impl Scope {
         )
     }
 
-    fn placed(&self, edge: &str, n: f64) -> V {
+    pub(super) fn placed(&self, edge: &str, n: f64) -> V {
         let path = format!("{}.{edge}", text(&self.rule["gives"]));
         self.like(&path, json!(n), json!({"unit":"dp"}))
     }
