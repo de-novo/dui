@@ -7,6 +7,7 @@ use std::{
     env,
     error::Error,
     fs::{self, File},
+    io,
     net::{TcpListener, TcpStream},
     os::unix::process::CommandExt,
     path::{Path, PathBuf},
@@ -59,13 +60,13 @@ impl Started {
         fs::write(viewer_files.join("viewer.wasm"), "")?;
         let run = started.map(&dui, &copy, plan)?;
         let origin = format!("http://localhost:{port}");
-        let follow = started.follow(&dui, &run, &origin, (viewer, "home"));
+        let follow = started.follow(&dui, &run, &origin, (viewer, "home"))?;
         started.run(&follow, &copy, "dui", viewer)?;
         if let Some(Fresh {
             command, viewer, ..
         }) = &mut plan.fresh
         {
-            *command = started.follow(&dui, &run, &origin, (fresh, "fresh-home"));
+            *command = started.follow(&dui, &run, &origin, (fresh, "fresh-home"))?;
             *viewer = format!("http://127.0.0.1:{fresh}");
         }
         plan.viewer = format!("http://127.0.0.1:{viewer}");
@@ -74,15 +75,28 @@ impl Started {
     }
 
     /// The command of a dui that follows the server, with a home of its own.
-    fn follow(&self, dui: &Path, run: &str, origin: &str, own: (u16, &str)) -> Vec<String> {
+    fn follow(
+        &self,
+        dui: &Path,
+        run: &str,
+        origin: &str,
+        own: (u16, &str),
+    ) -> io::Result<Vec<String>> {
         let (port, home) = own;
-        let home = format!("DUI_HOME={}", self.folder.join(home).display());
+        let home = format!("HOME={}", self.home(home)?.display());
         let (dui, port) = (dui.display().to_string(), port.to_string());
         let web = format!("DUI_GPUI_WEB_DIR={}", self.folder.join("viewer").display());
         let words = [
             "env", &home, &web, &dui, "serve", run, "--port", &port, "--server", origin,
         ];
-        words.map(str::to_owned).to_vec()
+        Ok(words.map(str::to_owned).to_vec())
+    }
+
+    /// A home for a dui, so that it neither finds nor leaves anything in the user's own.
+    fn home(&self, name: &str) -> io::Result<PathBuf> {
+        let home = self.folder.join(name);
+        fs::create_dir_all(&home)?;
+        Ok(home)
     }
 
     /// Maps the screens of the app from its source; the folder of the run.
@@ -91,7 +105,7 @@ impl Started {
             .arg("map")
             .arg(app)
             .args(&plan.map)
-            .env("DUI_HOME", self.folder.join("home"))
+            .env("HOME", self.home("home")?)
             .stdin(Stdio::null())
             .stderr(File::create(self.folder.join("map.log"))?)
             .output()?;
@@ -162,4 +176,44 @@ fn free_ports() -> Result<[u16; 3], Box<dyn Error>> {
     ];
     let [one, two, three] = &held;
     Ok([one, two, three].map(|held| held.local_addr().map(|address| address.port()).unwrap_or(0)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Started;
+    use crate::plan::Plan;
+    use std::{
+        env, error::Error, fs, os::unix::fs::PermissionsExt, path::Path, process, process::Command,
+    };
+
+    /// Stands in for dui: it leaves a file in its home and names it as its run.
+    const LEAVES_A_MAP: &str = r#"#!/bin/sh
+mkdir -p "$HOME/.dui/projects" && touch "$HOME/.dui/projects/$1"
+printf '{"output":"%s"}' "$HOME/.dui/projects/$1"
+"#;
+
+    #[test]
+    fn every_dui_has_a_home_that_goes_with_the_check() -> Result<(), Box<dyn Error>> {
+        let folder = env::temp_dir().join(format!("dui-live-check-home-{}", process::id()));
+        fs::create_dir(&folder)?;
+        let started = Started {
+            groups: Vec::new(),
+            folder: folder.clone(),
+        };
+        let dui = folder.join("dui");
+        fs::write(&dui, LEAVES_A_MAP)?;
+        fs::set_permissions(&dui, fs::Permissions::from_mode(0o700))?;
+        let plan: Plan = serde_json::from_str(include_str!("../plans/shadcn-admin.json"))?;
+        let run = started.map(&dui, &folder, &plan)?;
+        assert!(Path::new(&run).starts_with(folder.join("home")), "{run}");
+        for home in ["home", "fresh-home"] {
+            let follow = started.follow(&dui, &run, "http://localhost:1", (1, home))?;
+            let said = Command::new(&follow[0]).args(&follow[1..]).output()?;
+            assert!(said.status.success());
+            assert!(folder.join(home).join(".dui/projects/serve").is_file());
+        }
+        drop(started);
+        assert!(!folder.exists());
+        Ok(())
+    }
 }
