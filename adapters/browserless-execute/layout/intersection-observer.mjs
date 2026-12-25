@@ -1,6 +1,6 @@
 // IntersectionObserver entries from measured boxes.
 import { state } from '../host/artifacts.mjs';
-import { errors, serializeError } from '../host/errors.mjs';
+import { recordThrown } from '../host/errors.mjs';
 import { height, liveResizeEnabled, width } from '../host/options.mjs';
 import { define, window } from '../host/sandbox.mjs';
 import { virtualNow } from '../time/clock.mjs';
@@ -248,7 +248,7 @@ class LayoutIntersectionObserver {
       intersectionCounts.deliveredEntries += entries.length;
       this.callback(entries, this);
     } catch (error) {
-      errors.push(serializeError(error, { type: 'intersection-observer-error' }));
+      recordThrown(error, { type: 'intersection-observer-error' });
     } finally {
       setCheckingSweep(previous);
     }

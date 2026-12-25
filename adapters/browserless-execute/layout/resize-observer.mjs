@@ -1,5 +1,5 @@
 // ResizeObserver deliveries from measured content boxes.
-import { errors, serializeError } from '../host/errors.mjs';
+import { recordThrown } from '../host/errors.mjs';
 import { liveResizeEnabled } from '../host/options.mjs';
 import { define, window } from '../host/sandbox.mjs';
 import { measurementBoxFor, recordMeasurementRead, setResizeCallbackBox } from './box-lookups.mjs';
@@ -76,7 +76,7 @@ class LayoutResizeObserver {
       try {
         this.callback(entries, this);
       } catch (error) {
-        errors.push(serializeError(error, { type: 'resize-observer-error' }));
+        recordThrown(error, { type: 'resize-observer-error' });
       }
     } finally {
       setResizeCallbackBox(undefined);

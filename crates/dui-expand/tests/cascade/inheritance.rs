@@ -792,36 +792,61 @@ fn explicit_inherit_stays_unresolved_without_document_root_evidence() {
 }
 
 /// An inherited copy of a vector style records that it is inherited, so a drawing can leave
-/// it to the instance a `use` makes (SVG 2 §5.6.2). Other inherited copies stay unmarked.
+/// it to the instance a `use` makes (SVG 2 §5.6.2). The color of a drawing's elements is one
+/// of them, since `currentcolor` paints take it, and such a paint says so. The color of
+/// other elements stays unmarked.
 #[test]
 fn inherited_vector_styles_record_their_inheritance() {
     let inline = |property: &str, value: Value| {
         json!({"property": property, "value": value,
                "from": {"syntax": "inline", "text": property, "location": location()}})
     };
-    let path = element("path", "path", "", vec![], vec![]);
-    let root = element(
+    let stroke = inline(
+        "strokePaint",
+        json!({"kind": "keyword", "value": "currentcolor"}),
+    );
+    let path = element("path", "path", "", vec![], vec![stroke]);
+    let drawing = element(
         "svg",
         "svg",
         "",
         vec![path],
-        vec![
-            inline("fillPaint", json!({"kind": "keyword", "value": "none"})),
-            inline("color", json!({"kind": "color", "value": "#ff0000"})),
-        ],
+        vec![inline(
+            "fillPaint",
+            json!({"kind": "keyword", "value": "none"}),
+        )],
+    );
+    let block = element("block", "div", "", vec![], vec![]);
+    let root = element(
+        "root",
+        "div",
+        "",
+        vec![drawing, block],
+        vec![inline(
+            "color",
+            json!({"kind": "color", "value": "#ff0000"}),
+        )],
     );
     let unrelated = width_rule("r1", json!({"compounds":[class(&["unrelated"])]}), 1, 10.0);
     let expanded = expand(&model(root, vec![unrelated], vec![]), Some(390.0));
-    let path = target(&expanded.model);
-    let provenance = |property| {
-        path.style
+    let of = |path: &[usize], property| {
+        nested_target(&expanded.model, path)
+            .style
             .iter()
             .find(|declaration| declaration.property == property)
-            .map(|declaration| declaration.provenance)
+            .map(|declaration| (declaration.provenance, declaration.value.clone()))
+            .expect("declaration")
     };
+    let red = sm::StyleValue::Color {
+        value: "#ff0000".into(),
+        css: None,
+    };
+    use sm::{StyleDeclarationProvenance as From, StyleProperty as P};
+    assert_eq!(of(&[0, 0], P::FillPaint).0, Some(From::Inherited));
+    assert_eq!(of(&[0, 0], P::Color), (Some(From::Inherited), red.clone()));
     assert_eq!(
-        provenance(sm::StyleProperty::FillPaint),
-        Some(Some(sm::StyleDeclarationProvenance::Inherited))
+        of(&[0, 0], P::StrokePaint),
+        (Some(From::CurrentColor), red.clone())
     );
-    assert_eq!(provenance(sm::StyleProperty::Color), Some(None));
+    assert_eq!(of(&[1], P::Color), (None, red));
 }

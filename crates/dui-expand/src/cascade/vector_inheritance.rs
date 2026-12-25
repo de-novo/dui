@@ -2,14 +2,18 @@
 //! that has no declaration of its own (CSS Cascade 5 §7.2). For the styles only drawings
 //! use, the copy records that it is inherited: a drawing leaves them to its own
 //! inheritance, because an element a `use` instantiates takes them from the `use`, not
-//! from where it is defined (SVG 2 §5.6.2).
+//! from where it is defined (SVG 2 §5.6.2). Inside a drawing the text color is one of them,
+//! since `currentcolor` paints take it.
 
 use dui_core::source_model as sm;
 
 /// Whether an inherited copy of `property` records its inheritance: the inherited styles
-/// that only drawings use.
-pub(super) fn recorded(property: sm::StyleProperty) -> bool {
+/// that only drawings use, and the color `in_drawing`.
+pub(super) fn recorded(property: sm::StyleProperty, in_drawing: bool) -> bool {
     use sm::StyleProperty as P;
+    if property == P::Color {
+        return in_drawing;
+    }
     matches!(
         property,
         P::FillPaint

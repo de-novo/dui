@@ -11,6 +11,7 @@
 //! the model declaration, in the order they were written.
 
 use super::animation_override::{animation_uncertainty_decision, css_animation_may_override};
+use super::background;
 use super::contribution::contribution;
 use super::css_wide::{Declared, css_initial_decision, explicit_inherit_decision};
 use super::element_ctx::ElementCascadeCtx;
@@ -453,6 +454,7 @@ pub(super) fn settle(element: &mut sm::Element, sheets: Option<Sheets<'_>>) {
 pub(super) fn settle_without_sheets(node: &mut sm::Node) {
     if let sm::Node::Element(element) = node {
         settle(element, None);
+        background::settle_without_sheets(element);
     }
     for child in node.children_mut() {
         settle_without_sheets(child);

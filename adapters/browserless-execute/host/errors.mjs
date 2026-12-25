@@ -2,6 +2,7 @@
 import { types } from 'node:util';
 import { applicationStack } from '../application-stack.mjs';
 import { moduleLoadErrors } from './artifacts.mjs';
+import { isDealtWith, observeExceptions, tellException, tellRejection } from './error-events.mts';
 import { window } from './sandbox.mjs';
 
 export const errors = [];
@@ -13,8 +14,8 @@ export const runtimeFaults = [];
 // What the page handed to `reportError()` itself. It dealt with these and went on, so they end nothing:
 // https://html.spec.whatwg.org/multipage/webappapis.html#dom-reporterror
 export const reportedErrors = [];
-// The error objects that the page gave to `console.error()`. It caught these, as a part that draws
-// something else instead of what failed does, and tells the developer.
+// The error objects that the page gave to `console.error()`, and those whose event it cancelled. It
+// caught these, as a part that draws something else instead of what failed does.
 export const loggedErrors = [];
 // A page can log in a loop; the first ones say what is wrong.
 const LOGGED_ERRORS_KEPT = 50;
@@ -42,51 +43,77 @@ export function serializeError(error, extra = {}) {
     ...(stack ? { stack } : {}),
   };
 }
-export function recordUncaughtError(type, error) {
-  const serialized = serializeError(error, { type });
-  errors.push(serialized);
-  uncaughtErrors.push(serialized);
-  if (serialized.phase === 'module-load' || !isOfApplication(type, serialized)) runtimeFaults.push(serialized);
+const isKnown = new WeakSet();
+/** Lists an error that the page caught, once. */
+function noteCaught(error, record) {
+  if (loggedErrors.length >= LOGGED_ERRORS_KEPT) return;
+  if (types.isNativeError(error)) {
+    if (isKnown.has(error)) return;
+    isKnown.add(error);
+  }
+  loggedErrors.push(record);
+}
+/** Tells the page of what its script threw in `view` and lists it, with what `extra` says of it. */
+export function recordThrown(error, extra, view = window) {
+  const record = serializeError(error, extra);
+  if (tellException(error, view)) noteCaught(error, record);
+  else errors.push(record);
+  return record;
 }
 // A stack keeps the frames of the application only. A promise can be rejected by the platform, with
 // none of them, as `fetch` does.
-function isOfApplication(type, { stack }) {
-  return stack === undefined || /unhandled/i.test(type) || /\n {4}at /.test(stack);
+function isRuntimeFault({ phase, stack, type }) {
+  if (phase === 'module-load') return true;
+  return type !== 'unhandledRejection' && stack !== undefined && !/\n {4}at /.test(stack);
+}
+function noteUncaught(record) {
+  errors.push(record);
+  uncaughtErrors.push(record);
+}
+/** Lists an error that the page is not told of. */
+export function recordUncaughtError(type, error) {
+  const record = serializeError(error, { type });
+  noteUncaught(record);
+  if (isRuntimeFault(record)) runtimeFaults.push(record);
 }
 export function installHostErrorHandlers() {
   process.on('uncaughtException', (error) => {
-    recordUncaughtError('uncaughtException', error);
+    const type = 'uncaughtException';
+    const record = serializeError(error, { type });
+    if (!isRuntimeFault(record) && tellException(error)) noteCaught(error, record);
+    else recordUncaughtError(type, error);
   });
-  process.on('unhandledRejection', (reason) => {
-    recordUncaughtError('unhandledRejection', reason);
+  process.on('unhandledRejection', (reason, promise) => {
+    const type = 'unhandledRejection';
+    const record = serializeError(reason, { type });
+    // Without a script that cannot be loaded the page is not what a browser shows.
+    if (tellRejection(promise, reason) && !isRuntimeFault(record)) noteCaught(reason, record);
+    else recordUncaughtError(type, reason);
   });
 }
 
-let reportedNow = null;
 function observeReportedErrors() {
   window.reportError = new Proxy(window.reportError, {
     apply(report, self, args) {
-      const outer = reportedNow;
-      reportedNow = { error: args[0] };
-      try {
-        return Reflect.apply(report, self, args);
-      } finally {
-        reportedNow = outer;
-      }
+      let answer;
+      const isCaught = isDealtWith(args[0], () => {
+        answer = Reflect.apply(report, self, args);
+      });
+      const record = serializeError(args[0], { type: 'reported-error' });
+      if (isCaught) noteCaught(args[0], record);
+      else errors.push(record);
+      reportedErrors.push(record);
+      return answer;
     },
   });
 }
 
 function observeLoggedErrors() {
-  const seen = new WeakSet();
   const { console } = window;
   console.error = new Proxy(console.error, {
     apply(log, self, args) {
       for (const given of args) {
-        if (!types.isNativeError(given) || seen.has(given)) continue;
-        if (loggedErrors.length >= LOGGED_ERRORS_KEPT) break;
-        seen.add(given);
-        loggedErrors.push(serializeError(given, { type: 'logged-error' }));
+        if (types.isNativeError(given)) noteCaught(given, serializeError(given, { type: 'logged-error' }));
       }
       return Reflect.apply(log, self, args);
     },
@@ -96,19 +123,13 @@ function observeLoggedErrors() {
 export function installWindowErrorHandlers() {
   observeReportedErrors();
   observeLoggedErrors();
-  window.addEventListener('error', (event) => {
-    event.preventDefault();
-    const error = event.error ?? event.message;
-    if (reportedNow && Object.is(event.error, reportedNow.error)) {
-      const reported = serializeError(error, { type: 'reported-error' });
-      errors.push(reported);
-      reportedErrors.push(reported);
-      return;
-    }
-    recordUncaughtError('error', error);
-  });
-  window.addEventListener('unhandledrejection', (event) => {
-    event.preventDefault();
-    recordUncaughtError('unhandledrejection', event.reason);
+  observeExceptions((error) => {
+    const record = serializeError(error, { type: 'error' });
+    noteCaught(error, record);
+    return () => {
+      const place = loggedErrors.indexOf(record);
+      if (place >= 0) loggedErrors.splice(place, 1);
+      recordUncaughtError('error', error);
+    };
   });
 }
