@@ -228,7 +228,7 @@ fn lay_out(model: &Value, env: &RenderEnv, window: &Window) -> Result<Card, Stri
     let mut after = model.clone();
     let shown: Vec<String> = painted_texts(&first.layout.tree)
         .iter()
-        .filter_map(|t| t["text"].as_str().map(str::to_owned))
+        .map(|t| t.text.clone())
         .collect();
     let changed = change_text(&mut after["components"], &shown);
     let second = steps(&after, env, text, "after a text save")?;
