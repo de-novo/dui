@@ -20,19 +20,6 @@ type Screen = { language?: { language: string; source: string } };
 const own = <T,>(data: Record<string, T> | undefined, key: string) =>
   data && Object.hasOwn(data, key) ? data[key] : undefined;
 
-export function withLanguage(node: Node, outer: State = {}, rules: Rules = {}) {
-  const rule = own(rules.holders, node.type);
-  if (!rule) return node;
-  const patch = call({
-    reader: { op: "language" },
-    value: { rule, args: node.arguments, words: outer.words, libraries: rules.libraries },
-  });
-  if (!patch) return node;
-  const args = { ...node.arguments };
-  for (const key of patch.take) delete args[key];
-  return { ...node, arguments: args, environment: { ...node.environment, ...patch.environment } };
-}
-
 function firstDay(name: string) {
   const locale = new Intl.Locale(name) as Intl.Locale & {
     getWeekInfo?: () => { firstDay: number };

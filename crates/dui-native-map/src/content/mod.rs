@@ -15,6 +15,7 @@ mod names;
 pub mod parts;
 pub mod password;
 pub mod sheet;
+pub mod widgets;
 mod words;
 pub use locale::language;
 use names::Index;

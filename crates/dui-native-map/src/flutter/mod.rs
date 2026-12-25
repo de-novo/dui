@@ -15,7 +15,7 @@ mod defaults;
 mod placement;
 mod typography;
 
-pub use controls::{action, adapt, wheel_bands};
+pub use controls::{action, wheel_bands};
 
 type Result<T> = std::result::Result<T, String>;
 

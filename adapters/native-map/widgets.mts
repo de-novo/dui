@@ -1,6 +1,6 @@
 // The shared catalog is installed on import. Action handlers still run in
 // Node and need the original facts as well as the ordered argument names.
-import { bindingFor, environmentInputs } from "./content.mts";
+import { bindingFor } from "./content.mts";
 import { transfer } from "./inputs.mts";
 
 type Node = {
@@ -21,11 +21,6 @@ const input = ({ platform, type, kind, style, arguments: given }: Node) => ({
   style,
   arguments: given,
 });
-export function prepare(node: Node) {
-  const result = widget("prepare", input(node));
-  result.inside = result.inside.flatMap((name: string) => node.arguments?.[name]?.facts ?? []);
-  return result;
-}
 export const contentPlan = (node: Node, plan = "all") => widget({ plan }, input(node));
 export const readControl = (node: Node) => widget("control", input(node)) ?? undefined;
 export const styled = (platform: string, node: Node) =>
@@ -99,27 +94,5 @@ export function withLastLetter(slots: Slots, mask?: string) {
   return answer === null ? slots : { ...slots, text: [answer] };
 }
 
-type Environment = { values?: object };
-export const handedDown = (rule: object, given: object, { values }: Environment = {}) =>
-  widget("handed", { rule, given, values }) ?? undefined;
-export const atPlace = (
-  node: Node & { environment?: object; unread?: string[] },
-  outer: object,
-  platform: string,
-) => {
-  const { type, arguments: given, environment, unread } = node;
-  if (
-    !environment &&
-    !Object.keys(outer ?? {}).length &&
-    !environmentInputs(platform).some((k) => given && Object.hasOwn(given, k))
-  )
-    return node;
-  const patch = widget("place", {
-    node: { type, arguments: given, environment, unread },
-    outer,
-    platform,
-  });
-  return { ...node, ...patch };
-};
 export const statesAt = (env: object | undefined, platform: string, control: object) =>
   env ? widget("states", { env, platform, control }) : [];

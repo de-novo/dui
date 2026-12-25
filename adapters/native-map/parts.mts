@@ -19,11 +19,6 @@ function composed(platform: string, type: string, facts: Fact[]): Record<number,
   return facts.length ? parts("composed", { platform, type, paths: facts.map((f) => f.path) }) : {};
 }
 
-export function factsOfInner(platform: string, type: string, facts: Fact[] = []) {
-  const paths = composed(platform, type, facts);
-  return Object.entries(paths).map(([i, path]) => ({ ...facts[Number(i)], path }));
-}
-
 export function factsOfOuter(platform: string, type: string, facts: Fact[]) {
   const paths = composed(platform, type, facts);
   return facts.filter((_, i) => !Object.hasOwn(paths, i));

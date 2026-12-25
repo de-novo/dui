@@ -19,9 +19,9 @@ const own = (obj: Record<string, unknown> | undefined, key: string) =>
 const table = (p: string) => (Object.hasOwn(tables, p) ? tables[p] : undefined);
 const db = (p: string) => (Object.hasOwn(index, p) ? index[p] : undefined);
 export const changeRules = (p: string) => table(p) ?? {};
-export const themeRules = (p: string) => table(p)?.themes;
 export const namedEntries = (p: string, k: string) => own(table(p)?.entries, k);
 export const environmentInputs = (p: string): string[] => db(p)?.environment_inputs ?? [];
+export const tintInputs = (p: string): [string[], string[]] => db(p)?.tint_inputs ?? [[], []];
 export const lookOf = (p: string) => db(p)?.look;
 
 export function bindingFor(platform: string, type: string) {
@@ -48,11 +48,6 @@ function names(p: string, type: string): string[] {
 
 export const nameIn = (p: string, type: string, rules: Record<string, unknown>) =>
   names(p, type).find((k) => own(rules, k)) ?? type;
-export const composedRule = (p: string, type: string) => {
-  const rules = table(p)?.composes;
-  return own(rules, nameIn(p, type, rules));
-};
-
 export function contentRules(p: string, type: string, kind: string) {
   const types = table(p)?.types;
   const name = names(p, type).find((k) => k !== "*" && own(types, k));

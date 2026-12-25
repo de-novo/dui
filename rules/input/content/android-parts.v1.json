@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "description": "The parts of an Android screen that come from another resource or from the state of the device. `layouts`: the elements in whose place the views of another file stand (included-layouts.mjs): the argument with the file, the one that says that the layout is there (`while`), and the part of its place that the element in the source keeps. `clocks`: which class writes which time (clock-texts.mjs). `actionItems`: the items of a menu in an app bar (action-items.mjs). `startWindow`: the window while the application starts (start-window.mjs).",
+  "description": "The parts of an Android screen that come from another resource or from the state of the device. `layouts`: the elements in whose place the views of another file stand (layout.rs): the argument with the file, the one that says that the layout is there (`while`), and the part of its place that the element in the source keeps. `clocks`: which class writes which time (clock-texts.mjs). `actionItems`: the items of a menu in an app bar (action-items.mjs). `startWindow`: the window while the application starts (start-window.mjs).",
   "sources": [
     {
       "platform": "android",

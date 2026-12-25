@@ -58,7 +58,6 @@ fn reply(register: &Register, input: Input) -> serde_json::Result<Vec<u8>> {
         return match name.as_str() {
             "names" => serde_json::to_vec(&flutter::names()),
             "wheels" => serde_json::to_vec(&flutter::wheel_bands(&value.to_json())),
-            "adapt" => serde_json::to_vec(&flutter::adapt(&value)),
             "surroundings" => {
                 let scope = serde_json::from_value(value.to_json())?;
                 match flutter::resolve(&scope) {

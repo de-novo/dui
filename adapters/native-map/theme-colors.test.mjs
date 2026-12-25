@@ -1,11 +1,7 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import test from "node:test";
 import { controlTree } from "./controls.mjs";
-import { colorsOf } from "./look-colors.mjs";
-import { tonalScheme } from "./tonal-colors.mjs";
-
-const read = (path) => JSON.parse(readFileSync(new URL(`../../${path}`, import.meta.url), "utf8"));
+import { colorsOf } from "./themes.mts";
 const location = { file: "app", line: 1, column: 1 };
 const widget = (type, given) => ({ type: `material.${type}`, arguments: given });
 const data = (given) => widget("ThemeData", given);
@@ -24,24 +20,6 @@ function shown(root, platform = "flutter") {
   return { controls, open };
 }
 const first = (root) => shown(root).controls[0];
-
-test("a seed color makes the schemes that Material's own library makes", () => {
-  const { tonal } = read("rules/input/theme-colors.v1.json");
-  const { cases } = read("fixtures/tonal-schemes.json");
-  let near = 0;
-  for (const { seed, style, scheme, colors } of cases) {
-    const bytes = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
-    const made = tonalScheme(bytes(seed), { style, scheme }, tonal);
-    assert.deepEqual(Object.keys(made).sort(), Object.keys(colors).concat("surfaceTint").sort());
-    for (const [role, value] of Object.entries(colors)) {
-      const apart = Math.max(...bytes(value).map((byte, index) => Math.abs(byte - made[role][index])));
-      assert.ok(apart <= 1, `${seed} ${style} ${scheme} ${role}: ${value} and ${made[role]}`);
-      near += apart;
-    }
-  }
-  // A few colors are one step of 255 away, where the library rounds before the last step.
-  assert.ok(near < cases.length, `${near} colors are not the same`);
-});
 
 test("a control has the colors of the theme that its look uses, for each scheme apart", () => {
   const light = data({ colorScheme: widget("ColorScheme.light", { primary: "#c00000" }) });

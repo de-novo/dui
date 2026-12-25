@@ -7,6 +7,10 @@ use dui_native_map::{
 use serde::Deserialize;
 use serde_json::{Result, to_vec};
 use std::sync::OnceLock;
+#[path = "theme.rs"]
+mod theme;
+#[path = "tree.rs"]
+mod tree;
 
 static CATALOG: OnceLock<content::Catalog> = OnceLock::new();
 
@@ -21,7 +25,8 @@ pub fn install(value: &F) -> Result<Vec<u8>> {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Widget {
-    Prepare,
+    Tree(tree::Tree),
+    Theme(theme::Theme),
     Plan(arguments::Pass),
     Control,
     Styled,
@@ -29,8 +34,6 @@ pub enum Widget {
     Entry,
     Declarations,
     Dialog,
-    Handed,
-    Place,
     States,
     Offered,
     Starts,
@@ -48,7 +51,8 @@ impl Widget {
         })?;
         let environment = || catalog.environment(v.string("platform").unwrap_or_default());
         match self {
-            Self::Prepare => to_vec(&catalog.prepare(v)),
+            Self::Tree(op) => op.reply(catalog, v),
+            Self::Theme(op) => op.reply(catalog, v),
             Self::Plan(pass) => to_vec(&catalog.plan(v, pass)),
             Self::Control => to_vec(&catalog.control(v)),
             Self::Styled => to_vec(&catalog.styled_kind(v)),
@@ -57,16 +61,6 @@ impl Widget {
                 v.at("facts").items(),
             )),
             Self::Entry => to_vec(&bindings::entry(v.at("rule"), v.at("parent"))),
-            Self::Handed => to_vec(&content::environment::handed_down(
-                v.at("rule"),
-                v.at("given"),
-                v.at("values"),
-            )),
-            Self::Place => to_vec(&content::environment::place(
-                v.at("node"),
-                v.at("outer"),
-                environment(),
-            )),
             Self::States => to_vec(&content::environment::states(
                 v.at("env"),
                 environment().at("values"),

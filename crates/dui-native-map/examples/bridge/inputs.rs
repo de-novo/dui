@@ -21,7 +21,6 @@ pub enum Reader {
     Widget {
         action: widgets::Widget,
     },
-    Language,
     Localize,
     Candidates {
         prefixes: F,
@@ -69,7 +68,6 @@ impl Reader {
         use dui_native_map::content;
         match self {
             Self::Parts { action } => action.reply(&value, db),
-            Self::Language => to_vec(&content::language(&value.to_json())),
             Self::Localize => to_vec(&content::localize(&value.to_json())),
             Self::Content => widgets::install(&value),
             Self::Widget { action } => action.reply(&value),

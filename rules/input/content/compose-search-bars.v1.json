@@ -1,5 +1,5 @@
 {
-  "description": "The bars of Compose at the top of a page that hold a search bar. `composes`: what each gives to the search bar in it (composed-widgets.mjs). That bar is 360 dp wide, or as wide as the room that the icons leave.",
+  "description": "The bars of Compose at the top of a page that hold a search bar. `composes`: what each gives to the search bar in it (theme/compose.rs). That bar is 360 dp wide, or as wide as the room that the icons leave.",
   "sources": [
     {"platform": "compose", "url": "https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SearchBar.kt", "facts": "the bar keeps the search bar in the middle of the room between its icons, 8 dp from its sides and 4 dp from its top and bottom; the shape and the colors of TopSearchBar are those of the search bar; the search bar is between 360 and 720 dp wide where it has the room"}
   ],

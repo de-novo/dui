@@ -29,6 +29,7 @@ type Constructors<'a> = BTreeMap<&'a str, Constructor<'a>>;
 pub(super) struct Index {
     look: F,
     environment_inputs: std::collections::BTreeSet<String>,
+    tint_inputs: [Vec<String>; 2],
     pub(super) shared: F,
     pub(super) bindings: BTreeMap<String, F>,
     pub(super) aliases: BTreeMap<String, String>,
@@ -149,6 +150,7 @@ impl Index {
             .collect();
         Self {
             environment_inputs,
+            tint_inputs: super::widgets::theme::tint::inputs(platform),
             look: table.at("look").clone(),
             shared: overlay(shared, &F::Null),
             bindings,

@@ -1,7 +1,7 @@
 // A stack of pages names what stands in the bar above them: SwiftUI and UIKit write the title
 // and the buttons on the page itself.
 import { holds } from "./widgets.mts";
-import { topItem } from "./uikit-bars.mjs";
+import { topItem } from "./tree.mts";
 
 const isNode = (value) => !!value && typeof value === "object" && typeof value.type === "string";
 const arePages = (value) => Array.isArray(value) && value.every(isNode);
