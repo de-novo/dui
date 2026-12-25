@@ -144,6 +144,13 @@
      }
     },
     {
+     "property": "fontMetricsRounding",
+     "value": {
+      "kind": "keyword",
+      "value": "line-from-bottom"
+     }
+    },
+    {
      "property": "leadingDistribution",
      "value": {
       "kind": "keyword",
@@ -606,6 +613,13 @@
      "value": {
       "kind": "number",
       "value": 2
+     }
+    },
+    {
+     "property": "fontMetricsRounding",
+     "value": {
+      "kind": "keyword",
+      "value": "line-from-bottom"
      }
     }
    ],
