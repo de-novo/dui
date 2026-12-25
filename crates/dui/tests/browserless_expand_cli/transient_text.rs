@@ -69,7 +69,12 @@ read('a'); read('ab'); read('abc');
         .as_array()
         .expect("reads");
     assert_eq!(reads.len(), 6);
-    for (i, width) in [10.4, 20.8, 5.2, 10.4, 20.8, 31.2].into_iter().enumerate() {
+    // Chrome 161 measureText with the packaged Roboto regular face at
+    // 10px and 20px. Rectangle diagnostics round to three decimal places.
+    for (i, width) in [11.055, 21.929, 5.439, 10.879, 22.109, 32.578]
+        .into_iter()
+        .enumerate()
+    {
         let read = &reads[i];
         assert_eq!(read["readTime"], true, "{read}");
         assert_eq!(read["answer"]["width"], width);
@@ -99,10 +104,10 @@ read('abc');
     let reads = &report["measurementReads"]["reads"];
     let lookups = &report["measurementReads"]["lookups"];
     for (i, x, y, width) in [
-        (0, 7, -10000, 15.6),
-        (1, 4, -10120, 15.6),
-        (2, 4, -10120, 20.8),
-        (3, 7, -10000, 15.6),
+        (0, 7, -10000, 16.289),
+        (1, 4, -10120, 16.289),
+        (2, 4, -10120, 21.929),
+        (3, 7, -10000, 16.289),
     ] {
         let answer = &reads[i]["answer"];
         assert_eq!(answer["left"], x, "{reads}");
@@ -130,9 +135,9 @@ read('abc');
 "#,
     );
     let reads = &report["measurementReads"]["reads"];
-    assert_eq!(reads[0]["answer"]["width"], 15.6, "{reads}");
-    assert_eq!(reads[1]["answer"]["width"], 31.2);
-    assert_eq!(reads[2]["answer"]["width"], 46.8);
+    assert_eq!(reads[0]["answer"]["width"], 16.289, "{reads}");
+    assert_eq!(reads[1]["answer"]["width"], 32.578);
+    assert_eq!(reads[2]["answer"]["width"], 48.867);
     assert_eq!(reads[3]["status"], "unknown");
     assert!(reads[3].get("answer").is_none());
 }
@@ -150,10 +155,10 @@ read('ab');
 "#,
     );
     let reads = &report["measurementReads"]["reads"];
-    assert_eq!(reads[0]["answer"]["width"], 13.2, "{reads}");
+    assert_eq!(reads[0]["answer"]["width"], 13.535, "{reads}");
     assert_eq!(reads[1]["answer"]["width"], 0);
     assert_eq!(reads[1]["answer"]["height"], 0);
-    assert_eq!(reads[2]["answer"]["width"], 5.2);
+    assert_eq!(reads[2]["answer"]["width"], 5.439);
     for i in [3, 4] {
         assert_eq!(reads[i]["status"], "unknown", "{reads}");
     }
@@ -191,8 +196,8 @@ document.querySelector('main').textContent = String(large > small);
     assert_eq!(evidence["reads"].as_array().expect("sample").len(), 1024);
     let lookups = evidence["lookups"].as_array().expect("lookups");
     assert_eq!(lookups.len(), 2);
-    assert_eq!(lookups[0]["textRun"][3], 5.2, "{lookups:?}");
-    assert_eq!(lookups[1]["textRun"][3], 20.8);
+    assert_eq!(lookups[0]["textRun"][3], 5.439453125, "{lookups:?}");
+    assert_eq!(lookups[1]["textRun"][3], 21.9287109375);
     assert_eq!(evidence["nonFiniteAnswers"]["count"], 0);
     assert_eq!(report["layoutBridge"]["converged"], true);
 }
