@@ -212,9 +212,11 @@ impl Viewer {
         if !self.laying_out && !self.live_awaited {
             self.read_next(&rect_at, window, cx);
         }
-        let reports = !self.laying_out && self.make_reports();
+        // The exact pictures come first. The frame after them sees to what can wait.
+        let has_time = !self.laying_out && may_lay_out;
+        let reports = has_time && self.make_reports();
         // Only when nothing else is to be done, so that nobody waits for it.
-        let leaves = !self.laying_out && !reports && self.tidy();
+        let leaves = has_time && !reports && self.tidy();
         // The end of a layout asks for a frame itself.
         if self.laying_out && !may_lay_out || reports || leaves {
             // What is asked for while a frame is made does not make another one.
