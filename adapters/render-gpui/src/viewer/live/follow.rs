@@ -2,6 +2,7 @@
 //! told at once; their pictures, which take long, are loaded beside that, one after another.
 
 use super::{LiveCondition, LiveNews, LivePicture, LiveQuery};
+use crate::viewer::{archive::Drawing, rest::idle};
 use gpui::{AsyncWindowContext, Context, Task, WeakEntity, Window};
 use serde_json::{Value, json};
 use std::{
@@ -31,14 +32,27 @@ pub trait LiveView: Sized + 'static {
     /// Shows what the server said. Whoever saves a file waits for it, so this takes no time.
     fn hear_live(&mut self, news: Vec<LiveNews>, cx: &mut Context<Self>);
 
-    /// Shows a picture that the server has now.
+    /// Shows a picture that the server has now, or begins to: [`Self::go_on_live`] draws the
+    /// rest of an unfinished one.
     fn draw_live(
         &mut self,
         picture: LivePicture<Self::Picture>,
         now_ms: fn() -> f64,
         window: &mut Window,
         cx: &mut Context<Self>,
-    );
+    ) -> Drawing;
+
+    /// Goes on for a short time with the picture of `screen` that [`Self::draw_live`] began.
+    /// `Drawing::Nothing` when it is not being drawn any more.
+    fn go_on_live(
+        &mut self,
+        _screen: &str,
+        _now_ms: fn() -> f64,
+        _window: &mut Window,
+        _cx: &mut Context<Self>,
+    ) -> Drawing {
+        Drawing::Done
+    }
 
     /// Whether the picture of a screen that somebody sees is on its way. Other work that takes
     /// long can wait for it.
@@ -251,7 +265,17 @@ impl<V: LiveView, S: LiveSource<Picture = V::Picture>> Run<V, S> {
                 Ok(_) if !run.is_shown(cx) => {
                     cx.background_executor().timer(SELECTION_CHECK).await;
                 }
-                Ok((picture, times)) => run.draw(next, picture, times, cx),
+                Ok((picture, times)) => {
+                    let (screen, number) = next;
+                    let run = Rc::downgrade(&run);
+                    let picture = LivePicture {
+                        screen,
+                        number,
+                        picture,
+                        times,
+                    };
+                    Self::draw(run, picture, cx).await;
+                }
                 // A newer picture may have taken its place; the next answer names it.
                 Err(_) => cx.background_executor().timer(RETRY).await,
             }
@@ -265,33 +289,44 @@ impl<V: LiveView, S: LiveSource<Picture = V::Picture>> Run<V, S> {
         });
     }
 
-    /// Shows a picture, unless the server has a newer one of the same screen.
-    fn draw(
-        &self,
-        loaded: (String, u64),
-        picture: Result<V::Picture, String>,
-        times: Value,
-        cx: &mut AsyncWindowContext,
-    ) {
-        if !self.heard.borrow().awaits(&loaded) {
-            return;
+    /// Shows a picture, unless the server has a newer one of the same screen. What the server
+    /// says meanwhile passes between the parts of the drawing.
+    async fn draw(run: Weak<Self>, picture: LivePicture<V::Picture>, cx: &mut AsyncWindowContext) {
+        let loaded = (picture.screen.clone(), picture.number);
+        let mut picture = Some(picture);
+        loop {
+            // The one who draws must not keep the run that owns it.
+            let Some(run) = run.upgrade() else {
+                return;
+            };
+            if !run.heard.borrow().awaits(&loaded) || !run.is_shown(cx) {
+                return;
+            }
+            let drawing = run.view.update_in(cx, |view, window, cx| {
+                let drawing = match picture.take() {
+                    Some(picture) => view.draw_live(picture, S::now_ms, window, cx),
+                    None => view.go_on_live(&loaded.0, S::now_ms, window, cx),
+                };
+                if drawing == Drawing::Unfinished {
+                    view.await_live(true, cx);
+                }
+                drawing
+            });
+            match drawing {
+                Ok(Drawing::Unfinished) => {}
+                Ok(Drawing::Done) => {
+                    // One that cannot be read or drawn stays so; asking for it again would not
+                    // help.
+                    let mut heard = run.heard.borrow_mut();
+                    heard.awaited.remove(&loaded.0);
+                    heard.drawn.insert(loaded.0, loaded.1);
+                    return;
+                }
+                Ok(Drawing::Nothing) | Err(_) => return,
+            }
+            drop(run);
+            idle(cx).await;
         }
-        let (screen, number) = loaded;
-        {
-            // One that cannot be read or drawn stays so; asking for it again would not help.
-            let mut heard = self.heard.borrow_mut();
-            heard.awaited.remove(&screen);
-            heard.drawn.insert(screen.clone(), number);
-        }
-        let picture = LivePicture {
-            screen,
-            number,
-            picture,
-            times,
-        };
-        let _ = self.view.update_in(cx, |view, window, cx| {
-            view.draw_live(picture, S::now_ms, window, cx);
-        });
     }
 }
 

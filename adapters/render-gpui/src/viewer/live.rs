@@ -5,10 +5,11 @@
 mod follow;
 mod screens;
 
+pub use super::archive::Drawing;
 pub use follow::{LiveSource, LiveView, follow};
 pub use screens::{LiveNotice, LiveScreens};
 
-use super::{Archive, ProjectEntry, Viewer, archive::Card};
+use super::{Archive, ProjectEntry, Viewer, archive::Card, rest::a_while};
 use gpui::{Context, Window};
 use serde_json::Value;
 
@@ -106,16 +107,40 @@ impl LiveView for Viewer {
         &mut self,
         picture: LivePicture<Archive>,
         now_ms: fn() -> f64,
+        _: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Drawing {
+        let screen = picture.screen.clone();
+        if let Some(picture) = self.live.begin(picture, now_ms) {
+            let taken = self.archive.take_anew(&screen, picture);
+            if taken == Ok(true) {
+                return Drawing::Unfinished;
+            }
+            self.live.end(&screen, taken.map(|_| ()), now_ms);
+        }
+        cx.notify();
+        Drawing::Done
+    }
+
+    fn go_on_live(
+        &mut self,
+        screen: &str,
+        now_ms: fn() -> f64,
         window: &mut Window,
         cx: &mut Context<Self>,
-    ) {
-        let Self {
-            live, archive, env, ..
-        } = self;
-        live.take(picture, now_ms, |screen, picture| {
-            archive.draw_anew(screen, picture, env, &(&*window).into())
-        });
-        cx.notify();
+    ) -> Drawing {
+        if !self.rest.rests() {
+            return Drawing::Unfinished;
+        }
+        let surface = (&*window).into();
+        let drawing = self
+            .archive
+            .go_on_with(screen, &self.env, &surface, a_while());
+        if drawing == Drawing::Done {
+            self.live.end(screen, Ok(()), now_ms);
+            cx.notify();
+        }
+        drawing
     }
 
     fn await_live(&mut self, awaited: bool, cx: &mut Context<Self>) {

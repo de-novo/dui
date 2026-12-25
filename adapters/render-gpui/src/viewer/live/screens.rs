@@ -20,8 +20,17 @@ struct LiveScreen {
     awaited: bool,
     number: Option<u64>,
     times: Value,
+    /// The picture that is being drawn.
+    coming: Option<Coming>,
     /// Why the newest picture of the server is not the shown one, until another one comes.
     refused: Option<String>,
+}
+
+struct Coming {
+    number: u64,
+    times: Value,
+    /// When its drawing began, in milliseconds since 1970.
+    since: f64,
 }
 
 /// Why the picture over which it stands is not what the source says, with the server's reason.
@@ -83,15 +92,48 @@ impl LiveScreens {
         now_ms: fn() -> f64,
         draw: impl FnOnce(&str, P) -> Result<(), String>,
     ) {
-        let started = now_ms();
-        let drawn = new.picture.and_then(|picture| draw(&new.screen, picture));
+        let screen = new.screen.clone();
+        if let Some(picture) = self.begin(new, now_ms) {
+            self.end(&screen, draw(&screen, picture), now_ms);
+        }
+    }
+
+    /// Takes a picture in that is drawn from now on, until [`Self::end`]. None for one that
+    /// could not be read.
+    pub fn begin<P>(&mut self, new: LivePicture<P>, now_ms: fn() -> f64) -> Option<P> {
         let live = self.0.entry(new.screen).or_default();
+        live.coming = None;
+        match new.picture {
+            Ok(picture) => {
+                live.coming = Some(Coming {
+                    number: new.number,
+                    times: new.times,
+                    since: now_ms(),
+                });
+                Some(picture)
+            }
+            Err(reason) => {
+                live.awaited = false;
+                live.refused = Some(reason);
+                None
+            }
+        }
+    }
+
+    /// The picture that is being drawn of `screen` is there, or could not be drawn.
+    pub fn end(&mut self, screen: &str, drawn: Result<(), String>, now_ms: fn() -> f64) {
+        let Some(live) = self.0.get_mut(screen) else {
+            return;
+        };
+        let Some(coming) = live.coming.take() else {
+            return;
+        };
         live.awaited = false;
         live.refused = drawn.err();
         if live.refused.is_none() {
-            live.number = Some(new.number);
-            live.times = new.times;
-            live.times["layoutMs"] = json!(now_ms() - started);
+            live.number = Some(coming.number);
+            live.times = coming.times;
+            live.times["layoutMs"] = json!(now_ms() - coming.since);
         }
     }
 
@@ -282,6 +324,39 @@ mod tests {
         assert!(screens.requests("other").is_empty());
         assert_eq!(screens.refuted_size("home"), Some("x"));
         assert!(screens.notice("home").is_none() && screens.notice("other").is_none());
+    }
+
+    #[test]
+    fn a_picture_that_is_being_drawn_is_not_the_shown_one_yet() {
+        let mut screens = LiveScreens::default();
+        let begin = |screens: &mut LiveScreens, number| {
+            screens.hear(vec![LiveNews {
+                screen: "home".to_owned(),
+                condition: LiveCondition::Current,
+                awaited: true,
+            }]);
+            let picture = LivePicture {
+                screen: "home".to_owned(),
+                number,
+                picture: Ok(()),
+                times: json!({}),
+            };
+            screens.begin(picture, || 0.0)
+        };
+        let shown = |screens: &LiveScreens| (screens.notice("home"), screens.settled("home"));
+        assert_eq!(begin(&mut screens, 1), Some(()));
+        assert_eq!(shown(&screens), (None, None));
+        screens.end("home", Ok(()), || 0.0);
+        assert_eq!(shown(&screens), (None, Some((1, true))));
+        begin(&mut screens, 2);
+        assert_eq!(shown(&screens), (Some(LiveNotice::Loading), None));
+        // A newer one comes before it is drawn.
+        begin(&mut screens, 3);
+        screens.end("home", Ok(()), || 0.0);
+        assert_eq!(shown(&screens), (None, Some((3, true))));
+        // Nothing is being drawn now.
+        screens.end("home", Err("late".to_owned()), || 0.0);
+        assert_eq!(shown(&screens), (None, Some((3, true))));
     }
 
     #[test]

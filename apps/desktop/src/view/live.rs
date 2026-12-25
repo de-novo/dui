@@ -8,7 +8,7 @@ use crate::{
 };
 use dui_render_gpui::viewer::{
     ProjectEntry,
-    live::{self, LiveNews, LiveNotice, LivePicture, LiveQuery, LiveScreens, LiveView},
+    live::{self, Drawing, LiveNews, LiveNotice, LivePicture, LiveQuery, LiveScreens, LiveView},
 };
 use gpui_kit::{Context, TaskExt, Window};
 use serde_json::Value;
@@ -200,10 +200,10 @@ impl LiveView for DuiDesktopView {
         now_ms: fn() -> f64,
         _: &mut Window,
         cx: &mut Context<Self>,
-    ) {
+    ) -> Drawing {
         let (scale, text, lang) = (self.card_scale, self.card_text.clone(), self.lang);
         let Some((live, (width, height))) = self.live_at_its_size() else {
-            return;
+            return Drawing::Done;
         };
         let pictures = &mut live.pictures;
         live.screens.take(picture, now_ms, |name, model| {
@@ -216,6 +216,7 @@ impl LiveView for DuiDesktopView {
             Ok(())
         });
         cx.notify();
+        Drawing::Done
     }
 }
 

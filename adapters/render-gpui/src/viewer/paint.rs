@@ -2,7 +2,8 @@
 
 use super::{
     Rect, Viewer,
-    archive::{Card, DataMark, Frame, NO_ROOM, WAITING},
+    archive::{Card, DataMark, Drawing, Frame, NO_ROOM, WAITING},
+    rest::{a_while, idle},
     ui::Palette,
 };
 use dui_layout::BoxNode;
@@ -13,9 +14,6 @@ use std::time::Duration;
 /// What a frame of a resting map has for pictures while screens are being laid out, one of which
 /// takes longer.
 const BETWEEN_LAYOUTS: Duration = Duration::from_millis(100);
-
-/// How long a layout waits for a moment without other work.
-const PATIENCE: Duration = Duration::from_millis(500);
 
 /// What one pass over the map painted.
 #[derive(Default)]
@@ -237,25 +235,37 @@ impl Viewer {
         }
     }
 
-    /// Lays one waiting screen out when nothing else is to do: what the server says about a save
-    /// passes first. The next frame sees to the screen after it.
+    /// Lays one waiting screen out in parts when nothing else is to do: what the server says
+    /// about a save passes first. The next frame sees to the screen after it.
     fn lay_out_when_idle(&mut self, window: &Window, cx: &mut Context<Self>) {
         if !self.laying_out || self.live_awaited || self.layout_due {
             return;
         }
         self.layout_due = true;
-        let (view, mut cx) = (cx.weak_entity(), window.to_async(cx));
-        let executor = cx.foreground_executor().clone();
-        let work = async move {
-            let _ = view.update_in(&mut cx, |view, window, cx| {
-                view.layout_due = false;
-                if view.rest.rests() && !view.live_awaited {
-                    view.archive.draw_next(&view.env, &(&*window).into());
+        cx.spawn_in(window, async move |view, cx| {
+            loop {
+                idle(cx).await;
+                let drawing = view.update_in(cx, |view, window, cx| {
+                    let drawing = view.lay_out_a_part(window);
+                    if drawing != Drawing::Unfinished {
+                        view.layout_due = false;
+                        cx.notify();
+                    }
+                    drawing
+                });
+                if !matches!(drawing, Ok(Drawing::Unfinished)) {
+                    break;
                 }
-                cx.notify();
-            });
-        };
-        executor.spawn_when_idle(Some(PATIENCE), work).detach();
+            }
+        })
+        .detach();
+    }
+
+    fn lay_out_a_part(&mut self, window: &Window) -> Drawing {
+        if !self.rest.rests() || self.live_awaited {
+            return Drawing::Nothing;
+        }
+        self.archive.draw_next(&self.env, &window.into(), a_while())
     }
 
     pub(super) fn paint(&self, window: &mut Window, cx: &mut App) {
