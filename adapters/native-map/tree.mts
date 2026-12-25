@@ -4,7 +4,6 @@ import { changeRules, environmentInputs, nameIn, contentRules } from "./content.
 import { transfer } from "./inputs.mts";
 const tree = (tree: string, value: object) =>
   transfer({ op: "widget", action: { tree } }, value) ?? undefined;
-export const settled = (root: object) => tree("settle", root);
 export const callRule = (platform: string, type: string, name: string) =>
   tree("call", { platform, type, name });
 type Parent = { type?: string; platform: string; arguments?: object; theme?: object };
@@ -18,13 +17,6 @@ export function windowAt(view: View, parent: Parent, root: boolean) {
   )
     return [view, false];
   return tree("window", { platform, view, parent: { type, arguments: args, theme }, root });
-}
-export function arranged(platform: string, view: View, theme?: object) {
-  const { windows, drawers, overflow, carousels, modelLists, lazyItems, movedBars } =
-    changeRules(platform);
-  return windows || drawers || overflow || carousels || modelLists || lazyItems || movedBars
-    ? tree("arrange", { platform, view, theme })
-    : view;
 }
 export const overlay = (place: string, items: unknown[]) => tree("overlay", { place, items });
 export const isAnchored = (place: string) => tree("anchored", { place });

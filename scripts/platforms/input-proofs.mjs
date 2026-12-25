@@ -10,7 +10,7 @@ import { changeRules, contentRule } from "../../adapters/native-map/content.mts"
 import { bindingFor, controlScreen } from "../../adapters/native-map/controls.mjs";
 import { callRule } from "../../adapters/native-map/tree.mts";
 import { holds } from "../../adapters/native-map/widgets.mts";
-import { colorsOf } from "../../adapters/native-map/look-colors.mjs";
+import { colorsOf } from "../../adapters/native-map/themes.mts";
 import { placesOf, placesOfItems } from "./look-places.mjs";
 import { controlOf, lookTables } from "./look-tables.mjs";
 import { labelsOf, SILENT } from "./swift-labels.mjs";

@@ -21,18 +21,6 @@ const input = ({ platform, type, kind, style, arguments: given }: Node) => ({
   style,
   arguments: given,
 });
-function presence(node: Node) {
-  return Object.fromEntries(
-    ["children", "facts", "declares", "control"]
-      .filter((k) => Object.hasOwn(node, k))
-      .map((key) => [key, true]),
-  );
-}
-export function prepare(node: Node) {
-  const result = widget("prepare", { ...input(node), ...presence(node) });
-  result.inside = result.inside.flatMap((name: string) => node.arguments?.[name]?.facts ?? []);
-  return result;
-}
 export const contentPlan = (node: Node, plan = "all") => widget({ plan }, input(node));
 export const readControl = (node: Node) => widget("control", input(node)) ?? undefined;
 export const styled = (platform: string, node: Node) =>

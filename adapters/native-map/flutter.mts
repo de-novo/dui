@@ -49,15 +49,6 @@ function content(flutter: string) {
 
 export const flutterActions = Object.fromEntries(actions.map((name) => [name, content(name)]));
 
-export function adapted(
-  rules: { types: object } | undefined,
-  node: { type: string },
-  theme: object,
-) {
-  if (!rules?.types || !Object.hasOwn(rules.types, node.type)) return node;
-  return call({ flutter: "adapt", value: { rules, node, theme } }) ?? node;
-}
-
 export function withWheelBands(control: object, slots: object, bands?: unknown[]) {
   if (!bands) return { control, slots };
   return call({ flutter: "wheels", value: { control, slots, bands } }) ?? undefined;

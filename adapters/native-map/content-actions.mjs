@@ -4,7 +4,7 @@ import { meshView, partImageActions, particles } from "./drawing.mts";
 import { isDeepStrictEqual } from "node:util";
 import { attachedImageActions } from "./attached-images.mjs";
 import { acceleratorKeys, acceleratorOf, keySigns } from "./accelerators.mjs";
-import { annotatedTextActions } from "./annotated-texts.mjs";
+import { annotatedTextActions } from "./themes.mts";
 import { flutterActions } from "./flutter.mts";
 import { browse } from "./browser-columns.mjs";
 import { accessories } from "./cell-accessories.mjs";

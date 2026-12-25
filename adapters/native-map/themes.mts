@@ -1,0 +1,99 @@
+// Proof tools supply table data once. Keep the ordered tree in Rust from
+// the first setter through composition, theme inheritance and adaptation.
+import { readFileSync, readdirSync } from "node:fs";
+import { transfer } from "./inputs.mts";
+import { changeRules, tintInputs } from "./content.mts";
+
+const read = (theme: string, value: object) =>
+  transfer({ op: "widget", action: { theme } }, value) ?? undefined;
+let installed = false;
+function install() {
+  if (installed) return;
+  const folder = new URL("../../rules/controls/", import.meta.url);
+  const tables = readdirSync(folder).filter(
+    (k) => k.endsWith(".v1.json") && k !== "bindings.v1.json",
+  );
+  read(
+    "install",
+    Object.fromEntries(
+      tables.map((k) => [k.slice(0, -8), JSON.parse(readFileSync(new URL(k, folder), "utf8"))]),
+    ),
+  );
+  installed = true;
+}
+export function ready(view: { platform: string }) {
+  const { platform } = view;
+  if (changeRules(platform).themes) install();
+  return read("ready", { platform, view });
+}
+export function colorsOf(look: string, kind: string, variant?: string | null) {
+  install();
+  return new Set<string>(read("used", { look, kind, variant }));
+}
+export function colorIn(look: string, token: string, scheme: string) {
+  install();
+  return read("color", { look, token, scheme });
+}
+export const seedColors = (platform: string, seed: unknown) => read("seed", { platform, seed });
+export const shadeOf = (shade: unknown, tint: string) => read("shade", { shade, tint });
+export const lightness = (color: number[], tone: number) => read("lightness", { color, tone });
+export function withThemeColors(control: object, theme?: object) {
+  if (!theme) return control;
+  install();
+  return read("apply", { control, theme });
+}
+type Node = { arguments?: object; facts?: unknown[] };
+export function tintAt(platform: string, view: Node, around?: object) {
+  const [args, paths] = tintInputs(platform);
+  if (
+    !args.some((k) => view.arguments && Object.hasOwn(view.arguments, k)) &&
+    !view.facts?.some((f) => paths.includes((f as { path: string }).path))
+  )
+    return around;
+  return read("tint", { platform, view: { arguments: view.arguments, facts: view.facts }, around });
+}
+export const asCall = (platform: string, value: string, texts?: unknown[]) =>
+  texts?.length ? (read("text", { platform, value }) ?? value) : value;
+type Parent = { platform: string; icons?: object; texts?: object[] };
+export function dressedWidget(parent: Parent, view: Node, theme?: object) {
+  const { platform, texts, icons } = parent;
+  const [{ node, look, texts: inside }, kind, prepared] = read("dressed", {
+    platform,
+    view,
+    theme,
+    texts,
+    icons,
+  });
+  prepared.inside = prepared.inside.flatMap((key: string) => node.arguments?.[key]?.facts ?? []);
+  return { node, look, texts: inside, kind: kind ?? undefined, prepared };
+}
+export function iconsInside(
+  platform: string,
+  node: { type: string; theme?: object; iconTheme?: object },
+  around: object,
+  control: object,
+  slot: string,
+  location: object,
+) {
+  if (!changeRules(platform).icons) return;
+  const { type, theme, iconTheme } = node;
+  return read("icons", {
+    platform,
+    view: { type, theme, iconTheme },
+    around,
+    control,
+    slot,
+    location,
+  });
+}
+type Rule = { styled?: string; piece?: string[] };
+function append(
+  found: { children: unknown[] },
+  value: unknown,
+  { rule, given }: { rule: Rule; given: object },
+) {
+  const children = read("annotated", { rule, value, args: given });
+  if (!children) return false;
+  found.children.push(...children);
+}
+export const annotatedTextActions = { styled: append, piece: append, resource: append };

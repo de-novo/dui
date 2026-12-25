@@ -122,6 +122,28 @@ pub struct Prepared {
 }
 
 impl Catalog {
+    /// A control supplied by the caller takes precedence over the class
+    /// default and the binding. Read its arguments before leaving Rust.
+    pub fn prepare_widget(&self, node: &F) -> (Option<String>, Prepared) {
+        let platform = node.string("platform").unwrap_or_default();
+        let class = node.string("type").unwrap_or_default();
+        let tree = self.tree(platform);
+        let kind = node
+            .at("control")
+            .string("kind")
+            .or_else(|| {
+                self.rules(platform, class, None)
+                    .exact
+                    .at("$control")
+                    .string("kind")
+            })
+            .or_else(|| tree.kind(class))
+            .map(String::from);
+        let mut input = node.clone();
+        input.assign("kind", kind.as_ref().map(|k| F::Text(k.clone())).as_ref());
+        (kind, self.prepare(&input))
+    }
+
     fn rules(&self, platform: &str, name: &str, kind: Option<&str>) -> Rules<'_> {
         let Some(index) = self.index.get(platform) else {
             return Rules {

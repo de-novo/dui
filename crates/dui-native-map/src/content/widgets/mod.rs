@@ -24,6 +24,7 @@ pub mod panes;
 pub mod placement;
 mod routes;
 pub mod selection;
+pub mod theme;
 mod tips;
 mod windows;
 
@@ -160,7 +161,7 @@ impl Catalog {
 }
 
 impl Tree<'_> {
-    fn kind(&self, class: &str) -> Option<&str> {
+    pub(super) fn kind(&self, class: &str) -> Option<&str> {
         let index = self.index?;
         index
             .bindings

@@ -17,10 +17,8 @@ pub enum Tree {
     Scroll,
     Selection,
     Select,
-    Settle,
     Call,
     Window,
-    Arrange,
     Children,
     Overlay,
     Anchored,
@@ -55,7 +53,6 @@ impl Tree {
                 v.at("selected"),
                 v.at("occupied") == &F::Bool(true),
             )),
-            Self::Settle => to_vec(&tree.settled(v)),
             Self::Call => to_vec(&tree.call(
                 v.string("type").unwrap_or_default(),
                 v.string("name").unwrap_or_default(),
@@ -63,7 +60,6 @@ impl Tree {
             Self::Window => {
                 to_vec(&tree.window(view, v.at("parent"), v.at("root") == &F::Bool(true)))
             }
-            Self::Arrange => to_vec(&tree.arrange(view.clone(), v.at("theme"))),
             Self::Children => to_vec(&tree.children(view, items, v.at("style"))),
             Self::Overlay => to_vec(&placement::layer(place, items)),
             Self::Anchored => to_vec(&placement::anchored(place)),

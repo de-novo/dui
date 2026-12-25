@@ -1,6 +1,6 @@
 //! Effects of one content argument. Indices refer to the source facts
 //! a panel passes to its cards, which the caller removes by identity.
-use super::{F, V, json, last, text};
+use super::{V, json, last, text};
 use crate::foundation::number::js_text;
 use serde::Serialize;
 use std::collections::BTreeMap;
@@ -228,81 +228,6 @@ pub fn action(name: &str, ctx: &V) -> Option<Content> {
         _ => return None,
     }
     Some(out)
-}
-
-/// Preserve the source order of arguments the selected widget cannot read.
-pub fn adapt(input: &F) -> Option<V> {
-    let node = input.at("node");
-    let rules = input.at("rules");
-    let rule = rules.at("types").field(node.string("type")?)?;
-    let target = input
-        .at("theme")
-        .string(rules.string("by")?)?
-        .rsplit('.')
-        .next()?;
-    if target.is_empty() {
-        return None;
-    }
-    let mut other = node.to_json();
-    let args = node.at("arguments");
-    if !rules
-        .at("platforms")
-        .items()
-        .iter()
-        .any(|p| p.text() == Some(target))
-    {
-        let mut a = args.to_json();
-        if let Some(obj) = a.as_object_mut() {
-            obj.remove(rule.string("only").unwrap_or_default());
-        } else {
-            a = json!({});
-        }
-        other["arguments"] = a;
-        return Some(other);
-    }
-    let mut taken = json!({});
-    let mut read = vec![];
-    for (name, from) in rule.at("takes").pairs() {
-        let key = from.text()?;
-        read.push(key);
-        if let Some(v) = args.field(key) {
-            taken[name] = v.to_json();
-        }
-    }
-    let size = rule.at("box").at("height");
-    read.extend(size.string("by"));
-    read.extend(rule.at("drops").items().iter().filter_map(F::text));
-    let unread = args
-        .pairs()
-        .iter()
-        .map(|(k, _)| k.as_str())
-        .filter(|k| !read.contains(k))
-        .collect::<Vec<_>>();
-    other["type"] = json!(rule.string("type")?);
-    other["arguments"] = taken;
-    if !unread.is_empty() {
-        other["unread"] = json!(unread);
-    }
-    if !rule.has("box") {
-        return Some(other);
-    }
-    let name = last(&args.at(size.string("by")?).to_json()).to_owned();
-    let height = size
-        .at("of")
-        .field(&name)
-        .unwrap_or_else(|| size.at("else"));
-    let mut output = json!({
-        "type":"box",
-        "declares":[
-            ["width",rule.at("box").at("width")],["height",height],["display","flex"],
-            ["alignItems","center"],["justifyContent","center"]
-        ],
-        "children":[other]
-    });
-    if let Some(loc) = node.field("location") {
-        output["location"] = loc.to_json();
-    }
-    Some(output)
 }
 
 /// Overlay builders return one result per visible wheel in display order.
