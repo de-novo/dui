@@ -40,6 +40,8 @@ pub enum LiveNotice {
     Loading,
     /// The page of the screen is not open yet, so a saved file does not show.
     Opening(Vec<String>),
+    /// The page took in a change and is not at rest yet.
+    Computing,
     /// Nobody knows whether a saved file changes the picture.
     Silent(Vec<String>),
     /// The last change does not show.
@@ -55,6 +57,7 @@ impl LiveNotice {
         match self {
             Self::Loading => "Old picture: loading the change",
             Self::Opening(_) => "This screen is still opening",
+            Self::Computing => "Perhaps an old picture: the page is still computing",
             Self::Silent(_) => "Perhaps an old picture: the server did not answer a save",
             Self::Old(_) => "Old picture: the last change does not show",
             Self::NotShown(_) => "The running server does not show this screen",
@@ -64,7 +67,7 @@ impl LiveNotice {
 
     pub fn reason(&self) -> &[String] {
         match self {
-            Self::Loading => &[],
+            Self::Loading | Self::Computing => &[],
             Self::Opening(reason)
             | Self::Silent(reason)
             | Self::Old(reason)
@@ -151,7 +154,9 @@ impl LiveScreens {
     pub fn settled(&self, screen: &str) -> Option<(u64, bool)> {
         let live = self.0.get(screen)?;
         let current = match live.condition() {
-            LiveCondition::Loading | LiveCondition::Opening(_) => return None,
+            LiveCondition::Loading | LiveCondition::Opening(_) | LiveCondition::Computing => {
+                return None;
+            }
             LiveCondition::Current | LiveCondition::Silent(_) => true,
             LiveCondition::Failed(_) | LiveCondition::Unbuilt(_) => false,
         };
@@ -186,12 +191,18 @@ impl LiveScreen {
     /// The condition of the shown picture.
     fn condition(&self) -> LiveCondition {
         match &self.said {
-            LiveCondition::Current | LiveCondition::Opening(_) | LiveCondition::Silent(_)
+            LiveCondition::Current
+            | LiveCondition::Opening(_)
+            | LiveCondition::Computing
+            | LiveCondition::Silent(_)
                 if self.awaited =>
             {
                 LiveCondition::Loading
             }
-            LiveCondition::Current | LiveCondition::Opening(_) | LiveCondition::Silent(_) => {
+            LiveCondition::Current
+            | LiveCondition::Opening(_)
+            | LiveCondition::Computing
+            | LiveCondition::Silent(_) => {
                 let refused = self.refused.clone().map(LiveCondition::Failed);
                 refused.unwrap_or_else(|| self.said.clone())
             }
@@ -208,7 +219,7 @@ impl LiveScreen {
             | LiveCondition::Opening(reason)
             | LiveCondition::Silent(reason)
             | LiveCondition::Unbuilt(reason) => Some(reason),
-            LiveCondition::Loading | LiveCondition::Current => None,
+            LiveCondition::Loading | LiveCondition::Computing | LiveCondition::Current => None,
         };
         json!({
             "screen": screen,
@@ -226,6 +237,7 @@ impl LiveScreen {
             LiveCondition::Current => None,
             LiveCondition::Loading => self.number.map(|_| LiveNotice::Loading),
             LiveCondition::Opening(reason) => Some(LiveNotice::Opening(lines(&reason))),
+            LiveCondition::Computing => Some(LiveNotice::Computing),
             LiveCondition::Silent(reason) => Some(LiveNotice::Silent(lines(&reason))),
             LiveCondition::Failed(reason) if any => Some(LiveNotice::Old(lines(&reason))),
             LiveCondition::Failed(reason) => Some(LiveNotice::NotShown(lines(&reason))),
@@ -271,6 +283,8 @@ mod tests {
         assert_eq!(opening, Some(LiveNotice::Opening(vec![saved()])));
         let title = opening.map(|notice| notice.title());
         assert_eq!(title, Some("This screen is still opening"));
+        let computing = picture(LiveCondition::Computing, Some(4));
+        assert_eq!(computing.notice(), Some(LiveNotice::Computing));
         let silent = LiveCondition::Silent(saved());
         assert_eq!(
             picture(silent, Some(4)).notice(),
