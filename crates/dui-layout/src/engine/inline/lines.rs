@@ -10,8 +10,12 @@ use super::{
     },
 };
 use crate::engine::{
-    atomic_inline::contribution::intrinsic_tokens, balance, glyph_space, ink_width,
-    leaf_context::FloatRect, line_clamp::clamped_lines_height, pretty, text_fit, text_rules,
+    atomic_inline::contribution::intrinsic_tokens,
+    balance::{self, LineEnds},
+    glyph_space, ink_width,
+    leaf_context::FloatRect,
+    line_clamp::clamped_lines_height,
+    pretty, text_fit, text_rules,
 };
 use std::ops::Range;
 
@@ -152,7 +156,11 @@ pub(in crate::engine) fn break_lines(
     if let Some(lines) = fitted {
         return lines;
     }
-    let mut lines = LineBreaker::new(tokens, space).break_all();
+    let mut lines = LineBreaker::new(tokens, space, None).break_all();
+    if !space.unlimited() && space.floats.is_empty() && tokens[0].exclusion.is_none() {
+        let again = |ends| LineBreaker::new(tokens, space, Some(ends)).break_all();
+        lines = balance::finish(&lines, tokens, again).unwrap_or(lines);
+    }
     ink_width::shift(&mut lines, tokens);
     let fitted = text_fit::fit(
         &mut lines,
@@ -205,10 +213,12 @@ struct LineBreaker<'a> {
     /// The line keeps the phrases of its text whole. It does unless its first phrase is too
     /// wide for it.
     phrases: bool,
+    /// Where lines end instead of at `limit`.
+    ends: Option<LineEnds>,
 }
 
 impl<'a> LineBreaker<'a> {
-    fn new(tokens: &'a [InlineToken], space: LineSpace<'a>) -> Self {
+    fn new(tokens: &'a [InlineToken], space: LineSpace<'a>, ends: Option<LineEnds>) -> Self {
         let mut breaker = Self {
             tokens,
             space,
@@ -223,6 +233,7 @@ impl<'a> LineBreaker<'a> {
             row: None,
             pieces: Vec::new(),
             phrases: true,
+            ends,
         };
         breaker.start_line();
         breaker
@@ -428,8 +439,7 @@ impl<'a> LineBreaker<'a> {
         self.start_line();
     }
 
-    /// Evens out the lines since the last forced break, for `text-wrap: pretty` and
-    /// `balance`.
+    /// Evens out the lines since the last forced break, for `text-wrap: pretty`.
     fn finish_segment(&mut self) {
         let tokens = self.tokens;
         let LineSpace {
@@ -437,12 +447,8 @@ impl<'a> LineBreaker<'a> {
         } = self.space;
         let lines = &mut self.lines[self.segment_start..];
         let whole_lines = self.space.floats.is_empty() && tokens[0].exclusion.is_none();
-        if !self.space.unlimited() && whole_lines {
-            if tokens[0].pretty {
-                pretty::finish(lines, tokens, line_height, strut);
-            } else if tokens[0].balance {
-                balance::finish(lines, tokens, line_height, strut);
-            }
+        if !self.space.unlimited() && whole_lines && tokens[0].pretty {
+            pretty::finish(lines, tokens, line_height, strut);
         }
         self.segment_start = self.lines.len();
     }
@@ -499,8 +505,23 @@ impl<'a> LineBreaker<'a> {
         (self.x, self.limit) = indented_line_slot(x, limit, self.indent());
     }
 
+    /// Whether the line goes on with the unit.
+    fn takes(&self, unit: &Range<usize>) -> bool {
+        match &self.ends {
+            Some(LineEnds::Before(starts)) if starts.contains(&unit.start) => false,
+            Some(LineEnds::Width(width)) => {
+                self.fits_in(&self.tokens[unit.clone()], width - self.indent())
+            }
+            Some(LineEnds::Before(_)) | None => self.fits(&self.tokens[unit.clone()]),
+        }
+    }
+
     /// Whether the unit fits on the line after the pending spaces.
     fn fits(&self, unit: &[InlineToken]) -> bool {
+        self.fits_in(unit, self.limit)
+    }
+
+    fn fits_in(&self, unit: &[InlineToken], limit: f64) -> bool {
         let end = self.x + self.width;
         let spaces = self.pending.iter().fold(0.0, |width, index| {
             width + self.tokens[*index].width_at(end + width)
@@ -510,17 +531,14 @@ impl<'a> LineBreaker<'a> {
         let slack = unit.last().map_or(0.0, glyph_space::end_slack);
         let keeps: f64 = unit.iter().map(|part| part.keeps).sum();
         let line = ink_width::on_line(&self.entries, self.tokens).chain(unit);
-        self.width + width + ink_width::of(line) - slack + keeps <= self.limit + 0.01
+        self.width + width + ink_width::of(line) - slack + keeps <= limit + 0.01
     }
 
     /// Ends lines until the unit fits.
     fn make_room(&mut self, unit: &Range<usize>) {
         let tokens = self.tokens;
         let first = &tokens[unit.start];
-        while !(self.entries.is_empty()
-            || first.pre_wrap_space()
-            || self.fits(&tokens[unit.clone()]))
-        {
+        while !(self.entries.is_empty() || first.pre_wrap_space() || self.takes(unit)) {
             let space = self
                 .pending
                 .iter()
@@ -782,7 +800,7 @@ mod tests {
             token(None, 20.0, false),
         ];
         for t in &mut tokens {
-            t.balance = true;
+            t.balance = Some(48.0);
         }
         // Greedy wrapping at 70px leaves 66/20; balancing narrows the measure
         // until both lines carry two words each.
@@ -803,7 +821,7 @@ mod tests {
             token(None, 20.0, false),
         ];
         for t in &mut tokens {
-            t.balance = true;
+            t.balance = Some(48.0);
         }
         // The first word alone nearly fills the line; no narrower measure keeps
         // two words together, so the greedy 60/20 split is the balanced result.

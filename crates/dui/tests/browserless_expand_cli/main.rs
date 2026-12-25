@@ -38,6 +38,7 @@ mod live_rectangles;
 mod media_queries;
 mod module_failures;
 mod observer_sweeps;
+mod outside_files;
 mod own_pictures;
 mod own_sign_in;
 mod percentage_heights;
