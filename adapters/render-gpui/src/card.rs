@@ -17,7 +17,10 @@ use serde_json::Value;
 use std::{cell::RefCell, collections::BTreeMap, path::PathBuf, rc::Rc, sync::Arc};
 
 mod moving;
+mod moving;
 mod unfinished;
+#[cfg(test)]
+mod parts_tmp;
 pub use moving::Pace;
 pub use unfinished::Unfinished;
 
