@@ -98,7 +98,9 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
                     }
                 }
                 None => {
-                    say(Condition::Failed("the page ended".to_owned()));
+                    // Its process ended by itself. An error of the page has an outcome.
+                    let reason = "the process that runs the page ended before its first picture";
+                    say(Condition::Failed(format!("{reason}; it is started again")));
                     thread::sleep(RETRY);
                 }
             },
