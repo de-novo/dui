@@ -410,6 +410,11 @@ pub(in crate::engine) fn container_axis_input_independent(
     let Some(record) = builder.records.get(index) else {
         return false;
     };
+    // A size, limit or inset that is not decided leaves the size of this box open, and with it
+    // the size of everything that is measured by it.
+    if !container_dimension_proven(record, axis) {
+        return false;
+    }
     let gutter_risk = builder.scrollbar_gutter_risks.get(&record.model_id);
     if gutter_risk.copied().unwrap_or_default().axis(axis) {
         return false;

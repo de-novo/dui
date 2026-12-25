@@ -469,6 +469,46 @@ fn a_width_across_the_line_does_not_count_the_contents() {
     assert!(!case(vec![unknown], vec![full()]).0);
 }
 
+/// A width that is not known is never given to the contents as a number, however far above the
+/// container the open size or limit is.
+#[test]
+fn an_undecided_limit_above_a_container_leaves_its_width_unproven() {
+    use sm::StyleProperty as P;
+    let proven = |display: &str, limit: Option<P>, between: bool| {
+        let mut query = element("query", "div", vec![]);
+        query
+            .style
+            .push(declaration(P::ContainerType, keyword("inline-size")));
+        let inner = if between {
+            element("between", "div", vec![sm::Node::Element(query)])
+        } else {
+            query
+        };
+        let mut item = element("item", "main", vec![sm::Node::Element(inner)]);
+        item.style
+            .push(declaration(P::Width, length(100., sm::LengthUnit::Percent)));
+        item.style
+            .extend(limit.map(|limit| declaration(limit, unproven_test_length("unknown"))));
+        let mut parent = element("parent", "div", vec![sm::Node::Element(item)]);
+        parent.style.extend([
+            declaration(P::Display, keyword(display)),
+            declaration(P::Direction, keyword("column")),
+            declaration(P::Width, px(300.)),
+        ]);
+        let root = element("root", "div", vec![sm::Node::Element(parent)]);
+        layout_test_tree_facts(root).1["query"].inline_size_input_proven
+    };
+    for display in ["flex", "block"] {
+        for between in [false, true] {
+            assert!(proven(display, None, between), "{display}");
+            for limit in [P::MaxWidth, P::MinWidth, P::Width] {
+                let name = format!("{display} {limit:?}");
+                assert!(!proven(display, Some(limit), between), "{name}");
+            }
+        }
+    }
+}
+
 /// A limit that is a part of the containing block is as sure as the width of that block.
 #[test]
 fn a_percentage_limit_is_proven_with_its_containing_block() {
