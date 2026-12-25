@@ -18,7 +18,13 @@ use std::{borrow::Cow, ops::Range};
 pub(crate) fn without_unread_declarations(text: Cow<'_, str>) -> Cow<'_, str> {
     let mut scan = Scan::new(&text);
     scan.run();
-    let blanks: Vec<_> = scan.empty.into_iter().chain(scan.unread).collect();
+    let Scan {
+        empty,
+        unread,
+        queries,
+        ..
+    } = scan;
+    let blanks: Vec<_> = empty.into_iter().chain(unread).collect();
     if blanks.is_empty() {
         return text;
     }
@@ -32,7 +38,7 @@ pub(crate) fn without_unread_declarations(text: Cow<'_, str>) -> Cow<'_, str> {
             .collect();
         out.replace_range(range, &blank);
     }
-    for at in scan.queries {
+    for at in queries {
         out.replace_range(at..at + 1, "x");
     }
     Cow::Owned(out)
