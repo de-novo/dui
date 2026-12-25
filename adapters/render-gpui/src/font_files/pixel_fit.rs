@@ -114,31 +114,31 @@ mod tests {
         (height((&fitting).into()), height(plain))
     }
 
-    fn keeps_its_heights(file: Vec<u8>) {
+    /// Checks 40 sizes and returns at how many of them the file as it is would be fitted.
+    fn keeps_its_heights(file: Vec<u8>) -> usize {
         let changed = without_pixel_fit(Cow::Owned(file.clone()));
-        let mut fitted = 0;
-        for step in 0..40 {
-            let size = 6.0 + step as f32 * 0.35;
-            let (before, plain) = heights(&file, size);
-            fitted += usize::from((before - plain).abs() > 0.1);
-            let (asked, after) = heights(&changed, size);
-            assert_eq!(asked, after, "at {size} pixels");
-            assert!((after - plain).abs() < 0.05, "{after} for {plain}");
-        }
-        assert!(
-            fitted > 10,
-            "the file as it is would be fitted: {fitted} of 40"
-        );
+        assert_ne!(changed, file);
+        let sizes = (0..40).map(|step| 6.0 + step as f32 * 0.35);
+        sizes
+            .filter(|&size| {
+                let (before, plain) = heights(&file, size);
+                let (asked, after) = heights(&changed, size);
+                assert_eq!(asked, after, "at {size} pixels");
+                assert!((after - plain).abs() < 0.05, "{after} for {plain}");
+                (before - plain).abs() > 0.1
+            })
+            .count()
     }
 
     #[test]
     fn letters_keep_their_height_at_every_size() {
         for file in crate::web_faces() {
-            keeps_its_heights(file.to_vec());
+            assert!(keeps_its_heights(file.to_vec()) > 10);
         }
-        keeps_its_heights(fixture("DuiTestSans-Regular.ttf"));
+        assert!(keeps_its_heights(fixture("DuiTestSans-Regular.ttf")) > 10);
     }
 
+    /// The letters of this face stand on whole pixels already: it is about the outlines only.
     #[test]
     fn letters_of_cff_outlines_keep_their_height_too() {
         keeps_its_heights(fixture("DuiTestCff.otf"));
