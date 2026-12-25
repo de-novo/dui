@@ -821,6 +821,56 @@ mod tests {
         assert!(unresolved(&opacity(css, 2000)));
     }
 
+    /// A colour mixed from `currentcolor` takes the colour of the element, and on `color`
+    /// itself the one of its parent, which may be mixed too.
+    #[test]
+    fn a_mix_with_currentcolor_takes_the_color_it_stands_for() {
+        let inner = element("target", "in", vec![]);
+        let root = element("root", "root", vec![inner]);
+        let mix = |property: &str| {
+            format!("{property}:color-mix(in srgb, currentColor 50%, transparent)")
+        };
+        let css = |root: &str, own: &str| format!(".root{{{root}}}.in{{{own}}}");
+        let value = |css: String, property| style_of(&settled(root.clone(), &css, None), property);
+        let hex = |value: Option<sm::StyleValue>| match value {
+            Some(sm::StyleValue::Color { value, .. }) => value,
+            other => format!("{other:?}"),
+        };
+        use sm::StyleProperty as P;
+        let plain = css("color:#112233", &mix("color"));
+        assert_eq!(hex(value(plain, P::Color)), "#11223380");
+        let twice = element(
+            "root",
+            "root",
+            vec![element(
+                "middle",
+                "middle",
+                vec![element("target", "in", vec![])],
+            )],
+        );
+        let mixes = format!(
+            ".root{{color:#112233}}.middle,.in{{{}}}.in{{{}}}",
+            mix("color"),
+            mix("background-color")
+        );
+        let twice = settled(twice, &mixes, None);
+        let sm::Node::Element(top) = &twice else {
+            panic!("an element");
+        };
+        assert_eq!(hex(style_of(&twice, P::Color)), "#11223380");
+        let middle = &top.children[0];
+        assert_eq!(hex(style_of(middle, P::Color)), "#11223340");
+        assert_eq!(hex(style_of(middle, P::Background)), "#11223320");
+        let own = format!(
+            "color:#112233;{};{}",
+            mix("background-color"),
+            mix("outline-color")
+        );
+        let own = css("color:#ff0000", &own);
+        assert_eq!(hex(value(own.clone(), P::Background)), "#11223380");
+        assert_eq!(hex(value(own, P::OutlineColor)), "#11223380");
+    }
+
     /// Chrome: with `color` settled to rgb(0, 0, 255), `currentcolor` backgrounds on the
     /// element and on a child are rgb(0, 0, 255) too.
     #[test]
