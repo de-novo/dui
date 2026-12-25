@@ -364,7 +364,7 @@ mod tests {
         assert!(!is_empty(json!([element(
             "in@0",
             "input",
-            json!([]),
+            json!([keyword("display", "block"), height]),
             json!([])
         )])));
     }
