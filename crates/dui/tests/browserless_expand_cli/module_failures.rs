@@ -122,33 +122,11 @@ fn missing_module_does_not_follow_a_directory_link_to_diagnose_absence() {
 }
 
 #[test]
-fn uncaught_render_errors_return_structured_failure_with_partial_dom_and_static_fallback() {
-    let cases = [
-        (
-            "async-render",
-            "execution-runtime-error",
-            r#"
-const root = document.getElementById('root');
-const main = document.createElement('main');
-main.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
-const p = document.createElement('p');
-p.id = 'partial-heading';
-p.textContent = 'Partial before async failure';
-main.appendChild(p);
-root.appendChild(main);
-Promise.resolve().then(async () => {
-  const err = new TypeError('render state was undefined');
-  reportError(err);
-  throw err;
-});
-"#,
-            "render state was undefined",
-            "Partial before async failure",
-        ),
-        (
-            "sync-module",
-            "execution-module-error",
-            r#"
+fn a_failing_entry_returns_structured_failure_with_partial_dom_and_static_fallback() {
+    let cases = [(
+        "sync-module",
+        "execution-module-error",
+        r#"
 const root = document.getElementById('root');
 const main = document.createElement('main');
 main.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
@@ -159,10 +137,9 @@ main.appendChild(p);
 root.appendChild(main);
 throw new TypeError('sync module render failure');
 "#,
-            "sync module render failure",
-            "Partial before sync failure",
-        ),
-    ];
+        "sync module render failure",
+        "Partial before sync failure",
+    )];
 
     for (label, expected_code, script, expected_message, expected_partial_text) in cases {
         let directory = tempfile::tempdir().expect("tempdir");
@@ -268,6 +245,38 @@ throw new TypeError('sync module render failure');
     }
 }
 
+/// A browser keeps the page that is drawn when something fails later.
+#[test]
+fn an_error_after_the_page_is_drawn_does_not_end_it() {
+    for fault in [
+        "Promise.reject(new TypeError('no label'));",
+        "setTimeout(() => { throw new TypeError('no label'); }, 50);",
+        "main.onclick = () => { throw new TypeError('no label'); }; main.click();",
+    ] {
+        let page = format!(
+            r#"
+const main = document.createElement('main');
+main.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+main.textContent = 'the drawn page';
+document.getElementById('root').appendChild(main);
+{fault}
+"#
+        );
+        let dir = tempfile::tempdir().expect("tempdir");
+        write_fixture(dir.path(), &page);
+        let out = dir.path().join("out.json");
+        let (result, stderr) = run_expand(dir.path(), &out, &["--execute"]);
+        let execution = &result["execution"];
+        assert_eq!(execution["status"], "executed", "{fault} {stderr} {result}");
+        let expanded = fs::read_to_string(&out).expect("expanded model");
+        assert!(expanded.contains("the drawn page"));
+        assert!(
+            expanded.contains("raised 1 error(s) and went on. The first: TypeError: no label"),
+            "{fault}"
+        );
+    }
+}
+
 /// A framework that draws a part again after a fault hands the fault to `reportError()` and goes
 /// on. A browser shows the page it ends with.
 #[test]
@@ -296,7 +305,7 @@ main.textContent = 'text of the page';
         .as_array()
         .expect("diagnostics")
         .iter()
-        .find(|entry| entry["code"] == "page-reported-errors")
+        .find(|entry| entry["code"] == "page-errors")
         .expect("a note about the error");
     let message = note["message"].as_str().expect("message");
     assert!(message.ends_with("Error: texts differ"), "{message}");
@@ -314,7 +323,7 @@ fn a_page_that_reports_an_error_and_draws_nothing_tells_the_error() {
     assert_eq!(execution["status"], "execution-failed", "{execution}");
     let reason = execution["reason"].as_str().expect("reason");
     assert!(
-        reason.contains("the page reported TypeError: label is undefined"),
+        reason.contains("the page raised TypeError: label is undefined"),
         "{reason}"
     );
 }

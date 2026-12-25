@@ -10,7 +10,12 @@ pub(super) struct Beside<'a> {
     /// The state that is shown because the default one draws nothing.
     state: Option<&'a str>,
     data: Option<DataMark>,
+    /// Whether the page raised errors and went on.
+    errors: bool,
 }
+
+/// How a caption says that the page raised errors.
+const PAGE_ERROR: &str = "page error";
 
 impl<'a> Beside<'a> {
     pub(super) fn of(card: &'a Card) -> Self {
@@ -18,6 +23,7 @@ impl<'a> Beside<'a> {
             ends_at: card.ends_at(),
             state: card.shown_state().map(|state| state.name.as_str()),
             data: card.data_mark(),
+            errors: card.raised_an_error(),
         }
     }
 
@@ -32,12 +38,15 @@ impl<'a> Beside<'a> {
     }
 }
 
-/// The caption of a card with a picture: its name, where the application went, and where the data
-/// is from. A card that ends elsewhere keeps its own name first, so that the two stay apart.
+/// The caption of a card with a picture: its name, where the application went, where the data is
+/// from, and whether the page raised errors. A card that ends elsewhere keeps its own name first, so that the two stay apart.
 pub(super) fn caption_text(name: &str, beside: &Beside<'_>, max: usize) -> String {
     let origins = beside.origins();
-    let whole = captioned(name, &marks(beside.ends_at, &origins), max);
-    match beside.ends_at.filter(|_| origins.is_empty()) {
+    let whole = captioned(name, &marks(beside, &origins), max);
+    match beside
+        .ends_at
+        .filter(|_| origins.is_empty() && !beside.errors)
+    {
         Some(route) if !whole.starts_with(name) || whole.contains('…') => {
             cut(&format!("{name} → {route}"), max)
         }
@@ -46,19 +55,26 @@ pub(super) fn caption_text(name: &str, beside: &Beside<'_>, max: usize) -> Strin
 }
 
 /// What a caption says beside the name, from the fullest wording to the shortest.
-fn marks(ends_at: Option<&str>, origins: &[&str]) -> Vec<String> {
-    let end = ends_at.map(|route| format!("ends at {route}"));
-    let with_data = origins.iter().map(|words| match &end {
-        Some(end) => format!("{end} · {words}"),
-        None => (*words).to_owned(),
-    });
-    // Where a picture is from matters most when there is no room for both.
-    let shortest = origins.last().filter(|_| end.is_some());
-    let shortest = shortest.map(|words| (*words).to_owned());
-    let mut marks: Vec<String> = with_data.chain(shortest).collect();
-    if marks.is_empty() {
-        marks.extend(end);
+fn marks(beside: &Beside<'_>, origins: &[&str]) -> Vec<String> {
+    let end = beside.ends_at.map(|route| format!("ends at {route}"));
+    let error = beside.errors.then_some(PAGE_ERROR);
+    let joined = |end: Option<&str>, origin: Option<&str>| {
+        let parts: Vec<&str> = [end, origin, error].into_iter().flatten().collect();
+        parts.join(" · ")
+    };
+    let mut marks: Vec<String> = match origins {
+        [] => vec![joined(end.as_deref(), None)],
+        origins => origins
+            .iter()
+            .map(|words| joined(end.as_deref(), Some(words)))
+            .collect(),
+    };
+    // An error matters most when there is no room for all, then where the picture is from.
+    if origins.last().is_some() || beside.errors {
+        marks.push(joined(None, origins.last().copied()));
     }
+    marks.extend(error.map(str::to_owned));
+    marks.retain(|words| !words.is_empty());
     marks
 }
 
@@ -139,6 +155,7 @@ mod tests {
                 ends_at,
                 state: Some("default@error"),
                 data: Some(DataMark::Mocked),
+                errors: false,
             };
             caption_text("/start", &beside, max)
         };
@@ -147,5 +164,29 @@ mod tests {
         let both = "/start · ends at /home · default@error";
         assert_eq!(caption(Some("/home"), 40), both);
         assert_eq!(caption(Some("/home"), 24), "/start · default@error");
+    }
+
+    #[test]
+    fn a_caption_says_that_the_page_raised_an_error() {
+        let caption = |ends_at, data, max| {
+            let beside = Beside {
+                ends_at,
+                data,
+                errors: true,
+                ..Beside::default()
+            };
+            caption_text("/start", &beside, max)
+        };
+        assert_eq!(caption(None, None, 40), "/start · page error");
+        let mocked = Some(DataMark::Mocked);
+        assert_eq!(caption(None, mocked, 40), "/start · mock data · page error");
+        let all = "/start · ends at /home · mock data · page error";
+        assert_eq!(caption(Some("/home"), mocked, 50), all);
+        assert_eq!(
+            caption(Some("/home"), mocked, 32),
+            "/start · mock data · page error"
+        );
+        assert_eq!(caption(Some("/home"), None, 20), "/start · page error");
+        assert_eq!(caption(Some("/home"), mocked, 10), "page error");
     }
 }

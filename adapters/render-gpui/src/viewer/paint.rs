@@ -1,9 +1,9 @@
 //! Paints the map: the screens, their links, badges and captions.
 
 use super::{
-    caption::{Beside, caption_text, cut},
     Rect, Viewer,
     archive::{Card, Frame, NO_ROOM, WAITING},
+    caption::{Beside, caption_text, cut},
     edge,
     ui::Palette,
 };

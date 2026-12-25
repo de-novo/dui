@@ -94,6 +94,7 @@ fn observe_boot_routing_mode(context: &ProbeContext) -> Option<String> {
         wall_backstop: None,
         memory_cap_bytes: context.memory_cap_bytes,
         output_size_cap_bytes: 64 * 1024 * 1024,
+        opened_with: context.opened_with.clone(),
         cancellation: context.cancellation.clone(),
     };
     let mut renderer = dui_render_browserless::BrowserlessRenderer::new();
@@ -102,11 +103,6 @@ fn observe_boot_routing_mode(context: &ProbeContext) -> Option<String> {
         .output
         .get("moduleError")
         .is_some_and(|value| !value.is_null())
-        || execution
-            .output
-            .get("uncaughtErrors")
-            .and_then(Value::as_array)
-            .is_some_and(|errors| !errors.is_empty())
         || !execution_completed_without_fatal_error(&execution.output);
     if boot_failed {
         return None;

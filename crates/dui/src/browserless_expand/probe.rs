@@ -5,8 +5,8 @@ use super::{
     executed_model::model_with_executed_root,
     execution_evidence::{add_server_evidence, bind_executed_styles},
     navigation::navigation_destination,
+    page_errors::{message, page_errors_diagnostics, with_page_error},
     probe_context::{ProbeContext, ProbeFailure},
-    reported_errors::{reported_errors_diagnostic, with_reported_error},
     routes::{RedirectExpectation, screen_matches_route, settled_route_from_execution},
     session_evidence::{attach_session_evidence, confirmed_fixture},
     tree_validation::{
@@ -22,13 +22,11 @@ use std::path::PathBuf;
 pub(super) fn structured_runtime_failure(output: &Value) -> Option<(String, Value)> {
     let failure = output.get("failure").and_then(Value::as_object);
     let module_error = output.get("moduleError").and_then(Value::as_object);
-    let uncaught = output.get("uncaughtErrors").and_then(Value::as_array);
-    let has_uncaught = uncaught.is_some_and(|items| !items.is_empty());
     let incomplete = output
         .get("completedWithoutFatalError")
         .and_then(Value::as_bool)
         != Some(true);
-    if failure.is_none() && module_error.is_none() && !has_uncaught && !incomplete {
+    if failure.is_none() && module_error.is_none() && !incomplete {
         return None;
     }
     let code = failure
@@ -44,7 +42,6 @@ pub(super) fn structured_runtime_failure(output: &Value) -> Option<(String, Valu
         .filter(|value| !value.is_null())
         .cloned()
         .or_else(|| module_error.map(|entry| Value::Object(entry.clone())))
-        .or_else(|| uncaught.and_then(|items| items.first()).cloned())
         .or_else(|| {
             output
                 .get("errors")
@@ -53,17 +50,7 @@ pub(super) fn structured_runtime_failure(output: &Value) -> Option<(String, Valu
                 .cloned()
         })
         .unwrap_or_else(|| json!({"message": "uncaught runtime error"}));
-    let name = error.get("name").and_then(Value::as_str);
-    let message = error
-        .get("message")
-        .and_then(Value::as_str)
-        .unwrap_or("unknown runtime error");
-    let reason = match name {
-        Some(name) if !name.is_empty() && !message.starts_with(name) => {
-            format!("{code}: {name}: {message}")
-        }
-        _ => format!("{code}: {message}"),
-    };
+    let reason = format!("{code}: {}", message(&error));
     let evidence = json!({
         "code": code,
         "error": error,
@@ -187,7 +174,7 @@ pub(super) fn converted_output(
     let route_provenance = match validated {
         Ok(provenance) => provenance,
         Err(reason) => {
-            let reason = with_reported_error(reason, &output);
+            let reason = with_page_error(reason, &output);
             return Err(ProbeFailure::with_output(reason, output, None));
         }
     };
@@ -257,7 +244,7 @@ fn model_of_output(
     report_unavailable_resources(&mut converted, &context.remote_unavailable);
     converted
         .diagnostics
-        .extend(reported_errors_diagnostic(output));
+        .extend(page_errors_diagnostics(output));
     Ok(converted)
 }
 
@@ -302,6 +289,7 @@ pub(super) fn execution_job(
         wall_backstop: None,
         memory_cap_bytes: context.memory_cap_bytes,
         output_size_cap_bytes: 64 * 1024 * 1024,
+        opened_with: context.opened_with.clone(),
         cancellation: context.cancellation.clone(),
     }
 }

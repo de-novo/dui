@@ -12,9 +12,11 @@ import {
 } from "../network/live-connections.mts";
 import { serverReturned } from "../network/lost-server.mts";
 import { servedStatistics } from "../network/served-origin.mts";
+import { failures } from "../report/page-errors.mts";
 import { noteStyleInputChange } from "../time/clock.mjs";
 import { settleAgain } from "../time/time-states.mjs";
 import { forgetReload, nextDocument } from "./navigation.mts";
+import { repairOfOpening } from "./opened-broken.mts";
 import { needsRenewal } from "./renewal.mts";
 import { settleDocument } from "./settle.mjs";
 import { serverMessage } from "./update-client.mts";
@@ -63,12 +65,15 @@ export async function followServer(progress: object, write: Write) {
     requests: servedStatistics.requests,
     fetchMs: servedStatistics.waitedMs,
   });
+  // A page that worked first takes in the repair itself, and keeps its state, as an open tab does.
+  const isRepaired = repairOfOpening();
   for (;;) {
     // The caller keeps the picture: the new page shows the same.
     if (await needsRenewal(serverSpoke)) return say({ follow: "reload", because: "memory" });
     await serverSpoke();
     const started = wallClockNow();
-    const { waitedMs, requests } = servedStatistics;
+    const { waitedMs, requests, scripts } = servedStatistics;
+    const failed = failures();
     settleAgain();
     noteStyleInputChange();
     changed = false;
@@ -89,7 +94,13 @@ export async function followServer(progress: object, write: Write) {
     };
     const next = nextDocument();
     if (next) return say({ follow: "reload", ...next, ...facts });
+    // An error, or the end of one, is news also where the page looks the same.
+    const fails = failures();
+    const isRedrawn = changed;
+    changed ||= fails.length !== failed.length || fails.some((error, at) => error !== failed[at]);
     if (changed) await publish({ follow: "changed", ...facts });
     else say({ follow: "unchanged", ...facts });
+    const isNewer = servedStatistics.scripts > scripts;
+    if (isNewer && isRepaired(isRedrawn)) return say({ follow: "reload", because: "errors" });
   }
 }

@@ -5,7 +5,7 @@ use super::{
     controls::{Choice, ChoiceKind, DeclaredOverlay, DeclaredState, ListControl},
     executed_models::{Variant, ViewportCard},
     expressions::ProjectionContext,
-    kept_model::KeptModel,
+    kept_model::{KeptModel, facts_beside_the_picture},
     mock_values::generate_mock_value,
     overlay::composite_overlay,
     projection::project_node,
@@ -373,6 +373,12 @@ impl Card {
             .as_deref()
     }
 
+    /// The shared part of the model that the picture is drawn from.
+    pub(super) fn drawn_metadata(&self) -> &Value {
+        self.executed_state()
+            .map_or(&self.metadata, |state| &state.metadata)
+    }
+
     /// Whether there is anything to draw the screen from.
     pub(super) fn has_model(&self) -> bool {
         !self.component.is_null()
@@ -396,7 +402,7 @@ impl Card {
     pub(super) fn put_model_away(&mut self) {
         if self.kept.is_some() {
             self.component = Rc::new(json!({"id": self.component["id"]}));
-            self.metadata = Rc::new(super::mocked::only_origins(&self.metadata));
+            self.metadata = Rc::new(facts_beside_the_picture(&self.metadata));
         }
     }
 
