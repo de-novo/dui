@@ -3312,354 +3312,429 @@
                     "slot": "label"
                   },
                   {
-                    "name": "typed",
-                    "only": ["slot:text"],
-                    "style": {
-                      "display": "block"
-                    },
+                    "name": "typed-row",
                     "parts": [
                       {
-                        "name": "text",
+                        "name": "prefix",
                         "type": "bodyLarge",
+                        "only": [
+                          "!slot:label or slot:text or focused or is:label-minimized=1"
+                        ],
+                        "style": {
+                          "color": "$onSurface/0.6",
+                          "whiteSpace": "nowrap",
+                          "shrink": 0,
+                          "paddingEnd": 2
+                        },
                         "when": [
                           {
                             "if": [
                               "disabled"
                             ],
                             "style": {
-                              "color": "$textDisabled"
+                              "color": "$onSurfaceVariant/0.38"
                             }
                           }
                         ],
-                        "slot": "text",
+                        "slot": "prefix"
+                      },
+                      {
+                        "name": "lines",
                         "style": {
-                          "display": "inline"
-                        }
+                          "direction": "column",
+                          "grow": 1,
+                          "shrink": 1,
+                          "minWidth": 0
+                        },
+                        "parts": [
+                          {
+                            "name": "typed",
+                            "only": [
+                              "slot:text"
+                            ],
+                            "style": {
+                              "display": "block"
+                            },
+                            "parts": [
+                              {
+                                "name": "text",
+                                "type": "bodyLarge",
+                                "when": [
+                                  {
+                                    "if": [
+                                      "disabled"
+                                    ],
+                                    "style": {
+                                      "color": "$textDisabled"
+                                    }
+                                  }
+                                ],
+                                "slot": "text",
+                                "style": {
+                                  "display": "inline"
+                                }
+                              }
+                            ],
+                            "type": "bodyLarge"
+                          },
+                          {
+                            "name": "line",
+                            "only": [
+                              "focused",
+                              "!slot:text",
+                              "!slot:label",
+                              "!slot:placeholder"
+                            ],
+                            "style": {
+                              "height": 21.5
+                            }
+                          },
+                          {
+                            "name": "placeholder",
+                            "type": "bodyLarge",
+                            "only": [
+                              "!slot:text",
+                              "!slot:label"
+                            ],
+                            "style": {
+                              "color": "$onSurface/0.6"
+                            },
+                            "when": [
+                              {
+                                "if": [
+                                  "disabled"
+                                ],
+                                "style": {
+                                  "color": "$onSurface/0.38"
+                                }
+                              },
+                              {
+                                "if": [
+                                  "is:date=1",
+                                  "!slot:text"
+                                ],
+                                "style": {
+                                  "marginTop": 1
+                                }
+                              },
+                              {
+                                "if": [
+                                  "is:date=1",
+                                  "!slot:text"
+                                ],
+                                "style": {
+                                  "textIndent": 0.25
+                                }
+                              },
+                              {
+                                "if": [
+                                  "!variant:outlined",
+                                  "!disabled"
+                                ],
+                                "style": {
+                                  "color": "$onSurface/0.6"
+                                }
+                              },
+                              {
+                                "if": [
+                                  "!variant:outlined",
+                                  "focused"
+                                ],
+                                "style": {
+                                  "color": "$onSurface/0.6"
+                                }
+                              },
+                              {
+                                "if": [
+                                  "!variant:outlined",
+                                  "disabled"
+                                ],
+                                "style": {
+                                  "color": "$onSurface/0.38"
+                                }
+                              },
+                              {
+                                "if": [
+                                  "variant:outlined",
+                                  "!disabled"
+                                ],
+                                "style": {
+                                  "color": "$onSurface/0.6"
+                                }
+                              },
+                              {
+                                "if": [
+                                  "variant:outlined",
+                                  "focused"
+                                ],
+                                "style": {
+                                  "color": "$onSurface/0.6"
+                                }
+                              },
+                              {
+                                "if": [
+                                  "variant:outlined",
+                                  "disabled"
+                                ],
+                                "style": {
+                                  "color": "$onSurface/0.38"
+                                }
+                              }
+                            ],
+                            "slot": "placeholder"
+                          },
+                          {
+                            "name": "placeholder",
+                            "type": "bodyLarge",
+                            "only": [
+                              "!slot:text",
+                              "focused",
+                              "slot:label"
+                            ],
+                            "style": {
+                              "color": "$onSurface/0.6"
+                            },
+                            "when": [
+                              {
+                                "if": [
+                                  "disabled"
+                                ],
+                                "style": {
+                                  "color": "$onSurface/0.38"
+                                }
+                              },
+                              {
+                                "if": [
+                                  "is:date=1",
+                                  "!slot:text"
+                                ],
+                                "style": {
+                                  "marginTop": 1
+                                }
+                              },
+                              {
+                                "if": [
+                                  "is:date=1",
+                                  "!slot:text"
+                                ],
+                                "style": {
+                                  "textIndent": 0.25
+                                }
+                              },
+                              {
+                                "if": [
+                                  "!variant:outlined",
+                                  "!disabled"
+                                ],
+                                "style": {
+                                  "color": "$onSurface/0.6"
+                                }
+                              },
+                              {
+                                "if": [
+                                  "!variant:outlined",
+                                  "focused"
+                                ],
+                                "style": {
+                                  "color": "$onSurface/0.6"
+                                }
+                              },
+                              {
+                                "if": [
+                                  "!variant:outlined",
+                                  "disabled"
+                                ],
+                                "style": {
+                                  "color": "$onSurface/0.38"
+                                }
+                              },
+                              {
+                                "if": [
+                                  "variant:outlined",
+                                  "!disabled"
+                                ],
+                                "style": {
+                                  "color": "$onSurface/0.6"
+                                }
+                              },
+                              {
+                                "if": [
+                                  "variant:outlined",
+                                  "focused"
+                                ],
+                                "style": {
+                                  "color": "$onSurface/0.6"
+                                }
+                              },
+                              {
+                                "if": [
+                                  "variant:outlined",
+                                  "disabled"
+                                ],
+                                "style": {
+                                  "color": "$onSurface/0.38"
+                                }
+                              }
+                            ],
+                            "slot": "placeholder"
+                          },
+                          {
+                            "name": "placeholder",
+                            "type": "bodyLarge",
+                            "only": [
+                              "!slot:text",
+                              "!focused",
+                              "is:label-minimized=1",
+                              "slot:label"
+                            ],
+                            "style": {
+                              "color": "$onSurface/0.6"
+                            },
+                            "when": [
+                              {
+                                "if": [
+                                  "disabled"
+                                ],
+                                "style": {
+                                  "color": "$onSurface/0.38"
+                                }
+                              },
+                              {
+                                "if": [
+                                  "is:date=1",
+                                  "!slot:text"
+                                ],
+                                "style": {
+                                  "marginTop": 1
+                                }
+                              },
+                              {
+                                "if": [
+                                  "is:date=1",
+                                  "!slot:text"
+                                ],
+                                "style": {
+                                  "textIndent": 0.25
+                                }
+                              },
+                              {
+                                "if": [
+                                  "!variant:outlined",
+                                  "!disabled"
+                                ],
+                                "style": {
+                                  "color": "$onSurface/0.6"
+                                }
+                              },
+                              {
+                                "if": [
+                                  "!variant:outlined",
+                                  "focused"
+                                ],
+                                "style": {
+                                  "color": "$onSurface/0.6"
+                                }
+                              },
+                              {
+                                "if": [
+                                  "!variant:outlined",
+                                  "disabled"
+                                ],
+                                "style": {
+                                  "color": "$onSurface/0.38"
+                                }
+                              },
+                              {
+                                "if": [
+                                  "variant:outlined",
+                                  "!disabled"
+                                ],
+                                "style": {
+                                  "color": "$onSurface/0.6"
+                                }
+                              },
+                              {
+                                "if": [
+                                  "variant:outlined",
+                                  "focused"
+                                ],
+                                "style": {
+                                  "color": "$onSurface/0.6"
+                                }
+                              },
+                              {
+                                "if": [
+                                  "variant:outlined",
+                                  "disabled"
+                                ],
+                                "style": {
+                                  "color": "$onSurface/0.38"
+                                }
+                              }
+                            ],
+                            "slot": "placeholder"
+                          },
+                          {
+                            "name": "content",
+                            "type": "bodyLarge",
+                            "slot": "content",
+                            "style": {
+
+                            }
+                          },
+                          {
+                            "name": "line",
+                            "style": {
+                              "height": 21.5
+                            },
+                            "only": [
+                              "slot:label",
+                              "!slot:placeholder",
+                              "!slot:text",
+                              "focused"
+                            ]
+                          },
+                          {
+                            "name": "line",
+                            "style": {
+                              "height": 21.5
+                            },
+                            "only": [
+                              "slot:label",
+                              "!slot:placeholder",
+                              "!slot:text",
+                              "!focused",
+                              "is:label-minimized=1"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "name": "suffix",
+                        "type": "bodyLarge",
+                        "only": [
+                          "!slot:label or slot:text or focused or is:label-minimized=1"
+                        ],
+                        "style": {
+                          "color": "$onSurface/0.6",
+                          "whiteSpace": "nowrap",
+                          "shrink": 0,
+                          "paddingStart": 2
+                        },
+                        "when": [
+                          {
+                            "if": [
+                              "disabled"
+                            ],
+                            "style": {
+                              "color": "$onSurfaceVariant/0.38"
+                            }
+                          }
+                        ],
+                        "slot": "suffix"
                       }
                     ],
-                    "type": "bodyLarge"
-                  },
-                  {
-                    "name": "line",
-                    "only": [
-                      "focused",
-                      "!slot:text",
-                      "!slot:label",
-                      "!slot:placeholder"
-                    ],
-                    "style": {"height": 21.5}
-                  },
-                  {
-                    "name": "placeholder",
-                    "type": "bodyLarge",
-                    "only": [
-                      "!slot:text",
-                      "!slot:label"
-                    ],
-                    "style": {
-                      "color": "$onSurface/0.6"
-                    },
-                    "when": [
-                      {
-                        "if": [
-                          "disabled"
-                        ],
-                        "style": {
-                          "color": "$onSurface/0.38"
-                        }
-                      },
-                      {
-                        "if": [
-                          "is:date=1",
-                          "!slot:text"
-                        ],
-                        "style": {
-                          "marginTop": 1
-                        }
-                      },
-                      {
-                        "if": [
-                          "is:date=1",
-                          "!slot:text"
-                        ],
-                        "style": {
-                          "textIndent": 0.25
-                        }
-                      },
-                      {
-                        "if": [
-                          "!variant:outlined",
-                          "!disabled"
-                        ],
-                        "style": {
-                          "color": "$onSurface/0.6"
-                        }
-                      },
-                      {
-                        "if": [
-                          "!variant:outlined",
-                          "focused"
-                        ],
-                        "style": {
-                          "color": "$onSurface/0.6"
-                        }
-                      },
-                      {
-                        "if": [
-                          "!variant:outlined",
-                          "disabled"
-                        ],
-                        "style": {
-                          "color": "$onSurface/0.38"
-                        }
-                      },
-                      {
-                        "if": [
-                          "variant:outlined",
-                          "!disabled"
-                        ],
-                        "style": {
-                          "color": "$onSurface/0.6"
-                        }
-                      },
-                      {
-                        "if": [
-                          "variant:outlined",
-                          "focused"
-                        ],
-                        "style": {
-                          "color": "$onSurface/0.6"
-                        }
-                      },
-                      {
-                        "if": [
-                          "variant:outlined",
-                          "disabled"
-                        ],
-                        "style": {
-                          "color": "$onSurface/0.38"
-                        }
-                      }
-                    ],
-                    "slot": "placeholder"
-                  },
-                  {
-                    "name": "placeholder",
-                    "type": "bodyLarge",
-                    "only": [
-                      "!slot:text",
-                      "focused",
-                      "slot:label"
-                    ],
-                    "style": {
-                      "color": "$onSurface/0.6"
-                    },
-                    "when": [
-                      {
-                        "if": [
-                          "disabled"
-                        ],
-                        "style": {
-                          "color": "$onSurface/0.38"
-                        }
-                      },
-                      {
-                        "if": [
-                          "is:date=1",
-                          "!slot:text"
-                        ],
-                        "style": {
-                          "marginTop": 1
-                        }
-                      },
-                      {
-                        "if": [
-                          "is:date=1",
-                          "!slot:text"
-                        ],
-                        "style": {
-                          "textIndent": 0.25
-                        }
-                      },
-                      {
-                        "if": [
-                          "!variant:outlined",
-                          "!disabled"
-                        ],
-                        "style": {
-                          "color": "$onSurface/0.6"
-                        }
-                      },
-                      {
-                        "if": [
-                          "!variant:outlined",
-                          "focused"
-                        ],
-                        "style": {
-                          "color": "$onSurface/0.6"
-                        }
-                      },
-                      {
-                        "if": [
-                          "!variant:outlined",
-                          "disabled"
-                        ],
-                        "style": {
-                          "color": "$onSurface/0.38"
-                        }
-                      },
-                      {
-                        "if": [
-                          "variant:outlined",
-                          "!disabled"
-                        ],
-                        "style": {
-                          "color": "$onSurface/0.6"
-                        }
-                      },
-                      {
-                        "if": [
-                          "variant:outlined",
-                          "focused"
-                        ],
-                        "style": {
-                          "color": "$onSurface/0.6"
-                        }
-                      },
-                      {
-                        "if": [
-                          "variant:outlined",
-                          "disabled"
-                        ],
-                        "style": {
-                          "color": "$onSurface/0.38"
-                        }
-                      }
-                    ],
-                    "slot": "placeholder"
-                  },
-                  {
-                    "name": "placeholder",
-                    "type": "bodyLarge",
-                    "only": [
-                      "!slot:text",
-                      "!focused",
-                      "is:label-minimized=1",
-                      "slot:label"
-                    ],
-                    "style": {
-                      "color": "$onSurface/0.6"
-                    },
-                    "when": [
-                      {
-                        "if": [
-                          "disabled"
-                        ],
-                        "style": {
-                          "color": "$onSurface/0.38"
-                        }
-                      },
-                      {
-                        "if": [
-                          "is:date=1",
-                          "!slot:text"
-                        ],
-                        "style": {
-                          "marginTop": 1
-                        }
-                      },
-                      {
-                        "if": [
-                          "is:date=1",
-                          "!slot:text"
-                        ],
-                        "style": {
-                          "textIndent": 0.25
-                        }
-                      },
-                      {
-                        "if": [
-                          "!variant:outlined",
-                          "!disabled"
-                        ],
-                        "style": {
-                          "color": "$onSurface/0.6"
-                        }
-                      },
-                      {
-                        "if": [
-                          "!variant:outlined",
-                          "focused"
-                        ],
-                        "style": {
-                          "color": "$onSurface/0.6"
-                        }
-                      },
-                      {
-                        "if": [
-                          "!variant:outlined",
-                          "disabled"
-                        ],
-                        "style": {
-                          "color": "$onSurface/0.38"
-                        }
-                      },
-                      {
-                        "if": [
-                          "variant:outlined",
-                          "!disabled"
-                        ],
-                        "style": {
-                          "color": "$onSurface/0.6"
-                        }
-                      },
-                      {
-                        "if": [
-                          "variant:outlined",
-                          "focused"
-                        ],
-                        "style": {
-                          "color": "$onSurface/0.6"
-                        }
-                      },
-                      {
-                        "if": [
-                          "variant:outlined",
-                          "disabled"
-                        ],
-                        "style": {
-                          "color": "$onSurface/0.38"
-                        }
-                      }
-                    ],
-                    "slot": "placeholder"
-                  },
-                  {
-                    "name": "content",
-                    "type": "bodyLarge",
-                    "slot": "content",
                     "style": {}
-                  },
-                  {
-                    "name": "line",
-                    "style": {"height": 21.5},
-                    "only": [
-                      "slot:label",
-                      "!slot:placeholder",
-                      "!slot:text",
-                      "focused"
-                    ]
-                  },
-                  {
-                    "name": "line",
-                    "style": {"height": 21.5},
-                    "only": [
-                      "slot:label",
-                      "!slot:placeholder",
-                      "!slot:text",
-                      "!focused",
-                      "is:label-minimized=1"
-                    ]
                   }
                 ],
                 "when": [
@@ -4113,8 +4188,38 @@
             },
             "when": [
               {
+                "if": ["has:inset-start"],
+                "style": {
+                  "paddingStart": {
+                    "times": "inset-start",
+                    "plus": 0,
+                    "least": 4
+                  }
+                }
+              },
+              {
                 "if": ["slot:leading"],
-                "style": {"paddingStart": 16}
+                "style": {
+                  "paddingStart": {
+                    "times": "inset-navigation",
+                    "plus": -56,
+                    "least": 4
+                  }
+                }
+              },
+              {
+                "if": [
+                  "slot:leading",
+                  "has:inset-start",
+                  "less:inset-navigation=inset-start"
+                ],
+                "style": {
+                  "paddingStart": {
+                    "times": "inset-start",
+                    "plus": -56,
+                    "least": 4
+                  }
+                }
               },
               {
                 "if": ["variant:centered"],
@@ -4199,12 +4304,39 @@
                   "!scheme:dark"
                 ],
                 "style": {"color": "$onPrimary"}
+              },
+              {
+                "if": ["has:inset-end"],
+                "style": {
+                  "minWidth": {
+                    "times": "inset-end",
+                    "plus": 0,
+                    "least": 0
+                  },
+                  "justifyContent": "end"
+                }
+              },
+              {
+                "if": [
+                  "slot:actions",
+                  "has:inset-actions",
+                  "!has:inset-end or less:inset-end=inset-actions"
+                ],
+                "style": {
+                  "minWidth": {
+                    "times": "inset-actions",
+                    "plus": 0,
+                    "least": 0
+                  },
+                  "justifyContent": "end"
+                }
               }
             ]
           },
           {"name": "bottom", "slot": "bottom"}
         ]
-      }
+      },
+      "defaults": {"inset-navigation": 72}
     },
     "navigation-drawer": {
       "root": {
@@ -7644,352 +7776,429 @@
                     "slot": "label"
                   },
                   {
-                    "name": "typed",
-                    "only": ["slot:text"],
-                    "style": {"display": "block"},
+                    "name": "typed-row",
                     "parts": [
                       {
-                        "name": "text",
+                        "name": "prefix",
                         "type": "bodyLarge",
+                        "only": [
+                          "!slot:label or slot:text or focused or is:label-minimized=1"
+                        ],
+                        "style": {
+                          "color": "$onSurface/0.6",
+                          "whiteSpace": "nowrap",
+                          "shrink": 0,
+                          "paddingEnd": 2
+                        },
                         "when": [
                           {
                             "if": [
                               "disabled"
                             ],
                             "style": {
-                              "color": "$textDisabled"
+                              "color": "$onSurfaceVariant/0.38"
                             }
                           }
                         ],
-                        "slot": "text",
+                        "slot": "prefix"
+                      },
+                      {
+                        "name": "lines",
                         "style": {
-                          "display": "inline"
-                        }
+                          "direction": "column",
+                          "grow": 1,
+                          "shrink": 1,
+                          "minWidth": 0
+                        },
+                        "parts": [
+                          {
+                            "name": "typed",
+                            "only": [
+                              "slot:text"
+                            ],
+                            "style": {
+                              "display": "block"
+                            },
+                            "parts": [
+                              {
+                                "name": "text",
+                                "type": "bodyLarge",
+                                "when": [
+                                  {
+                                    "if": [
+                                      "disabled"
+                                    ],
+                                    "style": {
+                                      "color": "$textDisabled"
+                                    }
+                                  }
+                                ],
+                                "slot": "text",
+                                "style": {
+                                  "display": "inline"
+                                }
+                              }
+                            ],
+                            "type": "bodyLarge"
+                          },
+                          {
+                            "name": "line",
+                            "only": [
+                              "focused",
+                              "!slot:text",
+                              "!slot:label",
+                              "!slot:placeholder"
+                            ],
+                            "style": {
+                              "height": 21.5
+                            }
+                          },
+                          {
+                            "name": "placeholder",
+                            "type": "bodyLarge",
+                            "only": [
+                              "!slot:text",
+                              "!slot:label"
+                            ],
+                            "style": {
+                              "color": "$onSurface/0.6"
+                            },
+                            "when": [
+                              {
+                                "if": [
+                                  "disabled"
+                                ],
+                                "style": {
+                                  "color": "$onSurface/0.38"
+                                }
+                              },
+                              {
+                                "if": [
+                                  "is:date=1",
+                                  "!slot:text"
+                                ],
+                                "style": {
+                                  "marginTop": 1
+                                }
+                              },
+                              {
+                                "if": [
+                                  "is:date=1",
+                                  "!slot:text"
+                                ],
+                                "style": {
+                                  "textIndent": 0.25
+                                }
+                              },
+                              {
+                                "if": [
+                                  "!variant:outlined",
+                                  "!disabled"
+                                ],
+                                "style": {
+                                  "color": "$onSurface/0.6"
+                                }
+                              },
+                              {
+                                "if": [
+                                  "!variant:outlined",
+                                  "focused"
+                                ],
+                                "style": {
+                                  "color": "$onSurface/0.6"
+                                }
+                              },
+                              {
+                                "if": [
+                                  "!variant:outlined",
+                                  "disabled"
+                                ],
+                                "style": {
+                                  "color": "$onSurface/0.38"
+                                }
+                              },
+                              {
+                                "if": [
+                                  "variant:outlined",
+                                  "!disabled"
+                                ],
+                                "style": {
+                                  "color": "$onSurface/0.6"
+                                }
+                              },
+                              {
+                                "if": [
+                                  "variant:outlined",
+                                  "focused"
+                                ],
+                                "style": {
+                                  "color": "$onSurface/0.6"
+                                }
+                              },
+                              {
+                                "if": [
+                                  "variant:outlined",
+                                  "disabled"
+                                ],
+                                "style": {
+                                  "color": "$onSurface/0.38"
+                                }
+                              }
+                            ],
+                            "slot": "placeholder"
+                          },
+                          {
+                            "name": "placeholder",
+                            "type": "bodyLarge",
+                            "only": [
+                              "!slot:text",
+                              "focused",
+                              "slot:label"
+                            ],
+                            "style": {
+                              "color": "$onSurface/0.6"
+                            },
+                            "when": [
+                              {
+                                "if": [
+                                  "disabled"
+                                ],
+                                "style": {
+                                  "color": "$onSurface/0.38"
+                                }
+                              },
+                              {
+                                "if": [
+                                  "is:date=1",
+                                  "!slot:text"
+                                ],
+                                "style": {
+                                  "marginTop": 1
+                                }
+                              },
+                              {
+                                "if": [
+                                  "is:date=1",
+                                  "!slot:text"
+                                ],
+                                "style": {
+                                  "textIndent": 0.25
+                                }
+                              },
+                              {
+                                "if": [
+                                  "!variant:outlined",
+                                  "!disabled"
+                                ],
+                                "style": {
+                                  "color": "$onSurface/0.6"
+                                }
+                              },
+                              {
+                                "if": [
+                                  "!variant:outlined",
+                                  "focused"
+                                ],
+                                "style": {
+                                  "color": "$onSurface/0.6"
+                                }
+                              },
+                              {
+                                "if": [
+                                  "!variant:outlined",
+                                  "disabled"
+                                ],
+                                "style": {
+                                  "color": "$onSurface/0.38"
+                                }
+                              },
+                              {
+                                "if": [
+                                  "variant:outlined",
+                                  "!disabled"
+                                ],
+                                "style": {
+                                  "color": "$onSurface/0.6"
+                                }
+                              },
+                              {
+                                "if": [
+                                  "variant:outlined",
+                                  "focused"
+                                ],
+                                "style": {
+                                  "color": "$onSurface/0.6"
+                                }
+                              },
+                              {
+                                "if": [
+                                  "variant:outlined",
+                                  "disabled"
+                                ],
+                                "style": {
+                                  "color": "$onSurface/0.38"
+                                }
+                              }
+                            ],
+                            "slot": "placeholder"
+                          },
+                          {
+                            "name": "placeholder",
+                            "type": "bodyLarge",
+                            "only": [
+                              "!slot:text",
+                              "!focused",
+                              "is:label-minimized=1",
+                              "slot:label"
+                            ],
+                            "style": {
+                              "color": "$onSurface/0.6"
+                            },
+                            "when": [
+                              {
+                                "if": [
+                                  "disabled"
+                                ],
+                                "style": {
+                                  "color": "$onSurface/0.38"
+                                }
+                              },
+                              {
+                                "if": [
+                                  "is:date=1",
+                                  "!slot:text"
+                                ],
+                                "style": {
+                                  "marginTop": 1
+                                }
+                              },
+                              {
+                                "if": [
+                                  "is:date=1",
+                                  "!slot:text"
+                                ],
+                                "style": {
+                                  "textIndent": 0.25
+                                }
+                              },
+                              {
+                                "if": [
+                                  "!variant:outlined",
+                                  "!disabled"
+                                ],
+                                "style": {
+                                  "color": "$onSurface/0.6"
+                                }
+                              },
+                              {
+                                "if": [
+                                  "!variant:outlined",
+                                  "focused"
+                                ],
+                                "style": {
+                                  "color": "$onSurface/0.6"
+                                }
+                              },
+                              {
+                                "if": [
+                                  "!variant:outlined",
+                                  "disabled"
+                                ],
+                                "style": {
+                                  "color": "$onSurface/0.38"
+                                }
+                              },
+                              {
+                                "if": [
+                                  "variant:outlined",
+                                  "!disabled"
+                                ],
+                                "style": {
+                                  "color": "$onSurface/0.6"
+                                }
+                              },
+                              {
+                                "if": [
+                                  "variant:outlined",
+                                  "focused"
+                                ],
+                                "style": {
+                                  "color": "$onSurface/0.6"
+                                }
+                              },
+                              {
+                                "if": [
+                                  "variant:outlined",
+                                  "disabled"
+                                ],
+                                "style": {
+                                  "color": "$onSurface/0.38"
+                                }
+                              }
+                            ],
+                            "slot": "placeholder"
+                          },
+                          {
+                            "name": "content",
+                            "type": "bodyLarge",
+                            "slot": "content",
+                            "style": {
+
+                            }
+                          },
+                          {
+                            "name": "line",
+                            "style": {
+                              "height": 21.5
+                            },
+                            "only": [
+                              "slot:label",
+                              "!slot:placeholder",
+                              "!slot:text",
+                              "focused"
+                            ]
+                          },
+                          {
+                            "name": "line",
+                            "style": {
+                              "height": 21.5
+                            },
+                            "only": [
+                              "slot:label",
+                              "!slot:placeholder",
+                              "!slot:text",
+                              "!focused",
+                              "is:label-minimized=1"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "name": "suffix",
+                        "type": "bodyLarge",
+                        "only": [
+                          "!slot:label or slot:text or focused or is:label-minimized=1"
+                        ],
+                        "style": {
+                          "color": "$onSurface/0.6",
+                          "whiteSpace": "nowrap",
+                          "shrink": 0,
+                          "paddingStart": 2
+                        },
+                        "when": [
+                          {
+                            "if": [
+                              "disabled"
+                            ],
+                            "style": {
+                              "color": "$onSurfaceVariant/0.38"
+                            }
+                          }
+                        ],
+                        "slot": "suffix"
                       }
                     ],
-                    "type": "bodyLarge"
-                  },
-                  {
-                    "name": "line",
-                    "only": [
-                      "focused",
-                      "!slot:text",
-                      "!slot:label",
-                      "!slot:placeholder"
-                    ],
-                    "style": {"height": 21.5}
-                  },
-                  {
-                    "name": "placeholder",
-                    "type": "bodyLarge",
-                    "only": [
-                      "!slot:text",
-                      "!slot:label"
-                    ],
-                    "style": {
-                      "color": "$onSurface/0.6"
-                    },
-                    "when": [
-                      {
-                        "if": [
-                          "disabled"
-                        ],
-                        "style": {
-                          "color": "$onSurface/0.38"
-                        }
-                      },
-                      {
-                        "if": [
-                          "is:date=1",
-                          "!slot:text"
-                        ],
-                        "style": {
-                          "marginTop": 1
-                        }
-                      },
-                      {
-                        "if": [
-                          "is:date=1",
-                          "!slot:text"
-                        ],
-                        "style": {
-                          "textIndent": 0.25
-                        }
-                      },
-                      {
-                        "if": [
-                          "!variant:outlined",
-                          "!disabled"
-                        ],
-                        "style": {
-                          "color": "$onSurface/0.6"
-                        }
-                      },
-                      {
-                        "if": [
-                          "!variant:outlined",
-                          "focused"
-                        ],
-                        "style": {
-                          "color": "$onSurface/0.6"
-                        }
-                      },
-                      {
-                        "if": [
-                          "!variant:outlined",
-                          "disabled"
-                        ],
-                        "style": {
-                          "color": "$onSurface/0.38"
-                        }
-                      },
-                      {
-                        "if": [
-                          "variant:outlined",
-                          "!disabled"
-                        ],
-                        "style": {
-                          "color": "$onSurface/0.6"
-                        }
-                      },
-                      {
-                        "if": [
-                          "variant:outlined",
-                          "focused"
-                        ],
-                        "style": {
-                          "color": "$onSurface/0.6"
-                        }
-                      },
-                      {
-                        "if": [
-                          "variant:outlined",
-                          "disabled"
-                        ],
-                        "style": {
-                          "color": "$onSurface/0.38"
-                        }
-                      }
-                    ],
-                    "slot": "placeholder"
-                  },
-                  {
-                    "name": "placeholder",
-                    "type": "bodyLarge",
-                    "only": [
-                      "!slot:text",
-                      "focused",
-                      "slot:label"
-                    ],
-                    "style": {
-                      "color": "$onSurface/0.6"
-                    },
-                    "when": [
-                      {
-                        "if": [
-                          "disabled"
-                        ],
-                        "style": {
-                          "color": "$onSurface/0.38"
-                        }
-                      },
-                      {
-                        "if": [
-                          "is:date=1",
-                          "!slot:text"
-                        ],
-                        "style": {
-                          "marginTop": 1
-                        }
-                      },
-                      {
-                        "if": [
-                          "is:date=1",
-                          "!slot:text"
-                        ],
-                        "style": {
-                          "textIndent": 0.25
-                        }
-                      },
-                      {
-                        "if": [
-                          "!variant:outlined",
-                          "!disabled"
-                        ],
-                        "style": {
-                          "color": "$onSurface/0.6"
-                        }
-                      },
-                      {
-                        "if": [
-                          "!variant:outlined",
-                          "focused"
-                        ],
-                        "style": {
-                          "color": "$onSurface/0.6"
-                        }
-                      },
-                      {
-                        "if": [
-                          "!variant:outlined",
-                          "disabled"
-                        ],
-                        "style": {
-                          "color": "$onSurface/0.38"
-                        }
-                      },
-                      {
-                        "if": [
-                          "variant:outlined",
-                          "!disabled"
-                        ],
-                        "style": {
-                          "color": "$onSurface/0.6"
-                        }
-                      },
-                      {
-                        "if": [
-                          "variant:outlined",
-                          "focused"
-                        ],
-                        "style": {
-                          "color": "$onSurface/0.6"
-                        }
-                      },
-                      {
-                        "if": [
-                          "variant:outlined",
-                          "disabled"
-                        ],
-                        "style": {
-                          "color": "$onSurface/0.38"
-                        }
-                      }
-                    ],
-                    "slot": "placeholder"
-                  },
-                  {
-                    "name": "placeholder",
-                    "type": "bodyLarge",
-                    "only": [
-                      "!slot:text",
-                      "!focused",
-                      "is:label-minimized=1",
-                      "slot:label"
-                    ],
-                    "style": {
-                      "color": "$onSurface/0.6"
-                    },
-                    "when": [
-                      {
-                        "if": [
-                          "disabled"
-                        ],
-                        "style": {
-                          "color": "$onSurface/0.38"
-                        }
-                      },
-                      {
-                        "if": [
-                          "is:date=1",
-                          "!slot:text"
-                        ],
-                        "style": {
-                          "marginTop": 1
-                        }
-                      },
-                      {
-                        "if": [
-                          "is:date=1",
-                          "!slot:text"
-                        ],
-                        "style": {
-                          "textIndent": 0.25
-                        }
-                      },
-                      {
-                        "if": [
-                          "!variant:outlined",
-                          "!disabled"
-                        ],
-                        "style": {
-                          "color": "$onSurface/0.6"
-                        }
-                      },
-                      {
-                        "if": [
-                          "!variant:outlined",
-                          "focused"
-                        ],
-                        "style": {
-                          "color": "$onSurface/0.6"
-                        }
-                      },
-                      {
-                        "if": [
-                          "!variant:outlined",
-                          "disabled"
-                        ],
-                        "style": {
-                          "color": "$onSurface/0.38"
-                        }
-                      },
-                      {
-                        "if": [
-                          "variant:outlined",
-                          "!disabled"
-                        ],
-                        "style": {
-                          "color": "$onSurface/0.6"
-                        }
-                      },
-                      {
-                        "if": [
-                          "variant:outlined",
-                          "focused"
-                        ],
-                        "style": {
-                          "color": "$onSurface/0.6"
-                        }
-                      },
-                      {
-                        "if": [
-                          "variant:outlined",
-                          "disabled"
-                        ],
-                        "style": {
-                          "color": "$onSurface/0.38"
-                        }
-                      }
-                    ],
-                    "slot": "placeholder"
-                  },
-                  {
-                    "name": "content",
-                    "type": "bodyLarge",
-                    "slot": "content",
                     "style": {}
-                  },
-                  {
-                    "name": "line",
-                    "style": {"height": 21.5},
-                    "only": [
-                      "slot:label",
-                      "!slot:placeholder",
-                      "!slot:text",
-                      "focused"
-                    ]
-                  },
-                  {
-                    "name": "line",
-                    "style": {"height": 21.5},
-                    "only": [
-                      "slot:label",
-                      "!slot:placeholder",
-                      "!slot:text",
-                      "!focused",
-                      "is:label-minimized=1"
-                    ]
                   }
                 ],
                 "when": [

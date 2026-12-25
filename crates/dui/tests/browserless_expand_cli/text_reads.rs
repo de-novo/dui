@@ -467,6 +467,13 @@ fn typography_proofs_respect_cascade_text_and_marker_contents() {
             "glyphs",
             false,
         ),
+        // What a base sheet gives every control: the font of the parent, all of it.
+        ("span { font:inherit }", "glyphs", true),
+        (
+            "main { font-size-adjust:0.7 } span { font:inherit }",
+            "glyphs",
+            false,
+        ),
         ("ul { list-style:inside none }", "no marker", true),
         (
             "main { list-style-image:url(dot.png) } ul { list-style:outside none }",

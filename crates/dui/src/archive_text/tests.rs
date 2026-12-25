@@ -1,3 +1,5 @@
+mod font_files;
+
 use super::{
     ArchiveText, MAX_RUN_BYTES,
     test_support::{

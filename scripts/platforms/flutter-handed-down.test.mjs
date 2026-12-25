@@ -28,9 +28,10 @@ test("tabs without a controller take the one above them, and the page of the tab
   const view = { type: "material.TabBarView", arguments: { children: [text("a"), text("b")] } };
   const under = (args, children) => converted("material.DefaultTabController", { length: 2, ...args, child: { type: "widgets.Column", arguments: { children } } });
   const second = under({ initialIndex: 1 }, [bar(), view]);
-  assert.deepEqual(chosen(second, "tab"), [false, true]);
+  assert.deepEqual(chosen(second, "material.Tab"), [false, true]);
+  assert.deepEqual(chosen(second, "tab"), [], "a tab stands in no other tab");
   assert.deepEqual(all(second).find(({ tag }) => tag === "material.TabBarView").content.map(({ content }) => content[0]), ["b"]);
-  assert.deepEqual(chosen(under({ initialIndex: 1 }, [bar({ index: 0 })]), "tab"), [true, false]);
+  assert.deepEqual(chosen(under({ initialIndex: 1 }, [bar({ index: 0 })]), "material.Tab"), [true, false]);
   assert.deepEqual(all(under({}, [view])).find(({ tag }) => tag === "material.TabBarView").content.map(({ content }) => content[0]), ["a"]);
 });
 

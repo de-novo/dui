@@ -12151,7 +12151,8 @@
         {
           "property": "outlineOffset",
           "kind": "signedDp",
-          "factor": -0.5
+          "factor": -0.5,
+          "plus": -1
         }
       ]
     },
