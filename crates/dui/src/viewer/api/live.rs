@@ -165,6 +165,36 @@ mod tests {
     };
 
     #[test]
+    fn explicit_server_and_static_only_never_schedule_discovery() {
+        use crate::viewer::{live::LiveServer, test_support::get};
+        use std::fs;
+
+        let folder = tempfile::tempdir().expect("folder");
+        let project = folder.path().canonicalize().expect("project");
+        let run = project.join("archive");
+        fs::create_dir(&run).expect("archive");
+        let meta = serde_json::json!({"worktree": project, "timestampMs": 1});
+        fs::write(run.join("snapshot.json"), meta.to_string()).expect("snapshot");
+        fs::write(run.join("graph.json"), "{}").expect("graph");
+        fs::write(run.join("source-model.json"), r#"{"screens":[]}"#).expect("model");
+        let shared = state(vec![run]);
+        let assets = ViewerAssets::EmbeddedGpui;
+        shared.lock().expect("state").live_project = Some(project);
+        // Without execution only the archive can answer.
+        assert!(get(&shared, &assets, "/api/live").starts_with("HTTP/1.1 200 "));
+        {
+            let mut viewer = shared.lock().expect("state");
+            assert!(viewer.searches.is_empty());
+            viewer.execution_enabled = true;
+            let origin = crate::served_page::local_origin("http://127.0.0.1:1").expect("origin");
+            viewer.live = Some(LiveServer::new(origin));
+        }
+        // The explicit server path requires a screen, before any connection is opened.
+        assert!(get(&shared, &assets, "/api/live").starts_with("HTTP/1.1 400 "));
+        assert!(shared.lock().expect("state").searches.is_empty());
+    }
+
+    #[test]
     fn served_limits_check_both_live_endpoints() {
         let empty = tempfile::tempdir().expect("empty archive");
         let state = state(vec![empty.path().to_owned()]);
