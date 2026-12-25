@@ -1,4 +1,7 @@
 # dui 소스 모델
+> 2026-12-25: 영어판에, 실행한 페이지의 프레임이 같은 앱의 화면을 가리키면 그 화면을 실행해 `embeddedDocument`에 담는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-25: 영어판에 `@supports` 조건을 속성별로 잰 단어·길이로 판정하는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-25: 영어판에 이후 실행이 마지막이 되는 조건과 앞 실행의 레이아웃을 이어 쓰는 규칙(`layoutOfRound`)이 추가되었습니다. 이 번역은 아직 동기화되지 않았습니다.
 > 2026-12-25: 영어판에 저장한 뒤 이전 레이아웃 답으로 실행을 시작하는 규칙(`layoutBridge.startingAnswers`) 설명이 추가되었습니다. 이 번역은 아직 동기화되지 않았습니다.
 > 2026-12-25: 영어판에 다른 주소에서 끝나는 화면(`endsAt`)의 규칙과 표시가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-25: 영어판에 앱 자신의 로그인 폼으로 세션을 얻는 규칙과 저장한 뒤 화면을 다시 여는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
@@ -284,6 +287,10 @@
 > 또한 요소 부착 declaration의 선택적 `important` 불리언, inline `!important`의 캐스케이드 순서와 unreadable stylesheet 규칙은 아직 동기화되지 않았습니다 (#934).
 > 또한 실행기가 각 애플리케이션 작업 뒤 완전한 microtask checkpoint를 관찰한 다음 virtual timer를 선택하는 event-loop 순서 규칙은 아직 동기화되지 않았습니다.
 > 또한 실행 시간 상태(`executedDocument.time`, `time:` provenance, 최대 8개 상태·settle 후 10000 ms 범위, zero-delay continuation 귀속, `--execute-time-ms`와 viewer `time` 선택) 규칙은 아직 동기화되지 않았습니다.
+>
+> 2026-12-25: 영어판에서 실행한 페이지를 기본으로 한 시점(모든 작업이 끝났으면 마지막 변화 뒤, 아니면 안정된 때)으로 보여 주는 규칙과 `shown-before-the-end` 진단, `--execute-time-ms combined`이 추가되었다. 이 번역에는 아직 반영되지 않았다.
+> 2026-12-25: 영어판에 `--execute-time-ms settle`(안정된 상태를 시점을 모른 채 선택)이 추가되었다. 이 번역에는 아직 반영되지 않았다.
+> 2026-12-25: 영어판에 규칙이 추가되었다. 시간 한도 뒤의 작업만 남고 마지막 변화 뒤에 페이지가 그대로 있는 시간이 그 전의 어떤 두 변화 사이보다 길면, 마지막 변화 뒤의 시점을 보여 준다. 이 번역에는 아직 반영되지 않았다.
 > 또한 `clipShape` 클립 도형 union 스타일 개념(`clip-path` 기본 도형과 레거시 `clip`), 그 값 구조 설명과 플랫폼별 매핑 표는 아직 동기화되지 않았습니다 (#1566).
 > 또한 `replacedContentFit`/`replacedContentPosition` 대체 콘텐츠 맞춤·위치 union 스타일 개념(CSS `object-fit`/`object-position`), `position` 값 구조 설명과 플랫폼별 매핑 표는 아직 동기화되지 않았습니다 (#1581).
 > ⚠️ 이 번역은 최신이 아닐 수 있다. [영어 원문](../en/source-model.md)을 기준으로 본다.
@@ -339,6 +346,7 @@
 
 > 또한 TypeScript 컴파일러 의미 정보 덧대기의 1024 위치 일괄 처리, one-shot/상주 서비스 수명주기, 1024 MiB 기본 메모리 상한, 상태 검사 폴백, 타입 유도 mock 상태의 기존 리뷰 우선순위는 아직 동기화되지 않았습니다.
 > 2026-12-25: 영어판에 다른 출처에서 읽은 이미지(`data-dui-image-url`)의 바이트를 `remoteResources`에서 찾는 규칙과 중첩된 인라인 크기 격리 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-25: 영어판에 정적 빌드에 없는 이미지의 요청을 실패로 처리하는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 
 > 또한 `--execute`의 settled runtime stylesheet CSSOM/링크 증거, 최종 문서 순서로 재구성하는 author built-CSS cascade, 읽을 수 없는 runtime stylesheet가 cascade winner를 unresolved로 만드는 규칙은 아직 동기화되지 않았습니다.
 > 또한 기본 `@namespace` 선언을 가진 스타일시트의 selector compound `namespace` 필드와, HTML·SVG user-agent 규칙을 각 네임스페이스 요소에만 적용하는 규칙은 아직 동기화되지 않았습니다.

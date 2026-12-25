@@ -1,6 +1,8 @@
 //! Builds the children of a block and the anonymous blocks around their inline runs.
 
-use super::{builder::Builder, item_context::ItemContext, leaf::LeafSpec};
+use super::{
+    builder::Builder, item_context::ItemContext, leaf::LeafSpec, text_run::leading_text_run,
+};
 use crate::{
     engine::{
         element_style::inherited_only,
@@ -262,6 +264,12 @@ impl<'a> Builder<'a> {
         while index < nodes.len() {
             let child = nodes[index];
             if child_items {
+                if let Some(run) = leading_text_run(&nodes[index..], inherited) {
+                    flow.children.extend(self.build_item_run(run, inherited));
+                    flow.has_inflow_child = true;
+                    index += run.len();
+                    continue;
+                }
                 let nodes = self.build_node(child, inherited, None);
                 flow.has_inflow_child |= !nodes.is_empty();
                 flow.children.extend(nodes);

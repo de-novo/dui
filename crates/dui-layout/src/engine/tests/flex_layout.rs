@@ -414,3 +414,61 @@ fn a_shrunk_row_counts_the_width_of_an_item_that_hides_its_overflow() {
     assert_eq!(widths("hidden", 1.0), [184.0, 184.0]);
     assert_eq!(widths("hidden", 0.0), [184.0, 0.0]);
 }
+
+/// The lines of a 200px container with `display`, an 8px gap, an icon and then `texts`.
+fn text_beside_an_icon(display: &str, texts: &[&str]) -> Vec<(String, f64, f64)> {
+    use sm::StyleProperty as P;
+    let mut icon = element("icon", "div", vec![]);
+    icon.style.extend([
+        declaration(P::Width, px(20.0)),
+        declaration(P::Height, px(12.0)),
+    ]);
+    let mut children = vec![sm::Node::Element(icon)];
+    for (index, value) in texts.iter().enumerate() {
+        children.push(text(&format!("text-{index}"), value));
+    }
+    let mut root = displayed(element("root", "div", children), display);
+    root.style.extend([
+        declaration(P::Width, px(200.0)),
+        declaration(P::Gap, px(8.0)),
+        declaration(P::FontSize, px(10.0)),
+        declaration(P::LineHeight, px(12.0)),
+    ]);
+    let tree = layout_test_tree(root);
+    let mut boxes = Vec::new();
+    flatten_boxes(&tree.root, &mut boxes);
+    boxes
+        .iter()
+        .flat_map(|node| {
+            let at = move |line: &crate::engine::output::TextLineFragment| {
+                (line.text.clone(), node.x + line.x, node.y + line.y)
+            };
+            node.text_lines.iter().map(at)
+        })
+        .collect()
+}
+
+#[test]
+fn neighbouring_text_nodes_are_one_item_with_their_spaces() {
+    // `<div class="flex"><Avatar/>{first} {last}</div>`: Chrome 161 shows "Ann Lee" as one
+    // item, without a gap in the name and with the space between its words.
+    for display in ["flex", "grid"] {
+        let whole = text_beside_an_icon(display, &["Ann Lee"]);
+        let parts = text_beside_an_icon(display, &["Ann", " ", "Lee"]);
+        let joined = |lines: &[(String, f64, f64)]| {
+            lines
+                .iter()
+                .map(|(text, ..)| text.as_str())
+                .collect::<String>()
+        };
+        assert_eq!(joined(&whole), "Ann Lee", "{display}");
+        assert_eq!(joined(&parts), "Ann Lee", "{display} {parts:?}");
+        let (first, last) = (&parts[0], &parts[parts.len() - 1]);
+        assert!((first.1 - whole[0].1).abs() < 0.05, "{display} {parts:?}");
+        assert!((first.2 - whole[0].2).abs() < 0.05, "{display} {parts:?}");
+        assert!((last.2 - first.2).abs() < 0.05, "{display} {parts:?}");
+    }
+    // Spaces alone around one text stay no item of their own.
+    let spaced = text_beside_an_icon("flex", &[" ", "Ann", " "]);
+    assert_eq!(spaced.len(), 1, "{spaced:?}");
+}

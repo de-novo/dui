@@ -169,6 +169,16 @@ pub(super) fn svg_presentation_attribute_name(name: &str) -> Option<&'static str
     })
 }
 
+/// Whether an attribute of a page's SVG element looks like a presentation attribute but is not
+/// one. React writes `strokeWidth` in its source as `stroke-width`; in a document the first name
+/// means nothing. Only names with a hyphen differ that way: `gradientTransform` and
+/// `pathLength` are the names of the SVG standard.
+pub fn is_misspelled_svg_presentation_attribute(name: &str) -> bool {
+    svg_presentation_attribute_name(name).is_some_and(|property| {
+        property.contains('-') && property != "path-length" && name != property
+    })
+}
+
 pub(super) fn svg_presentation_attribute_applies(tag: &str, attr: &str, property: &str) -> bool {
     let tag = tag.to_ascii_lowercase();
     let token = svg_attribute_token(attr);

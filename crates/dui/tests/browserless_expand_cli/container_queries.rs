@@ -819,70 +819,114 @@ document.body.appendChild(root);
 
 #[test]
 fn query_container_in_a_definite_column_is_local_to_its_panel() {
+    // Every answer here is that of Chrome 161; the cases without one are not proven.
     let columns = "repeat(2,minmax(0,1fr))";
+    let mut wrong = Vec::new();
     for (tracks, panel, figure, query, expected) in [
-        (columns, "", "", "visibility:visible", "160,0"),
-        (columns, "", "", "visibility:hidden", "160,0"),
-        (columns, "", "", "visibility:collapse", "NaN,NaN"),
+        (
+            columns,
+            "",
+            "",
+            "visibility:visible",
+            ["160,0", "160", "true"],
+        ),
+        (
+            columns,
+            "",
+            "",
+            "visibility:hidden",
+            ["160,0", "160", "true"],
+        ),
+        (
+            columns,
+            "",
+            "",
+            "visibility:collapse",
+            ["160,0", "160", "true"],
+        ),
         (
             columns,
             "visibility:collapse",
             "",
             "visibility:visible",
-            "NaN,NaN",
+            ["160,0", "160", "true"],
         ),
         (
             columns,
             "flex-wrap:wrap",
             "",
             "visibility:visible",
-            "NaN,NaN",
+            ["160,0", "160", "true"],
         ),
         (
             columns,
             "",
             "container-type:size",
             "visibility:visible",
-            "NaN,NaN",
+            ["NaN,NaN", "NaN", ""],
         ),
         (
             columns,
             "",
             "max-width:42rem",
             "visibility:visible",
-            "160,0",
+            ["160,0", "160", "true"],
         ),
-        (columns, "", "", "visibility:visible;width:240px", "NaN,NaN"),
-        (columns, "", "", "visibility:var(--state)", "NaN,NaN"),
-        ("1fr 1fr", "", "", "visibility:visible", "NaN,NaN"),
+        (
+            columns,
+            "",
+            "",
+            "visibility:visible;width:240px",
+            ["160,0", "160", "true"],
+        ),
+        (
+            columns,
+            "",
+            "",
+            "visibility:var(--state)",
+            ["160,0", "160", "true"],
+        ),
+        (
+            "1fr 1fr",
+            "",
+            "",
+            "visibility:visible",
+            ["160,0", "160", "true"],
+        ),
         (
             columns,
             "overflow:visible",
             "",
             "visibility:visible",
-            "NaN,NaN",
+            ["160,0", "160", "true"],
         ),
         (
             columns,
             "justify-self:start",
             "",
             "visibility:visible",
-            "NaN,NaN",
+            ["160,0", "0", "true"],
         ),
-        (columns, "", "width:auto", "visibility:visible", "NaN,NaN"),
+        (
+            columns,
+            "",
+            "width:auto",
+            "visibility:visible",
+            ["160,0", "160", "true"],
+        ),
         (
             columns,
             "",
             "writing-mode:vertical-rl",
             "visibility:visible",
-            "NaN,NaN",
+            ["NaN,NaN", "NaN", ""],
         ),
         (
             columns,
             "",
             "aspect-ratio:1",
             "visibility:visible",
-            "NaN,NaN",
+            ["160,0", "160", "true"],
         ),
     ] {
         let html = format!(
@@ -922,16 +966,17 @@ new IntersectionObserver(([entry])=>host.dataset.visible=String(entry.isIntersec
         );
         let report = report_json(&path);
         let settled = report["html"].as_str().expect("html");
-        assert!(
-            settled.contains(&format!("data-rect=\"{expected}\"")),
-            "{tracks} {panel} {figure} {query} {settled}"
-        );
-        assert!(settled.contains("data-inside=\"NaN\""), "{settled}");
-        assert_eq!(
-            settled.contains("data-visible=\"true\""),
-            expected == "160,0",
-            "{settled}"
-        );
+        let answer = |name: &str| {
+            let rest = settled.split_once(&format!("data-{name}=\""))?.1;
+            rest.split_once('"').map(|(value, _)| value.to_owned())
+        };
+        let found = ["rect", "inside", "visible"].map(|name| answer(name).unwrap_or_default());
+        if found != expected {
+            wrong.push(format!(
+                "{tracks} | {panel} | {figure} | {query}: {found:?}"
+            ));
+        }
         assert_eq!(report["layoutBridge"]["converged"], true);
     }
+    assert!(wrong.is_empty(), "{wrong:#?}");
 }

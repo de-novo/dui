@@ -125,6 +125,15 @@ fn svg_view_box_size(element: &sm::Element) -> Result<Option<(f64, f64)>, ()> {
     }
 }
 
+/// Whether an outer `<svg>` has a view box and says no width or height itself.
+pub(in crate::engine) fn has_only_a_ratio(element: &sm::Element) -> bool {
+    element.tag == "svg"
+        && ["width", "height"]
+            .iter()
+            .all(|side| !element.props.contains_key(*side))
+        && matches!(svg_view_box_size(element), Ok(Some(_)))
+}
+
 /// Fallback intrinsic object size of an outer `<svg>` when CSS layout asks for its natural
 /// dimensions. SVG 2 §8.12 feeds the used width/height sizing values and the viewBox ratio
 /// into the CSS Images 3 §4.3.1 default sizing algorithm; with no constraint the default

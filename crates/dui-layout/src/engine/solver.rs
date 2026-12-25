@@ -105,6 +105,10 @@ fn intrinsic_size(
                 .then(|| available.width.into_option().map(f64::from))
                 .flatten()
                 .filter(|width| width.is_finite() && *width >= 0.0);
+            if intrinsic.only_ratio {
+                // Its width is a share of a room that is not known here, which counts as zero.
+                return Size::ZERO;
+            }
             let width = available_width
                 .map_or(natural_width, |limit| natural_width.min(limit))
                 .max(0.0);
@@ -197,6 +201,10 @@ fn text_size(
     }
     let floats = &context.float_rects;
     let (mut used, height) = token_size(context, width, line_height, floats, context.max_lines);
+    // CSS 2.1 §10.3.5: the preferred width breaks no line, so the floats stand beside the text.
+    if !width.min_content && width.limit.is_none() && used > 0.0 {
+        used += context.floats_on_line;
+    }
     // The end of a cut text takes the room of its line, not only that of the words that fit.
     let cut = || {
         context.fills_last_line && token_size(context, width, line_height, floats, None).1 > height

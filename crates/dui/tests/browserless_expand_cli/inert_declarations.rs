@@ -225,7 +225,7 @@ fn undecided_layout_affecting_unmodeled_evidence_still_blocks_layout_reads() {
         directory.path(),
         r#"
 const sheet = document.createElement('style');
-sheet.textContent = '@supports (scrollbar-width: thin){.probe{line-break:strict}} .probe{width:40px;height:10px}';
+sheet.textContent = '@supports (display: unlisted){.probe{line-break:strict}} .probe{width:40px;height:10px}';
 document.head.appendChild(sheet);
 const probe = document.createElement('main');
 probe.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
