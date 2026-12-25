@@ -52,13 +52,16 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
             state.screens.set_condition(screen, condition, revision);
         });
     };
+    let folder = tempfile::tempdir().ok();
+    let opened_with = folder.map(|folder| (folder.path().join("opened-with"), folder));
     while !ended(cancel) {
         let mut opened = false;
         let mut lost = None;
         // What the page loaded, once it ended.
         let mut last = None;
         let end = inner.source.work(screen, &inner.frame).and_then(|work| {
-            let page = Page::open(origin, work, cancel)?;
+            let mut page = Page::open(origin, work, cancel)?;
+            page.execute.opened_with = opened_with.as_ref().map(|(file, _)| file.clone());
             browserless_expand::served_model(page.model(), &page.request(), &mut |step| {
                 let outcome = page.outcome(step);
                 if let Some((end, _)) = &outcome {

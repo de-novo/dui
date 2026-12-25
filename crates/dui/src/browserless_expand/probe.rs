@@ -289,6 +289,7 @@ pub(super) fn execution_job(
         wall_backstop: None,
         memory_cap_bytes: context.memory_cap_bytes,
         output_size_cap_bytes: 64 * 1024 * 1024,
+        opened_with: context.opened_with.clone(),
         cancellation: context.cancellation.clone(),
     }
 }
