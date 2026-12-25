@@ -1,6 +1,9 @@
 //! What is known about each screen of the run: its picture, whether that is what the server has
 //! now, and what it was made of.
 
+mod mistakes;
+
+use self::mistakes::Mistakes;
 use super::{Cancel, Condition, Frame, Outcome};
 use crate::{
     restyle::{Restyle, SheetSwaps},
@@ -175,6 +178,16 @@ impl Screen {
         }
     }
 
+    /// Forgets an execution that ended with one of these messages about another file.
+    fn forget(&mut self, over: &[String]) {
+        if let Condition::Failed(reason) = &self.condition
+            && over.contains(reason)
+        {
+            self.failed = None;
+            self.condition = Condition::Loading;
+        }
+    }
+
     fn job(&self, now: &ServedInputs) -> Job {
         match &self.kept {
             Some(page) if !self.waiting.is_empty() && reach(&self.inputs, now) == Reach::Same => {
@@ -228,6 +241,8 @@ fn harmless(
 pub(super) struct Screens {
     order: Vec<String>,
     known: BTreeMap<String, Screen>,
+    /// What the server refuses, and what it said about that.
+    mistakes: Mistakes,
 }
 
 impl Screens {
@@ -236,7 +251,11 @@ impl Screens {
             .iter()
             .map(|name| (name.clone(), Screen::new(revision)))
             .collect();
-        Self { order, known }
+        Self {
+            order,
+            known,
+            mistakes: Mistakes::default(),
+        }
     }
 
     /// Everything that changed after `since`.
@@ -319,8 +338,19 @@ impl Screens {
         revision: u64,
     ) -> Option<ServedInput> {
         let screen = self.known.get_mut(name)?;
-        screen.revision = revision;
         let lost = lost(&outcome.refused, &screen.inputs).cloned();
+        if let Err(reason) = &outcome.picture {
+            let known = self.mistakes.hear(reason);
+            let stands =
+                matches!(&screen.condition, Condition::Failed(now) if self.mistakes.knows(now));
+            // The server tells every page that is open, also one that has nothing to do with it.
+            let strange =
+                screen.picture.is_some() && self.mistakes.is_strange(reason, &screen.inputs);
+            if known && stands || strange && screen.condition == Condition::Current {
+                return lost;
+            }
+        }
+        screen.revision = revision;
         let picture = match &lost {
             Some(script) => outcome.picture.and(Err(match &screen.condition {
                 // It says what is wrong with the script.
@@ -392,14 +422,25 @@ impl Screens {
         }
     }
 
-    /// Marks what the server's answers mean for each screen but `shown`.
+    /// Whether what ended last was only what the server had said before. Asked once for each end.
+    pub(super) fn take_echo(&mut self) -> bool {
+        std::mem::take(&mut self.mistakes.echo)
+    }
+
+    /// Marks what the server's answers mean for each screen. The shown one tells itself what
+    /// changed, but not whether an error that the server told it concerns it.
     pub(super) fn compare(&mut self, shown: &str, answers: &ServedAnswers, revision: u64) {
+        let over = self.mistakes.compare(&answers.now);
         for (name, screen) in &mut self.known {
-            if name == shown {
-                continue;
-            }
-            screen.accept(answers);
-            if let Some(condition) = screen.after(&answers.now)
+            let condition = if name == shown {
+                self.mistakes.after(screen, &answers.now)
+            } else {
+                screen.accept(answers);
+                screen.forget(&over);
+                let after = screen.after(&answers.now);
+                after.map(|condition| self.mistakes.explained(condition, screen, &answers.now))
+            };
+            if let Some(condition) = condition
                 && condition != screen.condition
             {
                 screen.condition = condition;

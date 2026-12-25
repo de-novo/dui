@@ -247,8 +247,12 @@ impl Common {
 }
 
 impl LiveState {
+    /// A word of the server can mean a change for any screen. What it only says again does not:
+    /// each question for a broken file makes it say the same to every open page.
     fn server_spoke(&mut self) {
-        self.words += 1;
+        if !self.screens.take_echo() {
+            self.words += 1;
+        }
         self.last_word = Some(Instant::now());
     }
 }

@@ -1,4 +1,4 @@
-use super::*;
+use super::{mistakes::names, *};
 
 fn inputs(answers: &[(&str, Option<&str>)]) -> ServedInputs {
     let list: Vec<Value> = answers
@@ -289,4 +289,87 @@ fn a_save_without_a_word_of_the_server_stands_over_the_shown_screen_only() {
     assert_eq!(screens.report(Some(7))[0]["condition"], "current");
     screens.note(None, 9);
     assert!(screens.report(Some(8)).is_empty(), "nothing new");
+}
+
+const BROKEN: &str = "Unexpected token\n[ app/b:3:1 ]\n/home/app/b";
+
+fn hears(screens: &mut Screens, name: &str, message: &str, revision: u64) {
+    screens.finish(name, outcome(Err(message), &[]), revision);
+}
+
+#[test]
+fn what_the_server_says_of_a_file_stands_over_the_screens_that_use_it() {
+    let mut screens = screens();
+    let broken = answers(&[("/b?t=5", Some("1")), ("/b", None), ("/c", Some("1"))]);
+    screens.compare("c", &broken, 5);
+    // The server tells every open page, also one that does not use the file.
+    hears(&mut screens, "c", BROKEN, 6);
+    screens.compare("c", &broken, 7);
+    let said = Condition::Failed(BROKEN.to_owned());
+    assert_eq!(condition(&screens, "b"), said);
+    assert_eq!(condition(&screens, "c"), Condition::Current);
+    assert_eq!(condition(&screens, "a"), Condition::Current);
+    screens.compare("c", &answers(&[("/b", Some("1")), ("/c", Some("1"))]), 8);
+    assert_eq!(condition(&screens, "b"), Condition::Current);
+}
+
+#[test]
+fn a_shown_screen_that_hears_first_of_a_strange_file_gets_current_again() {
+    let mut screens = screens();
+    hears(&mut screens, "c", BROKEN, 5);
+    screens.compare("c", &answers(&[("/b", None), ("/c", Some("1"))]), 6);
+    assert_eq!(condition(&screens, "c"), Condition::Current);
+    let said = Condition::Failed(BROKEN.to_owned());
+    assert_eq!(condition(&screens, "b"), said);
+    // One that uses the file stays old.
+    hears(&mut screens, "b", BROKEN, 7);
+    screens.compare("b", &answers(&[("/b", None), ("/c", Some("1"))]), 8);
+    assert_eq!(condition(&screens, "b"), said);
+}
+
+#[test]
+fn the_servers_echo_of_a_question_is_no_news() {
+    let mut screens = screens();
+    let broken = answers(&[("/b", None), ("/c", Some("1"))]);
+    hears(&mut screens, "b", BROKEN, 5);
+    assert!(!screens.take_echo());
+    screens.compare("b", &broken, 6);
+    // Asking for the file again makes the server say the same again, to several clients.
+    hears(&mut screens, "b", BROKEN, 7);
+    assert!(screens.take_echo());
+    assert!(screens.report(Some(6)).is_empty());
+    // Another mistake is news.
+    let other = BROKEN.replace(":3:1", ":9:2");
+    hears(&mut screens, "b", &other, 8);
+    assert!(!screens.take_echo());
+    assert_eq!(condition(&screens, "b"), Condition::Failed(other));
+}
+
+#[test]
+fn a_screen_that_heard_of_a_strange_mistake_while_it_loaded_loads_again_after_the_repair() {
+    let mut screens = screens();
+    let changed = |b| answers(&[("/b", b), ("/c", Some("2"))]);
+    screens.compare("a", &changed(None), 5);
+    let mut covered = outcome(Err(BROKEN), &[("/c", Some("2"))]);
+    covered.refused.clear();
+    screens.finish("c", covered, 6);
+    screens.compare("a", &changed(None), 7);
+    assert!(
+        next(&screens, "a", &[]).is_none(),
+        "not while the mistake stands"
+    );
+    screens.compare("a", &changed(Some("3")), 8);
+    assert_eq!(condition(&screens, "c"), Condition::Loading);
+}
+
+#[test]
+fn a_message_names_a_file_only_as_a_whole() {
+    for message in ["at /srv/app/b:3:1", "app/b", "(/b)", "in /b."] {
+        assert!(names(message, "http://host/b?t=1"), "{message}");
+    }
+    for message in ["/b.tsx:3:1", "/bc", "/b/c", "b", "/b-side"] {
+        assert!(!names(message, "http://host/b"), "{message}");
+    }
+    assert!(names("src/my page.tsx:1:1", "http://host/my%20page.tsx"));
+    assert!(!names("anything / at all", "http://host/"));
 }
