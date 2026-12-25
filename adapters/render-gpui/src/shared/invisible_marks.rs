@@ -7,7 +7,7 @@ use super::{
     text_runs::styled_runs,
 };
 use dui_layout::{BoxNode, TextLineFragment, invisible_marks::VisibleMark};
-use gpui::{App, Bounds, Hsla, Window, point, px, size};
+use gpui::{App, Hsla, Window, point, px};
 
 const PROPERTY: &str = "invisibleCharacterMarks";
 
@@ -155,17 +155,13 @@ pub(super) fn paint(
         '\t' => cell.arrow(false, window),
         '\u{2028}' => cell.arrow(true, window),
         '\u{a0}' | '\u{2003}' => {
-            let radius = 1.5 * s;
-            let rect = Bounds::new(
-                point(
-                    px(cell.x + cell.width / 2. - radius),
-                    px(cell.center - radius),
-                ),
-                size(px(2. * radius), px(2. * radius)),
+            // A single contour avoids overlapping the two arc ends at small sizes.
+            let center = point(px(cell.x + cell.width / 2.), px(cell.center));
+            fill_polygons(
+                &[super::line_pattern::round_dot(center, 1.5 * s)],
+                color,
+                window,
             );
-            if let Some(path) = super::marker_symbol::ellipse_path(rect, None) {
-                crate::pen::path(window, path, color);
-            }
         }
         _ => {
             if let Some(rows) = mark.rows() {

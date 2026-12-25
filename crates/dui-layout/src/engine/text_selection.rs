@@ -212,7 +212,11 @@ impl<'a> Walk<'a, '_> {
                 text.id.as_str(),
                 Node {
                     text: sm::literal_text(&text.parts).unwrap_or_default(),
-                    marked_spaces: TextRules::of(&style, env).marks.spaces,
+                    marked_spaces: crate::invisible_marks::Marks::of(keyword(
+                        &style.values,
+                        sm::StyleProperty::InvisibleCharacterMarks,
+                    ))
+                    .spaces,
                     height: word(sm::StyleProperty::SelectionHighlightHeight),
                     width: word(sm::StyleProperty::SelectionHighlightWidth),
                     strut: self.strut,
@@ -296,7 +300,9 @@ fn align(
                 };
                 if source_ch == ch
                     || (ch == ' ' && source_ch.is_whitespace())
-                    || (ch == '␣' && marked_spaces && source_ch == ' ')
+                    || (ch == '␣'
+                        && marked_spaces
+                        && super::inline::white_space::wrapping_space(source_ch))
                 {
                     bytes.push(Some(at));
                     chars.next();

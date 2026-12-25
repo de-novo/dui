@@ -5,10 +5,7 @@ use crate::pen::PathBuilder;
 use dui_layout::BoxNode;
 use gpui::{Bounds, Corners, Hsla, Pixels, Window, point, px, size};
 
-pub(super) fn ellipse_path(
-    rect: Bounds<Pixels>,
-    stroke: Option<Pixels>,
-) -> Option<crate::pen::Path> {
+fn ellipse_path(rect: Bounds<Pixels>, stroke: Option<Pixels>) -> Option<crate::pen::Path> {
     let mut builder = stroke.map_or_else(PathBuilder::fill, PathBuilder::stroke);
     let left = f32::from(rect.origin.x);
     let top = f32::from(rect.origin.y);

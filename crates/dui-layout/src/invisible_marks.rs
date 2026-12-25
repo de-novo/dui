@@ -93,7 +93,9 @@ impl Marks {
             ch,
             '\u{1680}' | '\u{2000}'..='\u{200a}' | '\u{202f}' | '\u{205f}' | '\u{3000}'
         );
-        (self.ignorables && default_ignorable(ch) || self.separators && separator)
+        (self.ignorables && default_ignorable(ch)
+            || self.separators && separator
+            || self.breaks && matches!(ch, '\r' | '\u{b}' | '\u{c}' | '\u{85}'))
             && self.mark(ch, 0.0).is_none()
     }
 }
@@ -144,6 +146,8 @@ mod tests {
         }
         assert!(marks.unknown('\u{fe0f}'));
         assert!(!marks.unknown('a'));
+        assert!(Marks::of(Some("line-breaks")).unknown('\u{85}'));
+        assert!(Marks::of(Some("separators")).unknown('\u{2009}'));
         assert!(!Marks::of(Some("controls")).unknown('\u{200b}'));
     }
 }
