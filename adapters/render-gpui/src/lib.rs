@@ -127,6 +127,7 @@ pub use font_files::weight_faces;
 pub use inline_svg::page_references::PageReferences;
 #[cfg(not(target_family = "wasm"))]
 pub use installed_fonts::know_font_files;
+pub use model_in_turns::free_left;
 #[cfg(not(target_family = "wasm"))]
 pub(crate) use model_nodes::proven_image_path;
 pub(crate) use model_nodes::{

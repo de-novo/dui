@@ -3,7 +3,7 @@
 
 use super::Card;
 use crate::{
-    RenderReport, model_in_turns::free, report::report_in_turns, report_layout,
+    RenderReport, model_in_turns::free_later, report::report_in_turns, report_layout,
     shared::embedded_document,
 };
 use dui_layout::turns::{self, finish, turn};
@@ -53,7 +53,7 @@ impl UnfinishedReport {
     pub fn new(card: Rc<Card>, model: Value) -> Self {
         Self(Box::pin(async move {
             let report = card.report_in_turns(&model).await;
-            free(model).await;
+            free_later(model);
             report
         }))
     }

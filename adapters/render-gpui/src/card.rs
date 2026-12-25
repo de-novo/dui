@@ -6,7 +6,7 @@
 use crate::{
     RenderEnv, RenderReport, SharedLayout, SharedPaintContext,
     document::own_canvas_background,
-    model_in_turns::free,
+    model_in_turns::{free_all, free_later},
     page_fonts::PageFonts,
     render_env_for_model, resolve_document_color_scheme,
     shared::{PlacedCard, Screen, layout_page},
@@ -99,6 +99,7 @@ impl Card {
         files: Option<&ArchiveFiles>,
         text: Rc<WindowTextSystem>,
     ) -> Result<Self, String> {
+        free_all().await;
         let env = render_env_for_model(&model, env);
         let background = own_canvas_background(&model, &env);
         let fonts = PageFonts::load(&model, &env);
@@ -112,7 +113,7 @@ impl Card {
             .await
             .ok_or("the laid-out component has no root to paint")?;
         if let Cow::Owned(page) = page {
-            free(page).await;
+            free_later(page);
         }
         if let Some(files) = files {
             context.archive_only = true;
