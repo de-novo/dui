@@ -45,7 +45,7 @@ fn now_ms() -> f64 {
 /// A screen full of small boxes in one color.
 fn page([r, g, b]: [u8; 3]) -> String {
     let location = json!({"file": "a.html", "line": 1, "column": 1, "start": 0, "end": 1});
-    let from = json!({"syntax": "stylesheet", "text": "", "location": location});
+    let from = json!({"syntax": "stylesheet", "text": "css", "location": location});
     let style =
         |property: &str, value: Value| json!({"property": property, "value": value, "from": from});
     let pixels = |count: usize| json!({"kind": "length", "value": count, "unit": "px"});
@@ -53,7 +53,7 @@ fn page([r, g, b]: [u8; 3]) -> String {
     let row = [
         style("height", pixels(4)),
         style("borderRadius", pixels(1)),
-        style("backgroundColor", color),
+        style("background", color),
     ];
     let element = |id: String, style: Value, children: Vec<Value>| {
         json!({"kind": "element", "id": id, "tag": "div", "location": location, "style": style,
