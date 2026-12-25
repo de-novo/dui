@@ -381,6 +381,9 @@ pub(crate) fn cached_image(
                     .image()
                     .map(|image| (image, raster.bounds(), raster.pixels.len()))
             });
+            if crate::turns::stopped() {
+                return Some(None);
+            }
             CACHE.with(|cache| {
                 let mut cache = cache.borrow_mut();
                 let pixels = built.as_ref().and_then(Option::as_ref).map_or(0, |e| e.2);
@@ -416,9 +419,7 @@ pub(crate) fn paint_at(
         crate::transform::raster_image(window, bounds, image, sampling);
         return Some(());
     }
-    window
-        .paint_image(bounds, bounds, gpui::Corners::default(), image, 0, false)
-        .ok()
+    crate::pen::image(window, (bounds, bounds), gpui::Corners::default(), image).ok()
 }
 
 /// The colour of one paint across a tile.

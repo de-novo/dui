@@ -6,11 +6,12 @@
 //! overlines leave gaps where they would cross glyph ink (`crate::skip_ink`), and the lines
 //! of a box stop short of its text start and end by `text-decoration-inset`.
 
+use crate::pen::PathBuilder;
 use crate::{
     LengthValue, RValue,
     skip_ink::{Skip, kept},
 };
-use gpui::{Bounds, Hsla, PathBuilder, Pixels, Point, Window, point, px, size};
+use gpui::{Bounds, Hsla, Pixels, Point, Window, point, px, size};
 use std::{collections::BTreeMap, rc::Rc};
 
 type Values = BTreeMap<String, RValue>;
@@ -548,7 +549,7 @@ impl Lines {
                             if let Some(path) =
                                 crate::transform::path(self.path(at(top), line), bounds)
                             {
-                                window.paint_path(path, color);
+                                crate::pen::path(window, path, color);
                             }
                         });
                     }

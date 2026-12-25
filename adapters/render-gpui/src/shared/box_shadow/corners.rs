@@ -6,7 +6,7 @@
 
 use super::{Blurred, Caster, Masked, corners, inside, rounded, shadow_edges};
 use crate::shared::style_values::Rect;
-use gpui::{Bounds, ContentMask, Window, point, px, size};
+use gpui::{Bounds, Window, point, px, size};
 
 /// Whether the corners of the box have edge pixels to share. The straight sides have none
 /// when they lie on device pixels.
@@ -58,8 +58,8 @@ pub(super) fn paint(window: &mut Window, shadow: &Masked) {
     };
     for (index, patch) in patches(&local.cut, scale).enumerate() {
         let key = format!("shadow-corner {index} {:?}", local.key(scale));
-        let bounds = (patch + origin).intersect(&window.content_mask().bounds);
-        window.with_content_mask(Some(ContentMask { bounds }), |window| {
+        let bounds = (patch + origin).intersect(&crate::pen::mask(window));
+        crate::pen::masked(window, bounds, |window| {
             inside(window, shadow.cut.area, shadow.cut.radii, |window| {
                 let draw = || local.raster(patch, scale, true);
                 crate::color_filter::settled(|| {

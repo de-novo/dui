@@ -31,7 +31,9 @@ pub fn reason(property: &str) -> Option<&'static str> {
     })
 }
 
-/// The screen width in dp from which Android calls a device a tablet.
+/// From this width of the window on, in CSS pixels, a display does not count as small. A choice:
+/// CSS leaves "small" open, and browsers go by the device, which dui does not know. It is the
+/// width in dp from which Android calls a device a tablet.
 const TABLET: f32 = 600.0;
 
 /// Whether `text-size-adjust` leaves the text as it is. CSS Size Adjustment 1: `none` and

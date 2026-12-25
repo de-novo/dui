@@ -8,14 +8,10 @@
 mod tokens;
 mod types;
 
+use dui_core::source_model::calculation::constant;
 use dui_core::source_model::{LengthExpressionNode as Node, LengthUnit, RoundStrategy};
 use tokens::{Token, tokenize};
 use types::expression_type;
-
-/// `infinity` in the finite numbers of the model. CSS Values 4 §10.9 clamps an infinite result
-/// to the largest value of its type; this is far beyond any length, and its product with a
-/// root font size or a viewport still fits the painter's 32-bit numbers.
-const INFINITY: f64 = 1e30;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct MathError {
@@ -294,22 +290,9 @@ impl Parser<'_> {
                 value: *value,
                 unit: LengthUnit::Percent,
             }),
-            Some(Token::Ident(ident)) => match ident.as_str() {
-                "pi" => Ok(Node::Number {
-                    value: std::f64::consts::PI,
-                }),
-                "e" => Ok(Node::Number {
-                    value: std::f64::consts::E,
-                }),
-                "infinity" => Ok(Node::Number { value: INFINITY }),
-                "-infinity" => Ok(Node::Number { value: -INFINITY }),
-                "nan" => Err(MathError::new(
-                    "the CSS math constant NaN has no finite number",
-                )),
-                _ => Err(MathError::new(format!(
-                    "CSS math keyword `{ident}` is unsupported"
-                ))),
-            },
+            Some(Token::Ident(ident)) => constant(ident).map(Node::number).ok_or_else(|| {
+                MathError::new(format!("CSS math keyword `{ident}` is unsupported"))
+            }),
             Some(Token::Function(function)) => {
                 let function = function.clone();
                 self.function(&function)

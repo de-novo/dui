@@ -7,6 +7,9 @@ use crate::color_filter::Step;
 use crate::raster::{Pixel, Raster, over, premultiply};
 use gpui::{Bounds, Pixels};
 
+mod near_blur;
+pub(crate) use near_blur::blur_near;
+
 /// How far the steps move paint beyond the box: left, top, right, bottom, in CSS pixels.
 pub(crate) fn extent(steps: &[Step]) -> [f32; 4] {
     let mut out = [0.0f32; 4];

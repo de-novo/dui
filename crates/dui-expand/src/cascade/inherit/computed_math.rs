@@ -2,6 +2,7 @@
 
 use crate::options::Viewport;
 use dui_core::source_model as sm;
+use dui_core::source_model::calculation;
 use sm::LengthExpressionNode as Node;
 
 /// References a length calculation can resolve against at computed-value time.
@@ -72,16 +73,16 @@ impl Quantity {
     fn as_node(self) -> Option<Node> {
         let value = self.value;
         Some(match self.literal_unit()? {
-            Some(unit) => Node::Dimension { value, unit },
-            None => Node::Number { value },
+            Some(unit) => Node::dimension(value, unit),
+            None => Node::number(value),
         })
     }
 
-    /// The quantity as one finite length or percentage.
+    /// The quantity as one length or percentage, the result of a whole calculation.
     pub(super) fn as_length(self) -> Option<sm::Length> {
         let unit = self.literal_unit()??;
-        let value = self.value;
-        value.is_finite().then_some(sm::Length { value, unit })
+        let value = calculation::result_within(self.value, calculation::LENGTH_LIMIT);
+        Some(sm::Length { value, unit })
     }
 }
 
@@ -199,8 +200,7 @@ fn product(factors: &[ComputedMath]) -> Option<ComputedMath> {
     match (scalar, rest.as_slice()) {
         (Some(1.0), [only]) => return Some(ComputedMath::Symbolic(only.clone())),
         (Some(scalar), _) if scalar != 1.0 => {
-            let value = normalize_math_zero(scalar);
-            rest.insert(0, Node::Number { value });
+            rest.insert(0, Node::number(normalize_math_zero(scalar)));
         }
         _ => {}
     }
@@ -213,7 +213,7 @@ fn clamp(operands: [ComputedMath; 3]) -> Option<ComputedMath> {
     if let Some((min, rest)) = same_type(&operands)
         && let [preferred, max] = rest.as_slice()
     {
-        let value = min.value.max(preferred.value.min(max.value));
+        let value = calculation::between(min.value, preferred.value, max.value);
         return Some(ComputedMath::Numeric(min.with_value(value)));
     }
     let [min, preferred, max] = operands.map(|operand| operand.as_node().map(Box::new));
@@ -314,8 +314,12 @@ impl ComputedMathContext {
                 |total, term| total + term,
                 |terms| Node::Sum { terms },
             ),
-            Node::Min { values } => fold(&all(values), f64::min, |values| Node::Min { values }),
-            Node::Max { values } => fold(&all(values), f64::max, |values| Node::Max { values }),
+            Node::Min { values } => fold(&all(values), calculation::least, |values| Node::Min {
+                values,
+            }),
+            Node::Max { values } => fold(&all(values), calculation::greatest, |values| Node::Max {
+                values,
+            }),
             Node::Product { factors } => product(&all(factors)),
             Node::Clamp {
                 min,
@@ -368,7 +372,7 @@ fn computed_clamp(declared: [&sm::Length; 3], context: &ComputedMathContext) -> 
         |length: &sm::Length| length.unit == sm::LengthUnit::Px && length.value.is_finite();
     if [&min, &preferred, &max].into_iter().all(in_pixels) {
         return sm::StyleValue::Length {
-            value: min.value.max(preferred.value.min(max.value)),
+            value: calculation::between(min.value, preferred.value, max.value),
             unit: sm::LengthUnit::Px,
         };
     }

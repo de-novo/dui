@@ -37,7 +37,7 @@ pub(super) fn paint_ring(
             quad.border_color = ink;
             crate::transform::paint_quad(window, quad, None);
         } else if let Some(path) = rounded_border_path(rect, radii, widths) {
-            window.paint_path(path, ink);
+            crate::pen::path(window, path, ink);
         }
         return;
     }
@@ -91,16 +91,16 @@ pub(crate) fn fill_polygons(contours: &[Vec<Point<Pixels>>], ink: Hsla, window: 
             .map(|points| crate::transform::points(points))
             .collect();
         if let Some(Some(path)) = crate::transform::polygons(&local) {
-            window.paint_path(path, ink);
+            crate::pen::path(window, path, ink);
         }
         return;
     }
-    let mut path = gpui::PathBuilder::fill();
+    let mut path = crate::pen::PathBuilder::fill();
     for points in contours {
-        path.add_polygon(points, true);
+        path.add_polygon(points);
     }
-    if let Ok(path) = path.build() {
-        window.paint_path(path, ink);
+    if let Some(path) = path.build() {
+        crate::pen::path(window, path, ink);
     }
 }
 
