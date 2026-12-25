@@ -48,15 +48,23 @@ pub fn js_text(value: f64) -> String {
 
 /// The nearest millionth, with exact ties away from zero as in toFixed(6).
 pub fn six_decimals(n: f64) -> f64 {
-    if n.abs() >= 1e10 {
+    fixed(n, 1e6)
+}
+
+pub fn four_decimals(n: f64) -> f64 {
+    fixed(n, 1e4)
+}
+
+fn fixed(n: f64, scale: f64) -> f64 {
+    if n.abs() >= 1e16 / scale {
         return n;
     }
-    let scaled = n.abs() * 1e6;
+    let scaled = n.abs() * scale;
     let mut result = scaled.round();
-    if scaled.fract() == 0.5 && n.abs().mul_add(1e6, -scaled) < 0.0 {
+    if scaled.fract() == 0.5 && n.abs().mul_add(scale, -scaled) < 0.0 {
         result -= 1.0
     }
-    (result / 1e6).copysign(n) + 0.0
+    (result / scale).copysign(n) + 0.0
 }
 
 #[cfg(test)]

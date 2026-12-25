@@ -5,7 +5,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import registry from "../../rules/input/native.v1.json" with { type: "json" };
-import { convertElement } from "./convert.mjs";
+import { convertElements } from "./convert.mjs";
 import { androidFacts, androidRole, androidSample } from "./android-samples.mjs";
 import { moreFacts } from "./more-samples.mjs";
 import { appleCompanions, appleRole, appleSample, appleSize, structureFor } from "./apple-samples.mjs";
@@ -315,7 +315,7 @@ export function companions(entry) {
 
 export function samples() {
   const forms = registry.entries.flatMap(formsOf);
-  return forms.flatMap(({ entry, others, parent }) =>
+  const rows = forms.flatMap(({ entry, others, parent }) =>
     factsFor(entry).map(({ platform, path, value, unit, with: more = [], owner, container, ...own }) => {
       // A side the text direction mirrors needs that direction.
       const direction = entry.writes?.some((w) => (w.mirrored && !w.equal) || w.mirroredValues) ? { direction: "ltr" } : {};
@@ -323,22 +323,27 @@ export function samples() {
       const place = { ...(own.parent ?? parent ? { parent: own.parent ?? parent } : {}), ...(owner ? { owner } : {}), ...(container ? { container } : {}), ...(own.size ? { size: own.size } : {}) };
       const fact = { platform, path, value, unit, from, ...direction, ...place };
       others = [...others, ...more.map((other) => ({ from, ...direction, ...(owner ? { owner } : {}), ...other }))];
-      const result = convertElement([...others, ...companions(entry).map((other) => ({ ...direction, ...other })), fact]);
-      const { style, unresolvedStyle } = entry.on
-        ? result.parts.find((part) => part.on === entry.on && !part.state)
-        : result;
-      return {
-        input: entry.input,
-        ...(entry.on ? { on: entry.on } : {}),
-        ...(others.length ? { with: others.map((o) => [o.platform + "/" + o.path, o.value]) } : {}),
-        ...place,
-        value: value === undefined ? null : value,
-        ...(unit === undefined ? {} : { unit }),
-        style: style.map(({ property, value }) => [property, value]),
-        unresolved: unresolvedStyle.length,
-      };
+      const facts = [...others, ...companions(entry).map((other) => ({ ...direction, ...other })), fact];
+      return { facts, entry, others, place, value, unit };
     }),
   );
+  const results = convertElements(rows.map(({ facts }) => facts));
+  return rows.map(({ entry, others, place, value, unit }, index) => {
+    const result = results[index];
+    const { style, unresolvedStyle } = entry.on
+      ? result.parts.find((part) => part.on === entry.on && !part.state)
+      : result;
+    return {
+      input: entry.input,
+      ...(entry.on ? { on: entry.on } : {}),
+      ...(others.length ? { with: others.map((o) => [o.platform + "/" + o.path, o.value]) } : {}),
+      ...place,
+      value: value === undefined ? null : value,
+      ...(unit === undefined ? {} : { unit }),
+      style: style.map(({ property, value }) => [property, value]),
+      unresolved: unresolvedStyle.length,
+    };
+  });
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {

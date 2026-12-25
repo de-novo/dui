@@ -1,6 +1,6 @@
 // Values of the properties that hold a structure as text or as one shape: marks, blurs that
 // change across the box, list markers, lights, and the color matrices of filters.
-import { hex, isColor } from "./native-shapes.mjs";
+import { hex, isColor } from "./inputs.mts";
 import { chainedMaterial, lightFromAngles } from "./open-android-kinds.mjs";
 import { fontLeading } from "./text-style-gaps.mjs";
 import { pathOutline, byteMatrix } from "./drawing.mts";

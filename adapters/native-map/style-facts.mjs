@@ -2,9 +2,8 @@
 // modifier order, resource resolution and source locations. Never evaluate text.
 import { rustValue } from "./rust.mts";
 import registry from "../../rules/input/native.v1.json" with { type: "json" };
-import { convertShape, hasOnly, SHAPE_KINDS } from "./native-shapes.mjs";
+import { convertShape, hasOnly, SHAPE_KINDS, SET_GROUPS, namedCalls, namedValues, definingInput, familyInput, nativeAliases, nativeBundles, nativeGaps } from "./inputs.mts";
 import { convertKind, NATIVE_GROUPS, NATIVE_KINDS } from "./native-kinds.mjs";
-import { SET_GROUPS } from "./native-sets.mjs";
 import { groups as drawingGroups, composeForeground } from "./drawing.mts";
 import { ANCHORED_GROUPS } from "./anchored-boxes.mjs";
 import { OPEN_FLUTTER_GROUPS } from "./open-flutter-kinds.mjs";
@@ -14,8 +13,6 @@ import { OPEN_PROPERTY_GROUPS } from "./open-property-kinds.mjs";
 import { ANDROID_GROUPS, ANDROID_KINDS, convertAndroid, modelGap, NOTHING } from "./android-kinds.mjs";
 import { outlineGap } from "./apple-outlines.mjs";
 import { convertView, VIEW_KINDS } from "./android-views.mjs";
-import { namedCalls, namedValues } from "./named-values.mjs";
-import { definingInput, familyInput, nativeAliases, nativeBundles, nativeGaps } from "./native-inputs.mjs";
 
 const rules = new Map();
 for (const entry of registry.entries) {
@@ -138,6 +135,7 @@ export function axisGradient(value, coordinates, { isMask = false } = {}) {
 function convertValue(kind, value, unit, values, options = {}) {
   if (["composeShadow", "flutterShadows", "cssShadows", "attributedShadow"].includes(kind))
     return textShadows(kind, value, unit);
+  if (SHAPE_KINDS.has(kind)) return convertShape(kind, value, unit, options);
   const converted = rustValue(kind, value, unit, values, options);
   if (converted !== false) return converted;
   // Alternating dash and gap lengths. A list of zeros has no repeatable pattern.
@@ -154,7 +152,6 @@ function convertValue(kind, value, unit, values, options = {}) {
     return { kind: "dashPattern", dashes: value.map((n) => ({ value: n, unit })) };
   }
   if (kind === "composeForeground") return composeForeground(convertAndroid, value, unit);
-  if (SHAPE_KINDS.has(kind)) return convertShape(kind, value, unit, options);
   if (NATIVE_KINDS.has(kind)) return convertKind(kind, value, unit, options);
   if (ANDROID_KINDS.has(kind)) return convertAndroid(kind, value, unit, options);
   if (VIEW_KINDS.has(kind)) return convertView(kind, value, unit, options);

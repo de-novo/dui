@@ -3,8 +3,7 @@
 // its own stays over the weight of a text style, whichever comes last. A text style takes the
 // place of a point size and a point size that of a text style.
 import { FONT_RECIPES } from "./apple-fonts.mjs";
-import { isColor } from "./native-shapes.mjs";
-import { problemOf, typed, typeOf } from "./value-types.mjs";
+import { isColor, problemOf, typed, typeOf } from "./inputs.mts";
 
 const RECORD = "symbolConfiguration";
 
