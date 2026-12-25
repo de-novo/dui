@@ -226,7 +226,13 @@ export function paneDivider(facts, line = "$border") {
 /// The text is cut where the app says: `text-overflow` of an inscription is a style of its box.
 const cut = { display: "block", minWidth: 0, shrink: 1, overflowX: { author: "overflowX", else: "visible" }, overflowY: { author: "overflowY", else: "visible" }, inlineTruncation: { author: "inlineTruncation", else: "clip" }, truncationPosition: { author: "truncationPosition", else: "end" } };
 
+// Pango leaves the retained suffix flush with the far edge in either label slot.
+const ellipsis = [
+  { if: ["given:truncationPosition=start"], style: { truncationPosition: "start-flush" } },
+  { if: ["given:truncationPosition=middle"], style: { truncationPosition: "middle-flush" } },
+];
+
 export const label = (facts, off = disabled) =>
-  look({ name: "text", type: "body", style: { color: facts.ink("text-label", "label", "$text") }, when: [off], parts: [{ name: "content", style: cut, slot: "content" }, { name: "text", style: cut, slot: "text" }] });
+  look({ name: "text", type: "body", style: { color: facts.ink("text-label", "label", "$text") }, when: [off], parts: [{ name: "content", style: cut, when: ellipsis, slot: "content" }, { name: "text", style: cut, when: ellipsis, slot: "text" }] });
 
 export const image = (facts) => look({ name: "icon", style: { square: facts.size("icon").width, color: facts.ink("icon", "image", "$text") }, parts: [icon("content")] });
