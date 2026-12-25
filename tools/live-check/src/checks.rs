@@ -50,7 +50,14 @@ const REST: Duration = Duration::from_secs(5);
 pub fn settled(live: &mut Live) -> Result<(), Box<dyn Error>> {
     live.hear()?;
     loop {
-        live.until("the end of loading", |live| Ok(live.quiet()))?;
+        let before = live.pictures.len();
+        if let Err(error) = live.until("the end of loading", |live| Ok(live.quiet())) {
+            // Many screens may take longer than any one step, as long as they come.
+            if live.pictures.len() == before {
+                return Err(error);
+            }
+            continue;
+        }
         let heard = live.pictures.len();
         live.for_a_while(REST)?;
         if live.quiet() && live.pictures.len() == heard {
