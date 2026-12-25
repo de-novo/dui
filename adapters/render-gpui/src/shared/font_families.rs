@@ -12,24 +12,13 @@ use std::{
     sync::Arc,
 };
 
-#[cfg(target_family = "wasm")]
-pub(super) const PLATFORM_SANS_FAMILY: &str = "Roboto";
-#[cfg(not(target_family = "wasm"))]
-pub(super) const PLATFORM_SANS_FAMILY: &str = ".SystemUIFont";
-/// The generic `sans-serif` family: Chrome draws it in Arial, while `system-ui` is the
-/// platform UI font.
-#[cfg(target_family = "wasm")]
-const GENERIC_SANS_FAMILY: &str = "Roboto";
-#[cfg(not(target_family = "wasm"))]
-const GENERIC_SANS_FAMILY: &str = "Arial";
-#[cfg(target_family = "wasm")]
-const PLATFORM_MONO_FAMILY: &str = "Roboto";
-#[cfg(not(target_family = "wasm"))]
-const PLATFORM_MONO_FAMILY: &str = "Menlo";
-#[cfg(target_family = "wasm")]
-pub(super) const PLATFORM_SERIF_FAMILY: &str = "Roboto";
-#[cfg(not(target_family = "wasm"))]
-pub(super) const PLATFORM_SERIF_FAMILY: &str = "Times New Roman";
+pub(super) fn platform_sans() -> &'static str {
+    if crate::installed_fonts::web_fonts() {
+        "Roboto"
+    } else {
+        ".SystemUIFont"
+    }
+}
 
 /// Whether a family name in small letters stands for the font of the system.
 fn is_system_font(name: &str) -> bool {
@@ -49,6 +38,10 @@ pub(super) fn names_system_font(stack: &str) -> bool {
 pub(super) fn shared_family_names(stack: &str, web: bool) -> Vec<String> {
     let stack = &super::generic_family::chrome_family_stack(stack);
     let mut families = Vec::new();
+    let bundled = crate::installed_fonts::web_fonts();
+    let sans = if bundled { "Roboto" } else { "Arial" };
+    let serif = if bundled { "Roboto" } else { "Times New Roman" };
+    let mono = if bundled { "Roboto" } else { "Menlo" };
     for raw in stack.split(',') {
         let name = raw.trim().trim_matches('"').trim_matches('\'');
         if name.is_empty() {
@@ -56,12 +49,10 @@ pub(super) fn shared_family_names(stack: &str, web: bool) -> Vec<String> {
         }
         let lower = name.to_ascii_lowercase();
         let mapped = match lower.as_str() {
-            system if is_system_font(system) => PLATFORM_SANS_FAMILY.to_owned(),
-            "sans-serif" => GENERIC_SANS_FAMILY.to_owned(),
-            "ui-monospace" | "sf mono" | ".sf ns mono" | "monospace" => {
-                PLATFORM_MONO_FAMILY.to_owned()
-            }
-            "serif" | "ui-serif" => PLATFORM_SERIF_FAMILY.to_owned(),
+            system if is_system_font(system) => platform_sans().to_owned(),
+            "sans-serif" => sans.to_owned(),
+            "ui-monospace" | "sf mono" | ".sf ns mono" | "monospace" => mono.to_owned(),
+            "serif" | "ui-serif" => serif.to_owned(),
             _ => name.to_owned(),
         };
         if !families.iter().any(|family: &String| family == &mapped) {
@@ -70,14 +61,11 @@ pub(super) fn shared_family_names(stack: &str, web: bool) -> Vec<String> {
     }
     // A browser ends every list with its standard font.
     if web {
-        if !families
-            .iter()
-            .any(|family| family == text_font::STANDARD_FAMILY)
-        {
-            families.push(text_font::STANDARD_FAMILY.to_owned());
+        if !families.iter().any(|family| family == serif) {
+            families.push(serif.to_owned());
         }
     } else if families.is_empty() {
-        families.push(GENERIC_SANS_FAMILY.to_owned());
+        families.push(sans.to_owned());
     }
     families
 }
@@ -122,12 +110,10 @@ pub(crate) fn generic_family(name: &str) -> String {
     shared_family_names(name, true)
         .into_iter()
         .next()
-        .unwrap_or_else(|| GENERIC_SANS_FAMILY.to_owned())
+        .unwrap_or_else(|| platform_sans().to_owned())
 }
 
-#[cfg(target_family = "wasm")]
-const PLATFORM_TEXT_FALLBACKS: &[&str] = &["Roboto", "Droid Sans Fallback"];
-#[cfg(not(target_family = "wasm"))]
+const WEB_FALLBACKS: &[&str] = &["Roboto", "Droid Sans Fallback"];
 const PLATFORM_TEXT_FALLBACKS: &[&str] = &[
     ".SystemUIFont",
     "Helvetica",
@@ -147,10 +133,14 @@ pub(super) fn shared_text_families(stack: &str, web: bool) -> Vec<String> {
     // CSS Fonts 4 §5.3: after the list the browser asks the system for a font that has the
     // character and suits the first one, such as a Korean serif next to Times. The font
     // system does the same for text it is given in the first font.
-    if web && cfg!(not(target_family = "wasm")) {
+    if web && !crate::installed_fonts::web_fonts() {
         return families;
     }
-    for fallback in PLATFORM_TEXT_FALLBACKS {
+    for fallback in if crate::installed_fonts::web_fonts() {
+        WEB_FALLBACKS
+    } else {
+        PLATFORM_TEXT_FALLBACKS
+    } {
         if !families.iter().any(|family| family == fallback) {
             families.push((*fallback).to_owned());
         }

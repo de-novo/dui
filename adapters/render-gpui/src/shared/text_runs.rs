@@ -2,7 +2,7 @@
 
 use super::{
     font_families::{
-        PLATFORM_SANS_FAMILY, cascading_gpui_font, family_is_available, font_supports_char,
+        cascading_gpui_font, family_is_available, font_supports_char, platform_sans,
         shared_text_families,
     },
     text_font,
@@ -90,7 +90,7 @@ fn fallback_text_runs(
         .then(|| crate::page_fonts::Request::of(font));
     let system_request = crate::page_fonts::Request::of_system_font(font, web);
     let request_of = |family: &String| match &system_request {
-        Some(request) if family == PLATFORM_SANS_FAMILY => Some(request),
+        Some(request) if family == platform_sans() => Some(request),
         Some(_) | None => request.as_ref().filter(|_| is_file(family)),
     };
     let available_families: Vec<String> = families
@@ -107,7 +107,7 @@ fn fallback_text_runs(
         family: installed
             .first()
             .cloned()
-            .unwrap_or_else(|| PLATFORM_SANS_FAMILY.to_owned()),
+            .unwrap_or_else(|| platform_sans().to_owned()),
         page_features: None,
     };
     let mut pieces: Vec<(Drawn, String)> = Vec::new();

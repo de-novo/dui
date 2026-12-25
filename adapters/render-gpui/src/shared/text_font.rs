@@ -6,10 +6,6 @@ use dui_layout::{MetricsRounding, TextStyle};
 use gpui::{Font, FontId, WindowTextSystem, px};
 use std::{cell::RefCell, collections::BTreeMap};
 
-/// The family of web text whose list names no installed family, and of web text without a
-/// list: the browser's standard font.
-pub(super) const STANDARD_FAMILY: &str = super::font_families::PLATFORM_SERIF_FAMILY;
-
 /// Whether a model comes from web sources. Text without an installed family gets the
 /// browser's standard font there, and the platform's own font in a native app.
 pub(super) fn is_web(model: &serde_json::Value) -> bool {
@@ -35,7 +31,7 @@ thread_local! {
 /// own. macOS leaves Times, Courier and the UI font out of the list. GPUI resolves a missing
 /// family to its fallback, so such a family gives another font than one that cannot exist.
 pub(super) fn resolves(system: &WindowTextSystem, family: &str) -> bool {
-    if cfg!(target_family = "wasm") {
+    if crate::installed_fonts::web_fonts() {
         return false;
     }
     if let Some(known) = AVAILABLE.with(|known| known.borrow().get(family).copied()) {
@@ -248,7 +244,10 @@ pub(super) fn line_extent(
         .and_then(|_| styled_runs(system, "x", style, web).into_iter().next())
         .map(|run| system.resolve_font(&run.font));
     let parts = line.runs.iter().map(|shaped| {
-        if cfg!(target_os = "macos") && shaped.glyphs.iter().any(|glyph| glyph.is_emoji) {
+        if cfg!(target_os = "macos")
+            && !crate::installed_fonts::web_fonts()
+            && shaped.glyphs.iter().any(|glyph| glyph.is_emoji)
+        {
             return emoji_metrics(size);
         }
         let named = runs
