@@ -8,19 +8,30 @@ import { fileURLToPath } from "node:url";
 import { root } from "../host/options.mjs";
 import { window } from "../host/sandbox.mjs";
 import { elementProvenance, onElementCreated } from "../provenance/elements.mjs";
-import { artifactFrames } from "../provenance/frames.mts";
+import type { Frame } from "../provenance/frames.mts";
 import { isProjectCode, isProjectModule } from "../provenance/project-files.mts";
 import { quotesServer } from "./server-words.mts";
 
 // The scripts of the page on a stack, innermost first. A bundle can run its modules from text and
 // name each one itself (`sourceURL`); such names tell the client from the application in one file.
-type Scripts = { modules: string[]; files: string[] };
+type Scripts = { modules: string[]; files: string[]; frames: Frame[] };
 const served = path.join(root, "served") + path.sep;
 function scriptsOn(stack: string): Scripts {
-  const names = [...stack.matchAll(/(?:\(|at )([^\s()]+):\d+:\d+\)?$/gm)].map(([, name]) => name);
+  const places = [...stack.matchAll(/(?:\(|at )([^\s()]+):(\d+):(\d+)\)?$/gm)];
+  // A module goes by its address, another script by its path.
+  const frames = places
+    .filter(([, name]) => name.includes(served))
+    .map(([, name, line, column]) => ({
+      file: name.startsWith("file:") ? fileURLToPath(name) : name,
+      line: Number(line),
+      column: Number(column),
+    }));
   return {
-    modules: names.filter((name) => /^(?!(?:file|node|evalmachine):)[a-z][a-z.+-]*:/i.test(name)),
-    files: names.filter((name) => name.includes(served)),
+    modules: places
+      .map(([, name]) => name)
+      .filter((name) => /^(?!(?:file|node|evalmachine):)[a-z][a-z.+-]*:/i.test(name)),
+    files: frames.map(({ file }) => file),
+    frames,
   };
 }
 
@@ -30,17 +41,15 @@ const folderOf = (name: string) => name.slice(0, name.lastIndexOf("/") + 1);
 const made = new WeakSet<Element>();
 
 /** Whether the developer wrote the script that opens the connection. */
-function isWrittenHere(stack: string, { modules }: Scripts): boolean {
+function isWrittenHere({ modules, frames }: Scripts): boolean {
   if (modules.length) return isProjectModule(modules[0]);
-  const [frame] = artifactFrames(stack);
-  return frame !== undefined && isProjectCode(frame);
+  return frames.length > 0 && isProjectCode(frames[0]);
 }
 
 /** Called while a script opens a connection to the server. */
 export function noteUpdateClient() {
-  const stack = `${new Error().stack}`;
-  const scripts = scriptsOn(stack);
-  if (isWrittenHere(stack, scripts)) return;
+  const scripts = scriptsOn(`${new Error().stack}`);
+  if (isWrittenHere(scripts)) return;
   // The module that opened it, and those around it that called it. Whoever only loaded the client
   // lies elsewhere.
   const innermost = folderOf(scripts.modules[0] ?? "");
@@ -114,13 +123,12 @@ function coversPage(element: Element): boolean {
 
 /** Whether a file with the client in it also drew a part of the page itself: one bundle of both. */
 function drewThePage(): boolean {
-  const paths = new Set([...files].map((name) => fileURLToPath(name)));
   const drawn = [...(window.document.body?.children ?? [])].filter(
     (element) => !["fixed", "absolute"].includes(window.getComputedStyle(element).position),
   );
   return drawn.some((top) =>
     [top, ...top.querySelectorAll("*")].some((element) =>
-      paths.has(elementProvenance.get(element)?.generated?.file ?? ""),
+      files.has(elementProvenance.get(element)?.generated?.file ?? ""),
     ),
   );
 }

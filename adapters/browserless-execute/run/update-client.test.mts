@@ -15,7 +15,13 @@ const COVER = `const cover = (text) => {
   };`;
 
 /** The page of `script`, once the server said `word`. */
-async function after(context: TestContext, script: string, word: string, at = "/client.js") {
+async function after(
+  context: TestContext,
+  script: string,
+  word: string,
+  at = "/client.js",
+  type = "module",
+) {
   const project = mkdtempSync(path.join(tmpdir(), "dui-project-"));
   context.after(() => rmSync(project, { recursive: true, force: true }));
   for (const file of ["src/orders.js", "node_modules/tool/client.js"]) {
@@ -25,7 +31,7 @@ async function after(context: TestContext, script: string, word: string, at = "/
   const server = await serve(context, {
     "/": [
       "text/html",
-      `<!doctype html><main></main><script type="module" src="${at}"></script>
+      `<!doctype html><main></main><script type="${type}" src="${at}"></script>
       <script type="module" src="/main.js"></script>`,
     ],
     "/main.js": ["text/javascript", "document.querySelector('main').textContent = 'orders';"],
@@ -43,12 +49,19 @@ const shows = (text: string) =>
   `${COVER} new EventSource('/events').onmessage = ({ data }) => cover(${text});`;
 
 test("a dialog of a script that the developer wrote is the application's, also with the server's words", async (context) => {
-  for (const [script, word] of [
-    [shows("'Confirm order'"), "order"],
-    [shows("data"), "Order 17 is ready"],
+  for (const [script, word, type] of [
+    [shows("'Confirm order'"), "order", "module"],
+    [shows("data"), "Order 17 is ready", "module"],
+    [shows("data"), "Order 17 is ready", "text/javascript"],
   ]) {
-    const { follow, unproven } = await after(context, script, word, "/base/src/orders.js?t=1");
-    assert.equal(follow, "changed");
+    const { follow, unproven } = await after(
+      context,
+      script,
+      word,
+      "/base/src/orders.js?t=1",
+      type,
+    );
+    assert.equal(follow, "changed", type);
     assert.equal(unproven, null);
   }
 });
