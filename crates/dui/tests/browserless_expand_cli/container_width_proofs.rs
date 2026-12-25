@@ -372,40 +372,45 @@ body{margin:0}.content{container-type:inline-size;width:100%;display:block}.card
 }
 
 #[test]
-fn container_query_layout_width_stays_unproven_when_a_classic_scrollbar_can_consume_space() {
-    for (overflow, should_apply) in [("scroll", false), ("hidden", true)] {
+fn container_query_width_leaves_out_a_classic_scrollbar_and_no_other() {
+    // The page is 1440 px wide and a classic bar takes 15 px of a box that scrolls.
+    for (bars, overflow, minimum, applies) in [
+        ("classic", "scroll", 1425, true),
+        ("classic", "scroll", 1426, false),
+        ("classic", "hidden", 1440, true),
+        ("overlay", "scroll", 1440, true),
+    ] {
         let html = format!(
             r#"<!doctype html><html><head><style>
 body{{margin:0}}.content{{container-type:inline-size;width:100%;display:block;overflow-y:{overflow}}}
 .card{{height:20px}}
-@container (min-width:500px){{.card{{width:100px}}}}
+@container (min-width:{minimum}px){{.card{{width:100px}}}}
 </style></head><body><main><div class="content"><div id="card-target" class="card"></div></div></main></body></html>"#
         );
         let directory = tempfile::tempdir().expect("fixture");
         let root = directory.path();
         write_document_app_fixture(root, &html, &html, "", &[]);
         let out = root.join("expanded.json");
-        let (response, stderr) =
-            run_document_app_static_expand_viewport(root, "index.html#document", 1440.0, &out, &[]);
+        let (response, stderr) = run_document_app_static_expand_viewport(
+            root,
+            "index.html#document",
+            1440.0,
+            &out,
+            &["--scrollbar", bars],
+        );
         assert_eq!(response["status"], "ok", "{stderr} {response}");
         let model = expanded_model(&out);
-        let width = expanded_width_state_by_id(&model, "card-target").expect("card width state");
-        if should_apply {
-            assert_eq!(
-                expanded_width_by_id(&model, "card-target"),
-                Some(100.0),
-                "overflow-y:hidden has no automatic classic gutter: {model}"
-            );
-        } else {
-            assert_eq!(width["kind"], "unresolved", "{model}");
-            assert!(
-                width["reason"]
-                    .as_str()
-                    .expect("reason")
-                    .contains("content-box inline size"),
-                "overflow-y:scroll can consume inline size with classic scrollbars: {width}"
-            );
-        }
+        let case = format!("{bars} {overflow} {minimum}");
+        let state = expanded_width_state_by_id(&model, "card-target");
+        assert!(
+            state.is_none_or(|state| state["kind"] != "unresolved"),
+            "{case}: {state:?}"
+        );
+        assert_eq!(
+            expanded_width_by_id(&model, "card-target") == Some(100.0),
+            applies,
+            "{case}: {state:?}"
+        );
     }
 }
 
