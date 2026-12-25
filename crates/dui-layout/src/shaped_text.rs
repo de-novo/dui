@@ -27,6 +27,12 @@ pub fn glyph_size(style: &TextStyle, web: bool) -> f32 {
     (if web { cut(size) } else { size }) as f32
 }
 
+/// Chrome on macOS uses the advance of x, at least its nearest whole
+/// pixel, and the rounded ascent for the last character of a text field.
+pub fn field_character_widths(advance: f64, ascent: f64) -> (f64, f64) {
+    (advance.max(advance.round()), ascent.round())
+}
+
 /// The advance after scaling glyphs and adding CSS letter and word spacing.
 pub fn tracked_width(
     mut width: f64,

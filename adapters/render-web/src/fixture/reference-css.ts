@@ -119,6 +119,8 @@ export function borderCss({ property, value, view, allValues, css }: ReferenceCa
     case "dotColor":
     case "tileWidth":
     case "tileHeight": {
+      // A tile size alone is a background-size without an image, which paints nothing.
+      if (!allValues.dotRadius && !allValues.dotColor) break;
       const radius = scalarCss(allValues.dotRadius ?? length(1), view) ?? "1px";
       const dot = scalarCss(allValues.dotColor ?? color("#000000"), view) ?? "#000000";
       const width = scalarCss(allValues.tileWidth ?? length(8), view) ?? "8px";
