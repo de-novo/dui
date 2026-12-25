@@ -120,6 +120,7 @@ pub(super) fn link_props(
                 route_template: None,
                 component: component.id,
                 layout_chain: Vec::new(),
+                ends_at: None,
                 origin: m::Origin::Syntax,
                 location: component.location.clone(),
             });

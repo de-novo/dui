@@ -23,14 +23,15 @@ use report::write_execution_report_augmented;
 use reuse::{
     BuildSnapshot, CacheSlot, check_after_discovery, check_before_execution, verify_and_cache,
 };
-use sample_session::{choose_run, record_session_states};
 use serde_json::{Map, Value, json};
+use session_search::{choose_run, record_session_states};
 use sha2::{Digest, Sha256};
 use std::borrow::Cow;
 use stop::Stop;
 
 mod answers;
 mod built_document;
+mod cache_file;
 mod client_entry;
 mod first_run;
 mod follow;
@@ -38,11 +39,15 @@ mod kept;
 mod layout_bridge;
 mod live_replies;
 mod measurement_schedule;
+mod opening;
+mod own_sign_in;
 mod plan;
 mod report;
 mod reuse;
 mod route_document;
-mod sample_session;
+mod server_forward;
+mod session_search;
+mod session_values;
 mod stop;
 mod worker_settings;
 
@@ -111,15 +116,21 @@ fn prepare_executed<'a>(
         start_ns,
         before: hash_execution_dependencies(&plan.context.artifact_root, &files),
     };
-    let mut first = execute_first(model, request, &plan, &plan.context);
-    if observed_redirect.is_none()
-        && let Err(failure) = &mut first
-        && let Some(proof) = observed_redirect_proof(model, request, &plan, failure)
-    {
-        return Ok(prepare_redirect_target(request, &plan, &proof)?);
-    }
-    let chosen = choose_run(model, request, &plan, first)
-        .map_err(|failure| failed_probe(request, failure, observed_redirect))?;
+    let chosen = if let Some(chosen) = opening::reopen(model, request, &plan) {
+        chosen
+    } else {
+        let mut first = execute_first(model, request, &plan, &plan.context);
+        if observed_redirect.is_none()
+            && let Err(failure) = &mut first
+            && let Some(proof) = observed_redirect_proof(model, request, &plan, failure)
+        {
+            return Ok(prepare_redirect_target(request, &plan, &proof)?);
+        }
+        let chosen = choose_run(model, request, &plan, first)
+            .map_err(|failure| failed_probe(request, failure, observed_redirect))?;
+        opening::remember(request, &plan, &chosen);
+        chosen
+    };
     let shown_state = chosen.state_name(request.state).map(str::to_owned);
     let FirstRun {
         active,
@@ -141,6 +152,8 @@ fn prepare_executed<'a>(
             observed_redirect,
         )?);
     }
+    let mut files = files;
+    files.extend(chosen.files);
     let mut run = ExecutedRun::new(output, executed, files);
     let resource_rounds = run
         .output
@@ -237,6 +250,7 @@ fn observed_redirect_proof(
     let context = &plan.context;
     if !context.default_state
         || context.redirect.is_some()
+        || context.forwarded.is_some()
         || plan.state_url
         || !failure.reason.starts_with("execution-route-mismatch:")
     {
