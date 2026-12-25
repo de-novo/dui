@@ -5,17 +5,17 @@ use std::{collections::BTreeMap, fmt::Write as _, time::Duration};
 
 /// The steps that follow one another from the start of a load to its picture. The other times of
 /// a report lie within these.
-const IN_TURN: [&str; 4] = ["loadMs", "convertMs", "expandMs", "fileMs"];
+const IN_TURN: [&str; 5] = ["loadMs", "restyleMs", "convertMs", "expandMs", "fileMs"];
 
 /// One load, in seconds since the viewer asked for the first time.
 #[derive(Clone, Copy)]
-struct Load {
+pub struct Load {
     start: f64,
     end: f64,
 }
 
 impl Load {
-    fn of(screen: &Screen, asked: Duration) -> Option<Self> {
+    pub fn of(screen: &Screen, asked: Duration) -> Option<Self> {
         let work: f64 = IN_TURN
             .iter()
             .filter_map(|step| screen.steps.get(*step))
@@ -25,6 +25,11 @@ impl Load {
             start: end - work / 1000.0,
             end,
         })
+    }
+
+    /// When its turn came, in seconds since the viewer asked.
+    pub fn start(self) -> f64 {
+        self.start
     }
 
     fn work(self) -> f64 {
@@ -65,18 +70,19 @@ fn in_turn(steps: &BTreeMap<String, f64>) -> String {
 /// The sum of all work, and how many loads ran at once.
 fn together(loads: &[Load]) -> String {
     let work: f64 = loads.iter().map(|load| load.work()).sum();
-    let at_once = loads
-        .iter()
-        .map(|one| {
-            let runs = |other: &&Load| other.start <= one.start && one.start < other.end;
-            loads.iter().filter(runs).count()
-        })
-        .max();
     format!(
         "{work:.1} s of work in {} loads, at most {} at once",
         loads.len(),
-        at_once.unwrap_or_default()
+        most_at_once(loads)
     )
+}
+
+pub fn most_at_once(loads: &[Load]) -> usize {
+    let running = loads.iter().map(|one| {
+        let runs = |other: &&Load| other.start <= one.start && one.start < other.end;
+        loads.iter().filter(runs).count()
+    });
+    running.max().unwrap_or_default()
 }
 
 #[cfg(test)]

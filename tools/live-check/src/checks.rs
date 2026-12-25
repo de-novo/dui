@@ -7,6 +7,7 @@ use crate::{
     plan::{Change, Plan},
     redraws::Before,
     saved::Saved,
+    shared_saves,
 };
 use std::{
     collections::BTreeMap,
@@ -18,7 +19,7 @@ use std::{
 pub type Found = Result<String, Box<dyn Error>>;
 type Check = fn(&Plan, &mut Live) -> Found;
 
-pub const ALL: [(u32, &str, Check); 7] = [
+pub const ALL: [(u32, &str, Check); 8] = [
     (3, "a save of the shown screen shows within seconds", quick),
     (3, "a save shows in every screen that uses it", everywhere),
     (
@@ -33,6 +34,12 @@ pub const ALL: [(u32, &str, Check); 7] = [
         reloaded,
     ),
     (17, "of many saves only the last one stays", many),
+    // A measurement, not one of the list.
+    (
+        0,
+        "what a save of a shared component takes",
+        shared_saves::saves,
+    ),
     // The criterion of issue 1745, not one of the list.
     (0, "the pictures are those of a fresh start", like_fresh),
 ];
@@ -120,7 +127,7 @@ fn condition<'l>(live: &'l Live, screen: &str) -> &'l str {
 }
 
 /// Waits for a current picture of `screen` that holds `text`, and says when it came.
-fn shows(live: &mut Live, screen: &str, text: &str) -> Result<Instant, Box<dyn Error>> {
+pub fn shows(live: &mut Live, screen: &str, text: &str) -> Result<Instant, Box<dyn Error>> {
     let mut read = None;
     live.until(&format!("{text:?} in {screen}"), |live| {
         let picture = number(live, screen);

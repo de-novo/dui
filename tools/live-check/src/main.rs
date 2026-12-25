@@ -16,6 +16,7 @@ mod live;
 mod plan;
 mod redraws;
 mod saved;
+mod shared_saves;
 mod start;
 mod texts;
 

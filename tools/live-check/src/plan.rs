@@ -28,6 +28,8 @@ pub struct Plan {
     pub color: Change,
     /// A text of a component that several screens use.
     pub shared: Change,
+    /// The same of one that nearly all screens use.
+    pub common: Option<Change>,
     /// A change that the page cannot take while it runs.
     pub reload: Change,
     /// Changes of a stylesheet, and another dui to compare the pictures after them with.

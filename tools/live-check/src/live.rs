@@ -188,14 +188,19 @@ impl Live {
     }
 }
 
-/// Every `…Ms` of a picture's report, at whatever depth.
+/// Every `…Ms` of a picture's report, at whatever depth, and every step that has its `ms`.
 fn collect_steps(times: &Value, steps: &mut BTreeMap<String, f64>) {
     for (name, value) in times.as_object().into_iter().flatten() {
         match value.as_f64() {
             Some(time) if name.ends_with("Ms") && name != "atMs" => {
                 steps.insert(name.clone(), time);
             }
-            Some(_) | None => collect_steps(value, steps),
+            Some(_) | None => {
+                if let Some(time) = value["ms"].as_f64() {
+                    steps.insert(name.clone(), time);
+                }
+                collect_steps(value, steps);
+            }
         }
     }
 }

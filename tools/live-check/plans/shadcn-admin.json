@@ -29,7 +29,7 @@
     "find": "Manage your account settings and set e-mail preferences.",
     "replace": "{}",
     "values": [
-      "Shared by five screens."
+      "Shared by five screens {n}."
     ],
     "screens": [
       "route:/settings",
@@ -38,6 +38,18 @@
       "route:/settings/display",
       "route:/settings/notifications"
     ]
+  },
+  "common": {
+    "file": "src/components/ui/button.tsx",
+    "find": "      data-slot='button'\n",
+    "replace": "      data-slot='button'\n      data-saved='save {}'\n",
+    "values": [
+      "{n}"
+    ],
+    "shows": [
+      "save {n}"
+    ],
+    "screens": []
   },
   "reload": {
     "file": "src/main.tsx",
