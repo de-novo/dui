@@ -27,6 +27,8 @@ pub struct LiveNews {
     pub condition: LiveCondition,
     /// The server has a picture that is not drawn yet.
     pub awaited: bool,
+    /// Where the sources have the screen by now, without a line when nobody knows it.
+    pub place: Option<String>,
 }
 
 /// A picture of a screen or why it cannot be read, with its number and how long its steps took.
@@ -164,6 +166,12 @@ impl Viewer {
         std::iter::once(notice.title().to_owned())
             .chain(reason)
             .collect()
+    }
+
+    /// Where the sources have the page of `card`. Its picture can be older than they are.
+    pub(super) fn source_of(&self, card: &Card) -> Option<String> {
+        let live = self.live.place(card.id()).map(str::to_owned);
+        live.or_else(|| card.source.clone())
     }
 
     /// What the page of `card` asked the running server for, beside its own files.

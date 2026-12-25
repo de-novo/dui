@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 impl Viewer {
     fn selection(&self) -> Option<serde_json::Value> {
         let card = &self.archive.cards[self.selected?];
-        let mut source = self.comment_source.clone().or_else(|| card.source.clone());
+        let mut source = self.comment_source.clone().or_else(|| self.source_of(card));
         let mut text = String::new();
         if let Ok(frame) = &card.frame {
             let root = &frame.layout.tree.root;

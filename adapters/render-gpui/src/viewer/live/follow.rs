@@ -164,6 +164,7 @@ impl Heard {
                 screen: name,
                 condition,
                 awaited: new.is_some(),
+                place: screen["place"].as_str().map(str::to_owned),
             })
         });
         news.collect()
