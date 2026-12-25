@@ -45,16 +45,25 @@ impl Register {
     ) -> Option<Converted> {
         if kind != "constant"
             && let Some(values) = &context.rule.values
-            && let Some(key) = value.and_then(|v| constant_key(v, context.unit))
-            && let Some(meaning) = values.field(&key)
+            && let Some(result) = mapped_constant(values, value, context.unit)
         {
-            return Some(constant(meaning));
+            return Some(result);
         }
         match self.kind(kind)? {
             Registered::Value(entry) => Some((entry.convert)(value, context)),
             Registered::Group(_) | Registered::NotPorted(_) => None,
         }
     }
+}
+
+/// Exact constants take precedence even when a reader needs element context.
+pub(crate) fn mapped_constant(
+    values: &FactValue,
+    value: Option<&FactValue>,
+    unit: &FactUnit,
+) -> Option<Converted> {
+    let key = constant_key(value?, unit)?;
+    Some(constant(values.field(&key)?))
 }
 
 fn constant_key(value: &FactValue, unit: &FactUnit) -> Option<String> {

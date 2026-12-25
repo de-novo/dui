@@ -10,9 +10,8 @@ import {
   unresolvedValue,
 } from "../../adapters/native-map/style-facts.mjs";
 import { controlScreen } from "../../adapters/native-map/controls.mjs";
-import { definingInput, expandBundles } from "../../adapters/native-map/native-inputs.mjs";
+import { definingInput, readElements } from "../../adapters/native-map/inputs.mts";
 import { arrangeModifiers } from "../../adapters/native-map/compose-modifiers.mjs";
-import { resolveNamedValues } from "../../adapters/native-map/named-values.mjs";
 import { withSurroundings } from "../../adapters/native-map/surroundings.mjs";
 import { composeModifiers } from "../../adapters/native-map/native-modifiers.mjs";
 import { factProblem, fitArguments, resolveValues, withDeclared } from "../../adapters/native-map/native-values.mjs";
@@ -237,7 +236,18 @@ function modifierBoxSizing(results, facts) {
 // The facts of one element. Facts for a part of it, such as the icon of a button, or for a
 // runtime state are separate declaration lists: `parts` holds one entry per part and state,
 // in the order they first appear, and is absent when the facts set only the element itself.
-export function convertElement(facts, sourceForGroup, options = {}) {
+export function convertElement(facts, sourceForGroup, options) {
+  return convertElements([facts], sourceForGroup, options)[0];
+}
+
+export function convertElements(elements, sourceForGroup, options = {}) {
+  const placed = elements.map((facts) => place(facts, options.around));
+  const declared = (fact) => withDeclared(fact, ruleFor(fact.platform + "/" + fact.path)?.declared);
+  const rows = readElements(placed, options.values, (facts) => resolveValues(facts.map(declared)));
+  return rows.map((facts) => convertPlaced(unstyled(facts), sourceForGroup, options));
+}
+
+function place(facts, around) {
   if (!Array.isArray(facts)) throw new Error("Expected an array of native style facts");
   for (const fact of facts) {
     if (
@@ -255,12 +265,11 @@ export function convertElement(facts, sourceForGroup, options = {}) {
       if (fact[key] !== undefined && (typeof fact[key] !== "string" || !fact[key]))
         throw new Error("Invalid native source fact");
   }
+  return withSurroundings(facts, around);
+}
+
+function convertPlaced(all, sourceForGroup, options) {
   const groups = new Map([["[null,null]", []]]);
-  const declared = (fact) => withDeclared(fact, ruleFor(fact.platform + "/" + fact.path)?.declared);
-  // `values` holds the values of the app's theme, such as `ColorScheme.primary`.
-  // `around` holds facts of what stands around the element, such as the safe area.
-  const placed = withSurroundings(facts, options.around);
-  const all = unstyled(expandBundles(resolveValues(resolveNamedValues(placed, options.values).map(declared))));
   for (const fact of all) {
     const key = JSON.stringify([fact.on ?? null, fact.state ?? null]);
     if (!groups.has(key)) groups.set(key, []);

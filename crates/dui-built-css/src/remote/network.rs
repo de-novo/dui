@@ -1,8 +1,12 @@
 //! Owns the one shape of request that is sent, and which hosts it may be sent to.
 
-use super::{DOCUMENT_ORIGIN, RemoteResource, RequestMode, USER_AGENT, sha256_hex};
+use super::{
+    DOCUMENT_ORIGIN, MAX_AT_ONCE, MAX_AT_ONCE_PER_HOST, RemoteResource, RequestMode, USER_AGENT,
+    sha256_hex,
+};
 use std::{
     net::ToSocketAddrs,
+    sync::OnceLock,
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
@@ -136,32 +140,43 @@ pub(super) fn get_request(
     }
 }
 
+/// The one client of this process. Opening a connection takes longer than most answers, so the
+/// connections to a host stay open for its next resource.
+fn agent() -> &'static ureq::Agent {
+    static AGENT: OnceLock<ureq::Agent> = OnceLock::new();
+    AGENT.get_or_init(|| {
+        ureq::Agent::config_builder()
+            .tls_config(
+                ureq::tls::TlsConfig::builder()
+                    .provider(ureq::tls::TlsProvider::NativeTls)
+                    .root_certs(ureq::tls::RootCerts::PlatformVerifier)
+                    .build(),
+            )
+            .https_only(false)
+            .max_redirects(0)
+            .http_status_as_error(false)
+            .timeout_global(Some(REQUEST_TIMEOUT))
+            .user_agent(USER_AGENT)
+            .accept_encoding("")
+            .proxy(None)
+            .max_idle_connections(MAX_AT_ONCE)
+            .max_idle_connections_per_host(MAX_AT_ONCE_PER_HOST)
+            .build()
+            .into()
+    })
+}
+
 pub(super) fn fetch_network(
     url: &str,
     max_bytes: u64,
     mode: RequestMode,
 ) -> Result<RemoteResource, String> {
     let mut current = url::Url::parse(url).map_err(|error| error.to_string())?;
-    let config = ureq::Agent::config_builder()
-        .tls_config(
-            ureq::tls::TlsConfig::builder()
-                .provider(ureq::tls::TlsProvider::NativeTls)
-                .root_certs(ureq::tls::RootCerts::PlatformVerifier)
-                .build(),
-        )
-        .https_only(false)
-        .max_redirects(0)
-        .http_status_as_error(false)
-        .timeout_global(Some(REQUEST_TIMEOUT))
-        .user_agent(USER_AGENT)
-        .accept_encoding("")
-        .proxy(None)
-        .build();
-    let agent: ureq::Agent = config.into();
+    let agent = agent();
     for redirects in 0..=MAX_REDIRECTS {
         check_url_policy(&current)?;
         check_public_dns(&current)?;
-        let mut response = get_request(&agent, current.as_str(), mode)
+        let mut response = get_request(agent, current.as_str(), mode)
             .call()
             .map_err(|error| format!("request failed: {error}"))?;
         let status = response.status().as_u16();
