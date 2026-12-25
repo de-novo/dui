@@ -18,7 +18,7 @@ import {
   pathOf,
   rectSegments,
   roundRectSegments,
-} from "../../adapters/native-map/drawn-shapes.mjs";
+} from "../../adapters/native-map/rust.mts";
 import { layerFilters } from "./layer-filters.mjs";
 
 const DEGREES = Math.PI / 180;

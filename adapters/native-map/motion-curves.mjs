@@ -1,6 +1,6 @@
 // Easing curves of the platforms as easings of the model (source model §9).
 import { approximated } from "./motion-approximated.mjs";
-import { pathDataSegments } from "./path-data.mjs";
+import { pathDataSegments } from "./rust.mts";
 import { catmullRom } from "./motion-splines.mjs";
 import { argumentsOf, gap, isNode, isRecord, listOf, numberOf, own, ruleOf } from "./motion-table.mjs";
 

@@ -1,7 +1,7 @@
 // Two outlines put together as one path, without computing where they cross: side by side in one
 // path, both the same way round, they fill what either covers, and by the even-odd rule what only
 // one of them covers. That holds for outlines that each go around one area once.
-import { rectSegments } from "./drawn-shapes.mjs";
+import { rectSegments } from "./rust.mts";
 import { flattenSegments, reverseSegments, subpaths } from "./path-geometry.mjs";
 import { pathShapeSegments } from "./vector-outline.mjs";
 
