@@ -21,6 +21,24 @@ pub const SPLIT_CSS: &[(&str, P)] = &[
     ("text-fit", P::TextFitMaximumSize),
 ];
 
+/// Whether a [`SPLIT_CSS`] longhand passes its value on to the children by itself.
+fn inherits(css_property: &str) -> bool {
+    SPLIT_CSS
+        .iter()
+        .filter(|(split, _)| *split == css_property)
+        .any(|(_, property)| property.simple().is_some_and(|style| style.inherited))
+}
+
+/// Whether the declaration asks for the value of the parent, which an element without any
+/// declaration of this [`SPLIT_CSS`] longhand has as well (CSS Cascade 4 §7.3).
+pub fn keeps_the_parents_value(css_property: &str, raw: &str) -> bool {
+    inherits(css_property)
+        && matches!(
+            crate::css_text::css_wide_keyword(raw.trim()),
+            Some("inherit" | "unset")
+        )
+}
+
 /// The model values of one [`SPLIT_CSS`] declaration. `None` when the value is outside the
 /// model, so that no part of it is guessed.
 pub fn split(css_property: &str, raw: &str) -> Option<Vec<(P, V)>> {
@@ -29,8 +47,7 @@ pub fn split(css_property: &str, raw: &str) -> Option<Vec<(P, V)>> {
     let initial = facts.initial.as_str();
     let raw = match crate::css_text::css_wide_keyword(raw) {
         Some("initial") => initial,
-        // `unset` names the value of the parent where the property inherits.
-        Some("unset") if crate::property_values::inherited(css_property) == Some(false) => initial,
+        Some("unset") if !inherits(css_property) => initial,
         Some(_) => return None,
         None => raw,
     };

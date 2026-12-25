@@ -10,10 +10,15 @@ use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod app_values;
+mod calendar_parts;
+mod compose_parts;
 mod drawings;
+mod edge_parts;
 mod moves;
+mod parts;
 mod selected_text;
 mod theme_colors;
+mod toolbar_insets;
 
 const LOOKS: [&str; 13] = [
     "material3",

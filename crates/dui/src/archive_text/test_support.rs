@@ -99,6 +99,33 @@ pub(super) fn sfnt_with_tables(
     data
 }
 
+/// The same font as a WOFF 1.0 file, with every table stored as it is.
+pub(super) fn woff(font: &[u8]) -> Vec<u8> {
+    let count = usize::from(font[5]);
+    let mut file = vec![0; 44 + 20 * count];
+    file[..4].copy_from_slice(b"wOFF");
+    file[4..8].copy_from_slice(&font[..4]);
+    file[13] = font[5];
+    for index in 0..count {
+        let record = &font[12 + 16 * index..][..16];
+        let number = |at: usize| {
+            u32::from_be_bytes(record[at..at + 4].try_into().expect("four bytes")) as usize
+        };
+        let (from, length) = (number(8), number(12));
+        let entry = 44 + 20 * index;
+        let offset = file.len() as u32;
+        file[entry..entry + 4].copy_from_slice(&record[..4]);
+        file[entry + 4..entry + 8].copy_from_slice(&offset.to_be_bytes());
+        file[entry + 8..entry + 12].copy_from_slice(&record[12..]);
+        file[entry + 12..entry + 16].copy_from_slice(&record[12..]);
+        file[entry + 16..entry + 20].copy_from_slice(&record[4..8]);
+        file.extend(&font[from..from + length]);
+    }
+    let length = file.len() as u32;
+    file[8..12].copy_from_slice(&length.to_be_bytes());
+    file
+}
+
 pub(super) fn os2_table(use_typo_metrics: bool, typo: [i16; 3], win: [u16; 2]) -> Vec<u8> {
     let mut table = vec![0; 96];
     table[0..2].copy_from_slice(&4u16.to_be_bytes());
