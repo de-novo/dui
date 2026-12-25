@@ -10,14 +10,16 @@ use std::{
 
 /// The processes whose command names something in `folder`.
 fn processes_in(folder: &Path) -> Vec<String> {
-    let folder = folder.canonicalize().expect("folder");
-    let folder = folder.to_str().expect("name");
+    // The rest of the path has more than one spelling.
+    let end = folder.components().rev().take(2).collect::<Vec<_>>();
+    let end: PathBuf = end.into_iter().rev().collect();
+    let end = end.to_str().expect("name");
     let table = Command::new("ps")
         .args(["-axww", "-o", "pid=,command="])
         .output();
     let table = table.expect("ps").stdout;
     let table = String::from_utf8_lossy(&table);
-    let named = table.lines().filter(|line| line.contains(folder));
+    let named = table.lines().filter(|line| line.contains(end));
     named.map(|line| line.chars().take(200).collect()).collect()
 }
 
@@ -29,20 +31,20 @@ fn files_in(folder: &Path) -> Vec<PathBuf> {
 #[test]
 fn an_interrupted_viewer_leaves_no_folder_and_no_process() {
     let server = Server::default();
-    let mut viewer = Viewer::open(
-        &server,
-        "document.querySelector('main').textContent = 'Here'",
-    );
+    let script = "new EventSource('/events').onmessage = ({ data }) => import(data);
+document.querySelector('main').textContent = 'Here'";
+    let mut viewer = Viewer::open(&server, script);
     viewer.until("the page opens", is_current);
-    // The next page never comes to rest, so that its process works while dui ends.
-    server.save(Some("for (;;);".to_owned()));
-    viewer.until("the page opens again", |card| !is_current(card));
+    server.wait_for_the_open_page();
+    // The page never comes to rest again, so that its process works while dui ends.
+    server.update("/part.js", "for (;;);");
     let temporary = viewer.temporary();
     let started = Instant::now();
-    while processes_in(&temporary).is_empty() {
-        assert!(started.elapsed() < PATIENCE, "no worker runs");
+    while !server.asked.lock().expect("asked").contains_key("/part.js") {
+        assert!(started.elapsed() < PATIENCE, "the page is not told");
         thread::sleep(Duration::from_millis(20));
     }
+    assert!(!processes_in(&temporary).is_empty());
     assert!(!files_in(&temporary).is_empty());
 
     let status = viewer.interrupt();
