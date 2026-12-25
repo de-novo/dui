@@ -322,6 +322,7 @@ fn execute_resource_rounds(
         let new_mocks = response_mocks_absent_from_state(&active, &mock_resources);
         let intake = crate::remote_resources::read_runtime_resources(
             &output,
+            active.served,
             &active.base_url,
             &active.state,
             active.remote_records.as_ref(),
