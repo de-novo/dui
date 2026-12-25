@@ -151,3 +151,15 @@ test("a style and a script that are loaded again are asked for again", async (co
   assert.equal(shown, "rgb(2, 2, 2)");
   assert.match(JSON.stringify(result.stylesheets), /rgb\(2, 2, 2\)/);
 });
+
+test("a page can animate after every save, but not without end", async (context) => {
+  const page = await follow(
+    context,
+    `
+    const start = () => document.querySelector('p').animate([{ opacity: 0 }, { opacity: 1 }], 100);
+    for (let count = 0; count < Number(data); count += 1) start();
+    show(data);`,
+  );
+  for (const count of ["300", "299", "298"]) assert.equal((await page.send(count)).shown, count);
+  assert.equal((await page.send("600")).shown, "NotSupportedError");
+});
