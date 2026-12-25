@@ -156,7 +156,8 @@ fn container_fill_margins_absolute_or_auto(style: &Style) -> bool {
 /// automatic minimum as zero. Table layout can grow even a fixed preferred width from
 /// contents, so it is outside the proven subset. The automatic minimum of a box whose
 /// contents the containment pass took out of its width does not count them either, nor does
-/// that of an item in grid columns without an automatic minimum (`zero_minimum`).
+/// that of an item in grid columns without an automatic minimum, or that of a flex item
+/// across its line (`zero_minimum`).
 fn container_definite_input_proven(
     builder: &Builder<'_>,
     record: &Record,
@@ -186,6 +187,14 @@ fn container_definite_input_proven(
     !(matches!(minimum, Auto::Auto) && contents_counted && sized_by_line())
 }
 
+/// The axis along which a flex container lays its items out.
+fn main_axis(flex: &Style) -> ContainerAxis {
+    match flex.flex_direction {
+        FlexDirection::Row | FlexDirection::RowReverse => ContainerAxis::Inline,
+        FlexDirection::Column | FlexDirection::ColumnReverse => ContainerAxis::Block,
+    }
+}
+
 /// On a flex item's main axis, `flex-basis` overrides the preferred size. An absolute
 /// basis is independent of the item's contents. A percentage basis is independent when
 /// the flex container's own main-axis input is proven independent of its contents; it
@@ -204,11 +213,7 @@ fn container_flex_basis_override(
     if parent_style.display != Display::Flex {
         return None;
     }
-    let main_axis = match parent_style.flex_direction {
-        FlexDirection::Row | FlexDirection::RowReverse => ContainerAxis::Inline,
-        FlexDirection::Column | FlexDirection::ColumnReverse => ContainerAxis::Block,
-    };
-    if axis != main_axis {
+    if axis != main_axis(parent_style) {
         return None;
     }
     let style = builder.tree.style(record.taffy).ok()?;
@@ -324,7 +329,25 @@ struct AxisProof<'a, 'b> {
 
 impl AxisProof<'_, '_> {
     fn definite_input(&self) -> bool {
-        container_definite_input_proven(self.builder, self.record, self.style, (self.axis, false))
+        let minimum = (self.axis, self.across_the_line());
+        container_definite_input_proven(self.builder, self.record, self.style, minimum)
+    }
+
+    /// Flexbox §4.5: only on the main axis is the automatic minimum of a flex item one of its
+    /// contents.
+    fn across_the_line(&self) -> bool {
+        let Some(parent) = self.record.parent.and_then(|node| self.record_index(node)) else {
+            return false;
+        };
+        let parent = &self.builder.records[parent];
+        parent.display.as_deref() == Some("flex")
+            && !record_geometry_unproven(parent)
+            && !atomic_parent_context_unproven(parent)
+            && self
+                .builder
+                .tree
+                .style(parent.taffy)
+                .is_ok_and(|flex| flex.display == Display::Flex && main_axis(flex) != self.axis)
     }
 
     fn record_index(&self, node: NodeId) -> Option<usize> {
@@ -353,7 +376,7 @@ impl AxisProof<'_, '_> {
     }
 
     fn percentage_independent(&self) -> bool {
-        let (record, style) = (self.record, self.style);
+        let record = self.record;
         if matches!(record.position.as_deref(), Some("absolute" | "fixed")) {
             return false;
         }
@@ -365,20 +388,7 @@ impl AxisProof<'_, '_> {
             return false;
         };
         let parent_style = self.builder.tree.style(parent).ok();
-        // Flexbox §4.5 gives auto minima a content-based value only
-        // on the main axis. A stretched column item's percentage width
-        // has a definite basis once the parent width is proven below.
-        let stretched_column_item = || {
-            self.axis == ContainerAxis::Inline
-                && style.aspect_ratio.is_none()
-                && container_display_supports_size_containment(record.display.as_deref())
-                && parent_style.is_some_and(|flex| {
-                    let parent = &self.builder.records[parent_index];
-                    flex.display == Display::Flex
-                        && column_item_stretches_inline(record, style, parent, flex)
-                })
-        };
-        if !definite && !stretched_column_item() {
+        if !definite {
             return false;
         }
         // Grid item percentages resolve against their grid area, not simply the grid
