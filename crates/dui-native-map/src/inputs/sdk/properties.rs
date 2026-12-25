@@ -27,6 +27,9 @@ pub fn gap(op: &str, args: &V) -> Option<V> {
     let data = &table()?["fonts"];
     let v = &args[0];
     let value = match op {
+        "systemMetrics" => {
+            return super::font_metrics::members(args, data["line"]["default"].as_f64()?);
+        }
         "styleGap" => {
             let n = v["size"].as_f64()?;
             let design = args[1].as_str().unwrap_or("default");

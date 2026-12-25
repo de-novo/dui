@@ -26889,6 +26889,16 @@
           "unset": true
         },
         {
+          "property": "fontAscentOverride",
+          "kind": "nonnegative",
+          "field": "ascentOverride"
+        },
+        {
+          "property": "fontDescentOverride",
+          "kind": "nonnegative",
+          "field": "descentOverride"
+        },
+        {
           "property": "fontLeading",
           "kind": "fontLeading",
           "field": "leading",
@@ -30507,6 +30517,16 @@
           "kind": "fontFeatures",
           "field": "features",
           "unset": true
+        },
+        {
+          "property": "fontAscentOverride",
+          "kind": "nonnegative",
+          "field": "ascentOverride"
+        },
+        {
+          "property": "fontDescentOverride",
+          "kind": "nonnegative",
+          "field": "descentOverride"
         },
         {
           "property": "fontLeading",

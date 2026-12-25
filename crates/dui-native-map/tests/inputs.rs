@@ -365,3 +365,32 @@ fn matrix_cell_aliases_keep_source_order() {
     assert_eq!(read(r#"{"r1":0.3,"m11":0.6}"#), Some(0.6));
     assert_eq!(read(r#"{"m11":0.6,"r1":0.3}"#), Some(0.3));
 }
+
+#[test]
+fn system_face_metrics_use_only_an_exact_runtime_and_size() {
+    let runtime = json!({"os":"Version 26.5 (Build 23F77)", "catalyst":false, "idiom":"phone"});
+    let font = json!({"size":{"value":28,"unit":"dp"}, "design":{"value":"default"},
+        "weight":{"value":"regular"}, "leading":{"value":1.0234,"unit":"dp"}});
+    let measure = |platform: &str, runtime: &V, font: &V, style: bool| {
+        dui_native_map::inputs::font_gap("systemMetrics", &json!([platform, runtime, font, style]))
+    };
+    let measured = measure("iOS", &runtime, &font, true).expect("regular title");
+    assert_eq!(measured["ascentOverride"]["value"], 1950.0 / 2048.0);
+    assert_eq!(measured["descentOverride"]["value"], 494.0 / 2048.0);
+    assert_eq!(measured["leading"], json!({"value":0.5859,"unit":"dp"}));
+    let direct = measure("iOS", &runtime, &font, false).expect("explicit gap");
+    assert!(direct.get("leading").is_none());
+    assert!(measure("macOS", &runtime, &font, true).is_none());
+    assert!(measure("iOS", &V::Null, &font, true).is_none());
+    for (field, value) in [
+        ("size", json!({"value":28.01,"unit":"dp"})),
+        ("size", json!({"value":28,"unit":"px"})),
+        ("weight", json!({"value":"medium"})),
+        ("families", json!({"value":["Custom"]})),
+        ("descentOverride", json!({"value":0.25})),
+    ] {
+        let mut changed = font.clone();
+        changed[field] = value;
+        assert!(measure("iOS", &runtime, &changed, true).is_none());
+    }
+}

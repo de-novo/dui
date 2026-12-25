@@ -20,7 +20,7 @@ const LOOK = { iOS: "uikit", macOS: "appkit" };
 /// The style that the converter makes of the facts of one node. A fact it cannot convert is an
 /// error: such a case would compare a picture without the value it is there for.
 function styleOf({ facts, view }, platform, id) {
-  const { style = [], unresolvedStyle = [], ...rest } = convertElement(facts.map(({ unit, ...fact }) => ({ ...fact, ...(unit ? { unit } : {}), owner: view, direction: "ltr", environment, ...DOWN[platform], from })));
+  const { style = [], unresolvedStyle = [], ...rest } = convertElement(facts.map(({ unit, ...fact }) => ({ ...fact, ...(unit ? { unit } : {}), owner: view, direction: "ltr", environment: { ...environment, ...fact.environment }, ...DOWN[platform], from })));
   if (unresolvedStyle.length) throw new Error(`${id}: ${unresolvedStyle.map((one) => one.reason).join("; ")}`);
   return { style, ...rest };
 }
