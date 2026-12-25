@@ -23,22 +23,22 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 - Model properties: 553
 - Measured Chrome CSS properties: 733
 - Measured Chrome CSS properties with no model mapping: 134
-- Model properties with zero supported renderer cells anywhere: 65
+- Model properties with zero supported renderer cells anywhere: 62
 - Top-level input registry files: 19
 
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
 | `android` | 211/1623 |
-| `gpui` | 6964/8904 |
+| `gpui` | 7017/8905 |
 | `gtk` | 448/1606 |
 | `ios` | 24/1589 |
 | `macos-appkit` | 570/1589 |
 | `macos-swiftui` | 570/1589 |
-| `web` | 5791/8904 |
+| `web` | 5791/8905 |
 
-Of the supported GPUI style cells, 5789 use Chrome as the primary reference, 1175 use a native host and 0 have no classified reference. Of 565 placeholders, 553 mark `=unresolved` and 12 stand in for concrete values. Another 1375 cells have no official renderer proof and 0 are otherwise unsupported. The legacy `gpuiChromeTestable` total includes native host matches.
+Of the supported GPUI style cells, 5789 use Chrome as the primary reference, 1228 use a native host and 0 have no classified reference. Of 565 placeholders, 553 mark `=unresolved` and 12 stand in for concrete values. Another 1323 cells have no official renderer proof and 0 are otherwise unsupported. The legacy `gpuiChromeTestable` total includes native host matches.
 
-Across 18 host variants, the raw verdicts record 267 direct matches, 1486 equivalent pictures, 84 cases with no visible effect and 16 with only unequal pictures. Counting each cell once across all hosts gives 183 direct matches, 992 equivalent pictures, 42 with no visible effect and 6 unequal.
+Across 18 host variants, the raw verdicts record 271 direct matches, 1538 equivalent pictures, 84 cases with no visible effect and 16 with only unequal pictures. Counting each cell once across all hosts gives 186 direct matches, 1042 equivalent pictures, 43 with no visible effect and 6 unequal.
 
 Concrete values drawn as placeholders appear in `summary.concretePlaceholderCells` and count toward unsupported values. The recorded cells are `style.backdropBlur=length:percent`, `style.borderBottomWidth=length:percent`, `style.borderLeftWidth=length:percent`, `style.borderRightWidth=length:percent`, `style.borderTopWidth=length:percent`, `style.borderWidth=length:percent`, `style.shadowBlur=length:percent`, `style.shadowSpread=length:percent`, `style.shadowX=length:percent`, `style.shadowY=length:percent`, `style.textDecorationThickness=auto`, `style.textDecorationThickness=from-font`.
 
@@ -53,11 +53,11 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 
 | Source | Registered | Linked | Aliases | Bundles | No writes | Unconverted | Dedicated concepts | Reset only | No GPUI data | None supported | Partial GPUI | Direct | Equivalent | No visible effect | Unequal |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `Android` | 519 | 391 | 160 | 120 | 8 | 142 | 163 | 0 | 0 | 5 | 42 | 35 | 217 | 3 | 0 |
+| `Android` | 519 | 391 | 160 | 120 | 8 | 142 | 163 | 0 | 0 | 3 | 44 | 37 | 265 | 3 | 0 |
 | `Compose` | 1014 | 846 | 563 | 166 | 2 | 467 | 188 | 0 | 0 | 1 | 50 | 31 | 152 | 10 | 0 |
-| `Flutter` | 2824 | 2557 | 2240 | 218 | 49 | 905 | 194 | 0 | 0 | 8 | 53 | 29 | 310 | 9 | 0 |
+| `Flutter` | 2824 | 2557 | 2240 | 218 | 49 | 905 | 195 | 0 | 0 | 6 | 56 | 30 | 312 | 10 | 0 |
 | `GPUI` | 48 | 47 | 0 | 1 | 0 | 5 | 71 | 0 | 0 | 0 | 8 | — | — | — | — |
-| `GTK` | 307 | 294 | 92 | 13 | 0 | 377 | 117 | 0 | 0 | 5 | 20 | 14 | 40 | 9 | 2 |
+| `GTK` | 307 | 294 | 92 | 13 | 0 | 377 | 117 | 0 | 0 | 4 | 21 | 14 | 40 | 9 | 2 |
 | `Qt` | 29 | 29 | 0 | 0 | 0 | 24 | 20 | 0 | 0 | 1 | 3 | — | — | — | — |
 | `ReactNative` | 162 | 162 | 5 | 0 | 0 | 1 | 95 | 0 | 0 | 1 | 16 | — | — | — | — |
 | `Web` | 733 | 599 | 0 | 0 | 0 | 134 | 311 | 4 | 0 | 13 | 44 | — | — | — | — |
@@ -367,8 +367,8 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `willChange` | `all`, `will-change` | conservative, hint | yes | no | — | — | — | — | — | — | — | 2 | — | — | — | 0/0 | 22/23 | 0/0 | 0/0 | 0/0 | 0/0 | 22/23 | layout 22/23 |
 | `initialScrollTarget` | `all`, `scroll-initial-target` | conservative | yes | no | — | — | — | — | — | — | — | 2 | — | — | — | 0/0 | 4/6 | 0/0 | 0/0 | 0/0 | 0/0 | 4/6 | layout 4/6 |
 | `initialScrollPosition` | — | — | yes | no | — | — | — | — | — | — | — | — | — | — | — | 0/0 | 0/12 | 0/0 | 0/0 | 0/0 | 0/0 | 0/12 | layout 0/12 |
-| `initialScrollOffsetX` | — | — | yes | no | 1 | — | 2 | — | — | — | — | — | — | — | — | 0/0 | 0/38 | 0/0 | 0/0 | 0/0 | 0/0 | 0/38 | layout 0/38 |
-| `initialScrollOffsetY` | — | — | yes | no | 1 | — | 2 | — | — | — | — | — | — | — | — | 0/0 | 0/38 | 0/0 | 0/0 | 0/0 | 0/0 | 0/38 | layout 0/38 |
+| `initialScrollOffsetX` | — | — | yes | no | 1 | — | 2 | — | — | — | — | — | — | — | — | 0/0 | 25/38 | 0/0 | 0/0 | 0/0 | 0/0 | 0/38 | layout 25/38 |
+| `initialScrollOffsetY` | — | — | yes | no | 1 | — | 2 | — | — | — | — | — | — | — | — | 0/0 | 25/38 | 0/0 | 0/0 | 0/0 | 0/0 | 0/38 | layout 25/38 |
 | `scrollSnapType` | `all`, `scroll-snap-type` | conservative, scroll | yes | no | — | — | — | — | — | — | — | 2 | — | — | — | 0/0 | 8/11 | 0/0 | 0/0 | 0/0 | 0/0 | 8/11 | layout 8/11 |
 | `scrollSnapAlign` | `all`, `scroll-snap-align` | conservative, scroll | yes | no | — | — | — | — | — | — | — | 2 | — | — | — | 0/0 | 18/19 | 0/0 | 0/0 | 0/0 | 0/0 | 18/19 | layout 18/19 |
 | `scrollPaddingTop` | `all`, `scroll-padding`, `scroll-padding-block-start`, `scroll-padding-inline-end`, `scroll-padding-inline-start`, `scroll-padding-top` | conservative, scroll | yes | no | — | — | — | — | — | — | — | 6 | — | — | — | 0/0 | 37/38 | 0/0 | 0/0 | 0/0 | 0/0 | 37/38 | layout 37/38 |
@@ -649,7 +649,7 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `textWidthRounding` | — | — | yes | yes | — | — | — | — | — | — | — | — | — | — | — | 0/0 | 5/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 5/6 |
 | `decorationArea` | — | — | yes | no | — | — | — | — | — | — | — | — | — | — | — | 0/0 | 7/8 | 0/0 | 0/0 | 0/0 | 0/0 | 7/8 | layout 7/8 |
 | `shrinkOrder` | — | — | yes | no | — | 2 | — | — | — | — | — | — | — | — | — | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
-| `fontMetricsRounding` | — | — | yes | yes | — | — | — | — | 1 | — | — | — | — | — | — | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/7 | layout 0/7 |
+| `fontMetricsRounding` | — | — | yes | yes | — | — | 167 | — | 1 | — | — | — | — | — | — | 0/0 | 3/8 | 0/0 | 0/0 | 0/0 | 0/0 | 0/8 | layout 3/8 |
 | `letterSpacingEdges` | — | — | yes | yes | — | — | — | — | — | — | — | — | — | — | — | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
 | `activityOffset` | — | — | no | no | — | — | — | — | — | — | — | — | — | — | — | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | 0/4 |
 | `selectionHandles` | — | — | no | yes | — | — | 1 | — | — | — | — | — | — | — | — | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 0/6 |
