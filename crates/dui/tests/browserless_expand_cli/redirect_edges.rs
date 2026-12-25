@@ -312,11 +312,23 @@ document.body.replaceChildren(main);
         .expect("archive");
     assert!(result.status.success(), "{result:?}");
     let summary: Value = serde_json::from_slice(&result.stdout).expect("summary");
-    assert_eq!(summary["execution"]["executed"], 2, "{summary}");
-    assert_eq!(summary["execution"]["staticFallback"], 1);
+    assert_eq!(summary["execution"]["executed"], 3, "{summary}");
+    assert_eq!(summary["execution"]["staticFallback"], 0);
     let archive: Value =
         serde_json::from_slice(&fs::read(out).expect("archive bytes")).expect("model");
-    assert_eq!(archive["screens"].as_array().expect("screens").len(), 3);
+    let ends: Vec<_> = archive["screens"]
+        .as_array()
+        .expect("screens")
+        .iter()
+        .map(|screen| (screen["route"].clone(), screen["endsAt"].clone()))
+        .collect();
+    // No screen of the model is at `/missing`, and the application still went there.
+    let expected = [
+        ("/login", Value::Null),
+        ("/private", "/login".into()),
+        ("/unknown", "/missing".into()),
+    ];
+    assert_eq!(ends, expected.map(|(route, end)| (route.into(), end)));
     let private = archive["components"]
         .as_array()
         .expect("components")

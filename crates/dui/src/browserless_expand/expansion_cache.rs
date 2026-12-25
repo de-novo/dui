@@ -127,6 +127,7 @@ pub(super) fn execution_cache_key(
         // Stylesheet bodies are in worker state. Font responses are host-only.
         "remoteInputsSha256": sha256_hex(&serde_json::to_vec(&(&*context.remote_records, &*context.remote_unavailable)).ok()?),
         "archiveNavigation": context.archive_navigation,
+        "askedRoute": context.asked_route(),
         "workerStateSha256": serde_json::to_vec(&context.state).ok().map(|bytes| sha256_hex(&bytes)),
         "timeoutMs": context.timeout.as_millis(),
         "memoryCapBytes": context.memory_cap_bytes,

@@ -380,6 +380,7 @@ fn run_work(
     let model_path = work.archive_root.join("source-model.json");
     let (inputs, expand_options) = expansion_request(work)?;
     let execute = browserless_expand::ExecuteOptions {
+        archive_navigation: true,
         enabled: true,
         source_edit_ns: work.source_edit_ns,
         route: work.route.clone(),
@@ -624,6 +625,7 @@ mod tests {
                 route_template: None,
                 component: "root".to_owned(),
                 layout_chain: Vec::new(),
+                ends_at: None,
                 origin: dui_core::source_model::Origin::Syntax,
                 location: location.clone(),
             })
