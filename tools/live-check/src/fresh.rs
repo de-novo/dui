@@ -6,7 +6,7 @@ use crate::{
     plan::{Fresh, Plan},
     redraws::DRAWN,
     saved::Saved,
-    texts::difference,
+    texts::differences,
 };
 use std::{
     error::Error,
@@ -80,15 +80,18 @@ pub fn like_fresh(plan: &Plan, live: &mut Live) -> Found {
     settled(live)?;
     let (_started, mut other) = Started::new(fresh, plan)?;
     settled(&mut other)?;
+    let mut differs = Vec::new();
     for screen in live.screens.keys() {
         let (Some(followed), Some(new)) = (live.model(screen)?, other.model(screen)?) else {
             return Err(format!("{screen} has no picture").into());
         };
         for part in DRAWN {
-            if let Some(place) = difference(&followed[part], &new[part]) {
-                return Err(format!("{screen} differs at {part}{place}").into());
-            }
+            let places = differences(&followed[part], &new[part]);
+            differs.extend(places.iter().map(|at| format!("{screen} {part}: {at}")));
         }
+    }
+    if !differs.is_empty() {
+        return Err(format!("{} differences:\n  {}", differs.len(), differs.join("\n  ")).into());
     }
     Ok(format!(
         "{} screens; {}",
