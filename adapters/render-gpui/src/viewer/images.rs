@@ -75,9 +75,29 @@ fn collect(node: &Value, names: &mut BTreeSet<String>) {
     {
         names.insert(font.to_owned());
     }
+    if let Some(document) = node.get("embeddedDocument") {
+        for component in document["components"].as_array().into_iter().flatten() {
+            collect(&component["root"], names);
+        }
+    }
     for child in node["children"].as_array().into_iter().flatten() {
         collect(child, names)
     }
+}
+
+/// The models of the documents inside the frames below `node`.
+pub(super) fn embedded_documents(node: &Value) -> Vec<&Value> {
+    let mut found = Vec::new();
+    let mut open = vec![node];
+    while let Some(node) = open.pop() {
+        if let Some(document) = node.get("embeddedDocument") {
+            found.push(document);
+            let components = document["components"].as_array().into_iter().flatten();
+            open.extend(components.map(|component| &component["root"]));
+        }
+        open.extend(node["children"].as_array().into_iter().flatten());
+    }
+    found
 }
 impl Images {
     pub async fn load(

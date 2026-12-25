@@ -291,6 +291,7 @@ fn text_value(property: P, text: &str, context: &dyn Context) -> Result<V, Strin
         ("%", LengthUnit::Percent),
         ("dp", LengthUnit::Dp),
         ("em", LengthUnit::Em),
+        ("lh", LengthUnit::Lh),
     ] {
         if let Some(number) = text.strip_suffix(suffix).and_then(|n| n.parse().ok()) {
             return Ok(length(number, unit));
