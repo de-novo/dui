@@ -42,6 +42,9 @@ const REPAIR_WAIT: Duration = Duration::from_secs(10);
 const UNNAMED_WAIT: Duration = Duration::from_secs(30);
 /// How often a server that tells its pages nothing is asked for another version of a drawn one.
 const BUILD_CHECK: Duration = Duration::from_secs(1);
+/// How many files of a drawn page are asked for in that time. A new build nearly always names its
+/// files in a new document, so only that is asked for each time.
+const BUILD_FILES: u32 = 8;
 
 /// Follows the page of `screen` until `cancel`, over reloads and restarts of the server.
 pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
@@ -141,9 +144,10 @@ fn wait_for_repair(origin: &Url, script: &ServedInput, cancel: &AtomicBool) {
 /// What is asked for after a page ended: the same scripts would come to the same again.
 struct Ended {
     loaded: ServedInputs,
-    /// The scripts that broke it. The repair is most likely in one of them, so they are asked for
-    /// more often than the others: a developer's server can have a file for each module.
-    broken: Vec<ServedInput>,
+    /// What most likely says that the page is another one: the scripts that broke it, or the
+    /// document of a drawn page. They are asked for more often than the others: a developer's
+    /// server can have a file for each module.
+    likely: Vec<ServedInput>,
     is_drawn: bool,
 }
 
@@ -152,8 +156,9 @@ impl Ended {
         let is_drawn = end.picture.is_ok();
         Self {
             loaded: end.inputs.clone(),
-            broken: if is_drawn {
-                Vec::new()
+            likely: if is_drawn {
+                let loaded = end.inputs.keys();
+                loaded.filter(|it| it.is_document()).cloned().collect()
             } else {
                 end.failed.clone()
             },
@@ -161,17 +166,19 @@ impl Ended {
         }
     }
 
-    /// How long to leave the server alone after it was asked for the scripts that broke the page,
-    /// or for everything the page loaded, which took it `round`. The longer an error stands, the
-    /// longer; the next build of a page that is drawn can come at any time.
+    /// How long to leave the server alone after it was asked for what is likely, or for everything
+    /// the page loaded, which took it `round`. The longer an error stands, the longer; the next
+    /// build of a page that is drawn can come at any time.
     fn pause_after(&self, is_whole: bool, waited: Duration, round: Duration) -> Duration {
-        if !is_whole {
-            return (waited / 20).clamp(REPAIR_CHECK, WHOLE_CHECK);
-        }
-        let pause = if self.is_drawn {
-            BUILD_CHECK
-        } else {
-            (waited / 10).clamp(WHOLE_CHECK, LATE_CHECK)
+        let pause = match (self.is_drawn, is_whole) {
+            (true, false) => return BUILD_CHECK,
+            (false, false) => return (waited / 20).clamp(REPAIR_CHECK, WHOLE_CHECK),
+            (true, true) => {
+                let files = u32::try_from(self.loaded.len()).unwrap_or(u32::MAX);
+                let pause = BUILD_CHECK.saturating_mul(files) / BUILD_FILES;
+                pause.clamp(BUILD_CHECK, LATE_CHECK)
+            }
+            (false, true) => (waited / 10).clamp(WHOLE_CHECK, LATE_CHECK),
         };
         pause.max(round * 4)
     }
@@ -192,7 +199,7 @@ fn has_changed(inner: &Inner, screen: &str, page: &Ended, cancel: &AtomicBool) -
     });
     let known = known.unwrap_or_default();
     let started = Instant::now();
-    let mut broken_at = started;
+    let mut likely_at = started;
     let mut all_at = started + page.pause_after(true, Duration::ZERO, Duration::ZERO);
     while !ended(cancel) && (is_named || started.elapsed() < UNNAMED_WAIT) {
         thread::sleep(REPAIR_CHECK);
@@ -200,8 +207,8 @@ fn has_changed(inner: &Inner, screen: &str, page: &Ended, cancel: &AtomicBool) -
         let is_whole = round >= all_at;
         let wanted: BTreeSet<_> = if is_whole {
             known.keys().cloned().collect()
-        } else if round >= broken_at {
-            page.broken.iter().cloned().collect()
+        } else if round >= likely_at {
+            page.likely.iter().cloned().collect()
         } else {
             BTreeSet::new()
         };
@@ -216,7 +223,7 @@ fn has_changed(inner: &Inner, screen: &str, page: &Ended, cancel: &AtomicBool) -
         if is_whole {
             all_at = next;
         } else {
-            broken_at = next;
+            likely_at = next;
         }
     }
     false
@@ -388,21 +395,29 @@ fn epoch_ms() -> f64 {
 #[cfg(test)]
 mod tests {
     use super::Ended;
-    use crate::served_inputs::ServedInputs;
+    use crate::served_inputs::{ServedInput, ServedInputs};
     use std::time::Duration;
+
+    fn loaded(files: usize) -> ServedInputs {
+        let input = |file| ServedInput {
+            url: format!("http://localhost/{file}.js"),
+            destination: "script".to_owned(),
+        };
+        (0..files).map(|file| (input(file), None)).collect()
+    }
 
     #[test]
     fn the_server_is_asked_more_rarely_the_longer_an_error_stands() {
-        let page = |is_drawn| Ended {
-            loaded: ServedInputs::default(),
-            broken: Vec::new(),
+        let page = |is_drawn, files| Ended {
+            loaded: loaded(files),
+            likely: Vec::new(),
             is_drawn,
         };
         let pauses = |is_drawn, is_whole| {
             [0, 20, 40, 600].map(|waited| {
                 let round = Duration::from_millis(100);
                 let waited = Duration::from_secs(waited);
-                let pause = page(is_drawn).pause_after(is_whole, waited, round);
+                let pause = page(is_drawn, 1).pause_after(is_whole, waited, round);
                 pause.as_millis()
             })
         };
@@ -410,8 +425,15 @@ mod tests {
         assert_eq!(pauses(false, true), [2000, 2000, 4000, 5000]);
         // The next build can come at any time.
         assert_eq!(pauses(true, true), [1000; 4]);
+        assert_eq!(pauses(true, false), [1000; 4]);
+        // A site of many files is not fetched as a whole each time.
+        let of_site = |files| page(true, files).pause_after(true, Duration::ZERO, Duration::ZERO);
+        assert_eq!(
+            [1, 8, 20, 60].map(|files| of_site(files).as_millis()),
+            [1000, 1000, 2500, 5000]
+        );
         // A slow server is left alone for longer.
-        let slow = page(false).pause_after(true, Duration::ZERO, Duration::from_secs(3));
+        let slow = page(false, 1).pause_after(true, Duration::ZERO, Duration::from_secs(3));
         assert_eq!(slow, Duration::from_secs(12));
     }
 }
