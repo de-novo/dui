@@ -34,7 +34,54 @@ fn a_bracketed_unquoted_font_url_does_not_hide_later_sheets() {
 }
 
 #[test]
-fn a_parse_that_runs_across_a_sheet_boundary_makes_those_sheets_unknown() {
+fn a_property_name_with_a_space_costs_only_its_own_declaration() {
+    let execution = json!({
+        "stylesheets":[
+            {"kind":"link","status":"readable","href":"/a.css","cssText":".a{color:red}"},
+            {"kind":"style","status":"readable",
+             "cssText":" [data-chart=c] {\n\t--color-Organic Search: red;\n\t--color-Direct: blue;\n}\n.dark [data-chart=c] {\n\t--color-Organic Search: red;\n\t--color-Direct: blue;\n}"}
+        ]
+    });
+    let Some((table, drops)) = runtime_stylesheet_cascade(&execution, &Map::new()) else {
+        panic!("sheets create the execution cascade")
+    };
+    assert!(
+        table.unknown_sheets.is_empty(),
+        "{:?}",
+        table.unknown_sheets
+    );
+    let read: Vec<_> = table
+        .rules
+        .iter()
+        .map(|rule| {
+            assert!(rule.match_limits.is_empty(), "{:?}", rule.match_limits);
+            let names = rule
+                .declarations
+                .iter()
+                .map(|one| one.css_property.as_str());
+            (rule.selector.as_str(), names.collect::<Vec<_>>())
+        })
+        .collect();
+    assert_eq!(
+        read,
+        [
+            (".a", vec!["color"]),
+            ("[data-chart=c]", vec!["--color-Direct"]),
+            (".dark [data-chart=c]", vec!["--color-Direct"]),
+        ]
+    );
+    assert_eq!(drops.len(), 2, "{drops:?}");
+    assert!(
+        drops[0].message.starts_with(
+            "browserless-runtime-stylesheet/0001-style.css:2:2: --color-Organic Search: red"
+        ),
+        "{}",
+        drops[0].message
+    );
+}
+
+#[test]
+fn a_sheet_that_ends_inside_something_open_is_unknown_and_leaves_the_next_ones_alone() {
     for first in [".a{color:red", "/* open", "@media print{.a{color:red}"] {
         let execution = json!({
             "stylesheets":[
@@ -47,14 +94,15 @@ fn a_parse_that_runs_across_a_sheet_boundary_makes_those_sheets_unknown() {
             panic!("sheets create the execution cascade")
         };
         let positions: Vec<_> = table.unknown_sheets.iter().map(|s| s.position).collect();
-        assert!(positions.starts_with(&[0, 1]), "{first}: {positions:?}");
-        assert!(
-            table
-                .unknown_sheets
-                .iter()
-                .all(|s| s.reason.starts_with("css-parse:")),
-            "{first}"
-        );
+        assert_eq!(positions, [0], "{first}");
+        assert!(table.unknown_sheets[0].reason.starts_with("css-parse:"));
+        for selector in [".b", ".c"] {
+            let rule = table.rules.iter().find(|rule| rule.selector == selector);
+            assert!(
+                rule.is_some_and(|rule| rule.match_limits.is_empty()),
+                "{first}: {selector}"
+            );
+        }
     }
     let balanced = json!({
         "stylesheets":[
@@ -130,7 +178,7 @@ fn a_read_remote_sheet_replaces_the_map_time_unread_marker() {
         &execution,
         project,
         &project.join("dist/index.html"),
-        &Map::new(),
+        runtime_stylesheet_cascade(&execution, &Map::new()),
         1440.0,
         Some(920.0),
     );
@@ -189,7 +237,7 @@ fn executed_sheets_replace_static_readable_evidence_and_report_failed_loads() {
         &execution,
         project,
         &project.join("dist/index.html"),
-        &Map::new(),
+        runtime_stylesheet_cascade(&execution, &Map::new()),
         1440.0,
         Some(920.0),
     );
@@ -431,7 +479,7 @@ fn screen_font_evidence_follows_settled_media_and_load_outcome() {
             &execution,
             project,
             &project.join("dist/index.html"),
-            &Map::new(),
+            runtime_stylesheet_cascade(&execution, &Map::new()),
             1440.0,
             Some(920.0),
         );
@@ -545,7 +593,7 @@ fn a_proven_constituent_is_represented_by_its_exact_executed_container() {
         &execution,
         project,
         &project.join("dist/index.html"),
-        &Map::new(),
+        runtime_stylesheet_cascade(&execution, &Map::new()),
         1440.0,
         Some(920.0),
     );
@@ -597,7 +645,7 @@ fn an_exact_font_rule_and_asset_in_executed_output_represents_the_face() {
         &execution,
         project,
         &project.join("dist/index.html"),
-        &Map::new(),
+        runtime_stylesheet_cascade(&execution, &Map::new()),
         1440.0,
         Some(920.0),
     );
@@ -643,6 +691,25 @@ fn an_exact_font_rule_and_asset_in_executed_output_represents_the_face() {
         assert_eq!(
             faces[0].screen_evidence.as_ref().map(|ev| &ev.status),
             Some(&expected)
+        );
+    }
+}
+
+#[test]
+fn stylesheets_that_stayed_the_same_are_not_read_again() {
+    let execution = |css: &str| {
+        json!({"stylesheets": [
+            {"kind": "style", "status": "readable", "media": "", "cssText": css},
+        ]})
+    };
+    let known = super::KnownStylesheets::default();
+    let remote = Map::new();
+    for css in [".a{color:red}", ".a{color:red}", ".a{color:blue}"] {
+        let execution = execution(css);
+        assert_eq!(
+            known.read(&execution, &remote),
+            runtime_stylesheet_cascade(&execution, &remote),
+            "{css}"
         );
     }
 }

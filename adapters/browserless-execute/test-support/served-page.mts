@@ -95,7 +95,7 @@ export function open(
       ...(follow ? ["--follow"] : []),
       ...options,
     ],
-    { stdio: ["ignore", "pipe", "inherit"] },
+    { stdio: ["pipe", "pipe", "inherit"] },
   );
   const ended = new Promise((resolve) => child.once("close", resolve));
   context.after(async () => {
@@ -106,6 +106,8 @@ export function open(
   const lines = createInterface({ input: child.stdout! })[Symbol.asyncIterator]();
   return {
     ended,
+    /** Ends the worker's caller, as far as the worker can see. */
+    hangUp: () => child.stdin!.end(),
     result: (file = path.join(root, "out.json")) => JSON.parse(readFileSync(file, "utf8")),
     async next(): Promise<Fact> {
       for (;;) {

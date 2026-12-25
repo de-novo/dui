@@ -1,5 +1,7 @@
 //! Why the GPUI painter cannot draw some text styles, stated by the API limit that stops it.
 
+use crate::{RValue, RenderEnv};
+
 /// Why `text-security: none` does not show the value of a password field.
 pub const PASSWORD: &str = "the value of a password field is always painted masked";
 
@@ -16,7 +18,7 @@ pub fn reason(property: &str) -> Option<&'static str> {
         "rubyPosition" => {
             "an annotation beside each character needs upright vertical text in a horizontal line; it is drawn over its base"
         }
-        "textSizeAdjust" => "dui-layout applies no automatic text inflation to adjust",
+        "textSizeAdjust" => "a phone scales text by this percentage, dui-layout does not",
         "textDecorationInsetStart" | "textDecorationInsetEnd" => {
             "`auto` and percentage insets have no length CSS defines yet"
         }
@@ -27,6 +29,22 @@ pub fn reason(property: &str) -> Option<&'static str> {
         "bidiMode" => "text overridden against its own direction is shaped in its natural order",
         _ => return None,
     })
+}
+
+/// From this width of the window on, in CSS pixels, a display does not count as small. A choice:
+/// CSS leaves "small" open, and browsers go by the device, which dui does not know. It is the
+/// width in dp from which Android calls a device a tablet.
+const TABLET: f32 = 600.0;
+
+/// Whether `text-size-adjust` leaves the text as it is. CSS Size Adjustment 1: `none` and
+/// `100%` ask for no change, and only devices with a small display make one at all.
+pub(crate) fn keeps_text_size(property: &str, value: &RValue, env: &RenderEnv) -> bool {
+    if property != "textSizeAdjust" {
+        return false;
+    }
+    env.width >= TABLET
+        || matches!(value, RValue::Number(factor) if *factor == 1.0)
+        || matches!(value, RValue::Keyword(keyword) if keyword == "none")
 }
 
 #[cfg(test)]

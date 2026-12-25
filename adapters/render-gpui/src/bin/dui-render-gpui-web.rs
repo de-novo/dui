@@ -6,8 +6,8 @@ mod live;
 
 #[cfg(target_family = "wasm")]
 use dui_render_gpui::viewer::{
-    Archive, CommentList, DiffReport, LaunchOptions, ProjectBundle, ProjectManifest, SourceInputs,
-    Viewer, builtin_showcase, demo, validate_relative_path,
+    Archive, CommentList, DiffReport, GlyphFonts, LaunchOptions, ProjectBundle, ProjectManifest,
+    SourceInputs, Viewer, builtin_showcase, demo, live::follow, validate_relative_path,
 };
 #[cfg(target_family = "wasm")]
 use gpui::{Bounds, WindowBounds, WindowOptions, prelude::*, px, size};
@@ -15,6 +15,10 @@ use gpui::{Bounds, WindowBounds, WindowOptions, prelude::*, px, size};
 use serde_json::{Value, json};
 #[cfg(target_family = "wasm")]
 use std::borrow::Cow;
+
+#[cfg(target_family = "wasm")]
+#[global_allocator]
+static MEMORY: dui_render_gpui::memory::Counted = dui_render_gpui::memory::Counted;
 
 #[cfg(not(target_family = "wasm"))]
 fn main() {
@@ -99,10 +103,51 @@ async fn download(url: &str) -> Result<String, String> {
 
 #[cfg(target_family = "wasm")]
 async fn fallback_font() -> Result<Vec<u8>, String> {
-    let buffer = fetch("fonts/DroidSansFallback.ttf")
+    font_file("fonts/DroidSansFallback.ttf").await
+}
+
+/// Draws characters the viewer's own fonts lack with a font of the computer that `dui open`
+/// runs on. A static host cannot give one, so it is not asked.
+#[cfg(target_family = "wasm")]
+fn ask_for_missing_glyphs(cx: &mut gpui::App) {
+    let known = std::rc::Rc::new(std::cell::RefCell::new(GlyphFonts::default()));
+    cx.on_missing_glyphs(move |missing, cx| {
+        let requests = known.borrow_mut().requests(missing);
+        if requests.is_empty() {
+            return;
+        }
+        let known = known.clone();
+        cx.spawn(async move |cx| {
+            let mut files = Vec::new();
+            for address in requests {
+                // No installed font has it: the empty box stays, as in a browser.
+                if let Ok(file) = font_file(&address).await
+                    && known.borrow_mut().is_new(&file)
+                {
+                    files.push(Cow::Owned(file));
+                }
+            }
+            if files.is_empty() {
+                return;
+            }
+            // All at once, so the cards that already stand are drawn again once.
+            cx.update(|cx| {
+                if cx.text_system().add_fonts(files).is_ok() {
+                    cx.refresh_windows();
+                }
+            });
+        })
+        .detach();
+    })
+    .detach();
+}
+
+#[cfg(target_family = "wasm")]
+async fn font_file(address: &str) -> Result<Vec<u8>, String> {
+    let buffer = fetch(address)
         .await?
         .array_buffer()
-        .map_err(|_| "Cannot read fallback font")?;
+        .map_err(|_| "Cannot read font")?;
     let bytes = wasm_bindgen_futures::JsFuture::from(buffer)
         .await
         .map_err(|_| "Font download failed")?;
@@ -474,6 +519,11 @@ pub async fn start() {
             write_state(json!({"ready":false,"error":error}));
             return;
         }
+        if let LaunchInput::Workspace { bundles, .. } = &launch
+            && bundles.iter().any(|bundle| bundle.entry.glyph_fonts)
+        {
+            ask_for_missing_glyphs(cx);
+        }
         let opening = cx.open_window(
             WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(Bounds {
@@ -497,7 +547,7 @@ pub async fn start() {
                             let mut viewer =
                                 Viewer::new_workspace(bundles, active, write_state, window, cx);
                             if let Some(base_url) = manifest_url {
-                                live::follow(base_url.clone(), window, cx);
+                                follow(live::PageServer(base_url.clone()), window, cx);
                                 viewer.set_project_loader(
                                     move |index, generation, viewport, state, entry, window, cx| {
                                         let base = base_url.clone();

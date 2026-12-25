@@ -8,6 +8,8 @@ mod controls;
 mod declared_states;
 mod executed_models;
 mod expressions;
+mod frames;
+mod kept_model;
 mod mock_values;
 mod mocked;
 mod node_facts;
@@ -22,15 +24,17 @@ mod test_support;
 mod viewports;
 
 use super::evidence::{CommentList, DiffReport};
-use crate::RenderEnv;
 pub use card::{Card, Frame, location};
 pub use controls::{Choice, ChoiceKind, DeclaredOverlay, ListControl};
 pub use executed_models::StateRequest;
 use executed_models::ViewportCard;
-use gpui::Window;
+use frames::Frames;
+pub use frames::Surface;
+pub(super) use frames::{NO_ROOM, WAITING};
 pub use mocked::{DataMark, MockedData};
 pub use source_inputs::{SourceInputTruncation, SourceInputs};
 use std::collections::{BTreeMap, BTreeSet};
+use std::rc::Rc;
 
 type ViewportSize = (u32, u32);
 
@@ -47,11 +51,15 @@ pub struct Archive {
     pub source_inputs_truncation: Option<SourceInputTruncation>,
     /// The device pixels in a CSS pixel that all cards were last laid out for.
     device_scale: f32,
+    frames: Frames,
 }
 
 impl Archive {
     pub async fn load_images(&mut self, mut read: impl AsyncFnMut(&str, usize) -> Option<Vec<u8>>) {
         let mut cache = super::images::Cache::default();
+        // The fonts come first: without its picture an image leaves a gap, and without its
+        // font every line of a page is another one.
+        super::page_font_files::load(&self.font_files(), &mut cache, &mut read).await;
         for card in &mut self.cards {
             card.images
                 .load(&card.component, &mut cache, &mut read)
@@ -62,10 +70,25 @@ impl Archive {
                 .load(&card.component, &mut cache, &mut read)
                 .await;
         }
-        if let Some(card) = self.cards.first() {
-            super::page_font_files::load(&card.metadata, &card.images.base, &mut cache, &mut read)
-                .await;
+    }
+
+    /// The font files that the cards' models and the documents inside their frames name, each
+    /// with the place of its model. Most cards share a model, and one without a model has none.
+    fn font_files(&self) -> BTreeSet<(String, String)> {
+        let own = (self.cards.iter()).map(|card| (&card.metadata, &card.images, &card.component));
+        let others = (self.other_viewports.values().flatten())
+            .map(|card| (&card.metadata, &card.images, &card.component));
+        let mut read = BTreeSet::new();
+        let mut files = BTreeSet::new();
+        for (metadata, images, component) in own.chain(others) {
+            let mut models = super::images::embedded_documents(&component["root"]);
+            if read.insert((Rc::as_ptr(metadata), &images.base)) {
+                models.push(metadata.as_ref());
+            }
+            let names = (models.into_iter()).flat_map(crate::page_fonts::font_assets);
+            files.extend(names.map(|name| (images.base.clone(), name)));
         }
+        files
     }
 
     fn link_declared_overlays(&mut self) {
@@ -79,7 +102,7 @@ impl Archive {
             }
         }
         for (from, to) in overlay_pairs {
-            if from == to || self.cards[to].component.is_null() {
+            if from == to || self.cards[to].component["root"].is_null() {
                 continue;
             }
             let target = &self.cards[to];
@@ -126,34 +149,40 @@ impl Archive {
     pub fn attach_comments(&mut self, comments: CommentList) {
         self.comments = comments;
     }
+}
 
-    /// Lay the cards out again when the window is on a screen with other pixels.
-    pub fn follow_screen(&mut self, env: &RenderEnv, window: &Window) {
-        if self.device_scale != window.scale_factor() {
-            self.layout(env, window, None);
-        }
-    }
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
 
-    pub fn layout(&mut self, env: &RenderEnv, window: &Window, only: Option<usize>) {
-        if only.is_none() {
-            self.device_scale = window.scale_factor();
-        }
-        if let Err(reason) = self.select_viewport(env) {
-            for card in &mut self.cards {
-                card.frame = Err(format!("Unrenderable · {reason}"));
-            }
-            return;
-        }
-        let env = &RenderEnv {
-            device_scale: window.scale_factor(),
-            ..env.clone()
+    #[test]
+    fn the_fonts_of_every_card_are_read_also_behind_a_card_without_a_model() {
+        let card = |name: &str| {
+            let text = || name.to_owned();
+            Card::undrawn(text(), text(), text(), None, text())
         };
-        for (i, card) in self.cards.iter_mut().enumerate() {
-            if !card.component.is_null() && only.is_none_or(|n| n == i) {
-                card.frame = card
-                    .layout(env, window)
-                    .map_err(|e| format!("Unrenderable · {e}"));
-            }
-        }
+        let model = |asset: &str| {
+            json!({"documentStyle": {"fontFaces": [{
+                "family": "Brand",
+                "screenEvidence": {"status": "applies"},
+                "sources": [{"kind": "asset", "asset": asset}],
+            }]}})
+        };
+        let mut inside = model("asset-inside.woff2");
+        inside["components"] = json!([{"root": {"kind": "element", "tag": "p"}}]);
+        let frame = json!({"kind": "element", "tag": "iframe", "embeddedDocument": inside});
+        let mut drawn = card("drawn");
+        drawn.metadata = Rc::new(model("asset-page.woff2"));
+        drawn.component =
+            Rc::new(json!({"root": {"kind": "element", "tag": "div", "children": [frame]}}));
+        let archive = Archive {
+            cards: vec![card("undrawn"), drawn],
+            ..Archive::default()
+        };
+        let names: Vec<String> = (archive.font_files().into_iter())
+            .map(|(_, name)| name)
+            .collect();
+        assert_eq!(names, ["asset-inside.woff2", "asset-page.woff2"]);
     }
 }

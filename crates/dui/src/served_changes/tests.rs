@@ -1,0 +1,201 @@
+use super::*;
+use std::{
+    io::{Read as _, Write as _},
+    net::TcpListener,
+    sync::Mutex,
+    thread,
+};
+
+/// Answers with the text of a path, whatever its query says. `/random` has another one each
+/// time, and what has no text is refused.
+struct Server {
+    origin: Url,
+    files: Arc<Mutex<BTreeMap<String, String>>>,
+}
+
+impl Server {
+    fn new(files: &[(&str, &str)]) -> Self {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("listen");
+        let origin = format!("http://{}/", listener.local_addr().expect("address"));
+        let server = Self {
+            origin: Url::parse(&origin).expect("origin"),
+            files: Arc::default(),
+        };
+        server.save(files);
+        let served = Arc::clone(&server.files);
+        thread::spawn(move || {
+            for (number, stream) in listener.incoming().enumerate() {
+                let mut stream = stream.expect("connection");
+                let mut head = [0; 2048];
+                let length = stream.read(&mut head).expect("request");
+                let head = String::from_utf8_lossy(&head[..length]).into_owned();
+                let target = head.split(' ').nth(1).expect("target");
+                let path = target.split('?').next().expect("path");
+                let body = match path {
+                    "/random" => Some(number.to_string()),
+                    _ => served.lock().expect("files").get(path).cloned(),
+                };
+                let (status, body) = body.map_or((500, String::new()), |body| (200, body));
+                let length = body.len();
+                let answer =
+                    format!("HTTP/1.1 {status} x\r\ncontent-length: {length}\r\n\r\n{body}");
+                stream.write_all(answer.as_bytes()).expect("answer");
+            }
+        });
+        server
+    }
+
+    fn save(&self, files: &[(&str, &str)]) {
+        let mut served = self.files.lock().expect("files");
+        served.extend(
+            files
+                .iter()
+                .map(|(path, text)| ((*path).to_owned(), (*text).to_owned())),
+        );
+    }
+
+    fn script(&self, path: &str) -> ServedInput {
+        ServedInput {
+            url: self.origin.join(path).expect("url").to_string(),
+            destination: "script".to_owned(),
+        }
+    }
+
+    /// What a screen records that loads all files now.
+    fn recorded(&self) -> Recorded {
+        let served = self.files.lock().expect("files");
+        let answers = served.iter();
+        answers
+            .map(|(path, text)| {
+                let digest = Some(digest(text.as_bytes()));
+                (self.script(path), BTreeSet::from([digest]))
+            })
+            .collect()
+    }
+}
+
+fn sheets(css: &str) -> Vec<Arc<str>> {
+    vec![Arc::from(css)]
+}
+
+#[test]
+fn an_answer_that_differs_each_time_is_no_change() {
+    let server = Server::new(&[("/steady", "steady")]);
+    let before = || BTreeSet::from([Some("before".to_owned())]);
+    let paths = ["/steady", "/random", "/gone"];
+    let recorded = paths.map(|path| (server.script(path), before())).into();
+    let answers = ServedChanges::default()
+        .look(&server.origin, &recorded, &[])
+        .expect("the server answers");
+    let steady = Some(digest(b"steady"));
+    let expected = [
+        (server.script("/steady"), steady),
+        (server.script("/gone"), None),
+    ];
+    assert_eq!(answers.now, ServedInputs::from(expected));
+    assert!(
+        answers
+            .harmless(&server.script("/steady"), "before")
+            .is_none()
+    );
+}
+
+#[test]
+fn a_server_that_is_not_there_says_nothing() {
+    let free = TcpListener::bind("127.0.0.1:0").expect("listen");
+    let origin = format!("http://{}/", free.local_addr().expect("address"));
+    drop(free);
+    let origin = Url::parse(&origin).expect("origin");
+    let script = ServedInput {
+        url: origin.join("a.js").expect("url").to_string(),
+        destination: "script".to_owned(),
+    };
+    let recorded = Recorded::from([(script, BTreeSet::from([None]))]);
+    assert!(
+        ServedChanges::default()
+            .look(&origin, &recorded, &[])
+            .is_none()
+    );
+}
+
+/// How each file that changed since `recorded` is proven harmless.
+fn harmless(server: &Server, recorded: &Recorded, answers: &ServedAnswers) -> Vec<String> {
+    let mut found = Vec::new();
+    for path in server.files.lock().expect("files").keys() {
+        let input = server.script(path);
+        for before in recorded[&input].iter().flatten() {
+            match answers.harmless(&input, before) {
+                Some(Harmless::Same) => found.push(format!("{path} same")),
+                Some(Harmless::Restyled(_)) => found.push(format!("{path} restyled")),
+                None => {}
+            }
+        }
+    }
+    found
+}
+
+#[test]
+fn a_changed_file_changes_none_of_the_programs_that_import_it() {
+    let server = Server::new(&[
+        (
+            "/main.js",
+            "import \"/app.js\"; import \"./a.css\"; start()",
+        ),
+        ("/app.js", "import \"/b.js\"; app()"),
+        ("/b.js", "b(1)"),
+        ("/a.css", "const css = \".a{color:red}\""),
+    ]);
+    let recorded = server.recorded();
+    let mut changes = ServedChanges::default();
+    let look = |changes: &mut ServedChanges, css: &str| {
+        let answers = changes.look(&server.origin, &recorded, &sheets(css));
+        answers.expect("the server answers")
+    };
+    look(&mut changes, ".a{color:red}");
+    server.save(&[
+        (
+            "/main.js",
+            "import \"/app.js?t=1\"; import \"./a.css\"; start()",
+        ),
+        ("/app.js", "import \"/b.js?t=1\"; app()"),
+        ("/b.js", "b(2)"),
+    ]);
+    let answers = look(&mut changes, ".a{color:red}");
+    assert_eq!(
+        harmless(&server, &recorded, &answers),
+        ["/app.js same", "/main.js same"]
+    );
+    // The next save, seen by a screen that was not loaded in between.
+    server.save(&[
+        (
+            "/main.js",
+            "import \"/app.js?t=1\"; import \"./a.css?t=2\"; start()",
+        ),
+        ("/b.js", "b(1)"),
+        ("/a.css", "const css = \".a{color:blue}\""),
+    ]);
+    let answers = look(&mut changes, ".a{color:blue}");
+    assert_eq!(
+        harmless(&server, &recorded, &answers),
+        ["/a.css restyled", "/app.js same", "/main.js same"]
+    );
+}
+
+#[test]
+fn an_import_of_something_else_is_a_change() {
+    let server = Server::new(&[
+        ("/main.js", "import \"/a.js\""),
+        ("/a.js", "1"),
+        ("/b.js", "2"),
+    ]);
+    let recorded = server.recorded();
+    let mut changes = ServedChanges::default();
+    changes
+        .look(&server.origin, &recorded, &[])
+        .expect("answers");
+    server.save(&[("/main.js", "import \"/b.js\"")]);
+    let answers = changes
+        .look(&server.origin, &recorded, &[])
+        .expect("answers");
+    assert!(harmless(&server, &recorded, &answers).is_empty());
+}

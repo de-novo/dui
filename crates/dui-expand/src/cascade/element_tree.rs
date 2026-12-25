@@ -8,7 +8,7 @@ use crate::cascade::directionality;
 use crate::options::Viewport;
 use dui_core::source_model as sm;
 use serde::Serialize;
-use std::cell::OnceCell;
+use std::cell::{OnceCell, RefCell};
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
@@ -88,6 +88,9 @@ pub(super) struct AttributeFacts {
     pub(super) open: bool,
 }
 
+/// What answers depend on beside the tree and the stylesheets.
+pub(super) type Environment = (Option<Viewport>, Option<sm::ColorScheme>);
+
 #[derive(Serialize)]
 pub(super) struct ElementTree {
     pub(super) elements: Vec<ElementRecord>,
@@ -100,6 +103,9 @@ pub(super) struct ElementTree {
     pub(super) subject_index: Option<SubjectIndex>,
     #[serde(skip)]
     pub(super) autofocus: OnceCell<Vec<AutofocusEvidence>>,
+    /// The environments that this evaluation asked about; there is rarely a second one.
+    #[serde(skip)]
+    pub(super) environments: RefCell<Vec<Environment>>,
     /// Layout-proven content-box inline sizes keyed by tree index. The shell supplies
     /// these facts through expansion; the cascade treats them exactly like widths it
     /// proved compile-time, and never derives them itself.
@@ -120,6 +126,19 @@ pub(super) struct ElementTree {
 }
 
 impl ElementTree {
+    /// A number for `environment` within this evaluation. The other facts of the environment
+    /// belong to the tree and stay as they are for as long as its evaluation scope.
+    pub(super) fn environment_number(&self, environment: Environment) -> usize {
+        let mut known = self.environments.borrow_mut();
+        known
+            .iter()
+            .position(|other| *other == environment)
+            .unwrap_or_else(|| {
+                known.push(environment);
+                known.len() - 1
+            })
+    }
+
     pub(super) fn element(&self, index: usize) -> &ElementRecord {
         &self.elements[index]
     }

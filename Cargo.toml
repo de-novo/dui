@@ -7,6 +7,7 @@ members = [
   "crates/dui-layout",
   "crates/dui-layout-reads",
   "crates/dui-render-browserless",
+  "crates/dui-loopback",
   "crates/dui-ports",
   "crates/dui-lang-html",
   "crates/dui-lang-typescript",
@@ -40,6 +41,7 @@ dui-built-css = { path = "crates/dui-built-css" }
 dui-expand = { path = "crates/dui-expand" }
 dui-layout = { path = "crates/dui-layout" }
 dui-layout-reads = { path = "crates/dui-layout-reads" }
+dui-loopback = { path = "crates/dui-loopback" }
 dui-ports = { path = "crates/dui-ports" }
 dui-render-browserless = { path = "crates/dui-render-browserless" }
 dui-storage = { path = "crates/dui-storage" }

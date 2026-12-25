@@ -1,6 +1,7 @@
 //! What `dui serve` says about the screens, as its viewer hears it.
 
 use crate::plan::Plan;
+use dui_core::source_model::unshare_styles;
 use serde::Deserialize;
 use serde_json::Value;
 use std::{
@@ -19,6 +20,10 @@ pub struct Screen {
     pub condition: String,
     pub reason: Option<String>,
     pub number: Option<u64>,
+    /// When the picture was heard of.
+    pub heard: Option<Instant>,
+    /// How many milliseconds each step to the picture took.
+    pub steps: BTreeMap<String, f64>,
 }
 
 #[derive(Deserialize)]
@@ -38,6 +43,7 @@ struct ScreenAnswer {
 #[derive(Deserialize)]
 struct Picture {
     number: u64,
+    times: Value,
 }
 
 pub struct Live {
@@ -51,11 +57,12 @@ pub struct Live {
 }
 
 impl Live {
-    pub fn new(plan: &Plan) -> Result<Self, Box<dyn Error>> {
+    /// Follows the dui that listens at `viewer`.
+    pub fn new(viewer: &str, plan: &Plan) -> Result<Self, Box<dyn Error>> {
         let screen = plan.shown.replace('/', "%2F");
         let mut live = Self {
             agent: ureq::Agent::new_with_defaults(),
-            viewer: plan.viewer.trim_end_matches('/').to_owned(),
+            viewer: viewer.trim_end_matches('/').to_owned(),
             view: String::new(),
             revision: None,
             screens: BTreeMap::new(),
@@ -86,18 +93,23 @@ impl Live {
         let answer: Answer = serde_json::from_str(&self.read(&format!("/api/live?{since}"))?)?;
         self.revision = Some(answer.revision);
         for new in answer.screens {
-            let number = new.picture.map(|picture| picture.number);
+            let number = new.picture.as_ref().map(|picture| picture.number);
             let known = self.screens.entry(new.screen.clone()).or_default();
             if let Some(number) = number
                 && known.number != Some(number)
             {
                 self.pictures.push((new.screen, number));
             }
-            *known = Screen {
-                condition: new.condition,
-                reason: new.reason,
-                number,
-            };
+            if known.number != number {
+                known.heard = Some(Instant::now());
+                known.steps.clear();
+                if let Some(picture) = &new.picture {
+                    collect_steps(&picture.times, &mut known.steps);
+                }
+            }
+            known.condition = new.condition;
+            known.reason = new.reason;
+            known.number = number;
         }
         Ok(())
     }
@@ -131,13 +143,21 @@ impl Live {
 
     /// Whether the picture of `screen` holds `text`; false when it was replaced meanwhile.
     pub fn holds(&self, screen: &str, text: &str) -> Result<bool, Box<dyn Error>> {
+        let model = self.model(screen)?;
+        Ok(model.is_some_and(|model| in_components(&model, text)))
+    }
+
+    /// The picture of `screen`, unless it was replaced meanwhile.
+    pub fn model(&self, screen: &str) -> Result<Option<Value>, Box<dyn Error>> {
         let Some(number) = self.screens.get(screen).and_then(|screen| screen.number) else {
-            return Ok(false);
+            return Ok(None);
         };
         match self.read(&format!("/api/live/model?number={number}&")) {
-            Ok(model) => Ok(in_components(&serde_json::from_str(&model)?, text)),
-            Err(error) if error.to_string().contains("404") => Ok(false),
-            Err(error) => Err(error),
+            Ok(model) => Ok(Some(unshare_styles(serde_json::from_str(&model)?)?)),
+            Err(error) => match error.downcast_ref::<ureq::Error>() {
+                Some(ureq::Error::StatusCode(404)) => Ok(None),
+                Some(_) | None => Err(error),
+            },
         }
     }
 
@@ -147,6 +167,18 @@ impl Live {
                 .screens
                 .values()
                 .all(|screen| screen.condition != "loading")
+    }
+}
+
+/// Every `…Ms` of a picture's report, at whatever depth.
+fn collect_steps(times: &Value, steps: &mut BTreeMap<String, f64>) {
+    for (name, value) in times.as_object().into_iter().flatten() {
+        match value.as_f64() {
+            Some(time) if name.ends_with("Ms") && name != "atMs" => {
+                steps.insert(name.clone(), time);
+            }
+            Some(_) | None => collect_steps(value, steps),
+        }
     }
 }
 

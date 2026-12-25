@@ -56,7 +56,7 @@ pub(super) fn uniform_shorthand_parts(css_property: &str) -> Option<Rc<Vec<Strin
 pub(super) type RuleStateCache = BTreeMap<(usize, usize, usize), (Tri, Vec<String>)>;
 
 pub(super) type AnimationOverrideCache =
-    BTreeMap<(usize, usize, usize, String, AnimationLookup), Rc<AnimationOverrideEvidence>>;
+    BTreeMap<(usize, usize, usize, usize, AnimationLookup), Rc<AnimationOverrideEvidence>>;
 
 pub(super) type CandidateRuleIndexCache = BTreeMap<(usize, usize), Rc<Vec<Option<usize>>>>;
 

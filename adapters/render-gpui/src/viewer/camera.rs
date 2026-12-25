@@ -3,7 +3,7 @@ use gpui::{Bounds, Pixels, Point, Size, point, px, size};
 pub type Rect = Bounds<Pixels>;
 pub type Pos = Point<Pixels>;
 
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy, Default, PartialEq)]
 pub struct Camera {
     pub zoom: f32,
     pub origin: Pos,

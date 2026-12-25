@@ -5,6 +5,7 @@ use super::{
     document_proof::has_runtime_additions,
     evidence_props::{DIALOG_MODAL_PROP, literal},
     node_conversion::NodeConverter,
+    placed_files::PlacedFiles,
     shadow_conversion::convert_with_shadow_roots,
     shipped_identity::shipped_paths,
     static_evidence::{copy_static_document_evidence, static_document_evidence_map},
@@ -40,7 +41,7 @@ fn append_file_if_missing(files: &mut Vec<sm::SourceFile>, execution_bytes: &[u8
     );
 }
 
-fn normalize_runtime_locations(value: &mut Value, model_files: &BTreeSet<&str>, depth: usize) {
+fn normalize_runtime_locations(value: &mut Value, files: &mut PlacedFiles<'_>, depth: usize) {
     if depth > 96 {
         return;
     }
@@ -52,18 +53,18 @@ fn normalize_runtime_locations(value: &mut Value, model_files: &BTreeSet<&str>, 
                 let valid = location_object
                     .get("file")
                     .and_then(Value::as_str)
-                    .is_some_and(|file| model_files.contains(file));
+                    .is_some_and(|file| files.holds(file));
                 if !valid {
                     *location = json!({"file":"browserless-dom.json","line":1,"column":1,"start":0,"end":0});
                 }
             }
             for child in object.values_mut() {
-                normalize_runtime_locations(child, model_files, depth + 1);
+                normalize_runtime_locations(child, files, depth + 1);
             }
         }
         Value::Array(items) => {
             for child in items {
-                normalize_runtime_locations(child, model_files, depth + 1);
+                normalize_runtime_locations(child, files, depth + 1);
             }
         }
         _ => {}
@@ -110,8 +111,8 @@ pub(super) fn model_with_executed_root(
     } else {
         tree
     };
-    let model_files: BTreeSet<&str> = model.files.iter().map(|file| file.path.as_str()).collect();
-    let mut converter = NodeConverter::new(execution, project, base_url, &model_files);
+    let files = PlacedFiles::new(project, &model.files);
+    let mut converter = NodeConverter::new(execution, base_url, files);
     let is_fragment = static_document && matches!(selected.root, Node::Fragment(_));
     let is_whole_static_document = static_document && !is_fragment;
     let mut root = if is_fragment {
@@ -120,7 +121,8 @@ pub(super) fn model_with_executed_root(
         convert_with_shadow_roots(tree, &mut converter, false)?
             .ok_or_else(|| "execution output tree is not an element".to_owned())?
     };
-    normalize_runtime_locations(&mut root, &model_files, 0);
+    let mut files = converter.into_files();
+    normalize_runtime_locations(&mut root, &mut files, 0);
     let layout_gaps = LayoutGaps::of(execution);
     if layout_gaps.any() {
         stamp_layout_read_taint(&mut root);
@@ -144,6 +146,8 @@ pub(super) fn model_with_executed_root(
             location: Some(selected.location.clone()),
         });
     }
+    converted.files.extend(files.added());
+    converted.files.sort_by(|a, b| a.path.cmp(&b.path));
     append_file_if_missing(&mut converted.files, &execution_bytes);
     dui_expand::select_page_styles(&mut converted, &selected.id).map_err(|e| e.to_string())?;
     if is_whole_static_document && every_shipped_sheet_is_disabled(execution) {

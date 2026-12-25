@@ -1,10 +1,12 @@
 //! Checks on a real app that its screens in dui follow what its developer saves. The local server
-//! of the app and `dui serve RUN --server ORIGIN` run already; nothing here starts a process.
+//! of the app and `dui serve RUN --server ORIGIN` run already; only the comparison with a fresh dui
+//! starts one.
 //!
 //! `dui-live-check PLAN.json [LINE...]`: the plan names the servers, the run and the changes to
 //! save ([`plan::Plan`]); a line is a number of the maintainer's list of expectations.
 
 mod checks;
+mod fresh;
 mod live;
 mod plan;
 mod saved;
@@ -33,7 +35,7 @@ fn run() -> Result<bool, Box<dyn Error>> {
     let lines: Vec<u32> = arguments
         .map(|line| line.parse())
         .collect::<Result<_, _>>()?;
-    let mut live = Live::new(&plan)?;
+    let mut live = Live::new(&plan.viewer, &plan)?;
     let mut passed = true;
     for (line, name, check) in checks::ALL {
         if !lines.is_empty() && !lines.contains(&line) {

@@ -16,6 +16,7 @@ mod simple;
 pub mod animation;
 mod box_path;
 mod built_css;
+pub mod calculation;
 mod clip_shape;
 mod component;
 mod condition;
@@ -56,6 +57,7 @@ mod role;
 mod screen;
 mod settled;
 mod shadow;
+mod shared_styles;
 mod slot;
 mod source;
 mod stylesheet;
@@ -95,7 +97,7 @@ pub use clip_shape::{
 };
 pub use component::Component;
 pub use condition::Interaction;
-pub use control::{Control, ControlState, ThemeColor};
+pub use control::{Control, ControlPart, ControlState, ThemeColor};
 pub use declaration::{
     BuiltCssCascadeIncompleteness, BuiltCssCascadeProof, BuiltCssCascadeReference,
     FontSizeEvidence, StyleDeclarationProvenance, StyleSource, StyleSyntax, UnmodeledStyle,
@@ -175,6 +177,7 @@ pub use shadow::{
     ShadowRootProjection, ShadowSlot, ShadowSlotAssignment, ShadowStyleSheet, ShadowStyleSheetKind,
     ShadowStyleSheetStatus,
 };
+pub use shared_styles::{share_styles, shares_styles, unshare_styles, unshared_text};
 pub use simple::{
     PLACEMENT_AREA, PLACEMENT_TACTICS, SIMPLE_STYLES, SNAP_ALIGNMENTS, ShapeKind, SimpleInitial,
     SimpleStyle, SimpleValue, WILL_CHANGE, element_reference_id, layout_pending,

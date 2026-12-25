@@ -15,7 +15,9 @@ xxhash-rust = { path = "file-hash" }
 
 [dependencies]
 dui-core = { path = "../../crates/dui-core" }
+dui-loopback = { path = "../../crates/dui-loopback" }
 dui-render-gpui = { path = "../../adapters/render-gpui" }
+futures-channel = "0.3"
 gpui-kit = { version = "1.1.0", features = ["test-support"] }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp"] }
 png = "0.18.1"
@@ -23,8 +25,6 @@ rusqlite = { version = "0.43", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 smallvec = "1"
-
-[dev-dependencies]
 tempfile = "3"
 
 # The text system of the window, which tests can make away from the main thread. It is in the
