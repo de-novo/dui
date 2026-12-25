@@ -52,6 +52,8 @@ jobs:
       - run: npm run check:deps
       - run: npm ci
       - run: npm run check:style
+      - run: rustup target add wasm32-unknown-unknown
+      - run: npm run build:native-map
       - name: Test the scripts
         run: node --test scripts/*.test.m?s scripts/lib/*.test.mts adapters/route-inventory/*.test.mts
       - name: Test the browserless runtime
@@ -77,7 +79,6 @@ jobs:
           SOURCE_MODEL_BASE=FETCH_HEAD npm run check:source-model-additive
       - name: Keep the source model reader building for wasm
         run: |
-          rustup target add wasm32-unknown-unknown
           cargo check --locked -p dui-core --target wasm32-unknown-unknown
       - run: cargo test --locked -p dui --no-default-features --test viewer_build
       - run: npm ci --prefix fixtures/large-router

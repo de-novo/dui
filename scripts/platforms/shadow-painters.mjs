@@ -16,7 +16,7 @@ import {
   rectSegments,
   roundRectSegments,
   cornerRadii,
-} from "../../adapters/native-map/drawn-shapes.mjs";
+} from "../../adapters/native-map/rust.mts";
 import { blurSigma } from "./layer-filters.mjs";
 
 const PLAIN = { opacity: 1, blend: "source-over" };

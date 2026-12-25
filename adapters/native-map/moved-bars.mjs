@@ -3,7 +3,7 @@
 // `movedBars` of rules/input/content says what each bar does then: it gets lower, it leaves its
 // second row, it lies lower than its room, it leaves its room at the top, or it slides out of the
 // screen.
-import { sixDecimals } from "./rounding.mjs";
+import { sixDecimals } from "./rust.mts";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const lastName = (name) => name?.split(".").at(-1);

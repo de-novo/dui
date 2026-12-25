@@ -2,7 +2,7 @@
 // rules/input/theme-colors.v1.json. A theme gives its scheme color by color, copies the one
 // around it, or lets Material make one from a seed color (tonal-colors.mjs).
 import { readFileSync } from "node:fs";
-import { color } from "./color-values.mjs";
+import { color } from "./rust.mts";
 import { nameIn } from "./content-rules.mjs";
 import { colorIn, colorsOf } from "./look-colors.mjs";
 import { tonalScheme } from "./tonal-colors.mjs";

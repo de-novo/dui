@@ -61493,7 +61493,6 @@
        "paint": {
         "kind": "linearGradient",
         "angle": 90,
-        "repeating": true,
         "stops": [
          {
           "color": "#444444",
@@ -61517,7 +61516,8 @@
            "unit": "px"
           }
          }
-        ]
+        ],
+        "repeating": true
        }
       }
      ]

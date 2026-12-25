@@ -18,7 +18,7 @@ use super::logical_competitors::{
 };
 use super::property_names::canonical_animation_property;
 use super::rule_lookup::rule_index_by_id;
-use super::rule_state::rule_state_uncached;
+use super::rule_state::rule_state;
 use super::writing_proof::writing_proof;
 use crate::cascade::writing_mode;
 use dui_core::source_model as sm;
@@ -372,14 +372,11 @@ impl AnimationCandidates {
             if dui_css::rule_targets_pseudo_element(rule) {
                 continue;
             }
-            let values = animation_rule_ranked_values(ctx.table, rule);
-            if values.is_empty() {
-                continue;
-            }
-            let state = rule_state_uncached(rule, rule_index, ctx).0;
+            let state = rule_state(rule, rule_index, ctx).0;
             if state == Tri::No {
                 continue;
             }
+            let values = animation_rule_ranked_values(ctx.table, rule);
             for (property, raw, rank) in values {
                 if state == Tri::Yes {
                     out.prove(&property, rank);

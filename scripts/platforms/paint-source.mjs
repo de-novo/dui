@@ -19,7 +19,7 @@
 // size { width, height } in the units it is drawn in where the call depends on it.
 // `antialias` and `dither` are the paint's settings of the same names.
 
-import { color } from "../../adapters/native-map/color-values.mjs";
+import { color } from "../../adapters/native-map/rust.mts";
 import { meshSource } from "../../adapters/native-map/mesh-gradient.mjs";
 
 const TILES = {

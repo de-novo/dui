@@ -6,7 +6,7 @@ import { pathToFileURL } from "node:url";
 import Ajv2020 from "ajv/dist/2020.js";
 import { nativeMotion } from "../../adapters/native-map/motion-facts.mjs";
 import { convertElement } from "./convert.mjs";
-import { pathDataSegments } from "../../adapters/native-map/path-data.mjs";
+import { pathDataSegments } from "../../adapters/native-map/rust.mts";
 
 const schema = JSON.parse(readFileSync(new URL("../../schemas/source-model.v1.schema.json", import.meta.url), "utf8"));
 const ajv = new Ajv2020({ strict: false });

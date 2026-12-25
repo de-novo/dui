@@ -73,7 +73,7 @@ function processExternalResource(element) {
   if (declared.failed) return fail('declared-failure', 'declared');
   if (declared.response || declaredExact === 'loaded') return load('declared', { provenance: 'mock' });
   if (raw.startsWith('data:image/')) return load('data-url');
-  const local = resolveLocal(raw);
+  const local = resolveLocal(raw, false, 'image');
   if (local) {
     try {
       const bytes = readArtifact(local);

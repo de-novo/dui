@@ -12,7 +12,7 @@
 // the atlas with the sprite's `sourceRect`. `scale` is an asset's pixels in a unit.
 // `shading` is a paint that replaces the colors of the picture and keeps its alpha.
 import { interpolation, modelPaint, pictureOf } from "./paint-source.mjs";
-import { rectSegments } from "../../adapters/native-map/drawn-shapes.mjs";
+import { rectSegments } from "../../adapters/native-map/rust.mts";
 
 const rectangle = ({ left, top, right, bottom }) => [
   left,
