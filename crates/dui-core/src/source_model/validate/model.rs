@@ -3,6 +3,7 @@
 use super::check::Check;
 use super::text::{is_relative_path, is_sha256};
 use crate::source_model::SCHEMA_VERSION;
+use crate::source_model::edge::normalize_route;
 use crate::source_model::item_schema::ItemSchema;
 use crate::source_model::model::Diagnostic;
 use crate::source_model::screen::Screen;
@@ -180,6 +181,15 @@ impl<'a> Check<'a> {
             self.error(
                 format!("{pointer}/routeTemplate"),
                 "must start with / and have no concrete route",
+            );
+        }
+        if let Some(end) = &screen.ends_at
+            && (!end.starts_with('/')
+                || screen.route.as_deref().map(normalize_route) == Some(normalize_route(end)))
+        {
+            self.error(
+                format!("{pointer}/endsAt"),
+                "must start with / and be another route than the screen's own",
             );
         }
         if !self.components.contains_key(screen.component.as_str()) {

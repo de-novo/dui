@@ -17,7 +17,7 @@ use super::{
             empty_measurement_input, measurement_box_lookups, measurement_read_evidence,
             replay_limit_evidence,
         },
-        navigation::archive_navigation_target,
+        navigation::navigation_destination,
         probe::execute_probe_detailed,
         probe_context::{ProbeContext, ProbeFailure},
         request::PrepareModelRequest,
@@ -201,17 +201,19 @@ impl<'a> LayoutBridge<'a> {
         SnapshotRoutes {
             request: &self.context.base_url,
             source: (self.component, self.context.proof_url()),
-            destination: archive_navigation_target(
+            destination: navigation_destination(
                 self.source,
                 self.component,
                 self.context,
                 &run.output,
             )
-            .and_then(|(screen, proof)| {
+            .and_then(|destination| {
                 Some((
                     run.output["settledUrl"].as_str()?.to_owned(),
-                    screen.component.as_str(),
-                    proof,
+                    destination
+                        .screen
+                        .map_or(self.component, |screen| screen.component.as_str()),
+                    destination.url,
                 ))
             }),
         }

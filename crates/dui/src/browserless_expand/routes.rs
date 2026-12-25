@@ -73,7 +73,7 @@ fn route_matches_template(route: &str, template: &str) -> bool {
     })
 }
 
-fn screen_matches_route(screen: &sm::Screen, route: &str) -> bool {
+pub(super) fn screen_matches_route(screen: &sm::Screen, route: &str) -> bool {
     if let Some(exact) = screen.route.as_deref()
         && normalize_route_path(exact) == route
     {
