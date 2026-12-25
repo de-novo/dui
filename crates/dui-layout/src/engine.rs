@@ -31,6 +31,7 @@ mod facts;
 mod fitted_rows;
 mod fitting_alternative;
 mod fixed;
+mod flex_lines;
 mod flex_shares;
 mod flexible_rows;
 mod float_after_text;
