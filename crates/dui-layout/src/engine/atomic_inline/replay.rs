@@ -239,7 +239,11 @@ pub(in crate::engine) fn replay_inside_tables(
     available: Size<AvailableSpace>,
 ) -> Result<(), LayoutError> {
     let mut part = Part::new();
-    let mut open: Vec<NodeId> = builder.table_grids.iter().map(|table| table.node()).collect();
+    let mut open: Vec<NodeId> = builder
+        .table_grids
+        .iter()
+        .map(|table| table.node())
+        .collect();
     while let Some(node) = open.pop() {
         if part.insert(u64::from(node)) {
             open.extend(builder.tree.children(node)?);
