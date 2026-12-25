@@ -12,6 +12,17 @@
 use std::cell::{Cell, RefCell};
 use web_time::Instant;
 
+#[cfg(target_family = "wasm")]
+#[wasm_bindgen::prelude::wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(js_namespace = console, js_name = log)]
+    pub(crate) fn say(text: &str);
+}
+#[cfg(not(target_family = "wasm"))]
+pub(crate) fn say(text: &str) {
+    eprintln!("{text}");
+}
+
 /// How far the runs of a card have come.
 #[derive(Default)]
 pub(crate) struct Progress {
@@ -120,7 +131,9 @@ pub(crate) fn late() -> bool {
 
 /// The step stops in the middle and is painted again in the next run. It has to get further
 /// each time.
+#[track_caller]
 pub(crate) fn again() {
+    crate::turns::say(&format!("STUCK again {}", std::panic::Location::caller()));
     AGAIN.set(true);
 }
 
@@ -172,6 +185,9 @@ pub(crate) fn run(progress: &mut Progress, until: Instant, paint: impl FnOnce())
     paint();
     RUN.replace(outer).is_none_or(|run| {
         progress.trail = run.trail;
+        if run.over {
+            crate::turns::say(&format!("STUCK trail {:?}", progress.trail));
+        }
         !run.over
     })
 }

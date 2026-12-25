@@ -231,7 +231,14 @@ impl Card {
             let picture = picture.as_ref();
             picture.map_or(Way::Anew, |picture| picture.way(&look, moves))
         };
+        let had = kept.next.is_some();
         let next = kept.take_next(&look, moves);
+        if had && next.is_none() {
+            crate::turns::say(&format!(
+                "STUCK dropped at {:?} zoom {} shown {:?}",
+                look.place.origin, look.place.zoom, look.shown
+            ));
+        }
         if way(&kept.picture) == Way::Anew {
             if pace.take() {
                 match self.further(next, &look, pace, window, cx) {
