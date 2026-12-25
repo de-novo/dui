@@ -3,6 +3,7 @@
 
 use crate::{
     restyle::{Restyle, SheetHistory},
+    served_documents,
     served_inputs::{ServedInput, ServedInputs, ask, digest},
     served_texts::{PackedText, ServedTexts},
 };
@@ -14,6 +15,9 @@ use url::Url;
 
 /// The digests that the screens recorded for each address.
 pub(crate) type Recorded = BTreeMap<ServedInput, BTreeSet<Option<String>>>;
+
+/// One file by an older and by a newer address.
+type Pair = (ServedInput, ServedInput);
 
 /// What the server answers now, and what is proven about the answers that differ.
 #[derive(Default)]
@@ -138,29 +142,46 @@ impl ServedChanges {
                     answers.restyled.insert((input.clone(), digest), restyle);
                 }
             }
-            if input.destination == "script" {
-                readdressed.extend(before.into_iter().filter_map(|before| {
-                    let pairs = self.texts.readdressed(before, now)?;
-                    let pairs = pairs.iter();
-                    let pairs: Option<Vec<_>> = pairs
-                        .map(|(old, new)| Some((input.import(old)?, input.import(new)?)))
-                        .collect();
-                    Some(((input.clone(), before.to_owned()), pairs?))
-                }));
-            }
+            readdressed.extend(before.into_iter().filter_map(|before| {
+                let pairs = self.readdressed(input, before, now)?;
+                Some(((input.clone(), before.to_owned()), pairs))
+            }));
         }
-        // An import with another address is the same one if the server answers the same for both.
-        let imported = readdressed.iter().flat_map(|(_, pairs)| pairs);
-        let imported = imported.flat_map(|(old, new)| [old.clone(), new.clone()]);
-        let imported = self.answers(origin, imported.collect())?;
-        let same = |(old, new): &(ServedInput, ServedInput)| {
-            let answer = |input| imported.get(input).and_then(Option::as_ref);
+        // A file with another address is the same one if the server answers the same for both.
+        let named = readdressed.iter().flat_map(|(_, pairs)| pairs);
+        let named = named.flat_map(|(old, new)| [old.clone(), new.clone()]);
+        let named = self.answers(origin, named.collect())?;
+        let same = |(old, new): &Pair| {
+            let answer = |input| named.get(input).and_then(Option::as_ref);
             answer(old).is_some() && answer(old) == answer(new)
         };
         let readdressed = readdressed.into_iter();
         let same = readdressed.filter(|(_, pairs)| pairs.iter().all(same));
         answers.same.extend(same.map(|(older, _)| older));
         Some(())
+    }
+
+    /// The files that the text `now` of `input` names by another address than the text `before`,
+    /// by both; nothing when the texts differ in anything else.
+    fn readdressed(&self, input: &ServedInput, before: &str, now: &str) -> Option<Vec<Pair>> {
+        match input.destination.as_str() {
+            "script" => {
+                let pairs = self.texts.readdressed(before, now)?;
+                let pairs = pairs.iter();
+                pairs
+                    .map(|(old, new)| Some((input.import(old)?, input.import(new)?)))
+                    .collect()
+            }
+            "document" => {
+                let (before, now) = (self.texts.text(before)?, self.texts.text(now)?);
+                let pairs = served_documents::readdressed(&before, &now)?;
+                let pairs = pairs.iter();
+                pairs
+                    .map(|(old, new)| Some((input.linked(old)?, input.linked(new)?)))
+                    .collect()
+            }
+            _ => None,
+        }
     }
 }
 

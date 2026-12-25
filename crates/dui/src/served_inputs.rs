@@ -1,7 +1,7 @@
 //! What a screen loaded from the running local server, and whether the server still answers the
 //! same. This tells which screens a change reaches, without running them.
 
-use crate::loopback;
+use crate::{loopback, served_documents::Link};
 use serde::Deserialize;
 use serde_json::Value;
 use sha2::{Digest as _, Sha256};
@@ -23,9 +23,9 @@ pub(crate) struct ServedInput {
 }
 
 impl ServedInput {
-    /// A script or a stylesheet.
+    /// A document, a script or a stylesheet.
     pub(crate) fn is_text(&self) -> bool {
-        matches!(self.destination.as_str(), "script" | "style")
+        matches!(self.destination.as_str(), "document" | "script" | "style")
     }
 
     fn is_script(&self) -> bool {
@@ -49,6 +49,15 @@ impl ServedInput {
         Some(Self {
             url: url.ok()?.to_string(),
             destination: self.destination.clone(),
+        })
+    }
+
+    /// What this document loads for `link`.
+    pub(crate) fn linked(&self, link: &Link) -> Option<Self> {
+        let url = Url::parse(&self.url).ok()?.join(&link.written).ok()?;
+        Some(Self {
+            url: url.to_string(),
+            destination: link.destination.to_owned(),
         })
     }
 }

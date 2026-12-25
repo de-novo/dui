@@ -199,3 +199,53 @@ fn an_import_of_something_else_is_a_change() {
         .expect("answers");
     assert!(harmless(&server, &recorded, &answers).is_empty());
 }
+
+/// Whether the document `before` needs no loading when the server answers `after` and `files`.
+fn same_document(before: &str, after: &str, files: &[(&str, &str)]) -> bool {
+    let server = Server::new(&[
+        ("/main.js", "main()"),
+        ("/a.css", ".a{}"),
+        ("/page", before),
+    ]);
+    let document = ServedInput {
+        destination: "document".to_owned(),
+        ..server.script("/page")
+    };
+    let recorded = Recorded::from([(
+        document.clone(),
+        BTreeSet::from([Some(digest(before.as_bytes()))]),
+    )]);
+    let mut changes = ServedChanges::default();
+    let mut look = || changes.look(&server.origin, &recorded, &[]);
+    look().expect("the server answers");
+    server.save(&[("/page", after)]);
+    server.save(files);
+    let answers = look().expect("the server answers");
+    let proof = answers.harmless(&document, &digest(before.as_bytes()));
+    matches!(proof, Some(Harmless::Same))
+}
+
+#[test]
+fn a_document_whose_script_has_only_another_address_is_the_same() {
+    let page = "<!doctype html><title>a</title><link rel=\"stylesheet\" href=\"a.css\"><div id=\"root\"></div><script type=\"module\" src=\"/main.js\"></script>";
+    let saved = page.replace("/main.js", "/main.js?t=1&amp;v=2");
+    assert!(same_document(page, &saved, &[]));
+    assert!(same_document(&saved, page, &[]));
+    assert!(same_document(
+        page,
+        &page.replace("a.css", "a.css?t=1"),
+        &[]
+    ));
+    let other = [("/other.js", "other()")];
+    for after in [
+        page.replace("/main.js", "/other.js"),
+        page.replace("root", "app"),
+        page.replace("<title>a", "<title>b"),
+        page.replace("type=\"module\" src=\"/main.js\"", "src=\"/main.js?t=1\""),
+        page.replace("rel=\"stylesheet\"", "rel=\"icon\""),
+        format!("{saved}<script src=\"/main.js\"></script>"),
+        saved.replace("<title>", "<base href=\"/x/\"><title>"),
+    ] {
+        assert!(!same_document(page, &after, &other), "{after}");
+    }
+}
