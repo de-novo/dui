@@ -71,20 +71,27 @@ pub(super) fn unless_repaired<T>(
     (!ended(&repaired)).then_some(end)
 }
 
-/// Waits while a page computes for long, after a change of what it loaded into `inputs`. True as soon
-/// as the server has another version of what came with that change: the page cannot hear of it.
+/// What a page has loaded of `inputs` that its picture does not show yet. It has older files as well,
+/// which may have another version for as long as it is open.
+pub(super) fn newer_than_pictured(
+    inner: &Inner,
+    screen: &str,
+    mut inputs: ServedInputs,
+) -> ServedInputs {
+    let pictured = inner.lock().map(|state| state.screens.loaded(screen));
+    let pictured = pictured.unwrap_or_default();
+    inputs.retain(|input, answer| !input.is_document() && pictured.get(input) != Some(answer));
+    inputs
+}
+
+/// Waits while a page computes for long over `loaded`, which is newer than its picture. True as soon
+/// as the server has another version of that: the page cannot hear of it.
 pub(super) fn is_overtaken(
     inner: &Inner,
     screen: &str,
-    inputs: &ServedInputs,
+    loaded: ServedInputs,
     computes: &dyn Fn() -> bool,
 ) -> bool {
-    let pictured = inner.lock().map(|state| state.screens.loaded(screen));
-    let mut loaded = inputs.clone();
-    // The page has older files as well, which may have another version for as long as it is open.
-    loaded.retain(|input, answer| {
-        !input.is_document() && pictured.as_ref().and_then(|it| it.get(input)) != Some(answer)
-    });
     let page = Ended {
         likely: loaded.keys().take(LIKELY_FILES).cloned().collect(),
         loaded,

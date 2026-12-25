@@ -26,6 +26,8 @@ pub const PATIENCE: Duration = Duration::from_secs(60);
 #[derive(Clone, Default)]
 pub struct Server {
     files: Arc<Mutex<BTreeMap<String, Option<String>>>>,
+    /// What only the first question for a path gets.
+    firsts: Arc<Mutex<BTreeMap<String, String>>>,
     streams: Arc<Mutex<Vec<TcpStream>>>,
     /// Whether it tells all open pages of a file that it refuses, each time it is asked for.
     pub is_loud: Arc<AtomicBool>,
@@ -70,7 +72,9 @@ impl Server {
             streams.push(stream);
             return;
         }
+        let first = self.firsts.lock().expect("firsts").remove(&path);
         let file = self.files.lock().expect("files").get(&path).cloned();
+        let file = first.map(Some).or(file);
         let (status, text) = match file {
             Some(Some(text)) => ("200 OK", text),
             Some(None) => {
@@ -115,6 +119,13 @@ impl Server {
     pub fn give(&self, path: &str, text: Option<String>) {
         let mut files = self.files.lock().expect("files");
         files.insert(path.to_owned(), text);
+    }
+
+    /// Gives `text` to whoever asks first for `path`, and `later` to all others.
+    pub fn give_once(&self, path: &str, text: String, later: &str) {
+        self.give(path, Some(later.to_owned()));
+        let mut firsts = self.firsts.lock().expect("firsts");
+        firsts.insert(path.to_owned(), text);
     }
 
     /// Lets everyone who asks for one of `paths` wait for the answer.

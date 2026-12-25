@@ -123,6 +123,31 @@ fn a_repair_ends_the_page_that_computes_since_the_save_before() {
 }
 
 #[test]
+fn a_repair_ends_the_page_that_computes_while_it_opens() {
+    let server = Server::default();
+    // One page gives the first picture, and the one that stays open is saved into a loop.
+    server.give_once("/part.js", text("four notes"), LOOP);
+    let viewer = Viewer::open(&server, SCRIPT);
+    let good = viewer.until("the first picture shows", is_current);
+    assert!(viewer.picture(&good).contains("four notes"));
+    let started = Instant::now();
+    while server.questions("/part.js") < 2 {
+        assert!(started.elapsed() < PATIENCE, "no page stays open");
+        thread::sleep(Duration::from_millis(50));
+    }
+    let computing = viewer.until("the card says it computes", |card| !is_current(card));
+    assert_eq!(computing.condition, "computing", "{computing:?}");
+    assert_eq!(computing.picture, good.picture);
+
+    server.give("/part.js", Some(text("five notes")));
+    let next = viewer.until("the repair shows", |card| {
+        card.condition == "failed" || is_current(card) && card.picture != good.picture
+    });
+    assert!(is_current(&next), "the limit was waited for: {next:?}");
+    assert!(viewer.picture(&next).contains("five notes"));
+}
+
+#[test]
 fn a_page_whose_process_ends_while_it_takes_a_change_in_is_opened_again() {
     let server = Server::default();
     server.give("/part.js", Some(text("four notes")));
