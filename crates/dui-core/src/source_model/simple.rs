@@ -741,7 +741,7 @@ simple_styles! {
         SimpleValue::TabStops(&["none"]);
     InvisibleCharacterMarks, "invisibleCharacterMarks", true, true, SimpleInitial::Keyword("none"),
         SimpleValue::Groups { single: &["none"],
-        groups: &[&["spaces"], &["tabs"], &["line-breaks"], &["controls"]] };
+        groups: &[&["spaces"], &["tabs"], &["separators"], &["line-breaks"], &["controls"], &["ignorables"]] };
     SymbolVariant, "symbolVariant", true, false, SimpleInitial::Keyword("none"),
         SimpleValue::Groups { single: &["none"], groups: &[&["circle", "square", "rectangle"],
         &["fill"], &["slash"]] };
