@@ -12,9 +12,11 @@ mod capture;
 mod chrome;
 mod colors;
 mod compare;
+mod drawings;
 mod ink;
 mod model;
 mod picture;
+mod same_place;
 mod words;
 
 use serde_json::{Value, json};

@@ -1,6 +1,6 @@
 //! One screen as dui draws it against the same screen in Chrome.
 
-use crate::{colors, ink, model::Paths, picture::Picture, words};
+use crate::{colors, drawings, ink, model::Paths, picture::Picture, words};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, fs};
@@ -10,12 +10,12 @@ const FAR: f64 = 4.0;
 const COLOR: u8 = 24;
 
 #[derive(Deserialize)]
-struct Element {
-    xpath: String,
-    tag: String,
-    class: String,
-    rect: [f64; 4],
-    seen: bool,
+pub struct Element {
+    pub xpath: String,
+    pub tag: String,
+    pub class: String,
+    pub rect: [f64; 4],
+    pub seen: bool,
     css: Value,
 }
 
@@ -281,6 +281,7 @@ pub fn compare(model: &str, dui: &str, chrome: &str) -> Result<Value, String> {
     );
     let places = own.differing(&other, COLOR)?;
     let each = words::compare(&words, &report, &paths, (&own, &other));
+    let drawn = drawings::compare(&elements, (&own, &other));
     let size = (own.width as f64, own.height as f64);
     let known = report["boxes"].as_array().into_iter().flatten();
     let known = known
@@ -303,6 +304,7 @@ pub fn compare(model: &str, dui: &str, chrome: &str) -> Result<Value, String> {
         "boxes": boxes(&elements, &known, &paths, size),
         "texts": texts(words, &report, &paths, size),
         "words": each,
+        "drawings": drawn,
         "colors": painted,
         "ink": ink::compare(&report["texts"], &own, &other),
         "blame": blame(&elements, &places, &paths),
