@@ -436,6 +436,6 @@ impl Viewer {
             .selected
             .and_then(|i| failures.get(&(self.generation, i)))
             .map_or(&[][..], Vec::as_slice);
-        issue_lines(unresolved, &frame.report, failures)
+        issue_lines(unresolved, frame.known_report().as_deref(), failures)
     }
 }

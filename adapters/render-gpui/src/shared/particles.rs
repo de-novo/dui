@@ -47,7 +47,7 @@ impl SharedPainter<'_> {
         let mask = crate::transform::local_mask(window);
         let unit = |length: Pixels| f64::from(f32::from(length) / self.scale);
         let view = sm::ParticleView {
-            page: node.particle_view.unwrap_or(FLAT),
+            page: node.particle_view.as_deref().copied().unwrap_or(FLAT),
             area: [
                 unit(mask.left() - origin.x),
                 unit(mask.top() - origin.y),

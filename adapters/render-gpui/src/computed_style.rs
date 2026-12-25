@@ -410,6 +410,18 @@ pub(crate) fn compute_style_in(
     env: &RenderEnv,
     units: ElementUnits<'_>,
 ) -> ComputedStyle {
+    compute_wanted_style(node, parent_values, tokens, env, units, &|_| true)
+}
+
+/// The same without the declarations of properties that are not `wanted`.
+pub(crate) fn compute_wanted_style(
+    node: &Value,
+    parent_values: &BTreeMap<String, RValue>,
+    tokens: &BTreeMap<String, Value>,
+    env: &RenderEnv,
+    units: ElementUnits<'_>,
+    wanted: &dyn Fn(&str) -> bool,
+) -> ComputedStyle {
     let mut values = BTreeMap::new();
     for (property, value) in parent_values {
         if is_inherited(property) {
@@ -444,6 +456,7 @@ pub(crate) fn compute_style_in(
             .and_then(Value::as_array)
             .into_iter()
             .flatten()
+            .filter(|declaration| wanted(declaration["property"].as_str().unwrap_or_default()))
             .filter(|declaration| condition_applies(declaration.get("when"), env))
             .map(|declaration| (property_name(declaration), declaration))
             .filter(move |(property, _)| !replaced || shared::replaced_element::applies(property))

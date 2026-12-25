@@ -3,7 +3,7 @@
 //! screen without one is drawn when it comes into view.
 
 use super::Archive;
-use crate::{RenderEnv, memory};
+use crate::{RenderEnv, memory, model_in_turns::free_left};
 use gpui::{Window, WindowTextSystem};
 use std::rc::Rc;
 
@@ -130,8 +130,8 @@ impl Archive {
     pub fn draw_next(&mut self, env: &RenderEnv, surface: &Surface) -> bool {
         let in_view = self.frames.in_view.iter();
         let next = in_view.copied().find(|&card| {
-            self.cards.get(card).is_some_and(|card| card.waits)
-                && (self.has_room() || self.least_important(card).is_some())
+            let waits = |card: &super::Card| card.waits && card.has_model();
+            self.cards.get(card).is_some_and(waits) && self.can_have_room(card)
         });
         if let Some(card) = next {
             self.draw(card, env, surface);
@@ -144,6 +144,7 @@ impl Archive {
         if !self.cards[index].has_model() {
             return;
         }
+        free_left(|| false);
         // The most important screen is drawn also when all others gave their pictures up.
         if !self.make_room(index) && self.frames.rank(index) != 0 {
             let card = &mut self.cards[index];
@@ -169,8 +170,15 @@ impl Archive {
         memory::held() <= self.frames.limit / 2
     }
 
+    /// Whether there is memory to draw `card`, or less important pictures that can go for it.
+    pub(super) fn can_have_room(&self, card: usize) -> bool {
+        self.has_room() || self.least_important(card).is_some()
+    }
+
     fn has_room(&self) -> bool {
-        memory::held() <= self.frames.limit
+        let fits = || memory::held() <= self.frames.limit;
+        // What is left of a model must not cost a screen its picture.
+        fits() || !free_left(|| false) && fits()
     }
 
     /// Gives pictures up until there is room to draw `card`; false when only more important

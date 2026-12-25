@@ -3,10 +3,11 @@
 use super::{
     broken_image, clip_path,
     context::{SharedPaintContext, is_image},
-    controls::is_control_tag,
+    controls::{is_control_tag, restyling},
     first_line, media_controls,
+    node_table::without_origins,
     paint_units::ElementUnits,
-    placeholder,
+    placeholder, style_table,
     style_values::{Values, color_value, number},
     text_font, vector_values,
 };
@@ -15,9 +16,18 @@ use crate::{
     resolve_style_value, top_layer::Opacity,
 };
 use dui_core::source_model::{self as sm};
-use dui_layout::{LengthUnitsById, drawing_text::DrawingTextLayouts};
+use dui_layout::{
+    LengthUnitsById,
+    drawing_text::DrawingTextLayouts,
+    turns::{finish, turn},
+};
 use serde_json::{Value, json};
-use std::{collections::BTreeMap, rc::Rc};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    pin::Pin,
+    rc::Rc,
+    sync::Arc,
+};
 
 // Most boxes only need the tag for painting and the location for inspection.
 // Cloning every ancestor's children here retains overlapping copies of the tree.
@@ -66,42 +76,47 @@ pub(super) fn paint_node(node: &Value) -> Value {
 
 /// A control with the text and the options inside it. The elements in it are painted from their
 /// own entries, so their styles are left out: on a page of buttons they were most of what a
-/// picture held. Of its own styles a control asks only which there are and whether the browser's
-/// style sheet has them.
+/// picture held. Of its own styles a control asks only whether one takes its native look away
+/// ([`restyling`]), so the first that does stands for all.
 fn control_node(node: &Value) -> Value {
     let mut kept = unstyled(node);
-    if let Some(style) = node.get("style").and_then(Value::as_array) {
-        let names = style.iter().map(|declaration| {
-            json!({"property": declaration["property"],
-                "from": {"syntax": declaration["from"]["syntax"]}})
-        });
-        kept["style"] = names.collect();
+    if let Some(property) = restyling(node) {
+        kept["style"] = json!([{ "property": property }]);
     }
     kept
 }
 
-/// A node and what is in it, without styles.
+/// A control and what is in it, without styles and without what says where its values come
+/// from.
 fn unstyled(node: &Value) -> Value {
     let Value::Object(fields) = node else {
         return node.clone();
     };
-    let fields = fields.iter().filter(|(name, _)| *name != "style");
-    let kept = fields.map(|(name, value)| {
-        let value = match (name.as_str(), value) {
-            ("children", Value::Array(children)) => children.iter().map(unstyled).collect(),
-            ("generatedBoxes", Value::Object(boxes)) => {
-                let boxes = boxes.iter();
-                Value::Object(
-                    boxes
-                        .map(|(side, node)| (side.clone(), unstyled(node)))
-                        .collect(),
-                )
-            }
-            _ => value.clone(),
-        };
-        (name.clone(), value)
-    });
-    Value::Object(kept.collect())
+    let own = fields
+        .iter()
+        .filter(|(name, _)| !matches!(name.as_str(), "style" | "children" | "generatedBoxes"));
+    let mut kept = without_origins(own);
+    if let Some(Value::Array(children)) = fields.get("children") {
+        kept.insert("children".into(), children.iter().map(content).collect());
+    }
+    if let Some(Value::Object(boxes)) = fields.get("generatedBoxes") {
+        let boxes = boxes.iter();
+        let boxes = boxes.map(|(side, node)| (side.clone(), content(node)));
+        kept.insert("generatedBoxes".into(), Value::Object(boxes.collect()));
+    }
+    Value::Object(kept)
+}
+
+/// What is in a control, for its text and its options. A drawing without text has neither.
+fn content(node: &Value) -> Value {
+    if node["tag"] == "svg" && crate::descendant_text(node).is_ok_and(|text| text.is_empty()) {
+        return json!({ "kind": "element", "tag": "svg", "id": node["id"] });
+    }
+    let mut kept = unstyled(node);
+    if let Some(fields) = kept.as_object_mut() {
+        fields.retain(|name, _| !matches!(name.as_str(), "location" | "unresolvedStyle"));
+    }
+    kept
 }
 
 fn json_id(node: Option<&Value>) -> Value {
@@ -149,7 +164,7 @@ fn with_list_markers(root: &Value) -> Option<Value> {
 #[derive(Clone, Copy)]
 struct Inherited<'a> {
     opacity: Opacity,
-    values: &'a Values,
+    values: &'a Arc<Values>,
     decorations: &'a [Rc<DecoratingBox>],
 }
 
@@ -160,34 +175,38 @@ struct Document<'a> {
     env: &'a RenderEnv,
 }
 
-fn collect_shared_styles(
-    node: &Value,
-    inherited: Inherited<'_>,
-    document: Document<'_>,
-    context: &mut SharedPaintContext,
-) {
-    // The first letter sits inside the element that holds the first text, as layout puts
-    // it, and inherits colour, opacity and decorations from there (CSS Pseudo 4 §2.3).
-    if node.pointer("/generatedBoxes/firstLetter").is_some()
-        && let Some(attached) = attached_first_letter(node)
-    {
-        return collect_shared_styles(&attached, inherited, document, context);
-    }
-    match node.get("kind").and_then(Value::as_str).unwrap_or_default() {
-        "element" | "layer" => collect_element(node, inherited, document, context),
-        "text" | "placeholder" => collect_leaf(node, inherited, context),
-        "fragment" => {
-            for child in node
-                .get("children")
-                .and_then(Value::as_array)
-                .into_iter()
-                .flatten()
-            {
-                collect_shared_styles(child, inherited, document, context);
-            }
+/// Collects a node and what is in it, in turns.
+fn collect_shared_styles<'a>(
+    node: &'a Value,
+    inherited: Inherited<'a>,
+    document: Document<'a>,
+    context: &'a mut SharedPaintContext,
+) -> Pin<Box<dyn Future<Output = ()> + 'a>> {
+    Box::pin(async move {
+        turn().await;
+        // The first letter sits inside the element that holds the first text, as layout puts
+        // it, and inherits colour, opacity and decorations from there (CSS Pseudo 4 §2.3).
+        if node.pointer("/generatedBoxes/firstLetter").is_some()
+            && let Some(attached) = attached_first_letter(node)
+        {
+            return collect_shared_styles(&attached, inherited, document, context).await;
         }
-        _ => {}
-    }
+        match node.get("kind").and_then(Value::as_str).unwrap_or_default() {
+            "element" | "layer" => collect_element(node, inherited, document, context).await,
+            "text" | "placeholder" => collect_leaf(node, inherited, context),
+            "fragment" => {
+                for child in node
+                    .get("children")
+                    .and_then(Value::as_array)
+                    .into_iter()
+                    .flatten()
+                {
+                    collect_shared_styles(child, inherited, document, context).await;
+                }
+            }
+            _ => {}
+        }
+    })
 }
 
 fn collect_leaf(node: &Value, inherited: Inherited<'_>, context: &mut SharedPaintContext) {
@@ -219,7 +238,7 @@ fn element_units<'u>(units: &'u LengthUnitsById, node: &Value) -> ElementUnits<'
         .map_or(ElementUnits::Unknown, ElementUnits::Layout)
 }
 
-fn collect_element(
+async fn collect_element(
     node: &Value,
     inherited: Inherited<'_>,
     document: Document<'_>,
@@ -252,50 +271,54 @@ fn collect_element(
         .unwrap_or(1.)
         .clamp(0., 1.) as f32;
     let id = node.get("id").and_then(Value::as_str);
+    let values = style_table::share(computed.values);
     if let Some(id) = id {
         if !clips.is_empty() {
             context.clips.insert(id.into(), clips);
         }
-        record_colors(node, id, &computed, context);
-        record_marker_color(node, id, &computed.values, document, context);
-        record_boxes(node, id, &computed.values, opacity, context);
+        record_colors(node, id, (&values, &computed.declared), context);
+        record_marker_color(node, id, &values, document, context);
+        record_boxes(node, id, &values, opacity, context);
         // The later steps of the context change only corner radii and first-line colours,
         // which the words of a placeholder do not have.
         let own = element_units(&units, node);
-        if let Some(style) = placeholder::style(node, &computed.values, tokens, env, own) {
+        if let Some(style) = placeholder::style(node, &values, tokens, env, own) {
             context.placeholders.insert(id.to_owned(), style);
         }
         // SVG painting walks the children of the drawing.
-        let entry = if node["tag"] == "svg" {
-            let own_units = |node: &Value| element_units(&units, node);
-            vector_values::drawing(node, inherited.values, tokens, env, &own_units, true)
+        if node["tag"] == "svg" {
+            let drawing = vector_values::Drawing {
+                tokens,
+                env,
+                units: &|node: &Value| element_units(&units, node),
+            };
+            context.keep_drawing(id, drawing.copy(node, inherited.values));
         } else {
-            paint_node(node)
-        };
-        context.nodes.insert(id.to_owned(), entry);
+            context.nodes.insert(id.to_owned(), paint_node(node));
+        }
     }
     let decorations = crate::decoration::propagate(
         inherited.decorations,
         id.unwrap_or_default(),
-        &computed.values,
+        &values,
         node.get("tag")
             .and_then(Value::as_str)
             .is_some_and(is_control_tag),
     );
-    let effect = id.filter(|_| crate::effects::glyph_effect(&computed.values, env));
+    let effect = id.filter(|_| crate::effects::glyph_effect(&values, env));
     if let Some(id) = effect {
         context.effect_chain.push(id.to_owned());
     }
     let handed_down = Inherited {
-        opacity: inherited.opacity.inside(&computed.values, opacity),
-        values: &computed.values,
+        opacity: inherited.opacity.inside(&values, opacity),
+        values: &values,
         decorations: &decorations,
     };
     for child in crate::drawn_children(node) {
         if let Some(id) = id {
             collect_parents(child, id, context);
         }
-        collect_shared_styles(child, handed_down, document, context);
+        collect_shared_styles(child, handed_down, document, context).await;
     }
     if effect.is_some() {
         context.effect_chain.pop();
@@ -306,7 +329,7 @@ fn collect_element(
 fn record_colors(
     node: &Value,
     id: &str,
-    computed: &ComputedStyle,
+    (values, declared): (&Values, &BTreeSet<String>),
     context: &mut SharedPaintContext,
 ) {
     // The UA link colour is the element's own too: `::first-line` does not
@@ -314,13 +337,13 @@ fn record_colors(
     if crate::is_link(node) {
         context.declared_colors.insert(id.to_owned());
     }
-    if !computed.declared.contains("color") {
+    if !declared.contains("color") {
         return;
     }
     context.declared_colors.insert(id.to_owned());
     if node.get("tag").and_then(Value::as_str) == Some(sm::GENERATED_FIRST_LINE_TAG)
         && let Some(host) = context.parents.get(id).cloned()
-        && let Some(color) = color_value(&computed.values, "color")
+        && let Some(color) = color_value(values, "color")
     {
         let entry = first_line::FirstLine {
             color,
@@ -364,7 +387,7 @@ fn record_marker_color(
 fn record_boxes(
     node: &Value,
     id: &str,
-    values: &Values,
+    values: &Arc<Values>,
     opacity: f32,
     context: &mut SharedPaintContext,
 ) {
@@ -385,6 +408,7 @@ fn record_boxes(
             .filter(|(name, _)| crate::is_inherited(name))
             .map(|(name, value)| (name.clone(), value.clone()))
             .collect();
+        let handed_down = style_table::share(handed_down);
         context.styles.insert(content.clone(), handed_down);
         context.opacities.insert(content.clone(), opacity);
         context.parents.insert(content, id.to_owned());
@@ -411,11 +435,16 @@ pub(super) fn paint_context(
 ) -> Option<SharedPaintContext> {
     let settled = crate::settled::settled(model);
     let model = settled.as_ref().unwrap_or(model);
-    settled_paint_context(model, env, component, (units, drawing_text))
+    finish(settled_paint_context(
+        model,
+        env,
+        component,
+        (units, drawing_text),
+    ))
 }
 
-/// The same for a model that is settled already.
-pub(super) fn settled_paint_context(
+/// The same for a model that is settled already, in turns.
+pub(super) async fn settled_paint_context(
     model: &Value,
     env: &RenderEnv,
     component: Option<&str>,
@@ -444,7 +473,7 @@ pub(super) fn settled_paint_context(
         root,
         Inherited {
             opacity: Opacity::FULL,
-            values: &inherited,
+            values: &Arc::new(inherited),
             decorations: &[],
         },
         Document {
@@ -452,7 +481,8 @@ pub(super) fn settled_paint_context(
             env,
         },
         &mut context,
-    );
+    )
+    .await;
     Some(context)
 }
 
@@ -533,7 +563,7 @@ mod tests {
                     .expect("selected");
             assert_eq!(context.opacities["leaf"], expected);
             assert_eq!(context.opacities["sibling"], 1.);
-            assert!(!context.nodes.contains_key("other"));
+            assert!(context.nodes.get("other").is_none());
         }
     }
 
@@ -554,8 +584,8 @@ mod tests {
         let env = RenderEnv::default();
         let context = shared_paint_context(&model, &env).expect("context");
         let text = crate::inline_svg::RootText::new();
-        crate::serialized_inline_svg_in_box(&context.nodes["d"], None, &env, (None, text))
-            .expect("text")
+        let whole = context.whole_drawing("d", &context.nodes["d"]);
+        crate::serialized_inline_svg_in_box(&whole, None, &env, (None, text)).expect("text")
     }
 
     #[test]
@@ -720,15 +750,21 @@ mod tests {
             json!({"tag":"div","location":location})
         );
         assert_eq!(context.nodes["leaf"]["location"], location);
-        assert_eq!(context.nodes["control"], select);
-        assert_eq!(context.nodes["icon"], svg);
+        // A control has the place of the text in it only in the entry of the text.
+        let words = json!({"kind":"text","id":"leaf"});
+        assert_eq!(
+            context.nodes["control"],
+            json!({"kind":"element","id":"control","tag":"select","children":[words]})
+        );
+        assert_eq!(context.whole_drawing("icon", &context.nodes["icon"]), svg);
     }
 
     #[test]
     fn a_control_keeps_its_content_without_the_styles_in_it() {
         let style = |syntax: &str| {
-            json!([{"property":"color","value":{"kind":"color","value":"#ff0000"},
-                "from":{"syntax":syntax,"text":"color: red"}}])
+            json!([{"property":"boxShadow","from":{"syntax":syntax}},
+                {"property":"backgroundColor","value":{"kind":"color","value":"#ff0000"},
+                "from":{"syntax":syntax,"text":"background: red"}}])
         };
         let label = json!({"kind":"text","id":"label","parts":[{"kind":"literal","value":"Save"}]});
         let props = json!({"value":{"kind":"literal","value":"a"}});
@@ -744,9 +780,28 @@ mod tests {
             part
         };
         let kept = paint_node(&button(style("userAgent"), styled("in"), styled("before")));
-        let names = json!([{"property":"color","from":{"syntax":"userAgent"}}]);
-        assert_eq!(kept, button(names, part("in"), part("before")));
+        let mut native = button(Value::Null, part("in"), part("before"));
+        native.as_object_mut().expect("a node").remove("style");
+        assert_eq!(kept, native);
+        // The first author style that takes the native look away stands for all of them.
+        let kept_too = paint_node(&button(style("stylesheet"), styled("in"), styled("before")));
+        let restyled = json!([{"property":"backgroundColor"}]);
+        assert_eq!(kept_too, button(restyled, part("in"), part("before")));
         assert_eq!(crate::descendant_text(&kept), Ok("Save".to_owned()));
+    }
+
+    #[test]
+    fn a_control_keeps_no_drawing_but_the_text_of_one() {
+        let path = json!({"kind":"element","id":"p","tag":"path","props":{"d":"M0 0"}});
+        let words = json!({"kind":"text","id":"t","parts":[{"kind":"literal","value":"7"}]});
+        let button = |inner: &Value| {
+            json!({"kind":"element","id":"b","tag":"button","children":[
+                {"kind":"element","id":"s","tag":"svg","children":[inner]}]})
+        };
+        let kept = paint_node(&button(&path));
+        let empty = json!([{"kind":"element","id":"s","tag":"svg"}]);
+        assert_eq!(kept["children"], empty);
+        assert_eq!(paint_node(&button(&words)), button(&words));
     }
 
     #[test]

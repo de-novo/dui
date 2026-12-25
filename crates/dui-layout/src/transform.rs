@@ -996,7 +996,7 @@ fn visit(
         back_face_hidden,
     );
     if local.is_some() || back_face_hidden || scene.is_some() {
-        node.transform = Some(BoxTransform {
+        node.transform = Some(Box::new(BoxTransform {
             local: local.unwrap_or(IDENTITY),
             shares_depth,
             back_face_hidden,
@@ -1004,7 +1004,7 @@ fn visit(
             page_depth: page,
             depth_order: Vec::new(),
             depth_clips: Vec::new(),
-        });
+        }));
     }
     node.unresolved.extend(problems);
     if svg {
@@ -1073,9 +1073,9 @@ fn local_matrix(
             fixed: true,
         };
     }
-    let own = match (node.placed_transform, own) {
+    let own = match (&node.placed_transform, own) {
         (None, own) => own,
-        (Some(placed), own) => Some(multiply(&placed, &own.unwrap_or(IDENTITY))),
+        (Some(placed), own) => Some(multiply(placed, &own.unwrap_or(IDENTITY))),
     };
     let own = match (walk.fits.get(&node.id), own) {
         (None, own) => own,

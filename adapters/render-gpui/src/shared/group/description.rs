@@ -48,6 +48,7 @@ fn style_key(painter: &SharedPainter<'_>, id: &str) -> u64 {
         && (matches!(tag, "svg" | "img" | "canvas") || is_field_tag(tag))
     {
         entry.to_string().hash(&mut hasher);
+        context.drawings.text(id).hash(&mut hasher);
     }
     let key = hasher.finish();
     context.style_keys.borrow_mut().insert(id.to_owned(), key);
