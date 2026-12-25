@@ -32,7 +32,7 @@ pub use controls::{Choice, ChoiceKind, DeclaredOverlay, ListControl};
 pub use executed_models::StateRequest;
 use executed_models::ViewportCard;
 use frames::Frames;
-pub use frames::Surface;
+pub use frames::{Drawing, Surface};
 pub(super) use frames::{NO_ROOM, WAITING};
 pub use mocked::{DataMark, MockedData};
 pub use source_inputs::{SourceInputTruncation, SourceInputs};
@@ -151,6 +151,7 @@ impl Archive {
             .iter()
             .position(|card| card.id == id)
             .ok_or_else(|| format!("No screen {id}"))?;
+        self.frames.drop_begun(index);
         self.cards[index].replace_picture(picture);
         Ok(index)
     }

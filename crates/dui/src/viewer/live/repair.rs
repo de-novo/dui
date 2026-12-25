@@ -14,8 +14,10 @@ use std::{
 };
 use url::Url;
 
-/// How often a script that the server refuses is asked for, or one that broke the page.
+/// How soon a script that the server refuses is asked for again, or one that broke the page. The
+/// pause grows: a server can write the mistake into the developer's terminal for each question.
 const REPAIR_CHECK: Duration = Duration::from_millis(250);
+const LATEST_REPAIR_CHECK: Duration = Duration::from_secs(1);
 /// How often everything that a broken page loaded is asked for at first, and how often a script that
 /// broke it after a while.
 const WHOLE_CHECK: Duration = Duration::from_secs(2);
@@ -94,8 +96,10 @@ pub(super) fn is_overtaken(
 /// Waits until the server answers `script`, for a while.
 pub(super) fn wait_for_repair(origin: &Url, script: &ServedInput, cancel: &AtomicBool) {
     let started = Instant::now();
+    let mut pause = REPAIR_CHECK;
     while !ended(cancel) && started.elapsed() < REPAIR_WAIT {
-        thread::sleep(REPAIR_CHECK);
+        thread::sleep(pause);
+        pause = (pause * 2).min(LATEST_REPAIR_CHECK);
         let answers = ask(origin, [script.clone()].into(), |_, _| ());
         if answers.is_some_and(|answers| answers.get(script) == Some(&Some(()))) {
             return;
@@ -115,16 +119,23 @@ pub(super) struct Ended {
 
 impl Ended {
     pub(super) fn of(end: &Outcome) -> Self {
-        let is_drawn = end.picture.is_ok();
+        if end.picture.is_ok() {
+            return Self::drawn(end.inputs.clone());
+        }
         Self {
             loaded: end.inputs.clone(),
-            likely: if is_drawn {
-                let loaded = end.inputs.keys();
-                loaded.filter(|it| it.is_document()).cloned().collect()
-            } else {
-                end.failed.clone()
-            },
-            is_drawn,
+            likely: end.failed.clone(),
+            is_drawn: false,
+        }
+    }
+
+    /// A page with a picture that `loaded` all of this.
+    pub(super) fn drawn(loaded: ServedInputs) -> Self {
+        let documents = loaded.keys().filter(|it| it.is_document());
+        Self {
+            likely: documents.cloned().collect(),
+            loaded,
+            is_drawn: true,
         }
     }
 

@@ -2,14 +2,15 @@
 
 use serde_json::Value;
 use std::{
-    collections::BTreeMap,
+    cell::RefCell,
+    collections::{BTreeMap, BTreeSet},
     fs,
     io::{BufRead as _, BufReader, Read as _, Write as _},
     net::{TcpListener, TcpStream},
     path::{Path, PathBuf},
     process::{Child, Command, ExitStatus, Stdio},
     sync::{
-        Arc, Mutex,
+        Arc, Condvar, Mutex,
         atomic::{AtomicBool, Ordering},
     },
     thread,
@@ -30,6 +31,7 @@ pub struct Server {
     pub is_loud: Arc<AtomicBool>,
     /// How often each path was asked for.
     pub asked: Arc<Mutex<BTreeMap<String, usize>>>,
+    held: Arc<(Mutex<BTreeSet<String>>, Condvar)>,
 }
 
 impl Server {
@@ -59,6 +61,7 @@ impl Server {
         let mut asked = self.asked.lock().expect("asked");
         *asked.entry(path.clone()).or_default() += 1;
         drop(asked);
+        self.wait_for_release(&path);
         if path == "/events" {
             let head = "HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\n\r\n: open\n\n";
             stream.write_all(head.as_bytes()).unwrap_or_default();
@@ -91,15 +94,48 @@ impl Server {
         self.tell("saved");
     }
 
-    /// Gives `text` as another version of a part, which the open pages take in.
+    /// Gives `text` as another version of a part, which the open pages take in. Tells them until
+    /// one asks for it: on a busy machine nobody sees from outside when a page listens.
     pub fn update(&self, part: &str, text: &str) {
         self.give(part, Some(text.to_owned()));
-        self.tell(part);
+        let before = self.questions(part);
+        let started = Instant::now();
+        while self.questions(part) == before {
+            assert!(started.elapsed() < PATIENCE, "no page is told of {part}");
+            self.tell(part);
+            let told = Instant::now();
+            while self.questions(part) == before && told.elapsed() < Duration::from_secs(1) {
+                thread::sleep(Duration::from_millis(20));
+            }
+        }
     }
 
     pub fn give(&self, path: &str, text: Option<String>) {
         let mut files = self.files.lock().expect("files");
         files.insert(path.to_owned(), text);
+    }
+
+    /// Lets everyone who asks for one of `paths` wait for the answer.
+    pub fn hold(&self, paths: &[&str]) {
+        let held = paths.iter().map(|path| (*path).to_owned());
+        self.held.0.lock().expect("held files").extend(held);
+    }
+
+    pub fn release(&self, path: &str) {
+        self.held.0.lock().expect("held files").remove(path);
+        self.held.1.notify_all();
+    }
+
+    fn wait_for_release(&self, path: &str) {
+        let held = self.held.0.lock().expect("held files");
+        let waited = self.held.1.wait_while(held, |held| held.contains(path));
+        drop(waited.expect("held files"));
+    }
+
+    /// How often `path` was asked for.
+    pub fn questions(&self, path: &str) -> usize {
+        let asked = self.asked.lock().expect("asked");
+        asked.get(path).copied().unwrap_or_default()
     }
 
     /// Waits until the page that stays open listens: no other one opened for a while.
@@ -130,6 +166,8 @@ pub struct Viewer {
     process: Child,
     address: String,
     run: String,
+    /// The selected screen.
+    screen: RefCell<String>,
     directory: tempfile::TempDir,
 }
 
@@ -170,6 +208,13 @@ impl Viewer {
             fs::create_dir_all(file.parent().expect("folder")).expect("project");
             fs::write(file, text).expect("source");
         }
+        // Saved files are seen in a repository only.
+        let repository = Command::new("git")
+            .arg("-C")
+            .arg(&project)
+            .args(["init", "--quiet"])
+            .status();
+        assert!(repository.expect("git").success());
         let web = root.join("web");
         fs::create_dir_all(&web).expect("viewer");
         fs::write(web.join("index.html"), "viewer").expect("viewer");
@@ -197,6 +242,7 @@ impl Viewer {
             process,
             address,
             run: String::new(),
+            screen: RefCell::new("route:/".to_owned()),
             directory,
         };
         let runs = viewer.get("/archive/runs.json");
@@ -241,15 +287,29 @@ impl Viewer {
         assert!(listed.expect("dui history").success());
     }
 
-    /// The card that is shown.
-    pub fn card(&self) -> Card {
-        self.cards().remove("route:/").expect("the first screen")
+    /// Shows `screen` from now on.
+    pub fn select(&self, screen: &str) {
+        screen.clone_into(&mut self.screen.borrow_mut());
+        self.cards();
     }
 
-    /// All cards, while the first one is shown.
+    /// Saves a file of the project, which the server does not hear of.
+    pub fn save_file(&self, name: &str, text: &str) {
+        let file = self.directory.path().join("project").join(name);
+        fs::write(file, text).expect("source");
+    }
+
+    /// The card that is shown.
+    pub fn card(&self) -> Card {
+        let shown = self.screen.borrow();
+        self.cards().remove(&*shown).expect("the shown screen")
+    }
+
+    /// All cards, with the selected one shown.
     pub fn cards(&self) -> BTreeMap<String, Card> {
         let run = &self.run;
-        let query = format!("/api/live?run={run}&screen=route:/&width=400&height=300");
+        let screen = self.screen.borrow();
+        let query = format!("/api/live?run={run}&screen={screen}&width=400&height=300");
         let answer = self.get(&query);
         let screens = answer["screens"].as_array().expect("screens");
         let name = |screen: &Value| screen["screen"].as_str().unwrap_or_default().to_owned();

@@ -1,10 +1,13 @@
 //! Owns expanding container queries until their container sizes stop changing.
 
-use super::page_layout::PageLayout;
+use super::{
+    page_layout::PageLayout,
+    step_times::{Step, StepTimes},
+};
 use dui_core::source_model::{self as sm};
 use dui_expand::{ExpandError, ExpandedModel};
 use dui_layout::LayoutInput;
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, time::Instant};
 
 /// What layout answers need from the expansion report, so that they never depend on expansion.
 pub(super) fn cascade_decisions(
@@ -78,6 +81,7 @@ pub(crate) struct ContainerFixedPointExpansion {
     pub(crate) layout_error: Option<String>,
     /// The layout of `expanded`, where the containers asked for one.
     pub(crate) layout: Option<PageLayout>,
+    pub(crate) times: StepTimes,
 }
 
 pub(crate) const CONTAINER_QUERY_FIXED_POINT_MAX_ROUNDS: usize = 4;
@@ -119,13 +123,15 @@ pub(super) fn expand_container_query_fixed_point_with(
         .viewport
         .and_then(|viewport| viewport.height.map(|height| (viewport.width, height)));
     let Some(viewport) = layout_viewport.filter(|_| model_has_container_queries(model)) else {
+        let mut times = StepTimes::default();
         return Ok(ContainerFixedPointExpansion {
-            expanded: expand(model, options)?,
+            expanded: times.time(Step::Style, || expand(model, options))?,
             converged: true,
             rounds: 1,
             proven_container_inline_sizes: BTreeMap::new(),
             layout_error: None,
             layout: None,
+            times,
         });
     };
     let pages = ContainerRounds {
@@ -134,21 +140,22 @@ pub(super) fn expand_container_query_fixed_point_with(
         viewport,
         expand,
     };
+    let mut times = StepTimes::default();
     if !known.is_empty() {
-        let round = pages.round(fonts, known)?;
+        let round = pages.round(&mut times, fonts, known)?;
         if round.proven == *known {
-            return Ok(round.settled(1, None));
+            return Ok(round.settled(1, None, times));
         }
     }
     let mut proven = BTreeMap::new();
     let mut layout_error = None;
     for number in 1..=CONTAINER_QUERY_FIXED_POINT_MAX_ROUNDS {
-        let mut round = pages.round(fonts, &proven)?;
+        let mut round = pages.round(&mut times, fonts, &proven)?;
         if let Some(error) = round.layout_error.take() {
             layout_error.get_or_insert(error);
         }
         if round.proven == proven {
-            return Ok(round.settled(number, layout_error));
+            return Ok(round.settled(number, layout_error, times));
         }
         // A proven container width must be a stable consequence of the structural
         // input proof: inline-size containment keeps the layout of contents from
@@ -167,12 +174,13 @@ pub(super) fn expand_container_query_fixed_point_with(
     let mut fallback_options = options.clone();
     fallback_options.proven_container_inline_sizes.clear();
     Ok(ContainerFixedPointExpansion {
-        expanded: expand(model, &fallback_options)?,
+        expanded: times.time(Step::Style, || expand(model, &fallback_options))?,
         converged: false,
         rounds: CONTAINER_QUERY_FIXED_POINT_MAX_ROUNDS,
         proven_container_inline_sizes: BTreeMap::new(),
         layout_error,
         layout: None,
+        times,
     })
 }
 
@@ -194,13 +202,15 @@ struct ContainerRound {
 impl ContainerRounds<'_> {
     fn round(
         &self,
+        times: &mut StepTimes,
         fonts: &mut crate::archive_text::FontSession<'_>,
         given: &BTreeMap<String, f64>,
     ) -> Result<ContainerRound, ExpandError> {
         let mut options = self.options.clone();
         options.proven_container_inline_sizes = given.clone();
-        let expanded = (self.expand)(self.model, &options)?;
+        let expanded = times.time(Step::Style, || (self.expand)(self.model, &options))?;
         let (width, height) = self.viewport;
+        let since = Instant::now();
         let sizes = layout_proven_container_sizes(
             fonts,
             &expanded.model,
@@ -210,6 +220,7 @@ impl ContainerRounds<'_> {
             options.root_font_size,
             Some(&expanded.report.built_css_cascade),
         );
+        times.add(Step::Layout, since);
         let (proven, layout, layout_error) = match sizes {
             Ok((sizes, layout)) => (sizes, Some(layout), None),
             Err(error) => (BTreeMap::new(), None, Some(error)),
@@ -225,7 +236,12 @@ impl ContainerRounds<'_> {
 
 impl ContainerRound {
     /// The end of the rounds, when this one proved the sizes that it was given.
-    fn settled(self, rounds: usize, layout_error: Option<String>) -> ContainerFixedPointExpansion {
+    fn settled(
+        self,
+        rounds: usize,
+        layout_error: Option<String>,
+        times: StepTimes,
+    ) -> ContainerFixedPointExpansion {
         ContainerFixedPointExpansion {
             expanded: self.expanded,
             converged: true,
@@ -233,6 +249,7 @@ impl ContainerRound {
             proven_container_inline_sizes: self.proven,
             layout_error,
             layout: self.layout,
+            times,
         }
     }
 }

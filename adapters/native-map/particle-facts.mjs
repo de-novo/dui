@@ -16,7 +16,7 @@
 // - `renderMode` orders the particles of one cell: `unordered` as `oldestFirst`. `additive` adds
 //   the light of particles over each other, not that of what lies below the layer.
 // - `preservesDepth` makes particles face the viewer at their own size.
-import { imageSource } from "./particle-pictures.mjs";
+import { imageSource } from "./rust.mts";
 
 const degrees = (radians) => (radians * 180) / Math.PI;
 const isNumber = (value) => Number.isFinite(value);

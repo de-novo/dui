@@ -13,7 +13,7 @@ use super::{
     source_inputs::SourceInputTruncation,
 };
 use crate::{
-    RenderEnv,
+    RenderEnv, Unfinished,
     viewer::{
         images::Images,
         value_sets::{ListCount, SavedValueSet, slugify},
@@ -426,8 +426,12 @@ impl Card {
         Ok(self.component.clone())
     }
 
-    /// The shared part of the model and the component, read again when they were given up.
+    /// The shared part of the shown state's model and the component, read again when they were
+    /// given up.
     fn opened(&self) -> Result<(Value, Value), String> {
+        if let Some(state) = self.executed_state() {
+            return Ok(((*state.metadata).clone(), (*state.component).clone()));
+        }
         let put_away = self.component["root"].is_null();
         match &self.kept {
             Some(kept) if put_away => {
@@ -452,10 +456,10 @@ impl Card {
 
     /// The model of the screen with the values that the card has now.
     pub(super) fn projected(&self, env: &RenderEnv) -> Result<Value, String> {
-        let (mut model, mut component) = match self.executed_state() {
-            Some(state) => ((*state.metadata).clone(), (*state.component).clone()),
-            None => self.opened()?,
-        };
+        Ok(self.project(self.opened()?, env))
+    }
+
+    fn project(&self, (mut model, mut component): (Value, Value), env: &RenderEnv) -> Value {
         let (bindings, slot_presence, list_items) = self.effective_projection();
         let ctx = ProjectionContext {
             bindings: &bindings,
@@ -474,16 +478,39 @@ impl Card {
             component["root"] = composite_overlay(base_root, overlay_root, env);
         }
         model["components"] = Value::Array(vec![component]);
-        Ok(model)
+        model
     }
 
-    pub(super) fn layout(&self, env: &RenderEnv, surface: &Surface) -> Result<Rc<Frame>, String> {
-        let model = self.projected(env)?;
-        let files = &self
-            .executed_state()
-            .map_or(&self.images, |s| &s.images)
-            .assets;
-        crate::Card::lay_out_owned(model, env, Some(files), surface.text.clone()).map(Rc::new)
+    /// The model to draw the screen from. A card that can read its own again gives it up for
+    /// that, so that nothing is copied.
+    fn take_model(&mut self) -> Result<(Value, Value), String> {
+        let gives_up = self.kept.is_some()
+            && self.executed_state().is_none()
+            && !self.component["root"].is_null();
+        if !gives_up {
+            let opened = self.opened();
+            self.put_model_away();
+            return opened;
+        }
+        let (metadata, component) = (Rc::clone(&self.metadata), Rc::clone(&self.component));
+        self.put_model_away();
+        Ok((
+            Rc::unwrap_or_clone(metadata),
+            Rc::unwrap_or_clone(component),
+        ))
+    }
+
+    /// Begins to lay the screen out with the values that the card has now.
+    pub(super) fn begin_layout(
+        &mut self,
+        env: RenderEnv,
+        surface: &Surface,
+    ) -> Result<Unfinished, String> {
+        let model = self.take_model()?;
+        let model = Rc::new(self.project(model, &env));
+        let images = self.executed_state().map_or(&self.images, |s| &s.images);
+        let (files, text) = (images.assets.clone(), surface.text.clone());
+        Ok(Unfinished::new(model, env, Some(files), text))
     }
 }
 

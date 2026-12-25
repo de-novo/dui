@@ -100,15 +100,20 @@ impl Watch {
         }
     }
 
-    /// Takes in what the worker says of its work; every other fact is for the follower.
-    fn hear(&self, fact: Fact) -> Option<Fact> {
+    /// Follows from what the worker says when it computes and when it waits.
+    fn hear(&self, fact: &Fact) {
         let mut work = locked(&self.work);
-        if matches!(fact, Fact::Working) {
-            work.begin(self.worker);
-            return None;
+        match fact {
+            Fact::Heard => work.begin(self.worker),
+            // It says so while it takes a word of the server in.
+            Fact::Listens => {}
+            Fact::Settled { .. }
+            | Fact::Broken { .. }
+            | Fact::Unchanged
+            | Fact::Reload
+            | Fact::Renewed
+            | Fact::Computing(_) => work.end(),
         }
-        work.end();
-        Some(fact)
     }
 }
 
@@ -159,8 +164,9 @@ pub(crate) fn follow(
     let watch = Arc::clone(&worker.watch);
     thread::spawn(move || read_facts(lines, &folder, &watch, &sender));
     let mut renewed = false;
-    while let Ok(mut fact) = facts.recv() {
-        let mut computing = None;
+    while let Ok(fact) = facts.recv() {
+        let mut said = Said::default();
+        said.add(fact);
         // Whoever draws is slower than a developer who saves many times: only the last counts.
         while let Ok(newer) = facts.try_recv() {
             // The worker's last word. What it said before is still right.
@@ -168,31 +174,25 @@ pub(crate) fn follow(
                 renewed = true;
                 break;
             }
-            if let Fact::Computing(over) = newer {
-                computing = Some(over);
-                continue;
-            }
-            fact = fact.or_newer(newer);
+            said.add(newer);
         }
-        let step = match fact {
-            Fact::Unchanged => Some(FollowStep::Unchanged),
-            Fact::Reload => return Ok(FollowEnd::Reload),
-            Fact::Broken { reason } => Some(FollowStep::Broken { reason }),
-            Fact::Settled { file, fact } => Some(FollowStep::Settled(settled(&file, fact)?)),
-            Fact::Renewed => return Ok(FollowEnd::Renewed),
-            Fact::Computing(over) => {
-                computing = Some(over);
-                None
-            }
-            // It is no news for the follower.
-            Fact::Working => None,
+        let last = match said.last {
+            Some(Fact::Unchanged) => Some(FollowStep::Unchanged),
+            Some(Fact::Reload) => return Ok(FollowEnd::Reload),
+            Some(Fact::Broken { reason }) => Some(FollowStep::Broken { reason }),
+            Some(Fact::Settled { file, fact }) => Some(FollowStep::Settled(settled(&file, fact)?)),
+            Some(Fact::Renewed) => return Ok(FollowEnd::Renewed),
+            Some(Fact::Heard | Fact::Listens | Fact::Computing(_)) | None => None,
         };
-        let computing = computing.filter(|over| !over.load(Ordering::SeqCst));
+        let listens = said.listens.then_some(FollowStep::Listens);
+        let heard = said.heard.then_some(FollowStep::Heard);
+        let computing = said.computing.filter(|over| !over.load(Ordering::SeqCst));
         let computing = computing.map(|over| FollowStep::Computing {
             output: stuck::loaded_so_far(directory.path()),
             over,
         });
-        for step in step.into_iter().chain(computing) {
+        let steps = last.into_iter().chain(listens).chain(heard);
+        for step in steps.chain(computing) {
             if !take(step) {
                 return Ok(FollowEnd::Stopped);
             }
@@ -211,8 +211,44 @@ pub(crate) fn follow(
     Ok(FollowEnd::Closed)
 }
 
+/// What counts of the facts that came while somebody was drawing.
+#[derive(Default)]
+struct Said {
+    last: Option<Fact>,
+    /// The page listens since then. Nothing that comes later makes that old.
+    listens: bool,
+    /// The page takes in something that came after it.
+    heard: bool,
+    /// It computes for long over that, until the flag is set.
+    computing: Option<Arc<AtomicBool>>,
+}
+
+impl Said {
+    fn add(&mut self, fact: Fact) {
+        match fact {
+            Fact::Listens => self.listens = true,
+            Fact::Heard => self.heard = true,
+            Fact::Computing(over) => self.computing = Some(over),
+            Fact::Settled { .. }
+            | Fact::Broken { .. }
+            | Fact::Unchanged
+            | Fact::Reload
+            | Fact::Renewed => {
+                self.heard = false;
+                self.last = Some(match self.last.take() {
+                    Some(older) => older.or_newer(fact),
+                    None => fact,
+                });
+            }
+        }
+    }
+}
+
 /// What the worker says on a line of its own.
 enum Fact {
+    /// It takes in a word of the server and computes until its next result.
+    Heard,
+    Listens,
     Settled {
         file: PathBuf,
         fact: Value,
@@ -223,8 +259,6 @@ enum Fact {
     Unchanged,
     Reload,
     Renewed,
-    /// It took in a word of the server and computes until its next fact.
-    Working,
     /// It computes for long already. The flag is set when that is over.
     Computing(Arc<AtomicBool>),
 }
@@ -239,8 +273,9 @@ impl Fact {
                 Some(Self::Renewed)
             }
             "reload" => Some(Self::Reload),
+            "heard" => Some(Self::Heard),
+            "listens" => Some(Self::Listens),
             "unchanged" => Some(Self::Unchanged),
-            "working" => Some(Self::Working),
             // The worker waits until the server is back, and asks for a reload then.
             "lost" => Some(Self::Broken {
                 reason: SERVER_GONE.to_owned(),
@@ -259,7 +294,7 @@ impl Fact {
     /// What counts of this fact and the next one.
     fn or_newer(self, newer: Self) -> Self {
         match (&self, &newer) {
-            (_, Self::Unchanged | Self::Working | Self::Computing(_)) => self,
+            (_, Self::Heard | Self::Listens | Self::Unchanged | Self::Computing(_)) => self,
             (
                 Self::Settled { file, .. },
                 Self::Settled { .. } | Self::Broken { .. } | Self::Reload | Self::Renewed,
@@ -269,11 +304,12 @@ impl Fact {
                 newer
             }
             (
-                Self::Broken { .. }
+                Self::Heard
+                | Self::Listens
+                | Self::Broken { .. }
                 | Self::Unchanged
                 | Self::Reload
                 | Self::Renewed
-                | Self::Working
                 | Self::Computing(_),
                 _,
             ) => newer,
@@ -285,7 +321,7 @@ fn read_facts(lines: ChildStdout, folder: &Path, watch: &Watch, facts: &mpsc::Se
     let lines = BufReader::new(lines).lines().map_while(Result::ok);
     let mut heard = lines
         .filter_map(|line| Fact::read(&line, folder))
-        .filter_map(|fact| watch.hear(fact));
+        .inspect(|fact| watch.hear(fact));
     let _ = heard.try_for_each(|fact| facts.send(fact));
     // Nobody computes any more.
     locked(&watch.work).end();
@@ -326,6 +362,11 @@ mod tests {
             read(r#"{"follow":"lost","connections":0}"#),
             Some(Fact::Broken { reason }) if reason == SERVER_GONE
         ));
+        assert!(matches!(read(r#"{"follow":"heard"}"#), Some(Fact::Heard)));
+        assert!(matches!(
+            read(r#"{"follow":"listens"}"#),
+            Some(Fact::Listens)
+        ));
         assert!(matches!(
             read(r#"{"follow":"unchanged"}"#),
             Some(Fact::Unchanged)
@@ -337,6 +378,31 @@ mod tests {
         ] {
             assert!(read(line).is_none(), "{line}");
         }
+    }
+
+    #[test]
+    fn a_page_that_hears_the_server_says_so_until_it_took_that_in() {
+        let said = |facts: Vec<Fact>| {
+            let mut said = Said::default();
+            facts.into_iter().for_each(|fact| said.add(fact));
+            (said.last.is_some(), said.heard)
+        };
+        assert_eq!(said(vec![Fact::Heard]), (false, true));
+        assert_eq!(said(vec![Fact::Heard, Fact::Unchanged]), (true, false));
+        assert_eq!(said(vec![Fact::Unchanged, Fact::Heard]), (true, true));
+    }
+
+    #[test]
+    fn nothing_hides_that_the_page_listens() {
+        let said = |facts: Vec<Fact>| {
+            let mut said = Said::default();
+            facts.into_iter().for_each(|fact| said.add(fact));
+            (said.last.is_some(), said.listens, said.heard)
+        };
+        assert_eq!(said(vec![Fact::Heard]), (false, false, true));
+        assert_eq!(said(vec![Fact::Heard, Fact::Listens]), (false, true, true));
+        let busy = vec![Fact::Unchanged, Fact::Heard, Fact::Listens, Fact::Unchanged];
+        assert_eq!(said(busy), (true, true, false));
     }
 
     #[test]

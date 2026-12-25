@@ -10,7 +10,7 @@ import { between } from "./flutter-choices.mjs";
 import { Missing } from "./missing-fact.mjs";
 import { curveOf } from "./motion-curves.mjs";
 import { MotionGap } from "./motion-table.mjs";
-import { sixDecimals } from "./rounding.mjs";
+import { sixDecimals } from "./rust.mts";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);

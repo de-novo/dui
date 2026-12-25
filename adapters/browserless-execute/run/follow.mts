@@ -60,8 +60,9 @@ export async function followServer(progress: object, write: Write) {
     // The caller keeps the picture: the new page shows the same.
     if (await needsRenewal(serverSpoke)) return say({ follow: "reload", because: "memory" });
     await serverSpoke();
-    // From here to the next fact the page computes, and whoever reads this limits that.
-    say({ follow: "working" });
+    // The caller makes room before the page takes the change in. From here to the next result the
+    // page computes, and whoever reads this limits that.
+    say({ follow: "heard" });
     const started = wallClockNow();
     const { waitedMs, requests, scripts } = servedStatistics;
     const failed = failures();
@@ -71,7 +72,10 @@ export async function followServer(progress: object, write: Write) {
     changed = false;
     const style = scrollStyleRevision;
     const controls = controlStateRevision;
+    const open = connections.open;
     const events = await takeServerEvents();
+    // What the server said before that reached nobody here.
+    if (connections.open > open) say({ follow: "listens" });
     if (serverLost()) {
       say({ follow: "lost", events, connections });
       await serverReturned();

@@ -132,6 +132,26 @@ fn an_element_that_is_no_drawing_is_reported() {
 }
 
 #[test]
+fn many_references_out_of_a_drawing_are_one_reason() {
+    let uses = ["a", "b"].map(|id| {
+        let target = json!({"href": format!("#{id}")});
+        el(id, "use", target, vec![])
+    });
+    let targets = ["a", "b"].map(|id| el(id, "div", json!({"id": id}), vec![]));
+    let mut children = vec![svg("logo", uses.to_vec())];
+    children.extend(targets);
+    let mut report = crate::RenderReport::default();
+    super::report(&page(children), &mut report);
+    let reasons: Vec<_> = report
+        .unrenderable
+        .iter()
+        .map(|issue| &issue.reason)
+        .collect();
+    assert_eq!(reasons.len(), 2);
+    assert_eq!(reasons[0], reasons[1]);
+}
+
+#[test]
 fn a_page_is_searched_for_ids_only_when_a_drawing_names_one() {
     let square = el("square", "rect", json!({"fill":"red"}), vec![]);
     let plain = page(vec![svg("a", vec![square])]);

@@ -1,3 +1,4 @@
+import { convertElement } from "./convert.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -105,4 +106,29 @@ test("a mesh gradient view fills its whole box", () => {
   const held = view({ bezierPoints, colors: four }).style[2].value.layers[0].paint;
   assert.deepEqual(held.points[0].right, { x: 0, y: 0 });
   assert.match(view({ colors: four }).unresolvedStyle[0].reason, /colors/);
+});
+
+test("a mesh painter fills its box at any scale", () => {
+  const vertices = [
+    { row: 0, column: 0, position: { x: 0, y: 0 }, color: [255, 0, 0, 255] },
+    { row: 0, column: 1, position: { x: 1, y: 0 }, color: [0, 0, 255, 255] },
+  ];
+  const { style, unresolvedStyle } = convertElement(
+    [
+      {
+        platform: "Compose",
+        path: "androidx.compose.ui.draw.PainterModifierKt.paint",
+        value: { painter: { value: { rows: 1, columns: 1, vertices } } },
+        from: {
+          syntax: "modifier",
+          text: "paint",
+          location: { file: "a", line: 1, column: 1, start: 0, end: 5 },
+        },
+      },
+    ],
+    { direction: "ltr" },
+  );
+  assert.deepEqual(unresolvedStyle, []);
+  assert.equal(style[0].value.layers[0].paint.kind, "meshGradient");
+  assert.equal(style[0].value.layers[0].size, undefined);
 });

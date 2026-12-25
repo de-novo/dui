@@ -1,7 +1,7 @@
 // Properties of the model itself, for a rule whose result no input of the platform states. An
 // input of another platform is no stand-in: what it writes can change with that platform.
 import { hex } from "./native-shapes.mjs";
-import { sixDecimals } from "./rounding.mjs";
+import { sixDecimals } from "./rust.mts";
 
 /** One property for the element, or for the part `on` of it. */
 export const modelFact = (like, property, value, on) => like("model", undefined, { ...(on ? { on } : {}), model: { property, value } });

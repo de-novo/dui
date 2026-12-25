@@ -6,7 +6,7 @@
 // https://github.com/flutter/flutter/tree/master/packages/flutter/lib/src/material
 // (button_theme.dart, button_bar.dart, dropdown.dart, shadows.dart, chip.dart, tabs.dart,
 // app_bar.dart, theme_data.dart).
-import { plainFields } from "./fact-fields.mjs";
+import { plainFields } from "./rust.mts";
 import { Missing } from "./missing-fact.mjs";
 import { numberOf } from "./scroll-facts.mjs";
 

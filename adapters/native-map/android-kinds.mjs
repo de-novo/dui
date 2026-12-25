@@ -3,7 +3,7 @@
 // the value is unknown or needs layout data, or `NOTHING` when the value is known and does
 // not touch the property the write names.
 import { FULL_SIZE, androidDrawable, drawableImage } from "./android-drawables.mjs";
-import { composeMesh } from "./mesh-fill.mjs";
+import { composeMesh } from "./rust.mts";
 import { hasOnly, hex, isColor } from "./native-shapes.mjs";
 import { NOTHING, OPEN_ANDROID_KINDS } from "./open-android-kinds.mjs";
 import { byteMatrix } from "./open-property-kinds.mjs";

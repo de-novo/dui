@@ -64,6 +64,7 @@ mod worker_settings;
 
 pub use follow::ServedStep;
 pub use kept::KeptDocument;
+pub(crate) use kept::StaysOpen;
 pub(super) use kept_answers::StartingAnswers;
 pub use shown_opening::{load_served_model, served_model};
 

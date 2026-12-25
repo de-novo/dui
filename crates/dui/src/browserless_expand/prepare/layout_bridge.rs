@@ -11,6 +11,7 @@ use super::{
         probe_context::{ProbeContext, ProbeFailure},
         request::PrepareModelRequest,
         runtime_fonts,
+        step_times::{Step, StepTimes},
         verification::non_finite_layout_answers,
     },
     bridge_report::{BridgeReport, MAX_ROUNDS},
@@ -30,6 +31,7 @@ use std::{
     fs,
     path::{Path, PathBuf},
     sync::Arc,
+    time::Instant,
 };
 
 mod repetition;
@@ -100,10 +102,11 @@ pub(super) struct LayoutBridge<'a> {
     start: Option<Arc<StartingAnswers>>,
     kept: Option<KeptAnswers>,
     kept_place: Option<PathBuf>,
+    times: StepTimes,
 }
 
 /// What the last layout of a document found, for its next state.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(super) struct KnownGeometry {
     /// The sizes of the query containers.
     containers: BTreeMap<String, f64>,
@@ -165,6 +168,7 @@ impl<'a> LayoutBridge<'a> {
             kept: None,
             kept_place: kept_answers::place(request, plan),
             start,
+            times: StepTimes::default(),
         }
     }
 
@@ -177,8 +181,8 @@ impl<'a> LayoutBridge<'a> {
         self
     }
 
-    pub(super) fn into_known(self) -> KnownGeometry {
-        self.known
+    pub(super) fn into_known(self) -> (KnownGeometry, StepTimes) {
+        (self.known, self.times)
     }
 
     /// Repeats `run` until its reads agree with layout, and returns the expansion to publish.
@@ -238,6 +242,7 @@ impl<'a> LayoutBridge<'a> {
         self.known = KnownGeometry::default();
         self.kept = None;
         self.last = None;
+        let since = Instant::now();
         let (output, model) = execute_probe_detailed(
             self.context,
             self.source,
@@ -247,6 +252,7 @@ impl<'a> LayoutBridge<'a> {
             None,
         )
         .map_err(BridgeStop::Probe)?;
+        self.times.add(Step::Run, since);
         run.replace(output, model);
         Ok(())
     }
@@ -269,9 +275,11 @@ impl<'a> LayoutBridge<'a> {
                 } => {
                     let bytes = serde_json::to_vec(&feedback).map_err(internal)?;
                     fs::write(feedback_path, bytes).map_err(internal)?;
+                    let since = Instant::now();
                     let (output, model) = self
                         .replay(&routes, feedback_path.to_owned(), &reply_paths)
                         .map_err(BridgeStop::Probe)?;
+                    self.times.add(Step::Run, since);
                     let before = run.replace(output, model);
                     let fonts = std::mem::take(&mut self.loaded_fonts);
                     self.known.given = Some(feedback);
@@ -333,7 +341,8 @@ impl<'a> LayoutBridge<'a> {
             compact_retry: self.schedule.compact_retry,
             reply_paths,
         };
-        let mut measure = |snapshot: &Value| layout.answer(snapshot);
+        let times = &mut self.times;
+        let mut measure = |snapshot: &Value| times.time(Step::Answers, || layout.answer(snapshot));
         execute_probe_detailed(
             self.context,
             self.source,

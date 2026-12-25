@@ -172,12 +172,11 @@ fn drawings_in<'a>(node: &'a Value, out: &mut Vec<&'a Value>) {
 pub(crate) fn report(root: &Value, report: &mut crate::RenderReport) {
     let page = Page::of(root);
     for index in 0..page.drawings.len() {
-        for id in page.used_elsewhere(index).missing {
+        // The same reason for each: a page has many names, and nobody can act on one.
+        for _ in page.used_elsewhere(index).missing {
             report.push(crate::unsupported(
                 "svg",
-                &format!(
-                    "the reference #{id} resolves to an element outside this drawing, which is not drawn"
-                ),
+                "a reference to an element outside its drawing is not drawn",
             ));
         }
     }

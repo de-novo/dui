@@ -3,7 +3,6 @@
 // Catalyst 26.5). It lies in the space of the view that it masks. An outline or a box in one
 // opaque color is a clip, and a gradient over the whole view a mask layer. Another view paints
 // a picture that the model has no mask for.
-import { onlyAlpha } from "./gradient-masks.mjs";
 import { Missing } from "./missing-fact.mjs";
 import { isColor } from "./native-shapes.mjs";
 import { resolveValues } from "./native-values.mjs";
@@ -35,8 +34,8 @@ const MASKS = {
   /** A gradient over the whole view. */
   gradient({ colors, locations = null, startPoint = { x: 0.5, y: 0 }, endPoint = { x: 0.5, y: 1 }, frame, type = "axial", ...more }, whole) {
     if (Object.keys(more).length || type !== "axial" || !isWhole(rectOf(frame, "its own frame"), whole())) throw new Missing("The mask is no straight gradient over the whole view");
-    const gradient = onlyAlpha({ colors, stops: locations, begin: startPoint, end: endPoint });
-    const value = gradient && axisGradient(gradient, "unit", { isMask: true });
+    const gradient = { colors, stops: locations, begin: startPoint, end: endPoint };
+    const value = axisGradient(gradient, "unit", { isMask: true });
     if (!value) throw new Missing("The gradient of the mask has no form in the model");
     return { property: "maskLayers", value };
   },

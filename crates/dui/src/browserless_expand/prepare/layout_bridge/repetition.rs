@@ -1,13 +1,16 @@
 //! Owns running a static document that its scripts changed a second time with the same input.
 
 use super::{
-    super::{super::measurement_reads::measurement_read_evidence, second_run},
+    super::{
+        super::{measurement_reads::measurement_read_evidence, step_times::Step},
+        second_run,
+    },
     BridgeStop, ExecutedRun, LayoutBridge, internal,
 };
 use dui_core::source_model::Diagnostic;
 use dui_expand::ExpandedModel;
 use serde_json::Value;
-use std::{fs, path::Path, thread};
+use std::{fs, path::Path, thread, time::Instant};
 
 type Rounds = Result<Option<ExpandedModel>, BridgeStop>;
 
@@ -33,9 +36,11 @@ impl LayoutBridge<'_> {
             let second =
                 scope.spawn(move || second_run::unmeasured(context, source, component, provenance));
             let rounds = self.rounds(run, feedback_path);
+            let since = Instant::now();
             let second = second
                 .join()
                 .unwrap_or_else(|_| Err("execution-crashed: the second run".to_owned()));
+            self.times.add(Step::SecondRun, since);
             (rounds, Some(second))
         })
     }
@@ -50,6 +55,7 @@ impl LayoutBridge<'_> {
         if self.stays_open || !second_run::is_needed(&run.output) {
             return Ok(None);
         }
+        let since = Instant::now();
         let second = match (made, &self.known.given) {
             (Some(second), _) => second,
             (None, None) => second_run::unmeasured(
@@ -68,6 +74,7 @@ impl LayoutBridge<'_> {
                     .map_err(|failure| failure.reason)
             }
         };
+        self.times.add(Step::SecondRun, since);
         Ok(second_run::compare(&mut run.output, second))
     }
 }
