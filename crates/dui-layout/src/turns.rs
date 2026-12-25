@@ -9,8 +9,10 @@ use std::{
     task::{Context, Poll, Waker},
 };
 
-/// A rest between two steps.
+thread_local! { pub static AT: std::cell::Cell<Option<&'static std::panic::Location<'static>>> = const { std::cell::Cell::new(None) }; }
+#[track_caller]
 pub fn turn() -> Turn {
+    AT.set(Some(std::panic::Location::caller()));
     Turn { rested: false }
 }
 

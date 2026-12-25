@@ -225,12 +225,21 @@ fn lay_out(model: &Value, env: &RenderEnv, window: &Window) -> Result<Card, Stri
     }
     let mut unfinished = Unfinished::new(Rc::new(model.clone()), env.clone(), None, text);
     let (mut steps, mut longest) = (0, Duration::ZERO);
+    let mut by = BTreeMap::<String, (u32, Duration, Duration)>::new();
+    let mut from = String::from("start");
     loop {
         let start = Instant::now();
         let card = unfinished.go_on(|| true);
         steps += 1;
+        let took = start.elapsed();
+        let e = by.entry(std::mem::take(&mut from)).or_default();
+        *e = (e.0 + 1, e.1 + took, e.2.max(took));
+        from = dui_render_gpui::wip_turns::AT.get().map(|at| format!("{}:{}", at.file().rsplit('/').next().unwrap(), at.line())).unwrap_or_default();
         longest = longest.max(start.elapsed());
         if let Some(card) = card {
+            let mut by: Vec<_> = by.into_iter().collect();
+            by.sort_by_key(|(_, e)| std::cmp::Reverse(e.2));
+            for (at, (n, all, most)) in by.iter().take(14) { eprintln!("  after {at}: {n} x, {:.1} ms, longest {:.1}", all.as_secs_f64()*1e3, most.as_secs_f64()*1e3); }
             eprintln!("{steps} steps, the longest {} ms", longest.as_millis());
             return card;
         }
