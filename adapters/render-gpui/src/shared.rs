@@ -28,6 +28,7 @@ mod context;
 mod continuous_corner;
 mod control_lines;
 mod control_parts;
+mod control_rows;
 pub(crate) mod control_text;
 mod control_value;
 mod controls;

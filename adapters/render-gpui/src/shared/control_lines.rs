@@ -1,7 +1,7 @@
 //! The text of a control, set in lines: what the window and an effect group both draw.
 
 use super::{
-    caret,
+    caret, control_rows,
     control_text::{Line, NUMBER_ARROWS, Setting, Shown, content_box, painted, wrapped},
     native_controls,
     painter::SharedPainter,
@@ -140,15 +140,7 @@ impl SharedPainter<'_> {
             }
         }
         let area = self.tag(node) == "textarea";
-        let style = text_font::style_of(values);
         let web = self.context.web;
-        let setting = match kind {
-            Some(native_controls::Kind::Menu) => Setting::option(window, web, style),
-            Some(native_controls::Kind::Input(InputKind::Button)) => {
-                Setting::normal(window, web, style)
-            }
-            _ => Setting::new(window, web, style).by_mode(values, window),
-        };
         let [left, top, width, height] = [
             content.origin.x,
             content.origin.y,
@@ -156,6 +148,13 @@ impl SharedPainter<'_> {
             content.size.height,
         ]
         .map(|side| f64::from(f32::from(side)));
+        let (setting, start) = if area {
+            let style = text_font::style_of(values);
+            let setting = Setting::new(window, web, style).by_mode(values, window);
+            (setting, 0.0)
+        } else {
+            control_rows::only_line(entry, values, (window, web), height)
+        };
         let wraps = area && keyword(values, "whiteSpace").is_none_or(|wrap| wrap != "pre");
         let lines = if wraps {
             wrapped(&text, width, |text| setting.measure(text))
@@ -168,11 +167,6 @@ impl SharedPainter<'_> {
             vec![line_glyphs(&text).into_owned()]
         };
         let line_height = setting.line_height;
-        let top = if area {
-            top
-        } else {
-            top + ((height - line_height) / 2.0).floor()
-        };
         let lines = lines.into_iter().enumerate().map(|(index, text)| {
             let taken = setting.width(text.trim_end(), f64::from(unit));
             // Text that does not fit starts at the start of the field.
@@ -187,7 +181,7 @@ impl SharedPainter<'_> {
             SetLine {
                 text,
                 x: left + x,
-                y: top + index as f64 * line_height,
+                y: top + start + index as f64 * line_height,
                 width: taken,
             }
         });
