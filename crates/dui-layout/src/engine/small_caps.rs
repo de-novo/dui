@@ -38,49 +38,88 @@ pub(super) struct Faked {
     style: SharedStyle,
 }
 
+/// How a text draws the capitals `font-variant-caps` asks for.
+#[derive(Default)]
+pub(super) struct Caps {
+    /// The style of the whole text when the font has other capitals than the ones asked for:
+    /// petite capitals become small capitals, `unicase` the small forms of capitals.
+    pub style: Option<SharedStyle>,
+    /// The smaller capitals made up when the font has none of them.
+    pub faked: Option<Faked>,
+}
+
 const TAGS: [&str; 5] = ["smcp", "c2sc", "pcap", "c2pc", "unic"];
 
-impl Faked {
+/// The features a keyword asks for and the ones Chrome draws instead when the font lacks them
+/// (CSS Fonts 4 §6.6), each with a character it changes.
+type Needed = &'static [(&'static str, char)];
+
+impl Caps {
     pub fn of(
         style: &TextStyle,
         inherited: &ComputedStyle,
         measurer: &mut dyn TextMeasurer,
-    ) -> Option<Self> {
+    ) -> Self {
         // Only `font-variant-caps` asks for small capitals; the same features in
         // `font-feature-settings` never make them up (CSS Fonts 4 §6.6).
-        let (which, needed): (_, &[(&str, char)]) =
+        let (which, asked, instead): (_, Needed, Needed) =
             match keyword(&inherited.values, sm::StyleProperty::FontVariantCaps) {
-                Some("unicase") => (Which::NotLowercase, &[("unic", 'A')]),
-                Some("all-small-caps") => (Which::Everything, &[("smcp", 'a'), ("c2sc", 'A')]),
-                Some("all-petite-caps") => (Which::Everything, &[("pcap", 'a'), ("c2pc", 'A')]),
-                Some("small-caps") => (Which::Lowercase, &[("smcp", 'a')]),
-                Some("petite-caps") => (Which::Lowercase, &[("pcap", 'a')]),
-                Some(_) | None => return None,
+                Some("unicase") => (Which::NotLowercase, &[("unic", 'A')], &[("c2sc", 'A')]),
+                Some("all-small-caps") => (Which::Everything, &[("smcp", 'a'), ("c2sc", 'A')], &[]),
+                Some("all-petite-caps") => (
+                    Which::Everything,
+                    &[("pcap", 'a'), ("c2pc", 'A')],
+                    &[("smcp", 'a'), ("c2sc", 'A')],
+                ),
+                Some("small-caps") => (Which::Lowercase, &[("smcp", 'a')], &[]),
+                Some("petite-caps") => (Which::Lowercase, &[("pcap", 'a')], &[("smcp", 'a')]),
+                Some(_) | None => return Self::default(),
             };
         if keyword(&inherited.values, sm::StyleProperty::FontSynthesisSmallCaps) == Some("none") {
-            return None;
+            return Self::default();
         }
         let mut plain = style.clone();
         plain
             .font
             .features
             .retain(|feature| !TAGS.contains(&feature.tag.as_str()));
-        if needed
-            .iter()
-            .all(|&(tag, sample)| measurer.has_glyph_for(tag, sample, &plain))
-        {
-            return None;
+        let mut has = |needed: Needed| {
+            needed
+                .iter()
+                .all(|&(tag, sample)| measurer.has_glyph_for(tag, sample, &plain))
+        };
+        if has(asked) {
+            return Self::default();
+        }
+        if !instead.is_empty() && has(instead) {
+            let mut other = plain.clone();
+            other
+                .font
+                .features
+                .extend(instead.iter().map(|&(tag, _)| sm::FontFeatureSetting {
+                    tag: tag.to_owned(),
+                    value: 1,
+                }));
+            return Self {
+                style: Some(other.into()),
+                faked: None,
+            };
         }
         plain.font.glyphs = Some(crate::measure::GlyphShape {
             size: scale(style.font.size),
             ..plain.font.glyphs.unwrap_or_default()
         });
-        Some(Self {
-            which,
-            style: plain.into(),
-        })
+        Self {
+            style: None,
+            faked: Some(Faked {
+                which,
+                style: plain.into(),
+            }),
+        }
     }
+}
 
+impl Faked {
     /// What a character is drawn as, when that is something smaller. `before` is whether the
     /// character before it became smaller, which an accent follows.
     pub fn small(&self, ch: char, before: bool) -> Option<(std::char::ToUppercase, &SharedStyle)> {
