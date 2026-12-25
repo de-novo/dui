@@ -5,6 +5,7 @@
 import path from "node:path";
 import { projectRoot } from "../host/options.mjs";
 import { artifactFrames } from "./frames.mts";
+import type { Frame } from "./frames.mts";
 import { lookupOriginal } from "./source-maps.mjs";
 
 export type Place = { file: string; line: number; column: number };
@@ -48,7 +49,12 @@ function isMade(value: unknown): value is Made {
 function calledFrom(stack: Made["_debugStack"]): Place | null {
   const text = typeof stack === "string" ? stack : stack?.stack;
   // The first frame is the function that JSX calls.
-  for (const { file, line, column } of artifactFrames(text).slice(1)) {
+  return placeOfFrames(artifactFrames(text).slice(1));
+}
+
+/** The first of `frames` that lies in the project's own source, as the developer wrote it. */
+export function placeOfFrames(frames: Frame[]): Place | null {
+  for (const { file, line, column } of frames) {
     const original = lookupOriginal(file, line, column);
     const own = place(original?.file, original?.line, original?.column);
     if (own) return own;

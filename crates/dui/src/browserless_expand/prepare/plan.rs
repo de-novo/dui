@@ -460,6 +460,7 @@ impl<'r> RoutedRequest<'r> {
             served: self.options.served,
             timeout: self.timeout,
             memory_cap_bytes: self.memory_cap_bytes,
+            opened_with: self.options.opened_with.clone(),
             cancellation: self.options.cancellation.clone(),
             server_output: server.as_ref().map(|server| server.output.clone()),
             server_html_tempdir: server.map(|server| server.directory),
@@ -468,6 +469,7 @@ impl<'r> RoutedRequest<'r> {
             font_inputs: remote.font_inputs.into(),
             remote_unavailable: remote.unavailable.into(),
             redirect: self.redirect.clone(),
+            starting_answers: None,
             known_stylesheets: None,
             forwarded: None,
         })

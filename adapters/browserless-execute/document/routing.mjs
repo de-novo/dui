@@ -1,6 +1,6 @@
 // Evidence for how the document addresses its routes.
 import { state } from '../host/artifacts.mjs';
-import { moduleError, uncaughtErrors } from '../host/errors.mjs';
+import { moduleError, reportedErrors, uncaughtErrors } from '../host/errors.mjs';
 import { addressReads, noteAddressReads } from './address-reads.mts';
 import { baseUrl } from '../host/options.mjs';
 import { window } from '../host/sandbox.mjs';
@@ -79,6 +79,7 @@ function linksNameHashRoutes() {
 // A later callback may replace them with identical markup, change URL
 // history, or register a router after the selected time.
 export function documentRouting(outputLocation) {
+  const undisturbed = !moduleError && !uncaughtErrors.length && !reportedErrors.length;
   const settledHash = outputLocation.hash ?? '';
   const hashRouteChanged = settledHash.startsWith('#/') && settledHash !== routingEvidence.initialHash;
   const onhashchangeAssigned = typeof window.onhashchange === 'function';
@@ -101,11 +102,10 @@ export function documentRouting(outputLocation) {
   const retainedMappedContent = currentContent && originalContent.main === currentContent.main &&
     retainedHeading && originalContent.text === currentContent.text &&
     originalContent.title === currentContent.title && shellHasInitialMarkup && shellInlineScriptData > 0 &&
-    shellModuleScripts > 0 && moduleCache.size > 0 && !moduleError && !uncaughtErrors.length;
+    shellModuleScripts > 0 && moduleCache.size > 0 && undisturbed;
   const unchangedAddress = outputLocation.href === baseUrl && !routingEvidence.initialHash &&
     !settledHash && !observedFragmentChange && !routingEvidence.hashHistoryCalls;
-  const retainedBody = Boolean(mountedBody && !moduleError && !uncaughtErrors.length &&
-    retainsMountedBody());
+  const retainedBody = Boolean(mountedBody && undisturbed && retainsMountedBody());
   const retainedMappedPath = unchangedAddress && (retainedMappedContent || retainedBody) && !routingEvidence.pathHistoryCalls;
   const retainedDocumentPath = unchangedAddress &&
     ((state.archivedRoute === routingEvidence.initialPathname && routingEvidence.pathHistoryCalls > 0) ||

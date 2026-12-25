@@ -1,13 +1,13 @@
 //! Owns building the source model whose component root is the executed tree.
 
 use super::{
+    added_elements::mark_added_elements,
     dialog,
-    document_proof::has_runtime_additions,
     evidence_props::{DIALOG_MODAL_PROP, literal},
     node_conversion::NodeConverter,
     placed_files::PlacedFiles,
     shadow_conversion::convert_with_shadow_roots,
-    shipped_identity::shipped_paths,
+    shipped_identity::DocumentElements,
     static_evidence::{copy_static_document_evidence, static_document_evidence_map},
     time_diagnostics::{shown_moment_diagnostic, unfinished_time_diagnostic},
     verification::{
@@ -154,9 +154,6 @@ pub(super) fn model_with_executed_root(
         drop_disabled_sheet_evidence(&mut converted, component);
     }
     let diagnostics = [
-        static_document
-            .then(|| runtime_only_elements_diagnostic(execution))
-            .flatten(),
         unresolved_shadow_diagnostic(&converted, component),
         Some(sm::Diagnostic {
             code: "browserless-execution".to_owned(),
@@ -224,7 +221,8 @@ fn copy_shipped_evidence(
 ) -> Result<(), String> {
     let original = serde_json::to_value(shipped_root).map_err(|error| error.to_string())?;
     let evidence = static_document_evidence_map(&original);
-    let (paths, _) = shipped_paths(execution)?;
+    let elements = DocumentElements::of(execution)?;
+    let paths = &elements.shipped;
     // Sibling order, ancestry and attribute selectors can affect nodes
     // other than the mutation target. Let expansion match the live tree.
     let stable_context = [
@@ -244,7 +242,8 @@ fn copy_shipped_evidence(
                     && sheet["status"] == "readable"
             })
         });
-    copy_static_document_evidence(root, &evidence, &paths, stable_context);
+    copy_static_document_evidence(root, &evidence, paths, stable_context);
+    mark_added_elements(root, &evidence, &elements.added);
     Ok(())
 }
 
@@ -281,17 +280,6 @@ fn drop_disabled_sheet_evidence(model: &mut SourceModel, component: &str) {
             });
         }
     }
-}
-
-fn runtime_only_elements_diagnostic(execution: &Value) -> Option<sm::Diagnostic> {
-    execution["documentScripts"]
-        .as_object()
-        .is_some_and(has_runtime_additions)
-        .then(|| sm::Diagnostic {
-            code: "runtime-only-document-elements".into(),
-            message: "Generated document elements have no shipped source. Their visual effects are unverified.".into(),
-            location: None,
-        })
 }
 
 fn unresolved_shadow_diagnostic(model: &SourceModel, component: &str) -> Option<sm::Diagnostic> {

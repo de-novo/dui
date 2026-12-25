@@ -11,7 +11,10 @@ use dui_core::source_model::{
     ScrollbarEnvironment,
 };
 use dui_expand::{MediaEnvironment, ResourceAvailability};
-use std::{ffi::OsString, path::Path};
+use std::{
+    ffi::OsString,
+    path::{Path, PathBuf},
+};
 
 #[derive(Default)]
 pub(super) struct ExpandArguments<'a> {
@@ -140,6 +143,11 @@ impl<'a> ExpandArguments<'a> {
     }
 }
 
+/// The worker runs in another folder, so a path that it reads has to be complete.
+fn full_path(path: &Path) -> Result<PathBuf, Failure> {
+    std::path::absolute(path).map_err(|error| failure(2, &format!("{}: {error}", path.display())))
+}
+
 /// Reads one option of the browserless execution. Returns false for another argument.
 fn read_execution_option(
     option: &str,
@@ -148,7 +156,7 @@ fn read_execution_option(
 ) -> Result<bool, Failure> {
     match option {
         "--execute" => execute.enabled = true,
-        "--execute-root" => execute.artifact_root = Some(arguments.path(option)?.to_path_buf()),
+        "--execute-root" => execute.artifact_root = Some(full_path(arguments.path(option)?)?),
         "--execute-asset-prefix" | "--execute-site-prefix" => {
             let prefix = arguments.text("--execute-asset-prefix or --execute-site-prefix")?;
             if execute.asset_prefix.is_some() || !valid_asset_prefix(prefix) {
@@ -160,13 +168,13 @@ fn read_execution_option(
             execute.asset_prefix = Some(prefix.to_owned());
             execute.site_prefix = option == "--execute-site-prefix";
         }
-        "--execute-html" => execute.html = Some(arguments.path(option)?.to_path_buf()),
+        "--execute-html" => execute.html = Some(full_path(arguments.path(option)?)?),
         "--execute-module" => execute.module = Some(arguments.text(option)?.to_owned()),
         "--execute-virtual-clock" => execute.virtual_clock = true,
         // Compatibility no-op: enabled execution always records bounded canvas frames.
         "--execute-canvas-frame" => {}
         "--execute-bootstrap-js" => {
-            execute.bootstrap_js = Some(arguments.path(option)?.to_path_buf());
+            execute.bootstrap_js = Some(full_path(arguments.path(option)?)?);
         }
         "--execute-base-url" => execute.base_url = Some(arguments.text(option)?.to_owned()),
         "--execute-route" => execute.route = Some(arguments.text(option)?.to_owned()),

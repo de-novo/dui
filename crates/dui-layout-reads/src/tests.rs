@@ -145,6 +145,7 @@ pub(super) fn dependency_context<'a>(root: &'a sm::Node, facts: &'a LayoutFacts)
     Context {
         elements: index.elements,
         children: index.children,
+        ancestry: Default::default(),
         boxes: BTreeMap::new(),
         box_parents: BTreeMap::new(),
         text_fits: Default::default(),

@@ -64,6 +64,8 @@ pub struct ExecuteOptions {
     pub memory_mebibytes: Option<u64>,
     pub report_path: Option<PathBuf>,
     pub language: Option<String>,
+    /// Where a page that stays open leaves the errors that it opened with, for the one after it.
+    pub opened_with: Option<PathBuf>,
     pub cancellation: Option<Arc<AtomicBool>>,
 }
 

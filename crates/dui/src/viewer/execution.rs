@@ -633,6 +633,7 @@ mod tests {
                 component: "root".to_owned(),
                 layout_chain: Vec::new(),
                 ends_at: None,
+                shown_state: None,
                 origin: dui_core::source_model::Origin::Syntax,
                 location: location.clone(),
             })

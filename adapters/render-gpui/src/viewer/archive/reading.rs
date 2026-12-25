@@ -202,6 +202,7 @@ impl Document {
                 .map(|s| (s.id.clone(), s.name.clone()))
                 .collect(),
             ends_at: screen.ends_at.clone(),
+            shown_state: screen.shown_state.clone(),
             ..Card::undrawn(
                 screen.id.clone(),
                 screen.name.clone(),
