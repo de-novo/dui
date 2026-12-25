@@ -501,3 +501,45 @@ fn neighbouring_text_nodes_are_one_item_with_their_spaces() {
     let spaced = text_beside_an_icon("flex", &[" ", "Ann", " "]);
     assert_eq!(spaced.len(), 1, "{spaced:?}");
 }
+
+/// The heights are those of Chrome 161: a row of one line is 10px high, and of two lines 20px.
+#[test]
+fn parts_of_a_row_that_fill_it_share_a_line() {
+    let laid_out = |parts: usize, percent: f64| {
+        let items = (0..parts).map(|index| {
+            let mut item = element(&format!("item-{index}"), "div", vec![]);
+            item.style.extend([
+                declaration(
+                    sm::StyleProperty::Shrink,
+                    sm::StyleValue::Number { value: 0.0 },
+                ),
+                declaration(sm::StyleProperty::Height, px(10.0)),
+                declaration(
+                    sm::StyleProperty::Width,
+                    sm::StyleValue::Length {
+                        value: percent,
+                        unit: sm::LengthUnit::Percent,
+                    },
+                ),
+            ]);
+            sm::Node::Element(item)
+        });
+        let mut row = element("row", "div", items.collect());
+        row.style.extend([
+            declaration(sm::StyleProperty::Display, keyword("flex")),
+            declaration(sm::StyleProperty::Wrap, keyword("wrap")),
+            declaration(sm::StyleProperty::Width, px(1094.0)),
+        ]);
+        let root = element("root", "div", vec![sm::Node::Element(row)]);
+        let tree = layout_test_tree(root);
+        (
+            box_by_id(&tree, "row").height,
+            box_by_id(&tree, "item-0").width,
+        )
+    };
+    assert_eq!(laid_out(6, 16.66666667), (10.0, 182.328125));
+    assert_eq!(laid_out(3, 33.3334).0, 10.0);
+    assert_eq!(laid_out(6, 16.667).0, 10.0);
+    assert_eq!(laid_out(3, 33.334).0, 20.0);
+    assert_eq!(laid_out(6, 16.668).0, 20.0);
+}
