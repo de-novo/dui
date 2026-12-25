@@ -402,6 +402,54 @@ fn column_stretch_requires_a_definite_single_line_cross_size() {
     }
 }
 
+/// Flexbox §4.5: only along the line does the automatic minimum of an item count its contents.
+#[test]
+fn a_width_across_the_line_does_not_count_the_contents() {
+    use sm::StyleProperty as P;
+    let case = |flex_rules: Vec<sm::StyleDeclaration>, item_rules: Vec<sm::StyleDeclaration>| {
+        let mut query = element("query", "div", vec![]);
+        let container = declaration(P::ContainerType, keyword("inline-size"));
+        query.style.push(container);
+        let mut item = element("item", "main", vec![sm::Node::Element(query)]);
+        item.style.extend(item_rules);
+        let mut flex = element("flex", "div", vec![sm::Node::Element(item)]);
+        flex.style.extend([
+            declaration(P::Display, keyword("flex")),
+            declaration(P::Direction, keyword("column")),
+            declaration(P::Width, px(300.)),
+        ]);
+        flex.style.extend(flex_rules);
+        let root = element("root", "div", vec![sm::Node::Element(flex)]);
+        let (tree, facts) = layout_test_tree_facts(root);
+        (
+            facts["query"].inline_size_input_proven,
+            box_by_id(&tree, "query").width,
+        )
+    };
+    let full = || declaration(P::Width, length(100., sm::LengthUnit::Percent));
+    // A centered column with a largest width, as the main column of a page has it.
+    let centered = || {
+        vec![
+            full(),
+            declaration(P::MaxWidth, px(200.)),
+            declaration(P::MarginStart, keyword("auto")),
+            declaration(P::MarginEnd, keyword("auto")),
+        ]
+    };
+    assert_eq!(case(vec![], centered()), (true, 200.));
+    let aligned = |value| vec![declaration(P::AlignItems, keyword(value))];
+    assert_eq!(case(aligned("center"), vec![full()]), (true, 300.));
+    let fixed = vec![declaration(P::Width, px(120.))];
+    assert_eq!(case(vec![], fixed.clone()), (true, 120.));
+
+    let row = || vec![declaration(P::Direction, keyword("row"))];
+    assert!(!case(row(), vec![full()]).0);
+    assert!(!case(row(), fixed).0);
+    assert!(!case(aligned("center"), vec![]).0);
+    let unknown = declaration(P::Direction, unproven_test_length("unknown"));
+    assert!(!case(vec![unknown], vec![full()]).0);
+}
+
 #[test]
 fn classic_scrollbar_gutters_keep_container_units_unproven() {
     use sm::StyleProperty as P;
