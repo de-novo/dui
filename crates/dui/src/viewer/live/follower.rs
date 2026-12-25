@@ -20,6 +20,7 @@ pub(super) struct Follower<'a> {
     inner: &'a Inner,
     screen: &'a str,
     cancel: &'a AtomicBool,
+    started: Instant,
     /// It said something already.
     has_begun: bool,
     /// What the page that stays open loaded, also since it is open.
@@ -37,6 +38,7 @@ impl<'a> Follower<'a> {
             inner,
             screen,
             cancel,
+            started: Instant::now(),
             has_begun: false,
             loaded: ServedInputs::new(),
             lost: None,
@@ -64,8 +66,10 @@ impl<'a> Follower<'a> {
                     self.loaded = facts.inputs;
                     facts.sheets
                 });
+                let started = self.started;
                 self.change(|state| {
                     if let Some(sheets) = sheets {
+                        state.read_after = Some(started);
                         state.sheets = sheets;
                     }
                     state.page = Openness::Open;
@@ -106,7 +110,11 @@ impl<'a> Follower<'a> {
         let is_first = !std::mem::replace(&mut self.has_begun, true);
         let mut lost = None;
         let screen = self.screen;
+        let started = self.started;
         let goes_on = self.change(|state| {
+            if !is_broken {
+                state.read_after = Some(started);
+            }
             let revision = state.revision;
             let missing = state.screens.finish(screen, outcome, revision);
             lost = missing.filter(|_| is_first);
