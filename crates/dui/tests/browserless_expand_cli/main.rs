@@ -25,6 +25,7 @@ mod fixture;
 mod flow_reads;
 mod frame_documents;
 mod grid_reads;
+mod hash_links;
 mod inert_declarations;
 mod inserted_rules;
 mod intersections;
