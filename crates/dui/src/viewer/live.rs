@@ -13,7 +13,10 @@ mod views;
 
 pub(super) use screens::ScreenSource;
 
-use crate::served_inputs::{ServedInput, ServedInputs};
+use crate::{
+    served_changes::SharedTexts,
+    served_inputs::{ServedInput, ServedInputs},
+};
 use kept::Restylable;
 use screens::{Note, Screens};
 use serde_json::{Value, json};
@@ -70,6 +73,8 @@ struct Inner {
     source: ScreenSource,
     state: Mutex<LiveState>,
     changed: Condvar,
+    /// What the server gave before.
+    texts: SharedTexts,
 }
 
 struct LiveState {
@@ -233,6 +238,7 @@ impl Drawn {
             source,
             state: Mutex::new(state),
             changed: Condvar::new(),
+            texts: SharedTexts::default(),
         });
         let rest = Cancel::new();
         rest::start(&inner, &rest.0);

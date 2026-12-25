@@ -112,6 +112,45 @@ fn a_save_before_the_page_listens_is_in_the_picture_when_it_refutes_the_kept_ans
     });
 }
 
+/// A server tells of a save by another address of the file, which the files that import it name
+/// from then on. The page read the save itself, and an importer before it was written anew.
+#[test]
+fn a_save_that_the_opening_page_has_read_needs_no_other_page() {
+    const LEAF: &str = "/leaf.js";
+    let server = Server::default();
+    let mut before = 0;
+    server.give(LEAF, Some(part("three notes")));
+    let (viewer, _) = after_the_map(&server, "import '/leaf.js';", |viewer| {
+        server.hold(&[EVENTS, LEAF]);
+        before = server.questions(LEAF);
+        viewer.select("route:/a");
+    });
+    // Once to know whether it changed, and once by the page.
+    wait_until("the page asks", || server.questions(LEAF) > before + 1);
+    for (path, text) in [
+        (LEAF, part("fourteen notes")),
+        ("/leaf.js?t=1", part("fourteen notes")),
+        (PART, "import '/leaf.js?t=1';".to_owned()),
+    ] {
+        server.give(path, Some(text));
+    }
+    server.release(LEAF);
+    let saved = viewer.until("the save shows", |card| {
+        is_current(card) && viewer.picture(card).contains("fourteen notes")
+    });
+    // The answer for another screen takes long, and the shown one does not wait for it.
+    server.hold(&["/b"]);
+    server.release(EVENTS);
+    let listens = Instant::now();
+    while listens.elapsed() < Duration::from_secs(5) {
+        assert_eq!(viewer.card(), saved, "nothing is missing in it");
+        thread::sleep(Duration::from_millis(20));
+    }
+    server.update("/leaf.js?t=2", &part("fifteen notes"));
+    let saved = next(&viewer, "the next save shows", &saved);
+    assert!(viewer.picture(&saved).contains("fifteen notes"));
+}
+
 #[test]
 fn the_card_says_that_the_screen_is_opening_and_blames_the_server_only_afterwards() {
     let server = Server::default();

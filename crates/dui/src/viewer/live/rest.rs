@@ -29,7 +29,7 @@ pub(super) fn start(inner: &Arc<Inner>, cancel: &Arc<AtomicBool>) {
     }
     let (inner, cancel) = (Arc::clone(inner), Arc::clone(cancel));
     thread::spawn(move || {
-        let mut changes = ServedChanges::default();
+        let mut changes = ServedChanges::with(&inner.texts);
         while let Some(words) = next_words(&inner, &cancel) {
             look_at_all(&inner, &cancel, &taken, &mut changes);
             inner.change(&cancel, |state| state.turns.look(words));
