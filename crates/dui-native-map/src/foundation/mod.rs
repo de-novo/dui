@@ -10,6 +10,7 @@ pub mod kinds;
 pub mod matrix;
 pub mod number;
 pub mod reason;
+mod records;
 pub mod register;
 pub mod rules;
 

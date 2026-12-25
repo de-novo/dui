@@ -172,25 +172,13 @@ fn rgba(given: Option<&FactValue>, context: &KindContext<'_>) -> Converted {
                 value: text.clone(),
             })
         }
-        Some(FactValue::List(items)) if items.len() == 4 => {
-            let byte = |item: &FactValue| {
-                finite(Some(item)).filter(|n| is_integer(*n) && (0.0..=255.0).contains(n))
-            };
-            let bytes: Option<Vec<f64>> = items.iter().map(byte).collect();
-            match bytes {
-                Some(bytes) => {
-                    let hex: String = bytes
-                        .iter()
-                        .map(|byte| format!("{:02x}", *byte as u8))
-                        .collect();
-                    Converted::Value(sm::StyleValue::Color {
-                        value: format!("#{hex}"),
-                        css: None,
-                    })
-                }
-                None => gap(),
-            }
-        }
+        Some(FactValue::List(items)) => super::color::rgba_bytes(items, FactValue::number)
+            .map_or_else(gap, |bytes| {
+                Converted::Value(sm::StyleValue::Color {
+                    value: super::color::hex(bytes),
+                    css: None,
+                })
+            }),
         Some(_) | None => gap(),
     }
 }
