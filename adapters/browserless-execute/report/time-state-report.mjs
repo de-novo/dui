@@ -1,12 +1,13 @@
 // Which time states are offered, which one was selected, and why one could not be.
 import {
-  SETTLE_QUIET_MS, TIME_STATE_HORIZON_MS, TIME_STATE_MAX_COUNT, executionTimeProvenance,
-  executionTimeStateId, markTimeStateBeyondHorizon, postSettleStateTimes, requestedSettleState,
+  SETTLE_QUIET_MS, TIME_STATE_HORIZON_MS, TIME_STATE_MAX_COUNT, beyondHorizon,
+  executionTimeProvenance, executionTimeStateId, markTimeStateBeyondHorizon, offeredStateTimes,
+  requestedSettleState,
   requestedShownState, requestedTimeMs, settleTime, timeStateBeyondHorizon,
 } from '../time/time-states.mjs';
 import { shownMoment } from '../time/shown-time.mts';
 import { virtualTimers } from '../time/virtual-tasks.mjs';
-import { captureLastChange, selectedTimeSnapshot } from './time-snapshot.mjs';
+import { captureLastChange, restCaptured, selectedTimeSnapshot } from './time-snapshot.mjs';
 
 // A queued task proves a deadline exists, not that we observed its result.
 // A zero-delay continuation can also leave an already captured deadline
@@ -15,25 +16,22 @@ export function earliestUnfinishedStateTime() {
   let incompleteFrom = Infinity;
   for (const timer of virtualTimers.values()) {
     incompleteFrom = Math.min(incompleteFrom, timer.stateTime);
-    if (settleTime !== null && timer.stateTime - settleTime > TIME_STATE_HORIZON_MS) {
+    if (beyondHorizon(timer.stateTime)) {
       markTimeStateBeyondHorizon();
     }
   }
   return incompleteFrom;
 }
 export function offerTimeStates(incompleteFrom) {
-  const sorted = [...postSettleStateTimes]
-    .filter(time => time < incompleteFrom)
-    .sort((a, b) => a - b);
-  const times = sorted.slice(0, TIME_STATE_MAX_COUNT - 1);
-  return { times, capped: sorted.length > times.length, options: timeStateOptions(times) };
+  const { times, capped } = offeredStateTimes(incompleteFrom);
+  return { times, capped, options: timeStateOptions(times) };
 }
 /** Chooses the shown moment when it is asked for. */
 export function chooseShownMoment({ times, capped }, incompleteFrom) {
   if (!requestedShownState || settleTime === null) return undefined;
   const moment = shownMoment({ capped, beyondHorizon: timeStateBeyondHorizon, incompleteFrom });
   if (moment === 'last-change') captureLastChange(times.at(-1) ?? settleTime);
-  return moment;
+  return moment === 'settled' && restCaptured ? 'rest' : moment;
 }
 function timeStateOptions(offeredTimes) {
   if (settleTime === null) return [];

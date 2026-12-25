@@ -34,13 +34,25 @@ export const requestedTimeMs = (() => {
   return Number.isFinite(value) && value >= 0 ? Math.round(value) : null;
 })();
 export const postSettleStateTimes = new Set();
+/** The times offered after settle, of those before unfinished work. */
+export function offeredStateTimes(incompleteFrom) {
+  const sorted = [...postSettleStateTimes]
+    .filter(time => time < incompleteFrom)
+    .sort((a, b) => a - b);
+  const times = sorted.slice(0, TIME_STATE_MAX_COUNT - 1);
+  return { times, capped: sorted.length > times.length };
+}
 export let timeStateBeyondHorizon = false;
 export function markTimeStateBeyondHorizon() {
   timeStateBeyondHorizon = true;
 }
+/** Whether a time is later than the times that are offered as states. */
+export function beyondHorizon(stateTime) {
+  return settleTime !== null && stateTime - settleTime > TIME_STATE_HORIZON_MS;
+}
 export function notePostSettleTime(stateTime) {
   if (settleTime === null || typeof stateTime !== 'number' || stateTime <= settleTime) return;
-  if (stateTime - settleTime > TIME_STATE_HORIZON_MS) {
+  if (beyondHorizon(stateTime)) {
     markTimeStateBeyondHorizon();
     return;
   }

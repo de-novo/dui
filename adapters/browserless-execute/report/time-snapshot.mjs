@@ -27,12 +27,15 @@ import { runtimeStorageReads } from '../storage/web-storage.mjs';
 import { collectStylesheets } from '../style/stylesheets.mjs';
 import { lastMutationTime } from '../time/clock.mjs';
 import { scriptAnimationCount, scriptEffects } from '../time/script-animations.mjs';
+import { restingChange } from '../time/shown-time.mts';
 import {
   SETTLE_QUIET_MS, executionTimeProvenance, executionTimeStateId, requestedSettleState,
-  requestedShownState, requestedTimeMs, settleTime,
+  offeredStateTimes, requestedShownState, requestedTimeMs, settleTime, TIME_STATE_HORIZON_MS,
 } from '../time/time-states.mjs';
 
 export let selectedTimeSnapshot = null;
+/** The selected snapshot is of a page that rests although later work is due. */
+export let restCaptured = false;
 
 function captureExecutionTimeSnapshot(kind, timeMs) {
   const media = serializeMediaEvidence();
@@ -93,6 +96,19 @@ export async function captureRequestedTimeSnapshot(kind, timeMs) {
   if (!selected) return;
   await hostTaskBoundary();
   captureExecutionTimeSnapshot(kind, timeMs);
+}
+/**
+ * Replaces the settled state by the page as it rests, before the first work past the horizon runs.
+ */
+export async function captureRest() {
+  if (!requestedShownState || restCaptured) return;
+  const { times, capped } = offeredStateTimes(Infinity);
+  const timeMs = capped ? undefined : restingChange(times, settleTime, TIME_STATE_HORIZON_MS);
+  if (timeMs === undefined) return;
+  await hostTaskBoundary();
+  captureExecutionTimeSnapshot('time', timeMs);
+  selectedTimeSnapshot.quietMs = SETTLE_QUIET_MS;
+  restCaptured = true;
 }
 /**
  * Replaces the settled state by the document after its last change, at `timeMs`. The viewport has

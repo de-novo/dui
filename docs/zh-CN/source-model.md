@@ -289,6 +289,7 @@
 >
 > 2026-12-25：英文版新增规则：默认以一个时刻显示已执行的页面（所有工作结束时为最后一次变化之后，否则为稳定时），并新增诊断 `shown-before-the-end` 与 `--execute-time-ms combined`。本译文尚未同步。
 > 2026-12-25：英文版新增 `--execute-time-ms settle`（无需知道时间即可选择已稳定的状态）。本译文尚未同步。
+> 2026-12-25：英文版新增规则：若仅剩时间上限之后的工作，且页面此后静止的时间长于此前任意两次变化的间隔，则以最后一次变化之后的时刻显示。本译文尚未同步。
 > 也未同步 `clipShape` 剪辑形状 union 样式概念（`clip-path` 基本形状与遗留 `clip`）、其值结构说明与各平台映射表（#1566）。
 > 也未同步 `replacedContentFit`/`replacedContentPosition` 替换内容适配与位置 union 样式概念（CSS `object-fit`/`object-position`）、`position` 值结构说明与各平台映射表（#1581）。
 > ⚠️ 本译文可能已过时，请以[英文原文](../en/source-model.md)为准。
