@@ -116,7 +116,7 @@ impl<'a> RunIndex<'a> {
             .filter(move |screen| !is_graph || screen["kind"] == "screen"))
     }
 
-    fn links(&self) -> Result<impl Iterator<Item = &'a Value> + use<'a>, String> {
+    pub(super) fn links(&self) -> Result<impl Iterator<Item = &'a Value> + use<'a>, String> {
         let is_graph = self.is_graph;
         let links = self.index[if is_graph { "edges" } else { "links" }]
             .as_array()

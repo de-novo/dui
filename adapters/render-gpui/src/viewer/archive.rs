@@ -8,6 +8,7 @@ mod controls;
 mod declared_states;
 mod executed_models;
 mod expressions;
+mod followed;
 mod frames;
 mod kept_model;
 mod mock_values;
@@ -29,6 +30,7 @@ pub use card::{Card, Frame, location};
 pub use controls::{Choice, ChoiceKind, DeclaredOverlay, ListControl};
 pub use executed_models::StateRequest;
 use executed_models::ViewportCard;
+pub(super) use followed::REMOVED;
 use frames::Frames;
 pub use frames::{Drawing, Surface};
 pub(super) use frames::{NO_ROOM, WAITING};
@@ -53,6 +55,7 @@ pub struct Archive {
     /// The device pixels in a CSS pixel that all cards were last laid out for.
     device_scale: f32,
     frames: Frames,
+    followed: followed::Followed,
 }
 
 impl Archive {

@@ -77,7 +77,7 @@ impl Viewer {
             "height": f32::from(window.viewport_size().height),
             "cards": self.archive.cards.len(),
             "painted": painted.screens,
-            "visible": self.visible.len(),
+            "visible": self.shown().count(),
             "edges": self.archive.edges.len(),
             "unresolved": painted.unresolved,
             "unrenderable": painted.unrenderable,

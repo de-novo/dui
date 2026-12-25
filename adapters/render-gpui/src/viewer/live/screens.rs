@@ -81,6 +81,11 @@ impl LiveScreens {
         self.0.clear();
     }
 
+    /// The screen `name` is gone, and nothing that was said about it is true.
+    pub fn forget(&mut self, name: &str) {
+        self.0.remove(name);
+    }
+
     /// Takes in what the server said, before the pictures that go with it are there.
     pub fn hear(&mut self, news: Vec<LiveNews>) {
         for news in news {

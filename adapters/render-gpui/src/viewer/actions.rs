@@ -41,7 +41,8 @@ impl Viewer {
             Action::Zoom(f) => self.camera.zoom_at(self.area.center(), f),
             Action::Fit => {
                 self.close(window);
-                self.fit(window);
+                self.archive.close_gaps();
+                self.apply_filter(window);
             }
             Action::Viewport => {
                 if self.loading_project.is_some() {
@@ -134,7 +135,7 @@ impl Viewer {
         self.archive.layout(&self.env, window, None);
         let selected = self.selected;
         self.close(window);
-        self.fit(window);
+        self.arrange(window);
         if let Some(i) = selected {
             self.select(i, window);
         }
@@ -206,7 +207,7 @@ impl Viewer {
         self.tab = tab;
         self.comment_source = None;
         if self.selected.is_none()
-            && let Some(&first) = self.visible.first()
+            && let Some((_, first)) = self.shown().next()
         {
             self.select(first, window);
         }
@@ -216,22 +217,23 @@ impl Viewer {
     fn select_screen(&mut self, index: usize, window: &mut Window) {
         if !self.visible.contains(&index) {
             self.filter.clear();
-            self.visible = (0..self.archive.cards.len()).collect();
-            self.fit(window);
+            self.visible = self.archive.places();
+            self.arrange(window);
         }
         self.select(index, window);
     }
 
     /// Selects the screen `step` places after the selected one.
     fn step(&mut self, step: isize, window: &mut Window) {
-        if !self.visible.is_empty() {
+        let shown: Vec<usize> = self.shown().map(|(_, card)| card).collect();
+        if !shown.is_empty() {
             let pos = self
                 .selected
-                .and_then(|id| self.visible.iter().position(|i| *i == id));
-            let next = pos.map_or(if step < 0 { self.visible.len() - 1 } else { 0 }, |i| {
-                (i as isize + step).rem_euclid(self.visible.len() as isize) as usize
+                .and_then(|id| shown.iter().position(|i| *i == id));
+            let next = pos.map_or(if step < 0 { shown.len() - 1 } else { 0 }, |i| {
+                (i as isize + step).rem_euclid(shown.len() as isize) as usize
             });
-            self.select(self.visible[next], window);
+            self.select(shown[next], window);
         }
     }
 

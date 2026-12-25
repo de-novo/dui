@@ -35,6 +35,8 @@ fn missing_label(error: &str) -> &'static str {
         WAITING
     } else if error == NO_ROOM {
         NO_ROOM
+    } else if error == REMOVED {
+        REMOVED
     } else if error.contains("unverified · not-rendered") {
         "unverified · not-rendered"
     } else {
@@ -187,11 +189,9 @@ impl Viewer {
     pub(super) fn draw_waiting(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let rect_at = self.card_rects();
         let mut in_view: Vec<_> = self
-            .visible
-            .iter()
-            .enumerate()
+            .shown()
             .filter(|(position, _)| self.in_view(rect_at(*position), window))
-            .map(|(_, &card)| card)
+            .map(|(_, card)| card)
             .collect();
         in_view.sort_by_key(|card| Some(*card) != self.selected);
         self.archive.show(in_view);
@@ -246,7 +246,7 @@ impl Viewer {
         let colors = Palette::new(self.dark());
         let mut rects = vec![None; self.archive.cards.len()];
         let rect_at = self.card_rects();
-        for (pos, &id) in self.visible.iter().enumerate() {
+        for (pos, id) in self.shown() {
             rects[id] = Some(rect_at(pos));
         }
         let mut painted = Painted::default();

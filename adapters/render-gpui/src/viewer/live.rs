@@ -89,7 +89,9 @@ impl LiveView for Viewer {
         if !entry.follows_server || self.loading_project.is_some() {
             return None;
         }
-        let index = self.selected.or_else(|| self.visible.first().copied())?;
+        let there = |card: &usize| !self.archive.is_gone(*card);
+        let mut others = self.shown().map(|(_, card)| card).filter(there);
+        let index = self.selected.filter(there).or_else(|| others.next())?;
         Some(LiveQuery {
             entry: entry.clone(),
             viewport: (self.env.width as u32, self.env.height as u32),
@@ -101,6 +103,11 @@ impl LiveView for Viewer {
         let in_view = self.archive.in_view().iter();
         let cards = in_view.filter_map(|&card| self.archive.cards.get(card));
         cards.map(|card| card.id().to_owned()).collect()
+    }
+
+    fn follow_map(&mut self, map: &Value, window: &mut Window, cx: &mut Context<Self>) {
+        self.take_map(map, window);
+        cx.notify();
     }
 
     fn hear_live(&mut self, news: Vec<LiveNews>, cx: &mut Context<Self>) {
@@ -117,6 +124,10 @@ impl LiveView for Viewer {
         cx: &mut Context<Self>,
     ) -> Drawing {
         let screen = picture.screen.clone();
+        // The app can lose a screen while its picture is on the way.
+        if self.archive.has_lost(&screen) {
+            return Drawing::Done;
+        }
         if let Some(picture) = self.live.begin(picture, now_ms) {
             let taken = self.archive.take_anew(&screen, picture);
             if taken == Ok(true) {

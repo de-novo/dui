@@ -24,11 +24,8 @@ impl Camera {
         let mut best_score = 0.;
         // Try every row break. Reserve a fixed label band for small overviews.
         for cols in 1..=count {
-            let rows = count.div_ceil(cols) as f32;
-            let across = cols as f32;
-            let scale = ((width - 24.) / (w * across * 1.32))
-                .min((height - 16. - rows * 32.) / (h * rows * 1.06))
-                .min(1.);
+            let grid = Self::with_columns(area, viewport, count, cols);
+            let scale = grid.zoom;
             // Prefer intact sequences of linked screens when the resulting
             // cards are still at least 70% of the largest possible size.
             let cuts_link = (cols..count)
@@ -41,19 +38,7 @@ impl Camera {
             };
             if score > best_score {
                 best_score = score;
-                let pitch = ((width - 24.) / across).min(w * scale * 2.5);
-                best = Self {
-                    zoom: scale,
-                    columns: cols,
-                    pitch,
-                    fitted: true,
-                    label_band: 32.,
-                    origin: area.center()
-                        - point(
-                            px((w * scale + (across - 1.) * pitch) / 2.),
-                            px((h * scale * rows * 1.06 + 32. * rows) / 2.),
-                        ),
-                };
+                best = grid;
             }
         }
         if best.columns == 0 {
@@ -67,6 +52,32 @@ impl Camera {
             };
         }
         best
+    }
+
+    /// The camera that shows `count` cards in so many columns.
+    pub fn with_columns(area: Rect, viewport: Size<Pixels>, count: usize, columns: usize) -> Self {
+        let width = f32::from(area.size.width).max(1.);
+        let height = f32::from(area.size.height).max(1.);
+        let w = f32::from(viewport.width);
+        let h = f32::from(viewport.height);
+        let rows = count.max(1).div_ceil(columns) as f32;
+        let across = columns as f32;
+        let scale = ((width - 24.) / (w * across * 1.32))
+            .min((height - 16. - rows * 32.) / (h * rows * 1.06))
+            .min(1.);
+        let pitch = ((width - 24.) / across).min(w * scale * 2.5);
+        Self {
+            zoom: scale,
+            columns,
+            pitch,
+            fitted: true,
+            label_band: 32.,
+            origin: area.center()
+                - point(
+                    px((w * scale + (across - 1.) * pitch) / 2.),
+                    px((h * scale * rows * 1.06 + 32. * rows) / 2.),
+                ),
+        }
     }
 
     // A wider map can make a smaller, unbroken sequence win the link score.
@@ -191,6 +202,27 @@ mod tests {
             let frame = after.frame(after.rect(i, viewport));
             assert!(new.contains(&frame.origin) && new.contains(&frame.bottom_right()));
         }
+    }
+
+    #[test]
+    fn a_screen_that_comes_into_a_free_place_of_the_grid_moves_no_other_one() {
+        let viewport = size(px(1440.), px(920.));
+        let area = Rect {
+            origin: point(px(270.), px(56.)),
+            size: size(px(1170.), px(854.)),
+        };
+        let before = Camera::fit(area, viewport, 10, &[]);
+        let free = before.columns * 10_usize.div_ceil(before.columns);
+        assert!(free > 10);
+        let after = Camera::with_columns(area, viewport, free, before.columns);
+        for place in 0..10 {
+            assert_eq!(after.rect(place, viewport), before.rect(place, viewport));
+        }
+        // One more row makes all cards smaller and leaves them in their columns.
+        let more = Camera::with_columns(area, viewport, free + 1, before.columns);
+        assert_eq!(more.columns, before.columns);
+        let last = more.frame(more.rect(free, viewport));
+        assert!(area.contains(&last.origin) && area.contains(&last.bottom_right()));
     }
 
     #[test]

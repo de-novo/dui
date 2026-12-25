@@ -7,6 +7,7 @@ mod edge;
 pub mod evidence;
 #[path = "../../fixtures/map.rs"]
 mod fixture;
+mod followed_map;
 mod glyph_fonts;
 mod images;
 mod launch;
@@ -235,7 +236,10 @@ pub struct Viewer {
     camera: Camera,
     overview: Option<Camera>,
     area: Rect,
+    /// The card of each place on the map.
     visible: Vec<usize>,
+    /// The columns of the map while the app only gains and loses screens.
+    columns: Option<usize>,
     selected: Option<usize>,
     node: Option<String>,
     tab: InspectorTab,
@@ -339,7 +343,8 @@ impl Viewer {
         Self {
             rail_compact: None,
             inspector_open: false,
-            visible: (0..archive.cards.len()).collect(),
+            visible: archive.places(),
+            columns: None,
             projects,
             active_project,
             loading_project: None,
@@ -658,13 +663,7 @@ impl Viewer {
 
     fn fit(&mut self, window: &Window) {
         self.area = self.map_area(window);
-        let links: std::collections::BTreeSet<_> = self.archive.edges.iter().copied().collect();
-        let linked: Vec<_> = self
-            .visible
-            .windows(2)
-            .map(|ids| links.contains(&(ids[0], ids[1])) || links.contains(&(ids[1], ids[0])))
-            .collect();
-        self.camera = Camera::fit(self.area, self.viewport(), self.visible.len(), &linked);
+        self.camera = self.fitted_camera();
     }
 
     pub fn set_project_loader(
@@ -826,8 +825,8 @@ impl Viewer {
                 self.error = Some(err);
             }
         }
-        self.visible = (0..self.archive.cards.len()).collect();
-        self.fit(window);
+        self.visible = self.archive.places();
+        self.arrange(window);
         cx.notify();
     }
 
@@ -900,8 +899,8 @@ impl Viewer {
                 self.error = Some(err);
             }
         }
-        self.visible = (0..self.archive.cards.len()).collect();
-        self.fit(window);
+        self.visible = self.archive.places();
+        self.arrange(window);
     }
 
     fn select(&mut self, i: usize, window: &Window) {
@@ -950,18 +949,15 @@ impl Viewer {
 
     fn apply_filter(&mut self, window: &Window) {
         self.close(window);
-        let query = self.filter.to_lowercase();
-        self.visible = self
-            .archive
-            .cards
-            .iter()
-            .enumerate()
-            .filter_map(|(i, c)| {
-                (c.name.to_lowercase().contains(&query) || c.route.to_lowercase().contains(&query))
-                    .then_some(i)
-            })
-            .collect();
-        self.fit(window);
+        let mut places = self.archive.places();
+        if !self.filter.is_empty() {
+            let wanted = |card: &usize| {
+                !self.archive.is_gone(*card) && self.matches(&self.archive.cards[*card])
+            };
+            places.retain(wanted);
+        }
+        self.visible = places;
+        self.arrange(window);
     }
 
     fn card_rects(&self) -> impl Fn(usize) -> Rect + use<> {
@@ -986,12 +982,12 @@ impl Viewer {
             return;
         }
         let rect_at = self.card_rects();
-        let hit = self.visible.iter().enumerate().find_map(|(pos, i)| {
+        let hit = self.shown().find_map(|(pos, i)| {
             let rect = rect_at(pos);
             self.camera
                 .frame(rect)
                 .contains(&event.position)
-                .then_some((*i, rect))
+                .then_some((i, rect))
         });
         if let Some((i, rect)) = hit {
             let local = (event.position - rect.origin) * (1. / self.camera.zoom);

@@ -29,6 +29,9 @@ pub trait LiveView: Sized + 'static {
     /// The screens that somebody sees, the most important one first.
     fn live_in_view(&self) -> Vec<String>;
 
+    /// The screens and links that the app has by now, before what is said about them.
+    fn follow_map(&mut self, _map: &Value, _window: &mut Window, _cx: &mut Context<Self>) {}
+
     /// Shows what the server said. Whoever saves a file waits for it, so this takes no time.
     fn hear_live(&mut self, news: Vec<LiveNews>, cx: &mut Context<Self>);
 
@@ -220,6 +223,12 @@ impl<V: LiveView, S: LiveSource<Picture = V::Picture>> Run<V, S> {
             // The server says the same again when the run is back.
             if !self.is_shown(cx) {
                 continue;
+            }
+            if answer["map"].is_object() {
+                let map = &answer["map"];
+                let _ = self
+                    .view
+                    .update_in(cx, |view, window, cx| view.follow_map(map, window, cx));
             }
             let news = self.heard.borrow_mut().take(&answer);
             let _ = self.view.update(cx, |view, cx| view.hear_live(news, cx));
