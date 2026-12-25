@@ -59,6 +59,23 @@ pub fn settled(live: &mut Live) -> Result<(), Box<dyn Error>> {
     }
 }
 
+/// How many screens have a picture, and what the others say.
+pub fn first_pictures(live: &Live, time: Duration) -> String {
+    let current = |screen: &str| condition(live, screen) == "current";
+    let (drawn, others): (Vec<_>, Vec<_>) =
+        (live.screens.iter()).partition(|(name, _)| current(name));
+    let mut said = format!(
+        "{} of {} screens have a picture after {time:.1?}",
+        drawn.len(),
+        live.screens.len()
+    );
+    for (name, screen) in others {
+        let reason = screen.reason.as_deref().unwrap_or("no reason");
+        said += &format!("\n  {name} is {}: {reason}", screen.condition);
+    }
+    said
+}
+
 fn number(live: &Live, screen: &str) -> Option<u64> {
     live.screens.get(screen).and_then(|screen| screen.number)
 }
