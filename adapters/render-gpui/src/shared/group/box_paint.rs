@@ -16,7 +16,7 @@ use crate::{
     shared::{
         border_sides::{border_sides, outline},
         decorated_box::decorated_box,
-        image_paint::fitted_rect,
+        image_paint::fitted_picture,
         images::Image,
         inline_drawing,
         painter::hidden,
@@ -256,8 +256,6 @@ impl Drawer<'_, '_> {
         if area.is_empty() {
             return Some(());
         }
-        let context = self.painter.context;
-        let env = self.painter.env;
         if entry.get("tag").and_then(Value::as_str) == Some("svg") {
             // Rasterized at the device size of the raster, as the GPU path does.
             let content = (f32::from(area.size.width), f32::from(area.size.height));
@@ -267,17 +265,15 @@ impl Drawer<'_, '_> {
             }
             return Some(());
         }
-        let adjust = super::super::image_content::adjust(&values);
-        let image = context.adjusted_image(entry, env, 1.0, adjust)?;
-        let pixels = image.size(0);
-        let draw = fitted_rect(
-            area,
-            (pixels.width.0 as f32, pixels.height.0 as f32),
+        let picture = fitted_picture(
+            self.painter,
+            (node, entry),
             &values,
-            env,
-            self.painter.scale,
+            (area, 1.0),
+            |_| out.scale,
+            |image, _| image,
         )?;
-        image_into(out, &(image, draw), (area, radii), alpha)
+        image_into(out, &picture, (area, radii), alpha)
     }
 
     pub(super) fn fragment(

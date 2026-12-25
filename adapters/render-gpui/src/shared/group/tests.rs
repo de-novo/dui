@@ -11,6 +11,7 @@ use serde_json::{Value, json};
 mod colour_glyphs;
 mod fields;
 mod glass;
+mod pictures;
 mod raised_shadow;
 mod turned;
 
@@ -42,7 +43,7 @@ impl Glyphs for Blocks {
     }
 }
 
-/// Test keys in a spec's styles: `#text` makes a text run, `#tag` sets the tag,
+/// Test keys in a spec's styles: `#text` makes a text run, `#tag` sets the tag, `#props` the props,
 /// `#lines` lists text lines `[owner, x, y, width, height]` relative to the box,
 /// `#inline` lists inline box fragments, `#area` is the decoration area, and `#nobox` leaves the node out of layout.
 fn test_key<'v>(styles: &'v Value, key: &str) -> Option<&'v Value> {
@@ -69,7 +70,8 @@ fn model_node(specs: &[Spec<'_>], id: &str) -> Value {
     let tag = test_key(styles, "#tag")
         .and_then(Value::as_str)
         .unwrap_or("div");
-    json!({"kind":"element","id":id,"tag":tag,"style":style,"children":children})
+    let props = test_key(styles, "#props").cloned().unwrap_or(json!({}));
+    json!({"kind":"element","id":id,"tag":tag,"props":props,"style":style,"children":children})
 }
 
 fn fragment(owner: Option<&str>, [x, y, width, height]: [f64; 4]) -> Value {
