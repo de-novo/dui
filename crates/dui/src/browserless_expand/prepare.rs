@@ -30,12 +30,14 @@ use std::borrow::Cow;
 use stop::Stop;
 
 mod answers;
+mod bridge_report;
 mod built_document;
 mod cache_file;
 mod client_entry;
 mod first_run;
 mod follow;
 mod kept;
+mod kept_answers;
 mod layout_bridge;
 mod live_replies;
 mod measurement_schedule;
@@ -44,6 +46,7 @@ mod own_sign_in;
 mod plan;
 mod report;
 mod reuse;
+mod round_expansion;
 mod route_document;
 mod server_forward;
 mod session_search;
@@ -53,6 +56,7 @@ mod worker_settings;
 
 pub use follow::{ServedStep, served_model};
 pub use kept::{KeptDocument, load_served_model};
+pub(super) use kept_answers::StartingAnswers;
 
 pub fn prepare_model<'a>(
     model: &'a SourceModel,
