@@ -7,7 +7,8 @@
 //!
 //! The condition of a container gets spaces too: in the block of a rule the grammar takes
 //! `@container card (width > 1px) { --a: b;` for one statement, which lost that declaration and
-//! gave the rest of the block to the rule around it, without the condition.
+//! gave the rest of the block to the rule around it, without the condition. A comparison in a
+//! media query within such a block does the same, so one word stands for the query there.
 
 use super::ident::consume_ident_token;
 use super::string::{find_subslice, skip_string};
@@ -31,6 +32,9 @@ pub(crate) fn without_unread_declarations(text: Cow<'_, str>) -> Cow<'_, str> {
             .collect();
         out.replace_range(range, &blank);
     }
+    for at in scan.queries {
+        out.replace_range(at..at + 1, "x");
+    }
     Cow::Owned(out)
 }
 
@@ -49,6 +53,8 @@ struct Scan<'a> {
     unread: Vec<Range<usize>>,
     /// Semicolons that end nothing, and conditions of containers, that the grammar cannot read.
     empty: Vec<Range<usize>>,
+    /// Where a media query in a block starts, which is blanked and may not be missing.
+    queries: Vec<usize>,
 }
 
 impl<'a> Scan<'a> {
@@ -60,6 +66,7 @@ impl<'a> Scan<'a> {
             depth: 0,
             unread: Vec::new(),
             empty: Vec::new(),
+            queries: Vec::new(),
         }
     }
 
@@ -100,7 +107,13 @@ impl<'a> Scan<'a> {
         self.at = end;
         if self.bytes.get(end) == Some(&b'{') {
             if at_rule && self.depth > 0 {
-                self.empty.extend(self.container_condition(start, end));
+                self.empty.extend(self.condition("@container", start, end));
+                if let Some(query) = self.condition("@media", start, end)
+                    && query.start > start + "@media".len()
+                {
+                    self.queries.push(query.start);
+                    self.empty.push(query);
+                }
             }
             self.depth += 1;
             self.at += 1;
@@ -116,14 +129,13 @@ impl<'a> Scan<'a> {
         self.skip_semicolon();
     }
 
-    /// What stands between `@container` and the block in the at-rule from `start` to `end`.
-    fn container_condition(&self, start: usize, end: usize) -> Option<Range<usize>> {
-        const KEYWORD: &str = "@container";
-        let after = start + KEYWORD.len();
-        let keyword = self.text.get(start..after)?;
+    /// What stands between `keyword` and the block in the at-rule from `start` to `end`.
+    fn condition(&self, keyword: &str, start: usize, end: usize) -> Option<Range<usize>> {
+        let after = start + keyword.len();
+        let written = self.text.get(start..after)?;
         let from = self.after_spaces(after);
         let has_condition = after < from && from < end || self.bytes.get(after) == Some(&b'(');
-        (keyword.eq_ignore_ascii_case(KEYWORD) && has_condition).then_some(from..end)
+        (written.eq_ignore_ascii_case(keyword) && has_condition).then_some(from..end)
     }
 
     fn skip_semicolon(&mut self) {
@@ -217,7 +229,7 @@ mod tests {
             "a{color /* c */ : red;}",
             "a b;c d{e:f}",
             "@import 'a;b';a{b:c}",
-            "a{&:hover{b:c}.d &{e:f}@media print{g:h}i:j}",
+            "a{&:hover{b:c}.d &{e:f}@media{g:h}i:j}",
             "a{--x:{b c;d};--y:;e:f}",
             "@font-face{src:url(a;b)}",
             "@keyframes k{33.3%{a:b}to{c:d}}",
@@ -242,6 +254,11 @@ mod tests {
                 "a{@container b-c (width>1px){--d:e;f:g}}",
                 "a{@container                {--d:e;f:g}}",
             ),
+            (
+                "a{@media (width>1px){b:c}}@media (d){e{f:g}}",
+                "a{@media x          {b:c}}@media (d){e{f:g}}",
+            ),
+            ("a{@media(b){;c:d}}", "a{@media(b){ c:d}}"),
             ("a{@container(b){--c: ;d:e}}", "a{@container   {--c: ;d:e}}"),
             (
                 "@layer a{b{@Container c not (d){e:f}}}",
