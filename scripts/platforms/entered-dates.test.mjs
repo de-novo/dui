@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { convertWidget } from "./input-proofs.mjs";
-import { dateIn } from "../../adapters/native-map/entered-dates.mjs";
+import { dateIn } from "../../adapters/native-map/calendar.mts";
 
 const day = (year, month, date) => ({ type: "DateTime", arguments: { year, month, day: date } });
 const limits = { firstDate: day(2020, 1, 1), lastDate: day(2034, 12, 31) };

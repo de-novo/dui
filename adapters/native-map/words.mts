@@ -1,5 +1,6 @@
 // Proof-tool transport. Intl supplies the week data and plural categories.
 // Only labels actually used by the calendar affect the screen's language.
+import { calendarOf } from "./calendar.mts";
 import { call } from "./rust.mts";
 
 type Data = Record<string, unknown>;
@@ -58,17 +59,14 @@ export function speakerAt(
     const week =
       rule.weeks && tag ? { firstDay: firstDay(tag), englishFirstDay: firstDay("en") } : {};
     const out = run("dates", { rule, zeros: rules.digits?.zero, ...week });
-    if (rule.errors)
-      out.words.errors = Object.fromEntries(
-        Object.entries(rule.errors).map(([key, label]) => [key, () => say(label)]),
-      );
-    if (rule.timer) {
-      const plurals = new Intl.PluralRules(tag ?? "en");
-      for (const [key, label] of Object.entries(rule.timer))
-        out.words.timer[key] = (count: number) =>
-          run("count", { label, form: plurals.select(count) });
-    }
+    if (rule.errors || rule.timer)
+      out.words.labels = { state, errors: rule.errors, timer: rule.timer };
     return out;
+  }
+  function calendar(control: object, given: object) {
+    const { result, language } = calendarOf(control, given);
+    if (language && screen.language?.source !== "default") screen.language = language;
+    return result;
   }
   function complete(node: Node, library?: string) {
     if (!own(rules.arguments, node?.type)) return node;
@@ -79,7 +77,7 @@ export function speakerAt(
     });
     return { ...node, arguments: args };
   }
-  return { say, isKnown, dates, complete, targetPlatform, run };
+  return { say, isKnown, dates, calendar, complete, targetPlatform, run };
 }
 
 export function withWords(

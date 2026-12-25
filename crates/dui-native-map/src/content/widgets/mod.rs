@@ -9,9 +9,11 @@ use super::{
 mod anchors;
 pub mod apple;
 mod bars;
+pub mod calendar;
 mod calls;
 mod carousel;
 mod cells;
+mod device;
 mod drawers;
 pub mod keylines;
 pub mod layout;

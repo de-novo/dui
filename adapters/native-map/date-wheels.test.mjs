@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { calendarFacts } from "./calendar-values.mjs";
+import { calendarFacts } from "./calendar.mts";
 
 const wheels = (values, locale) => calendarFacts({ platform: "ios", look: "uikit", kind: "date-picker", variant: "wheels", locale }, values);
 const at = (text) => new Date(`${text}Z`);

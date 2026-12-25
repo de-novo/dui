@@ -5,8 +5,7 @@ import { barSlots, windowAt, listContent, layout, contextual, implied, withoutLi
 // arguments mean; the look tables next to it say what the control looks like.
 import { bindingFor, changeRules, contentRules, lookOf } from "./content.mts";
 import { withModelNames, withOwnConstraints } from "./auto-layout-tree.mjs";
-import { calendarOf, calendarParts } from "./calendar-values.mjs";
-import { withDeviceParts } from "./device-parts.mjs";
+import { calendarParts, withDeviceParts } from "./calendar.mts";
 import { defaultContent, readContent, withSelected } from "./content-facts.mjs";
 import { withWheelBands } from "./flutter.mts";
 import { speakerAt, withWords } from "./words.mts";
@@ -31,7 +30,7 @@ function withCalendar(control, { platform, type, speaker, environment: { today }
   const given = Object.assign({}, ...found.map(({ calendar }) => calendar));
   if (!Object.keys(given).length) return control;
   const usual = contentRules(platform, type).exact?.$calendar;
-  const shown = calendarOf({ platform, look: control.look, kind: control.kind, variant: control.variant }, { ...speaker.dates([control.look, control.kind]), ...(today && calendarParts("today", today)), ...usual, ...given });
+  const shown = speaker.calendar({ platform, look: control.look, kind: control.kind, variant: control.variant }, { ...speaker.dates([control.look, control.kind]), ...(today && calendarParts("today", today)), ...usual, ...given });
   if (!shown) return;
   // Code of the app that was not run for every day on show.
   for (const name of (shown.open ?? []).flatMap((value) => argumentsFor(platform, type, control.kind, value))) for (const list of [found[0].unresolved, found[0].uncalled]) list.push(name);
@@ -123,7 +122,7 @@ export function controlScreen(root, convert) {
     const still = withStoppedValues(rules.animations, item);
     const placed = contextual(parent.platform, { platform: parent.platform, apple: parent.apple, theme, ...still, location }, parent.environment);
     placed.speaker = speakerAt(placed.environment, screen, rules.words);
-    const whole = withParts(placed.speaker.complete(implied(parent.platform, withDeviceParts(rules, placed), screen)), (one) => styledKind(parent.platform, one));
+    const whole = withParts(placed.speaker.complete(implied(parent.platform, withDeviceParts(parent.platform, placed), screen)), (one) => styledKind(parent.platform, one));
     const { node, look: iconLook, texts, kind, prepared } = dressedWidget(parent, whole, theme);
     // What the class itself says about an argument comes first, then the control, then what
     // the argument means on any widget of the platform.

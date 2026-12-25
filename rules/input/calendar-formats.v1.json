@@ -16,6 +16,17 @@
     {"platform": "gtk", "url": "https://docs.gtk.org/gtk4/class.Calendar.html", "facts": "the month and the year above the days"},
     {"platform": "ios", "url": "https://developer.apple.com/documentation/uikit/uidatepicker/mode", "facts": "an example of the columns of each mode"}
   ],
+  "wheelColumns": {
+    "month": { "of": "month", "format": { "month": "long" } },
+    "day": { "of": "day" },
+    "year": { "of": "year" },
+    "weekday": { "of": "date", "format": { "weekday": "short" } },
+    "date": { "of": "date", "format": { "month": "short", "day": "numeric" } },
+    "hour": { "of": "hour", "digits": 2 },
+    "minute": { "of": "minute", "digits": 2 },
+    "hours": { "of": "hour" },
+    "minutes": { "of": "minute" }
+  },
   "controls": {
     "compose/compose": {
       "date-picker": {

@@ -7,6 +7,8 @@ use dui_native_map::{
 use serde::Deserialize;
 use serde_json::{Result, to_vec};
 use std::sync::OnceLock;
+#[path = "calendar.rs"]
+mod calendar;
 #[path = "theme.rs"]
 mod theme;
 #[path = "tree.rs"]
@@ -26,6 +28,7 @@ pub fn install(value: &F) -> Result<Vec<u8>> {
 #[serde(rename_all = "camelCase")]
 pub enum Widget {
     Tree(tree::Tree),
+    Calendar(calendar::Calendar),
     Theme(theme::Theme),
     Plan(arguments::Pass),
     Control,
@@ -52,6 +55,7 @@ impl Widget {
         let environment = || catalog.environment(v.string("platform").unwrap_or_default());
         match self {
             Self::Tree(op) => op.reply(catalog, v),
+            Self::Calendar(op) => op.reply(catalog, v),
             Self::Theme(op) => op.reply(catalog, v),
             Self::Plan(pass) => to_vec(&catalog.plan(v, pass)),
             Self::Control => to_vec(&catalog.control(v)),

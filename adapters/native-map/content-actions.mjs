@@ -8,7 +8,7 @@ import { annotatedTextActions } from "./themes.mts";
 import { flutterActions } from "./flutter.mts";
 import { browse } from "./browser-columns.mjs";
 import { accessories } from "./cell-accessories.mjs";
-import { calendarParts, isCalendarValue } from "./calendar-values.mjs";
+import { checkedParts } from "./calendar.mts";
 import { namedEntries } from "./content.mts";
 import { iconSymbol } from "./icon-names.mjs";
 import { grid } from "./cell-grids.mjs";
@@ -504,8 +504,9 @@ export const ACTIONS = {
   },
   // A date or a time. What it shows depends on the other ones (calendar-values.mjs).
   calendar(found, value, { rule }) {
-    if (!isCalendarValue(rule.calendar, value)) return false;
-    Object.assign(found.calendar, calendarParts(rule.calendar, value));
+    const parts = checkedParts(rule.calendar, value);
+    if (!parts) return false;
+    Object.assign(found.calendar, parts);
   },
   // The item of the control that is selected: by its place, by its value or by a list that
   // says it for each one.
