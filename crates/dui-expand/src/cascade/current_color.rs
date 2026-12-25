@@ -12,6 +12,52 @@ use crate::cascade::settled_animation;
 use dui_core::source_model as sm;
 use dui_core::source_model::accepts_style_value;
 
+/// `text` with `color` in place of every `currentcolor`, read as one color. `None` for a text
+/// without that word, or one that is no color even then.
+fn mixed_with(text: &str, color: &sm::StyleValue) -> Option<sm::StyleValue> {
+    let sm::StyleValue::Color { value, css } = color else {
+        return None;
+    };
+    let color = css.as_deref().unwrap_or(value);
+    let lower = text.to_ascii_lowercase();
+    let in_name = |byte: Option<&u8>| {
+        byte.is_some_and(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'))
+    };
+    let mut out = String::new();
+    let mut from = 0;
+    for (at, word) in lower.match_indices("currentcolor") {
+        let end = at + word.len();
+        let before = at.checked_sub(1).and_then(|at| lower.as_bytes().get(at));
+        if in_name(before) || in_name(lower.as_bytes().get(end)) {
+            continue;
+        }
+        out.push_str(&text[from..at]);
+        out.push_str(color);
+        from = end;
+    }
+    if from == 0 {
+        return None;
+    }
+    out.push_str(&text[from..]);
+    dui_css::value::color(&out)
+}
+
+/// The color of a function with `currentcolor` in it, such as `color-mix()` (CSS Color 5 §2),
+/// where that word stands for the color of `start`.
+fn mixed_color(
+    value: &sm::StyleValue,
+    start: Option<usize>,
+    ctx: ElementCascadeCtx<'_>,
+) -> Option<sm::StyleValue> {
+    let sm::StyleValue::Unresolved { text, .. } = value else {
+        return None;
+    };
+    if !text.to_ascii_lowercase().contains("currentcolor") {
+        return None;
+    }
+    mixed_with(text, &current_color_value(ctx.at(start?))?)
+}
+
 fn current_color_value(ctx: ElementCascadeCtx<'_>) -> Option<sm::StyleValue> {
     // `currentcolor` uses the element's computed color. Walk the local cascade one
     // element at a time so an author `color` declaration on a link (including explicit
@@ -81,7 +127,7 @@ fn current_color_value(ctx: ElementCascadeCtx<'_>) -> Option<sm::StyleValue> {
                 value if accepts_style_value(sm::StyleProperty::Color, &value) => {
                     return Some(value);
                 }
-                _ => return None,
+                value => return mixed_color(&value, ctx.tree.element(index).parent, ctx),
             },
             Decision::Absent => {
                 let record = ctx.tree.element(index);
@@ -240,11 +286,19 @@ pub(super) fn resolve_current_color(
             | P::BorderBottomColor
             | P::BorderLeftColor
             | P::DotColor
+            | P::OutlineColor
             | P::ShadowColor
             | P::TextDecorationColor
     ) {
         return decision;
     }
+    // On the color property itself currentcolor is treated as inherit, so the walk starts at
+    // the parent instead of the element.
+    let start = if property == P::Color {
+        ctx.tree.element(ctx.element).parent
+    } else {
+        Some(ctx.element)
+    };
     match decision {
         Decision::Winner {
             value,
@@ -254,13 +308,6 @@ pub(super) fn resolve_current_color(
         } => {
             if matches!(&value, sm::StyleValue::Keyword { value: keyword } if keyword.eq_ignore_ascii_case("currentcolor"))
             {
-                // On the color property itself currentcolor is treated as inherit, so
-                // the walk starts at the parent instead of the element.
-                let start = if property == P::Color {
-                    ctx.tree.element(ctx.element).parent
-                } else {
-                    Some(ctx.element)
-                };
                 let color = if bevelled_side(property, ctx) {
                     Some(sm::StyleValue::Color {
                         value: "#eeeeee".into(),
@@ -288,7 +335,7 @@ pub(super) fn resolve_current_color(
                 }
             } else {
                 Decision::Winner {
-                    value,
+                    value: mixed_color(&value, start, ctx).unwrap_or(value),
                     from,
                     rule_id,
                     declaration_css_property,
