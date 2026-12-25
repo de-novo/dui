@@ -2,6 +2,7 @@
 
 use serde_json::Value;
 use std::{
+    cell::RefCell,
     collections::{BTreeMap, BTreeSet},
     fs,
     io::{BufRead as _, BufReader, Read as _, Write as _},
@@ -55,13 +56,13 @@ impl Server {
         let mut asked = self.asked.lock().expect("asked");
         *asked.entry(path.clone()).or_default() += 1;
         drop(asked);
+        self.wait_for_release(&path);
         if path == "/events" {
             let head = "HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\n\r\n: open\n\n";
             stream.write_all(head.as_bytes()).unwrap_or_default();
             self.streams.lock().expect("streams").push(stream);
             return;
         }
-        self.wait_for_release(&path);
         let file = self.files.lock().expect("files").get(&path).cloned();
         let (status, text) = match file {
             Some(Some(text)) => ("200 OK", text),
@@ -144,7 +145,9 @@ pub struct Viewer {
     process: Child,
     address: String,
     run: String,
-    _directory: tempfile::TempDir,
+    /// The selected screen.
+    screen: RefCell<String>,
+    directory: tempfile::TempDir,
 }
 
 impl Drop for Viewer {
@@ -183,6 +186,13 @@ impl Viewer {
             fs::create_dir_all(file.parent().expect("folder")).expect("project");
             fs::write(file, text).expect("source");
         }
+        // Saved files are seen in a repository only.
+        let repository = Command::new("git")
+            .arg("-C")
+            .arg(&project)
+            .args(["init", "--quiet"])
+            .status();
+        assert!(repository.expect("git").success());
         let web = root.join("web");
         fs::create_dir_all(&web).expect("viewer");
         fs::write(web.join("index.html"), "viewer").expect("viewer");
@@ -210,7 +220,8 @@ impl Viewer {
             process,
             address,
             run: String::new(),
-            _directory: directory,
+            screen: RefCell::new("route:/".to_owned()),
+            directory,
         };
         let runs = viewer.get("/archive/runs.json");
         viewer.run = runs[0]["key"].as_str().expect("key").to_owned();
@@ -228,15 +239,29 @@ impl Viewer {
         serde_json::from_str(body).unwrap_or_else(|error| panic!("{path}: {error}: {answer}"))
     }
 
-    /// The card that is shown.
-    pub fn card(&self) -> Card {
-        self.cards().remove("route:/").expect("the first screen")
+    /// Shows `screen` from now on.
+    pub fn select(&self, screen: &str) {
+        screen.clone_into(&mut self.screen.borrow_mut());
+        self.cards();
     }
 
-    /// All cards, while the first one is shown.
+    /// Saves a file of the project, which the server does not hear of.
+    pub fn save_file(&self, name: &str, text: &str) {
+        let file = self.directory.path().join("project").join(name);
+        fs::write(file, text).expect("source");
+    }
+
+    /// The card that is shown.
+    pub fn card(&self) -> Card {
+        let shown = self.screen.borrow();
+        self.cards().remove(&*shown).expect("the shown screen")
+    }
+
+    /// All cards, with the selected one shown.
     pub fn cards(&self) -> BTreeMap<String, Card> {
         let run = &self.run;
-        let query = format!("/api/live?run={run}&screen=route:/&width=400&height=300");
+        let screen = self.screen.borrow();
+        let query = format!("/api/live?run={run}&screen={screen}&width=400&height=300");
         let answer = self.get(&query);
         let screens = answer["screens"].as_array().expect("screens");
         let name = |screen: &Value| screen["screen"].as_str().unwrap_or_default().to_owned();
