@@ -37,13 +37,15 @@ fn app(script: &str) -> App {
     app
 }
 
-/// The expanded page and how often it ran for its outside files.
+/// The expanded page, wherever its folder is, and how often it ran for its outside files.
 fn show(app: &App) -> (String, usize) {
     let (execution, expanded) = app.show(None);
     assert_eq!(execution["status"], "executed", "{execution}");
     let report = fs::read(app.root().join("report.json")).expect("report");
     let report: Value = serde_json::from_slice(&report).expect("report");
     let rounds = &report["metrics"]["runtimeResourceRounds"];
+    let folder = app.root().canonicalize().expect("folder");
+    let expanded = expanded.replace(&folder.display().to_string(), "");
     (expanded, rounds.as_array().expect("rounds").len())
 }
 
