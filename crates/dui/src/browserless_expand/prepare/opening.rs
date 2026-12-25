@@ -85,42 +85,47 @@ impl Opening {
         !self.behind_hash && self.shown == Shown::Screen
     }
 
-    /// The screen, opened with what was learned, when the run confirms it.
+    /// The screen, opened with what was learned, when the run confirms it. Otherwise the failure of
+    /// the run, where one tells of the screen itself.
     fn reopen(
         &self,
         model: &SourceModel,
         request: &PrepareModelRequest<'_>,
         plan: &ExecutionPlan,
         answers: Option<Arc<StartingAnswers>>,
-    ) -> Option<Chosen> {
+    ) -> Result<Chosen, Option<ProbeFailure>> {
         let mut context = if self.behind_hash {
-            context_with_hash_route(&plan.context)?
+            context_with_hash_route(&plan.context).ok_or(None)?
         } else {
             plan.context.clone()
         };
         context.starting_answers = answers;
         let search = Search::new(model, request, plan, context);
         let chosen = match &self.shown {
-            Shown::Screen => Chosen::plain(
-                execute_first(model, request, plan, &search.context)
-                    .ok()
-                    .filter(|run| run.output["metrics"]["archiveDestination"].is_null())?,
-            ),
+            Shown::Screen => {
+                let run = execute_first(model, request, plan, &search.context).map_err(Some)?;
+                if !run.output["metrics"]["archiveDestination"].is_null() {
+                    return Err(None);
+                }
+                Chosen::plain(run)
+            }
             Shown::Sample { keys, settled_url } => {
                 let keys = keys
                     .iter()
                     .map(|(store, key)| SampleKey::read_by(model, store, key))
-                    .collect::<Option<Vec<_>>>()?;
-                search.reopened(keys, settled_url)?
+                    .collect::<Option<Vec<_>>>()
+                    .ok_or(None)?;
+                search.reopened(keys, settled_url).ok_or(None)?
             }
-            Shown::SignedIn { form } => search.signed_in(form).ok()?,
-            Shown::SignedOut => search.signed_out()?,
-            Shown::Elsewhere { route } => search.forwarded_to(route)?,
+            Shown::SignedIn { form } => search.signed_in(form).map_err(|_| None)?,
+            Shown::SignedOut => search.signed_out().ok_or(None)?,
+            Shown::Elsewhere { route } => search.forwarded_to(route).ok_or(None)?,
         };
         let output = &chosen.run.output;
         (asks_for_keys(output, chosen.session.sample_keys())
             && (!self.behind_hash || keeps_routes_behind_hash(output)))
         .then_some(chosen)
+        .ok_or(None)
     }
 }
 
@@ -147,8 +152,13 @@ pub(super) fn open(
     request: &PrepareModelRequest<'_>,
     plan: &ExecutionPlan,
 ) -> Result<Chosen, ProbeFailure> {
-    if let Some(chosen) = reopen(model, request, plan) {
-        return Ok(chosen);
+    match start_again(model, request, plan) {
+        Ok(chosen) => return Ok(chosen),
+        // The remembered answers played no part in it: another run would end in the same way.
+        Err(Some(failure)) if asked_nothing(&failure) && broke_since(request, plan, &failure) => {
+            return Err(failure);
+        }
+        Err(_) => {}
     }
     let first = execute_first(model, request, plan, &plan.context);
     let chosen = match first {
@@ -158,6 +168,12 @@ pub(super) fn open(
     remember(request, plan, &chosen);
     opened_before::remember(request, plan, &chosen);
     Ok(chosen)
+}
+
+/// Whether the page came to its end without a question for the layout.
+fn asked_nothing(failure: &ProbeFailure) -> bool {
+    let output = failure.output.as_ref();
+    output.is_some_and(|output| output["measurementReads"]["count"] == 0)
 }
 
 fn broke_since(
@@ -176,16 +192,29 @@ pub(super) fn reopen(
     request: &PrepareModelRequest<'_>,
     plan: &ExecutionPlan,
 ) -> Option<Chosen> {
-    let known = cache_file::read::<Opening>(&place(request, plan)?);
+    start_again(model, request, plan).ok()
+}
+
+fn start_again(
+    model: &SourceModel,
+    request: &PrepareModelRequest<'_>,
+    plan: &ExecutionPlan,
+) -> Result<Chosen, Option<ProbeFailure>> {
+    let place = place(request, plan).ok_or(None)?;
+    let known = cache_file::read::<Opening>(&place);
     let is_known = known.is_some();
     let opening = known.unwrap_or(Opening {
         behind_hash: false,
         shown: Shown::Screen,
     });
     let again = |answers| opening.reopen(model, request, plan, answers);
-    StartingAnswers::read(request, plan)
-        .and_then(|answers| again(Some(answers)))
-        .or_else(|| is_known.then(|| again(None)).flatten())
+    let answered =
+        StartingAnswers::read(request, plan).map_or(Err(None), |answers| again(Some(answers)));
+    if is_known {
+        answered.or_else(|_| again(None))
+    } else {
+        answered
+    }
 }
 
 /// Keeps how `chosen` was opened for the next execution.
