@@ -69,7 +69,7 @@ fn under_border(
         side.width <= px(0.0) || (side.style == "solid" && side.color & 0xff == 0xff)
     };
     if !node.inline_fragments.is_empty()
-        || values.contains_key("borderImage")
+        || (values.contains_key("borderImage") && keyword(values, "borderImage") != Some("none"))
         || node.collapsed_borders.is_some()
         || radii == EllipticalRadii::default()
         || !border_sides(values, widths).iter().all(hides)
@@ -147,6 +147,9 @@ mod tests {
         let rect = area(&[], json!({}));
         assert_eq!((rect.left(), rect.top()), (px(3.0), px(2.0)));
         assert_eq!((rect.right(), rect.bottom()), (px(37.0), px(30.0)));
+        // A style sheet that sets every border back says `border-image: none`.
+        let none = [("borderImage", RValue::Keyword("none".into()))];
+        assert_eq!(area(&none, json!({})), rect);
         // A border that shows what is under it keeps the whole background.
         for (name, value) in [
             ("borderLeftColor", RValue::Color(0x00000080)),
