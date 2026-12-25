@@ -53,15 +53,16 @@ pub enum LiveNotice {
 }
 
 impl LiveNotice {
+    /// A few words, the ones that matter first: a small card has room for about 28 letters.
     pub fn title(&self) -> &'static str {
         match self {
-            Self::Loading => "Old picture: loading the change",
-            Self::Opening(_) => "This screen is still opening",
-            Self::Computing => "Perhaps an old picture: the page is still computing",
-            Self::Silent(_) => "Perhaps an old picture: the server did not answer a save",
-            Self::Old(_) => "Old picture: the last change does not show",
-            Self::NotShown(_) => "The running server does not show this screen",
-            Self::Unbuilt(_) => "Perhaps an old picture: it is not made from the newest source",
+            Self::Loading => "Old, loading the change",
+            Self::Opening(_) => "Still opening",
+            Self::Computing => "Still computing, maybe old",
+            Self::Silent(_) => "Maybe old: server silent",
+            Self::Old(_) => "Old: last change not shown",
+            Self::NotShown(_) => "Not shown by the server",
+            Self::Unbuilt(_) => "Maybe old: source is newer",
         }
     }
 
@@ -258,6 +259,22 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_small_card_has_room_for_the_title_of_every_notice() {
+        let notices = [
+            LiveNotice::Loading,
+            LiveNotice::Opening(Vec::new()),
+            LiveNotice::Computing,
+            LiveNotice::Silent(Vec::new()),
+            LiveNotice::Old(Vec::new()),
+            LiveNotice::NotShown(Vec::new()),
+            LiveNotice::Unbuilt(Vec::new()),
+        ];
+        for title in notices.map(|notice| notice.title()) {
+            assert!(title.len() <= 28, "{title}");
+        }
+    }
+
+    #[test]
     fn a_picture_that_is_not_what_the_source_says_is_labelled_old() {
         let picture = |said: LiveCondition, number: Option<u64>| LiveScreen {
             said,
@@ -282,7 +299,7 @@ mod tests {
         let opening = picture(LiveCondition::Opening(saved()), Some(4)).notice();
         assert_eq!(opening, Some(LiveNotice::Opening(vec![saved()])));
         let title = opening.map(|notice| notice.title());
-        assert_eq!(title, Some("This screen is still opening"));
+        assert_eq!(title, Some("Still opening"));
         let computing = picture(LiveCondition::Computing, Some(4));
         assert_eq!(computing.notice(), Some(LiveNotice::Computing));
         let silent = LiveCondition::Silent(saved());
