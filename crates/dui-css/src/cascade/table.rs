@@ -33,34 +33,9 @@ pub(super) struct WalkState<'a> {
     pub(super) error_ranges: Vec<(usize, usize)>,
     /// Default namespace from a leading `@namespace <uri>;` statement (CSS Namespaces 3 §2).
     pub(super) default_namespace: Option<String>,
-    /// Top-level byte offsets at which concatenated sheets start. Namespace declarations are
-    /// scoped to one sheet, so this state resets at each boundary (CSS Namespaces 3 §3.2).
-    pub(super) sheet_starts: Vec<usize>,
-    pub(super) active_sheet: Option<usize>,
-    /// Whether the active sheet has already seen a non-ignored at-rule or style rule.
+    /// Whether the sheet has already seen a non-ignored at-rule or style rule.
     pub(super) namespace_closed: bool,
     pub(super) out: &'a mut CascadeTable,
-}
-
-impl WalkState<'_> {
-    pub(super) fn begin_sheet_for_byte(&mut self, byte: usize) {
-        if self.sheet_starts.is_empty() {
-            return;
-        }
-        let index = self
-            .sheet_starts
-            .partition_point(|start| *start <= byte)
-            .checked_sub(1);
-        let Some(index) = index else {
-            return;
-        };
-        if self.active_sheet == Some(index) {
-            return;
-        }
-        self.active_sheet = Some(index);
-        self.default_namespace = None;
-        self.namespace_closed = false;
-    }
 }
 
 impl WalkState<'_> {

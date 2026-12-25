@@ -124,6 +124,12 @@ impl<'a> Check<'a> {
             for (field, message) in super::control::problems(control, &element.children) {
                 self.error(format!("{pointer}/control/{field}"), message);
             }
+            for (part, said) in control.parts.iter().enumerate() {
+                for (index, declaration) in said.style.iter().enumerate() {
+                    let pointer = format!("{pointer}/control/parts/{part}/style/{index}");
+                    self.declaration(&pointer, declaration, scope);
+                }
+            }
         }
         if let Some(particles) = &element.particles {
             for (field, message) in crate::source_model::particles::problems(particles) {

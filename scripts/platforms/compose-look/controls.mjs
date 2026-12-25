@@ -4,6 +4,7 @@
 // Kinds not listed here come from `material3` unchanged.
 import { navigationBar } from "./app-bars.mjs";
 import { button, buttonGroup, splitButton, splitLeading, splitTrailing } from "./buttons.mjs";
+import { chip } from "./chips.mts";
 import { datePicker } from "./dates.mjs";
 import { answer, described, extend, part } from "./entries.mjs";
 import { textField } from "./fields.mjs";
@@ -20,28 +21,6 @@ import { segment, segmentedControl } from "./segments.mjs";
 import { rangeSlider, slider } from "./sliders.mjs";
 import { timeInput, timePicker, timeScroll, wheel } from "./time.mjs";
 import { toolbar } from "./toolbars.mjs";
-
-/// A filter chip's container, label and border from `FilterChipDefaults` in its four states.
-function chip(base, facts, tokens) {
-  return extend(base, (entry) => {
-    for (const selected of [false, true]) {
-      for (const disabled of [false, true]) {
-        const at = ["chip.filter-compose", selected && "selected", disabled && "disabled"].filter(Boolean).join("-");
-        const color = (name) => tokens.of(answer(facts, at, (one) => one.colors[name]));
-        const label = disabled ? "disabledLabel" : selected ? "selectedLabel" : "label";
-        const fill = selected ? (disabled ? "disabledSelectedContainer" : "selectedContainer") : disabled ? "disabledContainer" : "container";
-        entry.root.when.push({
-          if: ["variant:filter", selected ? "selected" : "!selected", disabled ? "disabled" : "!disabled"],
-          style: {
-            background: color(fill),
-            color: color(label),
-            borderColor: tokens.of(answer(facts, at, (one) => one.border.color)),
-          },
-        });
-      }
-    }
-  });
-}
 
 /// The box's outer size in the checkbox pictures (checkbox-compose-light@2x, row 24: the
 /// border runs from 14 to 34 in the 48 dp frame): Compose centres its 2 dp stroke
@@ -71,11 +50,23 @@ export const texts = (facts) => {
   return Object.fromEntries(Object.entries({ headlineMedium: headline, displaySmall: large, displayMedium: display }).map(([name, style]) => [name, { style, source: "measured" }]));
 };
 
+/// Without a callback Compose leaves no room for a finger around a box or a ring
+/// (`minimumInteractiveComponentSize` only comes with one), and it takes 2 dp on each side.
+function onlyShown(root, facts, id) {
+  const { width, height } = facts.cases[id].geometry.frame;
+  const shown = (style) => ({ if: ["is:shown-only=1"], style });
+  (root.when ??= []).push(shown({ minWidth: width, minHeight: height, minInteractiveSize: 0 }));
+  (part(root, "touch").when ??= []).push(shown({ square: width }));
+}
+
+const radio = (base, facts) => extend(base, ({ root }) => onlyShown(root, facts, "part.radio_shown-compose"));
+
 /// The box at its drawn size, and a disabled, checked box that keeps the color of the enabled
 /// mark: `CheckboxDefaults` names a disabled mark color, but the pictures show the mark in
 /// `checkedCheckmark` (in dark, #381e72 over the disabled box, not the surface).
 function checkbox(base, facts, tokens) {
   return extend(base, (entry) => {
+    onlyShown(entry.root, facts, "part.checkbox_shown-compose");
     const box = part(entry.root, "box");
     box.style.square = CHECKBOX_BOX;
     // The mark's 24-unit grid spans the box and 2 dp around it, as Compose draws the check
@@ -101,6 +92,7 @@ export const CONTROLS = {
   "icon-button": iconButton,
   chip,
   checkbox,
+  "radio-button": radio,
   "text-field": textField,
   segment,
   "segmented-control": segmentedControl,

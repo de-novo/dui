@@ -438,7 +438,11 @@ fn compile_stacks_metadata(root: &Path, out_dir: &Path) {
 }
 
 fn main() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    // From the environment of the run, not compiled in: worktrees that share a target folder
+    // share this program, and each has to bundle its own files.
+    println!("cargo:rerun-if-env-changed=CARGO_MANIFEST_DIR");
+    let manifest_dir = env::var_os("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR");
+    let root = Path::new(&manifest_dir).join("../..");
     let out_dir = PathBuf::from(env::var_os("OUT_DIR").expect("OUT_DIR"));
     println!("cargo:rerun-if-env-changed=DUI_VERSION");
     println!("cargo:rustc-env=DUI_VERSION={}", build_version(&root));

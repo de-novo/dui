@@ -13,7 +13,10 @@ use objc2_app_kit::{
     NSImageSymbolConfiguration, NSImageSymbolScale, NSImageSymbolVariableValueMode,
 };
 use objc2_foundation::{NSArray, NSPoint, NSRect, NSSize, NSString};
-use std::cell::Cell;
+use std::{
+    cell::Cell,
+    sync::{Mutex, PoisonError},
+};
 
 /// Drawn at this size and scaled: AppKit gives the picture's proportions in whole points.
 const SIZE: f64 = 100.0;
@@ -156,6 +159,10 @@ fn configuration(look: &Look) -> (Retained<NSImageSymbolConfiguration>, Ink) {
     (whole, ink)
 }
 
+/// One drawing at a time: AppKit fills its catalog of named colors, which a multicolor symbol
+/// reads, without a lock of its own, and two threads that do so crash.
+static DRAWING: Mutex<()> = Mutex::new(());
+
 /// Runs `work` in the light or dark appearance, not in the one this Mac shows. The colors
 /// of a multicolor symbol depend on it, and so does the form of some, such as `eyes`.
 fn in_appearance<T>(dark: bool, work: impl Fn() -> T) -> Option<T> {
@@ -275,6 +282,7 @@ impl Image {
 
     /// The pixels as AppKit draws them, premultiplied RGBA.
     fn drawn(&self, columns: u32, rows: u32) -> Option<Vec<u8>> {
+        let _alone = DRAWING.lock().unwrap_or_else(PoisonError::into_inner);
         let (width, height) = (columns as isize, rows as isize);
         // SAFETY: a null plane pointer asks AppKit to own the pixels, and the name is one of
         // its own constants.

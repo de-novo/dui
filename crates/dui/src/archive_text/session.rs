@@ -2,7 +2,7 @@
 
 use super::font_data::{FontData, Plans};
 use crate::expand_font_assets::{font_blob_matches, read_font_asset, recorded_font};
-use dui_built_css::woff2::Tables;
+use dui_built_css::{woff, woff2::Tables};
 use dui_core::source_model as sm;
 use std::{collections::BTreeMap, path::Path, sync::Arc};
 
@@ -92,6 +92,8 @@ impl<'a> FontSession<'a> {
         }
         let font = if data.starts_with(b"wOF2") {
             FontData::Woff2(Tables::parse(&data)?)
+        } else if data.starts_with(b"wOFF") {
+            FontData::Sfnt(woff::decode(&data)?)
         } else {
             FontData::Sfnt(data)
         };
@@ -112,7 +114,20 @@ impl<'a> FontSession<'a> {
     }
 }
 
-/// The single archived file a face is loaded from, consistent with its recorded response.
+/// Whether a browser tries this entry of `src`. It loads the first one of those
+/// (CSS Fonts 4 §4.3), so a later entry never stands in for one the archive lacks.
+fn is_tried(source: &sm::FontSource) -> bool {
+    let (format, tech) = match source {
+        sm::FontSource::Local { .. } => return true,
+        sm::FontSource::Asset { format, tech, .. }
+        | sm::FontSource::Unavailable { format, tech, .. }
+        | sm::FontSource::External { format, tech, .. } => (format, tech),
+    };
+    format.as_deref().is_none_or(sm::font_format_supported)
+        && tech.iter().all(|tech| sm::font_tech_supported(tech))
+}
+
+/// The archived file a face is loaded from, consistent with its recorded response.
 struct ArchivedSource<'a> {
     asset: &'a str,
     bytes: u64,
@@ -122,31 +137,27 @@ struct ArchivedSource<'a> {
 
 impl<'a> ArchivedSource<'a> {
     fn of(face: &'a sm::FontFace, records: &[&sm::RemoteResource]) -> Option<Self> {
-        let source = match face.sources.as_slice() {
-            [
-                sm::FontSource::Asset {
-                    asset,
-                    bytes,
-                    sha256,
-                    ..
-                },
-            ] => Self {
+        let source = match face.sources.iter().find(|source| is_tried(source))? {
+            sm::FontSource::Asset {
+                asset,
+                bytes,
+                sha256,
+                ..
+            } => Self {
                 asset,
                 bytes: *bytes,
                 sha256,
                 external: false,
             },
-            [
-                sm::FontSource::External {
-                    url,
-                    format,
-                    asset: Some(asset),
-                    bytes: Some(bytes),
-                    sha256: Some(sha256),
-                    retrieved_url: Some(final_url),
-                    ..
-                },
-            ] => {
+            sm::FontSource::External {
+                url,
+                format,
+                asset: Some(asset),
+                bytes: Some(bytes),
+                sha256: Some(sha256),
+                retrieved_url: Some(final_url),
+                ..
+            } => {
                 let mut matches = records
                     .iter()
                     .filter(|r| r.kind == sm::RemoteResourceKind::Font && &r.url == url);

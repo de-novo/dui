@@ -17,6 +17,10 @@ pub(super) struct Table {
     pub system: Option<String>,
     /// The unit of text sizes written as plain numbers: `dp` unless the platform scales text.
     pub text_unit: Option<String>,
+    /// Whether the line height of a text is a multiple of its size, so that it changes with a size
+    /// that the app sets.
+    #[serde(default)]
+    pub line_height_scales: bool,
     /// Style every control root starts with, such as the platform's font.
     #[serde(default)]
     pub base: Values,

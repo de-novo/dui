@@ -298,13 +298,23 @@ pub(super) fn x_height(system: &WindowTextSystem, id: FontId, size: f64, web: bo
     let size = px(size.max(0.0) as f32);
     let top = || {
         let ink = system.typographic_bounds(id, size, 'x').ok()?;
-        Some(ink.origin.y + ink.size.height).filter(|top| *top > px(0.0))
+        ink_top(ink, system.advance(id, size, 'x').ok()?)
     };
     let height = web
         .then(top)
         .flatten()
         .unwrap_or_else(|| system.x_height(id, size));
     Some(f64::from(f32::from(height))).filter(|height| *height > 0.0)
+}
+
+/// The top of the ink of a glyph. The text system of the browser and of Linux gives the box of
+/// its advance in place of the one of its ink, which says nothing about the ink.
+fn ink_top(
+    ink: gpui::Bounds<gpui::Pixels>,
+    advance: gpui::Size<gpui::Pixels>,
+) -> Option<gpui::Pixels> {
+    let of_advance = ink.origin == gpui::Point::default() && ink.size.width == advance.width;
+    Some(ink.origin.y + ink.size.height).filter(|top| !of_advance && *top > px(0.0))
 }
 
 /// Families without a usable average character width. Chrome gives a text field in one of
@@ -678,6 +688,17 @@ pub(super) fn style_of(values: &Values) -> TextStyle {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_box_of_an_advance_is_not_the_ink_of_a_glyph() {
+        let bounds = |x: f32, y: f32, width: f32, height: f32| gpui::Bounds {
+            origin: gpui::point(px(x), px(y)),
+            size: gpui::size(px(width), px(height)),
+        };
+        let advance = gpui::size(px(8.0), px(19.0));
+        assert_eq!(ink_top(bounds(0.5, 0.0, 7.0, 8.7), advance), Some(px(8.7)));
+        assert_eq!(ink_top(bounds(0.0, 0.0, 8.0, 19.0), advance), None);
+    }
 
     #[test]
     fn a_line_with_emoji_has_the_room_chrome_gives_it() {
