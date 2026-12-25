@@ -25,6 +25,12 @@ document.querySelector('main').append(note);
     )
 }
 
+/// How often `path` was asked for.
+fn asked(server: &Server, path: &str) -> usize {
+    let asked = server.asked.lock().expect("asked");
+    asked.get(path).copied().unwrap_or_default()
+}
+
 #[test]
 fn an_error_before_anything_is_drawn_stands_over_the_last_picture_until_the_repair() {
     let server = Server::default();
@@ -32,14 +38,22 @@ fn an_error_before_anything_is_drawn_stands_over_the_last_picture_until_the_repa
     let good = viewer.until("the page opens", is_current);
     assert!(viewer.picture(&good).contains("three notes"));
 
-    server.save(Some(script("throw new Error('no notes')", "")));
+    server.give("/part.js", Some(String::new()));
+    let fault = "import '/part.js'; throw new Error('no notes')";
+    server.save(Some(script(fault, "")));
     let broken = viewer.until("the error shows", |card| card.condition == "failed");
     assert!(broken.reason.contains("no notes"), "{broken:?}");
     assert!(broken.reason.contains("main.ts:5"), "{broken:?}");
     assert_eq!(broken.picture, good.picture, "the last good picture stays");
-    // Nothing changes while the error lasts, although the page can be tried again.
-    thread::sleep(Duration::from_millis(1500));
+    // Nothing changes while the error lasts, and only the script that broke is asked for often.
+    let openings = server.openings();
+    let before = ["/main.js", "/part.js"].map(|path| asked(&server, path));
+    thread::sleep(Duration::from_millis(3000));
+    let after = ["/main.js", "/part.js"].map(|path| asked(&server, path));
     assert_eq!(viewer.card(), broken);
+    assert_eq!(server.openings(), openings, "the same would fail again");
+    assert!(after[0] - before[0] >= 4, "{before:?} {after:?}");
+    assert!(after[1] - before[1] <= 2, "{before:?} {after:?}");
 
     // The next save does not compile: the old error is over.
     server.save(None);
@@ -47,6 +61,8 @@ fn an_error_before_anything_is_drawn_stands_over_the_last_picture_until_the_repa
         card.condition == "failed" && card.reason != broken.reason
     });
     assert!(refused.reason.contains("/main.js"), "{refused:?}");
+    assert!(!refused.reason.contains("no notes"), "{refused:?}");
+    assert_eq!(refused.picture, good.picture, "the last good picture stays");
 
     server.save(Some(script("", "")));
     let repaired = viewer.until("the repair shows", is_current);

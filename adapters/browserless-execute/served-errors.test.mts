@@ -86,9 +86,34 @@ for (const [name, fault] of Object.entries(FAULTS)) {
   });
 }
 
-test("another script does not repair the one that failed", async (context) => {
-  const { after } = await openPage(context, `\n${FAULTS.rejection};`);
-  assert.equal((await after("/other.js")).errors.length, 1);
+test("an error that a whole page raises at every opening does not open it again at each save", async (context) => {
+  const { drawn, after, server, page } = await openPage(
+    context,
+    `${shows("drawn")}\n${FAULTS.rejection};`,
+    {
+      "/other.js?t=2": shows("second"),
+      "/other.js?t=3": shows("third"),
+      [REPAIRED]: shows("repaired"),
+    },
+  );
+  assert.equal(drawn.errors.length, 1);
+  for (const save of ["/other.js", "/other.js?t=2", "/other.js?t=3"]) {
+    server.send(save);
+    const { result, follow } = await page.next();
+    assert.equal(follow, "changed", save);
+    assert.equal(page.result(result).errors.length, 1);
+  }
+  // The file that raises it is another matter: that save opens the page once more.
+  assert.deepEqual((await after(REPAIRED)).errors, []);
+});
+
+test("an error that left the page empty opens it again after any save", async (context) => {
+  const nothing = "document.body.replaceChildren(document.createElement('main'));";
+  const { drawn, after } = await openPage(context, `${nothing}\n${FAULTS.rejection};`, {
+    "/other.js?t=2": "document.querySelector('main').title = 'other';",
+  });
+  assert.equal(drawn.errors.length, 1);
+  assert.equal((await after("/other.js?t=2")).errors.length, 1);
 });
 
 test("an error that the page caught and logged is listed apart, until the script is repaired", async (context) => {

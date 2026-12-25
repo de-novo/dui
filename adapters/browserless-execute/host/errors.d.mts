@@ -4,4 +4,5 @@ export declare const uncaughtErrors: ErrorEvidence[];
 export declare const runtimeFaults: ErrorEvidence[];
 export declare const reportedErrors: ErrorEvidence[];
 export declare const loggedErrors: ErrorEvidence[];
+export declare const moduleError: ErrorEvidence | null;
 export declare function serializeError(error: unknown, extra?: { type?: string }): ErrorEvidence;
