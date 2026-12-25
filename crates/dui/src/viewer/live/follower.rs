@@ -93,7 +93,9 @@ impl<'a> Follower<'a> {
         let origin = &self.inner.common.origin;
         let missed = missed_answers(origin, &self.loaded, known)?;
         let mut changes = ServedChanges::with(&self.inner.texts);
-        let missed = changes.new_programs(origin, &self.loaded, missed)?;
+        // Without an answer nothing is proven, and the page is loaded again.
+        let programs = changes.new_programs(origin, &self.loaded, missed.clone());
+        let missed = programs.unwrap_or(missed);
         (!missed.is_empty()).then_some(missed)
     }
 

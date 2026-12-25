@@ -1,34 +1,35 @@
 //! Finds a save that came after a page loaded the file and before the page listened to the server:
 //! the server told nobody that could have taken it in.
 
-use crate::served_inputs::{ServedInput, ServedInputs, ask, digest};
+use crate::served_inputs::{ServedInput, ServedInputs, ask_some, digest};
 use std::collections::BTreeSet;
 use url::Url;
 
 /// What the server at `origin` answers by now in another way than when a page `loaded` it, unless
-/// those answers are `known` or the page has them by another address of the same file.
+/// those answers are `known` or the page has them by another address of the same file. An address
+/// that it does not answer for says nothing about the others.
 pub(super) fn missed_answers(
     origin: &Url,
     loaded: &ServedInputs,
     known: &ServedInputs,
 ) -> Option<ServedInputs> {
     missed(loaded, known, |wanted| {
-        ask(origin, wanted, |_, body| digest(&body))
+        ask_some(origin, wanted, |_, body| digest(&body))
     })
 }
 
 fn missed(
     loaded: &ServedInputs,
     known: &ServedInputs,
-    mut ask: impl FnMut(BTreeSet<ServedInput>) -> Option<ServedInputs>,
+    mut ask: impl FnMut(BTreeSet<ServedInput>) -> ServedInputs,
 ) -> Option<ServedInputs> {
-    let mut first = other_than(loaded, ask(loaded.keys().cloned().collect())?);
+    let mut first = other_than(loaded, ask(loaded.keys().cloned().collect()));
     first.retain(|input, answer| !has_version(loaded, input, answer.as_ref()));
     if first.is_empty() {
         return None;
     }
     // An answer that is another one each time says nothing about a save.
-    let mut stable = ask(first.keys().cloned().collect())?;
+    let mut stable = ask(first.keys().cloned().collect());
     stable.retain(|input, answer| {
         first.get(input) == Some(answer) && known.get(input) != Some(answer)
     });
@@ -48,6 +49,7 @@ fn other_than(loaded: &ServedInputs, mut now: ServedInputs) -> ServedInputs {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::served_inputs::dropping_server::{dropping, script};
 
     fn inputs(answers: &[(&str, Option<&str>)]) -> ServedInputs {
         let input = |url: &str| ServedInput {
@@ -67,7 +69,7 @@ mod tests {
         missed(&loaded, known, |wanted| {
             let mut now = inputs(answers.next().expect("an answer"));
             now.retain(|input, _| wanted.contains(input));
-            Some(now)
+            now
         })
     }
 
@@ -100,7 +102,7 @@ mod tests {
             missed(&loaded, &ServedInputs::new(), |wanted| {
                 let mut now = inputs(answers);
                 now.retain(|input, _| wanted.contains(input));
-                Some(now)
+                now
             })
         };
         assert_eq!(found(&[("/a", Some("2")), ("/a?t=1", Some("2"))]), None);
@@ -115,8 +117,21 @@ mod tests {
     }
 
     #[test]
+    fn a_save_is_missed_also_when_the_server_does_not_answer_for_another_file() {
+        let origin = dropping(&[("/b", usize::MAX)]);
+        let [a, b] = ["/a", "/b"].map(|path| script(&origin, path));
+        let old = Some("old".to_owned());
+        let loaded = ServedInputs::from([(a.clone(), old.clone()), (b, old)]);
+        let found = missed_answers(&origin, &loaded, &ServedInputs::new()).expect("missed");
+        assert_eq!(found, ServedInputs::from([(a, Some(digest(b"/a")))]));
+    }
+
+    #[test]
     fn a_server_that_is_gone_says_nothing() {
         let loaded = inputs(&[("/a", Some("1"))]);
-        assert_eq!(missed(&loaded, &ServedInputs::new(), |_| None), None);
+        assert_eq!(
+            missed(&loaded, &ServedInputs::new(), |_| ServedInputs::new()),
+            None
+        );
     }
 }

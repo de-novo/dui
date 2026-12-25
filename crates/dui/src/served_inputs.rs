@@ -9,11 +9,18 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     sync::{Arc, Mutex},
     thread,
+    time::Duration,
 };
 use url::{Position, Url};
 
 /// How many requests are open at the same time.
 const REQUESTS: usize = 16;
+/// How long to wait before each try to reach the server.
+const PAUSES: [Duration; 3] = [
+    Duration::ZERO,
+    Duration::from_millis(50),
+    Duration::from_millis(200),
+];
 
 /// An address, and what the page loaded it as: a server may answer that differently.
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
@@ -184,12 +191,23 @@ pub(crate) fn digest(body: &[u8]) -> String {
 }
 
 /// What `read` makes of each answer that the server gives now; nothing when it does not answer
-/// at all.
+/// for one of them.
 pub(crate) fn ask<T: Send>(
     origin: &Url,
     wanted: BTreeSet<ServedInput>,
     read: impl Fn(&ServedInput, Vec<u8>) -> T + Sync,
 ) -> Option<BTreeMap<ServedInput, Option<T>>> {
+    let asked = wanted.len();
+    let answers = ask_some(origin, wanted, read);
+    (answers.len() == asked).then_some(answers)
+}
+
+/// The same for those that the server answers for.
+pub(crate) fn ask_some<T: Send>(
+    origin: &Url,
+    wanted: BTreeSet<ServedInput>,
+    read: impl Fn(&ServedInput, Vec<u8>) -> T + Sync,
+) -> BTreeMap<ServedInput, Option<T>> {
     let queue = Mutex::new(wanted.into_iter());
     let next = || queue.lock().ok()?.next();
     let answers = thread::scope(|scope| {
@@ -198,23 +216,27 @@ pub(crate) fn ask<T: Send>(
                 scope.spawn(|| {
                     let mut answers = Vec::new();
                     while let Some(input) = next() {
-                        let body = answer(origin, &input)?;
+                        // A server that is gone ends every worker with its first question.
+                        let Some(body) = answer(origin, &input) else {
+                            break;
+                        };
                         let read = body.map(|body| read(&input, body));
                         answers.push((input, read));
                     }
-                    Some(answers)
+                    answers
                 })
             })
             .collect();
         workers
             .into_iter()
-            .map(|worker| worker.join().ok().flatten())
-            .collect::<Option<Vec<_>>>()
-    })?;
-    Some(answers.into_iter().flatten().collect())
+            .filter_map(|worker| worker.join().ok())
+            .collect::<Vec<_>>()
+    });
+    answers.into_iter().flatten().collect()
 }
 
-/// The answer, `Some(None)` for a refusal, nothing when the server is not there.
+/// The answer, `Some(None)` for a refusal, nothing when the server is not there. A busy server can
+/// lose a connection.
 fn answer(origin: &Url, input: &ServedInput) -> Option<Option<Vec<u8>>> {
     let url = Url::parse(&input.url).ok()?;
     if url.origin() != origin.origin() {
@@ -222,16 +244,23 @@ fn answer(origin: &Url, input: &ServedInput) -> Option<Option<Vec<u8>>> {
     }
     let target = &url[Position::BeforePath..Position::AfterQuery];
     let port = url.port_or_known_default()?;
-    match loopback::get(port, target, &input.destination) {
-        Ok(answer) => Some(Some(answer.body)),
-        Err(loopback::Failure::Refused(_)) => Some(None),
-        Err(loopback::Failure::Unreachable(_)) => None,
+    for pause in PAUSES {
+        thread::sleep(pause);
+        match loopback::get(port, target, &input.destination) {
+            Ok(answer) => return Some(Some(answer.body)),
+            Err(loopback::Failure::Refused(_)) => return Some(None),
+            Err(loopback::Failure::Unreachable(_)) => {}
+        }
     }
+    None
 }
 
 #[cfg(test)]
+pub(crate) mod dropping_server;
+
+#[cfg(test)]
 mod tests {
-    use super::*;
+    use super::{dropping_server::*, *};
     use serde_json::json;
 
     fn inputs(answers: &[(&str, Option<&str>)]) -> ServedInputs {
@@ -245,6 +274,15 @@ mod tests {
                 (input, sha256.map(str::to_owned))
             })
             .collect()
+    }
+
+    #[test]
+    fn one_lost_connection_is_not_the_end_of_the_server() {
+        let origin = dropping(&[("/b", 1)]);
+        let wanted: BTreeSet<_> = ["/a", "/b"].map(|path| script(&origin, path)).into();
+        let answers = ask(&origin, wanted.clone(), |_, body| body).expect("the server is there");
+        assert_eq!(answers.len(), wanted.len());
+        assert_eq!(answers[&script(&origin, "/b")], Some(b"/b".to_vec()));
     }
 
     #[test]
