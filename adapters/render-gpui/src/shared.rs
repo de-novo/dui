@@ -147,7 +147,7 @@ pub use layout::{
 pub use node_styles::{shared_component_paint_context, shared_paint_context};
 pub use paint_tree::render_shared_tree;
 pub use painted_texts::{PaintedText, painted_texts};
-pub(crate) use placed::{enter_transform, leave_transform};
+pub(crate) use placed::{Placed, enter_transform, leave_placed, leave_transform};
 pub(crate) use projection::project;
 pub(crate) use radii::{EllipticalRadii, corner_reach, elliptical_radii};
 pub(crate) use rounded_rows::RoundedRows;

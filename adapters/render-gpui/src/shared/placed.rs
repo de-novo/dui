@@ -119,6 +119,11 @@ pub(crate) fn enter_transform(
     outer
 }
 
+/// Takes what is around the element being analysed, to put it back with [`leave_transform`].
+pub(crate) fn leave_placed() -> Placed {
+    PLACED.take()
+}
+
 pub(crate) fn leave_transform(outer: Placed) {
     PLACED.with(|state| state.set(outer));
 }

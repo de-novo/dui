@@ -1,0 +1,241 @@
+//! Copying, reading and freeing a whole model in turns: a model of a large screen has some
+//! hundred thousand values, so doing one of these at once takes longer than a frame.
+
+use dui_core::source_model::{Component, Element, Fragment, Layer, Node, SourceModel};
+use dui_layout::turns::turn;
+use serde::{Deserialize, de::value::MapDeserializer};
+use serde_json::{Map, Value};
+use std::{pin::Pin, sync::LazyLock};
+
+type Work<'a, T> = Pin<Box<dyn Future<Output = T> + 'a>>;
+
+/// The fields that hold the tree of a model. Everything else belongs to one node or is small.
+const TREE_FIELDS: [&str; 3] = ["components", "root", "children"];
+
+/// How many values are freed between two rests.
+const FREED_AT_ONCE: usize = 2_000;
+
+fn is_tree((name, value): (&String, &Value)) -> bool {
+    TREE_FIELDS.contains(&name.as_str()) && (value.is_array() || value.is_object())
+}
+
+/// A copy of `model` that `change` was applied to. `change` works on an object and on all in
+/// it. An object it has to see as a `whole` is not taken apart.
+pub(crate) fn changed_copy<'a>(
+    model: &'a Value,
+    whole: fn(&Map<String, Value>) -> bool,
+    change: &'a dyn Fn(&mut Value),
+) -> Work<'a, Value> {
+    Box::pin(async move {
+        match model {
+            Value::Object(object) if !whole(object) && object.iter().any(is_tree) => {
+                turn().await;
+                let mut copy = Value::Object(without_trees(object, &Value::Null));
+                change(&mut copy);
+                for (name, tree) in object.iter().filter(|field| is_tree(*field)) {
+                    copy[name] = changed_copy(tree, whole, change).await;
+                }
+                copy
+            }
+            Value::Array(items) => {
+                let mut copy = Vec::with_capacity(items.len());
+                for item in items {
+                    copy.push(changed_copy(item, whole, change).await);
+                }
+                Value::Array(copy)
+            }
+            Value::Object(_)
+            | Value::Null
+            | Value::Bool(_)
+            | Value::Number(_)
+            | Value::String(_) => {
+                turn().await;
+                let mut copy = model.clone();
+                change(&mut copy);
+                copy
+            }
+        }
+    })
+}
+
+fn without_trees(object: &Map<String, Value>, instead: &Value) -> Map<String, Value> {
+    object
+        .iter()
+        .map(|(name, value)| {
+            let value = if is_tree((name, value)) {
+                instead
+            } else {
+                value
+            };
+            (name.clone(), value.clone())
+        })
+        .collect()
+}
+
+/// Frees `value`, which may hold a whole model.
+pub(crate) async fn free(value: Value) {
+    let mut left = vec![value];
+    let mut freed = 0;
+    while let Some(value) = left.pop() {
+        match value {
+            Value::Array(items) => left.extend(items),
+            Value::Object(fields) => left.extend(fields.into_iter().map(|(_, value)| value)),
+            Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
+        }
+        freed += 1;
+        if freed % FREED_AT_ONCE == 0 {
+            turn().await;
+        }
+    }
+}
+
+/// Reads `model` as [`SourceModel::deserialize`] does.
+pub(crate) async fn read(model: &Value) -> Result<SourceModel, serde_json::Error> {
+    match read_parts(model).await {
+        Some(source) => Ok(source),
+        // Something in it does not parse. Read as a whole it says what.
+        None => SourceModel::deserialize(model),
+    }
+}
+
+async fn read_parts(model: &Value) -> Option<SourceModel> {
+    let fields = model.as_object()?;
+    let mut source: SourceModel = read_fields(fields, |name| name == "components")?;
+    if let Some(components) = fields.get("components") {
+        for component in components.as_array()? {
+            turn().await;
+            let fields = component.as_object()?;
+            let mut read: Component = read_fields(fields, |name| name == "root")?;
+            read.root = read_node(fields.get("root")?).await?;
+            source.components.push(read);
+        }
+    }
+    Some(source)
+}
+
+fn read_node(node: &Value) -> Work<'_, Option<Node>> {
+    Box::pin(async move {
+        turn().await;
+        let fields = node.as_object()?;
+        if !matches!(node["kind"].as_str()?, "fragment" | "element" | "layer") {
+            return Node::deserialize(node).ok();
+        }
+        let mut read: Node = read_fields(fields, |name| name == "children")?;
+        let children = children_mut(&mut read)?;
+        if let Some(inner) = fields.get("children") {
+            for child in inner.as_array()? {
+                children.push(read_node(child).await?);
+            }
+        }
+        Some(read)
+    })
+}
+
+/// The children of a node that has any besides its own fields.
+fn children_mut(node: &mut Node) -> Option<&mut Vec<Node>> {
+    if let Node::Fragment(Fragment { children, .. })
+    | Node::Element(Element { children, .. })
+    | Node::Layer(Layer { children, .. }) = node
+    {
+        Some(children)
+    } else {
+        None
+    }
+}
+
+/// What stands for a tree while the fields around it are read.
+static NO_NODES: Value = Value::Array(Vec::new());
+static NO_ROOT: LazyLock<Value> = LazyLock::new(|| {
+    serde_json::json!({
+        "kind": "fragment", "id": "", "children": [],
+        "location": { "file": "", "line": 1, "column": 1, "start": 0, "end": 0 },
+    })
+});
+
+/// Reads an object without its tree `is_apart`, which stays empty.
+fn read_fields<'a, T: Deserialize<'a>>(
+    fields: &'a Map<String, Value>,
+    is_apart: fn(&str) -> bool,
+) -> Option<T> {
+    let fields = fields.iter().map(|(name, value)| {
+        let value = match name.as_str() {
+            "root" if is_apart(name) => &*NO_ROOT,
+            _ if is_apart(name) => &NO_NODES,
+            _ => value,
+        };
+        (name.as_str(), value)
+    });
+    T::deserialize(MapDeserializer::<_, serde_json::Error>::new(fields)).ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use dui_layout::turns::finish;
+    use serde_json::json;
+
+    fn element(id: &str, children: Value) -> Value {
+        json!({
+            "kind": "element", "id": id, "tag": "div", "children": children,
+            "location": { "file": "a", "line": 1, "column": 1, "start": 0, "end": 0 },
+        })
+    }
+
+    fn model(root: Value) -> Value {
+        json!({
+            "schemaVersion": 1,
+            "extractor": { "name": "test", "version": "0" },
+            "files": [],
+            "components": [{
+                "id": "a", "name": "A", "root": root,
+                "location": { "file": "a", "line": 1, "column": 1, "start": 0, "end": 0 },
+            }],
+        })
+    }
+
+    #[test]
+    fn a_model_read_in_turns_is_the_one_read_at_once() {
+        let inner = element(
+            "b",
+            json!([element("c", json!([])), element("d", json!([]))]),
+        );
+        let model = model(element("a", json!([inner])));
+        let whole = SourceModel::deserialize(&model).expect("a model");
+        assert_eq!(finish(read(&model)).expect("a model"), whole);
+    }
+
+    #[test]
+    fn what_does_not_parse_is_told_as_before() {
+        for wrong in [
+            json!("text"),
+            element("a", json!(1)),
+            element("a", json!([{ "kind": "none" }])),
+        ] {
+            let model = model(wrong);
+            let whole = SourceModel::deserialize(&model).expect_err("no model");
+            let turned = finish(read(&model)).expect_err("no model");
+            assert_eq!(turned.to_string(), whole.to_string());
+        }
+    }
+
+    #[test]
+    fn a_change_reaches_every_node_but_no_object_twice() {
+        let count = |value: &mut Value| {
+            if let Some(tag) = value.get_mut("tag") {
+                *tag = json!(format!("{}!", tag.as_str().expect("a tag")));
+            }
+        };
+        let root = element(
+            "a",
+            json!([element("b", json!([])), element("c", json!([]))]),
+        );
+        let copy = finish(changed_copy(&root, |_| false, &count));
+        let mut expected = root.clone();
+        expected["tag"] = json!("div!");
+        expected["children"][0]["tag"] = json!("div!");
+        expected["children"][1]["tag"] = json!("div!");
+        assert_eq!(copy, expected);
+        assert_eq!(finish(changed_copy(&root, |_| true, &|_| {})), root);
+        finish(free(copy));
+    }
+}

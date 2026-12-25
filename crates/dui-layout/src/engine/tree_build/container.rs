@@ -62,7 +62,11 @@ fn line_edge_reasons(boxed: &ElementBox<'_>) -> Vec<String> {
 impl Builder<'_> {
     /// Builds the box of an element and those of its children. With `full_line` each child is
     /// a line of its own.
-    pub(super) fn build_container(&mut self, mut boxed: ElementBox<'_>, full_line: bool) -> NodeId {
+    pub(super) async fn build_container(
+        &mut self,
+        mut boxed: ElementBox<'_>,
+        full_line: bool,
+    ) -> NodeId {
         let element = boxed.element;
         let (mut solver, frame) =
             self.box_frame(&element.id, &boxed.style, Some(&element.tag), false);
@@ -79,7 +83,7 @@ impl Builder<'_> {
         item_context::resolve_ratio_minimum(&mut solver, &element.tag);
         let previous_context = self.child_item_context;
         self.child_item_context = ItemContext::children_of(&solver);
-        let children = self.build_container_children(&boxed, full_line);
+        let children = self.build_container_children(&boxed, full_line).await;
         self.child_item_context = previous_context;
         let ordered = self.ordered_children(&children, boxed.role);
         if keyword(&boxed.style.values, sm::StyleProperty::Direction) == Some("overlay") {
@@ -135,25 +139,28 @@ impl Builder<'_> {
         }
     }
 
-    fn build_container_children(&mut self, boxed: &ElementBox<'_>, full_line: bool) -> Vec<NodeId> {
+    async fn build_container_children(
+        &mut self,
+        boxed: &ElementBox<'_>,
+        full_line: bool,
+    ) -> Vec<NodeId> {
         let (element, style) = (boxed.element, &boxed.style);
         if let Some(role) = boxed.role.filter(|role| table::holds_parts(Some(*role))) {
             // The solver's rows are flex and grid boxes, but a cell is no item of them.
             self.child_item_context = ItemContext::Flow;
             let nodes: Vec<&sm::Node> = element.visual_children().iter().collect();
-            return self.build_table_children(&nodes, style, role);
+            return self.build_table_children(&nodes, style, role).await;
         }
         if full_line {
-            return element
-                .visual_children()
-                .iter()
-                .flat_map(|child| self.build_node(child, style, None))
-                .collect();
+            return self
+                .build_nodes(element.visual_children(), style, None)
+                .await;
         }
         if let Some(content) = self.build_generated_content(element, style) {
             return content;
         }
         self.build_children_with_anonymous_tables(element, style, boxed.list_marker.as_ref())
+            .await
     }
 
     /// The children in the order they are laid out: by `order`, and in a table with its
