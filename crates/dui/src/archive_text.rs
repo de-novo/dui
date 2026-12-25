@@ -1,6 +1,7 @@
 //! Measure runs only when the selected screen proves a unique face for each character.
 //! This refines advances, never font loading history, visibility or scroll authority.
 
+mod bundled;
 mod face_choice;
 mod font_data;
 mod line_metrics;
@@ -9,12 +10,12 @@ mod session;
 mod test_support;
 
 use dui_core::source_model as sm;
-use dui_layout::font_matching::Wanted;
+use dui_layout::font_matching::{Wanted, WebFamily, web_families};
 use dui_layout::{
     DeterministicTextMeasurer, FontMetrics, TextFont, TextMeasure, TextMeasurer, TextStyle,
     measure_with_advances_and_normal_metrics,
 };
-use face_choice::{Candidate, Choice, Reason, is_generic_family, matching_faces, unquoted_family};
+use face_choice::{Candidate, Choice, Reason, matching_faces};
 use font_data::{Shaping, VerticalMetrics};
 use line_metrics::{
     FirstAvailableVertical, NormalLineHeight, PreparedLineMetrics, ScaledVerticalMetrics,
@@ -63,6 +64,15 @@ struct RunWidth {
     secondary: bool,
 }
 
+// The first face and its design metrics are independent of the run and
+// size. Keep the exact axis requests: different instances can have MVAR.
+struct FirstFace {
+    family: String,
+    asked: Asked,
+    axes: Vec<sm::FontVariationAxis>,
+    result: FirstAvailableVertical,
+}
+
 /// What a measurer learned about the texts of a page. Another measurer of the same page goes
 /// on from it.
 #[derive(Default)]
@@ -72,6 +82,11 @@ pub(crate) struct PageTexts {
     choices: BTreeMap<(String, Asked, char), Result<Choice, Reason>>,
     cache: BTreeMap<(usize, u16, String, String), Option<f64>>,
     runs: BTreeMap<(String, Asked, String, String), Result<RunWidth, Reason>>,
+    first_faces: Vec<FirstFace>,
+    zero_widths: BTreeMap<(usize, u16, String), f64>,
+    bundled: bundled::Bundled,
+    bundled_runs: usize,
+    bundled_faces: BTreeMap<&'static str, usize>,
     shaped: usize,
     estimated: usize,
     secondary: usize,
@@ -82,7 +97,7 @@ pub(crate) struct PageTexts {
 
 impl PageTexts {
     pub(crate) fn estimated_advances_only(&self) -> bool {
-        self.shaped == 0
+        self.shaped == 0 && self.bundled_runs == 0
     }
 }
 
@@ -209,6 +224,10 @@ impl<'a, 's> ArchiveText<'a, 's> {
 
     pub(crate) fn report(&self) -> serde_json::Value {
         serde_json::json!({
+            "bundledRuns": self.found.bundled_runs,
+            "bundledByReason": self.found.bundled_faces.iter().map(|(name, count)| {
+                (format!("system font not archived, drawn with {name}"), count)
+            }).collect::<BTreeMap<_,_>>(),
             "archivedRuns":self.found.shaped, "estimatedRuns":self.found.estimated,
             "secondaryRuns":self.found.secondary, "estimatedByReason":self.found.reasons,
             "uniqueShapes":self.found.cache.len(), "reusedShapes":self.found.reused,
@@ -225,15 +244,15 @@ impl<'a, 's> ArchiveText<'a, 's> {
     ) -> Result<Choice, Reason> {
         let families = dui_css::value::font_family_parts(family).ok_or("unsupported-family")?;
         let mut reason = "unavailable-family";
-        for (position, name) in families.iter().enumerate() {
-            if is_generic_family(name) {
+        for (position, family) in web_families(families.iter().map(String::as_str)).enumerate() {
+            let WebFamily::Named(name) = family else {
                 return Err(reason);
-            }
+            };
             // An absent family may be installed outside this archive. Its absence
             // cannot prove a missing glyph or authorize a later family.
             let candidates = self
                 .families
-                .get(&unquoted_family(name).to_ascii_lowercase())
+                .get(&name.to_ascii_lowercase())
                 .ok_or(reason)?;
             let faces: Vec<_> = matching_faces(candidates, asked.wanted(), ch)?
                 .into_iter()
@@ -331,7 +350,6 @@ impl<'a, 's> ArchiveText<'a, 's> {
         }
         if font.family.len() > MAX_RUN_BYTES
             || font.family.contains('\\')
-            || font.letter_spacing != 0.0
             || font.glyphs.is_some()
             || !font.size.is_finite()
             || font.weight.fract() != 0.0
@@ -367,10 +385,18 @@ impl<'a, 's> ArchiveText<'a, 's> {
         asked: Asked,
         axes: &[sm::FontVariationAxis],
     ) -> FirstAvailableVertical {
+        if let Some(hit) = self
+            .found
+            .first_faces
+            .iter()
+            .find(|f| f.asked == asked && f.family == family && f.axes == axes)
+        {
+            return hit.result;
+        }
         // CSS Fonts 4 defines the first available font by the U+0020
         // unicode-range match; whether that font actually has a space glyph
         // does not disqualify it.
-        match self.select(family, asked, ' ', false) {
+        let result = match self.select(family, asked, ' ', false) {
             Ok(choice) => match self.vertical_for_choice(choice, axes) {
                 Ok(metrics) => FirstAvailableVertical::Metrics { choice, metrics },
                 Err(reason) => FirstAvailableVertical::Unknown(reason),
@@ -379,7 +405,16 @@ impl<'a, 's> ArchiveText<'a, 's> {
                 FirstAvailableVertical::Unknown(reason)
             }
             Err(_) => FirstAvailableVertical::Deterministic,
+        };
+        if self.found.first_faces.len() < 64 && axes.len() <= 32 {
+            self.found.first_faces.push(FirstFace {
+                family: family.to_owned(),
+                asked,
+                axes: axes.to_vec(),
+                result,
+            });
         }
+        result
     }
 
     fn scaled_vertical(metrics: VerticalMetrics, size: f64) -> ScaledVerticalMetrics {
@@ -431,6 +466,29 @@ impl<'a, 's> ArchiveText<'a, 's> {
             faces,
             choices,
         })
+    }
+
+    // CSS ch uses the unspaced advance of zero in the first font. Match
+    // the web text system's probe for that font and its half-em fallback.
+    fn zero_width(&mut self, style: &TextStyle) -> Option<f64> {
+        let font = &style.font;
+        let asked = self.asked(style).ok()?;
+        let choice = self.choice_for(&font.family, asked, 'x').ok()?;
+        let shaping = Shaping::new(font);
+        let key = (choice.index, choice.weight, shaping.key);
+        let em = if let Some(em) = self.found.zero_widths.get(&key) {
+            *em
+        } else {
+            let data = &self.found.fonts.get(&choice.index)?.as_ref()?.data;
+            let em = data
+                .zero_advance(choice.weight, &shaping.axes)
+                .unwrap_or(0.5);
+            if self.found.zero_widths.len() < MAX_SHAPES {
+                self.found.zero_widths.insert(key, em);
+            }
+            em
+        };
+        Some(em * font.size.max(0.))
     }
 
     fn normal_line_height_state(&mut self, style: &TextStyle) -> NormalLineHeight {
@@ -504,6 +562,21 @@ impl<'a, 's> ArchiveText<'a, 's> {
         })
     }
 
+    // A run outside the archive shaper's supported subset can still belong
+    // entirely to the viewer's fallback. Never bypass an unverified page face
+    // or replace a run that needs both an archived and a bundled face.
+    fn all_unarchived(&mut self, text: &str, style: &TextStyle) -> bool {
+        self.families.is_empty()
+            || self.asked(style).is_ok_and(|asked| {
+                text.chars().all(|ch| {
+                    matches!(
+                        self.choice_for(&style.font.family, asked, ch),
+                        Err("unavailable-family" | "unicode-excluded" | "missing-glyph")
+                    )
+                })
+            })
+    }
+
     fn local(
         &mut self,
         text: &str,
@@ -548,7 +621,14 @@ impl<'a, 's> ArchiveText<'a, 's> {
                 Some(if run.is_empty() {
                     0.0
                 } else {
-                    width.em * font.size
+                    // The wrapping helper already accounts for word spacing.
+                    dui_layout::shaped_text::tracked_width(
+                        width.em * font.size,
+                        run,
+                        font.letter_spacing,
+                        0.0,
+                        None,
+                    )
                 })
             },
             |line| {
@@ -568,7 +648,7 @@ impl TextMeasurer for ArchiveText<'_, '_> {
     fn uniform_ascii_advance(&self, word: &str, style: &TextStyle) -> Option<f64> {
         // Match the whole-run fallback in local(). Shaping just the first
         // MAX_RUN_BYTES would mix two different fonts within one word.
-        if self.families.is_empty() || word.len() > MAX_RUN_BYTES {
+        if word.len() > MAX_RUN_BYTES {
             return self.fallback.uniform_ascii_advance(word, style);
         }
         None
@@ -596,23 +676,30 @@ impl TextMeasurer for ArchiveText<'_, '_> {
     }
 
     fn shaped_font_metrics(&mut self, text: &str, style: &TextStyle) -> Option<(f64, f64)> {
+        if self.families.is_empty() {
+            return self.found.bundled.extent(text, style);
+        }
         let asked = self.asked(style).ok()?;
         if text.len() > MAX_RUN_BYTES
             || !text
                 .chars()
                 .all(|c| shapes_alone(c) || (c == '\u{a0}' && style.white_space == "pre"))
         {
-            return None;
+            return (text.len() <= MAX_RUN_BYTES && self.all_unarchived(text, style))
+                .then(|| self.found.bundled.extent(text, style))
+                .flatten();
         }
-        let prepared = self
-            .prepare_line_metrics(
-                &style.font.family,
-                asked,
-                text,
-                style.font.size,
-                &style.font.variation_axes,
-            )
-            .ok()?;
+        let prepared = match self.prepare_line_metrics(
+            &style.font.family,
+            asked,
+            text,
+            style.font.size,
+            &style.font.variation_axes,
+        ) {
+            Ok(prepared) => prepared,
+            Err("unavailable-family") => return self.found.bundled.extent(text, style),
+            Err(_) => return None,
+        };
         let metrics = prepared.for_line(text)?;
         Some((metrics.ascent, metrics.descent))
     }
@@ -620,6 +707,9 @@ impl TextMeasurer for ArchiveText<'_, '_> {
     fn first_available_font_metrics(&mut self, style: &TextStyle) -> Option<(f64, f64)> {
         // When no proven archived face is the first available font, the run
         // belongs to the fallback measurer just like its measurement does.
+        if self.families.is_empty() {
+            return Some(bundled::first(style));
+        }
         let Ok(asked) = self.asked(style) else {
             return self.fallback.first_available_font_metrics(style);
         };
@@ -629,19 +719,28 @@ impl TextMeasurer for ArchiveText<'_, '_> {
                 Some((metrics.scaled_ascent(size), metrics.scaled_descent(size)))
             }
             FirstAvailableVertical::Unknown(_) => None,
-            FirstAvailableVertical::Deterministic => {
-                self.fallback.first_available_font_metrics(style)
-            }
+            FirstAvailableVertical::Deterministic => Some(bundled::first(style)),
+        }
+    }
+
+    fn fallback_field_character_widths(&mut self, style: &TextStyle) -> Option<(f64, f64)> {
+        match self.normal_line_height_state(style) {
+            NormalLineHeight::Deterministic => bundled::field_widths(style),
+            NormalLineHeight::Archived(_) | NormalLineHeight::Unknown(_) => None,
         }
     }
 
     fn font_metrics(&mut self, style: &TextStyle) -> FontMetrics {
+        if self.families.is_empty() {
+            return bundled::metrics(style);
+        }
         let mut metrics = self.fallback.font_metrics(style);
         match self.normal_line_height_state(style) {
             NormalLineHeight::Archived(line_height) => {
                 metrics.normal_line_height = Some(line_height);
+                metrics.zero_advance = self.zero_width(style);
             }
-            NormalLineHeight::Deterministic => {}
+            NormalLineHeight::Deterministic => return bundled::metrics(style),
             NormalLineHeight::Unknown(_) => {
                 metrics.normal_line_height = None;
             }
@@ -680,10 +779,21 @@ impl TextMeasurer for ArchiveText<'_, '_> {
         if text.is_empty() {
             return TextMeasure::default();
         }
+
         match self.local(text, style, limit) {
             Ok(result) => {
                 self.found.shaped += 1;
                 result
+            }
+            Err(reason)
+                if text.len() <= MAX_RUN_BYTES
+                    && (reason == "unavailable-family"
+                        || (reason == "unsupported-run" && self.all_unarchived(text, style))) =>
+            {
+                self.found.bundled_runs += 1;
+                let name = bundled::face_name(text, &style.font);
+                *self.found.bundled_faces.entry(name).or_default() += 1;
+                self.found.bundled.measure(text, style, limit)
             }
             Err(reason) => {
                 self.found.estimated += 1;

@@ -370,6 +370,12 @@ pub trait TextMeasurer {
         }
     }
 
+    /// Widths for drawing a field with a substitute face. They do not
+    /// establish the intrinsic width of the original system control.
+    fn fallback_field_character_widths(&mut self, style: &TextStyle) -> Option<(f64, f64)> {
+        self.inner()?.fallback_field_character_widths(style)
+    }
+
     /// The width and height in ems of a picture that only the operating system has. `None`
     /// when this platform does not have it.
     fn symbol_extent(

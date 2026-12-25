@@ -7,7 +7,7 @@ import { composeMesh } from "./rust.mts";
 import { hasOnly, hex, isColor } from "./native-shapes.mjs";
 import { NOTHING, OPEN_ANDROID_KINDS } from "./open-android-kinds.mjs";
 import { byteMatrix } from "./open-property-kinds.mjs";
-import { needsSize, polygonCorners, polygonPoints } from "./polygon-shape.mjs";
+import { needsSize, polygonCorners, polygonPoints } from "./drawing.mts";
 
 export { NOTHING };
 
