@@ -37,6 +37,11 @@ impl ServedInput {
         self.url.split(['?', '#']).next().unwrap_or_default()
     }
 
+    /// Whether both are one file, whatever their addresses say of its version.
+    pub(crate) fn is_version_of(&self, other: &Self) -> bool {
+        self.path() == other.path() && self.destination == other.destination
+    }
+
     /// The script that this one imports as `written` (HTML, "resolve a module specifier");
     /// nothing for a name that only an import map gives an address.
     pub(crate) fn import(&self, written: &str) -> Option<Self> {

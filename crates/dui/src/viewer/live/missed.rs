@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 use url::Url;
 
 /// What the server at `origin` answers by now in another way than when a page `loaded` it, unless
-/// those answers are `known`.
+/// those answers are `known` or the page has them by another address of the same file.
 pub(super) fn missed_answers(
     origin: &Url,
     loaded: &ServedInputs,
@@ -22,7 +22,8 @@ fn missed(
     known: &ServedInputs,
     mut ask: impl FnMut(BTreeSet<ServedInput>) -> Option<ServedInputs>,
 ) -> Option<ServedInputs> {
-    let first = other_than(loaded, ask(loaded.keys().cloned().collect())?);
+    let mut first = other_than(loaded, ask(loaded.keys().cloned().collect())?);
+    first.retain(|input, answer| !has_version(loaded, input, answer.as_ref()));
     if first.is_empty() {
         return None;
     }
@@ -32,6 +33,11 @@ fn missed(
         first.get(input) == Some(answer) && known.get(input) != Some(answer)
     });
     (!stable.is_empty()).then_some(stable)
+}
+
+fn has_version(loaded: &ServedInputs, file: &ServedInput, answer: Option<&String>) -> bool {
+    let mut versions = loaded.iter().filter(|(input, _)| input.is_version_of(file));
+    answer.is_some() && versions.any(|(_, loaded)| loaded.as_ref() == answer)
 }
 
 fn other_than(loaded: &ServedInputs, mut now: ServedInputs) -> ServedInputs {
@@ -85,6 +91,27 @@ mod tests {
         assert_eq!(found(&inputs(once), [once, once]), None);
         let next: &[_] = &[("/a", Some("3"))];
         assert_eq!(found(&inputs(once), [next, next]), Some(inputs(next)));
+    }
+
+    #[test]
+    fn a_save_that_the_page_took_in_by_another_address_is_not_missed() {
+        let loaded = inputs(&[("/a", Some("1")), ("/a?t=1", Some("2")), ("/b", Some("1"))]);
+        let found = |answers: &[(&str, Option<&str>)]| {
+            missed(&loaded, &ServedInputs::new(), |wanted| {
+                let mut now = inputs(answers);
+                now.retain(|input, _| wanted.contains(input));
+                Some(now)
+            })
+        };
+        assert_eq!(found(&[("/a", Some("2")), ("/a?t=1", Some("2"))]), None);
+        // Saved once more, and what another file answers is no version of this one.
+        let newer = [("/a", Some("3")), ("/a?t=1", Some("3"))];
+        assert_eq!(found(&newer), Some(inputs(&newer)));
+        assert_eq!(
+            found(&[("/b", Some("2"))]),
+            Some(inputs(&[("/b", Some("2"))]))
+        );
+        assert_eq!(found(&[("/a", None)]), Some(inputs(&[("/a", None)])));
     }
 
     #[test]
