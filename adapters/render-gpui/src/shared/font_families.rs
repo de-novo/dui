@@ -4,6 +4,7 @@ use super::{
     style_values::{keyword, length_px_value, number},
     text_font,
 };
+use dui_layout::font_matching::{WEB_FALLBACK, web_families};
 use gpui::{Font, FontFallbacks, FontFeatures, FontStyle, FontWeight, WindowTextSystem, px};
 use std::{
     cell::RefCell,
@@ -14,7 +15,7 @@ use std::{
 
 pub(super) fn platform_sans() -> &'static str {
     if crate::installed_fonts::web_fonts() {
-        "Roboto"
+        WEB_FALLBACK
     } else {
         ".SystemUIFont"
     }
@@ -36,12 +37,21 @@ pub(super) fn names_system_font(stack: &str) -> bool {
 }
 
 pub(super) fn shared_family_names(stack: &str, web: bool) -> Vec<String> {
-    let stack = &super::generic_family::chrome_family_stack(stack);
     let mut families = Vec::new();
-    let bundled = crate::installed_fonts::web_fonts();
-    let sans = if bundled { "Roboto" } else { "Arial" };
-    let serif = if bundled { "Roboto" } else { "Times New Roman" };
-    let mono = if bundled { "Roboto" } else { "Menlo" };
+    if crate::installed_fonts::web_fonts() {
+        for family in web_families(stack.split(',')) {
+            let name = family.name();
+            if !families.iter().any(|known| known == name) {
+                families.push(name.to_owned());
+            }
+        }
+        if families.is_empty() || (web && !families.iter().any(|f| f == WEB_FALLBACK)) {
+            families.push(WEB_FALLBACK.to_owned());
+        }
+        return families;
+    }
+    let stack = &super::generic_family::chrome_family_stack(stack);
+    let (sans, serif, mono) = ("Arial", "Times New Roman", "Menlo");
     for raw in stack.split(',') {
         let name = raw.trim().trim_matches('"').trim_matches('\'');
         if name.is_empty() {
@@ -113,7 +123,7 @@ pub(crate) fn generic_family(name: &str) -> String {
         .unwrap_or_else(|| platform_sans().to_owned())
 }
 
-const WEB_FALLBACKS: &[&str] = &["Roboto", "Droid Sans Fallback"];
+const WEB_FALLBACKS: &[&str] = &[WEB_FALLBACK, "Droid Sans Fallback"];
 const PLATFORM_TEXT_FALLBACKS: &[&str] = &[
     ".SystemUIFont",
     "Helvetica",

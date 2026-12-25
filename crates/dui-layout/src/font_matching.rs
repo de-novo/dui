@@ -7,6 +7,8 @@
 //! The viewer and the expansion both choose with it, so both measure a text in the same font.
 
 mod descriptors;
+mod web;
+pub use web::{WEB_FALLBACK, WebFamily, web_families};
 
 pub use descriptors::{FaceRanges, FaceStyle, stretch_value};
 
@@ -43,6 +45,25 @@ pub fn matched(faces: &[&FaceRanges], wanted: Wanted) -> Vec<usize> {
     left = best(&left, |at| stretch_rank(faces[at].stretch, wanted.stretch));
     left = best(&left, |at| style_rank(faces[at].style, wanted.italic));
     best(&left, |at| weight_rank(faces[at].weight, wanted.weight))
+}
+
+/// Match one family of static faces of normal stretch. The caller supplies the
+/// weights and slopes from the files. Equal distances alone do not implement
+/// the CSS weight search (e.g. 600 between 500 and 700 takes 700).
+pub fn static_face(faces: &[(u16, bool)], weight: f64, italic: bool) -> Option<usize> {
+    faces
+        .iter()
+        .enumerate()
+        .min_by(|(_, a), (_, b)| {
+            let rank = |&(w, i): &(u16, bool)| {
+                let w = f64::from(w);
+                (i != italic, weight_rank((w, w), weight))
+            };
+            rank(a)
+                .partial_cmp(&rank(b))
+                .unwrap_or(std::cmp::Ordering::Equal)
+        })
+        .map(|(index, _)| index)
 }
 
 /// The value a range offers for `wanted`: `wanted` itself when the range holds it, or else the
