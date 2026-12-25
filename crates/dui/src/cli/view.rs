@@ -78,6 +78,12 @@ fn parse_view_args(cmd: &OsString, tail: &[OsString]) -> Result<ViewParse, Failu
             run_dirs.push(dir);
         }
     }
+    if server.is_some() && !execution_enabled {
+        return Err(failure(
+            2,
+            "--server requires execution and cannot be used with --no-execute",
+        ));
+    }
     let viewer = match requested.as_deref().map(OsStr::to_str) {
         None | Some(Some("gpui")) => viewer::Preference::Gpui,
         Some(Some("canvas")) => viewer::Preference::Canvas,
@@ -148,6 +154,24 @@ mod tests {
             super::parse_view_args(&"open".into(), &["--viewer".into(), "unknown".into()]).is_err()
         );
         assert!(super::parse_view_args(&"open".into(), &["--viewer".into()]).is_err());
+    }
+
+    #[test]
+    fn served_limits_reject_static_only_in_either_order() {
+        for cmd in ["open", "serve"] {
+            for args in [
+                ["--server", "http://localhost:3000", "--no-execute"],
+                ["--no-execute", "--server", "http://localhost:3000"],
+            ] {
+                let Err((code, body)) = super::parse_view_args(&cmd.into(), &args.map(Into::into))
+                else {
+                    panic!("accepted conflicting execution modes");
+                };
+                assert_eq!(code, 2);
+                let reason = body["reason"].as_str().expect("reason");
+                assert!(reason.contains("--server") && reason.contains("--no-execute"));
+            }
+        }
     }
 
     #[test]
