@@ -208,7 +208,7 @@ fn later_rows_do_not_taint_independent_observers_or_resolve_their_own_unknowns()
         ("", "", "", "", "320,320"),
         ("", columns, "grid-column:span 2", "", "320,320"),
         ("", columns, "grid-column:span 2 / span 2", "", "320,320"),
-        ("", columns, "grid-column:1 / 3", "", "320,NaN"),
+        ("", columns, "grid-column:1 / 3", "", "320,320"),
         ("", "row-gap:5%", "", "", "320,NaN"),
         ("", "justify-content:center", "", "", "320,NaN"),
         ("", columns, "", "", "320,160"),

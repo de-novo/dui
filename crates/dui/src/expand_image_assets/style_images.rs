@@ -181,6 +181,7 @@ pub(super) fn materialize_css_images(
 ) {
     if node.get("kind").and_then(Value::as_str) == Some("element") {
         materialize_marker_images(node, materializer, outcome);
+        super::fill_images::materialize_fill_images(node, materializer, outcome);
         super::wrap_shape_alpha::materialize_wrap_shapes(node, materializer, outcome);
         materialize_generated_boxes(node, materializer, outcome);
     }

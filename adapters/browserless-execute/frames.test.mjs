@@ -51,6 +51,20 @@ test('the requests of a frame are resolved in the frame and recorded', () => {
   ]);
 });
 
+test('a page that shows itself ends', () => {
+  const page = `<!doctype html><body><iframe src="/index.html"></iframe><script>
+    addEventListener('load', () => {
+      if (parent !== window) return;
+      const pages = [];
+      for (let view = window; view; view = view.frames[0]) pages.push(view.document.querySelectorAll('iframe').length);
+      document.body.dataset.result = pages.join(' ');
+    });
+  </script></body>`;
+  const report = runWorker(page, { files: { 'index.html': page } });
+  // The document itself is `/`, so `/index.html` stands twice before a frame stays empty.
+  assert.match(report.html, /data-result="1 1 1 0"/);
+});
+
 test('a message to a frame arrives on the virtual clock and tells its sender', () => {
   assert.deepEqual(evaluateInDocument(`${frames}
     const received = [];

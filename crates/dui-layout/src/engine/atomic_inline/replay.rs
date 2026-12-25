@@ -6,8 +6,8 @@ use super::{
         atomic_root_has_percentage_height_input,
     },
     probe::{
-        AtomicInlineProbeInput, apply_resolved_atomic_child_heights, inline_atomic_subtree_probe,
-        refresh_atomic_container_token,
+        AtomicInlineProbeInput, AtomicLayout, apply_resolved_atomic_child_heights,
+        inline_atomic_subtree_probe, refresh_atomic_container_token,
     },
 };
 use crate::{
@@ -17,9 +17,9 @@ use crate::{
         element_style::compute_element_style,
         inline::{
             item_bounds::inline_item_inside_laid_out_subtree,
-            items::{InlineItem, InlineSubtree, InlineToken, TransformStyles},
+            items::{InlineItem, InlineSubtree, InlineToken},
         },
-        output::{BoxNode, LayoutError, LayoutFacts},
+        output::LayoutError,
         reasons::push_unresolved_once,
         tree_build::{builder::Builder, record::Record},
     },
@@ -27,7 +27,7 @@ use crate::{
     style::{ComputedStyle, LayoutEnvironment},
 };
 use dui_core::source_model as sm;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use taffy::{AvailableSpace, NodeId, prelude::Size};
 
 /// An atomic inline box to lay out again.
@@ -43,7 +43,7 @@ struct Job {
     fallback_width: Option<f64>,
 }
 
-type Outcome = Result<(BoxNode, LayoutFacts, TransformStyles), LayoutError>;
+type Outcome = Result<AtomicLayout, LayoutError>;
 
 fn holds_item(token: &InlineToken, item_index: usize) -> bool {
     token
@@ -114,11 +114,13 @@ fn laid_out_items(record: &Record) -> impl Iterator<Item = (usize, &InlineItem, 
 
 /// Gives an item and its token the size of its new layout. Returns the new tokens of the
 /// record.
-fn keep_layout(
-    record: &mut Record,
-    job: &Job,
-    (root_box, facts, transforms): (BoxNode, LayoutFacts, TransformStyles),
-) -> Option<Vec<InlineToken>> {
+fn keep_layout(record: &mut Record, job: &Job, layout: AtomicLayout) -> Option<Vec<InlineToken>> {
+    let AtomicLayout {
+        root: root_box,
+        facts,
+        transforms,
+        widths: _,
+    } = layout;
     let item = record.inline_items.get_mut(job.item_index)?;
     if root_box.width.is_finite() {
         item.border_box_width = Some(root_box.width);
@@ -143,11 +145,15 @@ fn keep_layout(
     Some(record.inline_tokens.clone())
 }
 
+/// The nodes of the solver that a replay is for.
+type Part = BTreeSet<u64>;
+
 /// The boxes whose containing block is not as wide as in their layout.
-fn width_jobs(builder: &Builder<'_>) -> Result<Vec<Job>, LayoutError> {
+fn width_jobs(builder: &Builder<'_>, part: Option<&Part>) -> Result<Vec<Job>, LayoutError> {
     let mut jobs = Vec::new();
     for (record_index, record) in builder.records.iter().enumerate() {
-        if laid_out_items(record).next().is_none() {
+        let left_out = part.is_some_and(|part| !part.contains(&u64::from(record.taffy)));
+        if left_out || laid_out_items(record).next().is_none() {
             continue;
         }
         let layout = builder
@@ -200,20 +206,17 @@ fn keep_width_layout(
         .map_err(|error| LayoutError(error.to_string()))
 }
 
-/// Atomic inline containers are measured before the parent line's containing
-/// width is known. Replay their independent formatting context with the used
-/// inline containing width, then measure the parent line again. This is the
-/// same shrink-to-fit/percentage basis CSS gives the atomic box; viewport units
-/// still come from the original layout environment.
-pub(in crate::engine) fn replay_inline_atomic_contexts(
+/// Replays the contexts of `part`, or all of them, until the widths stay. Whether they do.
+fn replay(
     builder: &mut Builder<'_>,
     root: NodeId,
     available: Size<AvailableSpace>,
-) -> Result<(), LayoutError> {
+    part: Option<&Part>,
+) -> Result<bool, LayoutError> {
     for _pass in 0..6 {
-        let jobs = width_jobs(builder)?;
+        let jobs = width_jobs(builder, part)?;
         if jobs.is_empty() {
-            return Ok(());
+            return Ok(true);
         }
         let mut results = Vec::new();
         for job in jobs {
@@ -224,6 +227,44 @@ pub(in crate::engine) fn replay_inline_atomic_contexts(
             keep_width_layout(builder, &job, outcome)?;
         }
         builder.compute_layout(root, available)?;
+    }
+    Ok(false)
+}
+
+/// Replays the contexts inside tables. The rows take their heights from the cells, and a cell
+/// has its height only when the boxes on its lines have the width of its column.
+pub(in crate::engine) fn replay_inside_tables(
+    builder: &mut Builder<'_>,
+    root: NodeId,
+    available: Size<AvailableSpace>,
+) -> Result<(), LayoutError> {
+    let mut part = Part::new();
+    let mut open: Vec<NodeId> = builder
+        .table_grids
+        .iter()
+        .map(|table| table.node())
+        .collect();
+    while let Some(node) = open.pop() {
+        if part.insert(u64::from(node)) {
+            open.extend(builder.tree.children(node)?);
+        }
+    }
+    // The replay of the whole tree reports what does not converge.
+    replay(builder, root, available, Some(&part)).map(|_| ())
+}
+
+/// Atomic inline containers are measured before the parent line's containing
+/// width is known. Replay their independent formatting context with the used
+/// inline containing width, then measure the parent line again. This is the
+/// same shrink-to-fit/percentage basis CSS gives the atomic box; viewport units
+/// still come from the original layout environment.
+pub(in crate::engine) fn replay_inline_atomic_contexts(
+    builder: &mut Builder<'_>,
+    root: NodeId,
+    available: Size<AvailableSpace>,
+) -> Result<(), LayoutError> {
+    if replay(builder, root, available, None)? {
+        return Ok(());
     }
     for record in &mut builder.records {
         for item in &mut record.inline_items {

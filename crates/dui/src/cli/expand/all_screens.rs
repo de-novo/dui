@@ -6,10 +6,11 @@ use crate::{
     cli::options::Failure,
     document_ancestry,
     expanded_archive::{self, ArchiveExecution},
+    os_scrollbar,
     ports::{Reply, failure},
     source_inputs,
 };
-use dui_core::source_model::{Language, ScrollbarEnvironment, ScrollbarType, SourceModel};
+use dui_core::source_model::{ScrollbarEnvironment, SourceModel};
 use dui_expand::Viewport;
 use serde_json::json;
 use sha2::Digest;
@@ -84,20 +85,16 @@ fn parse_flags(mut rest: &[OsString]) -> Result<Flags, Failure> {
                     Some(value.ok_or_else(|| failure(2, "invalid --execute-timeout-ms"))?);
                 tail
             }
-            [flag, mode, tail @ ..]
-                if flag == "--scrollbar" && mode == "overlay" && flags.scrollbar.is_none() =>
-            {
-                flags.scrollbar = Some(ScrollbarEnvironment {
-                    kind: ScrollbarType::Overlay,
-                    auto_thickness: None,
-                    thin_thickness: None,
-                });
+            [flag, kind, tail @ ..] if flag == "--scrollbar" && flags.scrollbar.is_none() => {
+                let kind = kind.to_str().and_then(os_scrollbar::named);
+                flags.scrollbar =
+                    Some(kind.ok_or_else(|| failure(2, "expected --scrollbar overlay|classic"))?);
                 tail
             }
             _ => {
                 return Err(failure(
                     2,
-                    "expected optional --scrollbar overlay, --execute-timeout-ms N and one of --execute or --no-execute",
+                    "expected optional --scrollbar overlay|classic, --execute-timeout-ms N and one of --execute or --no-execute",
                 ));
             }
         };
@@ -122,7 +119,7 @@ pub(super) fn expand_all_screens(tail: &[OsString]) -> Reply {
     let mut execution = if arguments
         .flags
         .execute
-        .unwrap_or_else(|| has_web_source(&model))
+        .unwrap_or_else(|| os_scrollbar::has_web_source(&model))
     {
         let absolute = std::path::absolute(path).map_err(|e| failure(2, &e.to_string()))?;
         Some(ArchiveExecution::new(
@@ -136,8 +133,12 @@ pub(super) fn expand_all_screens(tail: &[OsString]) -> Reply {
     };
     drop(text);
     let inputs = read_inputs(None, path)?;
-    if inputs.is_some() {
-        source_inputs::selected_values(inputs.as_ref(), None).map_err(|e| failure(2, &e))?;
+    let mut scrollbar = arguments.flags.scrollbar;
+    if scrollbar.is_none() {
+        let values =
+            source_inputs::selected_values(inputs.as_ref(), None).map_err(|e| failure(2, &e))?;
+        let given = values.environment.scrollbar;
+        scrollbar = given.or_else(|| os_scrollbar::of_pages(&model));
     }
     document_ancestry::verify_archived_proofs(
         &mut model,
@@ -149,7 +150,7 @@ pub(super) fn expand_all_screens(tail: &[OsString]) -> Reply {
         &model,
         inputs.as_ref(),
         Some((arguments.viewport, fonts)),
-        arguments.flags.scrollbar,
+        scrollbar,
         execution.as_mut(),
     )
     .map_err(|e| failure(3, &e))?
@@ -160,15 +161,6 @@ pub(super) fn expand_all_screens(tail: &[OsString]) -> Reply {
         reply["execution"] = execution.summary();
     }
     Ok(reply)
-}
-
-fn has_web_source(model: &SourceModel) -> bool {
-    model.files.iter().any(|file| {
-        matches!(
-            file.language,
-            Language::Typescript | Language::Vue | Language::Svelte | Language::Html
-        )
-    })
 }
 
 fn write_model(path: &Path, model: &SourceModel) -> std::io::Result<()> {

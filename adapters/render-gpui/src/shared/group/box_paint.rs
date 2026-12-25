@@ -16,7 +16,7 @@ use crate::{
     shared::{
         border_sides::{border_sides, outline},
         decorated_box::decorated_box,
-        image_paint::fitted_rect,
+        image_paint::fitted_picture,
         images::Image,
         inline_drawing,
         painter::hidden,
@@ -24,6 +24,7 @@ use crate::{
         radii::{EllipticalRadii, elliptical_radii, inset},
         style_values::{Rect, Values, color_value, edges, frame},
         text_runs::line_glyphs,
+        text_selection::Highlight,
     },
 };
 use dui_layout::{BoxNode, PixelSnapping};
@@ -109,6 +110,38 @@ impl Drawer<'_, '_> {
                 self.fragment(out, container, (index, fragment), base, glyphs)?;
             }
         }
+        Some(())
+    }
+
+    /// The text of a form control that shows nothing else.
+    pub(super) fn field(
+        &self,
+        out: &mut Raster,
+        node: &BoxNode,
+        alpha: f32,
+        glyphs: &mut dyn Glyphs,
+    ) -> Option<()> {
+        let values = self.painter.values(node);
+        if hidden(&values) {
+            return Some(());
+        }
+        let Some(text) = glyphs.field(self.painter, node) else {
+            return Some(());
+        };
+        let field = self.at(text.field);
+        let Some(mut inside) = sub_raster(out, field) else {
+            return Some(());
+        };
+        over_into(&mut inside, out, 1.0);
+        let color = (text.color)
+            .or_else(|| color_value(&values, "textFillColor"))
+            .or_else(|| color_value(&values, "color"))
+            .unwrap_or(0x000000ff);
+        for fragment in text.fragments(node) {
+            let ink = (color, alpha * text.opacity, None);
+            self.ink(&mut inside, node, &fragment, ink, glyphs)?;
+        }
+        clip_into(out, &inside, field, EllipticalRadii::default());
         Some(())
     }
 
@@ -223,8 +256,6 @@ impl Drawer<'_, '_> {
         if area.is_empty() {
             return Some(());
         }
-        let context = self.painter.context;
-        let env = self.painter.env;
         if entry.get("tag").and_then(Value::as_str) == Some("svg") {
             // Rasterized at the device size of the raster, as the GPU path does.
             let content = (
@@ -237,17 +268,15 @@ impl Drawer<'_, '_> {
             }
             return Some(());
         }
-        let adjust = super::super::image_content::adjust(&values);
-        let image = context.adjusted_image(entry, env, 1.0, adjust)?;
-        let pixels = image.size(0);
-        let draw = fitted_rect(
-            area,
-            (pixels.width.0 as f32, pixels.height.0 as f32),
+        let picture = fitted_picture(
+            self.painter,
+            (node, entry),
             &values,
-            env,
-            self.painter.scale,
+            (area, 1.0),
+            |_| out.scale,
+            |image, _| image,
         )?;
-        image_into(out, &(image, draw), (area, radii), alpha)
+        image_into(out, &picture, (area, radii), alpha)
     }
 
     pub(super) fn fragment(
@@ -287,17 +316,36 @@ impl Drawer<'_, '_> {
             .or_else(|| color_value(owner, "color"))
             .or_else(|| color_value(fallback, "color"))
             .unwrap_or(0x000000ff);
+        let highlight = context.highlight(node, (index, fragment));
+        self.ink(out, node, fragment, (color, alpha, highlight), glyphs)
+    }
+
+    /// The glyphs of a line in one colour, and its selected part in the colours of that.
+    fn ink(
+        &self,
+        out: &mut Raster,
+        node: &BoxNode,
+        fragment: &dui_layout::TextLineFragment,
+        (color, alpha, highlight): (u32, f32, Option<Highlight<'_>>),
+        glyphs: &mut dyn Glyphs,
+    ) -> Option<()> {
+        let text = line_glyphs(&fragment.text);
+        if text.is_empty() {
+            return Some(());
+        }
         // The glyphs stand where the GPU path puts them: the line keeps its place inside a
         // device pixel along it, and its baseline is on a whole device row.
         let (start, baseline) = out.device(
             f32::from(self.shift.x) + (node.x + fragment.x) as f32,
             f32::from(self.shift.y) + (node.y + fragment.baseline) as f32,
         );
-        let (mask, left, top, ascent) =
-            glyphs.coverage(fragment, &text, (out.scale, (start - start.floor()) as f32))?;
-        let column = start.floor() as i32 + left - out.left;
-        let row =
-            glyph_baseline::row(baseline) - (ascent * out.scale).round() as i32 + top - out.top;
+        let (line, ascent) =
+            glyphs.line(fragment, &text, (out.scale, (start - start.floor()) as f32))?;
+        let origin = (
+            start.floor() as i32 - out.left,
+            glyph_baseline::row(baseline) - (ascent * out.scale).round() as i32 - out.top,
+        );
+        let (column, row) = (origin.0 + line.left, origin.1 + line.top);
         let ink = raster::color_pixel(color).map(|value| value * alpha);
         let tone = Tone::of_color(color);
         // The selected glyphs, between these device columns, take the `::selection` colour
@@ -337,7 +385,7 @@ impl Drawer<'_, '_> {
                 );
             }
         }
-        for (x, y, coverage) in mask.enumerate_pixels() {
+        for (x, y, coverage) in line.mask.enumerate_pixels() {
             let (x, y) = (column + x as i32, row + y as i32);
             if x < 0 || y < 0 || x >= out.width || y >= out.height {
                 continue;
@@ -353,12 +401,15 @@ impl Drawer<'_, '_> {
             let index = (y * out.width + x) as usize;
             raster::over(&mut out.pixels[index], ink.map(|value| value * coverage));
         }
+        for picture in &line.pictures {
+            picture.paint(out, origin, ink[3]);
+        }
         Some(())
     }
 }
 
 /// Puts an image into the rectangle beside it, cut to the rounded `area`.
-fn image_into(
+pub(super) fn image_into(
     out: &mut Raster,
     (image, draw): &(Image, Rect),
     (area, radii): (Rect, EllipticalRadii),
