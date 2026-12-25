@@ -181,6 +181,13 @@ node scripts/platforms/apple-fonts.mjs           # compare with the files
 node scripts/platforms/apple-fonts.mjs --write   # record
 ```
 
+The [support matrix](support-matrix.md) lists possible destinations of an input. A binding's `property` and `also` entries include conditional writes and companion defaults. Aliases use the same set as their defining input. The set does not say that a particular value writes every property, or that a picture proves one.
+
+- GTK text tag colors need an active decoration. A single line takes `textDecorationColor`. With a second line, a strike takes `lineThroughColor`, which defaults to `currentcolor` if only the other line specifies ink. A color by itself cannot enable a line.
+- A horizontal UIKit indicator uses left, right and bottom. A vertical one uses top, bottom and right. Right means end in LTR and start in RTL. Both indicators must agree on shared edges. Flutter scrollbars use the chosen edge and its two ends.
+- An offset can supply a zero margin on the other axis. A menu writes the leading edge for its direction and a fallback. A follower can supply absolute placement and default visibility even when only one anchor is set. The follower anchor can also translate the box.
+- Compose pagers size the page along the scrolling axis. A fixed page also disables shrinking. An offscreen layer can add a clip, while a blur can clip overflow on both axes.
+
 These fields of an entry describe Swift calls:
 
 | Field | Meaning |
