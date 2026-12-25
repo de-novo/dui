@@ -105,6 +105,10 @@ fn intrinsic_size(
                 .then(|| available.width.into_option().map(f64::from))
                 .flatten()
                 .filter(|width| width.is_finite() && *width >= 0.0);
+            if intrinsic.only_ratio {
+                // Its width is a share of a room that is not known here, which counts as zero.
+                return Size::ZERO;
+            }
             let width = available_width
                 .map_or(natural_width, |limit| natural_width.min(limit))
                 .max(0.0);
