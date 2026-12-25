@@ -133,7 +133,7 @@ mod whole_pixels;
 pub(crate) use background::background_area;
 pub(crate) use card::{PlacedCard, Screen};
 pub(crate) use clips::with_clip;
-pub use context::SharedPaintContext;
+pub use context::{SharedPaintContext, weighed};
 pub(crate) use font_families::{generic_family, svg_font_family};
 pub use font_values::report_layout;
 pub(crate) use glyph_baseline::on_device_row;

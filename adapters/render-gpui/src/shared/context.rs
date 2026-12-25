@@ -60,6 +60,66 @@ pub struct SharedPaintContext {
     pub(crate) embedded: super::embedded_document::EmbeddedCards,
 }
 
+impl SharedPaintContext {
+    /// Measurement only: what each part holds.
+    pub fn weigh(mut self) {
+        let mut before = crate::memory::held();
+        self.images = Default::default();
+        weighed("images", &mut before);
+        self.inline_svg = Default::default();
+        weighed("inline_svg", &mut before);
+        self.own_drawings = Default::default();
+        weighed("own_drawings", &mut before);
+        self.scroll_x = Default::default();
+        weighed("scroll_x", &mut before);
+        self.clips = Default::default();
+        weighed("clips", &mut before);
+        self.opacities = Default::default();
+        weighed("opacities", &mut before);
+        self.styles = Default::default();
+        weighed("styles", &mut before);
+        self.parents = Default::default();
+        weighed("parents", &mut before);
+        self.decorations = Default::default();
+        weighed("decorations", &mut before);
+        self.nodes = Default::default();
+        weighed("nodes", &mut before);
+        self.drawings = Default::default();
+        weighed("drawings", &mut before);
+        self.units = Default::default();
+        weighed("units", &mut before);
+        self.drawing_text = Default::default();
+        weighed("drawing_text", &mut before);
+        self.marker_color_overrides = Default::default();
+        weighed("marker_color_overrides", &mut before);
+        self.unresolved_marker_colors = Default::default();
+        weighed("unresolved_marker_colors", &mut before);
+        self.first_line_colors = Default::default();
+        weighed("first_line_colors", &mut before);
+        self.declared_colors = Default::default();
+        weighed("declared_colors", &mut before);
+        self.inline_effects = Default::default();
+        weighed("inline_effects", &mut before);
+        self.style_keys = Default::default();
+        weighed("style_keys", &mut before);
+        self.selection = Default::default();
+        weighed("selection", &mut before);
+        self.placeholders = Default::default();
+        weighed("placeholders", &mut before);
+        self.embedded = Default::default();
+        weighed("embedded", &mut before);
+    }
+}
+
+/// Measurement only: says what went since `before`.
+pub fn weighed(name: &str, before: &mut usize) {
+    let now = crate::memory::held();
+    if *before > now + 10_000 {
+        eprintln!("WEIGHT {name}: {} KB", (*before - now) / 1024);
+    }
+    *before = now;
+}
+
 /// The `::first-line` colour of a fragment on the first line of `node`, unless an element
 /// between the fragment's owner and `node` declares its own colour.
 pub(super) fn first_line_color(

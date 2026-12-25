@@ -225,6 +225,7 @@ fn lay_out(model: &Value, env: &RenderEnv, window: &Window) -> Result<Card, Stri
     }
     let first = steps(model, env, text.clone(), "first")?;
     steps(model, env, text.clone(), "same again")?;
+    weigh(steps(model, env, text.clone(), "to weigh")?);
     let mut after = model.clone();
     let shown: Vec<String> = painted_texts(&first.layout.tree)
         .iter()
@@ -293,6 +294,24 @@ fn elements(node: &Value, out: &mut BTreeMap<String, Value>) {
         Value::Array(list) => list.iter().for_each(|value| elements(value, out)),
         _ => {}
     }
+}
+
+#[global_allocator]
+static MEMORY: dui_render_gpui::memory::Counted = dui_render_gpui::memory::Counted;
+
+fn weigh(card: Card) {
+    eprintln!("WEIGHT boxes: {:?}", card.layout.count_boxes());
+    let mut before = dui_render_gpui::memory::held();
+    let Card {
+        layout, context, ..
+    } = card;
+    dui_render_gpui::weighed("card", &mut before);
+    context.weigh();
+    let mut before = dui_render_gpui::memory::held();
+    let dui_render_gpui::SharedLayout { tree, .. } = layout;
+    dui_render_gpui::weighed("layout beside the tree", &mut before);
+    drop(tree);
+    dui_render_gpui::weighed("tree", &mut before);
 }
 
 fn steps(

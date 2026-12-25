@@ -38,6 +38,16 @@ pub struct SharedLayout {
 }
 
 impl SharedLayout {
+    /// Measurement only: how many boxes there are and what one takes.
+    pub fn count_boxes(&self) -> (usize, usize) {
+        let (mut boxes, mut left) = (0, vec![&self.tree.root]);
+        while let Some(node) = left.pop() {
+            boxes += 1;
+            left.extend(&node.children);
+        }
+        (boxes, size_of::<BoxNode>())
+    }
+
     /// What painting this layout of the model needs. Unlike [`shared_paint_context`] it
     /// knows the lengths in units of fonts, lines and query containers.
     pub fn paint_context(&self, model: &Value, env: &RenderEnv) -> Option<SharedPaintContext> {
