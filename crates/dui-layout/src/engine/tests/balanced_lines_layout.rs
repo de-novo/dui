@@ -18,12 +18,12 @@ impl TextMeasurer for Cells {
 }
 
 /// The paragraph's lines at `width`; words between `[` and `]` are inline code with a padding
-/// of 4px, `/` is a forced break.
+/// of 4px, `|` is a forced break.
 fn lines(words: &str, width: f64) -> Vec<String> {
     let mut content = Vec::new();
-    for (index, part) in words.split_inclusive(['[', ']', '/']).enumerate() {
+    for (index, part) in words.split_inclusive(['[', ']', '|']).enumerate() {
         let id = format!("part-{index}");
-        let words = part.trim_end_matches(['[', ']', '/']);
+        let words = part.trim_end_matches(['[', ']', '|']);
         if part.ends_with(']') {
             let mut code = element(&id, "code", vec![text(&format!("{id}-text"), words)]);
             code.style = [P::PaddingStart, P::PaddingEnd]
@@ -34,7 +34,7 @@ fn lines(words: &str, width: f64) -> Vec<String> {
         } else {
             content.push(text(&id, words));
         }
-        if part.ends_with('/') {
+        if part.ends_with('|') {
             content.push(sm::Node::Element(element(
                 &format!("{id}-br"),
                 "br",
@@ -101,7 +101,7 @@ fn a_paragraph_with_inline_code_has_even_lines() {
 fn only_the_lines_before_the_first_forced_break_are_even() {
     assert_eq!(
         lines(
-            "One two three four five six/seven eight nine ten eleven",
+            "One two three four five six|seven eight nine ten eleven",
             150.0
         ),
         [
