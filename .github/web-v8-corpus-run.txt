@@ -1,3 +1,3 @@
 # The corpus apps that web-v8.yml runs on a pull request, separated by spaces, or all.
 # Empty: none. Keep it empty unless a run is wanted; GitHub's queue is shared.
-excalidraw astrowind
+all

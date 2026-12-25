@@ -55,8 +55,8 @@ jobs:
           key: web-v8
           cache-on-failure: true
       - name: Clippy with the V8 engine
-        # --no-deps: only these two crates; the other crates are not linted in CI.
-        run: cargo clippy --locked --no-deps -p dui-render-browserless -p dui --features dui/v8 --all-targets -- -D warnings
+        # --no-deps: only the crate of the V8 engine; the other crates are not linted in CI.
+        run: cargo clippy --locked --no-deps -p dui-render-browserless --features v8 --all-targets -- -D warnings
       - name: Build dui with the V8 engine
         run: cargo build --locked -p dui --features v8
       - name: Renderer tests in Node
@@ -184,12 +184,13 @@ jobs:
           echo "APP_TOP=$PWD" >> "$GITHUB_ENV"
       - name: Map the app once
         run: |
+          # As the corpus maps it: its source project, or its build folder when that is what it has.
           project="$APP_TOP/$(jq -r .project app.json)"
-          out="$APP_TOP/$(jq -r .out app.json)"
           mkdir -p results
-          HOME="$PWD/home" bin/dui map "$project" --build-dir "$out" > results/map.json
-          jq -r '.output + "/source-model.json"' results/map.json > model-path
-          test -f "$(cat model-path)"
+          HOME="$PWD/home" bin/dui map "$project" > results/map.json
+          archive=$(jq -r .output results/map.json)
+          echo "$archive/source-model.json" > model-path
+          test -f "$archive/source-model.json" || { echo "no source model in $archive:"; ls "$archive"; exit 1; }
       - name: Execute every screen in Node, then in V8
         run: |
           for engine in node v8; do
