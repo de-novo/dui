@@ -39,6 +39,7 @@ const PURE: &[(&str, &[&str])] = &[
             "taffy",
             "unicode-bidi",
             "unicode-linebreak",
+            "unicode-properties",
             "unicode-segmentation",
         ],
     ),
