@@ -36,6 +36,7 @@ pub(crate) fn run_bounded(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     let mut child = command.spawn().map_err(|e| e.to_string())?;
+    let _guard = crate::interrupt::kill_on_interrupt(child.id());
     let mut stdout_pipe = child.stdout.take();
     let mut stderr_pipe = child.stderr.take();
     let stdout_reader = std::thread::spawn(move || {

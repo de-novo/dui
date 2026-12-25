@@ -2,6 +2,7 @@
 //! settled change comes back as one more result.
 
 use crate::client::{worker_command, worker_directory};
+use crate::running;
 use dui_ports::{BrowserlessExecutionJob, BrowserlessExecutionOutput, FollowEnd, FollowStep};
 use serde_json::Value;
 use std::{
@@ -79,7 +80,7 @@ pub(crate) fn follow(
     if let Some(file) = &job.opened_with {
         command.arg("--opened-with").arg(file);
     }
-    let mut child = command.spawn()?;
+    let (mut child, _running) = running::start(&mut command)?;
     let lines = child.stdout.take();
     let _worker = Worker::new(child, job.cancellation.clone());
     let Some(lines) = lines else {

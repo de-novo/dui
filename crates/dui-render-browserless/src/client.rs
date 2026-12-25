@@ -4,6 +4,7 @@ use crate::budget::ProcessBudget;
 use crate::process::{
     old_space_mebibytes, resolve_program, rss_safety_cap_bytes, run_bounded_process, worker_output,
 };
+use crate::running;
 use dui_ports::{BrowserlessExecutionJob, BrowserlessExecutionOutput, ResizeMeasurement};
 use serde_json::Value;
 use std::{
@@ -121,7 +122,7 @@ pub(crate) fn execute(
     if measure.is_some() {
         command.arg("--resize-measurement").stdin(Stdio::piped());
     }
-    let child = command.spawn()?;
+    let (child, _running) = running::start(&mut command)?;
     let (output, cpu) = run_bounded_process(
         child,
         ProcessBudget::cpu(job.timeout)

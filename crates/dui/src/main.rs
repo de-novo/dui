@@ -78,6 +78,7 @@ use serde_json::Value;
 use std::{env, process::ExitCode};
 
 fn main() -> ExitCode {
+    let _temporary = interrupt::hold_temporary_folders();
     let (code, body) = match cli::run_with(env::args_os().skip(1).collect()) {
         Ok(body) => (0, body),
         Err(err) => err,

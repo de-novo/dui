@@ -6,8 +6,8 @@ use std::{
     fs,
     io::{BufRead as _, BufReader, Read as _, Write as _},
     net::{TcpListener, TcpStream},
-    path::Path,
-    process::{Child, Command, Stdio},
+    path::{Path, PathBuf},
+    process::{Child, Command, ExitStatus, Stdio},
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, Ordering},
@@ -130,7 +130,7 @@ pub struct Viewer {
     process: Child,
     address: String,
     run: String,
-    _directory: tempfile::TempDir,
+    directory: tempfile::TempDir,
 }
 
 impl Drop for Viewer {
@@ -196,7 +196,7 @@ impl Viewer {
             process,
             address,
             run: String::new(),
-            _directory: directory,
+            directory,
         };
         let runs = viewer.get("/archive/runs.json");
         viewer.run = runs[0]["key"].as_str().expect("key").to_owned();
@@ -212,6 +212,19 @@ impl Viewer {
         stream.read_to_string(&mut answer).expect("answer");
         let (_, body) = answer.split_once("\r\n\r\n").expect("body");
         serde_json::from_str(body).unwrap_or_else(|error| panic!("{path}: {error}: {answer}"))
+    }
+
+    /// Where dui puts its temporary files.
+    pub fn temporary(&self) -> PathBuf {
+        self.directory.path().join("temporary")
+    }
+
+    /// Asks dui to end, as the computer does when it shuts down, and waits for it.
+    pub fn interrupt(&mut self) -> ExitStatus {
+        let process = self.process.id().to_string();
+        let asked = Command::new("kill").args(["-TERM", &process]).status();
+        assert!(asked.expect("kill").success());
+        self.process.wait().expect("the end of dui")
     }
 
     /// The card that is shown.
@@ -265,8 +278,13 @@ impl Viewer {
 }
 
 fn dui(root: &Path) -> Command {
+    let temporary = root.join("temporary");
+    fs::create_dir_all(&temporary).expect("temporary folder");
     let mut command = Command::new(env!("CARGO_BIN_EXE_dui"));
-    command.env("HOME", root.join("home")).stderr(Stdio::null());
+    command
+        .env("HOME", root.join("home"))
+        .env("TMPDIR", temporary)
+        .stderr(Stdio::null());
     command
 }
 

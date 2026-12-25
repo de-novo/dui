@@ -9,6 +9,9 @@ const MOST: usize = 3;
 const IN_USE: Duration = Duration::from_secs(20);
 /// Coming back to a size within this time finds its pictures.
 const KEPT: Duration = Duration::from_secs(60);
+/// The last one stays longer: a window out of sight can ask only once a minute, and to draw all
+/// screens again takes time.
+const LAST_KEPT: Duration = Duration::from_secs(300);
 
 pub(super) struct Views<T> {
     known: Vec<View<T>>,
@@ -39,6 +42,15 @@ impl<T> Views<T> {
         let view = self.known.iter_mut().find(|view| view.frame == *frame)?;
         view.asked = now;
         Some(&mut view.drawn)
+    }
+
+    /// Ends all of them once no window has asked for any for long. False when none is left.
+    pub(super) fn end_unasked(&mut self, now: Instant) -> bool {
+        let is_open = |view: &View<T>| now.duration_since(view.asked) < LAST_KEPT;
+        if !self.known.iter().any(is_open) {
+            self.known.clear();
+        }
+        !self.known.is_empty()
     }
 
     /// The first answer that a view has. Its window is still there.
@@ -108,14 +120,28 @@ mod tests {
         let start = Instant::now();
         let mut views = Views::default();
         views.add(frame(390.0), start, "phone");
-        // The only one stays, however long its window sleeps.
-        let late = start + KEPT * 10;
+        // The only one stays while its window sleeps.
+        let late = start + KEPT * 2;
         assert_eq!(views.ask(&frame(390.0), late), Some(&mut "phone"));
         views.add(frame(1440.0), late, "desktop");
         assert!(views.ask(&frame(1440.0), late + KEPT / 2).is_some());
         assert_eq!(views.len(), 2);
         assert!(views.ask(&frame(1440.0), late + KEPT).is_some());
         assert_eq!(views.len(), 1);
+    }
+
+    #[test]
+    fn all_sizes_end_some_time_after_the_last_window_closed() {
+        let start = Instant::now();
+        let mut views = Views::default();
+        assert!(!views.end_unasked(start));
+        views.add(frame(390.0), start, "phone");
+        views.add(frame(1440.0), start + KEPT, "desktop");
+        // One open window is enough for all.
+        assert!(views.end_unasked(start + LAST_KEPT));
+        assert_eq!(views.len(), 2);
+        assert!(!views.end_unasked(start + KEPT + LAST_KEPT));
+        assert_eq!(views.len(), 0);
     }
 
     #[test]
