@@ -16,9 +16,6 @@ pub struct Camera {
 impl Camera {
     pub fn fit(area: Rect, viewport: Size<Pixels>, count: usize, linked: &[bool]) -> Self {
         let width = f32::from(area.size.width).max(1.);
-        let height = f32::from(area.size.height).max(1.);
-        let w = f32::from(viewport.width);
-        let h = f32::from(viewport.height);
         let count = count.max(1);
         let mut best = Self::default();
         let mut best_score = 0.;

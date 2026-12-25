@@ -93,20 +93,20 @@ impl Archive {
 }
 
 /// The graph of a local run or the overview of a published one. Both keep screen order and IDs.
-struct RunIndex<'a> {
+pub(super) struct RunIndex<'a> {
     index: &'a Value,
     is_graph: bool,
 }
 
 impl<'a> RunIndex<'a> {
-    fn new(index: &'a Value) -> Self {
+    pub(super) fn new(index: &'a Value) -> Self {
         Self {
             index,
             is_graph: index.get("nodes").is_some(),
         }
     }
 
-    fn screens(&self) -> Result<impl Iterator<Item = &'a Value> + use<'a>, String> {
+    pub(super) fn screens(&self) -> Result<impl Iterator<Item = &'a Value> + use<'a>, String> {
         let is_graph = self.is_graph;
         let screens = self.index[if is_graph { "nodes" } else { "screens" }]
             .as_array()

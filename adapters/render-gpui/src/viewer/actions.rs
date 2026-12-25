@@ -206,8 +206,9 @@ impl Viewer {
     fn open_tab(&mut self, tab: InspectorTab, window: &mut Window) {
         self.tab = tab;
         self.comment_source = None;
+        let first = self.shown().next();
         if self.selected.is_none()
-            && let Some((_, first)) = self.shown().next()
+            && let Some((_, first)) = first
         {
             self.select(first, window);
         }
