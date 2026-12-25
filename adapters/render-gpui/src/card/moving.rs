@@ -161,10 +161,15 @@ impl Picture {
     }
 }
 
-/// Whether all of `inner` is in `outer`, but for what rounding makes.
+/// Whether all of `inner` is in `outer`, but for what rounding makes. The edges are compared:
+/// the size of an intersection is calculated anew and is rarely the same number.
 fn holds(outer: Bounds<Pixels>, inner: Bounds<Pixels>) -> bool {
     let outer = outer.dilate(px(0.01));
-    inner.is_empty() || inner.intersect(&outer) == inner
+    inner.is_empty()
+        || inner.left() >= outer.left()
+            && inner.top() >= outer.top()
+            && inner.right() <= outer.right()
+            && inner.bottom() <= outer.bottom()
 }
 
 impl Kept {
@@ -415,6 +420,18 @@ mod tests {
         assert_eq!(then(4.0, true), (Some(4.0), Some(1.0)));
         assert_eq!(then(5.0, true), (Some(5.0), Some(1.0)));
         assert_eq!(then(0.5, false), (Some(0.5), None));
+    }
+
+    #[test]
+    fn a_picture_of_a_whole_card_has_no_gaps_wherever_the_card_is() {
+        for step in 0..2000 {
+            let at = step as f32 * 1.37;
+            let card = Bounds::new(point(px(at), px(at / 3.0)), size(px(134.7), px(291.3)));
+            assert!(holds(card, card), "{card:?}");
+            let mut less = card;
+            less.size.width -= px(0.1);
+            assert!(!holds(less, card), "{card:?}");
+        }
     }
 
     #[test]
