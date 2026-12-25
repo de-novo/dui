@@ -66,16 +66,6 @@ pub(crate) fn kill_on_interrupt(pid: u32) -> Guard {
     register(Resource::Process(pid))
 }
 
-/// Puts all temporary folders that this process makes from now on into one, which goes with the
-/// process however that ends, short of a kill that nothing can answer. Nothing when there is
-/// no such folder; each then lies by itself.
-pub(crate) fn hold_temporary_folders() -> Option<(tempfile::TempDir, Guard)> {
-    let folder = tempfile::Builder::new().prefix("dui-").tempdir().ok()?;
-    let guard = remove_on_interrupt(folder.path());
-    tempfile::env::override_temp_dir(folder.path()).ok()?;
-    Some((folder, guard))
-}
-
 /// Whether whoever started dui wants it to go on after `signal`, as `nohup` does.
 fn is_ignored(signal: i32) -> bool {
     let mut current = std::mem::MaybeUninit::<libc::sigaction>::uninit();

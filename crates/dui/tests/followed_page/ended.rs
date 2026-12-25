@@ -61,3 +61,26 @@ document.querySelector('main').textContent = 'Here'";
     assert_eq!((files, processes), (Vec::new(), Vec::new()));
     assert_eq!(status.code(), Some(128 + 15));
 }
+
+#[test]
+fn a_killed_viewer_is_cleaned_up_after_by_the_next_dui_and_a_living_one_is_not() {
+    let script = "document.querySelector('main').textContent = 'Here'";
+    let server = Server::default();
+    let mut viewer = Viewer::open(&server, script);
+    viewer.until("the page opens", is_current);
+    let temporary = viewer.temporary();
+    let living = files_in(&temporary);
+    assert_eq!(living.len(), 1);
+    viewer.run_another();
+    thread::sleep(Duration::from_millis(500));
+    assert_eq!(files_in(&temporary), living);
+    viewer.card();
+
+    viewer.kill();
+    assert_eq!(files_in(&temporary), living, "nobody could remove it");
+    let started = Instant::now();
+    while !files_in(&temporary).is_empty() {
+        assert!(started.elapsed() < PATIENCE, "it stays");
+        viewer.run_another();
+    }
+}

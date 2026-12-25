@@ -135,6 +135,7 @@ pub struct Viewer {
 
 impl Drop for Viewer {
     fn drop(&mut self) {
+        // One that ended already cannot be killed.
         self.process.kill().unwrap_or_default();
         self.process.wait().map(|_| ()).unwrap_or_default();
     }
@@ -225,6 +226,19 @@ impl Viewer {
         let asked = Command::new("kill").args(["-TERM", &process]).status();
         assert!(asked.expect("kill").success());
         self.process.wait().expect("the end of dui")
+    }
+
+    /// Ends dui without a chance to do anything.
+    pub fn kill(&mut self) {
+        self.process.kill().expect("kill");
+        self.process.wait().expect("the end of dui");
+    }
+
+    /// Runs another dui beside this one, for a moment.
+    pub fn run_another(&self) {
+        let root = self.directory.path();
+        let listed = dui(root).arg("history").stdout(Stdio::null()).status();
+        assert!(listed.expect("dui history").success());
     }
 
     /// The card that is shown.
