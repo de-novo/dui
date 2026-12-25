@@ -11,6 +11,8 @@ use std::{
 
 const SETTLE_TIME: Duration = Duration::from_secs(25);
 const QUIET: Duration = Duration::from_millis(800);
+/// The timers of a page start only once its scripts have arrived.
+const LOADING: Duration = Duration::from_millis(1500);
 
 /// One line of the list: what to open, how large, and where the results go.
 pub struct Target {
@@ -20,6 +22,8 @@ pub struct Target {
     pub height: u32,
     /// What the app finds in its local storage, as an object.
     pub storage: Value,
+    /// The moment to show, in the time of the page; earlier quiet does not count.
+    pub moment: Duration,
 }
 
 /// What the network did while the page came to rest.
@@ -77,8 +81,14 @@ impl Network {
     }
 }
 
-/// Waits until the page and its network are quiet, and returns the last state with `settled`.
-fn settle(chrome: &mut Chrome, tab: &str, network: &mut Network) -> Result<Value, String> {
+/// Waits until `moment` has passed and the page and its network are quiet, and returns the last
+/// state with `settled`.
+fn settle(
+    chrome: &mut Chrome,
+    tab: &str,
+    network: &mut Network,
+    moment: Duration,
+) -> Result<Value, String> {
     let start = Instant::now();
     let (mut form, mut since, mut scrolled) = (Value::Null, Instant::now(), false);
     loop {
@@ -104,7 +114,8 @@ fn settle(chrome: &mut Chrome, tab: &str, network: &mut Network) -> Result<Value
             since = Instant::now();
             continue;
         }
-        if late || since.elapsed() > QUIET {
+        let shown = moment.is_zero() || start.elapsed() > moment + LOADING;
+        if late || (shown && since.elapsed() > QUIET) {
             state["settled"] = json!(!late);
             state["open"] = json!(network.open.len());
             state["scrolled"] = json!(scrolled);
@@ -192,8 +203,9 @@ fn visit(chrome: &mut Chrome, tab: &str, target: &Target, script: &str) -> Resul
         return Err(error.to_owned());
     }
     let mut network = Network::default();
-    let state = settle(chrome, tab, &mut network)?;
-    chrome.evaluate(tab, "document.activeElement instanceof HTMLElement && document.activeElement !== document.body && document.activeElement.blur()")?;
+    let state = settle(chrome, tab, &mut network, target.moment)?;
+    // The caret blinks; the focus stays.
+    chrome.evaluate(tab, "document.activeElement instanceof HTMLElement && document.activeElement.style.setProperty('caret-color', 'transparent')")?;
     chrome.evaluate(
         tab,
         "new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(0))))",
