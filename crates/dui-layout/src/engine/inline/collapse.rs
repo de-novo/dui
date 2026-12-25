@@ -4,7 +4,7 @@ use super::{
     items::{InlineChar, InlineItem},
     white_space::wrapping_space,
 };
-use crate::measure::TextStyle;
+use crate::engine::shared_style::SharedStyle;
 
 #[derive(Default)]
 struct Collapsed {
@@ -93,7 +93,7 @@ impl Collapsed {
 /// An atomic box that is being read.
 struct Open {
     item: usize,
-    style: TextStyle,
+    style: SharedStyle,
     contents: Collapsed,
 }
 
