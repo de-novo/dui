@@ -24,7 +24,7 @@ use crate::archive_text::FontSession;
 use dui_core::source_model::SourceModel;
 use dui_expand::ExpandOptions;
 use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
+use serde_json::Value;
 use std::{collections::BTreeSet, fs, path::PathBuf, sync::Arc};
 
 /// Changes when the meaning of an entry does.
@@ -264,6 +264,7 @@ fn page_extent(boxes: &Value) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
 
     const PATH: &str = "/html[1]/p[1]";
 

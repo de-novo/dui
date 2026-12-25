@@ -72,6 +72,7 @@ fn a_container_that_got_another_size_is_sized_again() {
     assert_eq!(containers(&saved), (2, vec![200.0]), "{saved}");
     assert_ne!(drawn(&expanded), drawn(&before));
     assert_eq!(drawn(&expanded), afresh(&page("First", 200)));
+    app.save(&page("Second", 200));
     let (again, _) = app.show(None);
     assert_eq!(containers(&again), (1, vec![200.0]), "{again}");
 }
