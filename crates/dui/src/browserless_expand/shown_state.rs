@@ -11,7 +11,7 @@ use super::{
     page_errors::threw,
     probe_context::ProbeFailure,
     request::{ExecutionPreparation, PrepareModelRequest, PreparedExpansion},
-    tree_validation::MOUNT_UNPROVEN,
+    tree_validation::left_nothing,
 };
 use crate::source_inputs::{is_loading_state, with_generated_state};
 use dui_core::source_model::{self as sm, ShownState, SourceModel, StyleProperty as P, StyleValue};
@@ -167,7 +167,7 @@ pub(super) fn note_unmounted_page(failure: &mut ProbeFailure, state: Option<&str
     if let Some(states) = offered_states(state, &Value::Null, output) {
         failure.evidence.get_or_insert_with(|| json!({}))[REQUEST_STATES] = states;
     }
-    if failure.reason.starts_with(MOUNT_UNPROVEN) && !threw(output) {
+    if left_nothing(output, &failure.reason) && !threw(output) {
         let reason = empty_page_reason(output);
         failure.reason = format!("{}; {reason}", failure.reason);
         failure.evidence.get_or_insert_with(|| json!({}))[DRAWS_NOTHING] = json!(reason);
