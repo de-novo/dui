@@ -334,3 +334,40 @@ pub(super) fn find_run(
         Some((picked.run["key"].as_str()?.to_owned(), picked.root))
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{project_of_latest, sha256_hex};
+    use crate::viewer::test_support::state;
+    use serde_json::json;
+    use std::{fs, path::Path};
+
+    #[test]
+    fn saved_paths_cannot_select_a_different_project_for_discovery() {
+        let folder = tempfile::tempdir().expect("folder");
+        let root = folder.path().canonicalize().expect("root");
+        let project = root.join("app");
+        let other = root.join("app-next");
+        let save = |name: &str, app: &Path, time: u64| {
+            let run = root.join(name);
+            fs::create_dir_all(app).expect("app");
+            fs::create_dir(&run).expect("run");
+            let meta = json!({"worktree":app,"timestampMs":time});
+            fs::write(run.join("snapshot.json"), meta.to_string()).expect("snapshot");
+            fs::write(run.join("graph.json"), "{}").expect("graph");
+            run
+        };
+        let old = save("old", &project, 10);
+        let new = save("new", &project, 20);
+        let unrelated = save("other", &other, 30);
+        let shared = state(vec![old.clone(), new.clone(), unrelated.clone()]);
+        let mut state = shared.lock().expect("state");
+        let key = |path: &Path| sha256_hex(&path.to_string_lossy());
+        state.live_project = Some(project.clone());
+        assert_eq!(project_of_latest(&state, &key(&old)), None);
+        assert_eq!(project_of_latest(&state, &key(&unrelated)), None);
+        assert_eq!(project_of_latest(&state, &key(&new)), Some(project));
+        state.live_project = None;
+        assert_eq!(project_of_latest(&state, &key(&new)), None);
+    }
+}
