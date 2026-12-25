@@ -85,10 +85,7 @@ fn make_way(inner: &Inner, state: &LiveState, taken: &Taken) {
         return;
     };
     let is_full = taken.len() >= loaders(inner.common.sizes.load(Ordering::SeqCst));
-    if is_full
-        && may_load(state)
-        && let Some(screen) = state.screens.giving_way(&state.shown, &taken)
-    {
+    if is_full && let Some(screen) = state.screens.giving_way(&state.shown, &taken) {
         taken.remove(&screen);
     }
 }
@@ -158,15 +155,20 @@ fn loaders(sizes: usize) -> usize {
     (LOADERS / sizes.max(1)).max(1)
 }
 
-/// Draws the next waiting screen, after the shown one had its turn. False when the work ended.
+/// Draws the next waiting screen, after the shown one had its turn. A new one is drawn beside it:
+/// somebody waits for both. False when the work ended.
 fn load_next(inner: &Inner, loader: usize, cancel: &AtomicBool, taken: &Taken) -> bool {
     let next = wait_for(inner, cancel, |state| {
         let waits = loader >= loaders(inner.common.sizes.load(Ordering::SeqCst));
-        if waits || !may_load(state) {
+        if waits {
             return None;
         }
         let mut taken = taken.lock().ok()?;
-        let (screen, job) = state.screens.next(&state.shown, &state.answers, &taken)?;
+        let (screen, job) = {
+            let is_busy = !may_load(state);
+            let screens = &state.screens;
+            screens.next(&state.shown, &state.answers, &taken, is_busy)?
+        };
         let mine = Cancel::new();
         let flag = Arc::clone(&mine.0);
         taken.insert(screen.clone(), mine);

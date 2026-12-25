@@ -27,7 +27,7 @@ fn taken(names: &[&str]) -> BTreeMap<String, Cancel> {
 
 /// The name of the screen to draw next, and whether it loads.
 fn next(screens: &Screens, shown: &str, names: &[&str]) -> Option<(String, bool)> {
-    let (name, job) = screens.next(shown, &ServedInputs::new(), &taken(names))?;
+    let (name, job) = screens.next(shown, &ServedInputs::new(), &taken(names), false)?;
     Some((name, matches!(job, Job::Load)))
 }
 
@@ -528,6 +528,16 @@ fn the_screens_follow_the_sources_and_a_new_one_is_drawn_first() {
     assert_eq!(names(&screens, 4), ["new"]);
     screens.set_condition("b", Condition::Loading, 6);
     assert_eq!(next(&screens, "a", &[]), Some(("new".to_owned(), true)));
+    assert_eq!(
+        next(&screens, "a", &["new"]),
+        None,
+        "nothing loads beside it"
+    );
+    let busy = |screens: &Screens| {
+        let next = screens.next("a", &ServedInputs::new(), &BTreeMap::new(), true);
+        next.map(|(name, _)| name)
+    };
+    assert_eq!(busy(&screens), Some("new".to_owned()));
     let way = |screens: &Screens, names: &[&str]| screens.giving_way("a", &taken(names));
     assert_eq!(way(&screens, &["b", "c"]), Some("c".to_owned()));
     assert_eq!(way(&screens, &["b", "new"]), None, "it loads already");
@@ -535,6 +545,8 @@ fn the_screens_follow_the_sources_and_a_new_one_is_drawn_first() {
     drawn.follow_map(&map(&["a", "b", "new"], &[]), 5);
     drawn.finish("new", outcome(Ok(()), &[]), 6);
     assert_eq!(way(&drawn, &["b", "c"]), None);
+    drawn.set_condition("new", Condition::Loading, 7);
+    assert_eq!(busy(&drawn), None, "it is one of the others now");
 
     // An analysis need not know every screen: a router that ran named "c".
     screens.follow_map(&map(&["a", "b"], &["new"]), 7);

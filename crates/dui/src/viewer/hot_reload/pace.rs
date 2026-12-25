@@ -15,8 +15,9 @@ const QUIET: Duration = Duration::from_secs(2);
 /// So long after the first save its analysis begins in any case, so that a new screen is on the
 /// map within ten seconds also when saves never stop.
 const LIMIT: Duration = Duration::from_secs(6);
-/// The same for files that came or went. They can be screens, whose pictures begin afterwards.
-const FILES_LIMIT: Duration = Duration::from_secs(2);
+/// The same for files that came or went. They can be screens, whose pictures begin afterwards. A
+/// server that writes a list of them needs a moment for it.
+const FILES_LIMIT: Duration = Duration::from_secs(1);
 
 /// The pictures of a running server, which are made beside the analysis of the sources.
 pub(in crate::viewer) trait ServedPictures: Send + Sync {
@@ -180,10 +181,10 @@ mod tests {
         assert_eq!(pace.turn(&saved(0), &saved(1), true, start), Turn::Saved);
         let mut added = saved(1);
         added.insert("src/new.tsx".into(), (10, 1));
-        let turn = pace.turn(&saved(0), &added, true, after(start, 1.));
+        let turn = pace.turn(&saved(0), &added, true, after(start, 0.5));
         assert_eq!(turn, Turn::Saved);
-        assert_eq!(pace.pause(after(start, 1.5)), Duration::from_millis(500));
-        let turn = pace.turn(&saved(0), &added, true, after(start, 2.));
+        assert_eq!(pace.pause(after(start, 0.75)), Duration::from_millis(250));
+        let turn = pace.turn(&saved(0), &added, true, after(start, 1.));
         assert_eq!(turn, Turn::Analyse);
     }
 
