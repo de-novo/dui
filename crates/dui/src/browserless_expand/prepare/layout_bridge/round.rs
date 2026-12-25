@@ -13,14 +13,14 @@ use super::{
             },
             runtime_fonts,
             step_times::Step,
-            time_diagnostics::forget_late_changes,
+            time_diagnostics::{forget_late_changes, has_late_changes},
         },
         answers::refuted_answer,
         bridge_report::{MAX_ROUNDS, round_evidence},
         first_run::ExecutedRun,
         kept_answers::{KeptAnswers, confirms},
         measurement_schedule::MeasuredRound,
-        round_expansion::{RoundExpansion, RoundInput, has_pending_observer},
+        round_expansion::{MeasuredFor, RoundExpansion, RoundInput, has_pending_observer},
     },
     GivenMeasurements, LayoutBridge,
 };
@@ -119,13 +119,22 @@ impl LayoutBridge<'_> {
             model_path: self.model_path,
             options: &self.options,
         };
+        let late_changes = has_late_changes(&run.output, &run.model);
         let same_page = self.last.take().and_then(|last| {
             last.of_same_page(&run.model, &self.loaded_fonts, has_pending_observer(&reads))
         });
         let taken_from = same_page.as_ref().map(|(round, _)| *round);
         let expansion = match same_page {
             Some((_, expansion)) => Ok(expansion),
-            None => RoundExpansion::of(&mut self.fonts, &input, &reads, &self.known.containers),
+            None => RoundExpansion::of(
+                &mut self.fonts,
+                &input,
+                MeasuredFor {
+                    pending_observer: has_pending_observer(&reads),
+                    late_changes,
+                },
+                &self.known.containers,
+            ),
         };
         let mut expansion = match expansion {
             Ok(expansion) => expansion,

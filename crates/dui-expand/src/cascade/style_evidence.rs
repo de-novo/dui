@@ -270,14 +270,14 @@ pub(super) fn screen_stylesheet_evidence_missing(
 
 const STYLE_EVIDENCE_MISSING_REASON: &str = "style evidence missing";
 
-const TIME_DEPENDENT_PROP: &str = "data-dui-time-dependent";
+pub(crate) const TIME_DEPENDENT_PROP: &str = "data-dui-time-dependent";
 
 const TIME_DEPENDENT_REASON: &str = "time-dependent: a timer or animation frame changed this element after time advanced, so its settled state depends on when the screen is read";
 
 /// Execution records elements that a timer or animation-frame callback changed after
 /// virtual time advanced (`data-dui-time-dependent`). Their settled values describe one
 /// moment, not the screen, so every cascaded value on them becomes unresolved.
-pub(super) fn mark_time_dependent(node: &mut sm::Node) -> u64 {
+pub(crate) fn mark_time_dependent(node: &mut sm::Node) -> u64 {
     let mut count = node
         .children_mut()
         .iter_mut()

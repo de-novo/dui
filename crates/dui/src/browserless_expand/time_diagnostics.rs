@@ -13,6 +13,21 @@ const SHOWN_BEFORE_THE_END: &str = "shown-before-the-end";
 /// Marks an element that a late timer changed.
 pub(super) const TIME_DEPENDENT_PROP: &str = "data-dui-time-dependent";
 
+/// Whether the page is shown after its last change and has marks of late changes, which are then
+/// only for measuring it.
+pub(super) fn has_late_changes(execution: &Value, model: &sm::SourceModel) -> bool {
+    fn is_marked(node: &sm::Node) -> bool {
+        matches!(node, sm::Node::Element(element) if element.props.contains_key(TIME_DEPENDENT_PROP))
+            || node.children().into_iter().any(is_marked)
+    }
+    let mut components = model.components.iter();
+    is_shown_after_last_change(execution) && components.any(|component| is_marked(&component.root))
+}
+
+fn is_shown_after_last_change(execution: &Value) -> bool {
+    execution["timeStates"]["shown"] == "last-change"
+}
+
 /// Removes the marks of late changes from a page that is shown after its last change. They only
 /// keep the last size of an element from answering a script that measured it earlier. Says
 /// whether there was any.
@@ -27,7 +42,7 @@ pub(super) fn forget_late_changes(execution: &Value, model: &mut sm::SourceModel
         }
         found
     }
-    if execution["timeStates"]["shown"] != "last-change" {
+    if !is_shown_after_last_change(execution) {
         return false;
     }
     let mut found = false;

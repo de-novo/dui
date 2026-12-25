@@ -33,6 +33,7 @@ mod inert_declarations;
 mod inserted_rules;
 mod intersections;
 mod kept_containers;
+mod late_changes;
 mod layout_answers;
 mod list_markers;
 mod live_rectangles;
