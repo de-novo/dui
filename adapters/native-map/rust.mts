@@ -31,14 +31,21 @@ const maxWireLength = 512;
 // Widget requests include their child arguments. Bound their cache by
 // total wire size as well as entry count, independently of constants.
 const maxBatchLength = 8192;
+const batchBudget = 12 * 1024 * 1024;
+const batchLimit = 32768;
 let batchSize = 0;
 function remember(cache: Map<string, string>, key: string, reply: string) {
   if (cache === batches) {
     const size = key.length + reply.length;
     if (size > maxBatchLength) return;
-    if (cache.size >= 32768 || batchSize + size > 12 * 1024 * 1024) {
-      cache.clear();
-      batchSize = 0;
+    if (cache.size >= batchLimit || batchSize + size > batchBudget) {
+      // Evict a tranche of the least recently used replies. Clearing
+      // everything makes every repeated widget cross into Wasm again.
+      for (const [old, value] of cache) {
+        cache.delete(old);
+        batchSize -= old.length + value.length;
+        if (batchSize < batchBudget * 0.9 && cache.size < batchLimit * 0.9) break;
+      }
     }
     batchSize += size;
   } else {
@@ -49,12 +56,22 @@ function remember(cache: Map<string, string>, key: string, reply: string) {
 }
 
 type Transfer = (key: string, value: unknown) => unknown;
-export function call(input: object, encode?: Transfer, decode?: Transfer) {
+export function call(
+  input: object,
+  encode?: Transfer,
+  parse: (wire: string) => ReturnType<typeof JSON.parse> = JSON.parse,
+) {
   const request = JSON.stringify(input, encode);
   const replies = encode ? batches : constants;
   const cacheable = request.length <= (encode ? maxBatchLength : maxWireLength);
   const hit = cacheable ? replies.get(request) : undefined;
-  if (hit !== undefined) return JSON.parse(hit, decode);
+  if (hit !== undefined) {
+    if (replies === batches) {
+      replies.delete(request);
+      replies.set(request, hit);
+    }
+    return parse(hit);
+  }
   const bytes = encoder.encode(request);
   const start = wasm.reserve(bytes.byteLength);
   new Uint8Array(wasm.memory.buffer, start, bytes.length).set(bytes);
@@ -62,7 +79,7 @@ export function call(input: object, encode?: Transfer, decode?: Transfer) {
   if (!length) throw new Error("Invalid native-map tool request");
   const reply = decoder.decode(new Uint8Array(wasm.memory.buffer, wasm.result(), length));
   if (cacheable) remember(replies, request, reply);
-  return JSON.parse(reply, decode);
+  return parse(reply);
 }
 
 // A later SDK constructor can change a record. Reuse an answer only
