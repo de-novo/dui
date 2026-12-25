@@ -79,9 +79,11 @@ fn save(archive: &mut Archive, property: &str, env: &RenderEnv, surface: &Surfac
     assert_eq!(drawing, Drawing::Done);
 }
 
+/// The unresolved properties of the element. The run declares no root font size either.
 fn properties(report: &RenderReport) -> Vec<&str> {
     let issues = report.unresolved.iter();
-    issues.map(|issue| issue.property.as_str()).collect()
+    let properties = issues.map(|issue| issue.property.as_str());
+    properties.filter(|name| *name != "rootFontSize").collect()
 }
 
 #[test]
@@ -105,7 +107,7 @@ fn a_second_save_drops_the_report_about_the_first() {
     while archive.go_on_with_reports(&[0], || false) {}
     let before = known(&archive, 0).expect("the report");
 
-    save(&mut archive, "backgroundColor", &env, &surface);
+    save(&mut archive, "order", &env, &surface);
     for _ in 0..3 {
         assert!(archive.go_on_with_reports(&[0], || true));
     }
