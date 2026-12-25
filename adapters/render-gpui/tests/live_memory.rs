@@ -106,10 +106,15 @@ fn stays_within(elements: usize) {
     assert!(is_full(), "{} of {limit}: {first:?}", held());
     assert!(held() <= bound, "{} of {bound}", held());
     assert_eq!(first, (0..first.len()).collect::<Vec<_>>());
-    for card in &archive.cards {
+    // A screen in view waits for more room, one that is not in view only for its turn.
+    for (number, card) in archive.cards.iter().enumerate() {
         if let Err(reason) = &card.frame {
-            let said = ["Waiting to be drawn", "Not drawn: the screens in view"];
-            assert!(said.iter().any(|said| reason.starts_with(said)), "{reason}");
+            let said = if number < IN_VIEW {
+                "Not drawn: the screens in view"
+            } else {
+                "Waiting to be drawn"
+            };
+            assert!(reason.starts_with(said), "{number}: {reason}");
         }
     }
 

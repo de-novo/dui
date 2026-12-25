@@ -187,15 +187,23 @@ impl Archive {
         }
     }
 
-    /// The first screen in view that waits and for which there is room.
-    pub(in crate::viewer) fn next_to_draw(&self) -> Option<usize> {
-        let in_view = self.frames.in_view.iter();
-        in_view.copied().find(|&card| {
-            self.cards.get(card).is_some_and(|card| card.waits)
-                && (self.frames.has_begun(card)
-                    || self.has_room()
-                    || self.least_important(card).is_some())
-        })
+    /// The first screen in view that waits and for which there is room. When there is none,
+    /// those that still wait for their first picture say why.
+    pub(in crate::viewer) fn next_to_draw(&mut self) -> Option<usize> {
+        let waits = |card: &usize| self.cards.get(*card).is_some_and(|card| card.waits);
+        let in_view = self.frames.in_view.iter().copied();
+        let waiting: Vec<_> = in_view.filter(waits).collect();
+        let next = waiting.iter().copied().find(|&card| {
+            self.frames.has_begun(card) || self.has_room() || self.least_important(card).is_some()
+        });
+        if next.is_none() {
+            for card in waiting {
+                if self.cards[card].frame.is_err() {
+                    self.cards[card].wait(NO_ROOM);
+                }
+            }
+        }
+        next
     }
 
     /// Draws a screen at once.
