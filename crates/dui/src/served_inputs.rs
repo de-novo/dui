@@ -186,6 +186,27 @@ pub(crate) fn reach(loaded: &ServedInputs, now: &ServedInputs) -> Reach {
     reach
 }
 
+/// The addresses of older versions among what a page `loaded`: what the server answers for them
+/// `now` is what the page loaded by another address of the file. It never asks for them again.
+pub(crate) fn replaced(loaded: &ServedInputs, now: &ServedInputs) -> ServedInputs {
+    let version = |input: &ServedInput, answer: &Option<String>| {
+        let file = (input.path().to_owned(), input.destination.clone());
+        answer.clone().map(|answer| (file, answer))
+    };
+    let versions: BTreeSet<_> = loaded
+        .iter()
+        .filter_map(|(input, answer)| version(input, answer))
+        .collect();
+    let older = loaded.iter().filter(|(input, before)| {
+        let changed = now.get(*input).filter(|answer| answer != before);
+        let newer = changed.and_then(|answer| version(input, answer));
+        newer.is_some_and(|newer| versions.contains(&newer))
+    });
+    older
+        .map(|(input, before)| (input.clone(), before.clone()))
+        .collect()
+}
+
 pub(crate) fn digest(body: &[u8]) -> String {
     format!("{:x}", Sha256::digest(body))
 }
@@ -326,6 +347,32 @@ mod tests {
         ] {
             assert_eq!(reach(&loaded, &now), expected, "{loaded:?}");
         }
+    }
+
+    #[test]
+    fn an_older_version_is_replaced_by_one_that_the_server_answers_the_same_for() {
+        let loaded = inputs(&[
+            ("/a", Some("1")),
+            ("/a?t=1", Some("2")),
+            ("/a?t=2", Some("3")),
+            ("/b", Some("1")),
+            ("/c?part=x", Some("1")),
+            ("/c?part=y", Some("2")),
+        ]);
+        let now = |answers: &[(&str, Option<&str>)]| {
+            let replaced = replaced(&loaded, &inputs(answers)).into_keys();
+            replaced.map(|input| input.url).collect::<Vec<_>>()
+        };
+        let three = Some("3");
+        assert_eq!(
+            now(&[("/a", three), ("/a?t=1", three), ("/a?t=2", three)]),
+            ["/a", "/a?t=1"]
+        );
+        // The page has not taken in the newest one, or the address names something else.
+        let four = Some("4");
+        assert!(now(&[("/a", four), ("/a?t=1", four), ("/a?t=2", four)]).is_empty());
+        assert!(now(&[("/b", four), ("/c?part=x", four), ("/c?part=y", Some("2"))]).is_empty());
+        assert!(now(&[("/a", None), ("/a?t=2", three)]).is_empty());
     }
 
     #[test]

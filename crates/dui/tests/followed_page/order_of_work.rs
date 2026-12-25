@@ -45,3 +45,33 @@ fn a_save_on_the_shown_screen_goes_before_every_first_picture_that_has_not_start
     let all = viewer.until_all("the map fills after it", is_current);
     assert_eq!(all.len(), 1 + OTHERS.len());
 }
+
+#[test]
+fn an_address_that_a_later_save_replaced_is_not_asked_for_again() {
+    let server = Server::default();
+    server.give("/part.js", Some(part("no notes")));
+    let viewer = open(&server);
+    let mut card = viewer.until_all("the map fills", is_current)["route:/"].clone();
+    server.wait_for_the_open_page();
+    // Every address of the part gives its newest version, as a developer's server does.
+    let save = |number: usize| {
+        let text = part(&format!("{number} notes"));
+        for older in 1..number {
+            server.give(&format!("/part.js?t={older}"), Some(text.clone()));
+        }
+        server.give("/part.js", Some(text.clone()));
+        server.update(&format!("/part.js?t={number}"), &text);
+    };
+    let asked = |number: usize| server.questions(&format!("/part.js?t={number}"));
+    for number in 1..=5 {
+        save(number);
+        card = next(&viewer, "the save shows", &card);
+        assert!(viewer.picture(&card).contains(&format!("{number} notes")));
+        viewer.until_all("all screens have it", is_current);
+    }
+    let before = [asked(1), asked(2)];
+    save(6);
+    next(&viewer, "the last save shows", &card);
+    viewer.until_all("all screens have it", is_current);
+    assert_eq!([asked(1), asked(2)], before);
+}
