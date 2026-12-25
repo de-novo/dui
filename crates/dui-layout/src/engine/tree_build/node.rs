@@ -1,6 +1,6 @@
 //! Builds the boxes of a model node.
 
-use super::{builder::Builder, leaf::LeafSpec};
+use super::{builder::Builder, leaf::LeafSpec, text_run::keeps_spaces};
 use crate::{
     engine::{
         element_style::inherited_only, html_boxes, inline::content::inline_content_for,
@@ -60,12 +60,7 @@ impl<'a> Builder<'a> {
             .iter()
             .filter_map(literal_expr)
             .collect::<String>();
-        if content.trim().is_empty()
-            && !matches!(
-                keyword(&style.values, sm::StyleProperty::WhiteSpace),
-                Some("pre") | Some("pre-wrap") | Some("break-spaces")
-            )
-        {
+        if content.trim().is_empty() && !keeps_spaces(&style) {
             return Vec::new();
         }
         let (items, inline_tokens) =
