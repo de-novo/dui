@@ -35883,6 +35883,59 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.fontSynthesisSmallCaps=unresolved"
     },
     {
+      "cell": "style.fontVariantCaps=normal",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.fontVariantCaps=small-caps",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.fontVariantCaps=all-small-caps",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.fontVariantCaps=petite-caps",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.fontVariantCaps=all-petite-caps",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.fontVariantCaps=unicase",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.fontVariantCaps=titling-caps",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.fontVariantCaps=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.fontVariantCaps=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.fontVariantCaps=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.font.json#style.fontVariantCaps=unresolved",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fontVariantCaps=unresolved"
+    },
+    {
       "cell": "style.fontSynthesisPosition=none",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
