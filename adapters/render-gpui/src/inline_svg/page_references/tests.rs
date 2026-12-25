@@ -158,7 +158,8 @@ fn a_symbol_takes_the_color_of_the_place_that_uses_it() {
         icon["style"] = json!([ink("color", "#ff0000", Value::Null)]);
         page(vec![sprite(paint), icon])
     };
-    let own = page(ink("fillPaint", "#0000ff", json!("currentColor")));
+    let recorded = json!(dui_core::source_model::StyleDeclarationProvenance::CurrentColor);
+    let own = page(ink("fillPaint", "#0000ff", recorded));
     assert_eq!(middle(&own, "icon"), (RED, 0));
     assert_eq!(middle(&own, "sprite"), ([0, 0, 255, 255], 0));
     // A paint that the symbol declares stays.

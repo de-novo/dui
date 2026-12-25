@@ -113,7 +113,7 @@ pub(crate) fn is_inherited_copy(node: &Value, property: &str) -> bool {
 pub(crate) fn inside_drawing(declaration: &Value) -> Option<Cow<'_, Value>> {
     match declaration["provenance"].as_str() {
         Some("inherited") => None,
-        Some("currentColor") => {
+        Some("current-color") => {
             let mut own = declaration.clone();
             own["value"] = serde_json::json!({"kind": "keyword", "value": "currentColor"});
             Some(Cow::Owned(own))
