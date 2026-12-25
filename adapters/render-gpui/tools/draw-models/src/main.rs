@@ -9,6 +9,7 @@
 //! With `DUI_DRAW_MAP` each model is painted as a card on a map that moved and came to rest,
 //! in as many frames as it takes: the pictures must be the same.
 //! With `DUI_DRAW_BOXES` set the report also has the place of every element (`boxes`).
+//! `DUI_DRAW_RGBA` also saves the original RGBA bytes in `OUT.png.rgba` for comparison.
 //! With `DUI_DRAW_STEPS` set a card is laid out with a rest after every step.
 //! With `DUI_DRAW_FRAMES=N` each model is painted `N` times more and the times are printed.
 
@@ -214,6 +215,9 @@ fn draw(
         .capture_screenshot(window.into())
         .map_err(|error| error.to_string())?;
     picture.save(out).map_err(|error| error.to_string())?;
+    if env::var_os("DUI_DRAW_RGBA").is_some() {
+        fs::write(format!("{out}.rgba"), picture.as_raw()).map_err(|error| error.to_string())?;
+    }
     Ok(with_refused(report, refused.take()))
 }
 
