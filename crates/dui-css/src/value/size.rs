@@ -94,6 +94,38 @@ pub fn size_value(property: P, raw: &str) -> Option<V> {
     length(raw).filter(nonnegative_length)
 }
 
+/// Whether the SVG `width` or `height` attribute certainly holds no size. The attribute takes
+/// a number, a length, a percentage or a keyword of the CSS property (SVG 2 §7.2 and §8.9);
+/// negative sizes and other words are invalid, such as the `NaN` that a script writes before it
+/// knows its numbers. An invalid attribute has no effect at all. A function or an unknown unit
+/// stays open: `false` does not mean that the value is valid.
+pub fn invalid_svg_size_attribute(raw: &str) -> bool {
+    const KEYWORDS: [&str; 11] = [
+        "auto",
+        "contain",
+        "fit-content",
+        "inherit",
+        "initial",
+        "max-content",
+        "min-content",
+        "revert",
+        "revert-layer",
+        "stretch",
+        "unset",
+    ];
+    let value = raw.trim();
+    if value.starts_with(|first: char| first.is_ascii_alphabetic()) {
+        let word = value
+            .chars()
+            .all(|letter| letter.is_ascii_alphanumeric() || matches!(letter, '-' | '%'));
+        return word
+            && !KEYWORDS
+                .iter()
+                .any(|keyword| value.eq_ignore_ascii_case(keyword));
+    }
+    value.parse::<f64>().is_ok_and(|number| number < 0.0)
+}
+
 pub fn grow_factor(raw: &str) -> Option<V> {
     raw.trim()
         .parse::<f64>()
