@@ -52,6 +52,11 @@ impl Started {
         let fill = |word: &String| word.replace("{port}", &port.to_string());
         let server: Vec<_> = plan.server.iter().map(fill).collect();
         started.run(&server, &copy, "server", port)?;
+        // The checks read what dui sends to its viewer. Nothing draws, so an empty one does.
+        let viewer_files = started.folder.join("viewer");
+        fs::create_dir(&viewer_files)?;
+        fs::write(viewer_files.join("index.html"), "<!doctype html>")?;
+        fs::write(viewer_files.join("viewer.wasm"), "")?;
         let run = started.map(&dui, &copy, plan)?;
         let origin = format!("http://localhost:{port}");
         let follow = started.follow(&dui, &run, &origin, (viewer, "home"));
@@ -73,8 +78,9 @@ impl Started {
         let (port, home) = own;
         let home = format!("DUI_HOME={}", self.folder.join(home).display());
         let (dui, port) = (dui.display().to_string(), port.to_string());
+        let web = format!("DUI_GPUI_WEB_DIR={}", self.folder.join("viewer").display());
         let words = [
-            "env", &home, &dui, "serve", run, "--port", &port, "--server", origin,
+            "env", &home, &web, &dui, "serve", run, "--port", &port, "--server", origin,
         ];
         words.map(str::to_owned).to_vec()
     }
@@ -121,7 +127,8 @@ impl Started {
         self.groups.push(child);
         let since = Instant::now();
         while TcpStream::connect(("localhost", port)).is_err() {
-            if since.elapsed() > START {
+            let ended = self.groups.last_mut().map(Child::try_wait).transpose()?;
+            if since.elapsed() > START || ended.flatten().is_some() {
                 let said = fs::read_to_string(&log)?;
                 return Err(format!("the {name} does not listen: {said}").into());
             }
