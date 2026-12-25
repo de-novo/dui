@@ -9,6 +9,8 @@
 //! renderer receives every body as a content-addressed asset beside the expanded model.
 //! Nothing is guessed: a resource that cannot be read is passed on with its reason.
 mod document;
+mod held;
+mod intake;
 mod runtime;
 #[cfg(test)]
 mod tests;
@@ -21,6 +23,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 pub use document::read_document_resources;
+pub use held::{OutsideFile, held_outside_files, outside_files_read};
+pub use intake::exceeds_bounds;
 pub use runtime::{read_runtime_resources, records_read_by_execution};
 
 /// What the shell read for one execution.

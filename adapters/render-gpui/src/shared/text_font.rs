@@ -289,7 +289,7 @@ pub(super) fn line_extent(
 /// a quarter larger than the font size, from 24px on as large as it. GPUI scales the metrics
 /// of one size.
 fn emoji_metrics(size: f64) -> Metrics {
-    let em = (size * 1.25).min(size.max(12.0 + size / 2.0));
+    let em = dui_layout::shaped_text::emoji_em(size);
     Metrics {
         ascent: em,
         descent: em * 0.3125,

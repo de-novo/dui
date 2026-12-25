@@ -5,17 +5,39 @@ use crate::served_inputs::{ServedInput, ServedInputs, ask_some, digest};
 use std::collections::BTreeSet;
 use url::Url;
 
+/// How often an address is asked for while the server answers for others.
+const ROUNDS: usize = 4;
+
 /// What the server at `origin` answers by now in another way than when a page `loaded` it, unless
 /// those answers are `known` or the page has them by another address of the same file. An address
-/// that it does not answer for says nothing about the others.
+/// that it never answers for says nothing about the others.
 pub(super) fn missed_answers(
     origin: &Url,
     loaded: &ServedInputs,
     known: &ServedInputs,
 ) -> Option<ServedInputs> {
     missed(loaded, known, |wanted| {
-        ask_some(origin, wanted, |_, body| digest(&body))
+        ask_again(wanted, |wanted| {
+            ask_some(origin, wanted, |_, body| digest(&body))
+        })
     })
+}
+
+/// Asks once more for what a busy server did not answer: this is the only look at these files, and
+/// a save that it does not see is never shown. A server that answers for nothing is gone.
+fn ask_again(
+    mut wanted: BTreeSet<ServedInput>,
+    mut ask: impl FnMut(BTreeSet<ServedInput>) -> ServedInputs,
+) -> ServedInputs {
+    let mut answers = ServedInputs::new();
+    for _ in 0..ROUNDS {
+        answers.extend(ask(wanted.clone()));
+        wanted.retain(|input| !answers.contains_key(input));
+        if wanted.is_empty() || answers.is_empty() {
+            break;
+        }
+    }
+    answers
 }
 
 fn missed(
@@ -124,6 +146,20 @@ mod tests {
         let loaded = ServedInputs::from([(a.clone(), old.clone()), (b, old)]);
         let found = missed_answers(&origin, &loaded, &ServedInputs::new()).expect("missed");
         assert_eq!(found, ServedInputs::from([(a, Some(digest(b"/a")))]));
+    }
+
+    #[test]
+    fn a_save_is_missed_also_when_the_server_is_too_busy_to_answer_at_first() {
+        // One question is three connections.
+        let origin = dropping(&[("/a", 4)]);
+        let [a, b] = ["/a", "/b"].map(|path| script(&origin, path));
+        let loaded = ServedInputs::from([
+            (a.clone(), Some("old".to_owned())),
+            (b, Some(digest(b"/b"))),
+        ]);
+        let found = missed_answers(&origin, &loaded, &ServedInputs::new());
+        let saved = ServedInputs::from([(a, Some(digest(b"/a")))]);
+        assert_eq!(found, Some(saved));
     }
 
     #[test]

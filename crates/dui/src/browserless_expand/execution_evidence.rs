@@ -103,33 +103,56 @@ pub(super) fn bind_executed_styles(
         &context.project_root,
     );
     crate::script_effects::bind(converted, output);
-    converted.executed_document =
-        executed_document(output, &context.base_url, &context.artifact_root).map(|mut document| {
-            document.remote_resources = crate::remote_resources::records_read_by_execution(
-                context.remote_records.as_ref(),
-                output,
-                context.initial_remote_records.as_ref(),
-            );
-            document
-        });
+    converted.executed_document = executed_document(output, context.into()).map(|mut document| {
+        document.remote_resources = crate::remote_resources::records_read_by_execution(
+            context.remote_records.as_ref(),
+            output,
+            context.initial_remote_records.as_ref(),
+        );
+        document
+    });
 }
 
-fn executed_document(
-    execution: &Value,
-    base_url: &str,
-    artifact_root: &Path,
-) -> Option<sm::ExecutedDocument> {
-    let base = url::Url::parse(base_url).ok()?;
+/// Where the files of an executed document come from.
+struct Served<'a> {
+    base_url: &'a str,
+    artifact_root: &'a Path,
+    /// A running server gave the document, so its folder holds copies made for this run.
+    by_server: bool,
+}
+
+impl<'a> From<&'a ProbeContext> for Served<'a> {
+    fn from(context: &'a ProbeContext) -> Self {
+        Self {
+            base_url: &context.base_url,
+            artifact_root: &context.artifact_root,
+            by_server: context.served,
+        }
+    }
+}
+
+impl Served<'_> {
+    /// The folder of a build, or the root of the server: the copies have another folder in the
+    /// next run, and the same page has to give the same model twice.
+    fn root(&self, base: &url::Url) -> Option<url::Url> {
+        if self.by_server {
+            return base.join("/").ok();
+        }
+        let folder = (self.artifact_root.canonicalize())
+            .unwrap_or_else(|_| self.artifact_root.to_path_buf());
+        url::Url::from_directory_path(folder).ok()
+    }
+}
+
+fn executed_document(execution: &Value, served: Served<'_>) -> Option<sm::ExecutedDocument> {
+    let base = url::Url::parse(served.base_url).ok()?;
     let url = execution
         .get("settledUrl")
         .and_then(Value::as_str)
         .and_then(|settled| url::Url::parse(settled).ok())
         .filter(|settled| settled.origin() == base.origin())
-        .unwrap_or(base);
-    let root = artifact_root
-        .canonicalize()
-        .unwrap_or_else(|_| artifact_root.to_path_buf());
-    let served_root = url::Url::from_directory_path(&root).ok()?;
+        .unwrap_or_else(|| base.clone());
+    let served_root = served.root(&base)?;
     Some(sm::ExecutedDocument {
         url: url.to_string(),
         served_root: served_root.to_string(),
@@ -211,7 +234,7 @@ pub(super) fn add_server_evidence(execution: &mut Value, server_output: &Value) 
 
 #[cfg(test)]
 mod tests {
-    use super::{add_server_evidence, executed_document, execution_time_evidence};
+    use super::{Served, add_server_evidence, executed_document, execution_time_evidence};
     use dui_core::source_model::{self as sm};
     use serde_json::{Value, json};
 
@@ -272,8 +295,20 @@ mod tests {
                 "randomReads": 7
             }
         });
-        let doc = executed_document(&execution, "https://dui.local/", directory.path())
-            .expect("executed document");
+        let of = |base_url, by_server| {
+            let artifact_root = directory.path();
+            let served = Served {
+                base_url,
+                artifact_root,
+                by_server,
+            };
+            executed_document(&execution, served).expect("executed document")
+        };
+        let doc = of("https://dui.local/", false);
+        assert!(doc.served_root.starts_with("file:///"), "{doc:?}");
+        // The copies of a server's files are in another folder in every run.
+        let followed = of("http://localhost:5173/orders?page=2", true);
+        assert_eq!(followed.served_root, "http://localhost:5173/");
         assert_eq!(
             doc.determinism,
             Some(sm::ExecutionDeterminismEvidence {

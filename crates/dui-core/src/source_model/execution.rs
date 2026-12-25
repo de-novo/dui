@@ -7,7 +7,8 @@ use serde_json::Value;
 /// the executed document. `servedRoot` is the `file:` URL of the client build output that
 /// the executor served at the root path (`/`) of `url`'s origin. A same-origin resource URL
 /// maps to `servedRoot` joined with its path; every other URL stays as written, and a
-/// mapped resource that cannot be read stays visibly unresolved in the renderer.
+/// mapped resource that cannot be read stays visibly unresolved in the renderer. For a page
+/// that a running server gave, `servedRoot` is the root of that server.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ExecutedDocument {

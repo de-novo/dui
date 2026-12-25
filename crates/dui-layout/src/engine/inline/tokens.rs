@@ -211,7 +211,7 @@ fn split_break_word_token(token: &InlineToken, width: f64) -> Option<Vec<InlineT
                 space: false,
                 preserved_space: false,
                 pretty: false,
-                balance: false,
+                balance: None,
                 fit: token.fit.clone().filter(|_| chunk_index == 0),
                 overhang: Default::default(),
                 exclusion: token.exclusion.clone().filter(|_| chunk_index == 0),
@@ -259,13 +259,13 @@ pub(in crate::engine) fn prepare_inline_tokens<'a>(
 }
 
 /// How many of the characters at the start are drawn as one segment.
-fn segment_length(chars: &[InlineChar]) -> usize {
+fn segment_length(chars: &[InlineChar], inside: &[bool]) -> usize {
     let first = &chars[0];
     let alone = |part: &InlineChar| part.tab.is_some() || part.edge.is_some();
     if alone(first) {
         return 1;
     }
-    let joined = chars.windows(2).take_while(|pair| {
+    let joined = chars.windows(2).enumerate().take_while(|(at, pair)| {
         let [last, next] = pair else { return false };
         !alone(next)
             && next.item == first.item
@@ -274,7 +274,9 @@ fn segment_length(chars: &[InlineChar]) -> usize {
             && next.style == first.style
             && next.bidi == first.bidi
             && last.glyph.joins(next.glyph)
-            && (first.list_marker || glyph_space::expand_alike(last.ch, next.ch))
+            && (first.list_marker
+                || glyph_space::expand_alike(last.ch, next.ch)
+                || inside.get(at + 1) == Some(&true))
     });
     1 + joined.count()
 }
@@ -465,6 +467,22 @@ fn measured_segment(
     }
 }
 
+/// Justification can give the base and its modifier different expansion
+/// classes. A change of class inside one grapheme must not split shaping.
+fn inside_graphemes(chars: &[InlineChar]) -> Vec<bool> {
+    use unicode_segmentation::UnicodeSegmentation;
+    if !chars
+        .windows(2)
+        .any(|p| !glyph_space::expand_alike(p[0].ch, p[1].ch))
+    {
+        return Vec::new();
+    }
+    let text: String = chars.iter().map(|part| part.ch).collect();
+    text.graphemes(true)
+        .flat_map(|g| g.chars().enumerate().map(|(i, _)| i != 0))
+        .collect()
+}
+
 pub(in crate::engine) fn measured_token(
     items: &[InlineItem],
     chars: &[InlineChar],
@@ -474,9 +492,11 @@ pub(in crate::engine) fn measured_token(
     let mut segments: Vec<InlineSegment> = Vec::new();
     let mut normal_line_height: f64 = 0.0;
     let mut x = 0.0;
+    let inside = inside_graphemes(chars);
     let mut rest = chars;
     while !rest.is_empty() {
-        let (run, after) = rest.split_at(segment_length(rest));
+        let offsets = inside.get(chars.len() - rest.len()..).unwrap_or_default();
+        let (run, after) = rest.split_at(segment_length(rest, offsets));
         let segment = measured_segment(items, run, space, x, measurer);
         x += segment.width;
         if segment.style.line_height.is_none() {
@@ -505,7 +525,7 @@ pub(in crate::engine) fn measured_token(
             .fold(normal_line_height, f64::max),
         hard_break: chars.iter().any(|part| part.ch == '\n' || part.ch == '\r'),
         pretty: false,
-        balance: false,
+        balance: None,
         fit: None,
         exclusion: None,
         overhang: Default::default(),
@@ -533,7 +553,7 @@ pub(in crate::engine) fn measured_token(
 /// may end before. Places of out-of-flow boxes inside the unit belong to it.
 ///
 /// `phrases` keeps the phrases of the text whole.
-pub(super) fn unit_end(tokens: &[InlineToken], start: usize, phrases: bool) -> usize {
+pub(in crate::engine) fn unit_end(tokens: &[InlineToken], start: usize, phrases: bool) -> usize {
     let mut end = start + 1;
     for (index, token) in tokens.iter().enumerate().skip(start + 1) {
         if token.stays() {
@@ -555,7 +575,7 @@ pub(super) fn unit_end(tokens: &[InlineToken], start: usize, phrases: bool) -> u
 }
 
 /// The advance of `tokens` set after each other from `x`.
-pub(super) fn advance_from(tokens: &[InlineToken], x: f64) -> f64 {
+pub(in crate::engine) fn advance_from(tokens: &[InlineToken], x: f64) -> f64 {
     tokens
         .iter()
         .fold(0.0, |width, token| width + token.width_at(x + width))

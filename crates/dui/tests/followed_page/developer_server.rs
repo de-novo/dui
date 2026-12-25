@@ -35,7 +35,7 @@ pub struct Server {
 }
 
 impl Server {
-    fn start(&self) -> String {
+    pub fn start(&self) -> String {
         let listener = TcpListener::bind("127.0.0.1:0").expect("server");
         let address = listener.local_addr().expect("address");
         let server = self.clone();
@@ -64,8 +64,10 @@ impl Server {
         self.wait_for_release(&path);
         if path == "/events" {
             let head = "HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\n\r\n: open\n\n";
+            // Who reads that the stream is open is told of every save from then on.
+            let mut streams = self.streams.lock().expect("streams");
             stream.write_all(head.as_bytes()).unwrap_or_default();
-            self.streams.lock().expect("streams").push(stream);
+            streams.push(stream);
             return;
         }
         let file = self.files.lock().expect("files").get(&path).cloned();
@@ -166,6 +168,8 @@ pub struct Viewer {
     process: Child,
     address: String,
     run: String,
+    /// The folder of the run.
+    folder: PathBuf,
     /// The selected screen.
     screen: RefCell<String>,
     directory: tempfile::TempDir,
@@ -243,11 +247,30 @@ impl Viewer {
             address,
             run: String::new(),
             screen: RefCell::new("route:/".to_owned()),
+            folder: run.into(),
             directory,
         };
         let runs = viewer.get("/archive/runs.json");
         viewer.run = runs[0]["key"].as_str().expect("key").to_owned();
         viewer
+    }
+
+    /// The model of the first page as another `dui` reads it from the server at `origin`.
+    pub fn expanded(&self, origin: &str) -> Value {
+        let out = self.directory.path().join("expanded.json");
+        let ended = dui(self.directory.path())
+            .arg("expand")
+            .arg(self.folder.join("source-model.json"))
+            .args(["--screen", "route:/", "--width", "400", "--height", "300"])
+            .args(["--execute", "--server", origin, "--omit-expansion-report"])
+            .arg("--out")
+            .arg(&out)
+            .stdout(Stdio::null())
+            .status();
+        assert!(ended.expect("dui expand").success());
+        let text = fs::read_to_string(&out).expect("the model");
+        fs::remove_file(&out).expect("the model");
+        serde_json::from_str(&text).expect("a model")
     }
 
     fn get(&self, path: &str) -> Value {

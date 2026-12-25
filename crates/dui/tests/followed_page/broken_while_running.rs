@@ -105,9 +105,12 @@ fn a_server_that_speaks_of_each_refusal_is_not_asked_on_and_on() {
     let server = Server::default();
     let viewer = Viewer::open(&server, &script("", ""));
     let first = viewer.until("the page opens", is_current);
-    server.give("/part.js", Some(String::new()));
+    // A page that looks the same would keep the number of its picture.
+    let part = "document.querySelector('main').append('and its part')";
+    server.give("/part.js", Some(part.to_owned()));
     server.save(Some(script("", "import('/part.js').catch(() => {})")));
     let good = next(&viewer, "the page with its part shows", &first);
+    assert!(viewer.picture(&good).contains("and its part"));
 
     server.wait_for_the_open_page();
     server.is_loud.store(true, Ordering::SeqCst);

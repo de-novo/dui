@@ -48,6 +48,7 @@ mod edge_cutout;
 mod edge_fade;
 mod elevation;
 pub(crate) mod embedded_document;
+mod emoji;
 mod first_line;
 mod focus_ring;
 mod font_families;
@@ -118,6 +119,7 @@ mod style_values;
 mod support;
 mod symbol_image;
 mod system_font_report;
+mod table_lines;
 #[cfg(test)]
 mod tests;
 mod text_background;
