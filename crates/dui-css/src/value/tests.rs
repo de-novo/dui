@@ -210,6 +210,24 @@ fn oklab_color_mix_preserves_exact_oklch_input_components() {
     );
 }
 
+// Chrome 161 draws these as rgb(212, 212, 212), the same at 0.4 alpha, and rgb(128, 118, 85).
+#[test]
+fn a_missing_color_component_is_drawn_as_zero() {
+    let hex = |raw: &str| match color(raw) {
+        Some(V::Color { value, .. }) => Some(value),
+        _ => None,
+    };
+    assert_eq!(hex("oklch(87% 0 none)").as_deref(), Some("#d4d4d4"));
+    assert_eq!(
+        hex("color-mix(in oklab, oklch(87% 0 none) 40%, transparent)").as_deref(),
+        Some("#d4d4d466")
+    );
+    assert_eq!(hex("lab(50 none 20)").as_deref(), Some("#807655"));
+    // The other color gives the missing component here, which is not modeled.
+    assert_eq!(hex("color-mix(in oklab, oklab(50% none 0.1), red)"), None);
+    assert_eq!(hex("color-mix(in oklch, oklch(87% 0 none), red)"), None);
+}
+
 fn origin_pair(raw: &str) -> (V, V) {
     transform_origin(raw).expect("transform-origin must parse")
 }

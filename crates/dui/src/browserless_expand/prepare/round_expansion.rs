@@ -19,6 +19,16 @@ pub(super) struct RoundInput<'a> {
     pub(super) options: &'a ExpandOptions,
 }
 
+/// Whether an observer of the page still waits for its first entry.
+///
+/// A pending callback cannot have changed the attributes used to calculate its own first entry.
+/// Such a page is measured as it is, and only the final round is expanded with the public
+/// observer uncertainty guard.
+pub(super) fn has_pending_observer(reads: &Value) -> bool {
+    let mut rows = reads["reads"].as_array().into_iter().flatten();
+    rows.any(|read| read["api"] == "IntersectionObserver" && read["status"] == "unknown")
+}
+
 /// One round's expansion, kept apart from the component props that image measurement changes.
 pub(super) struct RoundExpansion {
     pub(super) fixed_point: ContainerFixedPointExpansion,
@@ -34,14 +44,7 @@ impl RoundExpansion {
         reads: &Value,
         containers: &BTreeMap<String, f64>,
     ) -> Result<Self, ExpandError> {
-        // A pending callback cannot have changed the attributes used to
-        // calculate its own first entry. Measure this snapshot, then expand
-        // only the final round with the public observer uncertainty guard.
-        let pending_observer = reads["reads"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .any(|read| read["api"] == "IntersectionObserver" && read["status"] == "unknown");
+        let pending_observer = has_pending_observer(reads);
         let mut fixed_point = expand_container_query_fixed_point_with(
             fonts,
             input.model,
@@ -73,9 +76,19 @@ impl RoundExpansion {
         })
     }
 
-    pub(super) fn publish(self, input: &RoundInput<'_>) -> Result<ExpandedModel, (u8, Value)> {
+    /// Whether it was made for a page whose observers wait like this.
+    pub(super) fn was_made_for(&self, pending_observer: bool) -> bool {
+        self.published.is_none() == pending_observer
+    }
+
+    /// The model to publish. `changed` says that `input` is no longer what was expanded.
+    pub(super) fn publish(
+        self,
+        input: &RoundInput<'_>,
+        changed: bool,
+    ) -> Result<ExpandedModel, (u8, Value)> {
         let mut expanded = self.fixed_point.expanded;
-        if let Some(components) = self.published {
+        if !changed && let Some(components) = self.published {
             expanded.model.components = components;
             return Ok(expanded);
         }

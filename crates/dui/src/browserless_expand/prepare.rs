@@ -15,6 +15,7 @@ use super::{
     routes::{normalize_route_path, route_from_url},
     runtime_fonts,
     shown_state::{first_that_draws, note_empty_page, note_unmounted_page},
+    time_diagnostics::forget_late_changes,
 };
 use dui_core::source_model::SourceModel;
 use first_run::{ExecutedRun, FirstRun, document_files, execute_first};
@@ -37,11 +38,14 @@ mod cache_file;
 mod client_entry;
 mod first_run;
 mod follow;
+mod frames;
 mod kept;
 mod kept_answers;
+mod last_layout;
 mod layout_bridge;
 mod live_replies;
 mod measurement_schedule;
+mod more_questions;
 mod opened_before;
 mod opening;
 mod own_sign_in;
@@ -66,8 +70,22 @@ pub fn prepare_model<'a>(
     model: &'a SourceModel,
     request: &PrepareModelRequest<'_>,
 ) -> Result<ExecutionPreparation<'a>, (u8, Value)> {
-    let own = prepare(model, request, None)?;
-    first_that_draws(request, own, |request| prepare(model, request, None))
+    prepare_page(model, request, &[])
+}
+
+/// Prepares one page and the pages inside its frames. `above` holds the addresses of the pages
+/// around it.
+fn prepare_page<'a>(
+    model: &'a SourceModel,
+    request: &PrepareModelRequest<'_>,
+    above: &[url::Url],
+) -> Result<ExecutionPreparation<'a>, (u8, Value)> {
+    let with_frames = |request: &PrepareModelRequest<'_>| {
+        let mut preparation = prepare(model, request, None)?;
+        frames::open_frames(model, request, &mut preparation, above);
+        Ok(preparation)
+    };
+    first_that_draws(request, with_frames(request)?, with_frames)
 }
 
 /// `observed_redirect` is the report of a redirect already followed once. No second one is.
@@ -174,6 +192,7 @@ fn prepare_executed<'a>(
             .map_err(|stop| stopped_bridge(request, stop, &run.output, observed_redirect))?,
         None => None,
     };
+    forget_late_changes(&run.output, &mut run.model);
     attach_run_facts(&mut run.output, resource_rounds, plan.shell_report.as_ref());
     if let Some(states) = offered_states(shown_state.as_deref(), &plan.context.state, &run.output) {
         record_evidence(&mut run.output, REQUEST_STATES, states);

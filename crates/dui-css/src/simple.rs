@@ -657,7 +657,7 @@ fn typed(row: &SimpleCss, raw: &str) -> Option<V> {
         // `<number> | <percentage>` clamped to the unit interval is one CSS grammar,
         // shared by every opacity-like property (CSS Color 4 §3.3).
         SimpleValue::Number { min, max, .. } if min == 0.0 && max == 1.0 => {
-            Some(crate::paint::paint_opacity_value(raw))
+            Some(crate::paint::opacity_value(raw))
         }
         SimpleValue::Number { .. } => number(raw).map(|value| V::Number { value }),
         SimpleValue::Length { .. } => crate::value::length(raw),

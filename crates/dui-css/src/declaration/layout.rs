@@ -73,13 +73,7 @@ pub(super) fn declaration(name: &str, raw: &str) -> Option<(P, Option<V>)> {
             keyword_value(raw, &[("auto", "auto"), ("fixed", "fixed")]),
         ),
         "border-spacing" => (P::BorderSpacing, crate::value::border_spacing(raw)),
-        "opacity" => (
-            P::Opacity,
-            raw.parse::<f64>()
-                .ok()
-                .filter(|v| v.is_finite())
-                .map(|value| V::Number { value }),
-        ),
+        "opacity" => (P::Opacity, Some(crate::paint::opacity_value(raw))),
         _ => return None,
     })
 }

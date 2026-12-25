@@ -4,6 +4,18 @@ use dui_layout::{BoxNode, EdgeSizes, PixelSnapping};
 use gpui::{Bounds, Edges, Hsla, Pixels, point, px, size};
 use std::collections::BTreeMap;
 
+/// `values` with every pixel length at the painted `scale`.
+pub(super) fn at_scale(values: &Values, scale: f32) -> std::borrow::Cow<'_, Values> {
+    if scale == 1.0 {
+        return std::borrow::Cow::Borrowed(values);
+    }
+    let mut scaled = values.clone();
+    for value in scaled.values_mut() {
+        value.scale_pixels(scale);
+    }
+    std::borrow::Cow::Owned(scaled)
+}
+
 pub(super) fn keyword<'a>(
     values: &'a BTreeMap<String, crate::RValue>,
     name: &str,

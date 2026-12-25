@@ -14,6 +14,7 @@ import { servedStatistics } from "../network/served-origin.mts";
 import { failures } from "../report/page-errors.mts";
 import { controlStateRevision, scrollStyleRevision } from "../style/cssom-writes.mjs";
 import { noteStyleInputChange } from "../time/clock.mjs";
+import { allowAnimationsAgain } from "../time/script-animations.mjs";
 import { settleAgain } from "../time/time-states.mjs";
 import { forgetReload, nextDocument } from "./navigation.mts";
 import { repairOfOpening } from "./opened-broken.mts";
@@ -65,6 +66,7 @@ export async function followServer(progress: object, write: Write) {
     const { waitedMs, requests, scripts } = servedStatistics;
     const failed = failures();
     settleAgain();
+    allowAnimationsAgain();
     noteStyleInputChange();
     changed = false;
     const style = scrollStyleRevision;
@@ -92,9 +94,11 @@ export async function followServer(progress: object, write: Write) {
     // An error, or the end of one, is news also where the page looks the same.
     const fails = failures();
     const isRedrawn = changed || style !== scrollStyleRevision || controls !== controlStateRevision;
-    const isTold =
-      fails.length === failed.length && fails.every((error, at) => error === failed[at]);
-    if (isRedrawn || !isTold) await publish({ follow: "changed", ...facts });
+    const isNews =
+      isRedrawn ||
+      fails.length !== failed.length ||
+      fails.some((error, at) => error !== failed[at]);
+    if (isNews) await publish({ follow: "changed", ...facts });
     else say({ follow: "unchanged", ...facts });
     const isNewer = servedStatistics.scripts > scripts;
     if (isNewer && isRepaired(isRedrawn)) return say({ follow: "reload", because: "errors" });

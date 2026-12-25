@@ -79,6 +79,7 @@ mod static_evidence;
 mod step_times;
 #[cfg(test)]
 mod test_support;
+mod time_diagnostics;
 mod tree_validation;
 mod verification;
 mod visible;

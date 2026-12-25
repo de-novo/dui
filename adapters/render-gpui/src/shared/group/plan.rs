@@ -56,6 +56,7 @@ pub(super) fn has_content(painter: &SharedPainter<'_>, node: &BoxNode) -> bool {
         || !node.inline_fragments.is_empty()
         || !node.formula_lines.is_empty()
         || matches!(painter.tag(node), "svg" | "img")
+        || super::canvas::is_drawn(painter, &node.id)
 }
 
 /// Whether an inline box paints a background, border, shadow or outline of its own.

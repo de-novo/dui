@@ -90,6 +90,16 @@ fn image_reference(argument: &str) -> Option<m::FillImageReference> {
             url: format!("{}://{rest}", scheme.to_ascii_lowercase()),
         });
     }
+    if (url.get(..11)).is_some_and(|start| start.eq_ignore_ascii_case("data:image/")) {
+        return Some(m::FillImageReference::External {
+            url: format!("data:image/{}", &url[11..]),
+        });
+    }
+    // An address from the root of the site; `//host/` is one of another site.
+    let url = match url.strip_prefix('/') {
+        Some(rest) if !rest.starts_with('/') => rest,
+        _ => url,
+    };
     let path = url.split(['?', '#']).next()?.trim_start_matches("./");
     if path.contains(':') || path.split('/').any(|part| matches!(part, "" | "." | "..")) {
         return None;
@@ -698,6 +708,25 @@ mod tests {
     }
 
     #[test]
+    fn an_address_from_the_root_and_one_that_holds_the_picture_are_references() {
+        let reference = |css: &str| match &parse_layers(css).expect("layers")[0].paint {
+            m::FillPaint::Image { reference, .. } => reference.clone(),
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(
+            reference("url(/images/a.png)"),
+            m::FillImageReference::Project {
+                path: "images/a.png".into()
+            }
+        );
+        let svg = "data:image/svg+xml,%3Csvg viewBox='0 0 1 1'/%3E";
+        assert_eq!(
+            reference(&format!("url(\"{svg}\")")),
+            m::FillImageReference::External { url: svg.into() }
+        );
+    }
+
+    #[test]
     fn unsupported_image_tokens_cannot_create_invalid_project_paths() {
         for arg in [
             "",
@@ -706,7 +735,6 @@ mod tests {
             "images/./a.svg",
             "images/../a.svg",
             "images/",
-            "/images/a",
             "//remote.example/img",
             ".",
             "..",
@@ -718,7 +746,7 @@ mod tests {
             "http://",
             "http:///no-host",
             "blob:opaque",
-            "data:image/png;base64,AAAA",
+            "data:text/html,a",
             "file:///tmp/asset",
             "#anchor",
             "?v=1",

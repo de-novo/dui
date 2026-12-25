@@ -2,7 +2,7 @@
 //! does not change the key.
 
 use super::plan::{box_extent, layered, line_area};
-use crate::shared::{painter::SharedPainter, style_values::Rect};
+use crate::shared::{controls::is_field_tag, painter::SharedPainter, style_values::Rect};
 use dui_layout::BoxNode;
 use gpui::{Pixels, Point, px};
 use serde_json::Value;
@@ -29,7 +29,7 @@ pub(super) fn key_rect(rect: Rect, offset: Point<Pixels>) -> [i64; 4] {
 }
 
 /// A hash of what a node's paint depends on besides its geometry: its style, its
-/// opacity and its image. Made once per paint context.
+/// opacity, and its image or its text as a form control. Made once per paint context.
 fn style_key(painter: &SharedPainter<'_>, id: &str) -> u64 {
     let context = painter.context;
     if let Some(key) = context.style_keys.borrow().get(id) {
@@ -37,16 +37,15 @@ fn style_key(painter: &SharedPainter<'_>, id: &str) -> u64 {
     }
     let mut hasher = std::hash::DefaultHasher::new();
     format!(
-        "{:?}|{:?}",
+        "{:?}|{:?}|{:?}",
         context.styles.get(id),
-        context.opacities.get(id)
+        context.opacities.get(id),
+        context.placeholders.get(id)
     )
     .hash(&mut hasher);
     if let Some(entry) = context.nodes.get(id)
-        && matches!(
-            entry.get("tag").and_then(Value::as_str),
-            Some("svg" | "img")
-        )
+        && let Some(tag) = entry.get("tag").and_then(Value::as_str)
+        && (matches!(tag, "svg" | "img" | "canvas") || is_field_tag(tag))
     {
         entry.to_string().hash(&mut hasher);
         context.drawings.text(id).hash(&mut hasher);

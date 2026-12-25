@@ -136,34 +136,73 @@ fn an_image_that_comes_later_replaces_the_kept_picture() {
     assert!(changed > 0);
 }
 
-/// Dark rows without a gap, each with a line of light text in it.
-fn list() -> Value {
-    let from = json!({"file": "a.html", "line": 1, "column": 1, "start": 0, "end": 1});
-    let px = |value: f64| json!({"kind": "length", "value": value, "unit": "px"});
-    let style = |values: Value| -> Value {
-        let values = values.as_object().expect("styles").clone();
-        let each = values.into_iter().map(|(property, value)| {
+fn from() -> Value {
+    json!({"file": "a.html", "line": 1, "column": 1, "start": 0, "end": 1})
+}
+
+fn length(value: f64) -> Value {
+    json!({"kind": "length", "value": value, "unit": "px"})
+}
+
+fn colour(value: &str) -> Value {
+    json!({"kind": "color", "value": value})
+}
+
+fn element(id: &str, style: &Value, children: Vec<Value>) -> Value {
+    let values = style.as_object().expect("styles").iter();
+    let style: Vec<_> = values
+        .map(|(property, value)| {
             json!({"property": property, "value": value,
-                "from": {"syntax": "stylesheet", "text": "fixture", "location": from}})
-        });
-        each.collect()
-    };
-    let rows = (0..10).map(|row| {
-        let text = json!({"kind": "text", "id": format!("text{row}"), "location": from,
-            "parts": [{"kind": "literal", "value": "Continue to the next of these rows"}]});
-        json!({"kind": "element", "id": format!("row{row}"), "tag": "div", "location": from,
-            "children": [text], "style": style(json!({
-                "height": px(30.0), "fontSize": px(16.0),
-                "background": {"kind": "color", "value": "#223344"},
-                "color": {"kind": "color", "value": "#ffffff"}}))})
-    });
-    let root = json!({"kind": "element", "id": "root", "tag": "div", "location": from,
-        "style": [], "children": rows.collect::<Vec<_>>()});
+                "from": {"syntax": "stylesheet", "text": "fixture", "location": from()}})
+        })
+        .collect();
+    json!({"kind": "element", "id": id, "tag": "div", "location": from(), "style": style,
+        "children": children})
+}
+
+fn page(children: Vec<Value>) -> Value {
     json!({"schemaVersion": 1, "extractor": {"name": "test", "version": "1"},
         "files": [{"path": "a.html", "language": "html", "sha256": "0".repeat(64)}],
-        "components": [{"id": "page", "name": "page", "location": from, "root": root}],
+        "components": [{"id": "page", "name": "page", "location": from(),
+            "root": element("root", &json!({}), children)}],
         "screens": [{"id": "page", "name": "page", "component": "page", "origin": "syntax",
-            "location": from}]})
+            "location": from()}]})
+}
+
+/// Dark rows without a gap, each with a line of light text in it.
+fn list() -> Value {
+    let style = json!({"height": length(30.0), "fontSize": length(16.0),
+        "background": colour("#223344"), "color": colour("#ffffff")});
+    let rows = (0..10).map(|row| {
+        let text = json!({"kind": "text", "id": format!("text{row}"), "location": from(),
+            "parts": [{"kind": "literal", "value": "Continue to the next of these rows"}]});
+        element(&format!("row{row}"), &style, vec![text])
+    });
+    page(rows.collect())
+}
+
+/// Panels in each other that clip what they hold, each with rows of its own. With `still`
+/// each has a transform that leaves it where it is.
+fn panels(still: bool) -> Value {
+    let hidden = json!({"kind": "keyword", "value": "hidden"});
+    let mut inner = Vec::new();
+    for level in 0..12 {
+        let rows = (0..40).map(|row| {
+            let red = (level * 37 + row * 11) % 256;
+            let style = json!({"height": length(2.0),
+                "background": colour(&format!("#{red:02x}8040"))});
+            element(&format!("row{level}-{row}"), &style, Vec::new())
+        });
+        let mut style = json!({"overflowX": hidden, "overflowY": hidden});
+        if still {
+            let zero = json!({"value": 0, "unit": "px"});
+            style["transform"] = json!({"kind": "transforms",
+                "operations": [{"translate": {"x": zero, "y": zero}}]});
+        }
+        let children = inner.into_iter().chain(rows).collect();
+        inner = vec![element(&format!("panel{level}"), &style, children)];
+    }
+    page(inner)
 }
 
 /// How far a soft picture may be off, in pixels.
@@ -252,4 +291,24 @@ fn zoom_out(whole_before: bool) {
     );
     // It was the kept pictures that showed.
     assert!(soft > 20, "{soft}");
+}
+
+/// A page has such transforms on many boxes. A map that made the boxes in each of them anew in
+/// each frame showed an empty card for seconds.
+#[test]
+fn transforms_that_change_nothing_take_a_map_no_time() {
+    let mut screen = Screen::new();
+    let mut frames = |model: &Value| {
+        let at_once = screen.picture(model, None, false);
+        let mut count = 1;
+        while frame_on_map(&mut screen.cx, screen.window, HOME).expect("a frame") {
+            count += 1;
+        }
+        assert!(screen.shown() == at_once, "the card on the map differs");
+        (at_once, count)
+    };
+    let (plain, without) = frames(&panels(false));
+    let (still, with) = frames(&panels(true));
+    assert!(plain == still, "the transforms change the picture");
+    assert!(with <= 3 * without + 5, "{with} frames, {without} without");
 }
