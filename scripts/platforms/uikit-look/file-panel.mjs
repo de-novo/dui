@@ -4,7 +4,7 @@ import { DRAWN } from "../appkit-look/marks.mjs";
 import { round } from "../look-facts.mjs";
 import { cross, magnifier, plus } from "../shapes.mjs";
 import { FILES_OPEN, filesPage } from "./files-page.mjs";
-import { placed } from "./shared.mjs";
+import { apart, placed } from "./shared.mjs";
 import { bent, floats, wide, words } from "./sheets.mjs";
 
 const [PANEL, BROWSER] = ["file-picker", "file-browser"];
@@ -12,6 +12,8 @@ const IS_BROWSER = "variant:browser";
 const HIGH = 44;
 /// A button of a capsule is as wide as this, and the first and the last end this far from the ends.
 const [CELL, END] = [53.33, -4];
+/// The items of the application stand as far apart as in a navigation bar.
+const BETWEEN = 12;
 
 /// Three dots in a row.
 function dots({ width, height }) {
@@ -39,7 +41,7 @@ function tools(facts, top, id, name, draw) {
   if (!facts.glyphs[`files-${name}`]) facts.glyph(`files-${name}`, draw(mark, "drawn"));
   const sign = { name, glyph: `files-${name}`, style: { width: mark.width, height: mark.height, shrink: 0 } };
   return capsule(facts, "tools", "right", top, [
-    { name: "tool", repeat: "slot:trailing", style: { width: CELL, height: "fill", shrink: 0, alignItems: "center", justifyContent: "center" }, slot: "item" },
+    { name: "tool", repeat: "slot:trailing", style: { minWidth: CELL, height: "fill", shrink: 0, alignItems: "center", justifyContent: "center" }, slot: "item" },
     cell([sign]),
     cell([more(facts)]),
   ], { paddingX: END });
@@ -59,7 +61,7 @@ function field(facts, top, id, fill) {
 }
 
 export function filePanel(facts) {
-  const color = (...probe) => facts.named(...probe);
+  const color = (...probe) => apart(facts, ...probe);
   color("filesTitle", PANEL, "words.title", "color");
   color("filesMark", PANEL, "more", "color");
   color("filesTools", PANEL, "tools");
@@ -71,6 +73,7 @@ export function filePanel(facts) {
       FILES_OPEN,
       { if: [IS_BROWSER, "!slot:title"], what: "The name of the application, which iOS writes before the title" },
       DRAWN("Every mark"),
+      { if: ["slot:leading"], what: "Several buttons at the start of the screen of files, which would share their glass; one is measured" },
       { what: "The glass material: its blur and its shadow; one measured fill is drawn" },
     ],
     root: {
@@ -97,7 +100,7 @@ export function filePanel(facts) {
           parts: [
             title({ slot: "title" }, large, "slot:title"),
             title({ text: "Recents" }, large, "!slot:title"),
-            { ...capsule(facts, "leading", "left", 0, [{ name: "tool", repeat: "slot:leading", style: { ...words({ fontWeight: 500 }), height: "fill", shrink: 0, alignItems: "center", justifyContent: "center", paddingX: 15.67 }, slot: "item" }]), only: ["slot:leading"] },
+            { name: "leading", only: ["slot:leading"], style: { position: "absolute", left: 16, top: 0, height: HIGH, gap: BETWEEN, alignItems: "center", color: "$filesMark" }, slot: "leading" },
             tools(facts, 0, BROWSER, "plus", plus),
             field(facts, 107, BROWSER, color("browserField", BROWSER, "field")),
             ...filesPage(facts, { id: BROWSER, prefix: "browser", at: { top: 392.33 } }),

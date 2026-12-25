@@ -3439,9 +3439,7 @@
       "SwiftUICore.View.overlayPreferenceValue(_:alignment:_:)",
       "UIKit.UICollectionViewCell.selectedBackgroundView",
       "UIKit.UIPopoverController.backgroundViewClass",
-      "UIKit.UIPopoverPresentationController.popoverBackgroundViewClass",
-      "UIKit.UITableViewCell.multipleSelectionBackgroundView",
-      "UIKit.UITableViewCell.selectedBackgroundView"
+      "UIKit.UIPopoverPresentationController.popoverBackgroundViewClass"
      ]
     },
     {
@@ -3464,17 +3462,6 @@
      "inputs": [
       "SwiftUICore.HorizontalDirection.Set.leading",
       "SwiftUICore.HorizontalDirection.Set.trailing"
-     ]
-    },
-    {
-     "reason": "context",
-     "needs": "the depth of the row: the indent is level times width",
-     "inputs": [
-      "UIKit.UICollectionViewListCell.indentationLevel",
-      "UIKit.UICollectionViewListCell.indentationWidth",
-      "UIKit.UICollectionViewListCell.indentsAccessories",
-      "UIKit.UITableViewCell.indentationLevel",
-      "UIKit.UITableViewCell.indentationWidth"
      ]
     },
     {
@@ -3557,22 +3544,14 @@
      "reason": "context",
      "needs": "the function: the caller resolves the color or attributes it returns",
      "inputs": [
-      "UIKit.UIBackgroundConfiguration.backgroundColorTransformer",
-      "UIKit.UIBackgroundConfiguration.strokeColorTransformer",
       "UIKit.UIButton.Configuration.activityIndicatorColorTransformer",
       "UIKit.UIButton.Configuration.imageColorTransformer",
       "UIKit.UIButton.Configuration.indicatorColorTransformer",
       "UIKit.UIButton.Configuration.subtitleTextAttributesTransformer",
       "UIKit.UIButton.Configuration.titleTextAttributesTransformer",
-      "UIKit.UIConfigurationColorTransformer.grayscale",
-      "UIKit.UIConfigurationColorTransformer.monochromeTint",
       "UIKit.UIConfigurationColorTransformer.preferredTint",
       "UIKit.UIConfigurationColorTransformer.transform",
-      "UIKit.UIConfigurationTextAttributesTransformer.transform",
-      "UIKit.UIListContentConfiguration.ImageProperties.strokeColorTransformer",
-      "UIKit.UIListContentConfiguration.ImageProperties.tintColorTransformer",
-      "UIKit.UIListContentConfiguration.TextProperties.colorTransformer",
-      "UIKit.UIListContentConfiguration.TextProperties.transform"
+      "UIKit.UIConfigurationTextAttributesTransformer.transform"
      ]
     },
     {
@@ -3589,7 +3568,6 @@
      "needs": "the outline of the shape for its box: the points of its path",
      "inputs": [
       "SwiftUI.ButtonBorderShape.roundedRectangle",
-      "SwiftUICore.EdgeInsets.inset(by:edges:)",
       "SwiftUICore.View.containerCornerOffset(_:sizeToFit:)",
       "UIKit.UIFocusHaloEffect.init(path:)",
       "UIKit.UIFocusHaloEffect.init(rect:)",
@@ -3630,7 +3608,6 @@
       "SwiftUI.ShapeStyle.placeholder",
       "SwiftUI.ShapeStyle.selection",
       "SwiftUI.ShapeStyle.windowBackground",
-      "SwiftUICore.Color.gradient",
       "SwiftUICore.EnvironmentValues.backgroundMaterial",
       "SwiftUICore.EnvironmentValues.backgroundStyle",
       "SwiftUICore.GraphicsContext.Shading.foreground",
@@ -3806,7 +3783,6 @@
       "UIKit.UITab.isHiddenByDefault",
       "UIKit.UITableViewCell.focusStyle",
       "UIKit.UITableViewCell.selectionStyle",
-      "UIKit.UITableViewCell.showsReorderControl",
       "UIKit.UIView.focusEffect"
      ]
     },
@@ -4046,9 +4022,6 @@
       "SwiftUI.TabBarPlacement.bottomBar",
       "SwiftUI.TabBarPlacement.sidebar",
       "SwiftUI.TabContent.defaultVisibility(_:for:)",
-      "SwiftUI.TabContent.tabPlacement(_:)",
-      "SwiftUI.TabPlacement.pinned",
-      "SwiftUI.TabPlacement.sidebarOnly",
       "SwiftUI.TabViewStyle.page",
       "SwiftUI.TabViewStyle.page(indexDisplayMode:)",
       "SwiftUI.TabViewStyle.sidebarAdaptable",
@@ -4286,7 +4259,6 @@
       "UIKit.UIStatusBarManager.statusBarStyle",
       "UIKit.UISwitch.preferredStyle",
       "UIKit.UISwitch.style",
-      "UIKit.UITab.preferredPlacement",
       "UIKit.UITabBar.barStyle",
       "UIKit.UITabBar.isTranslucent",
       "UIKit.UITabBar.itemPositioning",
@@ -5058,7 +5030,6 @@
       "UIKit.UIBarButtonItem.setBackgroundImage(_:for:style:barMetrics:)",
       "UIKit.UIBarButtonItemStateAppearance.backgroundImage",
       "UIKit.UIButton.setBackgroundImage(_:for:)",
-      "UIKit.UIColor.init(patternImage:)",
       "UIKit.UINavigationBar.backIndicatorImage",
       "UIKit.UINavigationBar.setBackgroundImage(_:for:)",
       "UIKit.UINavigationBar.setBackgroundImage(_:for:barMetrics:)",
@@ -5157,7 +5128,6 @@
       "UIKit.UIContentUnavailableConfiguration.axesPreservingSuperviewLayoutMargins",
       "UIKit.UIListContentConfiguration.axesPreservingSuperviewLayoutMargins",
       "UIKit.UITableView.cellLayoutMarginsFollowReadableWidth",
-      "UIKit.UITableView.separatorInsetReference",
       "UIKit.UIViewController.viewRespectsSystemMinimumLayoutMargins"
      ]
     },
@@ -5469,9 +5439,13 @@
      "as": "UIKit.NSParagraphStyle.baseWritingDirection",
      "from": "iOS",
      "inputs": [
-      "AppKit.NSCell.baseWritingDirection",
-      "AppKit.NSControl.baseWritingDirection",
       "AppKit.NSText.baseWritingDirection"
+     ]
+    },
+    {
+     "as": "AppKit.NSControl.baseWritingDirection",
+     "inputs": [
+      "AppKit.NSCell.baseWritingDirection"
      ]
     },
     {
@@ -5532,7 +5506,6 @@
       "AppKit.NSImage.backgroundColor",
       "AppKit.NSPathCell.backgroundColor",
       "AppKit.NSPathControl.backgroundColor",
-      "AppKit.NSScrubber.backgroundColor",
       "AppKit.NSTableRowView.backgroundColor",
       "AppKit.NSTableView.backgroundColor",
       "AppKit.NSTableViewRowAction.backgroundColor",
@@ -7288,13 +7261,6 @@
     },
     {
      "reason": "context",
-     "needs": "the font, which the scale factor multiplies when text is drawn by hand",
-     "inputs": [
-      "AppKit.NSStringDrawingContext.minimumScaleFactor"
-     ]
-    },
-    {
-     "reason": "context",
      "needs": "the number and size of the items in a line",
      "inputs": [
       "AppKit.NSBrowser.maxVisibleColumns",
@@ -7319,9 +7285,7 @@
      "needs": "the outline of the shape for its box: the points of its path",
      "inputs": [
       "SwiftUI.PointerStyle.link",
-      "SwiftUI.PointerStyle.shape(_:eoFill:size:)",
-      "SwiftUICore.EdgeInsets.inset(by:edges:)",
-      "SwiftUICore.View.containerCornerOffset(_:sizeToFit:)"
+      "SwiftUI.PointerStyle.shape(_:eoFill:size:)"
      ]
     },
     {
@@ -7341,7 +7305,6 @@
       "SwiftUI._SystemShapeStyle.quaternaryFill",
       "SwiftUI._SystemShapeStyle.secondaryFill",
       "SwiftUI._SystemShapeStyle.tertiaryFill",
-      "SwiftUICore.Color.gradient",
       "SwiftUICore.EnvironmentValues.backgroundMaterial",
       "SwiftUICore.EnvironmentValues.backgroundStyle",
       "SwiftUICore.GraphicsContext.foreground",
@@ -7540,7 +7503,6 @@
      "needs": "the control and its look: `rules/controls` draws the kinds and styles its bindings name, and this is not one of them",
      "inputs": [
       "AppKit.Foundation.AttributeScopes.glyphInfo",
-      "AppKit.Foundation.AttributeScopes.superscript",
       "AppKit.Foundation.URLResourceValues.labelColor",
       "AppKit.NSAppearance.allowsVibrancy",
       "AppKit.NSBackgroundExtensionView.automaticallyPlacesContentView",
@@ -7889,7 +7851,6 @@
      "needs": "the reference states no value or drawing for it",
      "inputs": [
       "AppKit.NSATSTypesetter.bidiProcessingEnabled",
-      "AppKit.NSLayoutManager.defaultAttachmentScaling",
       "AppKit.NSTypesetter.bidiProcessingEnabled"
      ]
     },
@@ -8285,16 +8246,8 @@
       "AppKit.NSBrowserCell.branchImage",
       "AppKit.NSBrowserCell.highlightedBranchImage",
       "AppKit.NSColor.patternImage",
-      "AppKit.NSColor.scrubberTexturedBackgroundColor",
       "AppKit.NSTextAttachment.bounds",
       "AppKit.NSTextAttachment.lineLayoutPadding"
-     ]
-    },
-    {
-     "reason": "context",
-     "needs": "the anchor rectangle, view or item, which the caller resolves into the element the box is anchored to",
-     "inputs": [
-      "AppKit.NSPopover.positioningRect"
      ]
     },
     {
@@ -8417,6 +8370,9 @@
      "reason": "surroundings",
      "needs": "the size of the room or the container around the view, its own laid-out size, or what the app's code returned",
      "inputs": [
+      "AppKit.NSLayoutManager.defaultAttachmentScaling",
+      "AppKit.NSPopover.positioningRect",
+      "AppKit.NSStringDrawingContext.minimumScaleFactor",
       "SwiftUI.SwiftUICore.View.containerRelativeFrame(_:alignment:)",
       "SwiftUI.SwiftUICore.View.containerRelativeFrame(_:alignment:_:)",
       "SwiftUI.SwiftUICore.View.containerRelativeFrame(_:count:span:spacing:alignment:)",
@@ -8433,6 +8389,7 @@
       "SwiftUICore.View.background(in:fillStyle:)",
       "SwiftUICore.View.backgroundStyle(_:)",
       "SwiftUICore.View.buttonSizing(_:)",
+      "SwiftUICore.View.containerCornerOffset(_:sizeToFit:)",
       "SwiftUICore.View.overlay(_:ignoresSafeAreaEdges:)",
       "SwiftUICore.View.overlay(_:in:fillStyle:)",
       "SwiftUICore.View.position(_:)",

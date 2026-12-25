@@ -1,5 +1,5 @@
 // The list of the applications that can open a file, alone and in the dialog that asks for one.
-import { FAINT, look, text } from "./shared.mjs";
+import { FAINT, look, mark, standsInFor, text } from "./shared.mjs";
 
 const ALL = "app-picker-all";
 const NONE = "app-picker-none";
@@ -41,7 +41,7 @@ function empty(facts) {
     only: ["slot:empty"],
     style: { position: "absolute", inset: 0, direction: "column", alignItems: "center", justifyContent: "center", color: "$text", opacity: FAINT },
     parts: [
-      { name: "icon", style: { square: icon.height, shrink: 0, marginTop: icon.y - facts.node(NONE, "box").y } },
+      mark("icon", "apps", { square: icon.height, shrink: 0, marginTop: icon.y - facts.node(NONE, "box").y }),
       { name: "words", style: { marginTop: words.y - low(icon), fontSize: facts.font(NONE).fontSize * LARGE, textWidthBasis: "longest-line" }, slot: "empty" },
     ],
   };
@@ -88,7 +88,7 @@ export function appPicker(facts, { edge, ink }) {
     },
     [
       { if: ["!slot:content", "!slot:empty"], what: "The apps that are installed" },
-      { if: ["slot:empty"], what: "The icon over the words of an empty list" },
+      { if: ["slot:empty"], what: standsInFor("The icon over the words of an empty list") },
     ],
   );
 }

@@ -1,8 +1,12 @@
 [English](../en/platform-inventory.md) | [简体中文](../zh-CN/platform-inventory.md) | 한국어
+> 2026-12-25: 영어판에 더 엄격해진 그림 비교 규칙이 추가되었다(비교하지 않은 케이스를 이유와 함께 표시, 4 x 4 pt가 통째로 다르거나 글자의 줄 수가 다르면 `different`, 제자리 근처에 없는 글자도 `different`, 4 x 4 pt가 한쪽으로 9단계 넘게 다르면 최대 `near`, 룩이 모르는 변형은 `limited`, 규칙의 두 한계). 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 San Francisco 글꼴이 없는 시스템에서 Cupertino 그림을 Mac에 맡기는 상태(`needsMac`)와 툴킷 고유 그림을 대신하는 도형의 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 GTK 트리에서 편집 중인 셀의 편집기(`editor`)와 글꼴 이름을 제 서체로 쓰는 글꼴 선택기의 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 멈춰 있는 Compose 캐러셀(`compose-carousels.v1.json`), Flutter의 확장 패널·검색 화면·컨트롤 안쪽 버튼의 툴팁(`visibleTooltip`), GTK의 정렬 화살표·단축키 구역·편집 중인 숫자 칸, 그림에 실제로 보이는 글자를 적는 값 사례(`shows`)와 글자 판정 `textWrong`의 새 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 모델을 보이는 GTK 목록·격자·표의 부분(구역 제목, 트리 화살표, 정렬 표시), 글꼴 선택기, GTK 렌더러별 글자 기준선이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 Compose 공유 요소에 앱이 넘기는 속도(`prepareTransitionWithInitialVelocity`)의 오프셋이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판의 옮겨진 글자 설명에 GTK 창 제목과 슬라이더 값의 `text-nearest-point`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 Compose 공유 요소에 앱이 넘기는 속도(`prepareTransitionWithInitialVelocity`)의 오프셋과 material3 캐러셀의 플링(`CarouselDefaults`, 키라인이 정하는 `snapPositions`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 GTK의 정보·앱 선택 대화상자와 트리의 펼침 그림, Linux에서 Flutter 호스트를 돌리는 방법, 날짜·시간 대화상자에 입력한 글자를 검사하는 규칙(`entered`), 새 GTK와 Flutter 비교 수치가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 스크롤에 따라 움직이는 Compose 막대(`compose-moved-bars.v1.json`), 다 들어가지 않는 항목을 표시 버튼과 메뉴로 보이는 Compose 행(`compose-overflow.v1.json`), 자기 창에 나타나는 Compose의 대화상자·시트·메뉴(`compose-windows.v1.json`), 경로에서 뒤로 가기·서랍 버튼·제목을 얻는 Flutter 막대(`flutter-routes.v1.json`), 닫힌 GTK 위젯과 한 순간의 그림(`gtk-shown.v1.json`), 다른 레이아웃·메뉴·시계·시작 화면에서 오는 Android 부분(`android-parts.v1.json`), 멈춘 순간의 Flutter 애니메이션 값과 위에서 물려받는 값(`flutter-animations.v1.json`, `flutter-handed-down.v1.json`)의 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 앱의 코드가 만드는 내용을 `result`로 받는 규칙(`flutter-builders.v1.json`, `compose-lazy-items.v1.json`, `compose-texts.v1.json`, `gtk-model-lists.v1.json`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
@@ -18,7 +22,7 @@
 > 2026-12-24: 영어판에 앱 색조를 준 UIKit 사례를 재고 비교하는 방법(`uikit-tints.mjs`)과 iOS 텍스트 영역의 측정 방법이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 스타일 값 하나씩을 Android와 Flutter의 API로 설정해 그리는 사례(`android-layouts`, `flutter-styles`)와, 그 사례에서 찾았지만 모델이 아직 말하지 못하는 값이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 GTK와 Android가 글자를 놓는 자리의 반올림 규칙(`text-point`, `text-pixel`), 창 끝에서 건너뛴 픽셀 수의 출력, 바뀐 GTK 비교 수치가 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판에 뷰 사이의 Auto Layout 제약, 비주얼 포맷, `autoresizingMask`, `CALayer` 제약을 `edgeConstraint`로 바꾸는 규칙과 측정값(시스템 간격, 컨트롤의 허깅 우선순위), 나중에 바뀌는 제약을 가리키는 `id`와 `of`, 소스 판독기가 아직 주지 못하는 사실, 그림 비교에서 알려진 차이의 목록(`gap`), 정렬 사각형(`alignmentRectInsets`)과 앱이 준 트랙·손잡이 색의 처리, AppKit 값 호스트(`appkit-value-host`), iPhone 시뮬레이터로 그리는 같은 사례(`--iphone`, `iphone-values`)와 그 알려진 차이, 앱의 배경 뷰가 있는 팝오버(`popoverLayoutMargins`, `arrowHeight()`)의 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 뷰 사이의 Auto Layout 제약, 비주얼 포맷, `autoresizingMask`, `CALayer` 제약을 `edgeConstraint`로 바꾸는 규칙과 측정값(시스템 간격, 컨트롤의 허깅 우선순위), 나중에 바뀌는 제약을 가리키는 `id`와 `of`, 소스 판독기가 아직 주지 못하는 사실, 그림 비교에서 알려진 차이의 목록(`gap`), 정렬 사각형(`alignmentRectInsets`)과 앱이 준 트랙·손잡이 색의 처리, AppKit 값 호스트(`appkit-value-host`), iPhone 시뮬레이터로 그리는 같은 사례(`--iphone`, `iphone-values`)와 그 알려진 차이의 새 목록, 앱의 배경 뷰가 있는 팝오버(`popoverLayoutMargins`, `arrowHeight()`)의 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 SwiftUI 글자의 폭, 줄임표 앞을 채우는 마지막 줄, 가려진 글자의 폭 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 내비게이션이 띄우거나 닫는 Android 창의 애니메이션(`navigation` 사실, `android-windows.v1.json`), 리소스의 complex 값, path interpolator의 점 표, 시간에 따라 값이 바뀌는 애니메이션 벡터(`animatedVector` 사실, 경로 데이터·트림·회전·색)와 `fromId`/`toId`/`reversible` 전환을 가진 애니메이션 선택자(`animatedSelector` 사실), 스플래시 아이콘 애니메이션의 길이(`getTotalDuration`), Flutter 페이지 라우트의 전환(`route` 사실: 테마 빌더와 플랫폼에 따른 전환, 라우트 자체의 길이, 아래 페이지가 위 라우트를 따라가는 방식, Flutter 호스트에서 잰 Android의 두 페이지)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 Compose가 애니메이션으로 움직이는 스크롤(`animateScrollTo`, `animateScrollBy`, 보이는 항목의 `animateScrollToItem`, 페이지 `animateScrollToPage`)과 `TransformableState`의 확대·이동·회전(`animateZoomBy`, `animatePanBy`, `animateRotateBy`, `animateBy`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
@@ -134,7 +138,15 @@
 
 > 2026-12-24: 영문판에 macOS 컨트롤의 선택 사항(캡슐 모양, 화살표 없는 팝업 버튼, 세로·원형 슬라이더, 테두리 종류 등)의 이름과 측정 방법, 새 비교 수량이 추가되었습니다. 이 번역에는 아직 반영되지 않았습니다.
 
+> 2026-12-24: 영어판에 한 상태에서만 달라지는 macOS 버튼 옵션, 창 막대의 배치, 시트 크기, 컬렉션 뷰 배치, iOS에서 편집 중인 목록의 표시, 버튼 상태 마스크, 메뉴 팔레트, 컨트롤 자체 크기 비교에 대한 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+
 > 2026-12-24: 영문 문서에 Flutter의 페이지 표와 검색 화면, Compose `ScrollField`, 새 Flutter 비교 수치가 추가되었다. 이 번역에는 아직 반영되지 않았다.
+
+> 2026-12-24: 영어판에 GTK의 툴팁, 열린 목록, 최대화 창과 전체 화면 창, 여러 절이 있는 단축키 창의 측정이 추가되었습니다. 이 번역은 아직 동기화되지 않았습니다.
+
+> 2026-12-24: 영어판에 GTK 필드가 여는 목록과 최대화·전체 화면 창의 변환, Cupertino 날짜 휠마다 따로 놓이는 띠가 추가되었습니다. 이 번역은 아직 동기화되지 않았습니다.
+
+> 2026-12-25: 영어판에 Cupertino 날짜·시간 휠의 열 너비 규칙과 글꼴 광학 크기에 대한 설명이 추가되었습니다. 이 번역은 아직 동기화되지 않았습니다.
 
 데모 사용 여부와 무관하게 [참조 자료](../../scripts/platforms/sources.json)로 수집 범위를 정한다. 선택 사항인 스냅샷 생성에는 Python 3.10 이상, Xcode SDK 26.5와 Cargo 캐시의 GPUI 0.3.0이 필요하다. 기존 입력은 건너뛴다. 최신 자료를 받으려면 새 디렉터리를 사용한다. SDK 자료는 로컬에 보관한다.
 

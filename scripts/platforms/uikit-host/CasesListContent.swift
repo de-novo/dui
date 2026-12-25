@@ -80,11 +80,21 @@ private let groundSpecs: [Spec] = grounds.map { name, factory, numbers, ground i
 private let indentSpecs: [Spec] = [
   row("indented", "UICollectionViewListCell.indentationLevel", ["leading": [box(24, 20)]], numbers: ["indent": 20]) { cell(.cell(), detail: nil, image: true) { $0.indentationLevel = 2 } },
   row("indented-wide", "UICollectionViewListCell.indentationWidth", numbers: ["indent": 60]) { cell(.cell(), detail: nil) { ($0.indentationLevel, $0.indentationWidth) = (2, 30) } },
-  row("indented-accessory", "UICollectionViewListCell.indentsAccessories", numbers: ["indent": 20]) { cell(.cell(), detail: nil) { ($0.indentationLevel, $0.accessories) = (2, [.multiselect(displayed: .always), .disclosureIndicator()]) } },
-  row("indented-content", "UICollectionViewListCell.indentsAccessories", numbers: ["indent": 20]) { cell(.cell(), detail: nil) { ($0.indentationLevel, $0.indentsAccessories, $0.accessories) = (2, false, [.multiselect(displayed: .always), .disclosureIndicator()]) } },
+  row("indented-accessory", "UICollectionViewListCell.indentsAccessories", ["leading-accessory": [rowCheck()]], numbers: ["chevron": 1]) { cell(.cell(), detail: nil) { ($0.indentationLevel, $0.accessories) = (2, [.multiselect(displayed: .always), .disclosureIndicator()]) } },
+  row("indented-content", "UICollectionViewListCell.indentsAccessories", ["leading-accessory": [rowCheck()]], numbers: ["indent": 20, "chevron": 1]) { cell(.cell(), detail: nil) { ($0.indentationLevel, $0.indentsAccessories, $0.accessories) = (2, false, [.multiselect(displayed: .always), .disclosureIndicator()]) } },
 ]
 
-let listContentSpecs: [Spec] = contentSpecs + besideSpecs + groundSpecs + indentSpecs
+/// The circle before a row while several can be chosen, with a check once the row is.
+func rowCheck(isOn: Bool = false, variant: String? = nil) -> Facts { inner("row-check", variant: variant, state: isOn ? ["selected"] : []) }
+
+/// What a cell shows before and after its content while the user edits the list.
+private let editSpecs: [Spec] = [
+  row("choose", "UICellAccessory.multiselect(displayed:options:)", ["leading-accessory": [rowCheck()]]) { cell(.cell(), detail: nil) { $0.accessories = [.multiselect(displayed: .always)] } },
+  row("choose-on", "UICellAccessory.multiselect(displayed:options:)", ["leading-accessory": [rowCheck(isOn: true)]], states: [["selected"]]) { cell(.cell(), detail: nil) { $0.accessories = [.multiselect(displayed: .always)] } },
+  row("reorder", "UICellAccessory.reorder(displayed:options:)", ["trailing": [inner("row-handle")]]) { cell(.cell(), detail: nil) { $0.accessories = [.reorder(displayed: .always)] } },
+]
+
+let listContentSpecs: [Spec] = contentSpecs + besideSpecs + groundSpecs + indentSpecs + editSpecs
 
 /// What UIKit answers about the room in a cell: around its content, and between the parts of it.
 func listCellFacts(_ cell: UICollectionViewListCell) -> Facts {

@@ -134,3 +134,9 @@ test("a control that was given no text has no place of one, whatever the toolkit
   }
   assert.equal(textPlaces({ cell, scenes: {}, texts: { string: "Text" } }, 4).length, 1);
 });
+
+test("lines that a host only gives the size of have no place", () => {
+  const texts = { string: "Alpha Beta" };
+  assert.deepEqual(textFrames({ parts: { labels: [], lines: [{ x: 0, y: 0, width: 40, height: 14 }] }, scenes: {}, texts }, 4), []);
+  assert.equal(textFrames({ parts: { labels: [], lines: [{ text: "Alpha", frame: label }] }, scenes: {}, texts }, 4).length, 1);
+});

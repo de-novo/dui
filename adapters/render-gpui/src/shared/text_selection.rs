@@ -31,7 +31,7 @@ use crate::RenderEnv;
 use crate::computed_style::{compute_style_in, condition_applies};
 use crate::decoration::DecoratingBox;
 use crate::hsla;
-use dui_layout::{BoxNode, SelectionBox, TextLineFragment, TextSelectionBoxes};
+use dui_layout::{BoxNode, SelectionBox, SelectionEnd, TextLineFragment, TextSelectionBoxes};
 use gpui::{App, Bounds, Corners, Window, point, px, size};
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -88,6 +88,13 @@ pub(super) struct Highlight<'a> {
 /// Why the CPU raster of an effect group cannot draw a highlight.
 const CPU_STYLE: &str =
     "only the colour and background of selected text inside an effect group are drawn on the CPU";
+
+impl Selection {
+    /// Where the selection starts and ends.
+    pub(super) fn ends(&self) -> Option<&(SelectionEnd, SelectionEnd)> {
+        self.boxes.ends.as_ref()
+    }
+}
 
 impl SharedPaintContext {
     /// The highlight of the fragment `index` of `container`, if its text is selected.
@@ -175,16 +182,16 @@ pub(super) fn prepare(
     context.selection = Selection { boxes, styles };
 }
 
-/// The declarations of an element that style its selected text, without the highlight part
-/// of their conditions.
-fn highlight_declarations(node: &Value, env: &RenderEnv) -> Vec<Value> {
+/// The declarations of an element that style a `part` of its text (`selection` or
+/// `placeholder`), without the highlight part of their conditions.
+pub(super) fn declarations_for(node: &Value, part: &str, env: &RenderEnv) -> Vec<Value> {
     node.get("style")
         .and_then(Value::as_array)
         .into_iter()
         .flatten()
         .filter_map(|declaration| {
             let when = declaration.get("when")?.as_object()?;
-            if when.get("highlight").and_then(Value::as_str) != Some("selection") {
+            if when.get("highlight").and_then(Value::as_str) != Some(part) {
                 return None;
             }
             let mut rest = when.clone();
@@ -210,7 +217,7 @@ fn collect(
     let id = node.get("id").and_then(Value::as_str);
     let element = node.get("kind").and_then(Value::as_str) == Some("element");
     let own = if element {
-        highlight_declarations(node, env)
+        declarations_for(node, "selection", env)
     } else {
         Vec::new()
     };

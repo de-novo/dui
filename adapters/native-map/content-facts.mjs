@@ -4,6 +4,7 @@
 import { returned } from "./callback-results.mjs";
 import { ACTIONS, partOf } from "./content-actions.mjs";
 import { contentRules } from "./content-rules.mjs";
+import { Missing } from "./missing-fact.mjs";
 import { isNaming } from "./named-arguments.mjs";
 import { holds } from "./rule-conditions.mjs";
 
@@ -18,9 +19,19 @@ function valueIn({ code, count }, given, name) {
   return Array.isArray(result) && Number.isInteger(given[count]) ? result.slice(0, given[count]) : result;
 }
 
+/** Whether an action could read its value. One that says what it lacks leaves its own reason. */
+function acted(found, action, value, context) {
+  try {
+    return action(found, value, context) !== false;
+  } catch (error) {
+    if (!(error instanceof Missing)) throw error;
+    return found.missing.push(error.message) > 0;
+  }
+}
+
 /** The content of a widget, from the arguments its class explains. `rest` holds the others. */
 export function readContent({ platform, type, arguments: given = {}, kind, apple, speaker, facts = [] }, taken = () => true) {
-  const found = { children: [], style: [], unresolved: [], rest: {}, slots: {}, states: [], numbers: {}, calendar: {}, first: [], uncalled: [], replaced: new Set(), handed: [] };
+  const found = { children: [], style: [], unresolved: [], rest: {}, slots: {}, states: [], numbers: {}, calendar: {}, first: [], uncalled: [], missing: [], replaced: new Set(), handed: [] };
   const { exact: named = {}, any: shared } = contentRules(platform, type, kind);
   // A rule that only gives another name has done its work (`namedArguments`).
   const read = (rules) => Object.fromEntries(Object.entries(rules).filter(([, rule]) => !isNaming(rule)));
@@ -37,7 +48,7 @@ export function readContent({ platform, type, arguments: given = {}, kind, apple
     const value = valueIn(rule, given, name);
     if (value === undefined) found.uncalled.push(name);
     const action = Object.keys(ACTIONS).find((key) => Object.hasOwn(rule, key));
-    if (value === undefined || ACTIONS[action](found, value, { platform, rule, given, apple, speaker, facts, read: readContent }) === false) found.unresolved.push(name);
+    if (value === undefined || !acted(found, ACTIONS[action], value, { platform, rule, given, apple, speaker, facts, read: readContent })) found.unresolved.push(name);
   }
   if (found.pick !== undefined) found.children = found.pick === null ? [] : found.children.slice(found.pick, found.pick + 1);
   for (const [name, value] of Object.entries(given)) if (!seen.has(name)) found.rest[name] = value;
@@ -68,21 +79,22 @@ export function withBetween({ platform, type, arguments: given = {} }, children)
 }
 
 /** The items of a control with the selected one marked: with the argument its own class has
- * for that, or as the part the rule names. */
-export function withSelected(items, select) {
+ * for that, or as the part the rule names. `kindOf` says what kind of control an item is. */
+export function withSelected(items, select, kindOf) {
   if (!select) return items;
   const { rule, is } = select;
   // The state of the chosen one.
   const { on = "selected" } = rule;
   return items.map((item, index) => {
-    if (rule.item && !item.control) return partOf(item, rule.item, is(item, index) ? [on] : []);
+    if (rule.item && !item.control && kindOf(item) !== rule.item) return partOf(item, rule.item, is(item, index) ? [on] : []);
     if (!is(item, index)) return item;
+    if (rule.item && !item.control) return { ...item, gives: { ...item.gives, states: [...(item.gives?.states ?? []), on] } };
     if (item.control) return { ...item, control: { ...item.control, state: [...(item.control.state ?? []), on] } };
     return isNode(item) ? { ...item, arguments: { ...item.arguments, ...rule.more, [rule.select]: rule.to ?? true } } : item;
   });
 }
 
-const LENGTHS = new Set(["fontSize", "width", "height", "top", "right", "bottom", "left", "minWidth", "minHeight", "maxWidth", "maxHeight", "gap", "paddingTop", "paddingBottom", "paddingStart", "paddingEnd", "marginTop", "marginBottom", "marginStart", "marginEnd", "marginLeft", "marginRight", "flexBasis", "borderRadius"]);
+const LENGTHS = new Set(["fontSize", "width", "height", "top", "right", "bottom", "left", "minWidth", "minHeight", "maxWidth", "maxHeight", "gap", "paddingTop", "paddingBottom", "paddingStart", "paddingEnd", "marginTop", "marginBottom", "marginStart", "marginEnd", "marginLeft", "marginRight", "flexBasis", "borderRadius", "minInteractiveSize"]);
 function valueOf(property, value) {
   if (typeof value === "object") return value;
   const percent = isText(value) && value.endsWith("%");

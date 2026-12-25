@@ -4,7 +4,8 @@ use super::{
     Chain, Looks, app_size,
     copy::copies,
     drawing::{drawing, whole},
-    hands::Item,
+    fitted::fill,
+    hands::{Item, given_style},
     repetition::Repetition,
     shapes,
     table::{Arc, Look, Morph, Part, Repeat, Table, Use},
@@ -12,8 +13,9 @@ use super::{
 };
 use crate::source_model::animation::Animation;
 use crate::source_model::{
-    ColorScheme, Control, ControlState, Element, Expr, LengthUnit, Location, Node, Placeholder,
-    StyleDeclaration, StyleProperty as P, StyleSource, StyleSyntax, StyleValue as V, Text,
+    ColorScheme, Control, ControlPart, ControlState, Element, Expr, LengthUnit, Location, Node,
+    Placeholder, StyleDeclaration, StyleProperty as P, StyleSource, StyleSyntax, StyleValue as V,
+    Text,
 };
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -53,6 +55,7 @@ pub(super) fn control(
                 control: &control,
                 scheme,
                 author: &element.style,
+                said: Vec::new(),
                 location: &element.location,
                 open: &mut open,
                 animations,
@@ -63,13 +66,16 @@ pub(super) fn control(
             };
             match scene.root(&element.id, &mut slots) {
                 Ok((style, mut selected, mut children)) => {
+                    let mut own = scene.app_style(&look.root, &style, &slots)?;
+                    let mut author = scene.with_its_lines(element.style.clone(), &style);
                     children.extend(scene.put_away(&element.id, &mut slots));
                     // The app's own declarations follow and win, and a side the app fixes
                     // drops the look's minimum of it.
                     let mut style = scene.declarations(style, &look.root);
                     style.append(&mut selected);
-                    app_size::yield_minimums(&mut style, &element.style);
-                    style.append(&mut element.style);
+                    app_size::yield_minimums(&mut style, &author);
+                    style.append(&mut author);
+                    style.append(&mut own);
                     element.style = style;
                     element.children = children;
                 }
@@ -204,11 +210,13 @@ impl Slots {
 /// One control while its parts are built.
 pub(super) struct Scene<'a> {
     chain: &'a Chain<'a>,
-    table: &'a Table,
+    pub(super) table: &'a Table,
     pub(super) look: &'a Look,
     pub(super) control: &'a Control,
     pub(super) scheme: ColorScheme,
-    author: &'a [StyleDeclaration],
+    pub(super) author: &'a [StyleDeclaration],
+    /// What the app says of the parts of the control in its states of now.
+    pub(super) said: Vec<ControlPart>,
     location: &'a Location,
     open: &'a mut Vec<String>,
     animations: &'a mut Vec<Animation>,
@@ -252,11 +260,12 @@ impl Context for Scene<'_> {
     }
 
     fn author(&self, property: P) -> Option<V> {
-        self.author
-            .iter()
-            .rev()
-            .find(|declaration| declaration.property == property && declaration.when.is_none())
-            .map(|declaration| declaration.value.clone())
+        given_style(self.author, property)
+    }
+
+    fn author_of_item(&self, property: P) -> Option<V> {
+        let index = self.item?.index;
+        self.items.get(index)?.author(property)
     }
 
     fn text_unit(&self) -> LengthUnit {
@@ -268,6 +277,13 @@ impl Context for Scene<'_> {
 }
 
 impl Scene<'_> {
+    /// Whether the line height of a text is a multiple of its size in the look of the control, also
+    /// where another look draws it.
+    pub(super) fn lines_scale(&self) -> bool {
+        let look = self.chain.tables.first();
+        look.is_some_and(|look| look.line_height_scales)
+    }
+
     /// The control's own box and what is inside it.
     fn root(&mut self, id: &str, slots: &mut Slots) -> Result<Drawn, String> {
         for open in &self.look.open {
@@ -275,6 +291,9 @@ impl Scene<'_> {
                 self.open.push(open.what.clone());
             }
         }
+        self.hear()?;
+        let unshown = self.unshown_parts()?;
+        self.open.extend(unshown);
         let look = self.look;
         for (field, name) in [
             ("variant", &self.control.variant),
@@ -344,7 +363,21 @@ impl Scene<'_> {
                 slots.take(&slot)
             };
             if part.stretch {
-                children.iter_mut().for_each(widen);
+                children.iter_mut().for_each(app_size::widen);
+            }
+            if part.fits {
+                let most = self.declarations(app_size::within(), part);
+                children
+                    .iter_mut()
+                    .for_each(|node| app_size::fit(node, &most));
+            }
+            if let Some(room) = part.fills {
+                for picture in &mut children {
+                    let size = fill(picture, room).unwrap_or_default();
+                    if let Node::Element(element) = picture {
+                        element.style.extend(self.declarations(size, part));
+                    }
+                }
             }
         }
         let text = match self.item {
@@ -470,7 +503,9 @@ impl Scene<'_> {
         let (mut style, mut selected) = (Style::new(), Vec::new());
         let children = match &part.control {
             Some(inner) => {
-                let (inner_style, inner_selected, children) = self.inner(inner, id, slots)?;
+                let parts = self.parts_inside(part)?;
+                let (inner_style, inner_selected, children) =
+                    self.inner(inner, parts, id, slots)?;
                 (style, selected) = (inner_style, inner_selected);
                 children
             }
@@ -481,7 +516,10 @@ impl Scene<'_> {
             return Ok(None);
         }
         self.style(part, &mut style, slots)?;
+        let mut own = self.app_style(part, &style, slots)?;
         let mut style = self.declarations(style, part);
+        app_size::yield_minimums(&mut style, &own);
+        style.append(&mut own);
         style.append(&mut selected);
         style.extend(self.selected_text(part, |conditions| self.holds(conditions, slots))?);
         for (at, moves) in part.moves.iter().enumerate() {
@@ -512,7 +550,13 @@ impl Scene<'_> {
     }
 
     /// Another control of the look, drawn as a part of this one.
-    fn inner(&mut self, inner: &Use, id: &str, slots: &mut Slots) -> Result<Drawn, String> {
+    fn inner(
+        &mut self,
+        inner: &Use,
+        parts: Vec<ControlPart>,
+        id: &str,
+        slots: &mut Slots,
+    ) -> Result<Drawn, String> {
         if self.depth >= MAX_DEPTH {
             return Err(format!("{} contains itself", inner.kind));
         }
@@ -559,6 +603,7 @@ impl Scene<'_> {
             state,
             numbers: numbers?,
             colors: self.control.colors.clone(),
+            parts,
             ..Control::default()
         };
         Scene {
@@ -568,6 +613,7 @@ impl Scene<'_> {
             control: &control,
             scheme: self.scheme,
             author: &[],
+            said: Vec::new(),
             location: self.location,
             open: self.open,
             animations: self.animations,
@@ -774,18 +820,6 @@ impl Scene<'_> {
             shadow_root: None,
             location: self.location.clone(),
         }
-    }
-}
-
-/// Replaces the width a look gives its control. The app's own width follows and still wins.
-fn widen(node: &mut Node) {
-    if let Node::Element(element) = node
-        && element.control.is_some()
-        && let Some(width) = element.style.iter_mut().find(|declaration| {
-            declaration.property == P::Width && declaration.from.syntax == StyleSyntax::Theme
-        })
-    {
-        width.value = keyword("fill");
     }
 }
 

@@ -1068,6 +1068,12 @@
      ]
     },
     {
+     "make": "insetByCorners",
+     "inputs": [
+      "SwiftUICore.EdgeInsets.inset(by:edges:)"
+     ]
+    },
+    {
      "make": "record",
      "type": "unitPoint",
      "inputs": [
@@ -1144,6 +1150,12 @@
      "make": "gradientStops",
      "inputs": [
       "SwiftUICore.Gradient.init(stops:)"
+     ]
+    },
+    {
+     "make": "ownGradient",
+     "inputs": [
+      "SwiftUICore.Color.gradient"
      ]
     },
     {
@@ -1956,6 +1968,15 @@
      ]
     },
     {
+     "type": "UIKit.UIColor.Prominence",
+     "names": [
+      "primary",
+      "secondary",
+      "tertiary",
+      "quaternary"
+     ]
+    },
+    {
      "type": "UIKit.NSLineBreakMode",
      "names": [
       "byWordWrapping",
@@ -2658,9 +2679,36 @@
      ]
     },
     {
+     "make": "imagePaint",
+     "args": {
+      "image": "patternImage"
+     },
+     "inputs": [
+      "UIKit.UIColor.init(patternImage:)"
+     ]
+    },
+    {
      "make": "withAlpha",
      "inputs": [
       "UIKit.UIColor.withAlphaComponent(_:)"
+     ]
+    },
+    {
+     "make": "prominence",
+     "shares": {
+      "primary": 1,
+      "secondary": 0.5,
+      "tertiary": 0.25,
+      "quaternary": 0.18
+     },
+     "labels": [
+      "UIKit.UIColor.label",
+      "UIKit.UIColor.secondaryLabel",
+      "UIKit.UIColor.tertiaryLabel",
+      "UIKit.UIColor.quaternaryLabel"
+     ],
+     "inputs": [
+      "UIKit.UIColor.withProminence(_:)"
      ]
     },
     {
@@ -3829,9 +3877,18 @@
        1
       ]
      }
+    },
+    {
+     "values": {
+      "AppKit.NSColor.scrubberTexturedBackgroundColor": "scrubberTexturedBackground"
+     }
     }
    ],
    "same": {
+    "SwiftUI._SystemShapeStyle.primaryFill": "AppKit.NSColor.labelColor",
+    "SwiftUI._SystemShapeStyle.secondaryFill": "AppKit.NSColor.secondaryLabelColor",
+    "SwiftUI._SystemShapeStyle.tertiaryFill": "AppKit.NSColor.tertiaryLabelColor",
+    "SwiftUI._SystemShapeStyle.quaternaryFill": "AppKit.NSColor.quaternaryLabelColor",
     "AppKit.NSColor.black": "AppKit.NSColor.blackColor",
     "AppKit.NSColor.blue": "AppKit.NSColor.blueColor",
     "AppKit.NSColor.brown": "AppKit.NSColor.brownColor",

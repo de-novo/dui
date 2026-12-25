@@ -1,5 +1,6 @@
 // Date pickers: the field for a date with its stepper, and the month with its days.
 import { round, sized } from "./facts.mjs";
+import { hairline } from "./paint.mjs";
 import { plain, text } from "./shared.mjs";
 import { DRAWN, markParts } from "./marks.mjs";
 import { chevron, disc, triangle } from "../shapes.mjs";
@@ -41,7 +42,7 @@ export function datePicker(facts) {
   const alone = (size, ...states) => ["date-picker.field", size, ...states].join("-");
   const outline = facts.color("dateOutline", id("regular"), "outline", "inside");
   const aloneOutline = facts.color("dateFieldOutline", alone("regular"), "outline", "color");
-  const beside = sized((size) => {
+  const besideIn = (size) => {
     const box = fieldBox(facts, id(size));
     const stepper = facts.probe(id(size), "stepper");
     return {
@@ -52,14 +53,15 @@ export function datePicker(facts) {
       paddingBottom: round(box.bottom - 1 - box.words),
       fontSize: facts.cell(id(size)).font.pointSize,
     };
-  });
+  };
+  const beside = sized(besideIn);
   const own = sized((size) => {
     const { words } = fieldBox(facts, alone(size));
     const { height } = facts.frame(alone(size));
     return { height, paddingBottom: round(height - words), fontSize: facts.cell(alone(size)).font.pointSize };
   });
   // With a plain line, or none, the words stand a point higher beside a stepper.
-  const lined = sized((size) => {
+  const linedIn = (size) => {
     const one = `date-picker-bordered-${size}`;
     const [{ inset }, inside, digits] = ["outline", "inside", "digits"].map((name) => facts.probe(one, name));
     // The line reaches into the place where the picture is read for the stepper.
@@ -67,7 +69,18 @@ export function datePicker(facts) {
     const words = digits.y + digits.height + Math.round(-facts.cell(one).font.descender);
     const { height } = facts.frame(one);
     return { marginTop: inset, marginEnd: round(stepper.x - inside.x - inside.width - 1), height: height - inset, paddingBottom: round(height - 1 - words) };
-  });
+  };
+  const lined = sized(linedIn);
+  // The width that the picker asks for lets its last number reach into the end of the field, or
+  // keeps some room after it.
+  const after = (field) =>
+    sized((size) => {
+      const one = id(size);
+      const { frame } = facts.case(one).parts.labels.at(-1);
+      const stepper = facts.frame(one).width - facts.probe(one, "stepper").x;
+      return { marginStart: round(facts.cell(one).cellSize.width - frame.x - frame.width - 1 - field(size).marginEnd - stepper) };
+    });
+  const [end, linedEnd] = [after(besideIn), after(linedIn)];
   const line = facts.color("dateLine", "date-picker.field-bordered-regular", "outline", "color");
   const field = {
     name: "field",
@@ -90,15 +103,23 @@ export function datePicker(facts) {
       ...aligned(facts, id, (size, { top }) => ({ marginTop: round(fieldBox(facts, id(size)).top - top) })),
       { if: [FIELD], style: { marginTop: 0, marginStart: 0, marginEnd: 0, border: 0, boxShadow: `0px 0px 0px 1px ${aloneOutline}`, borderRadius: facts.probe(alone("regular"), "edgeStart") + 3, paddingStart: 2.5, paddingEnd: 2.5, ...own.regular } },
       ...own.entries.map((entry) => ({ if: [FIELD, ...entry.if], style: entry.style })),
-      { if: [LESS], style: { borderRadius: 0, borderColor: "#00000000", boxShadow: "none" } },
+      { if: [LESS], style: { borderRadius: 0, background: "#00000000", borderColor: "#00000000", boxShadow: "none" } },
       { if: [LESS, `!${FIELD}`], style: lined.regular },
       ...lined.entries.map((entry) => ({ if: [LESS, `!${FIELD}`, ...entry.if], style: entry.style })),
       { if: ["has:bordered"], style: { borderColor: line } },
       { if: ["has:bordered", FIELD], style: { boxShadow: `inset 0px 0px 0px 1px ${line}` } },
-      { if: ["has:borderless"], style: { background: "#00000000" } },
       { if: ["disabled"], style: { color: "$disabledControlText" } },
     ],
-    parts: [{ name: "text", style: { ...LINE, shrink: 0 }, repeat: "slot:text", slot: "item" }],
+    parts: [
+      { name: "text", style: { ...LINE, shrink: 0 }, repeat: "slot:text", slot: "item" },
+      {
+        name: "end",
+        source: "measured",
+        only: [`!${FIELD}`, "slot:text"],
+        style: { width: 0, shrink: 0, ...end.regular },
+        when: [...end.entries, { if: [LESS], style: linedEnd.regular }, ...linedEnd.entries.map((entry) => ({ if: [LESS, ...entry.if], style: entry.style }))],
+      },
+    ],
   };
   return {
     source: "datePicker",
@@ -248,8 +269,10 @@ function chosen(facts) {
     { borderTopRightRadius: radius, borderBottomRightRadius: radius },
   ];
   const common = { position: "absolute", left: 0, top: round((ROW - box.height) / 2), height: box.height, background: "$unemphasizedSelectedContent" };
+  // The second of January 2026 is a Friday, the sixth day of its row.
+  const left = round(box.x - MARGIN - 5 * COLUMN);
   return [
-    { name: "chosen", source: "measured", only: ["current", "!has:range-end"], style: { ...common, width: box.width, borderRadius: radius } },
+    { name: "chosen", source: "measured", only: ["current", "!has:range-end"], style: { ...common, left, width: box.width, borderRadius: radius } },
     {
       name: "range",
       source: "measured",
@@ -335,7 +358,8 @@ export function calendar(facts) {
   const inset = (side, scheme) => facts.probe(id, side, scheme).inset;
   for (const suffix of ["", "Disabled"]) {
     const bottom = (scheme) => facts.probe(suffix ? "calendar-disabled" : id, "bottomEdge", scheme);
-    facts.add(`calendarBottom${suffix}`, { light: bottom("light").inside, dark: bottom("dark").color, source: "measured" });
+    facts.add(`calendarBottom${suffix}`, { light: bottom("light").color, dark: bottom("dark").color, source: "measured" });
+    facts.add(`calendarFoot${suffix}`, { light: bottom("light").inside, dark: bottom("dark").inside, source: "measured" });
   }
   const pale = (token, name, field) => facts.color(`calendar${token}Disabled`, "calendar-disabled", name, field);
   const weekday = { ...cell, height: 13, fontWeight: 700, color: "$secondaryLabel" };
@@ -360,20 +384,19 @@ export function calendar(facts) {
             position: "absolute",
             inset: inset("leftEdge", "light"),
             background: facts.color("calendarFill", id, "fill"),
-            border: 0.5,
-            borderColor: facts.color("calendarEdge", id, "leftEdge", "color"),
+            boxShadow: hairline(facts.color("calendarEdge", id, "leftEdge", "color")),
           },
           when: [
             { if: ["scheme:dark"], style: { inset: inset("leftEdge", "dark") } },
-            { if: ["disabled"], style: { background: pale("Fill", "fill"), borderColor: pale("Edge", "leftEdge", "color") } },
+            { if: ["disabled"], style: { background: pale("Fill", "fill"), boxShadow: hairline(pale("Edge", "leftEdge", "color")) } },
           ],
         },
         {
           name: "foot",
-          style: { position: "absolute", left: inset("leftEdge", "light"), right: inset("leftEdge", "light"), bottom: inset("bottomEdge", "light"), height: 1, background: "$calendarBottom" },
+          style: { position: "absolute", left: inset("leftEdge", "light"), right: inset("leftEdge", "light"), bottom: inset("bottomEdge", "light"), height: 0.5, background: "$calendarBottom", boxShadow: "0px -0.5px 0px 0px $calendarFoot" },
           when: [
             { if: ["scheme:dark"], style: { left: inset("leftEdge", "dark"), right: inset("leftEdge", "dark"), bottom: inset("bottomEdge", "dark") } },
-            { if: ["disabled"], style: { background: "$calendarBottomDisabled" } },
+            { if: ["disabled"], style: { background: "$calendarBottomDisabled", boxShadow: "0px -0.5px 0px 0px $calendarFootDisabled" } },
           ],
         },
         ...head(facts),

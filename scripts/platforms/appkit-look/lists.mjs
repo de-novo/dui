@@ -3,13 +3,13 @@
 // next one and hides the lines beside it; a row places and colors its content.
 import { row } from "./containers.mjs";
 import { round } from "./facts.mjs";
-import { ICONS_HANDED, background, badge, bands } from "./list-rows.mjs";
+import { ICONS_HANDED, background, badge, bands, sizedRows, wordsOverBackground, wordsStart } from "./list-rows.mjs";
 import { CARDS_HANDED, IN_CARD, cardRow, cardSection, inCardRow } from "./swiftui-forms.mjs";
 import { bandCorner } from "./tables.mjs";
 
 /// SwiftUI's own styles; a list that names none is inset.
 const STYLES = { inset: "list", plain: "list.plain", sidebar: "list.sidebar", bordered: "list.bordered" };
-const HANDS = ["variant:inset", "focused", "inactive"];
+const HANDS = ["variant:inset", "size", "focused", "inactive"];
 const SIDEBAR = ["variant:sidebar"];
 const ROUND = ["!variant:plain|bordered"];
 
@@ -55,6 +55,12 @@ function lineSides(facts, id, probe) {
 
 const behindAll = { position: "absolute", left: 0, right: 0, top: 0, bottom: 0 };
 
+/// Under a label the line begins at the words.
+function underWords(facts) {
+  const { style, when } = byStyle((id) => (id === STYLES.sidebar ? {} : { left: lineSides(facts, id, "line").left + wordsStart(facts) }));
+  return { style, when: when.filter((one) => !one.if.includes(SIDEBAR[0])) };
+}
+
 /// The chosen rows, which join, with the line between two of them.
 function chosen(facts) {
   const corner = bandCorner(facts);
@@ -63,6 +69,7 @@ function chosen(facts) {
   const joint = (token, id) => facts.color(token, id, "joint", "color");
   const flat = ["variant:plain|bordered"];
   const sides = byStyle((id) => (id === STYLES.sidebar ? {} : lineSides(facts, id, "line")));
+  const { style: besideIcon, when: besideIcons } = underWords(facts);
   return [
     {
       name: "chosen",
@@ -83,6 +90,8 @@ function chosen(facts) {
       style: { position: "absolute", bottom: 0, height: 1, ...sides.style, background: joint("listJoint", "list-chosen") },
       when: [
         ...sides.when.filter((one) => !one.if.includes(SIDEBAR[0])),
+        { if: ["item:has:labelled"], style: besideIcon },
+        ...besideIcons.map((one) => ({ ...one, if: ["item:has:labelled", ...one.if] })),
         { if: ["focused"], style: { background: joint("listJointFocused", "list-chosen-focused") } },
         { if: flat, style: { background: joint("flatListJoint", "list.plain-chosen") } },
         { if: [...flat, "focused"], style: { background: joint("flatListJointFocused", "list.plain-chosen-focused") } },
@@ -109,7 +118,7 @@ function rowLine(facts, name, only) {
   const to = byStyle((id) => (id === STYLES.sidebar ? {} : { right: "auto", width: { times: "item:line-end", dp: 1 } }));
   const moved = (number, { style, when }) => [{ if: [`item:has:${number}`], style }, ...when.filter((one) => !one.if.includes(SIDEBAR[0])).map((one) => ({ if: [`item:has:${number}`, ...one.if], style: one.style }))];
   const beside = ["!item:selected", "!next:selected", "!item:has:no-line-below", "!next:has:no-line-above", "!has:striped"];
-  return line(facts, name, "line", [...only, ...beside], [...moved("line-start", from), ...moved("line-end", to)]);
+  return line(facts, name, "line", [...only, ...beside], [...moved("labelled", underWords(facts)), ...moved("line-start", from), ...moved("line-end", to)]);
 }
 
 /// The header of the first section floats at the top edge, over a darker line of two halves.
@@ -258,6 +267,7 @@ export function listRow(facts) {
   const inList = "variant:inset|plain|sidebar|bordered";
   const when = [
     ...styles,
+    ...sizedRows(facts),
     { if: SIDEBAR, style: { color: facts.color("sidebarListInk", "list.sidebar", "rowInk", "color") } },
     ...base.root.when.map((one) => ({ ...one, if: [...one.if, `!${inList}`] })),
     { if: [...SIDEBAR, "selected"], style: { color: facts.color("sidebarListChosenInk", "list.sidebar-one", "chosenInk", "color") } },
@@ -268,6 +278,6 @@ export function listRow(facts) {
   selection.only.push(`!${inList}`);
   when.push(cardRow(facts));
   const filled = { if: ["slot:badge"], style: { grow: 1, minWidth: 0 } };
-  const parts = [background, selection, { ...content, when: [inCardRow, filled] }, badge(facts)];
+  const parts = [background, selection, { ...content, when: [inCardRow, filled, ...wordsOverBackground(facts)] }, badge(facts)];
   return { ...base, hands: [...(base.hands ?? []), CARDS_HANDED, ...ICONS_HANDED], root: { ...base.root, when, parts } };
 }

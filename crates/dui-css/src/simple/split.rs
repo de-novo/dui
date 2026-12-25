@@ -43,14 +43,11 @@ pub fn keeps_the_parents_value(css_property: &str, raw: &str) -> bool {
 /// model, so that no part of it is guessed.
 pub fn split(css_property: &str, raw: &str) -> Option<Vec<(P, V)>> {
     let raw = raw.trim();
+    let facts = crate::property_values::facts(css_property)?;
+    let initial = facts.initial.as_str();
     let raw = match crate::css_text::css_wide_keyword(raw) {
-        Some(keyword)
-            if keyword == "initial" || (keyword == "unset" && !inherits(css_property)) =>
-        {
-            crate::property_values::facts(css_property)?
-                .initial
-                .as_str()
-        }
+        Some("initial") => initial,
+        Some("unset") if !inherits(css_property) => initial,
         Some(_) => return None,
         None => raw,
     };

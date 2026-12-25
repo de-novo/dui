@@ -8,6 +8,7 @@ import rules from "../../rules/input/native-surroundings.v1.json" with { type: "
 import { androidParentRules } from "./android-parents.mjs";
 import { androidPartRules } from "./android-parts.mjs";
 import { androidWindowRules } from "./android-windows.mjs";
+import { appleAnchorRules } from "./apple-anchors.mjs";
 import { appleBackgroundRules } from "./apple-backgrounds.mjs";
 import { appleFilterRules } from "./apple-filters.mjs";
 import { appleImageRules } from "./apple-images.mjs";
@@ -16,6 +17,7 @@ import { applePlaceRules } from "./apple-places.mjs";
 import { appleSizeRules } from "./apple-sizes.mjs";
 import { appleStrokeRules } from "./apple-strokes.mjs";
 import { appleViewRules } from "./apple-views.mjs";
+import { appleWeightRules } from "./apple-weights.mjs";
 import { barRules } from "./bar-places.mjs";
 import { callbackRules } from "./callback-results.mjs";
 import { carouselRules } from "./carousel-items.mjs";
@@ -38,6 +40,7 @@ import { pairRules } from "./paired-facts.mjs";
 import { scrollRules } from "./scroll-facts.mjs";
 import { withStateBlocks } from "./state-blocks.mjs";
 import { toolbarRules } from "./toolbar-places.mjs";
+import { transformedColorRules } from "./transformed-colors.mjs";
 import { Missing } from "./missing-fact.mjs";
 
 /** The operations of every module by name. A name that two of them have would hide one. */
@@ -49,9 +52,9 @@ function allOf(modules) {
   return Object.fromEntries(entries);
 }
 const OPERATIONS = allOf([
-  androidParentRules, androidPartRules, androidWindowRules, appleBackgroundRules, appleFilterRules, appleImageRules, appleMaskRules, applePlaceRules, appleSizeRules, appleStrokeRules, appleViewRules, barRules, callbackRules, carouselRules,
+  androidParentRules, androidPartRules, androidWindowRules, appleAnchorRules, appleBackgroundRules, appleFilterRules, appleImageRules, appleMaskRules, applePlaceRules, appleSizeRules, appleStrokeRules, appleViewRules, appleWeightRules, barRules, callbackRules, carouselRules,
   composeDefaultRules, composeRules, directionRules, edgeRules, flutterButtonRules, flutterDefaultRules, flutterTypographyRules,
-  gtkDesktopRules, gtkPlaceRules, gtkSizeRules, insetRules, limitRules, notchRules, pairRules, scrollRules, toolbarRules,
+  gtkDesktopRules, gtkPlaceRules, gtkSizeRules, insetRules, limitRules, notchRules, pairRules, scrollRules, toolbarRules, transformedColorRules,
 ]);
 const byInput = new Map();
 for (const [platform, { rules: list }] of Object.entries(rules.platforms))

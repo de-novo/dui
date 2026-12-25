@@ -160,3 +160,91 @@ fn a_text_scale_multiplies_the_used_font_size() {
     assert_eq!(text(None), (20.0, 25.0, 20.0));
     assert_eq!(text(Some(1.5)), (30.0, 37.5, 20.0));
 }
+
+/// A measurer that reads the style as the painter's does: the own ascent and descent of the
+/// font, 0.9 and 0.2 of the size, unless the style gives others.
+struct Overridden(DeterministicTextMeasurer);
+
+impl Overridden {
+    fn extent(style: &TextStyle) -> (f64, f64) {
+        let size = style.font.size;
+        let glyphs = style.font.glyphs.unwrap_or_default();
+        glyphs.font_extent((size * 0.9, size * 0.2), size)
+    }
+}
+
+impl TextMeasurer for Overridden {
+    fn measure(&mut self, text: &str, style: &TextStyle, width: Option<f64>) -> TextMeasure {
+        self.0.measure(text, style, width)
+    }
+
+    fn first_available_font_metrics(&mut self, style: &TextStyle) -> Option<(f64, f64)> {
+        Some(Self::extent(style))
+    }
+
+    fn shaped_font_metrics(&mut self, _: &str, style: &TextStyle) -> Option<(f64, f64)> {
+        let (ascent, descent) = Self::extent(style);
+        Some((ascent.round(), descent.round()))
+    }
+}
+
+/// The baseline of the first line of 20px text and the height of its box.
+fn overridden(styles: &[(P, sm::StyleValue)]) -> (f64, f64) {
+    let mut root = sized_text_root("root", "one", 200.0);
+    root.style.push(declaration(P::FontSize, px(20.0)));
+    for (property, value) in styles {
+        root.style.push(declaration(*property, value.clone()));
+    }
+    let mut measurer = Overridden(DeterministicTextMeasurer::default());
+    let tree = layout_test_tree_with_measurer(root, &mut measurer);
+    let node = box_by_id(&tree, "root");
+    (node.text_lines[0].baseline - node.y, node.height)
+}
+
+#[test]
+fn a_style_gives_the_ascent_and_the_descent_of_the_font() {
+    let number = |value| sm::StyleValue::Number { value };
+    let ascent = (P::FontAscentOverride, number(1.1));
+    let descent = (P::FontDescentOverride, number(0.4));
+    assert_eq!(overridden(&[]), (18.0, 22.0));
+    assert_eq!(overridden(std::slice::from_ref(&ascent)), (22.0, 26.0));
+    assert_eq!(overridden(std::slice::from_ref(&descent)), (18.0, 26.0));
+    let normal = (P::FontAscentOverride, keyword("normal"));
+    assert_eq!(overridden(&[normal, descent.clone()]), (18.0, 26.0));
+    // In a line of its own height the leading goes around the given extent: 30 and 40px high.
+    let line = (P::LineHeight, px(40.0));
+    assert_eq!(overridden(&[ascent, descent, line]), (27.0, 40.0));
+}
+
+/// A font that brings 2px after each letter for its size, as Apple's system font does.
+struct Tracked;
+
+impl TextMeasurer for Tracked {
+    fn measure(&mut self, text: &str, style: &TextStyle, _: Option<f64>) -> TextMeasure {
+        let glyphs = style.font.glyphs.unwrap_or_default();
+        let own = if glyphs.without_tracking { 0.0 } else { 2.0 };
+        TextMeasure {
+            width: text.chars().count() as f64 * (10.0 + own + style.font.letter_spacing),
+            height: 20.0,
+            ascent: 16.0,
+        }
+    }
+}
+
+#[test]
+fn a_text_loses_the_spacing_of_its_font_and_keeps_that_of_its_style() {
+    let width = |styles: &[(P, sm::StyleValue)]| {
+        let mut root = sized_text_root("root", "one", 200.0);
+        for (property, value) in styles {
+            root.style.push(declaration(*property, value.clone()));
+        }
+        let tree = layout_test_tree_with_measurer(root, &mut Tracked);
+        box_by_id(&tree, "root").text_lines[0].width
+    };
+    let none = (P::FontTracking, keyword("none"));
+    let spacing = (P::LetterSpacing, px(1.0));
+    assert_eq!(width(&[]), 36.0);
+    assert_eq!(width(&[(P::FontTracking, keyword("auto"))]), 36.0);
+    assert_eq!(width(std::slice::from_ref(&none)), 30.0);
+    assert_eq!(width(&[none, spacing]), 33.0);
+}

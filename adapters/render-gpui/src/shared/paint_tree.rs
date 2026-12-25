@@ -139,6 +139,7 @@ impl<'a> SharedPainter<'a> {
         self.paint_steps(&steps, window, cx);
         // Blend modes and backdrop filters whose backdrop is the page.
         self.paint_page(root, &steps, window, cx);
+        self.paint_selection_handles(root, window);
     }
 
     fn paint_steps(&self, steps: &[Step<'a>], window: &mut Window, cx: &mut App) {

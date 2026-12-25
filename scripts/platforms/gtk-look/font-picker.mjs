@@ -41,7 +41,7 @@ function size(facts, above) {
   };
 }
 
-/// The names of the fonts, each in its own font as far as the app says, and the chosen one.
+/// The names of the fonts, each in its own font, and the chosen one.
 function list(facts, above, { edge, ink, chosen }) {
   const [frame, row, name] = [facts.node(ID, "scrolledwindow"), facts.node(ID, "row"), facts.label(ID, 2).frame];
   return {
@@ -115,7 +115,6 @@ export function fontPicker(facts, { edge, ink, chosen, field, filter, bar }) {
       { if: ["!has:every-font"], what: "The fonts that are installed" },
       { if: ["!slot:size"], what: "The size of the font" },
       { if: [DIALOG], what: "The reference host draws the chooser without the window of its dialog" },
-      "The face of each font in the list; the names stand in the font of the app",
       "The thumb beside the list, which follows the scroll position",
     ],
   );

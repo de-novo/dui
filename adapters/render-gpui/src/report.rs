@@ -565,7 +565,7 @@ pub fn analyze_model(model: &Value, env: &RenderEnv) -> RenderReport {
             &effective_env,
             &mut report,
         );
-        inline_svg::report_foreign_references(root, &mut report);
+        inline_svg::page_references::report(root, &mut report);
     }
     glyph_smoothing::leave_document();
     report

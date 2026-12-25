@@ -22,6 +22,7 @@ mod constraint_layout;
 mod container_units;
 mod containment;
 mod content_box;
+mod content_rows;
 mod controls;
 mod decoration_area;
 mod document_scope;
@@ -149,7 +150,7 @@ pub use scroll::{
 use std::collections::BTreeSet;
 pub use table::{BorderSide, BoxArea, CollapsedBorder};
 pub use text_rules::mask_text;
-pub use text_selection::{SelectionBox, TextSelectionBoxes, text_selection_boxes};
+pub use text_selection::{SelectionBox, SelectionEnd, TextSelectionBoxes, text_selection_boxes};
 pub(crate) use text_style::first_font_layout_metrics;
 pub use text_style::resolved_text_style;
 pub use units::{LengthUnits, LengthUnitsById};

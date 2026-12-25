@@ -131,6 +131,13 @@ export function radio(facts) {
   });
 }
 
+/// The white that a knob has in the dark, as see-through as its color over the track says.
+function whiteOver(facts, id) {
+  const { knob, trackStart } = facts.case(id).scenes.dark.measured;
+  const [shown, under] = [knob.color, trackStart].map((color) => parseInt(color.slice(1, 3), 16));
+  return `#ffffff${Math.round((255 * (shown - under)) / (255 - under)).toString(16)}`;
+}
+
 /// The track is a capsule: its top edge leaves the corner where a circle of half its
 /// height does, which the host's `edgeStart` probe records.
 function switchTrack(facts) {
@@ -151,6 +158,8 @@ function switchTrack(facts) {
       checkedLeft: round(width - found.x - found.width),
     };
   });
+  // In the dark the knob is a white through which the track shows, on or off, dimmed or tinted.
+  facts.add("switchKnob", { light: "#ffffff", dark: whiteOver(facts, id("regular", "checked")), source: "measured" });
   const knobStyle = (style) => without(style, "checkedLeft");
   // In the dark AppKit draws the knob in one layer with its shadow, which then no layer names. That
   // layer is as much larger than the knob as the light shadow reaches, and the picture darkens by
@@ -176,15 +185,12 @@ function switchTrack(facts) {
         {
           name: "knob",
           source: "measured",
-          style: { position: "absolute", background: facts.color("switchKnob", id("regular"), "knob", "color"), boxShadow: layerShadows(facts, "switchShadow", id("regular"), [cast, cast]), ...knobStyle(knob.regular) },
+          style: { position: "absolute", background: "$switchKnob", boxShadow: layerShadows(facts, "switchShadow", id("regular"), [cast, cast]), ...knobStyle(knob.regular) },
           when: [
             ...knob.entries.map((entry) => ({ if: entry.if, style: knobStyle(entry.style) })),
             {
               if: ["checked"],
-              style: {
-                left: knob.regular.checkedLeft,
-                background: facts.color("switchKnobOn", id("regular", "checked"), "knob", "color"),
-              },
+              style: { left: knob.regular.checkedLeft },
             },
             ...knob.entries.map((entry) => ({
               if: [...entry.if, "checked"],
@@ -200,6 +206,7 @@ function switchTrack(facts) {
 /// A switch, and before it the words that SwiftUI gives it: they keep their color when it is disabled.
 export function toggle(facts) {
   const { sizes, part } = switchTrack(facts);
+  const { row, track } = cardSwitch(facts);
   // The words and the gap after them are as large before a switch of any size.
   const gap = gapOf(facts, "switch-swiftui-regular-checked", "regular", part.style.width);
   return {
@@ -208,8 +215,8 @@ export function toggle(facts) {
     root: {
       name: "root",
       style: { alignItems: "center", color: "$controlText" },
-      when: [{ if: ["slot:label|content"], style: { gap } }, cardSwitch(facts)],
-      parts: [text("content", "content"), text("label", "label"), part],
+      when: [{ if: ["slot:label|content"], style: { gap } }, row],
+      parts: [text("content", "content"), text("label", "label"), { ...part, when: [...(part.when ?? []), track] }],
     },
   };
 }

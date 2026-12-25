@@ -30,6 +30,16 @@
       "widget": {"type":"SwiftUI.Button","arguments":{"_":"Go","buttonStyle":"borderedProminent"},"modifiers":[{"name":"environment","arguments":{"_":"\\.controlActiveState","value":".inactive"}}]},
       "proves": {"modifiers/0":["SwiftUICore.EnvironmentValues.controlActiveState"]},
       "gives": {"tag":"SwiftUI.Button","control":{"kind":"button","look":"appkit","variant":"bordered-prominent","state":["inactive"]},"slots":{"label":["Go"]}}
+    },
+    {
+      "widget": {"type":"SwiftUI.List","arguments":{"content":[{"type":"SwiftUICore.Text","arguments":{"_":"Mail"},"modifiers":[{"name":"badge","arguments":{"_":4}}]}]},"modifiers":[{"name":"environment","arguments":{"_":"\\.badgeProminence","value":".increased"}}]},
+      "proves": {"modifiers/0":["SwiftUI.SwiftUICore.EnvironmentValues.badgeProminence"]},
+      "gives": {"tag":"SwiftUI.List","control":{"kind":"list","look":"appkit"},"content":[{"tag":"list-row","control":{"look":"appkit","kind":"list-row","numbers":{"prominentBadge":1}},"slots":{"badge":["4"]},"content":[{"tag":"SwiftUICore.Text","content":["Mail"]}]}]}
+    },
+    {
+      "widget": {"type":"SwiftUI.List","arguments":{"content":[{"type":"SwiftUICore.Text","arguments":{"_":"Mail"},"modifiers":[{"name":"badge","arguments":{"_":4}}]}],"listStyle":"sidebar"},"modifiers":[{"name":"environment","arguments":{"_":"\\.sidebarRowSize","value":".small"}}]},
+      "proves": {"modifiers/0":["SwiftUI.SwiftUICore.EnvironmentValues.sidebarRowSize"]},
+      "gives": {"tag":"SwiftUI.List","control":{"kind":"list","look":"appkit","variant":"sidebar","size":"small"},"content":[{"tag":"list-row","control":{"look":"appkit","kind":"list-row"},"slots":{"badge":["4"]},"content":[{"tag":"SwiftUICore.Text","content":["Mail"]}]}]}
     }
   ]
 }

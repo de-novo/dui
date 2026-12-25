@@ -6,51 +6,16 @@
 // common color, and the ink of its text the color furthest from that. A pixel is inked when it
 // is at least halfway from the ground to the ink.
 
-/** How far apart two colors are in the channel that differs most. */
-export const spread = (a, b) => Math.max(...a.map((value, at) => Math.abs(value - b[at])));
-
-export const colorAt = (picture, x, y) => {
-  const offset = (y * picture.width + x) * picture.channels;
-  return [0, 1, 2].map((channel) => picture.pixels[offset + channel]);
-};
-
-/** The colors of the pixels whose middle lies in a frame, as far as the picture shows it. */
-function colorsIn(picture, { x, y, width, height }) {
-  const colors = [];
-  const [right, bottom] = [Math.min(Math.round(x + width), picture.width), Math.min(Math.round(y + height), picture.height)];
-  for (let row = Math.max(Math.round(y), 0); row < bottom; row += 1)
-    for (let column = Math.max(Math.round(x), 0); column < right; column += 1) colors.push(colorAt(picture, column, row));
-  return colors;
-}
-
-function mostCommon(colors) {
-  const counts = new Map();
-  for (const color of colors) counts.set(String(color), (counts.get(String(color)) ?? 0) + 1);
-  const [color] = [...counts].reduce((best, one) => (one[1] > best[1] ? one : best));
-  return color.split(",").map(Number);
-}
+import { colorsIn, furthest, inked, mostCommon, rowsOf, spread } from "./pixels.mts";
 
 /** How many rows of pixels in a frame show ink. */
-function inkRows(picture, frame, ground, ink) {
-  const top = Math.max(Math.round(frame.y), 0);
-  const rows = Array.from({ length: Math.max(0, Math.min(Math.round(frame.y + frame.height), picture.height) - top) }, (_, at) => colorsIn(picture, { ...frame, y: top + at, height: 1 }));
-  return rows.filter((colors) => inked(colors, ground, ink) > 0).length;
-}
+const inkRows = (picture, frame, ground, ink) => rowsOf(picture, frame).filter((colors) => inked(colors, ground, ink) > 0).length;
 
 /** The colors just outside a frame. A frame that is `tight` around its ink may hold more ink
  * than ground, so its ground is read there. */
 function around(picture, { x, y, width, height }) {
   const side = (left, top, wide, high) => colorsIn(picture, { x: left, y: top, width: wide, height: high });
   return [side(x - 2, y - 2, width + 4, 1), side(x - 2, y + height + 1, width + 4, 1), side(x - 2, y, 1, height), side(x + width + 1, y, 1, height)].flat();
-}
-
-const furthest = (colors, ground) => colors.reduce((best, color) => (spread(color, ground) > spread(best, ground) ? color : best), ground);
-
-/** How many of the colors lie at least halfway from the ground to the ink. */
-function inked(colors, ground, ink) {
-  const way = ink.map((value, at) => value - ground[at]);
-  const length = way.reduce((sum, value) => sum + value * value, 0);
-  return colors.filter((color) => color.reduce((sum, value, at) => sum + (value - ground[at]) * way[at], 0) >= length / 2).length;
 }
 
 /** The fewest inked pixels with which a text shows: what is less, such as the last row of a
@@ -122,6 +87,9 @@ const inPixels = (frame, margin, scale) => ({ ...frame, x: (frame.x + margin) * 
  * whole control. */
 function namedFrames(one, margin, scale) {
   const parts = one.parts ?? {};
+  // A view of several lines says where each stands, and has no label. AppKit only says how large
+  // the lines are.
+  const labels = [...(parts.labels ?? []), ...(parts.lines ?? []).filter(({ frame }) => frame)];
   // AppKit has a rect for the title of every control, also of one without a title: there it is
   // the whole control, whose pixels are compared as they are.
   const title = parts.labels || !textsOf(one).some(Boolean) ? undefined : one.cell?.titleRect ?? parts.titleFrame ?? parts.textRect ?? parts.contentFrame;
@@ -131,7 +99,7 @@ function namedFrames(one, margin, scale) {
   const placed = (frame) => inPixels({ ...frame, x: frame.x - (inset.left ?? 0), y: frame.y - (inset.top ?? 0) }, margin, scale);
   return [
     ...(title ? [{ frame: title }] : []),
-    ...(parts.labels ?? []).map(({ text, frame }) => ({ name: typeof text === "string" ? text : undefined, frame })),
+    ...labels.map(({ text, frame }) => ({ name: typeof text === "string" ? text : undefined, frame })),
     ...words.map(([name, { x, y, width, height }]) => ({ name, frame: { x, y, width, height, tight: true } })),
   ].map(({ name, frame }) => ({ name, frame: placed(frame) }));
 }

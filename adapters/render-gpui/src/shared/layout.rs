@@ -28,6 +28,8 @@ pub struct SharedLayout {
     drawing_text: Rc<DrawingTextLayouts>,
     /// Where the selected text is highlighted.
     pub(super) selection: Rc<dui_layout::TextSelectionBoxes>,
+    /// Whether text is drawn as a browser draws it.
+    web: bool,
 }
 
 impl SharedLayout {
@@ -44,14 +46,18 @@ impl SharedLayout {
         first_line::locate(&mut context, &self.tree.root);
         native_paint::follow_containers(&self.tree.root, &mut context);
         super::text_selection::prepare(&mut context, &model, env, self.selection.clone());
+        context.placeholders =
+            super::placeholder::collect(&context, &crate::collect_tokens(&model), env);
         Some(context)
     }
 
-    /// Report each page face that did not load and each `@font-face` rule that takes no part.
+    /// Report each page face that did not load, each `@font-face` rule that takes no part and
+    /// each axis of the system font that is not drawn.
     pub fn report_page_fonts(&self, report: &mut crate::RenderReport) {
         for issue in self.fonts.report() {
             report.push(issue);
         }
+        super::system_font_report::add(report, &self.tree.root, self.web);
     }
 }
 
@@ -73,12 +79,8 @@ pub fn layout_shared(
         .or_else(|| source.components.first().map(|entry| entry.id.clone()))
         .ok_or_else(|| "model has no components".to_owned())?;
     let coverage = GlyphCoverage::default();
-    let mut measurer = GpuiTextMeasurer::new(
-        text_system,
-        coverage.clone(),
-        text_font::is_web(model),
-        env.device_scale,
-    );
+    let web = text_font::is_web(model);
+    let mut measurer = GpuiTextMeasurer::new(text_system, coverage.clone(), web, env.device_scale);
     let mut missing_by_probe = BTreeMap::new();
     for probe in ["한국어", "中文漢字", "😀"] {
         let style = TextStyle {
@@ -130,6 +132,7 @@ pub fn layout_shared(
         probe_missing,
         missing_by_probe,
         fonts,
+        web,
     })
 }
 

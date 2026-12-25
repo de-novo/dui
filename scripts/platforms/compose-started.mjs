@@ -66,6 +66,13 @@ const paging = (from, velocity, more = {}) => ({
   ...more,
 });
 
+/** A carousel of ten items 180 wide in a view 400 wide, from its first item, whose last two items
+ * snap 180 and 220 into the view by their keylines, as the Compose host measured them
+ * (`CarouselLayout.multiBrowse`). */
+const CAROUSEL = { pageSize: 180, pageCount: 10, bounds: [0, 1580], snapPositions: [0, 0, 0, 0, 0, 0, 0, 0, 180, 220], dragDelta: 0, frameMs: 16, density: 1, framesLate: 1 };
+/** The host sums what the fling scrolled in floats, and the pager shows whole pixels. */
+const carousel = (behavior, velocity) => ({ call: `carousel.CarouselDefaults.${behavior}`, values: { from: 0 }, velocity, ...CAROUSEL, tolerance: WHOLE });
+
 /** A box between anchors at 0, 200 and 400, on a screen of 16 ms frames at a density of 1. */
 const anchoring = (call, values, velocity) => ({ call, values, velocity, anchors: [0, 200, 400], frameMs: 16, density: 1 });
 
@@ -191,6 +198,10 @@ export const CASES = {
   "SharedContentState.prepareTransitionWithInitialVelocity.default.handed": handed("default"),
   "SharedContentState.prepareTransitionWithInitialVelocity.tween.handed": handed("tween"),
   "SharedContentState.prepareTransitionWithInitialVelocity.spring.handed": handed("spring"),
+  "CarouselDefaults.singleAdvanceFlingBehavior": carousel("singleAdvanceFlingBehavior", 2000),
+  "CarouselDefaults.singleAdvanceFlingBehavior.slow": carousel("singleAdvanceFlingBehavior", 300),
+  "CarouselDefaults.multiBrowseFlingBehavior": carousel("multiBrowseFlingBehavior", 3000),
+  "CarouselDefaults.noSnapFlingBehavior": { call: "carousel.CarouselDefaults.noSnapFlingBehavior", values: { from: 0 }, velocity: 2000, framesLate: 1, tolerance: FLOATS },
   "PagerState.animateScrollToPage": { call: "PagerState.animateScrollToPage", values: { from: 0, to: 1 }, pageSize: 400, visiblePages: 1, framesLate: 1, tolerance: WHOLE },
   "PagerState.animateScrollToPage.far": { call: "PagerState.animateScrollToPage", values: { from: 0, to: 5 }, pageSize: 400, visiblePages: 1, framesLate: 1, tolerance: WHOLE },
   "TransformableStateKt.animatePanBy": { call: "TransformableStateKt.animatePanBy", values: low(300), tolerance: SUMS },

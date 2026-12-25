@@ -270,6 +270,11 @@ fn percentage_query_width_through_stretched_fractional_grid_item() {
         ),
         (true, 120.)
     );
+    // CSS Grid §6.6: the automatic minimum of an item is zero in columns with a minimum of
+    // zero, whatever it holds. In plain `1fr` columns it counts the contents.
+    let automatic = || vec![declaration(P::MinWidth, keyword("auto"))];
+    assert_eq!(case(false, vec![], automatic(), vec![]), (true, 150.));
+    assert!(!case(true, vec![], automatic(), vec![]).0);
     assert!(!case(true, vec![], vec![], vec![]).0);
     assert!(
         !case(
@@ -285,7 +290,6 @@ fn percentage_query_width_through_stretched_fractional_grid_item() {
         (P::AspectRatio, sm::StyleValue::Number { value: 2. }),
         (P::GridColumnStart, sm::StyleValue::Number { value: 3. }),
         (P::MaxWidth, length(50., sm::LengthUnit::Percent)),
-        (P::MinWidth, keyword("auto")),
     ] {
         assert!(
             !case(false, vec![], vec![declaration(property, value)], vec![]).0,
@@ -633,6 +637,41 @@ fn inline_size_container_shrink_to_fit_flex_item_keeps_cqw_unresolved() {
         }),
         "{probe:?}"
     );
+}
+
+/// Chrome 161: a row of 400 with a box of 100 leaves the growing container 300. Without its
+/// containment the content of 500 would be its automatic minimum.
+#[test]
+fn a_growing_container_takes_the_free_space_whatever_it_holds() {
+    use sm::StyleProperty as P;
+    let sized = |id, width| {
+        let mut one = element(id, "div", Vec::new());
+        one.style.push(declaration(P::Width, width));
+        one.style.push(declaration(P::Height, px(10.0)));
+        sm::Node::Element(one)
+    };
+    let probe = sized("cq-probe", length(50.0, sm::LengthUnit::Cqw));
+    let mut container = displayed(
+        element("container", "div", vec![sized("wide", px(500.0)), probe]),
+        "flex",
+    );
+    container.style.extend([
+        declaration(P::ContainerType, keyword("inline-size")),
+        declaration(P::Direction, keyword("column")),
+        declaration(P::Width, length(100.0, sm::LengthUnit::Percent)),
+        declaration(P::Grow, sm::StyleValue::Number { value: 1.0 }),
+        declaration(P::FlexBasis, length(0.0, sm::LengthUnit::Percent)),
+    ]);
+    let children = vec![sized("side", px(100.0)), sm::Node::Element(container)];
+    let mut row = displayed(element("row", "div", children), "flex");
+    row.style.push(declaration(P::Width, px(400.0)));
+    let (tree, facts) =
+        layout_test_tree_facts(element("root", "div", vec![sm::Node::Element(row)]));
+    assert!(facts["container"].inline_size_input_proven);
+    assert!((box_by_id(&tree, "container").width - 300.0).abs() < 0.001);
+    let probe = box_by_id(&tree, "cq-probe");
+    assert!((probe.width - 150.0).abs() < 0.001, "{probe:?}");
+    assert!(probe.unresolved.is_empty(), "{probe:?}");
 }
 
 #[test]

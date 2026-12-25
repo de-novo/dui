@@ -89,3 +89,13 @@ test("the title of an action in the bar of Material is in capitals without lette
     assert.deepEqual([name, textTransform, letterSpacing], [name, "uppercase", 0]);
   }
 });
+
+test("a layout hands the insets of a toolbar and the ground of a search field to the control", async () => {
+  const { androidLayout } = await import("./android.mjs");
+  const view = (written) => androidLayout("bar.xml", `<${written} xmlns:android="http://schemas.android.com/apk/res/android"/>`, { direction: "ltr" })[0];
+  const bar = view('Toolbar android:title="Page" android:contentInsetStart="40dp"');
+  assert.deepEqual(bar.control.numbers, { "inset-start": 40 });
+  assert.equal(bar.parts, undefined);
+  const { control } = view('SearchView android:queryHint="Find" android:queryBackground="#ff0000"');
+  assert.deepEqual(control.parts.map(({ part, style }) => [part, style[0].value.value]), [["surface", "#ff0000ff"]]);
+});

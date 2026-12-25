@@ -1,7 +1,7 @@
 //! Turns the short value form of a look table into model values.
 
 use super::hsv::Hsv;
-use super::table::{Amount, Linear, Values};
+use super::table::{Amount, Factors, Linear, Values};
 use crate::source_model::{
     LengthExpressionNode as Node, LengthUnit, RotateDegrees, RotateOperation, RoundStrategy,
     StyleProperty as P, StyleValue as V, TransformOperation, accepts_style_value,
@@ -16,6 +16,8 @@ pub(super) trait Context {
     fn color(&self, token: &str) -> Result<String, String>;
     fn number(&self, name: &str) -> Result<f64, String>;
     fn author(&self, property: P) -> Option<V>;
+    /// What the app says of the node that a repetition stands for.
+    fn author_of_item(&self, property: P) -> Option<V>;
     fn text_unit(&self) -> LengthUnit;
 }
 
@@ -177,7 +179,12 @@ fn convert(property: P, value: &Value, context: &dyn Context) -> Result<V, Strin
                 .get("author")
                 .and_then(Value::as_str)
                 .ok_or("author names a property")?;
-            match context.author(self::property(author)?) {
+            // `"author": "item:rowDividerColor"`: what the app gives the node of a repeated slot.
+            let said = match author.strip_prefix("item:") {
+                Some(name) => context.author_of_item(self::property(name)?),
+                None => context.author(self::property(author)?),
+            };
+            match said {
                 // `"as": "hue"`: the brightest color of the hue of the app's color.
                 Some(V::Color { value, .. })
                     if object.get("as").is_some_and(|form| form == "hue") =>
@@ -284,6 +291,7 @@ fn text_value(property: P, text: &str, context: &dyn Context) -> Result<V, Strin
         ("%", LengthUnit::Percent),
         ("dp", LengthUnit::Dp),
         ("em", LengthUnit::Em),
+        ("lh", LengthUnit::Lh),
     ] {
         if let Some(number) = text.strip_suffix(suffix).and_then(|n| n.parse().ok()) {
             return Ok(length(number, unit));
@@ -370,12 +378,10 @@ fn whole_points(percent: f64, fixed: f64) -> V {
     }
 }
 
-/// The number a length grows with: one when it names none.
+/// The number a length grows with: all that it names multiplied, or one when it names none.
 fn times(linear: &Linear, context: &dyn Context) -> Result<f64, String> {
-    linear
-        .times
-        .as_deref()
-        .map_or(Ok(1.0), |name| context.number(name))
+    let names = linear.times.as_ref().map_or(&[][..], Factors::names);
+    names.iter().map(|name| context.number(name)).product()
 }
 
 /// The length or number at the start of the line of a [`Linear`]: zero when it names none.

@@ -61,6 +61,16 @@ test("a window whose styles do not name a title has no bar", () => {
   assert.deepEqual(names(undefined), ["title", "toolbar", "content"]);
 });
 
+test("a toolbar gives the items it names for the middle and for before the title to those places", () => {
+  const item = (itemIdentifier, more) => ({ type: "AppKit.NSToolbarItem", arguments: { itemIdentifier, ...more } });
+  const bar = { type: "AppKit.NSToolbar", arguments: { centeredItemIdentifiers: ["save"], items: [item("open"), item("back", { isNavigational: true }), item("save"), item("add"), item(".flexibleSpace"), item("find")] } };
+  const { slots } = barSlots({ toolbar: [bar] }, "window", {});
+  const names = (items) => items.map(({ arguments: given }) => given.itemIdentifier);
+  const places = [slots.leading, slots.preceding, slots.center, slots.following, slots.toolbar[0].arguments.items];
+  assert.deepEqual(places.map(names), [["back"], ["open"], ["save"], ["add"], ["find"]]);
+  assert.equal("centeredItemIdentifiers" in slots.toolbar[0].arguments, false);
+});
+
 test("a view of a title bar stands under it unless it names the end", () => {
   const view = (layoutAttribute) => ({ type: "AppKit.NSTitlebarAccessoryViewController", arguments: { layoutAttribute } });
   const { slots } = barSlots({ accessory: [view(".trailing"), view(undefined)] }, "window", {});

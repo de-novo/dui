@@ -1,0 +1,7 @@
+<Toolbar xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="240dp"
+    android:layout_height="wrap_content"
+    android:subtitle="Second"
+    android:subtitleTextColor="#208040"
+    android:title="Title"
+    android:titleTextColor="#c04020" />

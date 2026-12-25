@@ -1,7 +1,6 @@
 // One builder per control kind the UIKit host measured. Each reads its measured cases and
 // returns the control's entry of rules/controls/uikit.v1.json. Every other kind comes from the
 // `cupertino` look, which the table extends.
-import { alertAction, alertDialog } from "./alert.mjs";
 import { backButton, navigationBar, toolbar, toolbarButton } from "./bars.mjs";
 import { button, buttonToggle } from "./buttons.mjs";
 import { calendar } from "./calendar.mjs";
@@ -14,15 +13,20 @@ import { controlGroup, iconLabel, labeledValue, menuPicker } from "./layout.mjs"
 import { groupBox } from "./group.mjs";
 import { listRow } from "./list.mjs";
 import { colorButton } from "./color-well.mjs";
+import { loadingRing, scrollIndicator, textCursor } from "./live.mjs";
 import { gauge } from "./meters.mjs";
 import { expander } from "./outline.mjs";
-import { pageIndicator } from "./page-dots.mjs";
+import { pageDot, pageIndicator } from "./page-dots.mjs";
 import { page } from "./page.mjs";
+import { passwordField } from "./secret-fields.mjs";
+import { plainButton } from "./plain-buttons.mjs";
 import { progressRing } from "./ring.mjs";
+import { divider, link, textLabel } from "./plain.mjs";
 import { search, token } from "./search.mjs";
 import { listSection } from "./sections.mjs";
 import { segment, segmentedControl } from "./segments.mjs";
 import { slider } from "./sliders.mjs";
+import { rowCheck, rowHandle } from "./row-marks.mjs";
 import { splitView } from "./split.mjs";
 import { stepper } from "./steppers.mjs";
 import { tabSidebar, tabSidebarItem } from "./sidebar.mjs";
@@ -34,7 +38,6 @@ import { progress, toggle } from "./values.mjs";
 import { pickerWheel } from "./wheels.mjs";
 
 export const CONTROLS = {
-  "alert-dialog": alertDialog,
   "back-button": backButton,
   button,
   "button-group": controlGroup,
@@ -43,7 +46,7 @@ export const CONTROLS = {
   chip: token,
   "color-button": colorButton,
   "date-picker": datePicker,
-  "dialog-action": alertAction,
+  divider,
   "drop-down-list": menuPicker,
   "empty-state": emptyState,
   expander,
@@ -52,16 +55,24 @@ export const CONTROLS = {
   "group-box": groupBox,
   "icon-label": iconLabel,
   "labeled-value": labeledValue,
+  link,
   list,
   "list-row": listRow,
   "list-section": listSection,
   "list-section-header": sectionHeader,
   "navigation-bar": navigationBar,
   page,
+  "page-dot": pageDot,
   "page-indicator": pageIndicator,
+  "password-field": passwordField,
   "picker-wheel": pickerWheel,
+  "plain-button": plainButton,
   "progress-bar": progress,
   "progress-ring": progressRing,
+  "refresh-indicator": loadingRing,
+  "row-check": rowCheck,
+  "row-handle": rowHandle,
+  scrollbar: scrollIndicator,
   "search-field": search,
   segment,
   "segmented-control": segmentedControl,
@@ -76,7 +87,9 @@ export const CONTROLS = {
   table,
   "table-row": tableRow,
   "text-area": textArea,
+  "text-cursor": textCursor,
   "text-field": field,
+  "text-label": textLabel,
   toolbar,
   "toggle-button": buttonToggle,
   "toolbar-button": toolbarButton,

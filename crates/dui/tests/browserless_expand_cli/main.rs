@@ -37,6 +37,7 @@ mod platform_values;
 mod redirect_edges;
 mod refused_stylesheets;
 mod remote_fixture;
+mod remote_images;
 mod remote_resources;
 mod remote_stylesheets;
 mod request_mocks;

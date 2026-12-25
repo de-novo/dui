@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "description": "The size of an NSTableView, and how its columns take it (`resized` of the columns in content.v1.json). Measured on macOS 26.5.",
+  "platforms": {
+    "macos": {
+      "types": {
+        "AppKit.NSTableView": {
+          "$also": true,
+          "frame": {
+            "ownSize": true
+          },
+          "columnAutoresizingStyle": {
+            "through": "frame"
+          }
+        }
+      }
+    }
+  },
+  "inputs": {
+    "macOS": [
+      {
+        "verdict": "converted",
+        "where": "the widths of the columns",
+        "inputs": [
+          "AppKit.NSTableView.columnAutoresizingStyle"
+        ]
+      }
+    ]
+  }
+}

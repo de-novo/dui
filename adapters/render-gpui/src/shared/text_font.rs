@@ -140,6 +140,19 @@ impl Metrics {
         }
     }
 
+    /// The metrics of the first available font of the style, which may put others in place of
+    /// the ascent and the descent. The descriptors of a web font did so in its file already.
+    fn overridden(self, style: &TextStyle) -> Self {
+        let glyphs = style.font.glyphs.unwrap_or_default();
+        let (ascent, descent) =
+            glyphs.font_extent((self.ascent, self.descent), style.font.size.max(0.0));
+        Self {
+            ascent,
+            descent,
+            ..self
+        }
+    }
+
     /// The line gap as the style places it: nowhere (`fontLeading: none`), or whole and under
     /// the line (`below`). The other two metrics are rounded as the style says.
     fn styled(self, style: &TextStyle) -> Self {
@@ -180,6 +193,11 @@ pub(super) fn metrics(system: &WindowTextSystem, font: &Font, size: f64) -> Metr
     raw_metrics(system, system.resolve_font(font), size).corrected(&font.family)
 }
 
+/// The metrics of the first available font of a style.
+fn own_metrics(system: &WindowTextSystem, font: &Font, style: &TextStyle) -> Metrics {
+    metrics(system, font, style.font.size.max(0.0)).overridden(style)
+}
+
 fn raw_metrics(system: &WindowTextSystem, id: gpui::FontId, size: f64) -> Metrics {
     let pixels = px(size as f32);
     let gap = crate::text_shadow::installed_fonts()
@@ -201,7 +219,6 @@ fn raw_metrics(system: &WindowTextSystem, id: gpui::FontId, size: f64) -> Metric
 /// The metrics of the first available font, whatever text there is.
 pub(super) fn first_metrics(system: &WindowTextSystem, style: &TextStyle, web: bool) -> Metrics {
     // A Latin letter stays in the first font of the list.
-    let size = style.font.size.max(0.0);
     styled_runs(system, "x", style, web).first().map_or(
         Metrics {
             ascent: 0.0,
@@ -210,7 +227,7 @@ pub(super) fn first_metrics(system: &WindowTextSystem, style: &TextStyle, web: b
             rounding: MetricsRounding::Nearest,
             below: 0.0,
         },
-        |run| metrics(system, &run.font, size).styled(style),
+        |run| own_metrics(system, &run.font, style).styled(style),
     )
 }
 
@@ -225,6 +242,11 @@ pub(super) fn line_extent(
     web: bool,
 ) -> (f64, f64) {
     let size = style.font.size.max(0.0);
+    // Only a style that gives other metrics asks which of the fonts is its own.
+    let own = (style.font.glyphs)
+        .filter(|glyphs| glyphs.ascent.is_some() || glyphs.descent.is_some())
+        .and_then(|_| styled_runs(system, "x", style, web).into_iter().next())
+        .map(|run| system.resolve_font(&run.font));
     let parts = line.runs.iter().map(|shaped| {
         if cfg!(target_os = "macos") && shaped.glyphs.iter().any(|glyph| glyph.is_emoji) {
             return emoji_metrics(size);
@@ -236,7 +258,11 @@ pub(super) fn line_extent(
             Some(run) => metrics(system, &run.font, size),
             None => raw_metrics(system, shaped.font_id, size),
         };
-        font.styled(style)
+        if own == Some(shaped.font_id) {
+            font.overridden(style).styled(style)
+        } else {
+            font.styled(style)
+        }
     });
     let first = first_metrics(system, style, web);
     joined(std::iter::once(first).chain(parts))
@@ -272,13 +298,23 @@ pub(super) fn x_height(system: &WindowTextSystem, id: FontId, size: f64, web: bo
     let size = px(size.max(0.0) as f32);
     let top = || {
         let ink = system.typographic_bounds(id, size, 'x').ok()?;
-        Some(ink.origin.y + ink.size.height).filter(|top| *top > px(0.0))
+        ink_top(ink, system.advance(id, size, 'x').ok()?)
     };
     let height = web
         .then(top)
         .flatten()
         .unwrap_or_else(|| system.x_height(id, size));
     Some(f64::from(f32::from(height))).filter(|height| *height > 0.0)
+}
+
+/// The top of the ink of a glyph. The text system of the browser and of Linux gives the box of
+/// its advance in place of the one of its ink, which says nothing about the ink.
+fn ink_top(
+    ink: gpui::Bounds<gpui::Pixels>,
+    advance: gpui::Size<gpui::Pixels>,
+) -> Option<gpui::Pixels> {
+    let of_advance = ink.origin == gpui::Point::default() && ink.size.width == advance.width;
+    Some(ink.origin.y + ink.size.height).filter(|top| !of_advance && *top > px(0.0))
 }
 
 /// Families without a usable average character width. Chrome gives a text field in one of
@@ -340,7 +376,7 @@ pub(super) fn field_character_widths(
         return advance('0').map(|width| (width, width));
     }
     let average = advance('x')?;
-    let ascent = metrics(system, &run.font, size).ascent.round();
+    let ascent = own_metrics(system, &run.font, style).ascent.round();
     Some((average.max(average.round()), ascent))
 }
 
@@ -418,7 +454,7 @@ pub(super) fn face(
     let Some(run) = styled_runs(system, "x", style, web).into_iter().next() else {
         return crate::decoration::Face::default();
     };
-    let line = metrics(system, &run.font, size.into());
+    let line = own_metrics(system, &run.font, style);
     let (ascent, descent) = (line.ascent as f32, line.descent as f32);
     let below = em_box(&run.font).unwrap_or(descent / (ascent + descent).max(f32::EPSILON));
     let underline = crate::text_shadow::installed_fonts()
@@ -654,6 +690,17 @@ mod tests {
     use super::*;
 
     #[test]
+    fn the_box_of_an_advance_is_not_the_ink_of_a_glyph() {
+        let bounds = |x: f32, y: f32, width: f32, height: f32| gpui::Bounds {
+            origin: gpui::point(px(x), px(y)),
+            size: gpui::size(px(width), px(height)),
+        };
+        let advance = gpui::size(px(8.0), px(19.0));
+        assert_eq!(ink_top(bounds(0.5, 0.0, 7.0, 8.7), advance), Some(px(8.7)));
+        assert_eq!(ink_top(bounds(0.0, 0.0, 8.0, 19.0), advance), None);
+    }
+
+    #[test]
     fn a_line_with_emoji_has_the_room_chrome_gives_it() {
         // Font size, height and baseline of a line of one emoji.
         for (size, height, baseline) in [
@@ -700,6 +747,37 @@ mod tests {
             let (over, under) = joined([arial(size), korean(size)].into_iter());
             assert_eq!((over + under, over), (height, baseline), "{size}");
         }
+    }
+
+    #[test]
+    fn a_style_replaces_the_ascent_and_the_descent_of_its_font() {
+        // The font of the iPhone at 17 points: 0.952 and 0.241 of the size.
+        let font = Metrics {
+            ascent: 0.967 * 17.0,
+            descent: 0.211 * 17.0,
+            gap: 0.0,
+            below: 0.0,
+            rounding: MetricsRounding::Nearest,
+        };
+        let mut style = TextStyle::default();
+        style.font.size = 17.0;
+        assert_eq!(font.overridden(&style), font);
+        style.font.glyphs = Some(dui_layout::GlyphShape {
+            ascent: Some(0.952),
+            metrics: MetricsRounding::None,
+            ..dui_layout::GlyphShape::default()
+        });
+        let ascent = font.overridden(&style);
+        assert_eq!(
+            (ascent.ascent, ascent.descent),
+            (0.952 * 17.0, 0.211 * 17.0)
+        );
+        style.font.glyphs = Some(dui_layout::GlyphShape {
+            descent: Some(0.241),
+            ..style.font.glyphs.unwrap_or_default()
+        });
+        let (over, under) = font.overridden(&style).styled(&style).line();
+        assert!((over - 16.184).abs() < 1e-9 && (under - 4.097).abs() < 1e-9);
     }
 
     #[test]

@@ -141,7 +141,7 @@ func ringProbes(_ view: UIView) -> [String: Probe] {
 /// top. `box` is the picture UIKit draws the ring in.
 func ringProbes(of box: CGRect) -> [String: Probe] {
   let size = box.width
-  let top = CGRect(x: box.minX + size * 0.42, y: box.minY, width: size * 0.16, height: size * 0.36)
+  let top = CGRect(x: box.minX + size * 0.42, y: box.minY, width: size * 0.16, height: size / 3)
   var probes: [String: Probe] = ["tick": .mark(top, background: around)]
   for turn in 0..<8 {
     let (angle, radius) = (CGFloat(turn) * .pi / 4, size * 0.35)

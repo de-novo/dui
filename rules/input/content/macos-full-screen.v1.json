@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "description": "The bars of a window that fills the screen, as the headers of the macOS 26 SDK describe them (NSTitlebarAccessoryViewController.h, NSToolbar.h) and as SwiftUI documents windowToolbarFullScreenVisibility(_:). A test cannot open such a window without covering the screen of the user.",
+  "platforms": {
+    "macos": {
+      "types": {
+        "AppKit.NSWindow": {"$also": true, "isMenuBarVisible": null},
+        "AppKit.NSTitlebarAccessoryViewController": {"$also": true, "fullScreenMinHeight": null},
+        "AppKit.NSToolbar": {"$also": true, "fullScreenAccessoryViewMinHeight": null, "fullScreenAccessoryViewMaxHeight": null},
+        "SwiftUI.NavigationStack": {"$also": true, "isFullScreen": null, "isMenuBarVisible": null, "fullScreenVisibility": {"only": ["automatic", "visible", "onHover", ".automatic", ".visible", ".onHover"]}}
+      },
+      "modifiers": {
+        "windowToolbarFullScreenVisibility": {"on": "navigation-bar", "gives": {"_": "fullScreenVisibility"}}
+      }
+    }
+  },
+  "inputs": {
+    "macOS": [
+      {"verdict": "converted", "where": "the bars of a window that fills the screen", "inputs": ["AppKit.NSTitlebarAccessoryViewController.fullScreenMinHeight", "AppKit.NSToolbar.fullScreenAccessoryViewMaxHeight", "AppKit.NSToolbar.fullScreenAccessoryViewMinHeight", "SwiftUI.SwiftUICore.View.windowToolbarFullScreenVisibility(_:)", "SwiftUI.WindowToolbarFullScreenVisibility.visible"]}
+    ]
+  }
+}

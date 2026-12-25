@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "platform": "iOS",
+  "cases": [
+    {"facts":[["UIKit.UIView.backgroundColor",{"api":"UIKit.UIColor.init(patternImage:)","args":{"patternImage":{"value":{"path":"images/tile.png","width":24,"height":16,"scale":2}}}}]],"proves":{"facts/0/1/api":"UIKit.UIColor.init(patternImage:)"},"gives":[{"style":[["fillLayers",{"kind":"fillLayers","layers":[{"paint":{"kind":"image","reference":{"kind":"project","path":"images/tile.png"}},"size":{"kind":"explicit","width":{"value":12,"unit":"dp"},"height":{"value":8,"unit":"dp"}},"position":{"x":{"alignment":0},"y":{"alignment":0}},"repeat":{"x":"repeat","y":"repeat"},"origin":"borderBox"}]}]]}]}
+  ]
+}

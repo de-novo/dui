@@ -1,8 +1,12 @@
 [English](../en/platform-inventory.md) | 简体中文 | [한국어](../ko/platform-inventory.md)
+> 2026-12-25：英文版新增了更严格的图片比较规则（列出未参与比较的用例及其原因；4 x 4 pt 的方块全部不同，或文字行数不同，即为 `different`；在原位附近找不到的文字也为 `different`；4 x 4 pt 的方块朝同一方向偏差超过 9 级时最多为 `near`；外观未描述的变体为 `limited`；以及该规则的两个局限）。本译文尚未同步。
+> 2026-12-24：英文版新增了在没有 San Francisco 字体的系统上把 Cupertino 图片留给 Mac 判定的状态（`needsMac`），以及代替工具包自有图形的简单形状的说明。本译文尚未同步。
+> 2026-12-24：英文版新增了 GTK 树中编辑中单元格的编辑器（`editor`），以及用各自字体书写字体名称的字体选择器的说明。本译文尚未同步。
 > 2026-12-24：英文版新增了静止的 Compose 轮播（`compose-carousels.v1.json`）、Flutter 的展开面板、搜索页面和控件内部按钮的工具提示（`visibleTooltip`），以及 GTK 的排序箭头、快捷键分区和编辑中的数字单元格，还有写明图中实际文字的数值用例（`shows`）以及文字判定 `textWrong` 的新规则。本译文尚未同步。
 > 2026-12-24：英文版新增了显示模型的 GTK 列表、网格和表格的部件（分区标题、树的箭头、排序标记）、字体选择器，以及 GTK 各渲染器的文字基线。本译文尚未同步。
 > 2026-12-24：英文版新增了应用交给 Compose 共享元素的速度（`prepareTransitionWithInitialVelocity`）所产生的偏移。本译文尚未同步。
 > 2026-12-24：英文版关于文字移位的说明新增了 GTK 窗口标题和滑块数值所用的 `text-nearest-point`。本译文尚未同步。
+> 2026-12-24：英文版新增了应用交给 Compose 共享元素的速度（`prepareTransitionWithInitialVelocity`）所产生的偏移，以及 material3 轮播的抛掷（`CarouselDefaults`，由关键线决定的 `snapPositions`）。本译文尚未同步。
 > 2026-12-24：英文版新增了 GTK 的“关于”与应用选择对话框、树的展开图片、在 Linux 上运行 Flutter 宿主的方法、检查日期与时间对话框中所输入文本的规则（`entered`），以及新的 GTK 与 Flutter 比较数字。本译文尚未同步。
 > 2026-12-24：英文版新增了随滚动移动的 Compose 栏（`compose-moved-bars.v1.json`）、用指示按钮和菜单显示放不下的项目的 Compose 行（`compose-overflow.v1.json`）、在自己的窗口中显示的 Compose 对话框、面板和菜单（`compose-windows.v1.json`）、关闭的 GTK 控件与某一时刻的画面（`gtk-shown.v1.json`）、来自其他布局、菜单、时钟和启动画面的 Android 部分（`android-parts.v1.json`）、从路由取得返回、抽屉按钮和标题的 Flutter 栏（`flutter-routes.v1.json`），以及 Flutter 动画在显示时刻的值和由上层传下来的值（`flutter-animations.v1.json`、`flutter-handed-down.v1.json`）的规则。本译文尚未同步。
 > 2026-12-24：英文版新增了以 `result` 接收应用代码所生成内容的规则（`flutter-builders.v1.json`、`compose-lazy-items.v1.json`、`compose-texts.v1.json`、`gtk-model-lists.v1.json`）。本译文尚未同步。
@@ -18,7 +22,7 @@
 > 2026-12-24：英文版新增了测量并比较带应用色调的 UIKit 用例的方法（`uikit-tints.mjs`）以及 iOS 文本区域的测量方法。本译文尚未同步。
 > 2026-12-24：英文版新增了通过 Android 和 Flutter 自身的 API 逐个设置样式值的用例（`android-layouts`、`flutter-styles`），以及这些用例发现但模型尚无法表达的值。本译文尚未同步。
 > 2026-12-24：英文版新增了 GTK 和 Android 放置文字时的取整规则（`text-point`、`text-pixel`）、窗口末端跳过的像素数的输出，以及更新后的 GTK 对比数字。本译文尚未同步。
-> 2026-12-24：英文版新增了将视图之间的 Auto Layout 约束、可视化格式、`autoresizingMask` 和 `CALayer` 约束转换为 `edgeConstraint` 的规则及测量值（系统间距、控件的抗拉伸优先级）、指明之后被修改的约束的 `id` 与 `of`、源代码读取器尚不能提供的事实，以及图片对比中已知差异的列表（`gap`），以及对齐矩形（`alignmentRectInsets`）和应用给出的轨道、滑块颜色的处理，还有 AppKit 数值宿主（`appkit-value-host`），以及在 iPhone 模拟器上绘制的相同用例（`--iphone`、`iphone-values`）及其已知差异，以及带有应用自有背景视图的弹出框（`popoverLayoutMargins`、`arrowHeight()`）的规则。本译文尚未同步。
+> 2026-12-24：英文版新增了将视图之间的 Auto Layout 约束、可视化格式、`autoresizingMask` 和 `CALayer` 约束转换为 `edgeConstraint` 的规则及测量值（系统间距、控件的抗拉伸优先级）、指明之后被修改的约束的 `id` 与 `of`、源代码读取器尚不能提供的事实，以及图片对比中已知差异的列表（`gap`），以及对齐矩形（`alignmentRectInsets`）和应用给出的轨道、滑块颜色的处理，还有 AppKit 数值宿主（`appkit-value-host`），以及在 iPhone 模拟器上绘制的相同用例（`--iphone`、`iphone-values`）及其已知差异的新列表，以及带有应用自有背景视图的弹出框（`popoverLayoutMargins`、`arrowHeight()`）的规则。本译文尚未同步。
 > 2026-12-24：英文版新增了 SwiftUI 文字宽度、省略号前填满的末行以及遮盖文字宽度的规则。本译文尚未同步。
 > 2026-12-24：英文版新增了导航打开或关闭的 Android 窗口动画（`navigation` 事实、`android-windows.v1.json`）、资源的 complex 值、path interpolator 的点表、随时间改变数值的动画矢量图（`animatedVector` 事实：路径数据、修剪、旋转、颜色）、带 `fromId`/`toId`/`reversible` 过渡的动画选择器（`animatedSelector` 事实），启动画面图标动画的时长（`getTotalDuration`），以及 Flutter 页面路由的过渡（`route` 事实：按主题构建器和平台选择的过渡、路由自身的时长，以及下方页面如何跟随上方路由，以及在 Flutter 宿主中测得的 Android 两个页面）。本译文尚未同步。
 > 2026-12-24：英文版新增了 Compose 以动画驱动的滚动（`animateScrollTo`、`animateScrollBy`、可见项的 `animateScrollToItem`、分页的 `animateScrollToPage`）以及 `TransformableState` 的缩放、平移和旋转（`animateZoomBy`、`animatePanBy`、`animateRotateBy`、`animateBy`）。本译文尚未同步。
@@ -138,7 +142,15 @@
 
 > 2026-12-24：英文版新增了 macOS 控件选项（胶囊形状、无箭头的弹出按钮、垂直与圆形滑块、边框种类等）的名称与测量方法，以及新的对比数量。本译文尚未同步。
 
+> 2026-12-24：英文版新增关于仅在某一状态下改变的 macOS 按钮选项、窗口栏的布局、表单（sheet）尺寸、集合视图布局、iOS 编辑中列表的标记按钮状态掩码、菜单调色板以及控件自身尺寸对比的说明。本译文尚未同步。
+
 > 2026-12-24：英文版新增 Flutter 的分页表格与搜索视图、Compose 的 `ScrollField`，以及新的 Flutter 对比数字。本译文尚未同步。
+
+> 2026-12-24：英文版新增 GTK 工具提示、打开的列表、最大化与全屏窗口，以及含多个分区的快捷键窗口的测量。本译文尚未同步。
+
+> 2026-12-24：英文版新增 GTK 字段打开的列表、最大化与全屏窗口的转换，以及 Cupertino 日期滚轮各自的选中条。本译文尚未同步。
+
+> 2026-12-25：英文版新增了 Cupertino 日期与时间滚轮的列宽规则以及字体光学尺寸的说明。本译文尚未同步。
 
 [参考输入](../../scripts/platforms/sources.json)定义采集范围，不依赖演示项目的使用情况。可选的快照步骤需要 Python 3.10 以上版本、Xcode SDK 26.5 和 Cargo 缓存中的 GPUI 0.3.0。已有文件会跳过。更新时请使用新目录。SDK 数据保留在本地。
 

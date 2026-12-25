@@ -31,13 +31,16 @@ function twelfths(height) {
 }
 
 /// The part between two numbers in one unit, repeated: its ticks at the whole points AppKit
-/// rounds them to, and the number beside the exact place of the first.
-function scale(facts, unit) {
+/// rounds them to, and the number beside the exact place of the first. The scale goes on `before`
+/// its origin where that is not at the start of the ruler.
+function scale(facts, unit, before = false) {
   const { step, by } = UNITS[unit];
   const [ticks, digit] = ["ticks", "digit"].map((name) => facts.probe(id(unit), name));
   const one = ticks.filter(({ x }) => x < Math.round(step));
-  const times = Array.from({ length: Math.ceil(LENGTH / step) }, (_, at) => String(at * by));
-  const at = (index) => ({ times: "item", dp: step, plus: round((index * step) / one.length + 0.5), floor: true });
+  const times = Array.from({ length: Math.ceil(LENGTH / step) }, (_, at) => String(before ? -(at + 1) * by : at * by));
+  const place = { times: "item", dp: before ? -step : step };
+  const from = before ? -step : 0;
+  const at = (index) => ({ ...place, plus: round(from + (index * step) / one.length + 0.5), floor: true });
   const tick = ({ height }, index) => {
     const part = twelfths(height + 1);
     return {
@@ -48,8 +51,8 @@ function scale(facts, unit) {
     };
   };
   return {
-    name: unit,
-    only: [unit === DEFAULT ? `!variant:${others.join("|")}` : `variant:${unit}`],
+    name: before ? `${unit}-before` : unit,
+    only: [...(before ? ["has:origin-offset"] : []), unit === DEFAULT ? `!variant:${others.join("|")}` : `variant:${unit}`],
     repeat: times.length,
     parts: [
       ...one.map(tick),
@@ -58,7 +61,7 @@ function scale(facts, unit) {
         source: "measured",
         texts: times,
         style: {
-          position: "absolute", left: { times: "item", dp: step, plus: Math.floor(digit.x) }, top: { times: "rule-thickness", dp: 1, plus: 4 - DEFAULTS["rule-thickness"] },
+          position: "absolute", left: { ...place, plus: round(from + Math.floor(digit.x)) }, top: { times: "rule-thickness", dp: 1, plus: 4 - DEFAULTS["rule-thickness"] },
           whiteSpace: "nowrap", fontSize: 9, lineHeight: 12, color: "$label",
         },
       },
@@ -92,7 +95,7 @@ export function ruler(facts) {
           parts: [
             { name: "line", source: "measured", style: { ...across, top: 0, height: 1, background: color("rulerLine", "line") } },
             { name: "edge", source: "measured", style: { ...across, bottom: 0, height: edge.height, background: color("rulerEdge", "edge") } },
-            { name: "scale", style: { position: "absolute", top: 0, left: room("origin-offset") }, parts: Object.keys(UNITS).map((unit) => scale(facts, unit)) },
+            { name: "scale", style: { position: "absolute", top: 0, left: room("origin-offset") }, parts: [false, true].flatMap((before) => Object.keys(UNITS).map((unit) => scale(facts, unit, before))) },
           ],
         },
       ],

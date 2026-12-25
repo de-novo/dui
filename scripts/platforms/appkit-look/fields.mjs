@@ -3,7 +3,7 @@ import { round, sized } from "./facts.mjs";
 import { plain, selectable, text } from "./shared.mjs";
 import { arrows } from "./buttons.mjs";
 import { boxParts, DRAWN, markParts } from "./marks.mjs";
-import { chevron, magnifier } from "../shapes.mjs";
+import { chevron, cross, magnifier } from "../shapes.mjs";
 
 /// The radius of a circle whose edge, half a point inside its top, lies `inset` points
 /// from where the circle's box begins: r − √(r − ¼) = inset.
@@ -71,7 +71,9 @@ export function field(facts, kind = "text-field", token = "fieldBorder") {
   const corner = radiusAt(facts.probe(id("regular"), "edgeStart") + 1) - 1;
   return {
     source: "field",
-    plain: plain(entries),
+    // The rounded bezel is the one a field has without a word for it, and a field that shows its
+    // placeholder is the same field.
+    plain: [...plain(entries), "rounded", "placeholder"],
     open: [{ if: ["focused"], what: "The focus ring and the text cursor" }],
     root: {
       name: "field",
@@ -150,13 +152,16 @@ export function label(facts) {
     paddingX: facts.case(id(size)).geometry.alignmentRectInsets.left,
     fontSize: facts.cell(id(size)).font.pointSize,
   }));
+  const { fontSize, ...room } = regular;
+  // In a row of a table a label has the ink of the row, and that of a cell view its font too.
+  const inRow = ["small", "large"].map((size) => ({ if: [`has:in-${size}-row`], style: { fontSize: facts.case(`table-${size}-rows`).parts.font.pointSize } }));
   return {
     source: "field",
     plain: plain(entries),
     root: {
       name: "text",
-      style: { color: "$label", ...regular },
-      when: entries,
+      style: room,
+      when: [{ if: ["!has:in-row"], style: { color: "$label" } }, { if: ["!has:in-group"], style: { fontSize } }, ...entries, ...inRow],
       parts: [text("text", "text"), text("content", "content")],
     },
   };
@@ -175,7 +180,7 @@ export function search(facts) {
   });
   look.source = "search";
   look.plain = plain([...start.entries, ...look.root.when.filter((entry) => entry.if[0]?.startsWith("size:"))]);
-  look.open = [...look.open, DRAWN("The magnifier")];
+  look.open = [...look.open, DRAWN("The magnifier"), { if: ["slot:text"], ...DRAWN("The clear button") }];
   Object.assign(look.root.style, { position: "relative", ...start.regular });
   look.root.parts = [
     ...markParts(facts, {
@@ -187,8 +192,46 @@ export function search(facts) {
       when: [{ if: ["disabled"], style: { color: facts.color("magnifierDisabled", id("regular", "disabled"), "magnifier", "color") } }],
     }),
     ...look.root.parts,
+    clearButton(facts),
   ];
   look.root.when = [...look.root.when, ...start.entries];
+  return look;
+}
+
+/// The button that empties a search field once something is typed: a disc at its end, in the color of
+/// the magnifier, and a cross that shows the field through it.
+export function clearButton(facts) {
+  const id = (size, ...states) => ["search-field-text", size, ...states].join("-");
+  const disc = sized((size) => {
+    const { x, y, width, height } = facts.probe(id(size), "clear");
+    return { right: round(facts.frame(id(size)).width - x - width), top: y, width, height, borderRadius: width / 2 };
+  });
+  const paler = facts.color("magnifierDisabled", id("regular", "disabled"), "clear", "color");
+  return {
+    name: "clear",
+    source: "measured",
+    only: ["slot:text", "!variant:toolbar"],
+    style: { position: "absolute", background: facts.color("magnifier", id("regular"), "clear", "color"), ...disc.regular },
+    when: [...disc.entries, { if: ["disabled"], style: { background: paler } }, { if: ["variant:sidebar"], style: { background: "$sidebarSearchMark" } }],
+    parts: markParts(facts, {
+      name: "clear-cross",
+      id,
+      probe: "cross",
+      draw: (mark) => cross(mark, "drawn"),
+      origin: (size) => facts.probe(id(size), "clear"),
+      style: { color: "$textBackground" },
+      when: [{ if: ["variant:sidebar"], style: { color: "$sidebarSearchFill" } }],
+    }),
+  };
+}
+
+/// The search field on the glass of a sidebar, a darker shape without a line around it.
+export function inSidebar(look, facts) {
+  const color = (token, probe) => facts.color(`sidebarSearch${token}`, "split-view-search", ...probe);
+  look.root.when.push({ if: ["variant:sidebar"], style: { background: color("Fill", ["searchFill"]), boxShadow: "none" } });
+  const dressed = { magnifier: color("Mark", ["searchMark", "color"]), placeholder: color("Hint", ["searchWords", "color"]) };
+  for (const part of look.root.parts)
+    if (dressed[part.name]) part.when = [...(part.when ?? []), { if: ["variant:sidebar"], style: { color: dressed[part.name] } }];
   return look;
 }
 

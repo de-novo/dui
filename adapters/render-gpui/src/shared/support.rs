@@ -153,6 +153,7 @@ pub(crate) fn paints_property(values: &Values, property: &str) -> bool {
         | "caretLayer" | "caretOffsetX" | "caretOffsetY" | "caretAspectRatio" => true,
         // Layout places the highlight of the selected text by these ([`text_selection`]).
         "selectionHighlightHeight" | "selectionHighlightWidth" => true,
+        "selectionHandles" | "selectionHandleColor" => true,
         property if tick_marks::PROPERTIES.contains(&property) => true,
         property if text_background::PROPERTIES.contains(&property) => true,
         "trackGap" => true,

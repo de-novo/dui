@@ -11,7 +11,7 @@ func probes(for kind: String) -> (NSView) -> [String: Probe] {
   case "switch": return toggle
   case "slider": return slider
   case "progress-bar": return bar
-  case "search-field": return { view in field(view).merging(magnifier(view)) { $1 } }
+  case "search-field": return { view in field(view).merging(magnifier(view)) { $1 }.merging(clearButton(view)) { $1 } }
   case "text-field": return { $0 is NSForm ? formProbes($0) : field($0) }
   case "password-field": return { view in field(view).merging(bullets(view)) { $1 } }
   case "autocomplete-field": return { view in field(view).merging(comboButton(view)) { $1 } }
@@ -203,6 +203,7 @@ func bar(_ view: NSView) -> [String: Probe] {
     "filled": .color(4, size.height / 2),
     "rest": .color(size.width - 4, size.height / 2),
     "track": .extent(size.width - 4, size.height / 2),
+    "edge": .edge(.top, along: size.width - 12),
     "corner": .corner(fill: (size.height / 2, size.height / 2), column: 12),
   ]
 }

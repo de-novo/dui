@@ -1,5 +1,6 @@
 // The row of dots that says which of several pages is shown, and the capsule behind it.
 import { round } from "../look-facts.mjs";
+import { disc } from "../shapes.mjs";
 import { film } from "./shared.mjs";
 
 const PLAIN = "page-indicator";
@@ -76,6 +77,26 @@ export function pageIndicator(facts) {
       style: { position: "relative", alignItems: "center", justifyContent: "center", height, paddingX: around },
       when: [{ if: ["slot:content"], style: { height: "auto", paddingY: above } }],
       parts: [under, dot, picture],
+    },
+  };
+}
+
+/// The dot of a page between pictures of the application. It takes the color that a picture has
+/// there. A picture for the shown page alone (`content`) takes the room of the dot.
+export function pageDot(facts) {
+  const { width: size } = facts.case("page-indicator.picture-one").parts.pictures[0];
+  const dot = facts.probe("page-indicator.picture-one", "dot.1");
+  facts.glyph("page-dot", disc(dot, "drawn"));
+  return {
+    source: "pageControl",
+    root: {
+      name: "dot",
+      source: "measured",
+      style: { width: round(size), height: round(size), alignItems: "center", justifyContent: "center" },
+      parts: [
+        { name: "disc", only: ["!slot:content"], glyph: "page-dot", style: { width: dot.width, height: dot.height } },
+        { name: "content", only: ["slot:content"], slot: "content", style: { width: "fill", height: "fill", alignItems: "stretch" } },
+      ],
     },
   };
 }

@@ -7,7 +7,7 @@
         "values": {
           "isEnabled": {"states":{"true":null,"false":"disabled"},"on":["button","menu-button","toggle-button","paste-button","drop-down-list","segmented-control","radio-group","link","checkbox","switch","slider","stepper","text-field","password-field","text-area","date-picker","calendar","color-button","expander"]},
           "activeAppearance": {"states":{"active":null,"unspecified":null,"inactive":"inactive"}},
-          "horizontalSizeClass": {"argument":["SwiftUI.TabView","SwiftUI.NavigationSplitView","UIKit.UISplitViewController"]},
+          "horizontalSizeClass": {"argument":["SwiftUI.TabView","UIKit.UITabBarController","SwiftUI.NavigationSplitView","UIKit.UISplitViewController"]},
           "verticalSizeClass": {"argument":["UIKit.UIBarButtonItem","UIKit.UINavigationController","UIKit.UITabBarController","SwiftUI.NavigationStack","SwiftUI.NavigationView","SwiftUI.TabView"]},
           "editMode": {"argument":["SwiftUI.List","SwiftUI.EditButton","SwiftUI.NavigationStack","SwiftUI.NavigationView"]},
           "calendar": {"argument":["SwiftUI.DatePicker","SwiftUI.MultiDatePicker"]},
@@ -39,6 +39,11 @@
           "$also": true,
           "horizontalSizeClass": null,
           "verticalSizeClass": null,
+          "badgeProminence": {"argument": ["SwiftUI.List", "SwiftUI.Section"]},
+          "sidebarRowSize": {"argument": ["SwiftUI.List"]},
+          "dynamicTypeSize": null,
+          "sizeCategory": null,
+          "headerProminence": null,
           "isLuminanceReduced": null,
           "appearsActive": {"states":{"true":null,"false":"inactive"},"on":["button:bordered-prominent"]},
           "controlActiveState": {"states":{"key":null,"active":null,"inactive":"inactive"},"on":["button:bordered-prominent"]}
@@ -57,12 +62,15 @@
       {"verdict":"needs-context","where":"the colours of the controls","note":"only a window on a Mac or an iPad is inactive; the look has the inactive colours of UIKit controls (activeAppearance), and which controls of SwiftUI follow this value is measured on macOS only","inputs":["SwiftUICore.EnvironmentValues.appearsActive"]}
     ],
     "macOS": [
-      {"verdict":"not-visual","note":"the SDK only lets it be read: it reports where the view is, and what the application then shows is in the tree","inputs":["SwiftUI.FindContext.isPresented","SwiftUI.SwiftUICore.EnvironmentValues.isFocused","SwiftUI.SwiftUICore.EnvironmentValues.isPresented","SwiftUI.SwiftUICore.EnvironmentValues.isSearching","SwiftUI.SwiftUICore.EnvironmentValues.isTabBarShowingSections","SwiftUICore.EnvironmentValues.colorSchemeContrast","SwiftUI.PresentationMode.isPresented"]},
+      {"verdict":"not-visual","note":"the SDK only lets it be read: it reports where the view is, and what the application then shows is in the tree","inputs":["SwiftUI.FindContext.isPresented","SwiftUI.SwiftUICore.EnvironmentValues.isFocused","SwiftUI.SwiftUICore.EnvironmentValues.isPresented","SwiftUI.SwiftUICore.EnvironmentValues.isSearching","SwiftUI.SwiftUICore.EnvironmentValues.isTabBarShowingSections","SwiftUI.SwiftUICore.EnvironmentValues.toolbarLabelStyle","SwiftUICore.EnvironmentValues.colorSchemeContrast","SwiftUI.PresentationMode.isPresented"]},
       {"verdict":"needs-context","where":"the picture that the shader made","note":"the shader has to run; its pictures come from the shader host of the painter","inputs":["SwiftUICore.Shader.image(_:)"]},
       {"verdict":"not-visual","note":"the SDK marks the edit mode as unavailable on macOS","inputs":["SwiftUI.EditMode.isEditing","SwiftUI.SwiftUICore.EnvironmentValues.editMode"]},
       {"verdict":"not-visual","note":"measured on macOS 26.5: 25 controls and texts look the same with it","inputs":["SwiftUICore.EnvironmentValues.isLuminanceReduced"]},
       {"verdict":"not-visual","note":"measured on macOS 26.5: controls, split views, tabs, sidebars and forms look the same with compact and regular","inputs":["SwiftUICore.EnvironmentValues.horizontalSizeClass","SwiftUICore.EnvironmentValues.verticalSizeClass"]},
-      {"verdict":"needs-context","where":"the colours of the text","note":"measured: with increased prominence the label colours turn white with 1, 0.702, 0.349 and 0.2 of alpha; the conversion of colours reads no environment yet","inputs":["SwiftUICore.EnvironmentValues.backgroundProminence"]}
+      {"verdict":"converted","where":"control list","inputs":["SwiftUI.SwiftUICore.EnvironmentValues.badgeProminence","SwiftUI.SwiftUICore.EnvironmentValues.sidebarRowSize"]},
+      {"verdict":"converted","where":"style","note":"measured on macOS 26.5: the label colors over a prominent ground, and the ground that a view without a style of its own takes","inputs":["SwiftUICore.EnvironmentValues.backgroundProminence","SwiftUICore.EnvironmentValues.backgroundStyle"]},
+      {"verdict":"converted","where":"style.fontWeight","note":"measured on macOS 26.5: each weight is drawn with the glyphs of a heavier one","inputs":["SwiftUICore.EnvironmentValues.legibilityWeight"]},
+      {"verdict":"not-visual","note":"measured on macOS 26.5: a text has the same size and picture at every text size of the environment, and a header of a list the same picture with both","inputs":["SwiftUICore.EnvironmentValues.dynamicTypeSize","SwiftUICore.EnvironmentValues.sizeCategory","SwiftUICore.EnvironmentValues.headerProminence"]}
     ]
   }
 }

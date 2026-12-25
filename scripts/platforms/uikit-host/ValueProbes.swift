@@ -101,23 +101,49 @@ func buttonPartProbes(_ view: UIView) -> [String: Probe] {
 }
 
 /// The accessory gauges: the ink along the middle of the bar or across the ring, the colors of what
-/// is filled and what is left, and the texts in their places. A gauge that has only a name shows it
-/// in the place of the value, inside the whole ring, and under the open one.
-func styledGaugeProbes(_ view: UIView) -> [String: Probe] {
-  let size = view.bounds.size
-  if size.width == size.height {
-    let (inside, below) = (CGRect(x: 9.5, y: 17, width: 39, height: 24), size.height - 16)
-    return [
-      "across": .segments(size.height / 2), "ring": .fill(view.bounds, background: around),
-      "rest": .color(CGPoint(x: 2.75, y: size.height / 2)), "filled": .color(CGPoint(x: size.width - 2.75, y: size.height / 2)),
-      "words.value": .text(inside, "40"), "words.inside": .text(inside, "Label"), "words.label": .text(CGRect(x: 14, y: below, width: 30, height: 14), "Label"),
-      "words.minimum": .text(CGRect(x: 14, y: below, width: 14, height: 12), "0"), "words.maximum": .text(CGRect(x: 30, y: below, width: 16, height: 12), "9"),
-    ]
+/// is filled and what is left, and the texts that the style shows in their places. A gauge that has
+/// only a name shows it inside the whole ring, under the open one and over the bar that fills.
+func styledGaugeProbes(_ style: String, isNameOnly: Bool) -> (UIView) -> [String: Probe] {
+  { view in
+    let size = view.bounds.size
+    let isRing = style.contains("circular")
+    let places = isRing ? ringGaugeWords(size) : barGaugeWords(size, bar: gaugeBar(size))
+    let ends = isNameOnly ? [] : ["words.minimum", "words.maximum"]
+    let shown =
+      switch style {
+      case "accessory-linear": ends
+      case "accessory-linear-capacity": isNameOnly ? ["words.start"] : ends + ["words.label", "words.value"]
+      case "accessory-circular": isNameOnly ? ["words.label"] : ends + ["words.value"]
+      default: isNameOnly ? ["words.inside"] : ["words.value"]
+      }
+    let bar = gaugeBar(size)
+    let marks: [String: Probe] =
+      isRing
+      ? [
+        "across": .segments(size.height / 2), "ring": .fill(view.bounds, background: around),
+        "rest": .color(CGPoint(x: 2.75, y: size.height / 2)), "filled": .color(CGPoint(x: size.width - 2.75, y: size.height / 2)),
+      ]
+      : ["bar": .segments(bar), "filled": .extent(CGPoint(x: 60, y: bar)), "track": .extent(CGPoint(x: size.width - 40, y: bar))]
+    return marks.merging(places.filter { shown.contains($0.key) }) { $1 }
   }
-  let bar = size.height > 20 ? 26.5 : size.height / 2
+}
+
+/// The middle of the bar of a linear gauge, which has a name over it when it is higher.
+private func gaugeBar(_ size: CGSize) -> CGFloat { size.height > 20 ? 26.5 : size.height / 2 }
+
+private func ringGaugeWords(_ size: CGSize) -> [String: Probe] {
+  let (inside, below) = (CGRect(x: 9.5, y: 17, width: 39, height: 24), size.height - 16)
+  // The digits begin a little under the ends of the ring, which stand beside them.
+  let ends = below + 5 / 3
+  return [
+    "words.value": .text(inside, "40"), "words.inside": .text(inside, "Label"), "words.label": .text(CGRect(x: 14, y: below, width: 30, height: 14), "Label"),
+    "words.minimum": .text(CGRect(x: 9, y: ends, width: 14, height: 11), "0"), "words.maximum": .text(CGRect(x: 36, y: ends, width: 14, height: 11), "9"),
+  ]
+}
+
+private func barGaugeWords(_ size: CGSize, bar: CGFloat) -> [String: Probe] {
   let side = CGRect(x: 0, y: max(bar - 14, -6), width: 14, height: 20)
   return [
-    "bar": .segments(bar), "filled": .extent(CGPoint(x: 60, y: bar)), "track": .extent(CGPoint(x: size.width - 40, y: bar)),
     "words.minimum": .text(side, "0"), "words.maximum": .text(side.offsetBy(dx: size.width - 14, dy: 0), "9"),
     "words.label": .text(CGRect(x: side.maxX, y: 0, width: 70, height: 22), "Label"), "words.start": .text(CGRect(x: 0, y: 0, width: 70, height: 22), "Label"),
     "words.value": .text(CGRect(x: side.maxX, y: size.height - 15, width: 40, height: 15), "40"),

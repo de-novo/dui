@@ -78,5 +78,13 @@ test("a text in capitals is the host's text only where the model writes capitals
 
 test("a model says how it writes its texts", () => {
   const model = (property, value) => ({ children: [{ style: [{ property, value: { kind: "keyword", value } }] }] });
-  assert.deepEqual([model("textMask", "disc"), model("textMask", "none"), model("textTransform", "uppercase"), model("textTransform", "none"), {}].map(waysToWrite), [["marks"], [], ["uppercase"], [], []]);
+  assert.deepEqual([model("textMask", "disc"), model("textMask", "none"), model("textTransform", "uppercase"), model("textTransform", "none"), model("contentRedaction", "privacy"), model("listMarkerFormat", "{decimal}."), {}].map(waysToWrite), [["marks"], [], ["uppercase"], [], ["marks"], ["markers"], []]);
+});
+
+test("a list has a marker before each paragraph, and a text that shows its spaces a mark for each", () => {
+  const place = (text) => ({ text, frame: frame(0, 0) });
+  const wrong = (text, painted, written) => compareWords([place(text)], [line(painted, 0, 0)], written).wrong.length;
+  const list = "One\nTwo";
+  assert.deepEqual([wrong(list, "1.One2.Two", ["markers"]), wrong(list, "1.One2.Ten", ["markers"]), wrong(list, "1.One2.Two3.", ["markers"]), wrong(list, "1.One2.Two")], [0, 1, 1, 1]);
+  assert.deepEqual([wrong("one two", "one\u2423two", ["spaces"]), wrong("one two", "one\u2423ten", ["spaces"])], [0, 1]);
 });

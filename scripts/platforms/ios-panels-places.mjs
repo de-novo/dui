@@ -3,7 +3,11 @@
 // color, `marks` and `words` the ink in a rect ([x, y, width, height]). `texts.fixed` are the words
 // that iOS writes itself; everything else is what the case gives to the control.
 
+import { BAR_PLACES } from "./ios-bar-places.mjs";
 import { KNOBS } from "./ios-knob-places.mjs";
+import { MENU_PLACES } from "./ios-menu-places.mjs";
+import { PASTE_PLACES } from "./ios-paste-places.mjs";
+import { POPOVER_PLACES } from "./ios-popover-places.mjs";
 import { SHEET_PLACES } from "./ios-sheet-places.mjs";
 
 /// The sheet of text formats stands 8 points from the sides and from the bottom of the screen.
@@ -165,7 +169,7 @@ export const PANELS = {
     texts: { fixed: ["Copy", "More", "Save to Files"] },
     points: { sheet: [300, 60], ...rim(120), line: [200, 104.8], disc: [31, 292], discMiddle: [59, 287] },
     marks: { typed: [38, 36, 38, 40], more: [130, 140, 38, 28], pages: [45, 262, 30, 38], folder: [129, 264, 38, 31] },
-    words: { label: [100, 44, 60, 26], more: [118, 195, 45, 16], copy: [40, 319, 40, 17], save: [108, 318, 90, 18] },
+    words: { label: [100, 44, 60, 26], app: [26, 195, 68, 16], more: [118, 195, 45, 16], copy: [40, 319, 40, 17], save: [108, 318, 90, 18] },
   },
   "share-sheet-link": {
     ...SHARE,
@@ -185,7 +189,7 @@ export const PANELS = {
     words: { ...PICKER.words, title: [165, 26, 72, 24], search: [53, 84, 64, 24] },
   },
   "file-browser": BROWSER,
-  "file-browser-items": { ...BROWSER, slots: { ...BROWSER.slots, leading: ["First"], trailing: [{ block: { color: "#191919", width: 20, height: 20 } }] }, words: { ...BROWSER.words, first: [25, 10, 50, 26] } },
+  "file-browser-items": { ...BROWSER, slots: { ...BROWSER.slots, leading: [{ kind: "toolbar-button", slots: { label: ["First"] } }], trailing: [{ kind: "toolbar-button", variant: "shared", slots: { icon: [{ block: { color: "#191919", width: 20, height: 20 } }] } }] }, words: { ...BROWSER.words, first: [25, 10, 50, 26] } },
   "document-launch-screen": launch({
     middle: 558, sheet: 398, title: 138, slots: { title: ["Notes"], actions: LAUNCH }, texts: { fixed: RECENTS },
     points: { action: [80, 268] }, words: { action: [140, 258, 130, 24] },
@@ -196,5 +200,9 @@ export const PANELS = {
   }),
   "document-launch-screen-uikit": launch({ middle: 495.8, sheet: 273.3, title: 117, slots: { title: ["Notes"] }, texts: { fixed: RECENTS } }),
   ...SHEET_PLACES,
+  ...BAR_PLACES,
+  ...POPOVER_PLACES,
   ...KNOBS,
+  ...PASTE_PLACES,
+  ...MENU_PLACES,
 };

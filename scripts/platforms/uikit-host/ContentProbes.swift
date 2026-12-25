@@ -11,12 +11,18 @@ func listRowProbes(_ view: UIView) -> [String: Probe] {
     "chevron": .markOnFill(CGRect(x: size.width - 24, y: 4, width: 22, height: size.height - 8)),
   ]
   if let title = labelFrame("Title", in: view) { probes["title"] = .markOnFill(title) }
+  let accessories = (view as? UICollectionViewListCell)?.accessories.map(\.accessoryType) ?? []
+  if accessories.contains(.multiselect) {
+    probes["choose"] = .fill(CGRect(x: 2, y: 6, width: 36, height: size.height - 12), background: CGPoint(x: 3, y: 7))
+    probes["check"] = .markOnFill(CGRect(x: 13, y: size.height / 2 - 7, width: 14, height: 14))
+  }
+  if accessories.contains(.reorder) { probes["handle"] = .markOnFill(CGRect(x: size.width - 44, y: size.height / 2 - 12, width: 42, height: 24)) }
   if let picture = pictureFrames(in: view).first { probes["icon"] = .color(CGPoint(x: picture.midX, y: picture.midY)) }
   return probes
 }
 
 /// The grounds of a table and of its rows, the line under the first row and the edge above it,
-/// and the disc before a row that is edited, with the sign on it.
+/// the disc before a row that is edited, with the sign on it, and the handle at its end.
 func listProbes(_ view: UIView) -> [String: Probe] {
   if let list = view as? HostedList { return listSectionProbes(list) }
   guard let table = view as? UITableView, let title = labelFrame("Title", in: view) else { return [:] }
@@ -35,6 +41,8 @@ func listProbes(_ view: UIView) -> [String: Probe] {
     let disc = CGRect(x: 8, y: row.minY + 6, width: 36, height: 36)
     probes["disc"] = .fill(disc, background: disc.origin)
     probes["sign"] = .markOnFill(CGRect(x: 21, y: title.midY - 7, width: 14, height: 14))
+    let handle = CGRect(x: row.maxX - 48, y: title.midY - 14, width: 40, height: 28)
+    probes["handle"] = .mark(handle, background: handle.origin)
   }
   return probes
 }

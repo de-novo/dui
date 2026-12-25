@@ -1,6 +1,8 @@
 //! Checks the names, numbers and slots of a control.
 
-use crate::source_model::control::{Control, ThemeColor, is_color, is_color_name, is_name};
+use crate::source_model::control::{
+    Control, ControlPart, ThemeColor, is_color, is_color_name, is_name,
+};
 use crate::source_model::tree::Node;
 use std::collections::BTreeSet;
 
@@ -35,6 +37,18 @@ pub(super) fn problems(control: &Control, children: &[Node]) -> Vec<(String, Str
         }
         if !given.all(|value| is_color(value)) {
             wrong("must be #rrggbb or #rrggbbaa");
+        }
+    }
+    for (index, ControlPart { part, style, .. }) in control.parts.iter().enumerate() {
+        if !is_name(part) {
+            let field = format!("parts/{index}/part");
+            found.push((field, "must be a lower-case name".to_owned()));
+        }
+        if style.is_empty() {
+            found.push((
+                format!("parts/{index}/style"),
+                "must not be empty".to_owned(),
+            ));
         }
     }
     // Once the control is drawn, the slotted nodes sit inside its parts.

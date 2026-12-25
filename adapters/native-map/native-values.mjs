@@ -17,8 +17,10 @@ import { hasOnly, isColor } from "./native-shapes.mjs";
 import { problem, problemOf, typed, typeOf } from "./value-types.mjs";
 import { FONT_RECIPES } from "./apple-fonts.mjs";
 import { SYMBOL_RECIPES } from "./symbol-configurations.mjs";
+import { CORNER_RECIPES } from "./corner-insets.mjs";
 import { textTab } from "./tab-stops.mjs";
 import { concat, identity, invert, rotation, scaling, translation } from "./native-matrix.mjs";
+import { gradientOfColor } from "./own-gradient.mjs";
 import { meshLayers, meshPoints } from "./mesh-gradient.mjs";
 
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -115,7 +117,8 @@ function variantOf(variants, environment, follows) {
 
 // --- Gradients ---
 
-const gradientOf = (arg) => (arg && typeOf(arg.value) === "gradient" ? arg.value : undefined);
+/** A list of stops; the gradient of a color can stand for one, whose direction another call chooses. */
+const gradientOf = (arg) => (arg && ["gradient", "linearGradient"].includes(typeOf(arg.value)) ? arg.value : undefined);
 function gradient(colors, locations) {
   if (!Array.isArray(colors) || !colors.length || !colors.every(isColor)) return;
   return typed("gradient", { colors, stops: locations });
@@ -153,6 +156,13 @@ const RECIPES = {
     if (!isColor(base) || !inUnit(alpha)) return;
     return typed("color", [...base.slice(0, 3), Math.round(base[3] * alpha)]);
   },
+  // A color of the label hierarchy becomes another one of it, any other lets more through.
+  prominence: (args, { written, labels, shares, platform, environment }) => {
+    const [base, step] = [own(args)?.value, args.prominence?.value];
+    if (!isColor(base) || !Object.hasOwn(shares, step)) return;
+    if (labels.includes(written.self?.value?.api)) return resolveArg({ value: { api: labels[Object.keys(shares).indexOf(step)] } }, platform, environment, 0);
+    return typed("color", [...base.slice(0, 3), Math.round(base[3] * shares[step])]);
+  },
   // SwiftUI mixes in Oklab ("perceptual") unless told to use the device space.
   mix: (args) => {
     const [a, b] = [own(args)?.value, args.with?.value];
@@ -176,6 +186,7 @@ const RECIPES = {
   // The arguments themselves, under the names of the type's members.
   record: (args, { type }) => typed(type, args),
   textTab,
+  ...CORNER_RECIPES,
   ...FONT_RECIPES,
   ...SYMBOL_RECIPES,
   // A record whose members all take one argument.
@@ -285,6 +296,12 @@ const RECIPES = {
     if (items.includes(undefined)) return;
     const locations = items.map((s) => finite(s.location));
     return locations.includes(undefined) ? undefined : gradient(items.map((s) => s.color?.value), locations);
+  },
+  ownGradient: (args) => {
+    const base = own(args)?.value;
+    if (!isColor(base)) return;
+    const { colors, stops } = gradientOfColor(base);
+    return typed("linearGradient", { ...gradient(colors, stops).value, begin: { x: 0.5, y: 0 }, end: { x: 0.5, y: 1 } });
   },
   linearGradient: (args) => {
     const [line, begin, end] = [gradientFrom(args), unitPoint(args.startPoint), unitPoint(args.endPoint)];
@@ -463,7 +480,7 @@ function resolveNode({ api, args = {} }, platform, environment, depth) {
   // A literal number that stands for a length.
   for (const parameter of entry.options.points ?? [])
     if (finite(named[parameter]) !== undefined) named[parameter] = dp(named[parameter].value);
-  return RECIPES[entry.make](named, { ...entry.options, platform, environment }) ?? problem("Unresolved arguments of " + api);
+  return RECIPES[entry.make](named, { ...entry.options, written: args, platform, environment }) ?? problem("Unresolved arguments of " + api);
 }
 
 function resolveArg(arg, platform, environment, depth) {

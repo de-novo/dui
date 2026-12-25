@@ -14,18 +14,19 @@ const loop = (rows, ...modifiers) => node("SwiftUICore.ForEach", { content: rows
 const list = (content, given = {}) => node("SwiftUI.List", { content, ...given });
 const nodes = (one) => [one, ...(one.children ?? []).flatMap(nodes)];
 
-/** For each row the numbers and the symbols in each of its slots. */
+/** For each row the numbers and the controls in each of its slots. */
 function rows(widget) {
   const found = nodes(tree(widget)).filter(({ control }) => control?.kind === "list-row");
   return found.map((row) => {
-    const symbols = (ids) => nodes(row).filter(({ id }) => ids.includes(id)).flatMap(nodes).flatMap(({ symbol }) => symbol?.name ?? []);
-    const slots = Object.entries(row.control.slots ?? {}).map(([name, ids]) => [name, symbols(ids).join(" ")]);
+    const controls = (ids) => nodes(row).filter(({ id }) => ids.includes(id)).flatMap(nodes).flatMap(({ control }) => (control ? [control.kind, ...(control.state ?? [])] : []));
+    const slots = Object.entries(row.control.slots ?? {}).map(([name, ids]) => [name, controls(ids).join(" ")]);
     return [row.control.numbers ?? {}, Object.fromEntries(slots.filter(([, names]) => names))];
   });
 }
 
 const DELETES = { editing: 1, delete: 1 };
-const HANDLE = { trailing: "line.3.horizontal" };
+const MARKED = { choosing: 1 };
+const HANDLE = { trailing: "row-handle" };
 
 test("a loop whose rows can be deleted or moved shows how while the list is edited", () => {
   const both = [loop([text("Ada")], DELETE, MOVE)];
@@ -42,7 +43,7 @@ test("a row can say that it is not deleted or not moved", () => {
 
 test("rows are marked where several can be chosen, and not where one can", () => {
   const content = [text("Ada", call("tag", { _: "a" })), text("Bob", call("tag", { _: "b" }))];
-  assert.deepEqual(rows(list(content, { editMode: "active", selection: ["b"] })), [[{}, { leading: "circle" }], [{}, { leading: "checkmark.circle.fill" }]]);
+  assert.deepEqual(rows(list(content, { editMode: "active", selection: ["b"] })), [[MARKED, { "leading-accessory": "row-check" }], [MARKED, { "leading-accessory": "row-check selected" }]]);
   assert.deepEqual(rows(list(content, { editMode: "active", selection: "b" })), [[{}, {}], [{}, {}]]);
 });
 
@@ -50,7 +51,7 @@ test("a row that is a control already keeps its own parts", () => {
   const link = node("SwiftUI.NavigationLink", { _: "Ada", badge: "3" });
   const [[numbers, slots]] = rows(list([loop([link], DELETE, MOVE)], { editMode: "active", selection: [] }));
   assert.equal(numbers.delete, 1);
-  assert.deepEqual([slots.leading, slots.trailing], ["circle", "line.3.horizontal"]);
+  assert.deepEqual([slots["leading-accessory"], slots.trailing], ["row-check", "row-handle"]);
 });
 
 test("an edit button names the mode in a page and shows a checkmark in a bar", () => {

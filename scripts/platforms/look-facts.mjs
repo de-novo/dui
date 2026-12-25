@@ -16,7 +16,7 @@ export function over(color, under) {
 }
 
 /// Whether two opaque colors differ by at most 2 in every channel.
-const near = (a, b) => channels(a).every((value, at) => Math.abs(value - channels(b)[at]) <= 2);
+export const near = (a, b) => channels(a).every((value, at) => Math.abs(value - channels(b)[at]) <= 2);
 
 export class Facts {
   /// `system`, when given, holds the host's system colors by token (`tokens`) and the window
@@ -107,14 +107,6 @@ export class Facts {
       this.add(`${token}Inactive`, inactive);
       this.inactive[token] = `${token}Inactive`;
     }
-    return `$${token}`;
-  }
-
-  /// A color token of its own name from the light and dark pictures of a case, whether a color of the
-  /// system looks like it or not: for a color that parts of the look name themselves.
-  named(token, id, name, field) {
-    const [light, dark] = ["light", "dark"].map((scheme) => this.probe(id, name, scheme)).map((value) => (field ? value[field] : value));
-    this.add(token, { light, dark, source: "measured" });
     return `$${token}`;
   }
 

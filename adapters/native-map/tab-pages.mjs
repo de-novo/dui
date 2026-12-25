@@ -1,9 +1,11 @@
 // Pages with a bar of tabs: the entry of each page, the one that is chosen, and what stands
 // around the bar. An iPad shows the entries in a sidebar instead, with a heading over each group.
 import { isDeepStrictEqual } from "node:util";
+import { tabItemNumbers } from "./bar-appearance.mjs";
 import { holds } from "./rule-conditions.mjs";
 import { areSwiped, dotsOf } from "./swiped-pages.mjs";
 import { pagesInSidebar } from "./tab-customization.mjs";
+import { asPinned, barAtTop } from "./top-tabs.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const isNode = (value) => !!value && typeof value === "object" && typeof value.type === "string";
@@ -92,17 +94,22 @@ function sideOf({ sides, sized }, given) {
   return { isHidden: side === null, look: { ...(side ? { variant: side } : {}), ...(size && size !== "regular" ? { size } : {}) } };
 }
 
-/** The bar with its entries, and the accessory above it. What is shown over an entry goes with it. */
-function bar(pages, at, { rule, given, boxes }) {
-  const named = pages.map((page, index) => tabOf(page, rule, index === at));
+/** The bar with its entries, and the accessory above it. `itself` names the argument with what the
+ * application gives the bar. What is shown over an entry goes with it. */
+function bar(all, at, { rule, given, boxes, top }) {
+  const pages = top?.pages ?? all;
+  const named = pages.map((page) => tabOf(page, rule, page === all[at]));
   if (named.includes(undefined)) return;
-  const entries = named.map((entry) => asText(entry, rule)).map((entry, index) => (isEntry(pages[index], rule) ? boxes.get(pages[index])(entry) : entry));
+  const shown = (entry, page) => (isEntry(page, rule) ? boxes.get(page)(entry) : entry);
+  const placed = (entry, page) => (top?.isPinned(page) ? asPinned(entry) : entry);
+  const entries = named.map((entry, index) => shown(placed(asText(entry, rule), pages[index]), pages[index]));
   const slots = {};
   const apart = pages.findIndex((page) => isSearch(page, rule));
   if (apart >= 0) slots.search = entries.splice(apart, 1).map(asSearch);
   const accessory = own(given, rule.accessory);
   if (accessory && given.isAccessoryEnabled !== false) slots.accessory = [accessory].flat();
-  return { control: { kind: rule.bar ?? "tab-bar", ...sideOf(rule, given).look }, content: entries, slots };
+  const numbers = { ...tabItemNumbers(own(given, rule.itself)?.arguments), ...top?.numbers };
+  return { control: { kind: rule.bar ?? "tab-bar", ...sideOf(rule, given).look, ...(Object.keys(numbers).length ? { numbers } : {}) }, content: entries, slots };
 }
 
 const row = (entry, facts = {}) => ({ ...entry, control: { kind: ROW, ...facts } });
@@ -167,9 +174,10 @@ export function tabs(found, wrapped, { rule, given }) {
     const dots = dotsOf(entries, chosenPage(pages, given[rule.selected], rule), rule, given);
     if (dots.length) put(found, "page-indicator", dots);
   } else if (!sideOf(rule, given).isHidden) {
-    const made = bar(pages, chosenPage(pages, given[rule.selected], rule), { rule, given, boxes });
+    const top = barAtTop(pages, rule, given);
+    const made = bar(pages, chosenPage(pages, given[rule.selected], rule), { rule, given, boxes, top });
     if (!made) return false;
-    put(found, "tab-bar", [made]);
+    put(found, top ? "top-tabs" : "tab-bar", [made]);
   }
   if (!page) return;
   // What is shown over a view belongs to the page.

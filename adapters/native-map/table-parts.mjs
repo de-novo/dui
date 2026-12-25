@@ -9,9 +9,10 @@ import { contentRules } from "./content-rules.mjs";
 import { editedRow, editingNames, editsIn, editsOf } from "./edited-rows.mjs";
 import { branched, outlineOf, placedRow } from "./outline-rows.mjs";
 import { framed } from "./framed-pictures.mjs";
-import { DRESS, dressOf } from "./row-dress.mjs";
+import { DRESS, dressIn, dressOf, withLineColors } from "./row-dress.mjs";
 import { rowLabel, tintColor } from "./row-labels.mjs";
 import { inColumns } from "./form-rows.mjs";
+import { withCellLines } from "./list-separators.mjs";
 import { holds } from "./rule-conditions.mjs";
 import { spaced } from "./section-spacing.mjs";
 import { scrolled } from "./scroll-position.mjs";
@@ -60,15 +61,17 @@ export function sectionNumbers(kinds, style, hasLines = true) {
   });
 }
 
-/** The rows and the titles of a table with what its style and their place give them. */
-function sectioned(node, { styles, usual, among }, kindOf) {
+/** The rows and the titles of a table with what its style and their place give them, and what the
+ * layout of a collection view says of their lines (`cells`). */
+function sectioned({ cells, ...node }, { styles, usual, among }, kindOf) {
   const given = node.arguments ?? {};
   const style = styles[lastName(given.style)] ?? usual;
   const name = among.find((one) => Array.isArray(given[one]));
   const entries = name ? given[name] : (node.children ?? node.content);
   if (!Array.isArray(entries)) return { ...node, gives: { variant: style } };
   const numbers = sectionNumbers(entries.map((one) => (isEntry(one) ? kindOf(one) : undefined)), style, lastName(given.separatorStyle) !== "none");
-  const told = entries.map((one, at) => (["list-row", "list-section-header"].includes(kindOf(one)) ? { ...one, gives: { variant: style, numbers: numbers[at] } } : one));
+  const numbersOf = (at, kind) => (cells && kind === "list-row" ? withCellLines(numbers[at], cells) : numbers[at]);
+  const told = entries.map((one, at) => (["list-row", "list-section-header"].includes(kindOf(one)) ? { ...one, gives: { variant: style, numbers: numbersOf(at, kindOf(one)) } } : one));
   const output = { ...node, gives: { variant: style } };
   if (name) output.arguments = { ...given, [name]: told };
   else output[node.children ? "children" : "content"] = told;
@@ -127,6 +130,7 @@ function inSections(items, type, control) {
 
 const PROMINENCE = "badgeProminence";
 const TINT = "listItemTint";
+const HEADER = "headerProminence";
 
 /** The badge a row shows at its end, which SwiftUI keeps on the view of the row. A list or a
  * section can say for all its rows how strong a badge is; zero is no badge. `pale` names the number
@@ -158,10 +162,10 @@ function tinted(row, usual) {
 /** A row with the view behind it and its lines, as the app says them. */
 function dressed(row, said) {
   if (!row.control || !Object.keys(said ?? {}).length) return row;
-  const { slots, numbers, unread } = dressOf(said);
+  const { slots, numbers, unread, tints } = dressOf(said);
   const all = { ...row.control.numbers, ...numbers };
   const control = { ...row.control, ...(Object.keys(all).length ? { numbers: all } : {}) };
-  return { ...row, control, slots: { ...row.slots, ...slots }, ...(Object.keys(unread).length ? { unread: [...(row.unread ?? []), ...Object.keys(unread)] } : {}) };
+  return { ...row, control, slots: { ...row.slots, ...slots }, ...(Object.keys(tints).length ? { tints } : {}), ...(Object.keys(unread).length ? { unread: [...(row.unread ?? []), ...Object.keys(unread)] } : {}) };
 }
 
 /** A list with a row around each child that is none. Only inside a list a section is a control: its
@@ -176,20 +180,21 @@ function rowed(list, rule, kindOf) {
     const [title, untitled] = takenOut(one, ["_", "header"]);
     const [footer, rest] = takenOut(untitled, ["footer"]);
     const slots = Object.fromEntries(Object.entries({ title, footer }).filter(([, items]) => items.length));
-    return { ...withRows(rest, around), control, slots };
+    const stands = title.length && lastName(one.arguments?.[HEADER] ?? around.header) === "increased";
+    return { ...withRows(rest, around), control: stands ? { ...control, numbers: { prominent: 1 } } : control, slots };
   };
   // What a list or a section says for all its rows, unless a row says it itself.
-  const said = [...(rule.badges ? [PROMINENCE] : []), ...(rule.labels ? [TINT] : []), ...(rule.dressed ? DRESS : [])];
+  const said = [...(rule.badges ? [PROMINENCE] : []), ...(rule.labels ? [TINT] : []), ...(rule.headers ? [HEADER] : []), ...(rule.dressed ? DRESS : [])];
   const saidIn = (node, around) => {
     const [values, rest] = saidBy(node, said);
-    const { [PROMINENCE]: usual = around.usual, [TINT]: tint = around.tint, ...dress } = values;
-    return [{ ...around, usual, tint, dress: { ...around.dress, ...dress } }, rest];
+    const { [PROMINENCE]: usual = around.usual, [TINT]: tint = around.tint, [HEADER]: header = around.header, ...dress } = values;
+    return [{ ...around, usual, tint, header, dress: dressIn(around.dress, dress) }, rest];
   };
   const rowOf = (given, around) => {
     if (!isNode(given)) return dressed(plainRow(given, around), around.dress);
     const [own, one] = rule.dressed ? saidBy(given, DRESS) : [{}, given];
     const [, shown] = takenOut(one, edit.row);
-    return dressed(edited(shown, one, around), { ...around.dress, ...own });
+    return dressed(edited(shown, one, around), dressIn(around.dress, own));
   };
   const edited = (shown, one, around) => editedRow(plainRow(shown, around), around.edits, one.arguments, rule, chosen.includes(one.arguments?.tag));
   const plainRow = (written, { usual, tint: outerTint }) => {
@@ -217,22 +222,30 @@ function rowed(list, rule, kindOf) {
   };
   function withRows(node, around) {
     const [inside, rest] = saidIn(node, around);
-    return withChildren(rest, (items) => items.flatMap(rowsOf(inside)));
+    return withChildren(rest, (items) => withLineColors(items.flatMap(rowsOf(inside))));
   }
   const edits = editsOf(given, rule);
   if (!rule.loose) return withRows(list, { edits });
   // A tint colors the rows of a section and a row, never those of the list that says it.
   const [around, rest] = saidIn(list, { edits });
   const [[spacing], bare] = takenOut(rest, ["listSectionSpacing"]);
-  const filled = withChildren(bare, (items) => spaced(inSections(items.flatMap(rowsOf({ ...around, tint: undefined })), rule.sections[0], control), spacing));
+  const filled = withChildren(bare, (items) => spaced(inSections(withLineColors(items.flatMap(rowsOf({ ...around, tint: undefined }))), rule.sections[0], control), spacing));
   return { ...filled, gives: { variant, numbers: { sections: 1 } } };
+}
+
+/** What an inner widget says by one argument: its name, or `{ name, type, unless }`, which
+ * takes only an object of that type whose own arguments are not those of `unless`. */
+function tellsOf(one, argument) {
+  if (typeof argument === "string") return one.arguments?.[argument];
+  const value = one.arguments?.[argument.name];
+  return value?.type === argument.type && !holds({ when: argument.unless }, value.arguments ?? {}) ? value : undefined;
 }
 
 /** What the widgets of the classes in `from` say of themselves that the container draws, such as
  * the letter of each section in the index beside a list. */
 function gathered(node, { from, argument, into }) {
   const inside = [node.children, node.content, ...Object.values(node.arguments ?? {})].flat().filter((one) => from.includes(one?.type));
-  const values = inside.flatMap((one) => [argument].flat().map((name) => one.arguments?.[name])).filter((value) => value != null);
+  const values = inside.flatMap((one) => [argument].flat().map((name) => tellsOf(one, name))).filter((value) => value != null);
   return values.length ? { ...node, arguments: { ...node.arguments, [into]: values } } : node;
 }
 

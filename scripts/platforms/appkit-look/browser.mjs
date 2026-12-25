@@ -1,7 +1,7 @@
 // The column browser: columns beside each other with a line after each, and rows whose arrow
 // says that they lead to the next column. A browser that a delegate fills by cells
-// (`cells`) draws the plain rows of older systems. Without titles a column that nothing has
-// filled yet (`empty`) has no line.
+// (`cells`) draws the plain rows of older systems. A column that nothing has filled yet (`empty`)
+// has a line only in a browser that has titles or keeps its columns apart.
 import { sideChevron, triangle } from "../shapes.mjs";
 import { round } from "./facts.mjs";
 import { corner } from "./splits.mjs";
@@ -11,20 +11,24 @@ const CHOSEN = "column-browser-chosen";
 const TITLED = "column-browser-titled";
 const CELLS = "column-browser.cells";
 const cells = ["variant:cells"];
+/// The columns stand apart, each with a line of its own.
+const APART = "titled|separated-columns";
 
 export function columnBrowser(facts) {
   const titled = facts.probe(TITLED, "line");
   const wide = facts.frame(TITLED).width;
   return {
     source: "browser",
-    hands: ["variant", "inactive", "number:titled"],
+    // Cells without a delegate of their own differ in their rows alone.
+    plain: ["cells"],
+    hands: ["variant", "inactive", "number:titled", "number:separated-columns"],
     open: [{ if: ["has:titled"], what: "The titles over the columns: AppKit keeps their room and writes none" }],
     root: {
       name: "browser",
       source: "measured",
       style: { width: "fill", height: "fill", background: "$textBackground", color: "$controlText" },
       // Three columns share the width that the gaps between them leave.
-      when: [{ if: ["has:titled"], style: { paddingTop: titled.y, gap: round((wide - 3 * (titled.x + titled.width)) / 2) } }],
+      when: [{ if: ["has:titled"], style: { paddingTop: titled.y } }, { if: [`has:${APART}`], style: { gap: round((wide - 3 * (titled.x + titled.width)) / 2) } }],
       parts: [{ name: "columns", repeat: "slot:content", style: { grow: 1, flexBasis: 0, minWidth: 0, direction: "row", alignItems: "stretch" }, parts: [{ name: "column", style: { grow: 1, minWidth: 0, direction: "column" }, slot: "item", stretch: true }] }],
     },
   };
@@ -44,7 +48,7 @@ export function browserColumn(facts) {
       parts: [
         // AppKit rounds the end of a column up: a line that ends just under half a point past the
         // exact place is drawn there.
-        { name: "line", source: "measured", style: { position: "absolute", top: 0, bottom: 0, right: -0.49, width: 1, background: facts.color("browserLine", PLAIN, "line", "color") }, when: [{ if: ["has:empty", "!has:titled"], style: { width: 0 } }] },
+        { name: "line", source: "measured", style: { position: "absolute", top: 0, bottom: 0, right: -0.49, width: 1, background: facts.color("browserLine", PLAIN, "line", "color") }, when: [{ if: ["has:empty", `!has:${APART}`], style: { width: 0 } }] },
         { name: "rows", style: { direction: "column" }, slot: "content" },
       ],
     },

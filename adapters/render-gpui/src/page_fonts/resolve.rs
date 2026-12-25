@@ -37,6 +37,8 @@ pub(crate) struct Request {
     pub explicit_axes: Vec<([u8; 4], f32)>,
     pub synthesis: dui_layout::FontSynthesis,
     pub palette: Option<String>,
+    /// Whether the letters keep the spacing that the system font brings for its size.
+    pub tracked: bool,
     key: String,
 }
 
@@ -61,8 +63,9 @@ impl Request {
             .find(|(tag, _)| tag == b"opsz")
             .map(|(_, value)| value);
         let explicit_axes: Vec<_> = axis(Origin::Explicit).collect();
+        let tracked = !super::system_font::untracked(font);
         let key = format!(
-            "{wanted:?}/{}/{optical_size:?}/{explicit_axes:?}/{:?}/{:?}",
+            "{wanted:?}/{}/{optical_size:?}/{explicit_axes:?}/{tracked}/{:?}/{:?}",
             font.size, font.synthesis, font.palette
         );
         Self {
@@ -72,8 +75,28 @@ impl Request {
             explicit_axes,
             synthesis: font.synthesis,
             palette: font.palette.clone(),
+            tracked,
             key,
         }
+    }
+
+    /// What a piece of text asks of the system font, when that is more than Core Text gives it
+    /// on its own and the file of the font is at hand.
+    pub fn of_system_font(font: &TextFont, web: bool) -> Option<Self> {
+        if super::system_font::varied(font, web).is_none() && !super::system_font::untracked(font) {
+            return None;
+        }
+        let page = hidden::page(super::system_font::NAME)?;
+        if !page.unprepared.borrow().is_empty() {
+            return None;
+        }
+        if web {
+            return Some(Self::of(font));
+        }
+        Some(Self::of(&TextFont {
+            weight: super::system_font::app_weight(font.weight),
+            ..font.clone()
+        }))
     }
 }
 
@@ -171,6 +194,9 @@ fn fresh_choice(system: &TextSystem, alias: &str, request: &Request, character: 
         Err(reason) => {
             let failure = (face.planned.family.clone(), reason);
             page.unprepared.borrow_mut().insert(failure);
+            if family.name == super::system_font::NAME {
+                return Choice::Installed(family.name.clone());
+            }
             Choice::Absent
         }
     }
@@ -240,6 +266,9 @@ pub(crate) fn changes(
         },
         palette,
         shape,
+        // Core Text spaces the installed system font for its size.
+        tracked_at: (request.tracked && planned.family == super::system_font::NAME)
+            .then_some(request.size),
     }
 }
 

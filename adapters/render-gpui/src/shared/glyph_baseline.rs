@@ -9,6 +9,9 @@
 use super::style_values::HAIR;
 use dui_layout::PixelSnapping;
 
+/// How far over a device row, in its height, a baseline still lies on it.
+const NOISE: f64 = 0.01;
+
 /// The baseline `y`, in points, moved onto the device row Chrome draws it on.
 pub(crate) fn on_device_row(y: f32, device: f32) -> f32 {
     if device <= 0.0 || !y.is_finite() {
@@ -33,6 +36,15 @@ pub(super) fn snapped(y: f32, device: f32, snapping: PixelSnapping) -> f32 {
     }
 }
 
+/// The baseline `y`, in points, on the first device row that is not over it (`glyphPlacement:
+/// row-under`), as an iPhone draws a line. What sums leave over a row does not count.
+pub(super) fn under(y: f32, device: f32) -> f32 {
+    if device <= 0.0 || !y.is_finite() {
+        return y;
+    }
+    ((f64::from(y) * f64::from(device) - NOISE).ceil() / f64::from(device)) as f32
+}
+
 /// The device row of a baseline at `y` device pixels.
 pub(super) fn row(y: f64) -> i32 {
     (y + 0.5).floor() as i32
@@ -40,7 +52,7 @@ pub(super) fn row(y: f64) -> i32 {
 
 #[cfg(test)]
 mod tests {
-    use super::{on_device_row, snapped};
+    use super::{on_device_row, snapped, under};
     use dui_layout::PixelSnapping;
 
     #[test]
@@ -50,6 +62,14 @@ mod tests {
         assert_eq!(on_device_row(47.75, 1.0), 48.0);
         assert_eq!(on_device_row(19.0, 1.0), 19.0);
         assert_eq!(on_device_row(19.25, 2.0), 19.5);
+    }
+
+    #[test]
+    fn a_line_of_an_iphone_goes_down_to_the_next_row() {
+        assert_eq!(under(24.19, 2.0), 24.5);
+        assert_eq!(under(24.5, 2.0), 24.5);
+        assert_eq!(under(24.501, 2.0), 24.5);
+        assert_eq!(under(44.52, 2.0), 45.0);
     }
 
     #[test]

@@ -178,7 +178,14 @@ fn match_pseudo(
     if pseudo.element
         || matches!(
             pseudo.name.as_str(),
-            "before" | "after" | "first-line" | "first-letter" | "selection" | "backdrop"
+            "before"
+                | "after"
+                | "first-line"
+                | "first-letter"
+                | "selection"
+                | "backdrop"
+                | "placeholder"
+                | "-webkit-input-placeholder"
         )
     {
         return Tri::No;

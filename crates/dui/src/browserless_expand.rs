@@ -78,7 +78,9 @@ mod visual_rects;
 
 pub(crate) use asset_prefix::valid_asset_prefix;
 pub(crate) use container_fixed_point::expand_container_query_fixed_point;
-pub(crate) use evidence_props::{EXECUTED_ASSET_PREFIX_PROP, EXECUTED_IMAGE_PATH_PROP};
+pub(crate) use evidence_props::{
+    EXECUTED_ASSET_PREFIX_PROP, EXECUTED_IMAGE_PATH_PROP, EXECUTED_IMAGE_URL_PROP,
+};
 pub use prepare::prepare_model;
 pub use request::{ExecuteOptions, ExecuteTimeSelection, PrepareModelRequest, PreparedExpansion};
 pub(crate) use routes::normalize_route_path;

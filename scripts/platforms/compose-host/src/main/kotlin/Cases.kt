@@ -11,9 +11,6 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedButton
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -28,10 +25,6 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TriStateCheckbox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.dp
@@ -66,6 +59,8 @@ class Spec(
     val pointer: Boolean = false,
     /** Whether the facts list the texts and boxes the composable makes itself. */
     val described: Boolean = false,
+    /** The composable with its arguments and style inputs, as the converter reads them. */
+    val tree: Map<String, Any>? = null,
     /** What Compose answers about the composable's style in the states, if it says. */
     val style: (@Composable (Set<String>) -> Map<String, Any>)? = null,
     /** The composable in the states, driven by the interaction source the host fills. */
@@ -73,11 +68,6 @@ class Spec(
 )
 
 fun noop() {}
-
-/** The Material Symbols "done" icon, a check on a 24 dp grid. */
-val done: ImageVector = ImageVector.Builder("done", 24.dp, 24.dp, 24f, 24f).apply {
-    addPath(PathParser().parsePathString("M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z").toNodes(), fill = SolidColor(Color.Black))
-}.build()
 
 /** A width for composables that take all the width they are given, as a container gives it. */
 const val WIDE = 160
@@ -203,33 +193,9 @@ val specs: List<Spec> = listOf(
             }
         },
     ),
-    Spec(
-        kind = "chip",
-        variant = "filter",
-        source = "FilterChip",
-        style = { filterChipStyle(it) },
-        states = listOf(emptyList(), listOf("selected"), listOf("disabled"), listOf("selected", "disabled"), listOf("pressed"), listOf("focused")),
-        texts = mapOf("title" to "Chip"),
-        build = { states, source ->
-            FilterChip(
-                selected = "selected" in states,
-                onClick = ::noop,
-                label = { Label("Chip") },
-                // Compose leaves the check to the app; its documentation puts the Material "done"
-                // icon there when the chip is selected, at the chip's icon size.
-                leadingIcon = if ("selected" in states) {
-                    { Icon(done, null, Modifier.size(FilterChipDefaults.IconSize)) }
-                } else {
-                    null
-                },
-                enabled = "disabled" !in states,
-                interactionSource = source,
-            )
-        },
-    ),
 ) + groupedButtonSpecs + floatingButtonSpecs + toolbarSpecs + searchSpecs +
     listSpecs + navigationSpecs + sliderSpecs + progressSpecs +
-    timeSpecs + dateSpecs + iconButtonSpecs + menuSpecs + textMenuSpecs + overlaySpecs + pageSpecs + appBarSpecs
+    timeSpecs + dateSpecs + iconButtonSpecs + menuSpecs + textMenuSpecs + overlaySpecs + chipSpecs + pageSpecs + appBarSpecs + partSpecs
 
 /// Three selected letters: a state keeps its selection until the field loses the focus.
 private fun selectedField() = Spec(

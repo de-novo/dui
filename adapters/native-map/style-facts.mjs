@@ -309,7 +309,7 @@ function convertValue(kind, value, unit, values, options = {}) {
     case "dp":
     case "signedDp":
       if (unit === "dp" && (kind === "signedDp" || value >= 0))
-        return { kind: "length", value: value * (options.factor ?? 1), unit };
+        return { kind: "length", value: value * (options.factor ?? 1) + (options.plus ?? 0), unit };
       return;
     // Zero is a hairline or a platform default here, not an absent stroke.
     case "positiveDp":
@@ -596,8 +596,8 @@ function convertCompound(rule, fact) {
       if (fact.direction === "rtl") converted.value = MIRRORED_KEYWORDS[converted.value];
     }
     if (!converted) {
-      // A partial constant map: this write has no meaning for the given constant.
-      if (write.partial && !Object.hasOwn(write.values, String(value))) continue;
+      // A partial write: it has no meaning for the given constant, and another one may.
+      if (write.partial && !Object.hasOwn(write.values ?? {}, String(value))) continue;
       return;
     }
     // A platform default that any explicit setting of the property replaces.

@@ -900,6 +900,9 @@
         "SnapFlingBehaviorKt.rememberSnapFlingBehavior": {"moves": "snapFling", "decay": {"type": "splineBasedDecay", "arguments": {}}, "snap": {"type": "spring", "arguments": {"stiffness": "Spring.StiffnessMediumLow"}}, "threshold": 0.01, "minFlingDp": 400, "whole": true, "provider": "snapLayoutInfoProvider", "providers": ["LazyListSnapLayoutInfoProviderKt.SnapLayoutInfoProvider", "LazyGridSnapLayoutInfoProviderKt.SnapLayoutInfoProvider"]},
         "SnapFlingBehaviorKt.snapFlingBehavior": {"moves": "snapFling", "decay": {"type": "splineBasedDecay", "arguments": {}}, "snap": {"type": "spring", "arguments": {"stiffness": "Spring.StiffnessMediumLow"}}, "threshold": 0.01, "minFlingDp": 400, "whole": true, "provider": "snapLayoutInfoProvider", "providers": ["LazyListSnapLayoutInfoProviderKt.SnapLayoutInfoProvider", "LazyGridSnapLayoutInfoProviderKt.SnapLayoutInfoProvider"], "decaySpec": "decayAnimationSpec", "snapSpec": "snapAnimationSpec"},
         "PagerDefaults.flingBehavior": {"moves": "snapFling", "kind": "pager", "decay": {"type": "splineBasedDecay", "arguments": {}}, "snap": {"type": "spring", "arguments": {"stiffness": "Spring.StiffnessMediumLow", "visibilityThreshold": 1}}, "decaySpec": "decayAnimationSpec", "snapSpec": "snapAnimationSpec", "threshold": 0.01, "minFlingDp": 400, "whole": true, "snapDistance": "pagerSnapDistance", "atMost": "PagerSnapDistance.atMost", "pages": 1, "positional": "snapPositionalThreshold", "positionalDefault": 0.5},
+        "carousel.CarouselDefaults.singleAdvanceFlingBehavior": {"same": "PagerDefaults.flingBehavior", "snap": {"type": "spring", "arguments": {"stiffness": "Spring.StiffnessMediumLow"}}},
+        "carousel.CarouselDefaults.multiBrowseFlingBehavior": {"same": "PagerDefaults.flingBehavior", "snap": {"type": "spring", "arguments": {"stiffness": "Spring.StiffnessMediumLow"}}, "pages": "suggested"},
+        "carousel.CarouselDefaults.noSnapFlingBehavior": {"same": "ScrollableDefaults.flingBehavior"},
         "AnchoredDraggableDefaults.flingBehavior": {"moves": "anchoredFling", "snap": {"type": "AnchoredDraggableDefaults.SnapAnimationSpec", "arguments": {}}, "snapSpec": "animationSpec", "threshold": 0.01, "minFlingDp": 125, "positional": "positionalThreshold", "positionalDefault": "AnchoredDraggableDefaults.PositionalThreshold", "half": 0.5},
         "AnchoredDraggableKt.animateToWithDecay": {"moves": "decaysTo", "snap": {"type": "AnchoredDraggableDefaults.SnapAnimationSpec", "arguments": {}}, "snapSpec": "snapAnimationSpec", "decay": {"type": "AnchoredDraggableDefaults.DecayAnimationSpec", "arguments": {}}, "decaySpec": "decayAnimationSpec", "velocity": "initialVelocity", "threshold": 0.01},
         "Animatable.animateDecay": {"moves": "flings", "spec": "animationSpec"},
@@ -1421,6 +1424,9 @@
         }
       },
       "properties": {
+        "UIKit.UIView.backgroundColor": {
+          "property": "background"
+        },
         "opacity": {
           "property": "opacity"
         },
@@ -1793,6 +1799,8 @@
       },
       "thresholds": {
         "visible": {"visible": "amount", "defaults": {"amount": 1}},
+        "hidden": {"visible": "amount", "defaults": {"amount": 0}},
+        "inset": {"inset": "by", "of": "self"},
         "centered": {"share": 0.5}
       },
       "behaviors": {
