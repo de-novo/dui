@@ -52,7 +52,8 @@ pub(super) fn load_page<'a>(
     request: &'a PrepareModelRequest<'a>,
     take: impl FnOnce(ServedStep<'_>),
 ) -> Result<Option<KeptDocument>, String> {
-    let plan = plan_execution(model, request).map_err(reason_of)?;
+    let plan =
+        crate::load_parts::time("plan", || plan_execution(model, request)).map_err(reason_of)?;
     let started = Instant::now();
     let chosen = match opening::open(model, request, &plan) {
         Ok(chosen) => chosen,
@@ -82,7 +83,8 @@ pub(super) fn load_page<'a>(
     let (step, output) = document.settled(output, executed, json!({ "loadMs": loaded }));
     take(step);
     Ok(Some(KeptDocument {
-        output: pack(&output).map_err(|error| error.to_string())?,
+        output: crate::load_parts::time("pack", || pack(&output))
+            .map_err(|error| error.to_string())?,
         elements: elements(&output["tree"]),
         plan,
         active,

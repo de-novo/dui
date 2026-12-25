@@ -119,7 +119,9 @@ pub(super) fn executed_card(
         runtime_fonts,
         ..
     } = preparation;
-    let expanded = expanded_model(expanded, &source, model_path, options);
+    let expanded = crate::load_parts::time("json", || {
+        expanded_model(expanded, &source, model_path, options)
+    });
     drop(source);
     let mut model =
         expanded.ok_or("expansion-unavailable: the static expansion could not be produced")?;
@@ -127,8 +129,10 @@ pub(super) fn executed_card(
         Some(reason) => browserless_expand::label_fallback(&mut model, reason),
         None => browserless_expand::label_success(&mut model, evidence.as_ref()),
     }
-    let images =
-        expand_image_assets::materialize_expanded_model_into(&mut model, model_path, asset_root);
+    let images = crate::load_parts::time("images", || {
+        expand_image_assets::materialize_expanded_model_into(&mut model, model_path, asset_root)
+    });
+    let since = std::time::Instant::now();
     if failure.is_none() {
         // A page inside a frame names its own fonts.
         for page in crate::expanded_json::models_of(&model) {
@@ -143,6 +147,7 @@ pub(super) fn executed_card(
             );
         }
     }
+    crate::load_parts::note("fonts", since);
     Ok(ExecutedCard {
         model,
         images,

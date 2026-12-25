@@ -86,7 +86,11 @@ pub(super) fn execute_probe_detailed(
 ) -> Result<(Value, SourceModel), ProbeFailure> {
     let job = execution_job(context, measurement_feedback);
     let mut renderer = dui_render_browserless::BrowserlessRenderer::new();
-    let output = dui_ports::Renderer::execute_browserless_with_resize(&mut renderer, &job, measure)
+    let since = std::time::Instant::now();
+    let executed =
+        dui_ports::Renderer::execute_browserless_with_resize(&mut renderer, &job, measure);
+    crate::load_parts::note("process", since);
+    let output = executed
         .map_err(|error| {
             let reason = error.to_string();
             ProbeFailure {
@@ -95,7 +99,9 @@ pub(super) fn execute_probe_detailed(
             }
         })?
         .output;
-    converted_output(context, model, component, output, input_provenance)
+    crate::load_parts::time("convert", || {
+        converted_output(context, model, component, output, input_provenance)
+    })
 }
 
 /// The proven model of one executor output.

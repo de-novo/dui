@@ -192,9 +192,13 @@ fn after_the_end(inner: &Inner, screen: &str, last: Option<Ended>, cancel: &Atom
 
 /// Loads the page of `screen` once.
 pub(super) fn load(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) -> Outcome {
+    crate::load_parts::begin();
+    let (begun, whole) = (epoch_ms(), Instant::now());
     let mut end = None;
     let loaded = inner.source.work(screen, &inner.frame).and_then(|work| {
-        let page = Page::open(&inner.common.origin, work, cancel)?;
+        crate::load_parts::note("work", whole);
+        let page =
+            crate::load_parts::time("open", || Page::open(&inner.common.origin, work, cancel))?;
         let request = page.request();
         let document = browserless_expand::load_served_model(page.model(), &request, |step| {
             end = page.outcome(step);
@@ -216,6 +220,12 @@ pub(super) fn load(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) -> Out
         |(outcome, _)| outcome,
     );
     outcome.kept = kept.map(|page| Arc::new(page) as Arc<dyn Restylable>);
+    crate::load_parts::note("whole", whole);
+    let times = match &outcome.picture {
+        Ok((_, times)) => times.clone(),
+        Err(reason) => json!(reason),
+    };
+    crate::load_parts::end(screen, begun, &times);
     outcome
 }
 
@@ -378,7 +388,9 @@ fn sent_model(mut model: Value) -> Result<Vec<u8>, String> {
         // A model from the cache still has them.
         fields.remove("builtCssCascade");
     }
-    serde_json::to_vec(&share_styles(model)).map_err(|error| error.to_string())
+    let shared = crate::load_parts::time("share", || share_styles(model));
+    crate::load_parts::time("write", || serde_json::to_vec(&shared))
+        .map_err(|error| error.to_string())
 }
 
 fn epoch_ms() -> f64 {
