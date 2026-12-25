@@ -441,7 +441,10 @@ try {
   const notices = join(dir, "licenses");
   mkdirSync(notices);
   copyFileSync(join(adapter, "fonts/NOTICE"), join(notices, "DroidSansFallback-NOTICE"));
-  copyFileSync(join(adapter, "fonts/RobotoMono-LICENSE.txt"), join(notices, "RobotoMono-LICENSE.txt"));
+  copyFileSync(
+    join(adapter, "fonts/RobotoMono-LICENSE.txt"),
+    join(notices, "RobotoMono-LICENSE.txt"),
+  );
   // The embedded viewer has its own locked workspace. Shared dependencies
   // need only one copy of their notices.
   const viewer: { packages: CargoPackage[] } = JSON.parse(
