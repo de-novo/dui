@@ -43220,6 +43220,13 @@
   ],
   "summary": {
     "chromePropertiesMeasured": 733,
+    "gpuiChromeTestable": {
+      "noWebForm": 1315,
+      "placeholder": 564,
+      "referenceCannotDraw": 51,
+      "supported": 6964,
+      "total": 6964
+    },
     "inputConverterRegistryEntries": 17,
     "modelProperties": 552,
     "modelPropertiesWithoutRendererSupport": 64,
