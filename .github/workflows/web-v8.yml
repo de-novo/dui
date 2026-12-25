@@ -214,6 +214,20 @@ jobs:
             cat results/times.txt
             echo '```'
             if [ -f results/node.json ] && [ -f results/v8.json ]; then
+              # p50 and p95 over the screens' own figures (every object with wallMs), per engine.
+              echo '| engine | screens | wall ms p50 | wall ms p95 | cpu ms p50 | cpu ms p95 | peak RSS MB p50 | peak RSS MB p95 |'
+              echo '|---|---|---|---|---|---|---|---|'
+              for engine in node v8; do
+                jq -r --arg engine "$engine" '
+                  def pct($p): sort | if length == 0 then "-" else .[((length - 1) * $p | floor)] end;
+                  [.. | objects | select(has("wallMs"))] as $m
+                  | [$engine, ($m | length),
+                     ($m | map(.wallMs) | pct(0.5)), ($m | map(.wallMs) | pct(0.95)),
+                     ($m | map(.cpuMs // empty) | pct(0.5)), ($m | map(.cpuMs // empty) | pct(0.95)),
+                     ($m | map((.maxRssBytes // empty) / 1048576 | floor) | pct(0.5)),
+                     ($m | map((.maxRssBytes // empty) / 1048576 | floor) | pct(0.95))]
+                  | "| " + (map(tostring) | join(" | ")) + " |"' "results/$engine.json"
+              done
               for engine in node v8; do jq -S "$normal" "results/$engine.json" > "results/$engine.normal.json"; done
               jq -r '(.screens // .components // [])[] | (.id // .route // .screen // "?")' results/node.normal.json > results/screens.txt || true
               echo "screens: $(wc -l < results/screens.txt)"
@@ -239,5 +253,6 @@ jobs:
           path: |
             results/times.txt
             results/*.stderr
-            results/*.normal.json
+            results/node.json
+            results/v8.json
           retention-days: 7
