@@ -68,6 +68,7 @@ mod image_view_box;
 mod images;
 mod inline_drawing;
 mod invisible_marks;
+mod known_fonts;
 mod layout;
 mod layout_placed;
 mod light_shadow;
@@ -126,7 +127,7 @@ mod warped_fill;
 mod whole_pixels;
 
 pub(crate) use background::background_area;
-pub(crate) use card::paint_card;
+pub(crate) use card::{PlacedCard, Screen};
 pub(crate) use clips::with_clip;
 pub use context::SharedPaintContext;
 pub(crate) use font_families::{generic_family, svg_font_family};

@@ -17,6 +17,11 @@ pub(super) struct Rest {
 }
 
 impl Rest {
+    /// Whether the map rested in the last frame.
+    pub(super) fn rests(&self) -> bool {
+        !self.moving
+    }
+
     /// Takes the place of the map in a new frame; whether a movement began with it.
     fn look(&mut self, camera: Camera) -> bool {
         let before = self.seen.replace(camera);
@@ -55,7 +60,7 @@ impl Viewer {
             })
             .detach();
         }
-        !self.rest.moving
+        self.rest.rests()
     }
 }
 
