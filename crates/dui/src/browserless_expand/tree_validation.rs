@@ -18,7 +18,9 @@ use dui_core::source_model::{Node, SourceModel};
 use serde_json::{Value, json};
 use std::path::Path;
 
-pub(super) struct ExecutedTreeValidation {
+pub(super) struct ExecutedTreeValidation<'a> {
+    /// Whether nothing of the page can be seen.
+    pub(super) draws_nothing: &'a dyn Fn() -> bool,
     pub(super) static_document: bool,
     pub(super) allow_static_module_scripts: bool,
     pub(super) route_shell: bool,
@@ -33,9 +35,10 @@ pub(super) fn validate_executed_tree(
     execution: &Value,
     project: Option<&Path>,
     base_url: &str,
-    validation: ExecutedTreeValidation,
+    validation: ExecutedTreeValidation<'_>,
 ) -> Result<Option<Value>, String> {
     let ExecutedTreeValidation {
+        draws_nothing,
         static_document,
         allow_static_module_scripts,
         route_shell,
@@ -44,7 +47,7 @@ pub(super) fn validate_executed_tree(
     if static_document {
         validate_static_document_execution(execution, allow_static_module_scripts)?;
     } else {
-        validate_client_mount(execution)?;
+        validate_client_mount(execution, draws_nothing)?;
     }
     let Some(component_model) = model.components.iter().find(|entry| entry.id == component) else {
         return Err(format!(
@@ -132,9 +135,12 @@ pub(super) fn validate_executed_tree(
 }
 
 /// Requires what every executed page has to show, for a page that no screen of the model is.
-pub(super) fn validate_page_without_screen(execution: &Value) -> Result<(), String> {
+pub(super) fn validate_page_without_screen(
+    execution: &Value,
+    draws_nothing: &dyn Fn() -> bool,
+) -> Result<(), String> {
     validate_shadow_boundaries(execution)?;
-    validate_client_mount(execution)
+    validate_client_mount(execution, draws_nothing)
 }
 
 /// Starts the reason of a run whose client drew nothing.
@@ -154,7 +160,10 @@ pub(super) fn left_nothing(execution: &Value, reason: &str) -> bool {
 }
 
 /// Requires proof that the client mounted, or that the server markup it kept has its boot data.
-fn validate_client_mount(execution: &Value) -> Result<(), String> {
+fn validate_client_mount(
+    execution: &Value,
+    draws_nothing: &dyn Fn() -> bool,
+) -> Result<(), String> {
     if !execution_completed_without_fatal_error(execution) {
         let reason = execution
             .pointer("/moduleError/message")
@@ -173,9 +182,9 @@ fn validate_client_mount(execution: &Value) -> Result<(), String> {
                     .to_owned(),
             );
         }
-    } else if mount["clientMounted"].as_bool() != Some(true) {
+    } else if mount["clientMounted"].as_bool() != Some(true) && draws_nothing() {
         return Err(format!(
-            "{MOUNT_UNPROVEN}: the client produced no mounted body element or text mutation"
+            "{MOUNT_UNPROVEN}: the client added no element to the body and nothing in it can be seen"
         ));
     }
     Ok(())
