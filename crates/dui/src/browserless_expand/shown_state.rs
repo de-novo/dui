@@ -64,13 +64,12 @@ pub(super) struct EmptyPage {
 }
 
 impl EmptyPage {
-    /// What `own` says about the other states, when it draws nothing.
+    /// What `own` says about the other states, when it draws nothing and there are any.
     pub(super) fn of(own: &ExecutionPreparation<'_>) -> Option<Self> {
         let evidence = own.evidence.as_ref()?;
-        Some(Self {
-            reason: evidence[DRAWS_NOTHING].as_str()?.to_owned(),
-            others: others(evidence),
-        })
+        let reason = evidence[DRAWS_NOTHING].as_str()?.to_owned();
+        let others = others(evidence);
+        (!others.is_empty()).then_some(Self { reason, others })
     }
 
     /// The states that can be shown instead, in the order in which a card tries them.
