@@ -44,15 +44,15 @@ import {
 import { inverseClipCommands, placeInverseClips } from "./inverse-clip.mjs";
 import { glyphRunCommands } from "./glyph-runs.mjs";
 import { textBoxCommands } from "./text-box.mjs";
-import { modelPaint } from "./paint-source.mjs";
+import { modelPaint, solidColor } from "./paint-source.mjs";
 import {
   TURN,
-  cornerRadii,
+  withGeometry,
   ellipseArc,
   pathOf,
   rad,
   rectSegments,
-  roundRectSegments,
+  roundBox,
 } from "../../adapters/native-map/rust.mts";
 import { affine, flat, placeProjections } from "./layer-projection.mjs";
 import { imageCommands, patternCommands } from "./image-commands.mjs";
@@ -437,8 +437,7 @@ function shapeCommands(op, v, rule, scopes, size) {
       return painted({ segments }, { ...v.paint, style: "fill" }, "evenodd");
     }
     case "roundRect": {
-      const radii = cornerRadii(v.rect, v);
-      return painted({ segments: roundRectSegments(v.rect, radii) }, v.paint);
+      return painted({ segments: roundBox(v) }, v.paint);
     }
     case "oval":
       return painted(
@@ -544,6 +543,11 @@ function text(v) {
 
 /** The commands of recorded facts, with every scope left open closed at the end. */
 function convertFacts(facts, size) {
+  const entries = facts.map((fact) => [ruleFor(fact.platform, fact.path), fact.value]);
+  return withGeometry(entries, solidColor, () => commandsFor(facts, size));
+}
+
+function commandsFor(facts, size) {
   const scopes = [[]];
   const out = [];
   for (const fact of facts) {

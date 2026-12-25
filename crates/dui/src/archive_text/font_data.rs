@@ -353,6 +353,12 @@ impl FontData {
         Some(face)
     }
 
+    pub(super) fn zero_advance(&self, weight: u16, axes: &[sm::FontVariationAxis]) -> Option<f64> {
+        let face = self.face_for_shaping(weight, axes)?;
+        let advance = face.glyph_hor_advance(face.glyph_index('0')?)?;
+        (advance > 0).then(|| f64::from(advance) / f64::from(face.units_per_em()))
+    }
+
     pub(super) fn vertical_metrics(
         &self,
         weight: u16,

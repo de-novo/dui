@@ -44,7 +44,7 @@ const GENERIC: [&str; 14] = [
 /// The properties that name families.
 const FAMILY_PROPERTIES: [&str; 2] = ["fontFamily", "lineStrutFontFamily"];
 
-fn names_families(object: &Map<String, Value>) -> bool {
+pub(super) fn names_families(object: &Map<String, Value>) -> bool {
     object
         .get("property")
         .and_then(Value::as_str)

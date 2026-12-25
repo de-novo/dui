@@ -6,6 +6,10 @@ use std::time::{Duration, Instant};
 /// How long the others wait for the shown page. One that takes longer hangs, or waits itself for a
 /// server that is busy with something else.
 const PATIENCE: Duration = Duration::from_secs(10);
+/// When all screens are looked at after what is most likely an echo: a question for a file that does
+/// not compile makes a server speak to every open page, and a look at all screens is such a question.
+/// A word about something else can hide behind it.
+const ECHO_WAIT: Duration = Duration::from_secs(5);
 
 #[derive(Default)]
 pub(super) struct Turns {
@@ -13,15 +17,28 @@ pub(super) struct Turns {
     words: u64,
     /// The words that were there when all screens were looked at last.
     looked: u64,
+    /// When the first and the last echo came that nobody looked at all screens after.
+    echoed: Option<[Instant; 2]>,
     /// Since when the shown page takes something in.
     taking_in: Option<Instant>,
 }
 
 impl Turns {
-    /// The shown page heard something from the server and takes it in from now on.
-    pub(super) fn hear(&mut self, now: Instant) {
-        self.words += 1;
+    /// The shown page heard something from the server and takes it in from now on. When that can be
+    /// an echo, it is known only then what was said.
+    pub(super) fn hear(&mut self, now: Instant, can_be_echo: bool) {
+        if can_be_echo {
+            self.echo(now);
+        } else {
+            self.ask();
+        }
         self.taking_in = Some(now);
+    }
+
+    /// The server said again what it had said before.
+    pub(super) fn echo(&mut self, now: Instant) {
+        let [first, _] = self.echoed.unwrap_or([now; 2]);
+        self.echoed = Some([first, now]);
     }
 
     /// The shown page is at rest again, or no longer there.
@@ -39,9 +56,18 @@ impl Turns {
         (self.words > self.looked).then_some(self.words)
     }
 
-    /// All screens were looked at for so many `words`.
-    pub(super) fn look(&mut self, words: u64) {
+    /// The same, or all words when an echo is old enough.
+    pub(super) fn due(&self, now: Instant) -> Option<u64> {
+        let is_old = |[first, _]: &[Instant; 2]| now.duration_since(*first) >= ECHO_WAIT;
+        let echo = self.echoed.filter(is_old);
+        self.asked().or(echo.map(|_| self.words))
+    }
+
+    /// All screens were looked at for so many `words`, from `started` on.
+    pub(super) fn look(&mut self, words: u64, started: Instant) {
         self.looked = words;
+        let later = self.echoed.filter(|[_, last]| *last >= started);
+        self.echoed = later.map(|[_, last]| [last; 2]);
     }
 
     /// Whether a screen may load that nobody waits for: what the server says now can make another
@@ -61,25 +87,26 @@ mod tests {
         let start = Instant::now();
         let mut turns = Turns::default();
         assert!(turns.are_free(start));
-        turns.hear(start);
+        turns.hear(start, false);
         assert_eq!(turns.asked(), Some(1));
-        turns.look(1);
+        turns.look(1, start);
         assert_eq!(turns.asked(), None);
         assert!(!turns.are_free(start), "the shown page takes it in");
         turns.ask();
         turns.rest();
         assert!(!turns.are_free(start), "nobody knows which ones changed");
-        turns.look(2);
+        turns.look(2, start);
         assert!(turns.are_free(start));
     }
 
     #[test]
     fn a_word_during_a_look_asks_for_another_one() {
+        let start = Instant::now();
         let mut turns = Turns::default();
         turns.ask();
         let words = turns.asked().expect("a look");
         turns.ask();
-        turns.look(words);
+        turns.look(words, start);
         assert_eq!(turns.asked(), Some(2));
     }
 
@@ -87,9 +114,31 @@ mod tests {
     fn a_shown_page_that_hangs_holds_nobody_back_for_long() {
         let start = Instant::now();
         let mut turns = Turns::default();
-        turns.hear(start);
-        turns.look(1);
+        turns.hear(start, false);
+        turns.look(1, start);
         assert!(!turns.are_free(start + PATIENCE / 2));
         assert!(turns.are_free(start + PATIENCE));
+    }
+
+    #[test]
+    fn an_echo_asks_for_a_look_later_and_holds_nobody_back() {
+        let start = Instant::now();
+        let mut turns = Turns::default();
+        turns.hear(start, true);
+        turns.rest();
+        assert!(turns.are_free(start));
+        assert_eq!(turns.due(start + ECHO_WAIT / 2), None);
+        assert_eq!(turns.due(start + ECHO_WAIT), Some(0));
+        // The look itself makes the server speak again.
+        let look = start + ECHO_WAIT;
+        turns.look(0, look);
+        assert_eq!(turns.due(look + ECHO_WAIT), None, "it is over");
+        turns.echo(start);
+        turns.echo(look);
+        turns.look(0, look);
+        assert_eq!(turns.due(look + ECHO_WAIT / 2), None);
+        assert_eq!(turns.due(look + ECHO_WAIT), Some(0));
+        turns.ask();
+        assert_eq!(turns.due(look), Some(1), "news does not wait");
     }
 }

@@ -43,7 +43,7 @@
 // `given` has the values that the source reads from the running application (motion-given.mjs).
 import { argumentsOf, gap, isRecord, MotionGap, motionTable, numberOf, own, ruleOf } from "./motion-table.mjs";
 import { bodyMotion } from "./motion-bodies.mjs";
-import { withFadeCuts } from "./layer-cuts.mjs";
+import { withFadeCuts } from "./drawing.mts";
 import { removedAfter, withGiven } from "./motion-given.mjs";
 import { grouped, madeInput, piledUp } from "./motion-layers.mjs";
 import { smoothFrames } from "./motion-splines.mjs";

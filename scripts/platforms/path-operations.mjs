@@ -16,7 +16,7 @@
 //   { lineClip: { path, by, inside, evenOdd } }  SwiftUI `lineIntersection`,
 //                                                `lineSubtraction`
 // Reversing, trimming and flattening change the outline and are computed
-// (path-geometry.mjs). The others are painted from their operands, which is exact: a
+// (the Rust geometry module). The others are painted from their operands, which is exact: a
 // filled boolean combination is its operands filled in a layer with the Porter-Duff
 // operators that keep or remove the overlap, a filled stroke outline is the stroke, and
 // the lines of a path inside another path's area are its stroke clipped to that area. What
@@ -26,7 +26,7 @@ import {
   flattenSegments,
   reverseSegments,
   trimSegments,
-} from "../../adapters/native-map/path-geometry.mjs";
+} from "../../adapters/native-map/drawing.mts";
 
 const OPERATIONS = new Set([
   "union",

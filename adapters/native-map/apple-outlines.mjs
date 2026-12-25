@@ -8,14 +8,10 @@
 // - An inset goes into the innermost shape: it shrinks the box and the corner radii by the same
 //   length, and the turns and moves around it follow afterwards.
 // - A shape with a side that mirrors, at any depth, is mirrored as a whole from right to left.
+import { allBut, sideBySide, trimSegments, shares, scaled, affineOutline, mirror, shifted, turned, pathShapeSegments } from "./drawing.mts";
 import { cornerSegments } from "./apple-corners.mjs";
 import { cornerRadii, ellipseArc, pathOf, rectSegments, TURN } from "./rust.mts";
-import { allBut, sideBySide } from "./outline-areas.mjs";
-import { trimSegments } from "./path-geometry.mjs";
-import { shares } from "./polygon-shape.mjs";
-import { mapped, shifted, turned } from "./outline-moves.mjs";
 import { typeOf } from "./value-types.mjs";
-import { pathShapeSegments } from "./vector-outline.mjs";
 
 const MIRRORED = { topLeading: "topTrailing", topTrailing: "topLeading", bottomLeading: "bottomTrailing", bottomTrailing: "bottomLeading" };
 const CORNERS = ["topLeading", "topTrailing", "bottomTrailing", "bottomLeading"];
@@ -84,13 +80,13 @@ function scaling(step, box) {
   const [x, y] = pairOf(step.scale, step.x ?? step.by, step.y ?? step.by).map(shareOf);
   const about = anchorIn(box, step.anchor);
   if (!all(x, y, about) || x === 0 || y === 0) return;
-  return (segments) => mapped(segments, (px, py) => [about.x + (px - about.x) * x, about.y + (py - about.y) * y]);
+  return (segments) => scaled(segments, { x, y }, about);
 }
 
 function transforming({ matrix }) {
   const [a, b, c, d, x, y] = matrix?.value ?? [];
   if (![a, b, c, d, x, y].every(Number.isFinite) || matrix.value.length !== 6 || a * d === b * c) return;
-  return (segments) => mapped(segments, (px, py) => [a * px + c * py + x, b * px + d * py + y]);
+  return (segments) => affineOutline(segments, matrix.value);
 }
 
 const together = (fillRule) => (first, second) => {
@@ -178,7 +174,7 @@ export function shapeOutline(shape, size, direction) {
   if (!mirrors(shape)) return parts;
   if (!["ltr", "rtl"].includes(direction)) return;
   if (direction === "ltr") return parts;
-  return parts.map((part) => ({ ...part, segments: mapped(part.segments, (x, y) => [size.width - x, y]) }));
+  return parts.map((part) => ({ ...part, segments: mirror(part.segments, size.width) }));
 }
 
 const isSized = (size) => [size?.width, size?.height].every((side) => Number.isFinite(side) && side > 0);

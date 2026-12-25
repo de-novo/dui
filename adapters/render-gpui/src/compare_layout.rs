@@ -29,6 +29,11 @@ fn web_layouts() {
         };
         let source = serde_json::from_slice(&fs::read(file).expect(file)).expect(file);
         let model = dui_core::source_model::unshare_styles(source).expect(file);
+        if !crate::page_fonts::mono::loaded() && crate::page_fonts::mono::needed(&model) {
+            assert!(crate::page_fonts::mono::provide(
+                include_bytes!("../fonts/RobotoMono.ttf").to_vec()
+            ));
+        }
         let env = crate::card_env(
             &model,
             width.parse().expect("width"),
