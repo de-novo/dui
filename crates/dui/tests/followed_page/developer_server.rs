@@ -6,9 +6,10 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
     io::{BufRead as _, BufReader, Read as _, Write as _},
-    net::{TcpListener, TcpStream},
+    net::{Shutdown, SocketAddr, TcpListener, TcpStream},
     path::{Path, PathBuf},
     process::{Child, Command, ExitStatus, Stdio},
+    rc::Rc,
     sync::{
         Arc, Condvar, Mutex,
         atomic::{AtomicBool, Ordering},
@@ -23,33 +24,99 @@ const PAGE: &str = r#"<!doctype html><html><head><title>Notes</title></head>
 pub const PATIENCE: Duration = Duration::from_secs(60);
 
 /// The developer's server. It refuses a file without a text.
-#[derive(Clone, Default)]
+#[derive(Default)]
 pub struct Server {
-    files: Arc<Mutex<BTreeMap<String, Option<String>>>>,
-    streams: Arc<Mutex<Vec<TcpStream>>>,
+    listeners: Mutex<Vec<(SocketAddr, thread::JoinHandle<()>)>>,
+    shared: Arc<Shared>,
+}
+
+/// Only the test owns the listeners. The workers share the answers and the open connections.
+#[derive(Default)]
+pub struct Shared {
+    files: Mutex<BTreeMap<String, Option<String>>>,
+    /// What only the first question for a path gets.
+    firsts: Mutex<BTreeMap<String, String>>,
+    connections: Mutex<Connections>,
     /// Whether it tells all open pages of a file that it refuses, each time it is asked for.
-    pub is_loud: Arc<AtomicBool>,
+    pub is_loud: AtomicBool,
     /// How often each path was asked for.
-    pub asked: Arc<Mutex<BTreeMap<String, usize>>>,
-    held: Arc<(Mutex<BTreeSet<String>>, Condvar)>,
+    pub asked: Mutex<BTreeMap<String, usize>>,
+    held: (Mutex<BTreeSet<String>>, Condvar),
+}
+
+#[derive(Default)]
+struct Connections {
+    closing: bool,
+    openings: usize,
+    clients: Vec<Arc<TcpStream>>,
+    streams: Vec<Arc<TcpStream>>,
+}
+
+impl std::ops::Deref for Server {
+    type Target = Shared;
+
+    fn deref(&self) -> &Shared {
+        &self.shared
+    }
+}
+
+impl Drop for Server {
+    fn drop(&mut self) {
+        {
+            let mut connections = self.connections.lock().expect("connections");
+            connections.closing = true;
+            for client in &connections.clients {
+                let _ = client.shutdown(Shutdown::Both);
+            }
+        }
+        self.held.0.lock().expect("held files").clear();
+        self.held.1.notify_all();
+        for (address, worker) in self.listeners.get_mut().expect("listeners").drain(..) {
+            // Wake accept even when no page asks again.
+            let _ = TcpStream::connect(address);
+            worker.join().expect("server");
+        }
+    }
 }
 
 impl Server {
     pub fn start(&self) -> String {
         let listener = TcpListener::bind("127.0.0.1:0").expect("server");
         let address = listener.local_addr().expect("address");
-        let server = self.clone();
-        thread::spawn(move || {
-            for stream in listener.incoming().flatten() {
-                let server = server.clone();
-                thread::spawn(move || server.answer(stream));
-            }
+        let server = Arc::clone(&self.shared);
+        let worker = thread::spawn(move || {
+            thread::scope(|scope| {
+                for stream in listener.incoming() {
+                    let stream = Arc::new(stream.expect("connection"));
+                    let mut connections = server.connections.lock().expect("connections");
+                    if connections.closing {
+                        break;
+                    }
+                    connections.clients.push(Arc::clone(&stream));
+                    drop(connections);
+                    let server = &server;
+                    scope.spawn(move || {
+                        server.answer(&stream);
+                        let mut connections = server.connections.lock().expect("connections");
+                        let other = |client: &Arc<TcpStream>| !Arc::ptr_eq(client, &stream);
+                        connections.clients.retain(other);
+                        connections.streams.retain(other);
+                    });
+                }
+            });
         });
+        self.listeners
+            .lock()
+            .expect("listeners")
+            .push((address, worker));
         format!("http://{address}")
     }
+}
 
-    fn answer(&self, mut stream: TcpStream) {
-        let mut lines = BufReader::new(stream.try_clone().expect("stream")).lines();
+impl Shared {
+    fn answer(&self, client: &Arc<TcpStream>) {
+        let mut stream = &**client;
+        let mut lines = BufReader::new(stream).lines();
         let Some(Ok(request)) = lines.next() else {
             return;
         };
@@ -65,12 +132,18 @@ impl Server {
         if path == "/events" {
             let head = "HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\n\r\n: open\n\n";
             // Who reads that the stream is open is told of every save from then on.
-            let mut streams = self.streams.lock().expect("streams");
+            let mut connections = self.connections.lock().expect("connections");
             stream.write_all(head.as_bytes()).unwrap_or_default();
-            streams.push(stream);
+            connections.openings += 1;
+            connections.streams.push(Arc::clone(client));
+            drop(connections);
+            // Keep the count, but release the socket as soon as this page closes.
+            let _ = stream.read(&mut [0]);
             return;
         }
+        let first = self.firsts.lock().expect("firsts").remove(&path);
         let file = self.files.lock().expect("files").get(&path).cloned();
+        let file = first.map(Some).or(file);
         let (status, text) = match file {
             Some(Some(text)) => ("200 OK", text),
             Some(None) => {
@@ -117,6 +190,13 @@ impl Server {
         files.insert(path.to_owned(), text);
     }
 
+    /// Gives `text` to whoever asks first for `path`, and `later` to all others.
+    pub fn give_once(&self, path: &str, text: String, later: &str) {
+        self.give(path, Some(later.to_owned()));
+        let mut firsts = self.firsts.lock().expect("firsts");
+        firsts.insert(path.to_owned(), text);
+    }
+
     /// Lets everyone who asks for one of `paths` wait for the answer.
     pub fn hold(&self, paths: &[&str]) {
         let held = paths.iter().map(|path| (*path).to_owned());
@@ -140,10 +220,12 @@ impl Server {
         asked.get(path).copied().unwrap_or_default()
     }
 
-    /// Waits until the page that stays open listens: no other one opened for a while.
+    /// Waits for a pause in openings. A pause alone does not say which page listens.
     pub fn wait_for_the_open_page(&self) {
+        let started = Instant::now();
         let mut before = 0;
-        while before != self.openings() {
+        while before == 0 || before != self.openings() {
+            assert!(started.elapsed() < PATIENCE, "no page stays open");
             before = self.openings();
             thread::sleep(Duration::from_secs(1));
         }
@@ -151,35 +233,76 @@ impl Server {
 
     /// How many pages were opened: each of them listens once.
     pub fn openings(&self) -> usize {
-        self.streams.lock().expect("streams").len()
+        self.connections.lock().expect("connections").openings
     }
 
     /// Sends `word` to all open pages.
     pub fn tell(&self, word: &str) {
-        for stream in self.streams.lock().expect("streams").iter_mut() {
-            let message = format!("data: {word}\n\n");
-            stream.write_all(message.as_bytes()).unwrap_or_default();
+        let message = format!("data: {word}\n\n");
+        for stream in &self.connections.lock().expect("connections").streams {
+            let _ = (&**stream).write_all(message.as_bytes());
         }
+    }
+}
+
+#[test]
+fn dropping_the_server_closes_its_listeners_and_event_streams() {
+    for _ in 0..16 {
+        let server = Server::default();
+        let shared = Arc::downgrade(&server.shared);
+        let connect = || {
+            let origin = server.start();
+            TcpStream::connect(origin.trim_start_matches("http://")).expect("connect")
+        };
+        let mut events = connect();
+        events
+            .write_all(b"GET /events HTTP/1.1\r\n\r\n")
+            .expect("request");
+        let mut lines = BufReader::new(events).lines();
+        assert!(
+            lines
+                .by_ref()
+                .map_while(Result::ok)
+                .any(|line| line == ": open")
+        );
+        assert_eq!(server.openings(), 1);
+        server.hold(&["/waiting"]);
+        let mut held = connect();
+        held.write_all(b"GET /waiting HTTP/1.1\r\n\r\n")
+            .expect("request");
+        super::routes::wait_until("the request waits", || server.questions("/waiting") == 1);
+        drop(server);
+        assert!(shared.upgrade().is_none(), "a worker kept the server alive");
+        assert_eq!(
+            lines.next().transpose().expect("end of event"),
+            Some(String::new())
+        );
+        assert!(lines.next().is_none(), "the stream stays open");
     }
 }
 
 /// `dui serve --server` over a run of the page.
 pub struct Viewer {
-    process: Child,
+    /// Ends with the viewer that started it.
+    process: Option<Child>,
+    /// Which of the open viewers it is.
+    name: &'static str,
     address: String,
     run: String,
     /// The folder of the run.
     folder: PathBuf,
     /// The selected screen.
     screen: RefCell<String>,
-    directory: tempfile::TempDir,
+    directory: Rc<tempfile::TempDir>,
 }
 
 impl Drop for Viewer {
     fn drop(&mut self) {
         // One that ended already cannot be killed.
-        self.process.kill().unwrap_or_default();
-        self.process.wait().map(|_| ()).unwrap_or_default();
+        if let Some(process) = &mut self.process {
+            process.kill().unwrap_or_default();
+            process.wait().map(|_| ()).unwrap_or_default();
+        }
     }
 }
 
@@ -243,16 +366,30 @@ impl Viewer {
             .expect("address");
         let address = address.trim().trim_start_matches("http://").to_owned();
         let mut viewer = Self {
-            process,
+            process: Some(process),
+            name: "first",
             address,
             run: String::new(),
             screen: RefCell::new("route:/".to_owned()),
             folder: run.into(),
-            directory,
+            directory: Rc::new(directory),
         };
         let runs = viewer.get("/archive/runs.json");
         viewer.run = runs[0]["key"].as_str().expect("key").to_owned();
         viewer
+    }
+
+    /// A second window with the same size that shows the same run.
+    pub fn beside(&self) -> Self {
+        Self {
+            process: None,
+            name: "second",
+            address: self.address.clone(),
+            run: self.run.clone(),
+            screen: self.screen.clone(),
+            folder: self.folder.clone(),
+            directory: Rc::clone(&self.directory),
+        }
     }
 
     /// The model of the first page as another `dui` reads it from the server at `origin`.
@@ -291,16 +428,18 @@ impl Viewer {
 
     /// Asks dui to end, as the computer does when it shuts down, and waits for it.
     pub fn interrupt(&mut self) -> ExitStatus {
-        let process = self.process.id().to_string();
-        let asked = Command::new("kill").args(["-TERM", &process]).status();
+        let process = self.process.as_mut().expect("the viewer that started dui");
+        let number = process.id().to_string();
+        let asked = Command::new("kill").args(["-TERM", &number]).status();
         assert!(asked.expect("kill").success());
-        self.process.wait().expect("the end of dui")
+        process.wait().expect("the end of dui")
     }
 
     /// Ends dui without a chance to do anything.
     pub fn kill(&mut self) {
-        self.process.kill().expect("kill");
-        self.process.wait().expect("the end of dui");
+        let process = self.process.as_mut().expect("the viewer that started dui");
+        process.kill().expect("kill");
+        process.wait().expect("the end of dui");
     }
 
     /// Runs another dui beside this one, for a moment.
@@ -316,10 +455,53 @@ impl Viewer {
         self.cards();
     }
 
+    /// The screen whose page stays open, whichever viewer asks.
+    pub fn shown(&self) -> Value {
+        self.live()["shown"].clone()
+    }
+
     /// Saves a file of the project, which the server does not hear of.
     pub fn save_file(&self, name: &str, text: &str) {
         let file = self.directory.path().join("project").join(name);
         fs::write(file, text).expect("source");
+    }
+
+    /// A file of the project.
+    pub fn file(&self, name: &str) -> String {
+        let file = self.directory.path().join("project").join(name);
+        fs::read_to_string(file).expect("source")
+    }
+
+    /// The map and the model that the sources have by now, as text.
+    pub fn sources(&self) -> String {
+        self.get(&format!("/api/source-model?run={}", self.run))
+            .to_string()
+    }
+
+    /// The screens that the viewer keeps on its map by now, those that it takes away, and how
+    /// they lead to each other.
+    pub fn map(&self) -> (BTreeSet<String>, BTreeSet<String>, BTreeSet<String>) {
+        let map = &self.live()["map"];
+        let text = |value: &Value| value.as_str().unwrap_or_default().to_owned();
+        let list = |name: &str| map[name].as_array().cloned().unwrap_or_default();
+        let links = list("edges");
+        let links = links
+            .iter()
+            .map(|link| format!("{} -> {}", text(&link["source"]), text(&link["target"])));
+        (
+            list("nodes").iter().map(|node| text(&node["id"])).collect(),
+            list("gone").iter().map(text).collect(),
+            links.collect(),
+        )
+    }
+
+    /// Where the sources have `screen`.
+    pub fn place(&self, screen: &str) -> String {
+        let answer = self.live();
+        let mut screens = answer["screens"].as_array().expect("screens").iter();
+        let screen = screens.find(|card| card["screen"] == screen);
+        let place = screen.and_then(|screen| screen["place"].as_str());
+        place.expect("a place").to_owned()
     }
 
     /// The card that is shown.
@@ -328,12 +510,19 @@ impl Viewer {
         self.cards().remove(&*shown).expect("the shown screen")
     }
 
-    /// All cards, with the selected one shown.
-    pub fn cards(&self) -> BTreeMap<String, Card> {
+    /// What the viewer hears, with the selected card shown.
+    fn live(&self) -> Value {
         let run = &self.run;
         let screen = self.screen.borrow();
-        let query = format!("/api/live?run={run}&screen={screen}&width=400&height=300");
-        let answer = self.get(&query);
+        let name = self.name;
+        let query =
+            format!("/api/live?run={run}&screen={screen}&width=400&height=300&viewer={name}");
+        self.get(&query)
+    }
+
+    /// All cards, with the selected one shown.
+    pub fn cards(&self) -> BTreeMap<String, Card> {
+        let answer = self.live();
         let screens = answer["screens"].as_array().expect("screens");
         let name = |screen: &Value| screen["screen"].as_str().unwrap_or_default().to_owned();
         let cards = screens.iter().map(|screen| (name(screen), card(screen)));

@@ -464,6 +464,9 @@ simple_styles! {
         SimpleValue::Keywords(&["auto", "none", "oblique-only"]);
     FontSynthesisSmallCaps, "fontSynthesisSmallCaps", true, true, SimpleInitial::Keyword("auto"),
         SimpleValue::Keywords(&["auto", "none"]);
+    FontVariantCaps, "fontVariantCaps", true, true, SimpleInitial::Keyword("normal"),
+        SimpleValue::Keywords(&["normal", "small-caps", "all-small-caps", "petite-caps",
+            "all-petite-caps", "unicase", "titling-caps"]);
     FontSynthesisPosition, "fontSynthesisPosition", true, true, SimpleInitial::Keyword("auto"),
         SimpleValue::Keywords(&["auto", "none"]);
     FontPalette, "fontPalette", true, false, SimpleInitial::Keyword("normal"),

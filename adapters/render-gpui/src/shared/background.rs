@@ -166,6 +166,20 @@ mod tests {
     }
 
     #[test]
+    fn only_free_edges_split_a_pixel_before_the_border_inset() {
+        let rect = Bounds::new(gpui::point(px(7.5), px(2.0)), gpui::size(px(4.0), px(1.0)));
+        for (pixel_snapping, left) in [(PixelSnapping::None, 7.5), (PixelSnapping::Auto, 8.0)] {
+            let mut node: BoxNode = serde_json::from_value(json!({
+                "id": "b", "kind": "element", "x": 7.5, "y": 2.0, "width": 4.0, "height": 1.0,
+            }))
+            .expect("box");
+            node.pixel_snapping = pixel_snapping;
+            let (area, _) = on_pixels(&node, (rect, EllipticalRadii::default()), 1.0);
+            assert_eq!(area.left(), px(left));
+        }
+    }
+
+    #[test]
     fn a_background_ends_under_the_middle_of_an_opaque_border() {
         let rect = area(&[], json!({}));
         assert_eq!((rect.left(), rect.top()), (px(3.0), px(2.0)));

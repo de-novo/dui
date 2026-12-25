@@ -70,7 +70,7 @@ impl Viewer {
         self.area = self.map_area(window);
         if self.camera.fitted || self.camera.columns == 0 {
             let previous = self.camera;
-            self.fit(window);
+            self.arrange(window);
             self.camera.retain_larger_fit(previous, old, self.area);
         } else if let Some(i) = self.selected {
             self.focus_card(i, window);
@@ -307,7 +307,7 @@ impl Viewer {
                 })
             })
             .or_else(|| {
-                self.visible.is_empty().then(|| {
+                self.shown().next().is_none().then(|| {
                     if self.filter.is_empty() {
                         "No screens in archive".into()
                     } else {

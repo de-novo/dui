@@ -1,5 +1,4 @@
-//! Where the only line of a control is in its box, measured in Chrome 161 with Arial at three
-//! sizes, seven line heights and sixteen heights of the box.
+//! Where the only line of a control is in its box, measured in Chrome 161 with Arial and Inter.
 
 use super::{
     control_text::Setting,
@@ -19,7 +18,7 @@ enum Line {
     Normal,
     /// The ascent and the descent of the font.
     Option,
-    /// The `line-height` of the control where the box has no room over it, else `normal`.
+    /// The line of a single-line text field, which depends on both font size and room.
     Field,
 }
 
@@ -39,18 +38,35 @@ impl Line {
     }
 }
 
-/// Whether a field with this `room` sets its line as `line-height: normal` does.
-fn is_normal(room: f64, own: f64, normal: f64) -> bool {
-    room > own || own < normal
+/// Chrome compares the whole CSS pixels of the line with the rounded font size and
+/// the available space. Undo the card scale before either comparison.
+fn is_normal(room: f64, own: f64, size: f64, pixel: f64) -> bool {
+    // Restore the precision of the projected lengths before taking whole pixels.
+    let css = |value: f64| (value / pixel) as f32;
+    let whole = css(own).floor();
+    css(room) > whole || whole <= css(size).round()
+}
+
+/// Space above the font, shared with ordinary inline text on the web.
+pub(super) fn leading(web: bool, ascent: f64, descent: f64, height: f64) -> f64 {
+    if web {
+        dui_layout::inline_leading_metrics(ascent, descent, height).0 - ascent
+    } else {
+        ((height - ascent - descent) / 2.0).floor()
+    }
 }
 
 /// How far under the top of the room a line of `height` starts. A line higher than the room
 /// starts at its top in a menu and a button, and is in the middle of a field.
-fn start(line: Line, web: bool, room: f64, height: f64) -> f64 {
-    let half = (room - height) / 2.0;
+fn start(line: Line, web: bool, room: f64, height: f64, pixel: f64) -> f64 {
     if !web {
-        return half.floor();
+        return ((room - height) / 2.0).floor();
     }
+    // Chrome takes whole layout units of the box but rounds the line to the nearest
+    // unit. Halve the difference toward zero, then snap only the final baseline.
+    let unit = pixel / 64.0;
+    let spare = f64::from(((room / unit) as f32).floor()) - (height / unit).round();
+    let half = (spare / 2.0).trunc() * unit;
     match line {
         Line::Field => half,
         Line::Own | Line::Normal | Line::Option => half.max(0.0),
@@ -63,6 +79,7 @@ pub(super) fn only_line(
     values: &Values,
     (window, web): (&Window, bool),
     room: f64,
+    pixel: f64,
 ) -> (Setting, f64) {
     let plain = keyword(values, "appearance") == Some("none");
     let native = native_controls::native(entry, values);
@@ -75,15 +92,15 @@ pub(super) fn only_line(
         Line::Normal => normal(),
         Line::Option => Setting::option(window, web, style),
         Line::Field => {
-            let (own, normal) = (own(), normal());
-            if is_normal(room, own.line_height, normal.line_height) {
-                normal
+            let own = own();
+            if is_normal(room, own.line_height, style.font.size, pixel) {
+                normal()
             } else {
                 own
             }
         }
     };
-    let start = start(line, web, room, setting.line_height);
+    let start = start(line, web, room, setting.line_height, pixel);
     (setting, start)
 }
 
@@ -97,11 +114,12 @@ mod tests {
         let normal = match line {
             Line::Own => false,
             Line::Normal | Line::Option => true,
-            Line::Field => is_normal(room, own, 17.0),
+            Line::Field => is_normal(room, own, 15.0, 1.0),
         };
         let height = if normal { 17.0 } else { own };
-        let leading = ((height - 17.0) / 2.0).floor();
-        (start(line, true, room, height) + leading + 14.0 + 0.5).floor()
+        let leading = leading(true, 14.0, 3.0, height);
+        let baseline = start(line, true, room, height, 1.0) + leading + 14.0;
+        f64::from(super::super::glyph_baseline::row(baseline))
     }
 
     #[test]
@@ -120,6 +138,33 @@ mod tests {
             [0.0, 9.0, 11.0, 12.0, 14.0]
         );
         assert_eq!(row(Line::Field, 36.0, 10.0), 24.0);
+    }
+
+    #[test]
+    fn a_field_compares_whole_line_pixels_with_room_and_rounded_font_size() {
+        // 15px Arial has a 17px normal line. In a 16px box it keeps a 16px line.
+        assert_eq!(row(Line::Field, 16.0, 16.0), 13.0);
+        assert_eq!(row(Line::Field, 20.0, 20.5), 15.0);
+        assert_eq!(row(Line::Field, 20.001, 20.5), 16.0);
+        assert_eq!(row(Line::Field, 20.5, 20.5), 16.0);
+        for pixel in [0.5, 1.0, 1.25] {
+            let normal = |size| is_normal(15.0 * pixel, 15.5 * pixel, size * pixel, pixel);
+            assert!(!normal(14.25));
+            assert!(normal(14.5));
+        }
+    }
+
+    #[test]
+    fn web_controls_divide_in_layout_units_before_snapping_the_baseline() {
+        assert_eq!(row(Line::Own, 19.0, 18.98), 14.0);
+        assert_eq!(row(Line::Own, 19.0, 18.999), 15.0);
+        assert_eq!(row(Line::Own, 17.0, 16.98), 14.0);
+        assert_eq!(row(Line::Own, 19.999, 19.0), 15.0);
+        assert_eq!(row(Line::Own, 20.0, 19.0), 16.0);
+        assert_eq!(start(Line::Field, true, 16.984375, 18.0, 1.0), -0.5);
+        assert_eq!(start(Line::Own, true, 19.0, 18.01, 1.0), 31.0 / 64.0);
+        assert_eq!(leading(false, 14.0, 3.0, 18.999), 0.0);
+        assert_eq!(start(Line::Own, false, 19.0, 18.0, 1.0), 0.0);
     }
 
     #[test]

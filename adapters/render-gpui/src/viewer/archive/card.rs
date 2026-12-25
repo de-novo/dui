@@ -49,6 +49,8 @@ pub struct Card {
     pub frame: Result<Rc<Frame>, String>,
     /// Whether the picture is missing or old until it is this screen's turn.
     pub(in crate::viewer) waits: bool,
+    /// Whether the server gave a newer picture while nobody saw this one.
+    pub(in crate::viewer) is_outdated: bool,
     pub(super) variants: BTreeMap<String, Variant>,
     pub(super) component: Rc<Value>,
     /// Where `metadata` and `component` come from again once they are given up.
@@ -107,6 +109,7 @@ impl Card {
             lists: Vec::new(),
             frame: Err(reason),
             waits: false,
+            is_outdated: false,
             variants: BTreeMap::new(),
             component: Rc::new(Value::Null),
             kept: None,
@@ -142,6 +145,20 @@ impl Card {
         self.slot_names = executed.slot_names;
         self.ends_at = executed.ends_at;
         self.shown_state = executed.shown_state;
+    }
+
+    /// What the sources call the screen by now.
+    pub(super) fn rename(&mut self, name: Option<&str>, route: &str) {
+        if let Some(name) = name {
+            name.clone_into(&mut self.name);
+        }
+        route.clone_into(&mut self.route);
+    }
+
+    /// Leaves `reason` in place of the picture and of all it was made from.
+    pub(super) fn remove_picture(&mut self, reason: &str) {
+        let (id, name, route) = (self.id.clone(), self.name.clone(), self.route.clone());
+        *self = Self::undrawn(id, name, route, None, reason.to_owned());
     }
 
     pub fn has_controls(&self) -> bool {
@@ -388,6 +405,7 @@ impl Card {
     pub(super) fn wait(&mut self, reason: &str) {
         self.frame = Err(reason.to_owned());
         self.waits = true;
+        self.is_outdated = false;
     }
 
     /// Keeps the picture it has until it is this screen's turn. Without one it says that it waits.
@@ -412,6 +430,7 @@ impl Card {
         if before.has_model() {
             self.frame = before.frame.clone();
             self.waits = before.waits;
+            self.is_outdated = before.is_outdated;
             self.replace_picture(before);
         } else if self.has_model() {
             self.wait(super::WAITING);

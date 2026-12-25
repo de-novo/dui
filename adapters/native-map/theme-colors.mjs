@@ -3,7 +3,7 @@
 // around it, or lets Material make one from a seed color (tonal-colors.mjs).
 import { readFileSync } from "node:fs";
 import { color } from "./rust.mts";
-import { nameIn } from "./content-rules.mjs";
+import { nameIn } from "./content.mts";
 import { colorIn, colorsOf } from "./look-colors.mjs";
 import { tonalScheme } from "./tonal-colors.mjs";
 

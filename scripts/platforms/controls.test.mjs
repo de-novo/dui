@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import Ajv2020 from "ajv/dist/2020.js";
-import { platforms as content } from "../../adapters/native-map/content-tables.mjs";
+import { platforms as content } from "../../adapters/native-map/content.mts";
 import { bindingFor, controlTree, readControl } from "../../adapters/native-map/controls.mjs";
 import { androidLayout } from "./android.mjs";
 import { convertElement } from "./convert.mjs";
@@ -468,4 +468,14 @@ test("a look names only colors and pictures that it or the look it extends has",
     assert.deepEqual([...new Set(undrawn)], [], `${name}: pictures`);
     for (const [glyph, { viewBox }] of Object.entries(glyphs ?? {})) assert.equal(typeof viewBox, "string", `${name}: ${glyph}`);
   }
+});
+
+test("a named constructor makes the control of its class", () => {
+  const shown = (type, given) => controlTree({ platform: "flutter", type, arguments: given, location }, () => ({})).control;
+  assert.deepEqual(shown("material.FilledButton.tonal", { child: "Go" }), { ...shown("material.FilledButton", { child: "Go" }), variant: "tonal" });
+  assert.deepEqual(shown("material.ElevatedButton.icon", { label: "Go" }).variant, "elevated");
+  assert.equal(shown("material.FloatingActionButton.large", { child: "+" }).size, "large");
+  assert.equal(shown("cupertino.CupertinoButton.filled", { child: "Go", sizeStyle: "CupertinoButtonSize.small" }).size, "small");
+  // A constructor that no rule knows stays open.
+  assert.equal(bindingFor("flutter", "material.TabBar.secondary"), undefined);
 });

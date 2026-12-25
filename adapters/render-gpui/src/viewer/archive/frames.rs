@@ -145,12 +145,18 @@ impl Archive {
 
     /// Takes a new picture of the screen `id`, which shows the old one until
     /// [`Self::go_on_with`] drew it. False when nothing is left to do for it: a screen that is
-    /// out of view waits.
+    /// out of view waits, with its old picture as long as there is plenty of room.
     pub fn take_anew(&mut self, id: &str, executed: Self) -> Result<bool, String> {
         let index = self.replace_picture(id, executed)?;
+        let has_plenty = self.has_room_to_spare();
         let card = &mut self.cards[index];
         if card.kept.is_some() && self.frames.rank(index) == OUT_OF_VIEW {
-            card.wait(WAITING);
+            if has_plenty && card.frame.is_ok() {
+                card.wait_with_picture();
+                card.is_outdated = true;
+            } else {
+                card.wait(WAITING);
+            }
             card.put_model_away();
             return Ok(false);
         }
@@ -273,10 +279,14 @@ impl Archive {
 
     fn end(&mut self, index: usize, frame: Result<Frame, String>) {
         let card = &mut self.cards[index];
+        if let (Ok(older), Ok(newer)) = (&card.frame, &frame) {
+            newer.replaces(older);
+        }
         card.frame = frame
             .map(Rc::new)
             .map_err(|error| format!("Unrenderable · {error}"));
         card.waits = false;
+        card.is_outdated = false;
         self.make_room(index);
     }
 

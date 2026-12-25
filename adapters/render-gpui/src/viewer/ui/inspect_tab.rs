@@ -2,7 +2,7 @@
 
 use super::{
     Palette, heading,
-    issue_lines::{counted, issue_lines},
+    issue_lines::{Known, Line, Tone, counted, issue_lines},
 };
 use crate::{
     LengthValue, RValue,
@@ -183,7 +183,7 @@ impl Viewer {
                 );
         }
         match &card.frame {
-            Err(error) => body.child(error.clone()).children(card.source.clone()),
+            Err(error) => body.child(error.clone()).children(self.source_of(card)),
             Ok(frame) => self.node_details(body, card, frame),
         }
     }
@@ -401,7 +401,7 @@ impl Viewer {
             .nodes
             .get(&node.id)
             .and_then(|n| location(&n["location"]))
-            .or_else(|| card.source.clone());
+            .or_else(|| self.source_of(card));
         body = body
             .child(div().font_weight(FontWeight::BOLD).child(node.id.clone()))
             .child(format!(
@@ -409,8 +409,13 @@ impl Viewer {
                 node.x, node.y, node.width, node.height
             ))
             .children(source.map(|source| div().text_color(rgb(p.secondary)).child(source)));
-        for issue in self.node_issues(frame, &node.unresolved) {
-            body = body.child(issue);
+        for Line { text, tone } in self.node_issues(card, frame, &node.unresolved) {
+            let line = div().child(text);
+            body = body.child(match tone {
+                Tone::Plain => line,
+                Tone::Heading => line.font_weight(FontWeight::BOLD),
+                Tone::Earlier => line.text_color(rgb(p.secondary)),
+            });
         }
         body = body.child(div().font_weight(FontWeight::BOLD).child("Resolved styles"));
         if let Some(styles) = frame.context.styles.get(&node.id) {
@@ -429,12 +434,16 @@ impl Viewer {
     }
 
     /// What layout, the report and the painter could not show.
-    fn node_issues(&self, frame: &Frame, unresolved: &[String]) -> Vec<String> {
+    fn node_issues(&self, card: &Card, frame: &Frame, unresolved: &[String]) -> Vec<Line> {
         let failures = self.paint_failures.borrow();
         let failures = self
             .selected
             .and_then(|i| failures.get(&(self.generation, i)))
             .map_or(&[][..], Vec::as_slice);
-        issue_lines(unresolved, frame.known_report().as_deref(), failures)
+        let report = match frame.known_report() {
+            Some(report) => Known::Made(report),
+            None => Known::Updating(self.archive.earlier_report(card.id())),
+        };
+        issue_lines(unresolved, &report, failures)
     }
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { contentRules } from "./content-rules.mjs";
+import { contentRules } from "./content.mts";
 import { dialogSlots } from "./dialog-buttons.mjs";
 
 const isButton = ({ type }) => type.endsWith("Button");

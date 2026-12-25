@@ -1,0 +1,64 @@
+// Boundary for the Node proof tools. Source indices keep a rule's changes
+// attached to the same facts, including two identical declarations.
+import { call } from "./rust.mts";
+
+const [operations, actions]: [string[], string[]] = call({ flutter: "names" });
+type Scope = { rule: object; read: object[]; facts: object[]; environment: object[] };
+function resolve({ rule, read, facts, environment }: Scope) {
+  const ids = read.map((f) => facts.indexOf(f));
+  return call({
+    flutter: "surroundings",
+    value: { rule, ids, facts, around: environment },
+  });
+}
+
+export const flutterRules = Object.fromEntries(operations.map((name) => [name, resolve]));
+
+type Found = {
+  slots: { content?: unknown[] };
+  children: object[];
+  numbers: Record<string, number>;
+  handed: object[];
+  bands?: unknown[];
+};
+type Widget = {
+  platform: string;
+  rule: object;
+  speaker: { say(key: string): string };
+  facts: object[];
+  given: object;
+};
+function content(flutter: string) {
+  return (found: Found, value: unknown, { platform, rule, given, speaker, facts }: Widget) => {
+    const patch = call({ flutter, value: { value, given, rule, facts, platform } });
+    if (!patch) return false;
+    if (patch.bands) found.bands = patch.bands;
+    Object.assign(found.numbers, patch.numbers);
+    found.children.push(...patch.children);
+    if (patch.content) {
+      const content = (found.slots.content ??= []);
+      content.push(...patch.content);
+      for (const { key, uppercase } of patch.labels) {
+        const word = speaker.say(key);
+        content.push(uppercase ? word.toUpperCase() : word);
+      }
+    }
+    for (const index of patch.handed) found.handed.push(facts[index]);
+  };
+}
+
+export const flutterActions = Object.fromEntries(actions.map((name) => [name, content(name)]));
+
+export function adapted(
+  rules: { types: object } | undefined,
+  node: { type: string },
+  theme: object,
+) {
+  if (!rules?.types || !Object.hasOwn(rules.types, node.type)) return node;
+  return call({ flutter: "adapt", value: { rules, node, theme } }) ?? node;
+}
+
+export function withWheelBands(control: object, slots: object, bands?: unknown[]) {
+  if (!bands) return { control, slots };
+  return call({ flutter: "wheels", value: { control, slots, bands } }) ?? undefined;
+}

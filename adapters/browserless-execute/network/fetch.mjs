@@ -33,7 +33,7 @@ const requestSignal = (input, init) => (init?.signal === undefined ? input?.sign
 // is never asked: the page's own request has no destination that says what it loads, and the
 // server may pass it on to a real backend.
 export function localRequestFile(absolute, fact) {
-  if (servedMode || !readsWholeFile(fact)) return null;
+  if (servedMode || crossOriginUrl(absolute) || !readsWholeFile(fact)) return null;
   try {
     const file = resolveLocal(absolute);
     return file && statSync(file).isFile() ? file : null;

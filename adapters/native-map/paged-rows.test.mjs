@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { speakerAt } from "./local-words.mjs";
+import { speakerAt } from "./words.mts";
 import { pagedRowsActions } from "./paged-rows.mjs";
 
 const rule = { pagedRows: { rows: ["child"], cells: "cells" } };

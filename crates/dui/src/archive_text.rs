@@ -350,7 +350,7 @@ impl<'a, 's> ArchiveText<'a, 's> {
         }
         if font.family.len() > MAX_RUN_BYTES
             || font.family.contains('\\')
-            || font.glyphs.is_some()
+            || glyph_size(font).is_none()
             || !font.size.is_finite()
             || font.weight.fract() != 0.0
             || !(1.0..=1000.0).contains(&font.weight)
@@ -623,7 +623,7 @@ impl<'a, 's> ArchiveText<'a, 's> {
                 } else {
                     // The wrapping helper already accounts for word spacing.
                     dui_layout::shaped_text::tracked_width(
-                        width.em * font.size,
+                        width.em * font.size * glyph_size(font).unwrap_or(1.0),
                         run,
                         font.letter_spacing,
                         0.0,
@@ -644,6 +644,18 @@ impl<'a, 's> ArchiveText<'a, 's> {
     }
 }
 
+/// The size of the glyphs as a part of the font size: one, or the smaller size of made-up
+/// small capitals. None for any other change of the glyphs, which the archive does not shape.
+fn glyph_size(font: &TextFont) -> Option<f64> {
+    match font.glyphs {
+        None => Some(1.0),
+        Some(shape) if shape.size > 0.0 => (dui_layout::GlyphShape { size: 1.0, ..shape }
+            == dui_layout::GlyphShape::default())
+        .then_some(shape.size),
+        Some(_) => None,
+    }
+}
+
 impl TextMeasurer for ArchiveText<'_, '_> {
     fn uniform_ascii_advance(&self, word: &str, style: &TextStyle) -> Option<f64> {
         // Match the whole-run fallback in local(). Shaping just the first
@@ -654,9 +666,21 @@ impl TextMeasurer for ArchiveText<'_, '_> {
         None
     }
 
-    /// Another glyph is known by its other width.
+    /// Another glyph is known by its other glyph, as the viewer's text system knows it: a
+    /// small capital may be as wide as the letter it replaces.
     fn has_glyph_for(&mut self, feature: &str, ch: char, style: &TextStyle) -> bool {
         let Ok(asked) = self.asked(style) else {
+            return false;
+        };
+        let Ok(choice) = self.choice_for(&style.font.family, asked, ch) else {
+            return false;
+        };
+        let Some(font) = self
+            .found
+            .fonts
+            .get_mut(&choice.index)
+            .and_then(Option::as_mut)
+        else {
             return false;
         };
         let mut varied = style.font.clone();
@@ -665,14 +689,19 @@ impl TextMeasurer for ArchiveText<'_, '_> {
             value: 1,
         });
         let text = ch.to_string();
-        let mut width = |font: &TextFont| {
-            self.run_width(&font.family, asked, &text, &Shaping::new(font))
-                .map(|width| width.em)
-        };
-        match (width(&style.font), width(&varied)) {
-            (Ok(plain), Ok(varied)) => plain != varied,
-            _ => false,
-        }
+        let plain = font.data.glyph_ids(
+            &text,
+            choice.weight,
+            &Shaping::new(&style.font),
+            &mut font.plans,
+        );
+        let other = font.data.glyph_ids(
+            &text,
+            choice.weight,
+            &Shaping::new(&varied),
+            &mut font.plans,
+        );
+        matches!((plain, other), (Some(plain), Some(other)) if plain != other)
     }
 
     fn shaped_font_metrics(&mut self, text: &str, style: &TextStyle) -> Option<(f64, f64)> {

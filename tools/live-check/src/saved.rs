@@ -25,6 +25,14 @@ impl<'a> Saved<'a> {
         })
     }
 
+    pub fn line(&self) -> usize {
+        self.original
+            .split_once(&self.change.find)
+            .map_or(1, |(before, _)| {
+                before.bytes().filter(|b| *b == b'\n').count() + 1
+            })
+    }
+
     pub fn save(&self, value: &str) -> Result<(), Box<dyn Error>> {
         let place = self.change.replace.replace("{}", value);
         self.write(&self.original.replace(&self.change.find, &place))

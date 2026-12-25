@@ -1,7 +1,7 @@
 // Where a lazy list, a grid or a pager of Compose starts. Its state object names an item and how
 // far that item has gone past the start: a list in pixels of the screen, a pager as a share of a
 // page. `states` of `lazyItems` in rules/input/content says how each class calls them.
-import { returned } from "./callback-results.mjs";
+import { returned } from "./content.mts";
 import { sixDecimals } from "./rust.mts";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);

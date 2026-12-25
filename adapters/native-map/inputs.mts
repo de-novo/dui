@@ -20,12 +20,17 @@ export function problem(reason: string) {
 
 // Opaque SDK objects and callbacks travel by reference for the duration of
 // one call. A failed member stays a problem on that member alone.
-function transfer(reader: object, value: unknown, batch = false) {
+function transfer(reader: object, value: unknown, batch = false, keys: string[] = []) {
   const refs: unknown[] = [];
-  return call(
+  const request =
     batch && Array.isArray(value)
       ? value.map((item) => ({ reader, value: item }))
-      : { reader, value },
+      : { reader, value };
+  if (Array.isArray(request)) {
+    for (const name of keys) request.push(lookupRequest(name));
+  }
+  const result = call(
+    request,
     (_, v) => {
       if (
         typeof v === "function" ||
@@ -42,6 +47,11 @@ function transfer(reader: object, value: unknown, batch = false) {
       return v;
     },
   );
+  if (keys.length) {
+    const records = result.splice(result.length - keys.length);
+    keys.forEach((key, i) => rememberName(key, records[i]));
+  }
+  return result;
 }
 
 const [tables, kinds, sets, nearby, owned] = call({ reader: { op: "tables" } });
@@ -72,12 +82,18 @@ const names = new Map<string, Names>();
 // synthesized an input after the name lookup.
 export const mayHaveLayer = (input: string) => names.get(input)?.[3] !== false;
 
+function rememberName(value: string, result: Names) {
+  if (names.size >= 16384) names.clear();
+  names.set(value, result);
+}
+
+const lookupRequest = (value: string) => ({ reader: { op: "lookup" }, value });
+
 function lookup(value: string): Names {
   const previous = names.get(value);
   if (previous) return previous;
-  const result: Names = call({ reader: { op: "lookup" }, value });
-  if (names.size >= 16384) names.clear();
-  names.set(value, result);
+  const result: Names = call(lookupRequest(value));
+  rememberName(value, result);
   return result;
 }
 
@@ -96,21 +112,41 @@ export function readElements(
   theme: object = {},
   construct: (facts: Fact[]) => Fact[],
 ) {
-  const resolved: Fact[][] = transfer({ op: "resolve", theme }, elements, true);
-  if (elements.length > 1) {
-    const keys = [
-      ...new Set(resolved.flatMap((row) => row.map((f) => f.platform + "/" + f.path))),
-    ].filter((k) => !names.has(k));
-    const records = call(keys.map((value) => ({ reader: { op: "lookup" }, value })));
-    keys.forEach((k, i) => names.set(k, records[i]));
+  // Resolve the names in the same Wasm call as their facts. New names
+  // introduced by SDK constructors still go through lookup on demand.
+  const keys = [
+    ...new Set(elements.flatMap((row) => row.map((f) => f.platform + "/" + f.path))),
+  ].filter((k) => !names.has(k));
+  // The remaining SDK readers replace every changed fact. Reuse the Rust
+  // expansion only for rows whose members and order stayed identical.
+  const pairs: [Fact[], Fact[] | null][] = transfer({ op: "resolve", theme }, elements, true, keys);
+  const changed: number[] = [];
+  const rows = pairs.map(([facts, expanded], index) => {
+    const built = construct(facts);
+    if (built.length === facts.length && built.every((f, i) => f === facts[i]))
+      return expanded ?? facts;
+    changed.push(index);
+    return built;
+  });
+  if (changed.length) {
+    const next = transfer(
+      { op: "expand" },
+      changed.map((i) => rows[i]),
+      true,
+    );
+    changed.forEach((index, i) => {
+      rows[index] = next[i];
+    });
   }
-  const rows: Fact[][] = transfer({ op: "expand" }, resolved.map(construct), true);
-  if (rows.length > 1) {
+  if (rows.length > 1 || rows[0]?.length > 1) {
     const checks = [];
     for (const row of rows)
       for (const fact of row) {
-        const fields = names.get(fact.platform + "/" + fact.path)?.[4];
+        const key = fact.platform + "/" + fact.path;
+        if (!names.has(key)) checks.push(lookupRequest(key));
+        const fields = names.get(key)?.[4];
         if (fields) checks.push(onlyRequest(fact.value, fields.allowed));
+        if (Array.isArray(fact.value)) checks.push(hexRequest(fact.value));
       }
     prefetch(checks);
   }
@@ -139,7 +175,8 @@ export function hasArguments(input: string, record: unknown) {
   return fields && hasOnly(record, fields.allowed);
 }
 
-export const hex = (value: unknown) => call({ reader: { op: "hex" }, value }) ?? undefined;
+const hexRequest = (value: unknown) => ({ reader: { op: "hex" }, value });
+export const hex = (value: unknown) => call(hexRequest(value)) ?? undefined;
 export const isColor = (value: unknown) => hex(value) !== undefined;
 export const length = (value: unknown, options = {}) =>
   call({ reader: { op: "length", ...options }, value }) ?? undefined;

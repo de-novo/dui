@@ -2,7 +2,7 @@
 
 use super::{LiveCondition, LiveNews, LivePicture};
 use serde_json::{Value, json};
-use std::collections::BTreeMap;
+use std::{cell::Cell, collections::BTreeMap};
 
 /// How many lines of the server's reason are shown over a screen.
 const REASON_LINES: usize = 8;
@@ -18,12 +18,40 @@ struct LiveScreen {
     said: LiveCondition,
     /// The server has a picture that is not drawn yet.
     awaited: bool,
+    /// Where the sources have it.
+    place: Option<String>,
     number: Option<u64>,
     times: Value,
+    /// The clock that `times` was measured with.
+    now_ms: Option<fn() -> f64>,
+    /// The picture that is on the window, complete.
+    painted: Cell<Option<OnWindow>>,
     /// The picture that is being drawn.
     coming: Option<Coming>,
     /// Why the newest picture of the server is not the shown one, until another one comes.
     refused: Option<String>,
+}
+
+/// What a frame showed of a screen.
+#[derive(Clone, Copy, Debug)]
+pub enum Seen {
+    /// It is out of view, or has no picture.
+    Nothing,
+    /// A picture from before it went out of view. The newest one is still to be drawn.
+    Outdated,
+    /// A part of the newest picture or a moved one, with an older one below.
+    Part,
+    /// The newest picture as it is on a resting map.
+    Whole,
+}
+
+/// A picture that somebody sees.
+#[derive(Clone, Copy)]
+struct OnWindow {
+    /// Nothing for one from before the screen went out of view.
+    number: Option<u64>,
+    /// When it was complete, in milliseconds since 1970.
+    since: f64,
 }
 
 struct Coming {
@@ -83,12 +111,18 @@ impl LiveScreens {
         self.0.clear();
     }
 
+    /// The screen `name` is gone, and nothing that was said about it is true.
+    pub fn forget(&mut self, name: &str) {
+        self.0.remove(name);
+    }
+
     /// Takes in what the server said, before the pictures that go with it are there.
     pub fn hear(&mut self, news: Vec<LiveNews>) {
         for news in news {
             let live = self.0.entry(news.screen).or_default();
             live.said = news.condition;
             live.awaited = news.awaited;
+            live.place = news.place;
         }
     }
 
@@ -142,12 +176,25 @@ impl LiveScreens {
             live.number = Some(coming.number);
             live.times = coming.times;
             live.times["layoutMs"] = json!(now_ms() - coming.since);
+            live.now_ms = Some(now_ms);
+        }
+    }
+
+    /// Notes what a frame showed of `screen`.
+    pub fn painted(&self, screen: &str, seen: Seen) {
+        if let Some(live) = self.0.get(screen) {
+            live.note_painted(seen);
         }
     }
 
     /// What to say over the picture of `screen`, when it is not what the source says.
     pub fn notice(&self, screen: &str) -> Option<LiveNotice> {
         self.0.get(screen)?.notice()
+    }
+
+    /// Where the sources have `screen`, when the server said it.
+    pub fn place(&self, screen: &str) -> Option<&str> {
+        self.0.get(screen)?.place.as_deref()
     }
 
     /// The number of the picture of `screen` and whether it is what the server has, unless a
@@ -213,6 +260,29 @@ impl LiveScreen {
         }
     }
 
+    /// Whether an older picture stands in for one that is not completely painted yet.
+    fn shows_older(&self) -> bool {
+        let painted = self.painted.get();
+        painted.is_some_and(|painted| painted.number != self.number)
+    }
+
+    /// Another picture than the newest one, or a moved one, leaves what was complete before.
+    fn note_painted(&self, seen: Seen) {
+        let before = self.painted.get();
+        let number = match seen {
+            Seen::Nothing => return self.painted.set(None),
+            Seen::Part => return,
+            Seen::Outdated => None,
+            Seen::Whole => self.number,
+        };
+        if let Some(now_ms) = self.now_ms
+            && before.is_none_or(|before| before.number != number)
+        {
+            let since = now_ms();
+            self.painted.set(Some(OnWindow { number, since }));
+        }
+    }
+
     fn report(&self, screen: &str) -> Value {
         let condition = self.condition();
         let reason = match &condition {
@@ -222,20 +292,29 @@ impl LiveScreen {
             | LiveCondition::Unbuilt(reason) => Some(reason),
             LiveCondition::Loading | LiveCondition::Computing | LiveCondition::Current => None,
         };
-        json!({
+        let mut report = json!({
             "screen": screen,
             "condition": condition.name(),
             "reason": reason,
             "number": self.number,
             "times": self.times,
-        })
+        });
+        if let Some(OnWindow {
+            number: Some(number),
+            since,
+        }) = self.painted.get()
+        {
+            report["painted"] = json!(number);
+            report["paintedAtMs"] = json!(since);
+        }
+        report
     }
 
     fn notice(&self) -> Option<LiveNotice> {
         // While the first picture of the server is on its way, the archived one stands there.
         let any = self.number.is_some() || self.awaited;
         match self.condition() {
-            LiveCondition::Current => None,
+            LiveCondition::Current => self.shows_older().then_some(LiveNotice::Loading),
             LiveCondition::Loading => self.number.map(|_| LiveNotice::Loading),
             LiveCondition::Opening(reason) => Some(LiveNotice::Opening(lines(&reason))),
             LiveCondition::Computing => Some(LiveNotice::Computing),
@@ -329,6 +408,7 @@ mod tests {
                 screen: "home".to_owned(),
                 condition: condition.clone(),
                 awaited: read.is_some(),
+                place: None,
             }]);
             if let Some((number, picture)) = read {
                 let picture = LivePicture {
@@ -378,6 +458,7 @@ mod tests {
                 screen: "home".to_owned(),
                 condition: LiveCondition::Current,
                 awaited: true,
+                place: None,
             }]);
             let picture = LivePicture {
                 screen: "home".to_owned(),
@@ -404,6 +485,73 @@ mod tests {
     }
 
     #[test]
+    fn the_newest_place_of_a_screen_is_the_shown_one() {
+        let mut screens = LiveScreens::default();
+        assert_eq!(screens.place("home"), None);
+        for place in ["src/home.tsx:3:1", "src/home.tsx", "src/home.tsx:5:1"] {
+            screens.hear(vec![LiveNews {
+                screen: "home".to_owned(),
+                condition: LiveCondition::Current,
+                awaited: false,
+                place: Some(place.to_owned()),
+            }]);
+            assert_eq!(screens.place("home"), Some(place));
+        }
+    }
+
+    #[test]
+    fn a_picture_is_painted_from_when_it_is_complete_until_it_leaves_the_window() {
+        let mut screens = LiveScreens::default();
+        let draw = |screens: &mut LiveScreens, number, now_ms| {
+            screens.hear(vec![LiveNews {
+                screen: "home".to_owned(),
+                condition: LiveCondition::Current,
+                awaited: true,
+                place: None,
+            }]);
+            let picture = LivePicture {
+                screen: "home".to_owned(),
+                number,
+                picture: Ok(()),
+                times: json!({}),
+            };
+            screens.take(picture, now_ms, |_, ()| Ok(()));
+        };
+        let frame = |screens: &LiveScreens, seen: Seen| {
+            screens.painted("home", seen);
+            let report = &screens.report()[0];
+            (report["painted"].as_u64(), report["paintedAtMs"].as_f64())
+        };
+        draw(&mut screens, 1, || 10.0);
+        assert_eq!(frame(&screens, Seen::Nothing), (None, None));
+        assert_eq!(frame(&screens, Seen::Part), (None, None));
+        assert_eq!(frame(&screens, Seen::Whole), (Some(1), Some(10.0)));
+        // The next one is laid out, and the map moves: the one before is still what shows.
+        draw(&mut screens, 2, || 20.0);
+        assert_eq!(frame(&screens, Seen::Part), (Some(1), Some(10.0)));
+        assert_eq!(screens.notice("home"), Some(LiveNotice::Loading));
+        assert_eq!(frame(&screens, Seen::Whole), (Some(2), Some(20.0)));
+        assert_eq!(screens.notice("home"), None);
+        assert_eq!(frame(&screens, Seen::Part), (Some(2), Some(20.0)));
+        assert_eq!(screens.notice("home"), None, "the map moves");
+        // Another frame of the same picture is not a new one.
+        screens.0.get_mut("home").expect("the screen").now_ms = Some(|| 30.0);
+        assert_eq!(frame(&screens, Seen::Whole), (Some(2), Some(20.0)));
+        assert_eq!(frame(&screens, Seen::Nothing), (None, None));
+        assert_eq!(frame(&screens, Seen::Whole), (Some(2), Some(30.0)));
+        // One that came while nobody looked is not what shows at first.
+        draw(&mut screens, 3, || 40.0);
+        assert_eq!(frame(&screens, Seen::Nothing), (None, None));
+        assert_eq!(screens.notice("home"), None);
+        for seen in [Seen::Outdated, Seen::Part] {
+            assert_eq!(frame(&screens, seen), (None, None));
+            assert_eq!(screens.notice("home"), Some(LiveNotice::Loading));
+        }
+        assert_eq!(frame(&screens, Seen::Whole), (Some(3), Some(40.0)));
+        assert_eq!(screens.notice("home"), None);
+    }
+
+    #[test]
     fn what_the_server_said_stands_before_its_picture_is_drawn() {
         let mut screens = LiveScreens::default();
         let mut hear = |condition: LiveCondition, awaited: bool| {
@@ -411,6 +559,7 @@ mod tests {
                 screen: "home".to_owned(),
                 condition,
                 awaited,
+                place: None,
             }]);
             (screens.notice("home"), screens.settled("home"))
         };
@@ -426,6 +575,7 @@ mod tests {
                 screen: "home".to_owned(),
                 condition,
                 awaited,
+                place: None,
             }]);
             (screens.notice("home"), screens.settled("home"))
         };

@@ -1,7 +1,7 @@
 // Which headers of a page leave the file of a static build as the answer (Fetch §2.2.2).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { evaluateInDocument } from "../test-support/run-worker.mjs";
+import { evaluateInDocument, runWorker } from "../test-support/run-worker.mjs";
 
 const files = { "icons/flag.svg": "<svg/>" };
 
@@ -36,4 +36,31 @@ test("a request for a part of a file, or with a header of the page's own, waits"
     { files },
   );
   assert.deepEqual(states, [1, 1]);
+});
+
+test("Accept never makes a cross-origin request eligible for a file or remote replay", () => {
+  const url = "https://cdn.example/icons/flag.svg";
+  const { network } = runWorker(
+    `<!doctype html><script>
+      fetch('${url}', { headers: { Accept: 'image/svg+xml' } });
+      const xhr = new XMLHttpRequest();
+      xhr.open('GET', '${url}');
+      xhr.setRequestHeader('Accept', 'image/svg+xml');
+      xhr.send();
+    </script>`,
+    {
+      files,
+      state: {
+        environment: {
+          remoteResources: {
+            [url]: { status: "fetched", body: "remote", accessControlAllowOrigin: "*" },
+          },
+        },
+      },
+    },
+  );
+  assert.deepEqual(network.answered.filter((entry) => entry.url === url), []);
+  const pending = network.pending.filter((entry) => entry.url === url);
+  assert.deepEqual(pending.map((entry) => entry.type).sort(), ["XMLHttpRequest", "fetch"]);
+  for (const entry of pending) assert.match(entry.reason ?? "", /author headers/);
 });

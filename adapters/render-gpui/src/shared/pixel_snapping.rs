@@ -530,13 +530,13 @@ mod tests {
     }
 
     #[test]
-    fn only_free_edges_split_a_pixel() {
+    fn a_fractional_edge_splits_only_the_device_pixels_it_crosses() {
         let at = |x: f32| Rect {
             origin: gpui::point(gpui::px(x), gpui::px(2.0)),
             size: gpui::size(gpui::px(4.0), gpui::px(1.0)),
         };
-        assert!(splits_pixels(&node(PixelSnapping::None), at(7.5), 1.0));
-        assert!(!splits_pixels(&node(PixelSnapping::None), at(7.5), 2.0));
-        assert!(!splits_pixels(&node(PixelSnapping::Auto), at(7.5), 1.0));
+        assert!(splits_pixels(at(7.5), 1.0));
+        assert!(!splits_pixels(at(7.5), 2.0));
+        assert!(!splits_pixels(at(8.0), 1.0));
     }
 }

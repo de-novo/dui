@@ -219,7 +219,7 @@ impl Setting {
         let font = text_font::first_metrics(&system, &style, web);
         let (ascent, descent) = font.rounded();
         let leading = match style.line_height {
-            Some(line) => ((line - ascent - descent) / 2.0).floor(),
+            Some(line) => super::control_rows::leading(web, ascent, descent, line),
             None => over - ascent,
         };
         Self {
