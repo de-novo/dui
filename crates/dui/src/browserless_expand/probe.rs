@@ -284,6 +284,7 @@ pub(super) fn execution_job(
         document_scripts: context.static_document,
         shell_classic_scripts: context.shell_classic_scripts,
         served: context.served,
+        served_address: context.served_address,
         timeout: context.timeout,
         wall_backstop: None,
         memory_cap_bytes: context.memory_cap_bytes,

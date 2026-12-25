@@ -49,6 +49,7 @@ observer.observe(target);
     .expect("module");
     let job = BrowserlessExecutionJob {
         served: false,
+        served_address: None,
         artifact_root: build.clone(),
         html,
         module: Some("app.js".into()),
@@ -154,6 +155,7 @@ setTimeout(() => {}, 600);
     .expect("module");
     let job = BrowserlessExecutionJob {
         served: false,
+        served_address: None,
         artifact_root: build.clone(),
         html,
         module: Some("app.js".into()),
@@ -232,6 +234,7 @@ fn run_sweep_fixture(script: &str, state: serde_json::Value) -> serde_json::Valu
     fs::write(build.join("app.js"), script).expect("module");
     let job = BrowserlessExecutionJob {
         served: false,
+        served_address: None,
         artifact_root: build.clone(),
         html,
         module: Some("app.js".into()),
