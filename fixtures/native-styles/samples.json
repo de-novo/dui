@@ -42768,8 +42768,8 @@
     "perspectiveDistance",
     {
      "kind": "length",
-     "value": 500,
-     "unit": "dp"
+     "unit": "dp",
+     "value": 500
     }
    ]
   ],
@@ -45943,7 +45943,6 @@
    [
     "pathData",
     {
-     "kind": "clipShape",
      "clips": [
       {
        "shape": {
@@ -46089,7 +46088,8 @@
         }
        }
       }
-     ]
+     ],
+     "kind": "clipShape"
     }
    ]
   ],
@@ -46360,20 +46360,20 @@
      "kind": "filters",
      "operations": [
       {
+       "blur": {
+        "unit": "dp",
+        "value": 8
+       },
+       "color": "#00000054",
        "kind": "dropShadow",
        "x": {
-        "value": 0,
-        "unit": "dp"
+        "unit": "dp",
+        "value": 0
        },
        "y": {
-        "value": 2,
-        "unit": "dp"
-       },
-       "blur": {
-        "value": 8,
-        "unit": "dp"
-       },
-       "color": "#00000054"
+        "unit": "dp",
+        "value": 2
+       }
       }
      ]
     }
@@ -47838,7 +47838,6 @@
    [
     "boxShape",
     {
-     "kind": "clipShape",
      "clips": [
       {
        "shape": {
@@ -48230,7 +48229,8 @@
         }
        }
       }
-     ]
+     ],
+     "kind": "clipShape"
     }
    ]
   ],
@@ -48620,7 +48620,6 @@
    [
     "clipShape",
     {
-     "kind": "clipShape",
      "clips": [
       {
        "shape": {
@@ -49012,7 +49011,8 @@
         }
        }
       }
-     ]
+     ],
+     "kind": "clipShape"
     }
    ]
   ],
@@ -49550,8 +49550,8 @@
     "fontLeading",
     {
      "kind": "length",
-     "value": 1.5,
-     "unit": "dp"
+     "unit": "dp",
+     "value": 1.5
     }
    ]
   ],
@@ -50934,7 +50934,6 @@
    [
     "clipShape",
     {
-     "kind": "clipShape",
      "clips": [
       {
        "shape": {
@@ -51326,7 +51325,8 @@
         }
        }
       }
-     ]
+     ],
+     "kind": "clipShape"
     }
    ]
   ],
@@ -51872,25 +51872,25 @@
       {
        "translate": {
         "x": {
-         "value": 0,
-         "unit": "px"
+         "unit": "px",
+         "value": 0
         },
         "y": {
-         "value": 0,
-         "unit": "px"
+         "unit": "px",
+         "value": 0
         },
         "z": {
-         "value": -4,
-         "unit": "dp"
+         "unit": "dp",
+         "value": -4
         }
        }
       },
       {
        "rotate3d": {
+        "degrees": 4,
         "x": 4,
         "y": 4,
-        "z": 4,
-        "degrees": 4
+        "z": 4
        }
       },
       {
@@ -54397,7 +54397,6 @@
    [
     "textExclusion",
     {
-     "kind": "clipShape",
      "clips": [
       {
        "shape": {
@@ -54425,7 +54424,8 @@
         }
        }
       }
-     ]
+     ],
+     "kind": "clipShape"
     }
    ]
   ],
@@ -56615,8 +56615,8 @@
     "fontLeading",
     {
      "kind": "length",
-     "value": 1.5,
-     "unit": "dp"
+     "unit": "dp",
+     "value": 1.5
     }
    ]
   ],
@@ -58029,24 +58029,24 @@
     "scrollbarInsetStart",
     {
      "kind": "length",
-     "value": 6,
-     "unit": "dp"
+     "unit": "dp",
+     "value": 6
     }
    ],
    [
     "scrollbarInsetBottom",
     {
      "kind": "length",
-     "value": 8,
-     "unit": "dp"
+     "unit": "dp",
+     "value": 8
     }
    ],
    [
     "scrollbarInsetEnd",
     {
      "kind": "length",
-     "value": 6,
-     "unit": "dp"
+     "unit": "dp",
+     "value": 6
     }
    ]
   ],
@@ -58181,24 +58181,24 @@
     "scrollbarInsetTop",
     {
      "kind": "length",
-     "value": 4,
-     "unit": "dp"
+     "unit": "dp",
+     "value": 4
     }
    ],
    [
     "scrollbarInsetBottom",
     {
      "kind": "length",
-     "value": 8,
-     "unit": "dp"
+     "unit": "dp",
+     "value": 8
     }
    ],
    [
     "scrollbarInsetEnd",
     {
      "kind": "length",
-     "value": 6,
-     "unit": "dp"
+     "unit": "dp",
+     "value": 6
     }
    ]
   ],
@@ -60881,8 +60881,8 @@
     "fontLeading",
     {
      "kind": "length",
-     "value": 1.5,
-     "unit": "dp"
+     "unit": "dp",
+     "value": 1.5
     }
    ]
   ],
@@ -61947,8 +61947,8 @@
     "width",
     {
      "kind": "length",
-     "value": 60,
-     "unit": "percent"
+     "unit": "percent",
+     "value": 60
     }
    ]
   ],
@@ -62622,8 +62622,8 @@
     "backdropBlur",
     {
      "kind": "length",
-     "value": 8,
-     "unit": "px"
+     "unit": "px",
+     "value": 8
     }
    ]
   ],
@@ -64438,8 +64438,8 @@
     "fontLeading",
     {
      "kind": "length",
-     "value": 1.5,
-     "unit": "dp"
+     "unit": "dp",
+     "value": 1.5
     }
    ]
   ],
@@ -65719,10 +65719,10 @@
      "kind": "filters",
      "operations": [
       {
+       "color": "#0001feff",
        "kind": "alphaThreshold",
-       "min": 0.5,
        "max": 1,
-       "color": "#0001feff"
+       "min": 0.5
       }
      ]
     }
@@ -65745,10 +65745,10 @@
      "kind": "filters",
      "operations": [
       {
+       "color": "#0001feff",
        "kind": "alphaThreshold",
-       "min": 0.5,
        "max": 1,
-       "color": "#0001feff"
+       "min": 0.5
       }
      ]
     }

@@ -13,16 +13,7 @@ const reader =
 export const polygonCorners = reader("polygonCorners");
 export const polygonPoints = reader("polygonPoints");
 export const needsSize = reader("needsSize");
-export const pathShapeSegments = reader("pathShapeSegments");
 export const pathOutline = reader("pathOutline");
-export const shares = reader("shares");
-export const shifted = reader("shifted");
-export const turned = reader("turned");
-export const scaled = reader("scaled");
-export const affineOutline = reader("affine");
-export const mirror = reader("mirror");
-export const allBut = reader("allBut");
-export const sideBySide = reader("sideBySide");
 export const subpaths = reader("subpaths");
 export const segmentsOf = reader("segmentsOf");
 export const contourCount = reader("contourCount");
@@ -41,7 +32,6 @@ export const layerOf = reader("layerOf");
 
 export const clipInside = reader("clipInside");
 export const filterInside = reader("filterInside");
-export const byteMatrix = reader("byteMatrix");
 
 type Animation = { geometry?: object; tracks?: unknown[] };
 type Fade = { index: number; geometry?: object; track?: object };

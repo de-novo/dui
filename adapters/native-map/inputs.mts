@@ -1,6 +1,6 @@
 // Node proof tools only. Rust owns the tables and conversions. The remaining
 // JS readers still associate SDK types and unresolved reasons with object identity.
-import { call } from "./rust.mts";
+import { call, prefetch } from "./rust.mts";
 
 const types = new WeakMap<object, string>();
 const problems = new WeakMap<object, string>();
@@ -44,7 +44,7 @@ function transfer(reader: object, value: unknown, batch = false) {
   );
 }
 
-const [tables, kinds, sets, nearby] = call({ reader: { op: "tables" } });
+const [tables, kinds, sets, nearby, owned] = call({ reader: { op: "tables" } });
 export const nativeAliases = new Map(Object.entries(tables.aliases));
 export const nativeBundles = new Map(Object.entries(tables.bundles));
 export const nativeGaps = new Map(Object.entries(tables.gaps));
@@ -58,7 +58,14 @@ export function sdkTheme(platform: string, name: string) {
   return tables.themes[key];
 }
 
-type Names = [candidates: string[], family: string, defining: string, layer: boolean];
+type Fields = { fit: string[] | null; allowed: string[] };
+type Names = [
+  candidates: string[],
+  family: string,
+  defining: string,
+  layer: boolean,
+  fields: Fields | null,
+];
 const names = new Map<string, Names>();
 
 // Cache misses leave the drawing pass enabled. A modifier can have
@@ -83,7 +90,7 @@ export const expandBundles = (facts: object[]) => transfer({ op: "expand" }, fac
 
 // Remaining SDK constructors run between the two Rust passes. A batch
 // keeps each element separate, including its source order and typed objects.
-type Fact = { platform: string; path: string };
+type Fact = { platform: string; path: string; value?: unknown };
 export function readElements(
   elements: Fact[][],
   theme: object = {},
@@ -97,15 +104,39 @@ export function readElements(
     const records = call(keys.map((value) => ({ reader: { op: "lookup" }, value })));
     keys.forEach((k, i) => names.set(k, records[i]));
   }
-  return transfer({ op: "expand" }, resolved.map(construct), true);
+  const rows: Fact[][] = transfer({ op: "expand" }, resolved.map(construct), true);
+  if (rows.length > 1) {
+    const checks = [];
+    for (const row of rows)
+      for (const fact of row) {
+        const fields = names.get(fact.platform + "/" + fact.path)?.[4];
+        if (fields) checks.push(onlyRequest(fact.value, fields.allowed));
+      }
+    prefetch(checks);
+  }
+  return rows;
 }
 
-export function hasOnly(record: unknown, keys: string[]) {
+function onlyRequest(record: unknown, keys: string[]) {
   const names =
     record && typeof record === "object" && !Array.isArray(record)
       ? Object.fromEntries(Object.keys(record).map((k) => [k, null]))
       : null;
-  return call({ reader: { op: "only", keys }, value: names });
+  return { reader: { op: "only", keys }, value: names };
+}
+
+export function hasOnly(record: unknown, keys: string[]) {
+  return call(onlyRequest(record, keys));
+}
+
+export function argumentNames(input: string) {
+  const fields = lookup(input)[4]?.fit;
+  return fields ? new Set(fields) : undefined;
+}
+
+export function hasArguments(input: string, record: unknown) {
+  const fields = lookup(input)[4];
+  return fields && hasOnly(record, fields.allowed);
 }
 
 export const hex = (value: unknown) => call({ reader: { op: "hex" }, value }) ?? undefined;
@@ -142,6 +173,9 @@ function element(kind: string, options: Options, { direction, siblings, platform
           : names,
       );
     }
+  if (siblings)
+    for (const [role, names] of Object.entries<string | string[]>(owned[kind] ?? {}))
+      facts[role] = siblings(names, { own: true });
   return { direction, siblings: facts };
 }
 
@@ -153,27 +187,42 @@ export function convertShape(kind: string, value: unknown, unit?: string, option
     options,
     element: { ...element(kind, options, options), sdkType: typeOf(value as object) },
   };
-  return call({ reader, value }) ?? undefined;
+  // Preserve nested constructor identities when a shape contains other shapes.
+  const encode = ["shapePath", "outlineClip", "outlineBox"].includes(kind) ? withTypes : undefined;
+  return call({ reader, value }, encode) ?? undefined;
 }
 
-function group(kind: string, value: Entry[], placed: boolean) {
+function group(kind: string, value: Entry[]) {
   const first = value[0];
   const reader = {
     op: "group",
     kind,
-    element: first ? { ...element(kind, first.rule, first.fact), placed } : {},
+    element: first ? element(kind, first.rule, first.fact) : {},
   };
   return call({ reader, value }) ?? undefined;
 }
 
-export const inputGroups = (isPlaced: (fact: Context) => boolean) =>
-  Object.fromEntries(
-    sets.map(([kind, reason]: [string, string]) => [
-      kind,
-      [
-        (entries: Entry[]) =>
-          group(kind, entries, kind === "layerFrame" && isPlaced(entries[0].fact)),
-        reason,
-      ],
-    ]),
-  );
+export const inputGroups = Object.fromEntries(
+  sets.map(([kind, reason]: [string, string]) => [
+    kind,
+    [(entries: Entry[]) => group(kind, entries), reason],
+  ]),
+);
+
+function withTypes(_: string, v: unknown) {
+  const tag = v && typeof v === "object" && !Array.isArray(v) ? typeOf(v) : undefined;
+  return tag ? { ...(v as object), "\0sdk": tag } : v;
+}
+
+export function outlineGap(record: Record<string, { value?: object }>, size: unknown) {
+  const value = Object.values(record ?? {}).map((arg) => arg?.value && typeOf(arg.value));
+  return call({ reader: { op: "outlineGap", size }, value }) ?? undefined;
+}
+
+const gap =
+  (action: string) =>
+  (...value: unknown[]) =>
+    call({ reader: { op: "fontGap", action }, value }) ?? undefined;
+export const gapAt = gap("gapAt");
+export const gapWith = gap("gapWith");
+export const styleGap = gap("styleGap");
