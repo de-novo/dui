@@ -29,7 +29,7 @@ use std::{
     borrow::Cow,
     fs,
     path::{Path, PathBuf},
-    sync::{Arc, Mutex, MutexGuard, PoisonError},
+    sync::{Arc, Mutex, MutexGuard, PoisonError, atomic::AtomicBool},
     time::Instant,
 };
 
@@ -39,6 +39,12 @@ pub enum ServedStep<'a> {
     Settled(Box<ExecutionPreparation<'a>>, Value),
     /// The server said something that changed nothing in the document.
     Unchanged,
+    /// The page has loaded `inputs`, computes for long already and takes in nothing more until
+    /// `over` is set.
+    Computing {
+        inputs: ServedInputs,
+        over: Arc<AtomicBool>,
+    },
 }
 
 pub(super) type Take<'t> = &'t mut dyn FnMut(ServedStep<'_>) -> bool;
@@ -108,6 +114,14 @@ pub(super) fn follow_page(
             }
             FollowStep::Unchanged => take(ServedStep::Unchanged),
             FollowStep::Broken { reason } => take(refused(model, reason, None, &Value::Null)),
+            FollowStep::Computing { output, over } => {
+                let inputs = ServedFacts::of(&output).inputs;
+                take(ServedStep::Computing { inputs, over })
+            }
+            FollowStep::Stuck { reason, output } => {
+                let reason = format!("{reason}; the page did not come to rest after a change");
+                take(refused(model, reason, None, &output))
+            }
         })
         .map_err(|error| error.to_string())?;
     // Only a page that opens afresh asks for its sizes again.

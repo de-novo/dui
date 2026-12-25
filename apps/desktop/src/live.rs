@@ -41,7 +41,7 @@ impl Desk {
         let (sender, answer) = oneshot::channel();
         let port = self.port;
         thread::spawn(move || {
-            let bytes = dui_loopback::get(port, &path, "empty");
+            let bytes = dui_loopback::get(dui_loopback::Server::own(port), &path, "empty");
             // The window may have closed meanwhile.
             let _ = sender.send(bytes.map(|answer| answer.body).map_err(|e| e.to_string()));
         });

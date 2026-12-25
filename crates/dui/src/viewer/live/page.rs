@@ -1,13 +1,17 @@
 //! Executes the page that the server has for a screen, once or as long as the screen is shown.
 
-use super::{Condition, Inner, Outcome, ended, screens::Restylable};
+use super::{
+    Condition, Inner, Outcome, ended,
+    repair::{Ended, has_changed, is_overtaken, unless_repaired, wait_for_repair},
+    screens::Restylable,
+};
 use crate::{
     browserless_expand::{
         self, ExecuteOptions, ExecutionPreparation, KeptDocument, PrepareModelRequest,
         PreparedExpansion, ServedStep,
     },
     restyle::{Restyle, SheetSwaps},
-    served_inputs::{Reach, ServedInput, ServedInputs, ask, digest, reach},
+    served_inputs::ServedInputs,
     served_page::ServedPage,
     viewer::{
         executed_card::{executed_card, expansion_request},
@@ -19,32 +23,17 @@ use dui_expand::ExpandOptions;
 use dui_ports::FollowEnd;
 use serde_json::{Value, json};
 use std::{
-    collections::BTreeSet,
     path::PathBuf,
-    sync::{Arc, atomic::AtomicBool},
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
     thread,
     time::{Duration, Instant, SystemTime},
 };
 use url::Url;
 
 const RETRY: Duration = Duration::from_secs(1);
-/// How often a script that the server refuses is asked for, or one that broke the page.
-const REPAIR_CHECK: Duration = Duration::from_millis(250);
-/// How often everything that a broken page loaded is asked for at first, and how often a script that
-/// broke it after a while.
-const WHOLE_CHECK: Duration = Duration::from_secs(2);
-/// How often everything is asked for after a while.
-const LATE_CHECK: Duration = Duration::from_secs(5);
-/// How long to wait for a refused script. The script that names it may be the one that is repaired.
-const REPAIR_WAIT: Duration = Duration::from_secs(10);
-/// How long a page that ended without a word of what it loaded waits, for a change of what is known
-/// of the server. A busy machine can be the reason for such an end.
-const UNNAMED_WAIT: Duration = Duration::from_secs(30);
-/// How often a server that tells its pages nothing is asked for another version of a drawn one.
-const BUILD_CHECK: Duration = Duration::from_secs(1);
-/// How many files of a drawn page are asked for in that time. A new build nearly always names its
-/// files in a new document, so only that is asked for each time.
-const BUILD_FILES: u32 = 8;
 
 /// Follows the page of `screen` until `cancel`, over reloads and restarts of the server.
 pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
@@ -57,20 +46,31 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
     };
     let folder = tempfile::tempdir().ok();
     let opened_with = folder.map(|folder| (folder.path().join("opened-with"), folder));
+    // The page that did not come to rest before this one.
+    let mut stuck: Option<Ended> = None;
     while !ended(cancel) {
         let mut opened = false;
         let mut lost = None;
+        let mut overtaken = false;
         // What the page loaded, once it ended.
         let mut last = None;
-        let end = inner.source.work(screen, &inner.frame).and_then(|work| {
-            let mut page = Page::open(origin, work, cancel)?;
+        let before = stuck.take();
+        let run = |attempt: &Arc<AtomicBool>, at_rest: &AtomicBool| {
+            let work = inner.source.work(screen, &inner.frame)?;
+            let mut page = Page::open(origin, work, attempt)?;
             page.execute.opened_with = opened_with.as_ref().map(|(file, _)| file.clone());
             browserless_expand::served_model(page.model(), &page.request(), &mut |step| {
+                if let ServedStep::Computing { inputs, over } = &step {
+                    let goes_on = || !ended(attempt) && !ended(over);
+                    overtaken = is_overtaken(inner, screen, inputs, &goes_on);
+                    return !overtaken;
+                }
                 let outcome = page.outcome(step);
                 if let Some((end, _)) = &outcome {
                     last = Some(Ended::of(end));
                 }
-                let goes_on = inner.change(cancel, |state| {
+                at_rest.store(opened, Ordering::SeqCst);
+                let goes_on = inner.change(attempt, |state| {
                     let revision = state.revision;
                     if let Some((outcome, sheets)) = outcome {
                         let missing = state.screens.finish(screen, outcome, revision);
@@ -85,9 +85,17 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
                 opened = true;
                 goes_on && lost.is_none()
             })
-        });
+        };
+        let Some(end) = unless_repaired(inner, screen, before.as_ref(), cancel, run) else {
+            continue;
+        };
         if let Some(script) = lost {
             wait_for_repair(origin, &script, cancel);
+            continue;
+        }
+        if overtaken {
+            inner.change(cancel, |state| state.server_spoke());
+            say(Condition::Loading);
             continue;
         }
         match end {
@@ -108,7 +116,7 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
                 // The card has the reason already, or the picture of a page that nothing keeps
                 // open: a server of built files tells it nothing.
                 Some(page) => {
-                    if has_changed(inner, screen, &page, cancel) {
+                    if has_changed(inner, screen, &page, &|| !ended(cancel)) {
                         // What comes next is about the new version, also when that is refused.
                         inner.change(cancel, |state| state.server_spoke());
                         say(Condition::Loading);
@@ -121,112 +129,19 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
                     thread::sleep(RETRY);
                 }
             },
+            // A new page may do better, but not twice with the same files.
+            Ok(FollowEnd::Stuck) => {
+                let same = |page: &Ended| before.is_some_and(|it| it.loaded == page.loaded);
+                stuck = last.filter(|page| {
+                    !same(page) || !has_changed(inner, screen, page, &|| !ended(cancel))
+                });
+            }
             Err(reason) => {
                 say(Condition::Failed(reason));
                 thread::sleep(RETRY);
             }
         }
     }
-}
-
-/// Waits until the server answers `script`, for a while.
-fn wait_for_repair(origin: &Url, script: &ServedInput, cancel: &AtomicBool) {
-    let started = Instant::now();
-    while !ended(cancel) && started.elapsed() < REPAIR_WAIT {
-        thread::sleep(REPAIR_CHECK);
-        let answers = ask(origin, [script.clone()].into(), |_, _| ());
-        if answers.is_some_and(|answers| answers.get(script) == Some(&Some(()))) {
-            return;
-        }
-    }
-}
-
-/// What is asked for after a page ended: the same scripts would come to the same again.
-struct Ended {
-    loaded: ServedInputs,
-    /// What most likely says that the page is another one: the scripts that broke it, or the
-    /// document of a drawn page. They are asked for more often than the others: a developer's
-    /// server can have a file for each module.
-    likely: Vec<ServedInput>,
-    is_drawn: bool,
-}
-
-impl Ended {
-    fn of(end: &Outcome) -> Self {
-        let is_drawn = end.picture.is_ok();
-        Self {
-            loaded: end.inputs.clone(),
-            likely: if is_drawn {
-                let loaded = end.inputs.keys();
-                loaded.filter(|it| it.is_document()).cloned().collect()
-            } else {
-                end.failed.clone()
-            },
-            is_drawn,
-        }
-    }
-
-    /// How long to leave the server alone after it was asked for what is likely, or for everything
-    /// the page loaded, which took it `round`. The longer an error stands, the longer; the next
-    /// build of a page that is drawn can come at any time.
-    fn pause_after(&self, is_whole: bool, waited: Duration, round: Duration) -> Duration {
-        let pause = match (self.is_drawn, is_whole) {
-            (true, false) => return BUILD_CHECK,
-            (false, false) => return (waited / 20).clamp(REPAIR_CHECK, WHOLE_CHECK),
-            (true, true) => {
-                let files = u32::try_from(self.loaded.len()).unwrap_or(u32::MAX);
-                let pause = BUILD_CHECK.saturating_mul(files) / BUILD_FILES;
-                pause.clamp(BUILD_CHECK, LATE_CHECK)
-            }
-            (false, true) => (waited / 10).clamp(WHOLE_CHECK, LATE_CHECK),
-        };
-        pause.max(round * 4)
-    }
-}
-
-/// Waits until the server has another version of something that the ended `page` loaded. A page that
-/// listens to its server stays open and never gets here. False when nothing changed in a page that
-/// names nothing it loaded.
-fn has_changed(inner: &Inner, screen: &str, page: &Ended, cancel: &AtomicBool) -> bool {
-    let is_named = !page.loaded.is_empty();
-    let known = inner.lock().map(|state| {
-        let pictured = state.screens.loaded(screen);
-        let mut known = [&page.loaded, &pictured, &state.answers].into_iter();
-        known
-            .find(|inputs| !inputs.is_empty())
-            .cloned()
-            .unwrap_or_default()
-    });
-    let known = known.unwrap_or_default();
-    let started = Instant::now();
-    let mut likely_at = started;
-    let mut all_at = started + page.pause_after(true, Duration::ZERO, Duration::ZERO);
-    while !ended(cancel) && (is_named || started.elapsed() < UNNAMED_WAIT) {
-        thread::sleep(REPAIR_CHECK);
-        let round = Instant::now();
-        let is_whole = round >= all_at;
-        let wanted: BTreeSet<_> = if is_whole {
-            known.keys().cloned().collect()
-        } else if round >= likely_at {
-            page.likely.iter().cloned().collect()
-        } else {
-            BTreeSet::new()
-        };
-        if wanted.is_empty() {
-            continue;
-        }
-        let now = ask(&inner.common.origin, wanted, |_, body| digest(&body));
-        if now.is_some_and(|now| reach(&known, &now) != Reach::Same) {
-            return true;
-        }
-        let next = Instant::now() + page.pause_after(is_whole, started.elapsed(), round.elapsed());
-        if is_whole {
-            all_at = next;
-        } else {
-            likely_at = next;
-        }
-    }
-    false
 }
 
 /// Loads the page of `screen` once.
@@ -390,50 +305,4 @@ fn epoch_ms() -> f64 {
     SystemTime::now()
         .duration_since(SystemTime::UNIX_EPOCH)
         .map_or(0.0, |time| time.as_secs_f64() * 1000.0)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::Ended;
-    use crate::served_inputs::{ServedInput, ServedInputs};
-    use std::time::Duration;
-
-    fn loaded(files: usize) -> ServedInputs {
-        let input = |file| ServedInput {
-            url: format!("http://localhost/{file}.js"),
-            destination: "script".to_owned(),
-        };
-        (0..files).map(|file| (input(file), None)).collect()
-    }
-
-    #[test]
-    fn the_server_is_asked_more_rarely_the_longer_an_error_stands() {
-        let page = |is_drawn, files| Ended {
-            loaded: loaded(files),
-            likely: Vec::new(),
-            is_drawn,
-        };
-        let pauses = |is_drawn, is_whole| {
-            [0, 20, 40, 600].map(|waited| {
-                let round = Duration::from_millis(100);
-                let waited = Duration::from_secs(waited);
-                let pause = page(is_drawn, 1).pause_after(is_whole, waited, round);
-                pause.as_millis()
-            })
-        };
-        assert_eq!(pauses(false, false), [250, 1000, 2000, 2000]);
-        assert_eq!(pauses(false, true), [2000, 2000, 4000, 5000]);
-        // The next build can come at any time.
-        assert_eq!(pauses(true, true), [1000; 4]);
-        assert_eq!(pauses(true, false), [1000; 4]);
-        // A site of many files is not fetched as a whole each time.
-        let of_site = |files| page(true, files).pause_after(true, Duration::ZERO, Duration::ZERO);
-        assert_eq!(
-            [1, 8, 20, 60].map(|files| of_site(files).as_millis()),
-            [1000, 1000, 2500, 5000]
-        );
-        // A slow server is left alone for longer.
-        let slow = page(false, 1).pause_after(true, Duration::ZERO, Duration::from_secs(3));
-        assert_eq!(slow, Duration::from_secs(12));
-    }
 }

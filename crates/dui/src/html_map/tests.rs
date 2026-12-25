@@ -424,7 +424,8 @@ fn a_server_that_keeps_the_connection_open_still_answers() {
         std::thread::sleep(Duration::from_secs(60));
     });
     let started = std::time::Instant::now();
-    let page = crate::loopback::get(port, "/", "document").expect("page");
+    let page =
+        crate::loopback::get(crate::loopback::Server::own(port), "/", "document").expect("page");
     assert_eq!(page.path, "/");
     assert_eq!(page.body, b"<a href=\"/b\">b</a>");
     assert!(started.elapsed() < Duration::from_secs(5));

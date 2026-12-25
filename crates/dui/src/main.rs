@@ -61,6 +61,7 @@ mod source_edit;
 mod source_inputs;
 mod stacks;
 mod surface;
+mod temporary;
 mod transition;
 mod tsx_map;
 mod tui;
@@ -79,6 +80,7 @@ use serde_json::Value;
 use std::{env, process::ExitCode};
 
 fn main() -> ExitCode {
+    let _temporary = temporary::hold_folders();
     let (code, body) = match cli::run_with(env::args_os().skip(1).collect()) {
         Ok(body) => (0, body),
         Err(err) => err,
