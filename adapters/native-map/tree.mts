@@ -1,6 +1,6 @@
 // Proof-tool API for the widget tree. The Rust pass consumes the original
 // ordered calls and modifiers together, including their nested widgets.
-import { changeRules, environmentInputs, nameIn, contentRules } from "./content.mts";
+import { changeRules, nameIn, contentRules } from "./content.mts";
 import { transfer } from "./inputs.mts";
 const tree = (tree: string, value: object) =>
   transfer({ op: "widget", action: { tree } }, value) ?? undefined;
@@ -11,7 +11,7 @@ export function windowAt(view: View, parent: Parent, root: boolean) {
   const { platform, type, arguments: args, theme } = parent;
   const rules = changeRules(platform);
   if (
-    !rules.windows &&
+    !rules.windows?.views?.[view.type?.split(".").at(-1) ?? ""] &&
     !rules.tooltips?.holders?.[view.type ?? ""] &&
     !contentRules(platform, view.type ?? "", "").exact?.$opens
   )
@@ -40,7 +40,7 @@ export function column(found: Found, width: unknown, context: { rule: object; gi
 // counter, maximum and error state from the widget and its controller.
 const segmenter = new Intl.Segmenter("en", { granularity: "grapheme" });
 type View = { type?: string; arguments?: Record<string, unknown>; environment?: object };
-function lengths(given: Record<string, unknown> = {}) {
+export function lengths(given: Record<string, unknown> = {}) {
   const out: Record<string, number> = Object.create(null);
   function count(v: unknown) {
     if (typeof v === "string" && /[^\x20-\x7e]/.test(v))
@@ -63,35 +63,6 @@ export function layout(platform: string, view: View | string) {
   )
     return view;
   return tree("layout", { platform, view });
-}
-export function contextual(platform: string, view: View, outer?: object) {
-  const { type, arguments: args, environment } = view;
-  const rules = changeRules(platform);
-  if (
-    !environment &&
-    !Object.keys(outer ?? {}).length &&
-    !rules.tabPages &&
-    !rules.fieldCounter &&
-    !rules.routeBars &&
-    !rules.words?.holders?.[type ?? ""] &&
-    !environmentInputs(platform).some((k) => args && Object.hasOwn(args, k))
-  )
-    return view;
-  return tree("context", {
-    platform,
-    view,
-    outer,
-    lengths: rules.fieldCounter ? lengths(args) : undefined,
-  });
-}
-export function implied(platform: string, view: View, screen: { language?: { source: string } }) {
-  const bars = changeRules(platform).routeBars?.bars;
-  if (!bars || !view.type || !Object.hasOwn(bars, nameIn(platform, view.type, bars))) return view;
-  const reply = tree("implied", { platform, view });
-  if (!reply) return view;
-  const [item, language] = reply;
-  if (language && screen.language?.source !== "default") screen.language = language;
-  return item;
 }
 type Element = { kind: string; style?: object[] };
 export function withoutLimit(children: Element[], style: object[], from: object) {
@@ -128,9 +99,9 @@ type ListView = View & {
   start?: object;
   pageCount?: number;
 };
-export function listContent(node: ListView, items: unknown[], style: object[]) {
+export function listContent(node: ListView, items: unknown[], style: object[], needed: boolean) {
+  if (!needed) return [items, undefined, []];
   const { platform, type, facts, location, start, pageCount, slides, arguments: args } = node;
-  if (!slides && !changeRules(platform).lazyItems) return [items, undefined, []];
   return tree("children", {
     platform,
     view: { type, arguments: args, facts, location, start, pageCount, slides },

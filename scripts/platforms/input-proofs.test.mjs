@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import Ajv2020 from "ajv/dist/2020.js";
-import { calendarFacts, dateOf } from "../../adapters/native-map/calendar-values.mjs";
+import { calendarFacts, dateOf } from "../../adapters/native-map/calendar.mts";
 import { acceleratorKeys } from "../../adapters/native-map/accelerators.mjs";
 import { controlTree } from "../../adapters/native-map/controls.mjs";
 import { placesOfItems } from "./look-places.mjs";

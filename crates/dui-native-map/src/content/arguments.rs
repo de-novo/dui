@@ -111,6 +111,7 @@ pub enum Pass {
 
 #[derive(Serialize)]
 pub struct Prepared {
+    children: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub unknown: Option<String>,
     between: Option<F>,
@@ -142,6 +143,23 @@ impl Catalog {
         let mut input = node.clone();
         input.assign("kind", kind.as_ref().map(|k| F::Text(k.clone())).as_ref());
         (kind, self.prepare(&input))
+    }
+
+    // These transformations still need the proof tool's table and style callbacks.
+    pub(super) fn needs_parts(&self, platform: &str, class: &str) -> bool {
+        let exact = self.rules(platform, class, None).exact;
+        [
+            "$frame",
+            "$passes",
+            "$gathers",
+            "$rows",
+            "$scroll",
+            "$list",
+            "$titles",
+            "$sections",
+        ]
+        .iter()
+        .any(|key| exact.has(key))
     }
 
     fn rules(&self, platform: &str, name: &str, kind: Option<&str>) -> Rules<'_> {
@@ -295,8 +313,10 @@ impl Catalog {
         }
         let kind = read.as_ref().and_then(|v| v.at("control").string("kind"));
         let shared = self.rules(platform, name, kind).plan(&rest, Pass::Shared);
+        let tree = self.tree(platform);
         Prepared {
-            unknown: self.tree(platform).unknown(node, node.has("kind")),
+            children: tree.needs_children(node),
+            unknown: tree.unknown(node, node.has("kind")),
             arguments,
             inside,
             class,

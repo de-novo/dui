@@ -20,7 +20,6 @@ const table = (p: string) => (Object.hasOwn(tables, p) ? tables[p] : undefined);
 const db = (p: string) => (Object.hasOwn(index, p) ? index[p] : undefined);
 export const changeRules = (p: string) => table(p) ?? {};
 export const namedEntries = (p: string, k: string) => own(table(p)?.entries, k);
-export const environmentInputs = (p: string): string[] => db(p)?.environment_inputs ?? [];
 export const tintInputs = (p: string): [string[], string[]] => db(p)?.tint_inputs ?? [[], []];
 export const lookOf = (p: string) => db(p)?.look;
 

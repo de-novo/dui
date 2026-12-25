@@ -34,6 +34,17 @@ export function transfer(reader: object, value: unknown, batch = false, keys: st
   if (Array.isArray(request)) {
     for (const name of keys) request.push(lookupRequest(name));
   }
+  function restore(this: Record<string, unknown>, key: string, v: unknown) {
+    if (v && typeof v === "object") {
+      if (widget && "\0undefined" in v) {
+        missing.push([this, key]);
+        return null;
+      }
+      if ("\0ref" in v) return refs[Number(v["\0ref"])];
+      if ("\0error" in v) return problem(String(v["\0error"])).value;
+    }
+    return v;
+  }
   const result = call(
     request,
     function (this: object, key, v) {
@@ -48,17 +59,9 @@ export function transfer(reader: object, value: unknown, batch = false, keys: st
         return { "\0ref": refs.push(v) - 1 };
       return v;
     },
-    function (this: Record<string, unknown>, key, v) {
-      if (v && typeof v === "object") {
-        if (widget && "\0undefined" in v) {
-          missing.push([this, key]);
-          return null;
-        }
-        if ("\0ref" in v) return refs[Number(v["\0ref"])];
-        if ("\0error" in v) return problem(String(v["\0error"])).value;
-      }
-      return v;
-    },
+    // The three reference markers all contain an escaped NUL. A plain
+    // record needs no per-property reviver, even on a cache hit.
+    (wire) => JSON.parse(wire, wire.includes("\\u0000") ? restore : undefined),
   );
   for (const [obj, key] of missing) obj[key] = undefined;
   if (keys.length) {

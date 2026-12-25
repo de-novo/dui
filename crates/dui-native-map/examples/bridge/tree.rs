@@ -12,8 +12,6 @@ use serde_json::{Result, to_vec};
 #[serde(rename_all = "camelCase")]
 pub enum Tree {
     Layout,
-    Context,
-    Implied,
     Scroll,
     Selection,
     Select,
@@ -44,8 +42,6 @@ impl Tree {
         let rule = v.at("rule");
         match self {
             Self::Layout => to_vec(&tree.layout(view)),
-            Self::Context => to_vec(&tree.placed(view, v.at("outer"), v.at("lengths"))),
-            Self::Implied => to_vec(&tree.implied(view)),
             Self::Scroll => to_vec(&layout::scroll(items, v.at("style"), v.at("from"))),
             Self::Selection => to_vec(&selection::read(v.at("value"), rule)),
             Self::Select => to_vec(&selection::apply(

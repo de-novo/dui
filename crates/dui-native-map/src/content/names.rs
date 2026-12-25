@@ -28,7 +28,6 @@ type Constructors<'a> = BTreeMap<&'a str, Constructor<'a>>;
 #[derive(Serialize)]
 pub(super) struct Index {
     look: F,
-    environment_inputs: std::collections::BTreeSet<String>,
     tint_inputs: [Vec<String>; 2],
     pub(super) shared: F,
     pub(super) bindings: BTreeMap<String, F>,
@@ -133,23 +132,7 @@ impl Index {
         for (kind, v) in content.at("kinds").pairs() {
             common.insert(kind.clone(), overlay(any, v));
         }
-        // The transport can skip an empty environment if none of the
-        // arguments could supply one, without inspecting SDK values.
-        let env = content.at("environment");
-        let environment_inputs = env
-            .at("holders")
-            .pairs()
-            .iter()
-            .chain(
-                env.at("passes")
-                    .pairs()
-                    .iter()
-                    .flat_map(|(_, paths)| paths.pairs()),
-            )
-            .filter_map(|(path, _)| path.split('.').next().map(str::to_owned))
-            .collect();
         Self {
-            environment_inputs,
             tint_inputs: super::widgets::theme::tint::inputs(platform),
             look: table.at("look").clone(),
             shared: overlay(shared, &F::Null),

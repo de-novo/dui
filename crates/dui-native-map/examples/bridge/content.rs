@@ -7,6 +7,8 @@ use dui_native_map::{
 use serde::Deserialize;
 use serde_json::{Result, to_vec};
 use std::sync::OnceLock;
+#[path = "calendar.rs"]
+mod calendar;
 #[path = "theme.rs"]
 mod theme;
 #[path = "tree.rs"]
@@ -25,7 +27,9 @@ pub fn install(value: &F) -> Result<Vec<u8>> {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Widget {
+    Step,
     Tree(tree::Tree),
+    Calendar(calendar::Calendar),
     Theme(theme::Theme),
     Plan(arguments::Pass),
     Control,
@@ -46,16 +50,19 @@ pub enum Widget {
 
 impl Widget {
     pub fn reply(self, v: &F) -> Result<Vec<u8>> {
-        let catalog = CATALOG.get().ok_or_else(|| {
-            <serde_json::Error as serde::de::Error>::custom("missing content tables")
-        })?;
-        let environment = || catalog.environment(v.string("platform").unwrap_or_default());
+        let catalog = || {
+            CATALOG.get().ok_or_else(|| {
+                <serde_json::Error as serde::de::Error>::custom("missing content tables")
+            })
+        };
         match self {
-            Self::Tree(op) => op.reply(catalog, v),
-            Self::Theme(op) => op.reply(catalog, v),
-            Self::Plan(pass) => to_vec(&catalog.plan(v, pass)),
-            Self::Control => to_vec(&catalog.control(v)),
-            Self::Styled => to_vec(&catalog.styled_kind(v)),
+            Self::Tree(op) => op.reply(catalog()?, v),
+            Self::Step => to_vec(&catalog()?.step(v)),
+            Self::Calendar(op) => op.reply(v),
+            Self::Theme(op) => op.reply(catalog()?, v),
+            Self::Plan(pass) => to_vec(&catalog()?.plan(v, pass)),
+            Self::Control => to_vec(&catalog()?.control(v)),
+            Self::Styled => to_vec(&catalog()?.styled_kind(v)),
             Self::Facts => to_vec(&bindings::with_facts(
                 v.at("control"),
                 v.at("facts").items(),
@@ -63,7 +70,9 @@ impl Widget {
             Self::Entry => to_vec(&bindings::entry(v.at("rule"), v.at("parent"))),
             Self::States => to_vec(&content::environment::states(
                 v.at("env"),
-                environment().at("values"),
+                catalog()?
+                    .environment(v.string("platform").unwrap_or_default())
+                    .at("values"),
                 v.at("control"),
             )),
             Self::Dialog => {

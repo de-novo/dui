@@ -1,12 +1,11 @@
-import { asCall, dressedWidget, iconsInside, ready, tintAt, withThemeColors } from "./themes.mts";
-import { barSlots, windowAt, listContent, layout, contextual, implied, withoutLimit, selectIn } from "./tree.mts";
+import { asCall, dressedWidget, widgetStep, iconsInside, ready, tintAt, withThemeColors } from "./themes.mts";
+import { barSlots, windowAt, listContent, layout, withoutLimit, selectIn } from "./tree.mts";
 // Turns the facts of a platform widget into the `control` of a source-model element. The
 // table rules/controls/bindings.v1.json says which class is which control and what its
 // arguments mean; the look tables next to it say what the control looks like.
 import { bindingFor, changeRules, contentRules, lookOf } from "./content.mts";
 import { withModelNames, withOwnConstraints } from "./auto-layout-tree.mjs";
-import { calendarOf, calendarParts } from "./calendar-values.mjs";
-import { withDeviceParts } from "./device-parts.mjs";
+import { calendarParts } from "./calendar.mts";
 import { defaultContent, readContent, withSelected } from "./content-facts.mjs";
 import { withWheelBands } from "./flutter.mts";
 import { speakerAt, withWords } from "./words.mts";
@@ -31,7 +30,7 @@ function withCalendar(control, { platform, type, speaker, environment: { today }
   const given = Object.assign({}, ...found.map(({ calendar }) => calendar));
   if (!Object.keys(given).length) return control;
   const usual = contentRules(platform, type).exact?.$calendar;
-  const shown = calendarOf({ platform, look: control.look, kind: control.kind, variant: control.variant }, { ...speaker.dates([control.look, control.kind]), ...(today && calendarParts("today", today)), ...usual, ...given });
+  const shown = speaker.calendar({ platform, look: control.look, kind: control.kind, variant: control.variant }, { ...speaker.dates([control.look, control.kind]), ...(today && calendarParts("today", today)), ...usual, ...given });
   if (!shown) return;
   // Code of the app that was not run for every day on show.
   for (const name of (shown.open ?? []).flatMap((value) => argumentsFor(platform, type, control.kind, value))) for (const list of [found[0].unresolved, found[0].uncalled]) list.push(name);
@@ -121,10 +120,12 @@ export function controlScreen(root, convert) {
     const theme = tintAt(parent.platform, item, parent.theme);
     const rules = changeRules(parent.platform);
     const still = withStoppedValues(rules.animations, item);
-    const placed = contextual(parent.platform, { platform: parent.platform, apple: parent.apple, theme, ...still, location }, parent.environment);
-    placed.speaker = speakerAt(placed.environment, screen, rules.words);
-    const whole = withParts(placed.speaker.complete(implied(parent.platform, withDeviceParts(rules, placed), screen)), (one) => styledKind(parent.platform, one));
-    const { node, look: iconLook, texts, kind, prepared } = dressedWidget(parent, whole, theme);
+    const step = widgetStep(parent, { platform: parent.platform, apple: parent.apple, theme, ...still, location }, theme);
+    if (step.language && screen.language?.source !== "default") screen.language = step.language;
+    const speaker = speakerAt(step.environment, screen, rules.words);
+    const { node, look: iconLook, texts, kind, prepared } = step.ready ??
+      dressedWidget(parent, withParts(speaker.complete(step.parts), (one) => styledKind(parent.platform, one)), theme);
+    node.speaker = speaker;
     // What the class itself says about an argument comes first, then the control, then what
     // the argument means on any widget of the platform.
     const named = { ...node, kind, arguments: prepared.arguments };
@@ -172,7 +173,7 @@ export function controlScreen(root, convert) {
       const { control, slots } = filledControl(node, read, own, rest);
       const slotted = {};
       for (const [slot, content] of slots) {
-        node.icons = iconsIn(control, slot);
+        if (content.length) node.icons = iconsIn(control, slot);
         const ids = content.map(add);
         if (slot !== "content") slotted[slot] = ids;
       }
@@ -189,13 +190,14 @@ export function controlScreen(root, convert) {
       unresolvedStyle.push({ ...from, reason: uncalled.includes(name) ? `What the code in ${name} of ${node.type} returns is not known` : `The argument ${name} of ${node.type} is not ${what}` });
     const unknown = node.unknown ?? prepared.unknown;
     if (unknown) unresolvedStyle.push({ ...from, reason: unknown });
-    const [inside, padding, slide] = listContent(node, [...withBetween(prepared.between, own.children), ...rest.children, ...held, ...(node.content ?? []), ...(node.children ?? [])], style);
+    const [inside, padding, slide] = listContent(node, [...withBetween(prepared.between, own.children), ...rest.children, ...held, ...(node.content ?? []), ...(node.children ?? [])], style, prepared.children);
     if (padding) style.push(padding);
     style.push(...declarations(slide, from));
     // A group outside a control can still say which of its members is on.
     if (!read) inside.splice(0, inside.length, ...withSelected(inside, own.select, ({ type }) => bindingFor(node.platform, type)?.kind));
-    node.icons = iconsIn(read?.control, "content");
-    for (const child of inside.length || read ? inside : (defaultContent(node).content ?? [])) add(child);
+    const content = inside.length || read ? inside : (defaultContent(node).content ?? []);
+    if (content.length) node.icons = iconsIn(read?.control, "content");
+    for (const child of content) add(child);
     const styled = read && { platform: node.platform, kind: read.control.kind, variant: read.control.variant, states: element.control.state, numbers: element.control.numbers, facts: told.length ? facts : general, icons: iconIn(element.control, children) };
     const partial = styled && controlParts(styled, convert, children);
     if (partial?.parts.length) element.control = { ...element.control, parts: partial.parts };
