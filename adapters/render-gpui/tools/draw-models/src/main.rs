@@ -223,24 +223,120 @@ fn lay_out(model: &Value, env: &RenderEnv, window: &Window) -> Result<Card, Stri
     if env::var_os("DUI_DRAW_STEPS").is_none() {
         return Card::lay_out(model, env, None, text);
     }
+    let first = steps(model, env, text.clone(), "first")?;
+    steps(model, env, text.clone(), "same again")?;
+    let mut after = model.clone();
+    let shown: Vec<String> = painted_texts(&first.layout.tree)
+        .iter()
+        .filter_map(|t| t["text"].as_str().map(str::to_owned))
+        .collect();
+    let changed = change_text(&mut after["components"], &shown);
+    let second = steps(&after, env, text, "after a text save")?;
+    let (mut old, mut new) = (BTreeMap::new(), BTreeMap::new());
+    elements(&model["components"], &mut old);
+    elements(&after["components"], &mut new);
+    let differs = new
+        .iter()
+        .filter(|(id, node)| old.get(*id) != Some(node))
+        .count();
+    let boxes = |card: &Card| -> BTreeMap<String, String> {
+        flatten_layout_evidence(&card.layout.tree, Some(&card.context))
+            .into_iter()
+            .map(|b| (b.id.clone(), serde_json::to_string(&b).unwrap_or_default()))
+            .collect()
+    };
+    let (was, is) = (boxes(&first), boxes(&second));
+    let moved = is.iter().filter(|(id, b)| was.get(*id) != Some(b)).count();
+    eprintln!(
+        "CHANGED text {changed:?}: {differs} of {} nodes, {moved} of {} boxes",
+        new.len(),
+        is.len()
+    );
+    Ok(first)
+}
+
+fn change_text(node: &mut Value, shown: &[String]) -> Option<String> {
+    match node {
+        Value::Object(fields) => {
+            if fields.get("kind").and_then(Value::as_str) == Some("literal")
+                && let Some(text) = fields.get("value").and_then(Value::as_str)
+                && text.len() > 5
+                && shown.iter().any(|line| line == text)
+            {
+                let text = text.to_owned();
+                fields.insert("value".into(), json!(format!("{text} now")));
+                return Some(text);
+            }
+            fields
+                .values_mut()
+                .find_map(|value| change_text(value, shown))
+        }
+        Value::Array(list) => list.iter_mut().find_map(|value| change_text(value, shown)),
+        _ => None,
+    }
+}
+
+fn elements(node: &Value, out: &mut BTreeMap<String, Value>) {
+    match node {
+        Value::Object(fields) => {
+            if let Some(id) = fields.get("id").and_then(Value::as_str) {
+                let mut own = fields.clone();
+                own.remove("children");
+                own.remove("root");
+                out.insert(id.to_owned(), Value::Object(own));
+            }
+            fields
+                .iter()
+                .filter(|(key, _)| *key != "style")
+                .for_each(|(_, value)| elements(value, out));
+        }
+        Value::Array(list) => list.iter().for_each(|value| elements(value, out)),
+        _ => {}
+    }
+}
+
+fn steps(
+    model: &Value,
+    env: &RenderEnv,
+    text: Rc<gpui::WindowTextSystem>,
+    name: &str,
+) -> Result<Card, String> {
+    dui_render_gpui::WIP_TEXT.with(|t| t.iter().for_each(|c| c.set(0.0)));
     let mut unfinished = Unfinished::new(Rc::new(model.clone()), env.clone(), None, text);
-    let (mut steps, mut longest) = (0, Duration::ZERO);
     let mut by = BTreeMap::<String, (u32, Duration, Duration)>::new();
     let mut from = String::from("start");
     loop {
         let start = Instant::now();
         let card = unfinished.go_on(|| true);
-        steps += 1;
         let took = start.elapsed();
         let e = by.entry(std::mem::take(&mut from)).or_default();
         *e = (e.0 + 1, e.1 + took, e.2.max(took));
-        from = dui_render_gpui::wip_turns::AT.get().map(|at| format!("{}:{}", at.file().rsplit('/').next().unwrap(), at.line())).unwrap_or_default();
-        longest = longest.max(start.elapsed());
+        from = dui_render_gpui::wip_turns::AT
+            .get()
+            .map(|at| format!("{}:{}", at.file().rsplit('/').next().unwrap(), at.line()))
+            .unwrap_or_default();
         if let Some(card) = card {
+            let total: Duration = by.values().map(|e| e.1).sum();
             let mut by: Vec<_> = by.into_iter().collect();
-            by.sort_by_key(|(_, e)| std::cmp::Reverse(e.2));
-            for (at, (n, all, most)) in by.iter().take(14) { eprintln!("  after {at}: {n} x, {:.1} ms, longest {:.1}", all.as_secs_f64()*1e3, most.as_secs_f64()*1e3); }
-            eprintln!("{steps} steps, the longest {} ms", longest.as_millis());
+            by.sort_by_key(|(_, e)| std::cmp::Reverse(e.1));
+            eprintln!("SPLIT {name}: {:.1} ms", total.as_secs_f64() * 1e3);
+            for (at, (n, all, most)) in by.iter().take(26) {
+                eprintln!(
+                    "  after {at}: {n} x, {:.1} ms, longest {:.1}",
+                    all.as_secs_f64() * 1e3,
+                    most.as_secs_f64() * 1e3
+                );
+            }
+            dui_render_gpui::WIP_TEXT.with(|t| {
+                eprintln!(
+                    "  text: {} asked, {} shaped in {:.1} ms; fonts: {} in {:.1} ms",
+                    t[0].get(),
+                    t[1].get(),
+                    t[2].get(),
+                    t[3].get(),
+                    t[4].get()
+                )
+            });
             return card;
         }
     }

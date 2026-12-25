@@ -161,3 +161,4 @@ pub(crate) use values::{
 #[cfg(test)]
 mod test_support;
 pub use dui_layout::turns as wip_turns;
+thread_local! { pub static WIP_TEXT: [std::cell::Cell<f64>; 5] = const { [const { std::cell::Cell::new(0.0) }; 5] }; }

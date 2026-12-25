@@ -48,9 +48,15 @@ impl GpuiTextMeasurer {
     /// The width of a piece of text and the room its lines need over and under the baseline
     /// with `line-height: normal`.
     fn shape(&mut self, text: &str, style: &TextStyle) -> (f64, f64, f64) {
+        crate::WIP_TEXT.with(|t| t[0].set(t[0].get() + 1.0));
         let shaped = self.known.text(text, &style.font).unwrap_or_else(|| {
             let before = (self.coverage.total.get(), self.coverage.missing.get());
+            let began = web_time::Instant::now();
             let (width, over, under) = self.shape_anew(text, style);
+            crate::WIP_TEXT.with(|t| {
+                t[1].set(t[1].get() + 1.0);
+                t[2].set(t[2].get() + began.elapsed().as_secs_f64() * 1e3);
+            });
             let shaped = Shaped {
                 width,
                 over,
@@ -220,7 +226,12 @@ impl TextMeasurer for GpuiTextMeasurer {
         if let Some(metrics) = self.known.metrics(&style.font) {
             return metrics;
         }
+        let began = web_time::Instant::now();
         let metrics = self.metrics_anew(style);
+        crate::WIP_TEXT.with(|t| {
+            t[3].set(t[3].get() + 1.0);
+            t[4].set(t[4].get() + began.elapsed().as_secs_f64() * 1e3);
+        });
         self.known.keep_metrics(&style.font, metrics);
         metrics
     }
