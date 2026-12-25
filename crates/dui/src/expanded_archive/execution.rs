@@ -121,6 +121,7 @@ impl ArchiveExecution {
             enabled: true,
             route: screen.route.clone(),
             language: options.values.environment.language.clone(),
+            operating_system: options.values.environment.operating_system,
             media: viewport.media,
             timeout_ms: self.timeout_ms,
             ..Default::default()

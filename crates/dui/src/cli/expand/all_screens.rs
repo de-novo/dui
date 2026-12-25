@@ -6,11 +6,11 @@ use crate::{
     cli::options::Failure,
     document_ancestry,
     expanded_archive::{self, ArchiveExecution},
-    os_scrollbar,
+    os_platform, os_scrollbar,
     ports::{Reply, failure},
     source_inputs,
 };
-use dui_core::source_model::{ScrollbarEnvironment, SourceModel};
+use dui_core::source_model::{OperatingSystem, ScrollbarEnvironment, SourceModel};
 use dui_expand::Viewport;
 use serde_json::json;
 use sha2::Digest;
@@ -35,6 +35,7 @@ struct Flags {
     /// CPU time one screen may use; `None` keeps the default budget.
     timeout_ms: Option<u64>,
     scrollbar: Option<ScrollbarEnvironment>,
+    operating_system: Option<OperatingSystem>,
 }
 
 impl<'a> AllScreensArguments<'a> {
@@ -91,10 +92,18 @@ fn parse_flags(mut rest: &[OsString]) -> Result<Flags, Failure> {
                     Some(kind.ok_or_else(|| failure(2, "expected --scrollbar overlay|classic"))?);
                 tail
             }
+            [flag, name, tail @ ..]
+                if flag == "--operating-system" && flags.operating_system.is_none() =>
+            {
+                let system = name.to_str().and_then(os_platform::named);
+                let expected = || failure(2, "expected --operating-system macos|windows|linux");
+                flags.operating_system = Some(system.ok_or_else(expected)?);
+                tail
+            }
             _ => {
                 return Err(failure(
                     2,
-                    "expected optional --scrollbar overlay|classic, --execute-timeout-ms N and one of --execute or --no-execute",
+                    "expected optional --scrollbar overlay|classic, --operating-system macos|windows|linux, --execute-timeout-ms N and one of --execute or --no-execute",
                 ));
             }
         };
@@ -133,13 +142,17 @@ pub(super) fn expand_all_screens(tail: &[OsString]) -> Reply {
     };
     drop(text);
     let inputs = read_inputs(None, path)?;
-    let mut scrollbar = arguments.flags.scrollbar;
-    if scrollbar.is_none() {
-        let values =
-            source_inputs::selected_values(inputs.as_ref(), None).map_err(|e| failure(2, &e))?;
-        let given = values.environment.scrollbar;
-        scrollbar = given.or_else(|| os_scrollbar::of_pages(&model));
-    }
+    let given = source_inputs::selected_values(inputs.as_ref(), None)
+        .map_err(|e| failure(2, &e))?
+        .environment;
+    let host = expanded_archive::Host {
+        scrollbar: (arguments.flags.scrollbar)
+            .or(given.scrollbar)
+            .or_else(|| os_scrollbar::of_pages(&model)),
+        operating_system: (arguments.flags.operating_system)
+            .or(given.operating_system)
+            .or_else(|| os_platform::of_pages(&model)),
+    };
     document_ancestry::verify_archived_proofs(
         &mut model,
         path.parent().unwrap_or_else(|| Path::new(".")),
@@ -150,7 +163,7 @@ pub(super) fn expand_all_screens(tail: &[OsString]) -> Reply {
         &model,
         inputs.as_ref(),
         Some((arguments.viewport, fonts)),
-        scrollbar,
+        host,
         execution.as_mut(),
     )
     .map_err(|e| failure(3, &e))?

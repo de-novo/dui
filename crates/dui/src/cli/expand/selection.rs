@@ -4,7 +4,7 @@ use super::arguments::ExpandArguments;
 use crate::{
     browserless_expand::{ExecuteOptions, normalize_route_path},
     cli::options::Failure,
-    os_scrollbar,
+    os_platform, os_scrollbar,
     ports::failure,
     source_inputs,
 };
@@ -145,5 +145,8 @@ pub(super) fn select_environment(
     environment.scrollbar = given
         .or(environment.scrollbar)
         .or_else(|| os_scrollbar::of_pages(model));
+    environment.operating_system = (arguments.operating_system)
+        .or(environment.operating_system)
+        .or_else(|| os_platform::of_pages(model));
     environment.resources.extend(arguments.resources.drain(..));
 }

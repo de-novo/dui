@@ -123,7 +123,7 @@ pub use edge::{
 };
 pub use environment::{
     ColorScheme, EnvironmentFact, ExpansionEnvironment, FontSizeMinimums, LanguageSource,
-    SafeAreaInsets, ScrollbarEnvironment, ScrollbarType,
+    OperatingSystem, SafeAreaInsets, ScrollbarEnvironment, ScrollbarType,
 };
 pub use execution::{
     ExecutedDocument, ExecutionDeterminismEvidence, ExecutionTimeEvidence, ExecutionTimeState,

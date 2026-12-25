@@ -73,7 +73,12 @@ pub(crate) fn layer_environment(
     for key in object.keys() {
         if !matches!(
             key.as_str(),
-            "language" | "resources" | "fontMinimums" | "scrollbar" | "safeArea"
+            "language"
+                | "operatingSystem"
+                | "resources"
+                | "fontMinimums"
+                | "scrollbar"
+                | "safeArea"
         ) {
             return Err(error(format!(
                 "sourceInputs state {selected:?}.environment has unknown field {key:?}"
@@ -102,6 +107,14 @@ pub(crate) fn layer_environment(
     }
     if let Some(scrollbar) = object.get("scrollbar") {
         environment.scrollbar = Some(scrollbar_environment(scrollbar, selected)?);
+    }
+    if let Some(raw) = object.get("operatingSystem") {
+        let system = serde_json::from_value(raw.clone()).map_err(|_| {
+            error(format!(
+                "sourceInputs state {selected:?}.environment.operatingSystem must be \"macos\", \"windows\" or \"linux\""
+            ))
+        })?;
+        environment.operating_system = Some(system);
     }
     if let Some(raw) = object.get("safeArea") {
         environment.safe_area = Some(environment::safe_area_input(raw).map_err(|problem| {

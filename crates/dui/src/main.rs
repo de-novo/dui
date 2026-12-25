@@ -37,6 +37,7 @@ mod native_capture;
 mod native_map;
 mod nextjs;
 mod os_language;
+mod os_platform;
 mod os_scrollbar;
 mod recheck;
 mod reference;

@@ -161,6 +161,7 @@ fn place(context: &ProbeContext, form: &str) -> Option<std::path::PathBuf> {
     let environment = &context.state["environment"];
     let given = [
         "language",
+        "system",
         "storage",
         "sessionStorage",
         "cookies",
