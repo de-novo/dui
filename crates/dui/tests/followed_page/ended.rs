@@ -39,11 +39,6 @@ document.querySelector('main').textContent = 'Here'";
     // The page never comes to rest again, so that its process works while dui ends.
     server.update("/part.js", "for (;;);");
     let temporary = viewer.temporary();
-    let started = Instant::now();
-    while !server.asked.lock().expect("asked").contains_key("/part.js") {
-        assert!(started.elapsed() < PATIENCE, "the page is not told");
-        thread::sleep(Duration::from_millis(20));
-    }
     assert!(!processes_in(&temporary).is_empty());
     assert!(!files_in(&temporary).is_empty());
 

@@ -1,7 +1,10 @@
 //! Owns the expansion of one round between an execution and its layout.
 
-use super::super::container_fixed_point::{
-    ContainerFixedPointExpansion, expand_container_query_fixed_point_with,
+use super::super::{
+    container_fixed_point::{
+        ContainerFixedPointExpansion, expand_container_query_fixed_point_with,
+    },
+    step_times::Step,
 };
 use crate::{archive_text::FontSession, failure};
 use dui_core::source_model::{Component, SourceModel};
@@ -57,10 +60,12 @@ impl RoundExpansion {
         // the public tree separate without copying the CSS or other metadata.
         // Pending observers always re-expand before publishing.
         let published = (!pending_observer).then(|| fixed_point.expanded.model.components.clone());
-        crate::expand_image_assets::annotate_intrinsic_dimensions(
-            &mut fixed_point.expanded.model,
-            input.model_path,
-        );
+        fixed_point.times.time(Step::Images, || {
+            crate::expand_image_assets::annotate_intrinsic_dimensions(
+                &mut fixed_point.expanded.model,
+                input.model_path,
+            );
+        });
         // Sizes of images that became known change the layout.
         if published.as_ref() != Some(&fixed_point.expanded.model.components) {
             fixed_point.layout = None;

@@ -76,6 +76,7 @@ mod shipped_identity;
 mod shown_state;
 mod static_document;
 mod static_evidence;
+mod step_times;
 #[cfg(test)]
 mod test_support;
 mod time_diagnostics;
@@ -89,6 +90,7 @@ pub(crate) use container_fixed_point::expand_container_query_fixed_point;
 pub(crate) use evidence_props::{
     EXECUTED_ASSET_PREFIX_PROP, EXECUTED_IMAGE_PATH_PROP, EXECUTED_IMAGE_URL_PROP,
 };
+pub(crate) use prepare::StaysOpen;
 pub use prepare::{KeptDocument, ServedStep, load_served_model, prepare_model, served_model};
 pub use request::{
     ExecuteOptions, ExecuteTimeSelection, ExecutionPreparation, PrepareModelRequest,

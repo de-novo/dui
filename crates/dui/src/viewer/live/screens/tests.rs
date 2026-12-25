@@ -1,4 +1,6 @@
-use super::*;
+use super::{super::page::TakeStep, mistakes::names, *};
+use crate::browserless_expand::StaysOpen;
+use dui_ports::FollowEnd;
 
 fn inputs(answers: &[(&str, Option<&str>)]) -> ServedInputs {
     let list: Vec<Value> = answers
@@ -195,6 +197,37 @@ fn the_nearest_waiting_screen_comes_first() {
     assert_eq!(order, ["c", "e", "b", "a"]);
 }
 
+#[test]
+fn a_screen_without_a_picture_says_that_its_mistake_is_repaired_and_loads_before_the_rest() {
+    let names = ["a", "b", "c", "d"].map(str::to_owned).to_vec();
+    let mut screens = Screens::new(names, 1);
+    screens.finish("a", outcome(Ok(()), &[("/a", Some("1"))]), 2);
+    // `d` came first by chance, and the rest was not loaded yet when somebody saved a mistake.
+    screens.finish(
+        "d",
+        outcome(Err(BROKEN), &[("/d", Some("1")), ("/b", None)]),
+        3,
+    );
+    screens.compare("a", &answers(&[("/b", None), ("/d", Some("1"))]), 4);
+    assert_eq!(
+        condition(&screens, "d"),
+        Condition::Failed(BROKEN.to_owned())
+    );
+    screens.compare("a", &answers(&[("/b", Some("2")), ("/d", Some("1"))]), 5);
+    let news = screens.report(Some(4));
+    assert_eq!(news.len(), 1, "{news:?}");
+    assert_eq!(
+        (&news[0]["screen"], &news[0]["condition"]),
+        (&json!("d"), &json!("loading"))
+    );
+    let mut order = Vec::new();
+    while let Some((name, _)) = next(&screens, "a", &[]) {
+        screens.finish(&name, outcome(Ok(()), &[]), 6);
+        order.push(name);
+    }
+    assert_eq!(order, ["d", "b", "c"]);
+}
+
 /// A page with one class, and whether its picture refutes a size that it was told.
 struct Page(&'static str, bool);
 
@@ -206,6 +239,10 @@ impl Restylable for Page {
 
     fn is_refuted(&self) -> bool {
         self.1
+    }
+
+    fn follow(&self, _: StaysOpen, _: bool, _: TakeStep<'_>) -> Result<FollowEnd, String> {
+        unreachable!("the tests open")
     }
 
     fn restyled(&self, _: &SheetSwaps) -> Result<(Arc<[u8]>, Value), String> {
@@ -296,8 +333,10 @@ fn what_cannot_be_drawn_with_the_new_stylesheet_loads() {
 #[test]
 fn a_save_without_a_word_of_the_server_stands_over_the_shown_screen_only() {
     let mut screens = screens();
-    let silence = ("b".to_owned(), "a.css was saved".to_owned());
-    screens.note(Some(&silence), 5);
+    let note = |note: fn(String) -> Note| ("b".to_owned(), note("a.css was saved".to_owned()));
+    screens.note(Some(&note(Note::Opening)), 4);
+    assert_eq!(screens.report(Some(3))[0]["condition"], "opening");
+    screens.note(Some(&note(Note::Silent)), 5);
     let news = screens.report(Some(4));
     assert_eq!(news.len(), 1);
     assert_eq!(news[0]["screen"], "b");
@@ -311,4 +350,115 @@ fn a_save_without_a_word_of_the_server_stands_over_the_shown_screen_only() {
     assert_eq!(screens.report(Some(7))[0]["condition"], "current");
     screens.note(None, 9);
     assert!(screens.report(Some(8)).is_empty(), "nothing new");
+}
+
+#[test]
+fn a_kept_page_opens_again_while_it_is_right() {
+    let is_drawn = |screens: &Screens| screens.kept("b").map(|(_, is_drawn)| is_drawn);
+    let mut screens = styled(false);
+    assert_eq!(is_drawn(&screens), Some(true));
+    assert!(screens.kept("a").is_none(), "nobody kept its page");
+    // The picture has other stylesheets than the page was loaded with.
+    screens.compare("a", &saved("1", "2", ".x{color:red}", ".x{color:blue}"), 6);
+    screens.restyled("b", picture("blue"), 7);
+    assert_eq!(is_drawn(&screens), Some(false));
+    screens.set_condition("b", Condition::Failed("broken".to_owned()), 8);
+    assert_eq!(is_drawn(&screens), None);
+    // The page would be told a size that its picture does not have.
+    assert_eq!(is_drawn(&styled(true)), None);
+}
+
+#[test]
+fn a_page_that_comes_to_the_picture_again_makes_it_current() {
+    let mut screens = screens();
+    screens.set_condition("b", Condition::Loading, 5);
+    screens.confirm("b", 6);
+    assert_eq!(condition(&screens, "b"), Condition::Current);
+    let error = Condition::Failed("broken".to_owned());
+    screens.set_condition("b", error.clone(), 7);
+    screens.confirm("b", 8);
+    assert_eq!(condition(&screens, "b"), error);
+}
+
+const BROKEN: &str = "Unexpected token\n[ app/b:3:1 ]\n/home/app/b";
+
+fn hears(screens: &mut Screens, name: &str, message: &str, revision: u64) {
+    screens.finish(name, outcome(Err(message), &[]), revision);
+}
+
+#[test]
+fn what_the_server_says_of_a_file_stands_over_the_screens_that_use_it() {
+    let mut screens = screens();
+    let broken = answers(&[("/b?t=5", Some("1")), ("/b", None), ("/c", Some("1"))]);
+    screens.compare("c", &broken, 5);
+    // The server tells every open page, also one that does not use the file.
+    hears(&mut screens, "c", BROKEN, 6);
+    screens.compare("c", &broken, 7);
+    let said = Condition::Failed(BROKEN.to_owned());
+    assert_eq!(condition(&screens, "b"), said);
+    assert_eq!(condition(&screens, "c"), Condition::Current);
+    assert_eq!(condition(&screens, "a"), Condition::Current);
+    screens.compare("c", &answers(&[("/b", Some("1")), ("/c", Some("1"))]), 8);
+    assert_eq!(condition(&screens, "b"), Condition::Current);
+}
+
+#[test]
+fn a_shown_screen_that_hears_first_of_a_strange_file_gets_current_again() {
+    let mut screens = screens();
+    hears(&mut screens, "c", BROKEN, 5);
+    screens.compare("c", &answers(&[("/b", None), ("/c", Some("1"))]), 6);
+    assert_eq!(condition(&screens, "c"), Condition::Current);
+    let said = Condition::Failed(BROKEN.to_owned());
+    assert_eq!(condition(&screens, "b"), said);
+    // One that uses the file stays old.
+    hears(&mut screens, "b", BROKEN, 7);
+    screens.compare("b", &answers(&[("/b", None), ("/c", Some("1"))]), 8);
+    assert_eq!(condition(&screens, "b"), said);
+}
+
+#[test]
+fn the_servers_echo_of_a_question_is_no_news() {
+    let mut screens = screens();
+    let broken = answers(&[("/b", None), ("/c", Some("1"))]);
+    hears(&mut screens, "b", BROKEN, 5);
+    assert!(!screens.take_echo());
+    screens.compare("b", &broken, 6);
+    // Asking for the file again makes the server say the same again, to several clients.
+    hears(&mut screens, "b", BROKEN, 7);
+    assert!(screens.take_echo());
+    assert!(screens.report(Some(6)).is_empty());
+    // Another mistake is news.
+    let other = BROKEN.replace(":3:1", ":9:2");
+    hears(&mut screens, "b", &other, 8);
+    assert!(!screens.take_echo());
+    assert_eq!(condition(&screens, "b"), Condition::Failed(other));
+}
+
+#[test]
+fn a_screen_that_heard_of_a_strange_mistake_while_it_loaded_loads_again_after_the_repair() {
+    let mut screens = screens();
+    let changed = |b| answers(&[("/b", b), ("/c", Some("2"))]);
+    screens.compare("a", &changed(None), 5);
+    let mut covered = outcome(Err(BROKEN), &[("/c", Some("2"))]);
+    covered.refused.clear();
+    screens.finish("c", covered, 6);
+    screens.compare("a", &changed(None), 7);
+    assert!(
+        next(&screens, "a", &[]).is_none(),
+        "not while the mistake stands"
+    );
+    screens.compare("a", &changed(Some("3")), 8);
+    assert_eq!(condition(&screens, "c"), Condition::Loading);
+}
+
+#[test]
+fn a_message_names_a_file_only_as_a_whole() {
+    for message in ["at /srv/app/b:3:1", "app/b", "(/b)", "in /b."] {
+        assert!(names(message, "http://host/b?t=1"), "{message}");
+    }
+    for message in ["/b.tsx:3:1", "/bc", "/b/c", "b", "/b-side"] {
+        assert!(!names(message, "http://host/b"), "{message}");
+    }
+    assert!(names("src/my page.tsx:1:1", "http://host/my%20page.tsx"));
+    assert!(!names("anything / at all", "http://host/"));
 }

@@ -1,12 +1,32 @@
-//! Whether the map stands still. Laying a large screen out holds a frame for seconds, so the
-//! screens that wait for it are drawn when nobody moves the map.
+//! Whether the map stands still, and when there is time for work that nobody waits for. Laying
+//! a large screen out takes about a second, so the screens that wait for it are drawn in short
+//! parts when nobody moves the map.
 
 use super::{Viewer, camera::Camera};
-use gpui::Context;
+use gpui::{AsyncWindowContext, Context};
 use std::time::Duration;
+use web_time::Instant;
 
 /// How long the map stands still before it counts as resting.
 const PAUSE: Duration = Duration::from_millis(150);
+
+/// How long one part of a layout takes. A movement, a click or news of a save waits no longer.
+const PART: Duration = Duration::from_millis(25);
+
+/// How long a part waits for a moment without other work.
+const PATIENCE: Duration = Duration::from_millis(100);
+
+/// Whether the time of one part is over.
+pub(super) fn a_while() -> impl FnMut() -> bool {
+    let start = Instant::now();
+    move || start.elapsed() >= PART
+}
+
+/// Lets everything else that is to do go first.
+pub(super) async fn idle(cx: &AsyncWindowContext) {
+    let executor = cx.foreground_executor();
+    executor.spawn_when_idle(Some(PATIENCE), async {}).await;
+}
 
 #[derive(Default)]
 pub(super) struct Rest {
