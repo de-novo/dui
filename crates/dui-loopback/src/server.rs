@@ -4,16 +4,28 @@
 use std::{
     collections::BTreeMap,
     fmt,
+    io::{Error, ErrorKind},
     net::{IpAddr, Ipv4Addr, Ipv6Addr, TcpStream},
     sync::{Mutex, PoisonError},
+    time::{Duration, Instant},
 };
 
 const V4: IpAddr = IpAddr::V4(Ipv4Addr::LOCALHOST);
 const V6: IpAddr = IpAddr::V6(Ipv6Addr::LOCALHOST);
 
-/// The address that answered as `localhost` first, by port. All later requests go to it: the other
-/// one can belong to another server.
-static ANSWERED: Mutex<BTreeMap<u16, IpAddr>> = Mutex::new(BTreeMap::new());
+/// How long nobody listens at the address of `localhost` before the other one is tried. A server
+/// that is started again mostly comes back to its address, and the other one can belong to another
+/// server.
+const RESTART: Duration = Duration::from_secs(10);
+
+/// The address that answered as `localhost`, by port. All later requests go to it.
+static ANSWERED: Mutex<BTreeMap<u16, Answered>> = Mutex::new(BTreeMap::new());
+
+struct Answered {
+    address: IpAddr,
+    /// Since when nobody listens there.
+    gone: Option<Instant>,
+}
 
 /// A server on this computer under the name that it was given.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -74,22 +86,53 @@ impl Server {
     pub fn address(&self) -> Option<IpAddr> {
         match self.name {
             Name::Address(address) => Some(address),
-            Name::Localhost => answered().get(&self.port).copied(),
+            Name::Localhost => answered().get(&self.port).map(|known| known.address),
         }
     }
 
     pub(crate) fn connect(self) -> std::io::Result<TcpStream> {
+        self.connect_at(Instant::now())
+    }
+
+    fn connect_at(self, now: Instant) -> std::io::Result<TcpStream> {
         if let Some(address) = self.address() {
-            return TcpStream::connect((address, self.port));
+            let stream = TcpStream::connect((address, self.port));
+            if self.name != Name::Localhost || !self.is_gone(stream.as_ref().err(), now) {
+                return stream;
+            }
+            let other = if address == V4 { V6 } else { V4 };
+            let stream = TcpStream::connect((other, self.port))?;
+            let gone = None;
+            let address = other;
+            answered().insert(self.port, Answered { address, gone });
+            return Ok(stream);
         }
         let stream = TcpStream::connect(&[(V4, self.port).into(), (V6, self.port).into()][..])?;
         let address = stream.peer_addr()?.ip();
         // Another thread may have been first.
-        let address = *answered().entry(self.port).or_insert(address);
+        let first = Answered {
+            address,
+            gone: None,
+        };
+        let address = answered().entry(self.port).or_insert(first).address;
         if stream.peer_addr()?.ip() == address {
             return Ok(stream);
         }
         TcpStream::connect((address, self.port))
+    }
+
+    /// Whether nobody has listened at the known address for long, now that a connection ended with
+    /// `error` or began.
+    fn is_gone(self, error: Option<&Error>, now: Instant) -> bool {
+        let mut answered = answered();
+        let Some(known) = answered.get_mut(&self.port) else {
+            return false;
+        };
+        if error.is_none_or(|error| error.kind() != ErrorKind::ConnectionRefused) {
+            known.gone = None;
+            return false;
+        }
+        now.duration_since(*known.gone.get_or_insert(now)) >= RESTART
     }
 
     /// The path of `location` when it is on this server.
@@ -111,7 +154,7 @@ impl Server {
     }
 }
 
-fn answered() -> std::sync::MutexGuard<'static, BTreeMap<u16, IpAddr>> {
+fn answered() -> std::sync::MutexGuard<'static, BTreeMap<u16, Answered>> {
     ANSWERED.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
@@ -201,6 +244,40 @@ mod tests {
             text("127.0.0.1", port),
             format!("first as 127.0.0.1:{port}")
         );
+    }
+
+    #[test]
+    fn localhost_is_looked_for_again_once_its_server_is_gone_for_long() {
+        let Some((port, first, second)) = two_servers() else {
+            return;
+        };
+        let localhost = Server::named("localhost", port).expect("this computer");
+        let named = Server::named("127.0.0.1", port).expect("this computer");
+        let start = Instant::now();
+        let connects = |server: Server, seconds| {
+            let stream = server.connect_at(start + Duration::from_secs(seconds));
+            stream.ok().map(|_| localhost.address())
+        };
+        assert_eq!(connects(localhost, 0), Some(Some(V4)));
+        drop(first);
+        assert_eq!(connects(localhost, 1), None);
+        assert_eq!(connects(localhost, 10), None);
+        assert_eq!(connects(named, 11), None);
+        assert_eq!(localhost.address(), Some(V4));
+        assert_eq!(connects(localhost, 11), Some(Some(V6)));
+        assert_eq!(connects(named, 12), None);
+        // A short absence starts the time anew.
+        drop(second);
+        assert_eq!(connects(localhost, 13), None);
+        let (Ok(_first), Ok(second)) =
+            (TcpListener::bind((V4, port)), TcpListener::bind((V6, port)))
+        else {
+            return;
+        };
+        assert_eq!(connects(localhost, 22), Some(Some(V6)));
+        drop(second);
+        assert_eq!(connects(localhost, 24), None);
+        assert_eq!(connects(localhost, 34), Some(Some(V4)));
     }
 
     #[test]
