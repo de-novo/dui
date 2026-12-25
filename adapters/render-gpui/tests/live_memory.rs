@@ -137,6 +137,7 @@ fn stays_within(elements: usize) {
             .draw_anew(&names[screen], picture, &env, &surface)
             .expect("the screen of the run");
     };
+    println!("start {}", held());
     take(&mut archive, 0);
     let empty = held();
     MOST.store(empty, Relaxed);
@@ -153,6 +154,7 @@ fn stays_within(elements: usize) {
 
     for screen in 2..IN_VIEW {
         take(&mut archive, screen);
+        println!("{screen}: {} of {limit}", held() as i64 - empty as i64);
     }
     // A screen that waits keeps only its compressed model.
     let before = held();
@@ -174,6 +176,19 @@ fn stays_within(elements: usize) {
     let is_full = || held() + whole > limit;
     let first = drawn(&archive);
     println!("{} of {IN_VIEW} in view drawn", first.len());
+    println!("held {} of {limit}", held());
+    if std::env::var_os("WEIGH").is_some() {
+        for card in 0..SCREENS {
+            let before = held();
+            let had = archive.cards[card].frame.is_ok();
+            archive.cards[card].frame = Err(String::new());
+            if card < 32 {
+                println!("card {card}: drawn {had}, frees {}", before - held());
+            }
+        }
+        println!("without pictures {}", held());
+        return;
+    }
     assert!((9..IN_VIEW).contains(&first.len()), "{first:?}");
     assert!(is_full(), "{} of {limit}: {first:?}", held());
     assert!(held() <= bound, "{} of {bound}", held());
