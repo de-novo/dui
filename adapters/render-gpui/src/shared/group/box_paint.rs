@@ -337,11 +337,13 @@ impl Drawer<'_, '_> {
             f32::from(self.shift.x) + (node.x + fragment.x) as f32,
             f32::from(self.shift.y) + (node.y + fragment.baseline) as f32,
         );
-        let (mask, left, top, ascent) =
-            glyphs.coverage(fragment, &text, (out.scale, (start - start.floor()) as f32))?;
-        let column = start.floor() as i32 + left - out.left;
-        let row =
-            glyph_baseline::row(baseline) - (ascent * out.scale).round() as i32 + top - out.top;
+        let (line, ascent) =
+            glyphs.line(fragment, &text, (out.scale, (start - start.floor()) as f32))?;
+        let origin = (
+            start.floor() as i32 - out.left,
+            glyph_baseline::row(baseline) - (ascent * out.scale).round() as i32 - out.top,
+        );
+        let (column, row) = (origin.0 + line.left, origin.1 + line.top);
         let ink = raster::color_pixel(color).map(|value| value * alpha);
         let tone = Tone::of_color(color);
         // The selected glyphs, between these device columns, take the `::selection` colour
@@ -381,7 +383,7 @@ impl Drawer<'_, '_> {
                 );
             }
         }
-        for (x, y, coverage) in mask.enumerate_pixels() {
+        for (x, y, coverage) in line.mask.enumerate_pixels() {
             let (x, y) = (column + x as i32, row + y as i32);
             if x < 0 || y < 0 || x >= out.width || y >= out.height {
                 continue;
@@ -396,6 +398,9 @@ impl Drawer<'_, '_> {
             };
             let index = (y * out.width + x) as usize;
             raster::over(&mut out.pixels[index], ink.map(|value| value * coverage));
+        }
+        for picture in &line.pictures {
+            picture.paint(out, origin, ink[3]);
         }
         Some(())
     }

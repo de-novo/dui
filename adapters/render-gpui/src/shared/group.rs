@@ -28,6 +28,7 @@ use super::{
 use crate::{
     paint_order::{Chain, Painted, Step},
     raster::{self, Raster},
+    text_shadow::{LineInk, line_ink},
     transform::Upright,
 };
 use dui_layout::BoxNode;
@@ -76,17 +77,15 @@ const TOO_LARGE: &str = "the effect group is too large for the CPU raster";
 const COARSE: &str = "the effect group is drawn below the device resolution to fit the CPU raster";
 const UNDRAWN: &str = "the effect group could not be drawn on the CPU raster";
 
-/// Glyph coverage of a text fragment at a raster scale, its line starting `start` device
-/// pixels inside a pixel: the coverage, the device offset of its top-left corner from the
-/// line origin, and the line's ascent in pixels. `None` when
-/// the line has colour glyphs or cannot be shaped.
+/// The ink of a text fragment at a raster scale, its line starting `start` device pixels
+/// inside a pixel, and the line's ascent in pixels. `None` when the line cannot be shaped.
 pub(super) trait Glyphs {
-    fn coverage(
+    fn line(
         &mut self,
         fragment: &dui_layout::TextLineFragment,
         text: &str,
         at: (f32, f32),
-    ) -> Option<(image::GrayImage, i32, i32, f32)>;
+    ) -> Option<(LineInk, f32)>;
 
     /// The text of a form control, set in its box.
     fn field(&self, painter: &SharedPainter<'_>, node: &BoxNode) -> Option<SetText>;
@@ -101,12 +100,12 @@ struct WindowGlyphs<'w> {
 }
 
 impl Glyphs for WindowGlyphs<'_> {
-    fn coverage(
+    fn line(
         &mut self,
         fragment: &dui_layout::TextLineFragment,
         text: &str,
         (scale, start): (f32, f32),
-    ) -> Option<(image::GrayImage, i32, i32, f32)> {
+    ) -> Option<(LineInk, f32)> {
         let runs = styled_runs(self.window.text_system(), text, &fragment.style, self.web);
         let font_size = text_font::glyph_size(&fragment.style, self.web);
         let mut line = self.window.text_system().shape_line(
@@ -131,16 +130,8 @@ impl Glyphs for WindowGlyphs<'_> {
             // Glyphs in another form than their font's are not in its coverage.
             return None;
         }
-        if line
-            .runs
-            .iter()
-            .any(|run| run.glyphs.iter().any(|glyph| glyph.is_emoji))
-        {
-            // Colour glyphs are not coverage; the GPU path draws them.
-            return None;
-        }
-        let (mask, left, top) = crate::text_shadow::coverage_from(&line, scale, start, self.cx)?;
-        Some((mask, left, top, f32::from(line.ascent)))
+        let ink = line_ink(&line, scale, start, self.cx)?;
+        Some((ink, f32::from(line.ascent)))
     }
 
     fn field(&self, painter: &SharedPainter<'_>, node: &BoxNode) -> Option<SetText> {

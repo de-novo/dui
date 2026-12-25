@@ -8,6 +8,7 @@ mod chrome_facts;
 mod client_shells;
 mod clipboard;
 mod container_queries;
+mod container_scrollbars;
 mod container_width_proofs;
 mod control_reads;
 mod dependent_reads;

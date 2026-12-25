@@ -8,6 +8,7 @@ use gpui::{Bounds, size};
 use serde_json::{Value, json};
 
 /// One box of a test scene: id, parent, x, y, width, height, border width and styles.
+mod colour_glyphs;
 mod fields;
 mod glass;
 mod raised_shadow;
@@ -19,20 +20,21 @@ pub(in crate::shared) type Spec<'a> = (&'a str, Option<&'a str>, [f64; 5], Value
 pub(super) struct Blocks;
 
 impl Glyphs for Blocks {
-    fn coverage(
+    fn line(
         &mut self,
         fragment: &dui_layout::TextLineFragment,
         _: &str,
         (scale, _): (f32, f32),
-    ) -> Option<(image::GrayImage, i32, i32, f32)> {
+    ) -> Option<(LineInk, f32)> {
         let width = (fragment.width as f32 * scale).round() as u32;
         let height = (fragment.height as f32 * scale).round() as u32;
-        Some((
-            image::GrayImage::from_pixel(width, height, image::Luma([255])),
-            0,
-            0,
-            0.0,
-        ))
+        let ink = LineInk {
+            mask: image::GrayImage::from_pixel(width, height, image::Luma([255])),
+            left: 0,
+            top: 0,
+            pictures: Vec::new(),
+        };
+        Some((ink, 0.0))
     }
 
     fn field(&self, _: &SharedPainter<'_>, _: &BoxNode) -> Option<SetText> {

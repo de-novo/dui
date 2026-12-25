@@ -4,18 +4,25 @@
 use dui_core::source_model::{Language, ScrollbarEnvironment, ScrollbarType, SourceModel};
 #[cfg(target_os = "macos")]
 use std::process::Command;
+use std::sync::OnceLock;
 
-/// The scroll bars that a browser shows on this computer, or `None` where that is not known.
+/// The scroll bars that a browser shows on this computer, or `None` where that is not known: a
+/// width beside them then stays unproven. The system is asked once.
 pub(crate) fn environment() -> Option<ScrollbarEnvironment> {
+    static KIND: OnceLock<Option<ScrollbarEnvironment>> = OnceLock::new();
+    *KIND.get_or_init(ask)
+}
+
+fn ask() -> Option<ScrollbarEnvironment> {
     #[cfg(target_os = "macos")]
     {
-        let output = Command::new("defaults")
-            .args(["read", "-g", "AppleShowScrollBars"])
+        // The setting "Automatic" depends on the pointing devices, so only AppKit can tell.
+        let output = Command::new("/usr/bin/osascript")
+            .args(["-e", "use framework \"AppKit\"", "-e"])
+            .arg("current application's NSScroller's preferredScrollerStyle() as integer")
             .output()
             .ok()?;
-        // Without the setting the command fails, and the system decides ("Automatic").
-        let setting = String::from_utf8_lossy(&output.stdout);
-        named(kind_on_a_mac(&setting))
+        scroller_style(&String::from_utf8_lossy(&output.stdout))
     }
     #[cfg(any(target_os = "linux", target_os = "windows"))]
     {
@@ -41,14 +48,13 @@ pub(crate) fn has_web_source(model: &SourceModel) -> bool {
     })
 }
 
-/// `AppleShowScrollBars` is `Always`, `WhenScrolling` or `Automatic`. The last one shows bars
-/// over the content unless a mouse without a touch surface is connected, which is not looked at.
+/// `NSScrollerStyleLegacy` is 0 and `NSScrollerStyleOverlay` is 1.
 #[cfg(any(target_os = "macos", test))]
-fn kind_on_a_mac(setting: &str) -> &'static str {
-    if setting.trim() == "Always" {
-        "classic"
-    } else {
-        "overlay"
+fn scroller_style(answer: &str) -> Option<ScrollbarEnvironment> {
+    match answer.trim() {
+        "0" => named("classic"),
+        "1" => named("overlay"),
+        _ => None,
     }
 }
 
@@ -69,13 +75,14 @@ pub(crate) fn named(kind: &str) -> Option<ScrollbarEnvironment> {
 
 #[cfg(test)]
 mod tests {
-    use super::{kind_on_a_mac, named};
+    use super::{named, scroller_style};
 
     #[test]
-    fn a_mac_shows_classic_bars_only_when_it_always_shows_them() {
-        assert_eq!(kind_on_a_mac("Always\n"), "classic");
-        for setting in ["WhenScrolling\n", "Automatic\n", ""] {
-            assert_eq!(kind_on_a_mac(setting), "overlay", "{setting:?}");
+    fn a_mac_that_does_not_answer_leaves_the_kind_unknown() {
+        assert_eq!(scroller_style("0\n"), named("classic"));
+        assert_eq!(scroller_style("1\n"), named("overlay"));
+        for answer in ["", "2\n", "execution error"] {
+            assert_eq!(scroller_style(answer), None, "{answer:?}");
         }
     }
 
