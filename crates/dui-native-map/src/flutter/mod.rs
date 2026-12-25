@@ -9,6 +9,7 @@ use serde_json::{Value as V, json};
 use std::collections::BTreeMap;
 
 mod buttons;
+mod callback;
 mod controls;
 mod defaults;
 mod placement;
@@ -205,6 +206,8 @@ impl Change {
 type Operation = fn(&Scope, &mut Change) -> Result<()>;
 
 const RULES: &[(&str, Operation)] = &[
+    ("callback", callback::read),
+    ("callbackPlace", callback::read),
     ("buttonText", buttons::text_color),
     ("barRoom", buttons::room),
     ("heightShadow", buttons::shadow),

@@ -2,7 +2,7 @@
 // pages of a pager. Such a call is no element. The views that its code returned, one entry of
 // `result` for each item, stand in the list themselves. `lazyItems` of rules/input/content says
 // what each call names them.
-import { returned } from "./callback-results.mjs";
+import { returned } from "./content.mts";
 import { startedAt } from "./start-items.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);

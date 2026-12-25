@@ -7,6 +7,7 @@
 #![deny(clippy::unwrap_used, clippy::wildcard_enum_match_arm)]
 
 mod areas;
+pub mod content;
 pub mod drawing;
 pub mod flutter;
 pub mod foundation;

@@ -18,7 +18,6 @@ import { appleSizeRules } from "./apple-sizes.mjs";
 import { appleStrokeRules } from "./apple-strokes.mjs";
 import { appleViewRules } from "./apple-views.mjs";
 import { appleWeightRules } from "./apple-weights.mjs";
-import { callbackRules } from "./callback-results.mjs";
 import { carouselRules } from "./carousel-items.mjs";
 import { withChosen } from "./chosen-values.mjs";
 import { composeDefaultRules } from "./compose-defaults.mjs";
@@ -48,7 +47,7 @@ function allOf(modules) {
   return Object.fromEntries(entries);
 }
 const OPERATIONS = allOf([
-  androidParentRules, androidPartRules, androidWindowRules, appleAnchorRules, appleBackgroundRules, appleFilterRules, appleImageRules, appleMaskRules, applePlaceRules, appleSizeRules, appleStrokeRules, appleViewRules, appleWeightRules, callbackRules, carouselRules,
+  androidParentRules, androidPartRules, androidWindowRules, appleAnchorRules, appleBackgroundRules, appleFilterRules, appleImageRules, appleMaskRules, applePlaceRules, appleSizeRules, appleStrokeRules, appleViewRules, appleWeightRules, carouselRules,
   composeDefaultRules, composeRules, directionRules, edgeRules, flutterRules,
   gtkDesktopRules, gtkPlaceRules, gtkSizeRules, insetRules, notchRules(Missing), pairRules, scrollRules, toolbarRules, transformedColorRules,
 ]);

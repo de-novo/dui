@@ -2,7 +2,7 @@
 // an item, or in the menu of the button at the end. `actionItems` of rules/input/content names the
 // arguments and the parts. How many of the items that ask for room get it follows from the laid-out
 // bar, so the caller gives that number.
-import { returned } from "./callback-results.mjs";
+import { returned } from "./content.mts";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const lastName = (name) => name?.split(".").at(-1);

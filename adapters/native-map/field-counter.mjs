@@ -1,6 +1,6 @@
 // The counter below a field with a greatest length: "3/10", or what the app's own code makes.
 // `fieldCounter` of rules/input/content names the classes.
-import { returned } from "./callback-results.mjs";
+import { returned } from "./content.mts";
 
 const isGiven = (value) => value !== undefined && value !== null;
 const isNode = (value) => !!value && typeof value === "object" && typeof value.type === "string";

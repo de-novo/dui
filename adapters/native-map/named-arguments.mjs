@@ -1,6 +1,6 @@
 // The arguments of a widget under the names that the tables read. SwiftUI titles have no
 // label, an icon is given by its name, and some arguments are an object that holds others.
-import { contentRules } from "./content-rules.mjs";
+import { contentRules } from "./content.mts";
 import { holds } from "./rule-conditions.mjs";
 import { shownStates } from "./shown-states.mjs";
 

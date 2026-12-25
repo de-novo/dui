@@ -4,7 +4,7 @@
 // `replacedBy` of rules/input/content names the arguments of each class, the one that decides first.
 // An argument with `of` counts only when it holds one of these classes, with the arguments that are
 // named there: an item of a menu whose own menu is a palette shows that palette.
-import { returned } from "./callback-results.mjs";
+import { returned } from "./content.mts";
 
 const isView = (value) => typeof value === "string" || typeof value?.type === "string";
 const hasResult = (value) => value !== null && typeof value === "object" && (Object.hasOwn(value, "result") || isView(value));
