@@ -18,13 +18,18 @@ struct Copy {
     content: Vec<sm::Node>,
 }
 
+/// Whether a component has such a copy.
+pub(super) fn present(model: &sm::SourceModel) -> bool {
+    let mut roots = model.components.iter().map(|component| &component.root);
+    roots.any(holds_copy)
+}
+
 /// Lays out `model` with `layout`, which knows only copies that look like the content.
 pub(super) fn layout<E>(
     model: &sm::SourceModel,
     layout_plain: &mut impl FnMut(&sm::SourceModel) -> Result<(BoxTree, LayoutFacts), E>,
 ) -> Result<(BoxTree, LayoutFacts), E> {
-    let roots = model.components.iter().map(|component| &component.root);
-    if !roots.into_iter().any(holds_copy) {
+    if !present(model) {
         return layout_plain(model);
     }
     let mut plain = model.clone();

@@ -209,8 +209,12 @@ mod tests {
             zoom: None,
             color_scheme: None,
         };
-        layout_model_with_units(&source, &input, &mut DeterministicTextMeasurer::default())
-            .expect("layout")
+        dui_layout::turns::finish(layout_model_with_units(
+            &source,
+            &input,
+            &mut DeterministicTextMeasurer::default(),
+        ))
+        .expect("layout")
     }
 
     #[test]

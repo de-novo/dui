@@ -38,7 +38,7 @@ use super::{
     tree_shift::apply_scrollbar_content_shifts,
     units,
 };
-use crate::measure::TextMeasurer;
+use crate::{measure::TextMeasurer, turns::turn};
 use dui_core::source_model as sm;
 use std::{
     borrow::Cow,
@@ -127,7 +127,7 @@ impl PassInput<'_> {
     }
 }
 
-pub(super) fn layout_impl(
+pub(super) async fn layout_impl(
     model: &sm::SourceModel,
     input: &LayoutInput,
     measurer: &mut dyn TextMeasurer,
@@ -143,7 +143,7 @@ pub(super) fn layout_impl(
     };
     let wanted = units::wants_containers(model, &input.component);
     let mut containers = units::Containers::new();
-    let mut layout = layout_pass(pass, measurer, resolve_flow, &containers)?;
+    let mut layout = layout_pass(pass, measurer, resolve_flow, &containers).await?;
     // Font sizes, line heights and inherited lengths in container units need the size of a
     // container that is laid out in the same pass. One more pass knows it; each nested
     // container can take another one.
@@ -153,7 +153,7 @@ pub(super) fn layout_impl(
             break;
         }
         containers = known;
-        layout = layout_pass(pass, measurer, resolve_flow, &containers)?;
+        layout = layout_pass(pass, measurer, resolve_flow, &containers).await?;
     }
     Ok(layout)
 }
@@ -179,7 +179,8 @@ fn with_generated_boxes<'m>(
     Cow::Owned(root)
 }
 
-fn layout_pass(
+/// The passes of one layout with the containers known so far.
+async fn layout_pass(
     pass: PassInput<'_>,
     measurer: &mut dyn TextMeasurer,
     resolve_flow: bool,
@@ -198,6 +199,7 @@ fn layout_pass(
         .ok_or_else(|| LayoutError(format!("component not found: {}", input.component)))?;
     let whole_root = with_generated_boxes(&component.root, measurer);
     let whole_root = whole_root.as_ref();
+    turn().await;
     let scope = document_scope(model, whole_root, input, root_sizing.outer, measurer);
     // The parts are already in the model of an independent layout inside this one.
     let formulas = pass
@@ -217,14 +219,17 @@ fn layout_pass(
         .as_ref()
         .and_then(|environment| environment.scrollbar);
     let writing_modes = WritingModes::of(component_root);
+    turn().await;
     let mut builder = Builder::new(&scope, containers, writing_modes, scrollbars, measurer);
     let Some(root) = builder.build_root(component_root, &scope.inherited)? else {
         return Err(LayoutError(
             "component expands to no layout nodes".to_owned(),
         ));
     };
+    turn().await;
     builder.rehome_fixed_boxes()?;
     size_root(&mut builder, root, pass)?;
+    turn().await;
     ruby::prepare_room(&mut builder)?;
     let available = pass.available();
     let bases = if resolve_flow {
@@ -232,17 +237,19 @@ fn layout_pass(
     } else {
         BTreeMap::new()
     };
-    solve_sizes(&mut builder, root, available, pass)?;
-    settle_float_lines(&mut builder, root, available)?;
-    settle_flow(&mut builder, root, available)?;
+    solve_sizes(&mut builder, root, available, pass).await?;
+    settle_float_lines(&mut builder, root, available).await?;
+    settle_flow(&mut builder, root, available).await?;
+    turn().await;
     // Flex negotiation, intrinsic sizing or a later constraint can change
     // the used height. Discard the entire dependent layout in that case.
     // The retry leaves all in-flow percentage calculations unresolved.
     if !heights_hold(&builder, bases)? {
         drop(builder);
-        return layout_pass(pass, measurer, false, containers);
+        return Box::pin(layout_pass(pass, measurer, false, containers)).await;
     }
-    settle_placement(&mut builder, root, available)?;
+    settle_placement(&mut builder, root, available).await?;
+    turn().await;
     let mut root_box = absolute_root_box(&builder, root)?;
     orthogonal::graft(&mut root_box, &mut builder.orthogonal);
     let multicol = multicol::node_facts(&builder);
@@ -259,11 +266,13 @@ fn layout_pass(
         let page_rtl = placement::page_rtl(component_root, &builder.tree, root, direction);
         placement::place_root(&mut root_box, record, &builder.tree, page_rtl, input.width);
     }
+    turn().await;
     let mut facts = layout_facts(&builder);
     if broken.is_some() {
         split_inline::join(&mut root_box, whole_root);
         split_inline::join_facts(&mut facts);
     }
+    turn().await;
     apply_to_boxes(&builder, &mut root_box, pass)?;
     let transforms = transform_styles(&builder, !pass.outermost());
     if let Some(formulas) = formulas {
@@ -305,28 +314,38 @@ fn size_root(
 }
 
 /// Solves the sizes, again after each step that learns a length from the sizes before it.
-fn solve_sizes(
+async fn solve_sizes(
     builder: &mut Builder<'_>,
     root: NodeId,
     available: Size<AvailableSpace>,
     pass: PassInput<'_>,
 ) -> Result<(), LayoutError> {
     builder.prepare_containment(pass.ids)?;
+    turn().await;
     builder.prepare_size_containment(root)?;
+    turn().await;
     table::prepare(builder)?;
+    turn().await;
     content_rows::apply(builder)?;
+    turn().await;
     builder.compute_layout(root, available)?;
+    turn().await;
     if margin_trim::apply(builder)? {
         builder.compute_layout(root, available)?;
+        turn().await;
     }
     if pass.outermost() && placement::join_root_margins(builder, root)? {
         builder.compute_layout(root, available)?;
+        turn().await;
     }
     if !builder.table_grids.is_empty() {
         table::apply_widths(builder, root, available)?;
+        turn().await;
         table::apply_heights(builder, root, available)?;
+        turn().await;
     }
     resolve_container_query_lengths(builder, root, available)?;
+    turn().await;
     resolve_percentage_length_expressions(
         builder,
         root,
@@ -334,12 +353,14 @@ fn solve_sizes(
         pass.viewport(),
         pass.root_sizing.percentage_bases,
     )?;
+    turn().await;
     percentage_tracks::resolve(builder, root, available)?;
+    turn().await;
     intrinsic_limits::resolve(builder, root, available)
 }
 
 /// Lays the lines out again beside the floats, until the floats stay where they are.
-fn settle_float_lines(
+async fn settle_float_lines(
     builder: &mut Builder<'_>,
     root: NodeId,
     available: Size<AvailableSpace>,
@@ -366,6 +387,7 @@ fn settle_float_lines(
             break;
         }
         builder.compute_layout(root, available)?;
+        turn().await;
         unconverged_float_lines = if pass == 7 { updated } else { Vec::new() };
     }
     for record in &mut builder.records {
@@ -394,23 +416,31 @@ fn settle_float_lines(
 
 /// Settles columns, rows, clamped lines and the contents of atomic inline boxes, which can
 /// change the flow around them.
-fn settle_flow(
+async fn settle_flow(
     builder: &mut Builder<'_>,
     root: NodeId,
     available: Size<AvailableSpace>,
 ) -> Result<(), LayoutError> {
     if constrain_multicol_widths(builder)? {
         builder.compute_layout(root, available)?;
+        turn().await;
     }
     if constrain_multicol_heights(builder, root)? {
         builder.compute_layout(root, available)?;
+        turn().await;
     }
     reflow_column_blocks(builder, root, available)?;
+    turn().await;
     reflow_percentage_caps(builder, root, available)?;
+    turn().await;
     ratio_items::settle(builder, root, available)?;
+    turn().await;
     flexible_rows::settle(builder, root, available)?;
+    turn().await;
     line_clamp::apply(builder, root, available)?;
+    turn().await;
     replay_inline_atomic_contexts(builder, root, available)?;
+    turn().await;
     resolve_inline_atomic_percentage_heights(builder)
 }
 
@@ -431,25 +461,38 @@ fn heights_hold(builder: &Builder<'_>, bases: BTreeMap<u64, f64>) -> Result<bool
 
 /// Settles what depends on finished sizes: items that are left out or moved, anchored and
 /// out-of-flow boxes, and cut lines.
-fn settle_placement(
+async fn settle_placement(
     builder: &mut Builder<'_>,
     root: NodeId,
     available: Size<AvailableSpace>,
 ) -> Result<(), LayoutError> {
     optical_insets::report(builder);
     flex_shares::apply(builder, root, available)?;
+    turn().await;
     size_steps::apply(builder, root, available)?;
+    turn().await;
     quarter_turns::apply(builder, root, available)?;
+    turn().await;
     leaf_baselines::apply(builder, root, available)?;
+    turn().await;
     baseline_group::apply(builder, root, available)?;
+    turn().await;
     fitting_alternative::apply(builder, root, available)?;
+    turn().await;
     max_items_per_line::apply(builder, root, available)?;
+    turn().await;
     lane_grid::apply(builder, root, available)?;
+    turn().await;
     slot_placement::apply(builder, root, available)?;
+    turn().await;
     constraint_layout::apply(builder, root, available)?;
+    turn().await;
     fit_static_position_boxes(builder, root, available)?;
+    turn().await;
     anchor::apply(builder, root, available)?;
+    turn().await;
     prepare_inline_out_of_flow(builder)?;
+    turn().await;
     prepare_inline_truncations(builder)
 }
 
