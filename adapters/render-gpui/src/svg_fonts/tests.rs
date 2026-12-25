@@ -1,5 +1,5 @@
 use super::*;
-use crate::{PageFonts, RenderEnv, serialized_inline_svg_in_box, svg_options};
+use crate::{RenderEnv, page_fonts::PageFonts, serialized_inline_svg_in_box, svg_options};
 use serde_json::{Value, json};
 
 #[test]
