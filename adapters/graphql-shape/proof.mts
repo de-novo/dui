@@ -1,4 +1,4 @@
-import { openSync, readSync, closeSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { openSync, readSync, closeSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { TextDecoder } from "node:util";
 import {
@@ -28,8 +28,7 @@ import {
 } from "graphql";
 
 const MAX_SCAN_FILES = 8192;
-const MAX_FILE_BYTES = 64 * 1024 * 1024;
-const MAX_TOTAL_TEXT_BYTES = 128 * 1024 * 1024;
+const MAX_SCHEMA_BYTES = 128 * 1024 * 1024;
 const MAX_DEPTH = 32;
 const SKIPPED_DIRECTORIES = new Set([".git", ".hg", ".svn", "node_modules", "target"]);
 
@@ -71,18 +70,42 @@ function compareText(left: string, right: string): number {
   return left < right ? -1 : left > right ? 1 : 0;
 }
 
-function isBinaryish(file: string): boolean {
+const PROBE_BYTES = 8192;
+
+/** The first bytes of a file, or nothing when it cannot be read. */
+function beginning(file: string): Buffer {
   let fd: number | undefined;
   try {
     fd = openSync(file, "r");
-    const probe = Buffer.alloc(8192);
-    const bytes = readSync(fd, probe, 0, probe.length, 0);
-    return probe.subarray(0, bytes).includes(0);
+    const probe = Buffer.alloc(PROBE_BYTES);
+    return probe.subarray(0, readSync(fd, probe, 0, probe.length, 0));
   } catch {
-    return true;
+    return Buffer.alloc(0);
   } finally {
     if (fd !== undefined) closeSync(fd);
   }
+}
+
+/**
+ * Whether a file that begins so can hold a schema. An introspection result is a JSON object, and a
+ * GraphQL document begins with a definition or its description (GraphQL §2.2, §3), after what the
+ * grammar ignores. Scripts, sheets and markup are told apart here, without reading them whole.
+ */
+function mayHoldSchema(probe: Buffer): boolean {
+  if (probe.length === 0 || probe.includes(0)) return false;
+  const text = probe.toString("utf8").replace(/^(?:[\uFEFF\s,]|#[^\r\n]*(?:[\r\n]|$))+/, "");
+  if (text === "") return probe.length === PROBE_BYTES;
+  return /^(?:[{"]|(?:schema|type|interface|union|enum|input|scalar|directive|extend|query|mutation|subscription|fragment)(?![\w$]))/.test(
+    text,
+  );
+}
+
+/** Whether a JSON file, such as a source map, says nothing about a schema. */
+function isOtherJson(bytes: Buffer): boolean {
+  return (
+    /^\uFEFF?\s*\{\s*["}]/.test(bytes.toString("utf8", 0, PROBE_BYTES)) &&
+    !bytes.includes('"__schema"')
+  );
 }
 
 function decodeUtf8(bytes: Buffer): string | null {
@@ -202,7 +225,7 @@ function scanSchemas(projectRoot: string): {
   const identities = new Set<string>();
   let files = 0;
   let textFiles = 0;
-  let totalTextBytes = 0;
+  let schemaBytes = 0;
   let truncated: string | null = null;
 
   const walk = (directory: string): void => {
@@ -229,29 +252,21 @@ function scanSchemas(projectRoot: string): {
         truncated = `GraphQL schema scan stopped at ${MAX_SCAN_FILES} regular files`;
         return;
       }
-      let size;
+      if (!mayHoldSchema(beginning(file))) continue;
+      let bytes: Buffer;
       try {
-        size = statSync(file).size;
+        bytes = readFileSync(file);
       } catch {
         continue;
       }
-      if (isBinaryish(file)) continue;
-      if (size > MAX_FILE_BYTES) {
-        truncated = `GraphQL schema scan found a text-like file over ${MAX_FILE_BYTES} bytes`;
-        return;
-      }
-      if (totalTextBytes + size > MAX_TOTAL_TEXT_BYTES) {
-        truncated = `GraphQL schema scan stopped at ${MAX_TOTAL_TEXT_BYTES} text bytes`;
-        return;
-      }
-      let text: string | null;
-      try {
-        text = decodeUtf8(readFileSync(file));
-      } catch {
-        text = null;
-      }
+      if (isOtherJson(bytes)) continue;
+      const text = decodeUtf8(bytes);
       if (text === null) continue;
-      totalTextBytes += size;
+      schemaBytes += bytes.length;
+      if (schemaBytes > MAX_SCHEMA_BYTES) {
+        truncated = `GraphQL schema scan stopped at ${MAX_SCHEMA_BYTES} bytes of possible schemas`;
+        return;
+      }
       textFiles += 1;
       const found = schemasInText(text);
       const relative = path.relative(projectRoot, file).split(path.sep).join("/");
@@ -519,6 +534,38 @@ function proveOperation(
   return { kind: "object", fields: [{ name: "data", shape: data }] };
 }
 
+/**
+ * The answer that every schema which allows the operation gives it. A project can keep the schema of
+ * one backend twice, for example as SDL and as an introspection result that differs elsewhere.
+ */
+function agreedProof(
+  candidates: Candidate[],
+  document: DocumentNode,
+  request: OperationRequest,
+): ProofResult {
+  let shapes: Shape[];
+  try {
+    shapes = candidates.map(({ schema }) =>
+      proveOperation(schema, document, request.operationName, request.method),
+    );
+  } catch (error) {
+    return { status: "unproven", reason: (error as Error).message };
+  }
+  if (new Set(shapes.map((shape) => JSON.stringify(shape))).size > 1) {
+    return {
+      status: "unproven",
+      reason: `${candidates.length} GraphQL schema candidates validate the operation document and differ in its answer`,
+    };
+  }
+  const [candidate] = candidates;
+  return {
+    status: "proven",
+    shape: shapes[0],
+    schemaPath: candidate.path,
+    schemaKind: candidate.kind,
+  };
+}
+
 function prove(input: ProofInput) {
   const scan = scanSchemas(input.projectRoot);
   const results: ProofResult[] = [];
@@ -542,11 +589,9 @@ function prove(input: ProofInput) {
       errors: validate(candidate.schema, document),
     }));
     const validating = outcomes.filter((outcome) => outcome.errors.length === 0);
-    if (validating.length !== 1) {
+    if (validating.length === 0) {
       let reason: string;
-      if (validating.length > 1) {
-        reason = `${validating.length} GraphQL schema candidates validate the operation document`;
-      } else if (outcomes.length === 0) {
+      if (outcomes.length === 0) {
         reason = "no GraphQL schema candidate was found in the project";
       } else if (outcomes.length === 1) {
         reason = `operation document fails GraphQL validation: ${outcomes[0].errors[0]?.message ?? "unknown validation error"}`;
@@ -556,17 +601,13 @@ function prove(input: ProofInput) {
       results.push({ status: "unproven", reason });
       continue;
     }
-    const candidate = validating[0].candidate;
-    try {
-      results.push({
-        status: "proven",
-        shape: proveOperation(candidate.schema, document, request.operationName, request.method),
-        schemaPath: candidate.path,
-        schemaKind: candidate.kind,
-      });
-    } catch (error) {
-      results.push({ status: "unproven", reason: (error as Error).message });
-    }
+    results.push(
+      agreedProof(
+        validating.map(({ candidate }) => candidate),
+        document,
+        request,
+      ),
+    );
   }
   return {
     scan: {
