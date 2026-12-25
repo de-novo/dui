@@ -1,5 +1,5 @@
 use super::{super::page::TakeStep, mistakes::names, *};
-use crate::browserless_expand::StaysOpen;
+use crate::{browserless_expand::StaysOpen, viewer::hot_reload::ScreenMap};
 use dui_ports::FollowEnd;
 
 fn inputs(answers: &[(&str, Option<&str>)]) -> ServedInputs {
@@ -480,4 +480,36 @@ fn the_sources_are_needed_when_a_screen_begins_to_have_no_picture() {
     screens.set_condition("b", Condition::Current, 6);
     screens.server_gone(7);
     assert!(screens.take_need());
+}
+
+#[test]
+fn the_screens_follow_the_sources_and_a_new_one_is_drawn_first() {
+    let map = |names: &[&str], gone: &[&str]| {
+        let mut map = ScreenMap::default();
+        let nodes = names.iter();
+        map.nodes = nodes
+            .map(|name| json!({"id": name, "kind": "screen"}))
+            .collect();
+        map.gone = gone.iter().map(|name| (*name).to_owned()).collect();
+        map
+    };
+    let mut screens = screens();
+    screens.follow_map(&map(&["a", "b", "new"], &[]), 5);
+    assert_eq!(screens.order, ["a", "b", "new", "c"]);
+    let names = |screens: &Screens, since| -> Vec<Value> {
+        let report = screens.report(Some(since));
+        report
+            .iter()
+            .map(|screen| screen["screen"].clone())
+            .collect()
+    };
+    assert_eq!(names(&screens, 4), ["new"]);
+    screens.set_condition("b", Condition::Loading, 6);
+    assert_eq!(next(&screens, "a", &[]), Some(("new".to_owned(), true)));
+
+    // An analysis need not know every screen: a router that ran named "c".
+    screens.follow_map(&map(&["a", "b"], &["new"]), 7);
+    assert_eq!(screens.order, ["a", "b", "c"]);
+    assert!(screens.model(2).is_some(), "the others keep their pictures");
+    assert_eq!(names(&screens, 6), [""; 0]);
 }

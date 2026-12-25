@@ -1,7 +1,7 @@
 //! What the analysis of the sources and the pictures of the running server say to each other.
 
 use super::{Inner, LiveState, Openness};
-use crate::viewer::hot_reload::ServedPictures;
+use crate::viewer::hot_reload::{ScreenMap, ServedPictures};
 use dui_core::source_model::SourceModel;
 use std::{
     collections::BTreeSet,
@@ -14,9 +14,9 @@ pub(super) fn start(inner: &Arc<Inner>) {
     let session = &inner.source.session;
     session.stand_back_for(pictures);
     // An analysis that ends from now on tells it itself.
-    if let Some((model, saved)) = session.sources() {
-        inner.take_sources(model.source());
-        inner.hear_of_saves(&saved);
+    if let Some(known) = session.sources() {
+        inner.take_sources(known.model.source(), known.map.as_deref());
+        inner.hear_of_saves(&known.saved);
     }
 }
 
@@ -42,7 +42,14 @@ impl ServedPictures for Inner {
         self.change_sources(|state| state.screens.hear_of_saves(files, state.revision));
     }
 
-    fn take_sources(&self, model: &SourceModel) {
-        self.change_sources(|state| state.screens.take_sources(model, state.revision));
+    fn take_sources(&self, model: &SourceModel, map: Option<&ScreenMap>) {
+        self.change_sources(|state| {
+            if let Some(map) = map
+                && state.map.take(map, state.revision)
+            {
+                state.screens.follow_map(map, state.revision);
+            }
+            state.screens.take_sources(model, state.revision);
+        });
     }
 }

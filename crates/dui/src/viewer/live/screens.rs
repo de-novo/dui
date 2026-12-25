@@ -1,6 +1,7 @@
 //! What is known about each screen of the run: its picture, whether that is what the server has
 //! now, and what it was made of.
 
+mod following;
 mod mistakes;
 mod places;
 
@@ -104,6 +105,8 @@ struct Screen {
     unconfirmed: bool,
     /// Whether it was loaded before. When it waits then, somebody changed something of it.
     loaded: bool,
+    /// It was not there when the map was drawn first: somebody made it just now.
+    added: bool,
 }
 
 impl Screen {
@@ -120,6 +123,7 @@ impl Screen {
             waiting: Vec::new(),
             unconfirmed: false,
             loaded: false,
+            added: false,
         }
     }
 
@@ -498,7 +502,7 @@ impl Screens {
     }
 
     /// The screen to draw next when the server answers `now`: of those that wait, one that needs
-    /// no loading, then one that somebody changed, otherwise the nearest one to `shown` in the
+    /// no loading, then a new one, then one that somebody changed, otherwise the nearest one to `shown` in the
     /// map. When none waits, one whose picture is not confirmed by an execution.
     pub(super) fn next(
         &self,
@@ -521,6 +525,7 @@ impl Screens {
                 let job = screen.job(now);
                 let turn = (
                     matches!(job, Job::Load),
+                    !(screen.added && screen.picture.is_none()),
                     !screen.loaded,
                     index.abs_diff(here),
                 );

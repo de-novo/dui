@@ -5,6 +5,7 @@ mod build_age;
 mod diff;
 mod extraction;
 mod pace;
+mod screen_map;
 mod source_scan;
 #[cfg(test)]
 mod standing_back_tests;
@@ -17,6 +18,7 @@ mod watcher;
 
 pub(super) use build_age::newer_than_pictures;
 pub(super) use pace::ServedPictures;
+pub(super) use screen_map::ScreenMap;
 
 use super::execution::{ExecutionModel, ExecutionService};
 use dui_core::source_model::SourceModel;
@@ -47,6 +49,15 @@ fn now_millis() -> u64 {
 pub(crate) struct HotSession {
     inner: Arc<Inner>,
     project: Arc<Path>,
+}
+
+/// What the last analysis found out.
+pub(crate) struct KnownSources {
+    pub(crate) model: Arc<ExecutionModel>,
+    /// None before the first one of this session.
+    pub(in crate::viewer) map: Option<Arc<ScreenMap>>,
+    /// The files that were saved after it.
+    pub(crate) saved: BTreeSet<String>,
 }
 
 // Keep the immutable snapshot alive through serialization without converting
@@ -92,6 +103,7 @@ impl HotSession {
                 watch_status: "starting",
                 reason: None,
                 saved: BTreeSet::new(),
+                map: None,
                 model: ExecutionModel::new(Arc::clone(&archive_model)),
                 nodes: archive_nodes,
                 edges: archive_edges,
@@ -124,10 +136,14 @@ impl HotSession {
         }
     }
 
-    /// The model, and the files that were saved after it.
-    pub(crate) fn sources(&self) -> Option<(Arc<ExecutionModel>, BTreeSet<String>)> {
+    /// What is known of the sources.
+    pub(crate) fn sources(&self) -> Option<KnownSources> {
         let state = self.inner.state.lock().ok()?;
-        Some((Arc::clone(&state.model), state.saved.clone()))
+        Some(KnownSources {
+            model: Arc::clone(&state.model),
+            map: state.map.clone(),
+            saved: state.saved.clone(),
+        })
     }
 
     /// A screen has no picture from the server and shows what the sources say: a save that was not

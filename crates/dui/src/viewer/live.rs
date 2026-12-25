@@ -3,6 +3,7 @@
 
 mod follower;
 mod kept;
+mod map;
 mod missed;
 mod page;
 mod rest;
@@ -20,6 +21,7 @@ use crate::{
     served_inputs::{ServedInput, ServedInputs},
 };
 use kept::Restylable;
+use map::Map;
 use screens::{Note, Screens};
 use selections::Selections;
 use serde_json::{Value, json};
@@ -94,6 +96,7 @@ struct LiveState {
     /// The screen whose page stays open.
     shown: String,
     screens: Screens,
+    map: Map,
     turns: Turns,
     /// How far the page of the shown screen is.
     page: Openness,
@@ -238,6 +241,7 @@ impl Drawn {
             revision,
             shown: String::new(),
             screens: Screens::new(source.names(), revision),
+            map: Map::default(),
             turns: Turns::default(),
             page: Openness::Opening,
             last_word: None,
@@ -342,6 +346,7 @@ impl Inner {
             "revision": state.revision,
             "shown": state.shown,
             "screens": state.screens.report(since),
+            "map": state.map.report(since),
         }))
     }
 

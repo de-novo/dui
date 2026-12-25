@@ -3,9 +3,10 @@
 use super::{
     super::execution::ExecutionModel,
     diff::{diff_graph, diff_model, patch_has_changes},
-    extraction::{ChangedSources, SourceExtractor, projected_state},
+    extraction::{ChangedSources, SourceExtractor, projected_model, projected_state},
     now_millis,
     pace::{Pace, Turn},
+    screen_map::ScreenMap,
     source_scan::{
         SourceScan, dependency_structure_changed, generated_output, scan_changed, scan_sources,
         settle_changes, source_edit,
@@ -42,10 +43,13 @@ pub(super) fn watch_loop(
 ) {
     let mut watcher = Watcher::new(inner, project, entries, archive_model, astro_state);
     watcher.publish_first();
+    watcher.follow_map();
+    watcher.tell_pictures();
     loop {
         watcher.wait();
         if let Some(edit) = watcher.next_edit() {
             watcher.publish_edit(&edit);
+            watcher.follow_map();
             watcher.tell_pictures();
         }
     }
@@ -218,7 +222,8 @@ impl Watcher {
             return false;
         }
         let are_at_work = pictures.iter().any(|pictures| pictures.are_at_work());
-        match self.pace.turn(scan, are_at_work, Instant::now()) {
+        let now = Instant::now();
+        match self.pace.turn(&self.scan, scan, are_at_work, now) {
             Turn::Analyse => false,
             Turn::Wait => true,
             Turn::Saved => {
@@ -243,11 +248,40 @@ impl Watcher {
 
     /// The model is what the sources say, unless they could not be read.
     fn tell_pictures(&self) {
-        let is_ready = |state: &HotState| state.watch_status == "ready";
-        if self.inner.state.lock().is_ok_and(|state| is_ready(&state)) {
-            for pictures in self.inner.pictures() {
-                pictures.take_sources(&self.previous);
-            }
+        if !self.is_ready() {
+            return;
+        }
+        let map = self.map();
+        for pictures in self.inner.pictures() {
+            pictures.take_sources(&self.previous, map.as_deref());
+        }
+    }
+
+    fn is_ready(&self) -> bool {
+        let state = self.inner.state.lock();
+        state.is_ok_and(|state| state.watch_status == "ready")
+    }
+
+    fn map(&self) -> Option<Arc<ScreenMap>> {
+        self.inner.state.lock().ok()?.map.clone()
+    }
+
+    /// Takes in which screens the published model has.
+    fn follow_map(&self) {
+        if !self.is_ready() {
+            return;
+        }
+        let SourceExtractor {
+            entries, discovery, ..
+        } = &self.extractor;
+        let projection = projected_model(&self.previous, entries, discovery);
+        let now = ScreenMap::new(projection, &self.previous.diagnostics);
+        let next = match self.map() {
+            Some(before) => before.follow(now),
+            None => Some(now),
+        };
+        if let (Some(next), Ok(mut state)) = (next, self.inner.state.lock()) {
+            state.map = Some(Arc::new(next));
         }
     }
 
@@ -370,8 +404,7 @@ impl Watcher {
 
     /// The model is what it was, and is not older than the sources any more.
     fn mark_ready_again(&self) {
-        let is_ready = |state: &HotState| state.watch_status == "ready";
-        if self.inner.state.lock().is_ok_and(|state| !is_ready(&state)) {
+        if !self.is_ready() {
             publish_state(&self.inner, mark_ready);
         }
     }

@@ -3,6 +3,7 @@
 use super::{
     super::execution::{ExecutionModel, ExecutionService},
     pace::ServedPictures,
+    screen_map::ScreenMap,
 };
 use serde_json::Value;
 use std::{
@@ -42,6 +43,8 @@ pub(super) struct HotState {
     pub(super) reason: Option<String>,
     /// The files that were saved after the model was made, while their analysis stands back.
     pub(super) saved: BTreeSet<String>,
+    /// The screens of the last analysis that could read everything.
+    pub(super) map: Option<Arc<ScreenMap>>,
     pub(super) model: Arc<ExecutionModel>,
     pub(super) nodes: Vec<Value>,
     pub(super) edges: Vec<Value>,

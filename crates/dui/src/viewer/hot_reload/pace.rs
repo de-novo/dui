@@ -1,7 +1,7 @@
 //! When saved sources are analysed again. An analysis takes a whole core for seconds, so it stands
 //! back while the pictures of the developer's running server are made: those show the save first.
 
-use super::source_scan::SourceScan;
+use super::{screen_map::ScreenMap, source_scan::SourceScan};
 use dui_core::source_model::SourceModel;
 use std::{
     collections::BTreeSet,
@@ -15,6 +15,8 @@ const QUIET: Duration = Duration::from_secs(2);
 /// So long after the first save its analysis begins in any case, so that a new screen is on the
 /// map within ten seconds also when saves never stop.
 const LIMIT: Duration = Duration::from_secs(6);
+/// The same for files that came or went. They can be screens, whose pictures begin afterwards.
+const FILES_LIMIT: Duration = Duration::from_secs(2);
 
 /// The pictures of a running server, which are made beside the analysis of the sources.
 pub(in crate::viewer) trait ServedPictures: Send + Sync {
@@ -25,7 +27,7 @@ pub(in crate::viewer) trait ServedPictures: Send + Sync {
     fn hear_of_saves(&self, files: &BTreeSet<String>);
 
     /// The sources are what `model` says.
-    fn take_sources(&self, model: &SourceModel);
+    fn take_sources(&self, model: &SourceModel, map: Option<&ScreenMap>);
 }
 
 /// The saves that no analysis has read yet.
@@ -37,6 +39,8 @@ struct Waiting {
     scan: SourceScan,
     since: Instant,
     last_save: Instant,
+    /// Its analysis begins so long after `since` at the latest.
+    limit: Duration,
 }
 
 /// What a look through the files comes to.
@@ -51,17 +55,30 @@ pub(super) enum Turn {
 }
 
 impl Pace {
-    /// Whose turn it is when the files are `scan` now, which no analysis has read.
-    pub(super) fn turn(&mut self, scan: &SourceScan, are_at_work: bool, now: Instant) -> Turn {
+    /// Whose turn it is when the files are `scan` now, and were `known` at the last analysis.
+    pub(super) fn turn(
+        &mut self,
+        known: &SourceScan,
+        scan: &SourceScan,
+        are_at_work: bool,
+        now: Instant,
+    ) -> Turn {
+        let limit = if known.keys().eq(scan.keys()) {
+            LIMIT
+        } else {
+            FILES_LIMIT
+        };
         let Some(waiting) = &mut self.0 else {
             self.0 = Some(Waiting {
                 scan: scan.clone(),
                 since: now,
                 last_save: now,
+                limit,
             });
             return Turn::Saved;
         };
-        let is_over = now.duration_since(waiting.since) >= LIMIT;
+        waiting.limit = waiting.limit.min(limit);
+        let is_over = now.duration_since(waiting.since) >= waiting.limit;
         if waiting.scan != *scan {
             waiting.scan.clone_from(scan);
             waiting.last_save = now;
@@ -83,7 +100,9 @@ impl Pace {
     /// How long nobody has to look.
     pub(super) fn pause(&self, now: Instant) -> Duration {
         self.0.as_ref().map_or(LOOK, |waiting| {
-            let rest = LIMIT.saturating_sub(now.duration_since(waiting.since));
+            let rest = waiting
+                .limit
+                .saturating_sub(now.duration_since(waiting.since));
             LOOK.min(rest)
         })
     }
@@ -105,11 +124,20 @@ mod tests {
     fn an_analysis_waits_until_the_pictures_rest() {
         let start = Instant::now();
         let mut pace = Pace::default();
-        assert_eq!(pace.turn(&saved(1), false, start), Turn::Saved);
+        assert_eq!(pace.turn(&saved(0), &saved(1), false, start), Turn::Saved);
         // The server may not have told its pages yet.
-        assert_eq!(pace.turn(&saved(1), false, after(start, 1.)), Turn::Wait);
-        assert_eq!(pace.turn(&saved(1), true, after(start, 3.)), Turn::Wait);
-        assert_eq!(pace.turn(&saved(1), false, after(start, 4.)), Turn::Analyse);
+        assert_eq!(
+            pace.turn(&saved(0), &saved(1), false, after(start, 1.)),
+            Turn::Wait
+        );
+        assert_eq!(
+            pace.turn(&saved(0), &saved(1), true, after(start, 3.)),
+            Turn::Wait
+        );
+        assert_eq!(
+            pace.turn(&saved(0), &saved(1), false, after(start, 4.)),
+            Turn::Analyse
+        );
         assert!(pace.end());
         assert!(!pace.end());
     }
@@ -120,14 +148,43 @@ mod tests {
         let mut pace = Pace::default();
         for second in 0..6u32 {
             let now = after(start, second.into());
-            assert_eq!(pace.turn(&saved(second.into()), true, now), Turn::Saved);
+            assert_eq!(
+                pace.turn(&saved(0), &saved(second.into()), true, now),
+                Turn::Saved
+            );
         }
-        assert_eq!(pace.turn(&saved(6), true, after(start, 6.)), Turn::Analyse);
+        assert_eq!(
+            pace.turn(&saved(0), &saved(6), true, after(start, 6.)),
+            Turn::Analyse
+        );
         pace.end();
         // The next one has its own time.
-        assert_eq!(pace.turn(&saved(7), true, after(start, 7.)), Turn::Saved);
-        assert_eq!(pace.turn(&saved(7), true, after(start, 12.)), Turn::Wait);
-        assert_eq!(pace.turn(&saved(7), true, after(start, 13.)), Turn::Analyse);
+        assert_eq!(
+            pace.turn(&saved(0), &saved(7), true, after(start, 7.)),
+            Turn::Saved
+        );
+        assert_eq!(
+            pace.turn(&saved(0), &saved(7), true, after(start, 12.)),
+            Turn::Wait
+        );
+        assert_eq!(
+            pace.turn(&saved(0), &saved(7), true, after(start, 13.)),
+            Turn::Analyse
+        );
+    }
+
+    #[test]
+    fn a_file_that_came_or_went_waits_shorter() {
+        let start = Instant::now();
+        let mut pace = Pace::default();
+        assert_eq!(pace.turn(&saved(0), &saved(1), true, start), Turn::Saved);
+        let mut added = saved(1);
+        added.insert("src/new.tsx".into(), (10, 1));
+        let turn = pace.turn(&saved(0), &added, true, after(start, 1.));
+        assert_eq!(turn, Turn::Saved);
+        assert_eq!(pace.pause(after(start, 1.5)), Duration::from_millis(500));
+        let turn = pace.turn(&saved(0), &added, true, after(start, 2.));
+        assert_eq!(turn, Turn::Analyse);
     }
 
     #[test]
@@ -135,7 +192,7 @@ mod tests {
         let start = Instant::now();
         let mut pace = Pace::default();
         assert_eq!(pace.pause(start), LOOK);
-        pace.turn(&saved(1), true, start);
+        pace.turn(&saved(0), &saved(1), true, start);
         assert_eq!(pace.pause(after(start, 2.)), LOOK);
         assert_eq!(pace.pause(after(start, 5.5)), Duration::from_millis(500));
         assert_eq!(pace.pause(after(start, 9.)), Duration::ZERO);

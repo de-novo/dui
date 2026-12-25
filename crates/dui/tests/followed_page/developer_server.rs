@@ -282,6 +282,23 @@ impl Viewer {
             .to_string()
     }
 
+    /// The screens that the viewer keeps on its map by now, those that it takes away, and how
+    /// they lead to each other.
+    pub fn map(&self) -> (BTreeSet<String>, BTreeSet<String>, BTreeSet<String>) {
+        let map = &self.live()["map"];
+        let text = |value: &Value| value.as_str().unwrap_or_default().to_owned();
+        let list = |name: &str| map[name].as_array().cloned().unwrap_or_default();
+        let links = list("edges");
+        let links = links
+            .iter()
+            .map(|link| format!("{} -> {}", text(&link["source"]), text(&link["target"])));
+        (
+            list("nodes").iter().map(|node| text(&node["id"])).collect(),
+            list("gone").iter().map(text).collect(),
+            links.collect(),
+        )
+    }
+
     /// Where the sources have `screen`.
     pub fn place(&self, screen: &str) -> String {
         let answer = self.live();

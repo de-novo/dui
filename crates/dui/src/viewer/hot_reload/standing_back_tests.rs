@@ -1,6 +1,6 @@
 //! What becomes of a save while the pictures of a running server are made.
 
-use super::{HotSession, ServedPictures, test_support::model};
+use super::{HotSession, ScreenMap, ServedPictures, test_support::model};
 use dui_core::source_model::SourceModel;
 use serde_json::{Value, json};
 use std::{
@@ -36,7 +36,7 @@ impl ServedPictures for Pictures {
         told.push(files.join(","));
     }
 
-    fn take_sources(&self, model: &SourceModel) {
+    fn take_sources(&self, model: &SourceModel, _: Option<&ScreenMap>) {
         let line = model.components.first().map(|page| page.location.line);
         let mut told = self.told.lock().expect("told");
         told.push(format!("line {}", line.unwrap_or_default()));
