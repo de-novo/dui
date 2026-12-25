@@ -16,6 +16,7 @@ members = [
   "crates/dui-app",
   "crates/dui",
   "tools/live-check",
+  "tools/check",
 ]
 resolver = "3"
 
