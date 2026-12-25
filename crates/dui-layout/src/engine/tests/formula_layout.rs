@@ -390,3 +390,37 @@ fn a_font_without_a_root_sign_is_named() {
     let reasons = &box_by_id(&tree, "root-of").unresolved;
     assert_eq!(*reasons, ["display: the font has no root sign"]);
 }
+
+/// `merror` has `border: 1px solid` in the user agent sheet. A border given for the whole box
+/// is laid out as the same border given for each side.
+#[test]
+fn a_border_of_the_whole_box_is_the_border_of_each_side() {
+    let boxed = |styles| {
+        let error = with(holding("error", "merror", vec![token("mn", "4")]), styles);
+        let tree = layout_test_tree_with_measurer(page(math(vec![error])), &mut Inked);
+        (
+            place(&tree, "error"),
+            place(&tree, "4"),
+            place(&tree, "math"),
+        )
+    };
+    let whole = boxed(vec![
+        (P::BorderWidth, px(1.0)),
+        (P::BorderStyle, keyword("solid")),
+    ]);
+    let mut sides = Vec::new();
+    for (width, line) in [
+        (P::BorderTopWidth, P::BorderTopStyle),
+        (P::BorderRightWidth, P::BorderRightStyle),
+        (P::BorderBottomWidth, P::BorderBottomStyle),
+        (P::BorderLeftWidth, P::BorderLeftStyle),
+    ] {
+        sides.push((width, px(1.0)));
+        sides.push((line, keyword("solid")));
+    }
+    assert_eq!(whole, boxed(sides));
+    // The border is a part of the box: one pixel on each side of the token.
+    let (error, four, _) = whole;
+    assert_eq!(error[2], four[2] + 2.0);
+    assert_eq!(error[3], four[3] + 2.0);
+}
