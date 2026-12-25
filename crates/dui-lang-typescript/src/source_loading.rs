@@ -71,6 +71,7 @@ pub(crate) fn load<'a>(
     let has_built_css = is_ambiguous_build || !built_css.is_empty();
     let mut packages = WorkspacePackages::default();
     packages.member_only = cache.member.is_some();
+    let known_declarations = std::mem::take(&mut cache.known_declarations);
     let mut loader = Loader {
         root: &root,
         built_css: &built_css,
@@ -80,7 +81,13 @@ pub(crate) fn load<'a>(
         oracle,
         oracle_synced: false,
         parser: Parser::new(),
-        imports: ImportScanner::new(&root, &built_css, has_built_css, packages),
+        imports: ImportScanner::new(
+            &root,
+            &built_css,
+            has_built_css,
+            packages,
+            known_declarations,
+        ),
         stats: LoadStats::default(),
         diagnostics,
     };
@@ -96,6 +103,7 @@ pub(crate) fn load<'a>(
         files.extend(loaded);
         wave.retain(|module| !files.contains_key(module));
     }
+    loader.cache.known_declarations = loader.imports.known_declarations;
     let stats = loader.stats;
     Ok((
         Sources {
