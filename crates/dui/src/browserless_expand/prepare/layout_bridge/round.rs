@@ -12,13 +12,14 @@ use super::{
                 replay_limit_evidence,
             },
             runtime_fonts,
+            time_diagnostics::forget_late_changes,
         },
         answers::refuted_answer,
         bridge_report::{MAX_ROUNDS, round_evidence},
         first_run::ExecutedRun,
-        kept_answers::KeptAnswers,
+        kept_answers::{KeptAnswers, confirms},
         measurement_schedule::MeasuredRound,
-        round_expansion::{RoundExpansion, RoundInput},
+        round_expansion::{RoundExpansion, RoundInput, has_pending_observer},
     },
     GivenMeasurements, LayoutBridge,
 };
@@ -31,6 +32,7 @@ pub(super) enum RoundEnd {
     Finished(Option<Box<ExpandedModel>>),
     Replay {
         feedback: Value,
+        expansion: Box<RoundExpansion>,
         /// Paths a live rectangle reply may answer.
         reply_paths: BTreeSet<String>,
     },
@@ -40,6 +42,8 @@ pub(super) enum RoundEnd {
 struct LaidOut {
     executor_cpu_ms: Value,
     expansion: RoundExpansion,
+    /// The round whose styles and layout these are, when this one came to the same page.
+    taken_from: Option<u32>,
     reads: Value,
     lookups: Value,
     feedback: Value,
@@ -69,7 +73,7 @@ impl LayoutBridge<'_> {
         };
         self.known.refuted.clone_from(&laid_out.refuted);
         if self.stays_open {
-            return self.end_open_document(round, laid_out, &run.model);
+            return self.end_open_document(round, laid_out, run);
         }
         let measured = MeasuredRound {
             reads: &laid_out.reads,
@@ -87,14 +91,18 @@ impl LayoutBridge<'_> {
         let expanded = &laid_out.expansion.fixed_point.expanded;
         let read_scheduled =
             self.sample_read_time(&measured, snapshot.as_ref(), &expanded.model, routes);
+        self.schedule.note_unstable_reads(&laid_out.reads);
+        let reply_paths = self.schedule.reply_paths(width_only);
         let fixed_point = !viewport_scheduled
             && !targets_scheduled
             && !read_scheduled
             && (self.reads_agree(&measured)
-                || (round == 1 && self.start_is_confirmed(&measured, run)));
-        self.schedule.note_unstable_reads(&laid_out.reads);
-        let reply_paths = self.schedule.reply_paths(width_only);
-        self.end_round(round, laid_out, fixed_point, reply_paths, &run.model)
+                || if round == 1 {
+                    self.start_is_confirmed(&measured, run)
+                } else {
+                    self.given_is_confirmed(&measured, &reply_paths)
+                });
+        self.end_round(round, laid_out, fixed_point, reply_paths, run)
     }
 
     /// Expands and measures an execution.
@@ -110,7 +118,14 @@ impl LayoutBridge<'_> {
             model_path: self.model_path,
             options: &self.options,
         };
-        let expansion = RoundExpansion::of(&mut self.fonts, &input, &reads, &self.known.containers);
+        let same_page = self.last.take().and_then(|last| {
+            last.of_same_page(&run.model, &self.loaded_fonts, has_pending_observer(&reads))
+        });
+        let taken_from = same_page.as_ref().map(|(round, _)| *round);
+        let expansion = match same_page {
+            Some((_, expansion)) => Ok(expansion),
+            None => RoundExpansion::of(&mut self.fonts, &input, &reads, &self.known.containers),
+        };
         let mut expansion = match expansion {
             Ok(expansion) => expansion,
             Err(error) => {
@@ -138,21 +153,24 @@ impl LayoutBridge<'_> {
             Some(&expanded.report.built_css_cascade),
             known,
         );
-        let (feedback, canvas_sizes) = match measured {
+        let measured = match measured {
             Ok(measured) => measured,
             Err(error) => {
-                let expanded = expansion.publish(&input)?;
+                let expanded = self.publish(expansion, run)?;
                 self.stop_without_layout(round, executor_cpu_ms, reads, error);
                 return Ok(Layout::Missing(Some(Box::new(expanded))));
             }
         };
-        self.canvas_sizes = canvas_sizes;
+        self.canvas_sizes = measured.canvas_sizes;
+        expansion.fixed_point.layout = measured.layout;
+        let feedback = measured.answers;
         let boxes = feedback_boxes(&feedback);
         let lookups = measurement_box_lookups(&run.output);
         Ok(Layout::Made(Box::new(LaidOut {
             refuted: refuted_answer(self.known.given.as_ref(), &reads, &lookups, &boxes),
             executor_cpu_ms,
             expansion,
+            taken_from,
             reads,
             lookups,
             feedback,
@@ -165,7 +183,7 @@ impl LayoutBridge<'_> {
         &mut self,
         round: u32,
         laid_out: LaidOut,
-        model: &SourceModel,
+        run: &mut ExecutedRun,
     ) -> Result<RoundEnd, (u8, Value)> {
         self.report.converged = laid_out.refuted.is_none();
         self.report.stop_reason = laid_out.refuted;
@@ -179,7 +197,7 @@ impl LayoutBridge<'_> {
             &laid_out.expansion.fixed_point,
             self.report.converged,
         ));
-        self.finish(laid_out.expansion, model)
+        self.finish(laid_out.expansion, run)
     }
 
     /// Publishes a round that agrees or is the last one, and gives any other to the next run.
@@ -189,11 +207,12 @@ impl LayoutBridge<'_> {
         laid_out: LaidOut,
         fixed_point: bool,
         reply_paths: BTreeSet<String>,
-        model: &SourceModel,
+        run: &mut ExecutedRun,
     ) -> Result<RoundEnd, (u8, Value)> {
         let LaidOut {
             executor_cpu_ms,
             expansion,
+            taken_from,
             reads,
             lookups,
             mut feedback,
@@ -205,6 +224,7 @@ impl LayoutBridge<'_> {
                 "round": round,
                 "measurementInputRound": self.given.round,
                 "executorCpuMs": executor_cpu_ms,
+                "layoutOfRound": taken_from,
                 "measurementReads": reads,
             }),
             &feedback,
@@ -225,7 +245,7 @@ impl LayoutBridge<'_> {
         self.report.converged = fixed_point;
         if fixed_point {
             self.kept = KeptAnswers::of(feedback, reply_paths, &reads);
-            return self.finish(expansion, model);
+            return self.finish(expansion, run);
         }
         if round == MAX_ROUNDS {
             self.report.stop_reason = Some("round-limit".to_owned());
@@ -236,7 +256,7 @@ impl LayoutBridge<'_> {
             );
             evidence["refutedAnswer"] = json!(refuted);
             self.report.limit_evidence = Some(evidence);
-            return self.finish(expansion, model);
+            return self.finish(expansion, run);
         }
         self.given = GivenMeasurements {
             round,
@@ -245,6 +265,7 @@ impl LayoutBridge<'_> {
         };
         Ok(RoundEnd::Replay {
             feedback,
+            expansion: Box::new(expansion),
             reply_paths,
         })
     }
@@ -252,14 +273,25 @@ impl LayoutBridge<'_> {
     fn finish(
         &self,
         expansion: RoundExpansion,
-        model: &SourceModel,
+        run: &mut ExecutedRun,
     ) -> Result<RoundEnd, (u8, Value)> {
-        let expanded = expansion.publish(&RoundInput {
-            model,
+        let expanded = self.publish(expansion, run)?;
+        Ok(RoundEnd::Finished(Some(Box::new(expanded))))
+    }
+
+    /// Publishes the last round without the marks that only the measuring needed.
+    fn publish(
+        &self,
+        expansion: RoundExpansion,
+        run: &mut ExecutedRun,
+    ) -> Result<ExpandedModel, (u8, Value)> {
+        let late = forget_late_changes(&run.output, &mut run.model);
+        let input = RoundInput {
+            model: &run.model,
             model_path: self.model_path,
             options: &self.options,
-        })?;
-        Ok(RoundEnd::Finished(Some(Box::new(expanded))))
+        };
+        expansion.publish(&input, late)
     }
 
     /// Requests or measures the rectangle of one read. True when the next run can use it.
@@ -314,6 +346,21 @@ impl LayoutBridge<'_> {
                 .start
                 .as_ref()
                 .is_some_and(|start| start.are_confirmed(round.reads, round.lookups, round.boxes))
+    }
+
+    /// Whether another run would be told to do the same, and would read the same.
+    fn given_is_confirmed(
+        &self,
+        round: &MeasuredRound<'_>,
+        reply_paths: &BTreeSet<String>,
+    ) -> bool {
+        self.fonts_stayed
+            && self.given_paths == *reply_paths
+            && self.known.given.as_ref().is_some_and(|given| {
+                self.schedule
+                    .is_described_in(given, self.replies.compact_documents)
+                    && confirms(given, round.reads, round.lookups, round.boxes)
+            })
     }
 
     fn stop_without_layout(

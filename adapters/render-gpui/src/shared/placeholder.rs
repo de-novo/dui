@@ -7,12 +7,12 @@
 use super::{
     context::SharedPaintContext,
     paint_units::ElementUnits,
-    style_values::{Values, color_value, number},
+    style_values::{Values, at_scale, color_value, number},
     text_selection::declarations_for,
 };
 use crate::{RenderEnv, computed_style::compute_style_in};
 use serde_json::{Value, json};
-use std::collections::BTreeMap;
+use std::{borrow::Cow, collections::BTreeMap};
 
 const COLOR: u32 = 0x757575ff;
 
@@ -34,7 +34,7 @@ const NOT_DRAWN: &str = "only the colour, opacity and font of a placeholder are 
 
 /// How the text of a field in place of a value is drawn.
 pub(super) struct Look<'a> {
-    pub values: &'a Values,
+    pub values: Cow<'a, Values>,
     pub color: u32,
     pub opacity: f32,
 }
@@ -68,17 +68,18 @@ pub(super) fn style(
 }
 
 impl SharedPaintContext {
-    /// How the placeholder of the field `id`, whose own style is `field`, is drawn.
-    pub(super) fn placeholder<'a>(&'a self, id: &str, field: &'a Values) -> Look<'a> {
+    /// How the placeholder of the field `id` is drawn at `scale`. `field` is the own style of the
+    /// field, already at that scale.
+    pub(super) fn placeholder<'a>(&'a self, id: &str, field: &'a Values, scale: f32) -> Look<'a> {
         let Some(values) = self.placeholders.get(id) else {
             return Look {
-                values: field,
+                values: Cow::Borrowed(field),
                 color: COLOR,
                 opacity: 1.0,
             };
         };
         Look {
-            values,
+            values: at_scale(values, scale),
             color: color_value(values, "color").unwrap_or(COLOR),
             opacity: number(values, "opacity").map_or(1.0, |part| part.clamp(0.0, 1.0) as f32),
         }
@@ -88,6 +89,25 @@ impl SharedPaintContext {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{RValue, shared::style_values::length_px_value, values::LengthValue};
+
+    #[test]
+    fn a_placeholder_gets_smaller_with_the_card() {
+        let style = |size| {
+            let size = RValue::Length(LengthValue::Px(size));
+            Values::from([("fontSize".to_owned(), size)])
+        };
+        let mut context = SharedPaintContext::default();
+        context.placeholders.insert("own".to_owned(), style(12.0));
+        let field = style(8.0);
+        let size = |id| length_px_value(&context.placeholder(id, &field, 0.5).values, "fontSize");
+        assert_eq!(size("own"), Some(6.0), "a style of its own");
+        assert_eq!(
+            size("other"),
+            Some(8.0),
+            "the field is already at the scale"
+        );
+    }
 
     #[test]
     fn a_field_draws_its_placeholder_in_the_style_the_page_gives_it() {
@@ -102,6 +122,6 @@ mod tests {
         let context = crate::shared_paint_context(&model, &env).expect("context");
         let field = &context.styles["field"];
         assert_eq!(color_value(field, "color"), Some(0x0000ffff));
-        assert_eq!(context.placeholder("field", field).color, 0xff0000ff);
+        assert_eq!(context.placeholder("field", field, 1.0).color, 0xff0000ff);
     }
 }

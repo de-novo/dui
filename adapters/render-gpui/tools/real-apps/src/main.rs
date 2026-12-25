@@ -1,8 +1,9 @@
 //! How dui shows real web apps, beside the pictures Chrome takes of the same screens.
 //!
 //! `real-apps capture SCRIPT LIST`: each line of `LIST` is
-//! `URL<TAB>OUT<TAB>WIDTH<TAB>HEIGHT[<TAB>STORAGE]`; writes `OUT.png` and `OUT.json`. `SCRIPT`
-//! gives a page the clock and the randomness of dui's execution. `DUI_CHROME` is the browser.
+//! `URL<TAB>OUT<TAB>WIDTH<TAB>HEIGHT[<TAB>STORAGE[<TAB>MOMENT]]`; writes `OUT.png` and `OUT.json`.
+//! `SCRIPT` gives a page the clock and the randomness of dui's execution, `MOMENT` is the
+//! milliseconds after which dui shows it. `DUI_CHROME` is the browser.
 //!
 //! `real-apps compare LIST`: each line is `MODEL<TAB>DUI.png<TAB>CHROME<TAB>OUT.json`, where
 //! `DUI.png.json` is the report of `draw-models` with `DUI_DRAW_BOXES`.
@@ -16,7 +17,7 @@ mod model;
 mod picture;
 
 use serde_json::{Value, json};
-use std::{env, fs, process};
+use std::{env, fs, process, time::Duration};
 
 fn read(path: &str) -> Result<String, String> {
     fs::read_to_string(path).map_err(|error| format!("{path}: {error}"))
@@ -24,11 +25,15 @@ fn read(path: &str) -> Result<String, String> {
 
 fn target(line: &str) -> Result<capture::Target, String> {
     let fields: Vec<_> = line.split('\t').collect();
-    let [url, out, width, height, ref storage @ ..] = fields[..] else {
+    let [url, out, width, height, ref more @ ..] = fields[..] else {
         return Err(format!("bad line {line}"));
     };
     let size = |text: &str| text.parse().map_err(|error| format!("{text}: {error}"));
-    let storage = storage
+    let moment = more.get(1).map_or(Ok(0), |text| {
+        text.parse()
+            .map_err(|error| format!("moment {text}: {error}"))
+    })?;
+    let storage = more
         .first()
         .map_or(Ok(json!({})), |text| serde_json::from_str(text));
     Ok(capture::Target {
@@ -37,6 +42,7 @@ fn target(line: &str) -> Result<capture::Target, String> {
         width: size(width)?,
         height: size(height)?,
         storage: storage.map_err(|error| error.to_string())?,
+        moment: Duration::from_millis(moment),
     })
 }
 

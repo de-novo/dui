@@ -265,10 +265,11 @@ impl OwnEvidence<'_> {
             && !self.ignored_unmodeled.contains(css_property)
     }
 
-    /// `container-type` is modeled now, but size containment is still not a layout feature
-    /// the solver applies. Give the same conservative evidence the unmodeled winner carried,
-    /// except where the query-container proof has explicitly discounted it. Older artifacts
-    /// can still carry the unmodeled entry; never report the same fact twice.
+    /// Whether the layout may have sized a query container by its contents. A box with element
+    /// children says so itself when its contents could not be laid out apart from it. Every
+    /// other box gives the evidence that the unmodeled winner carried, except where the
+    /// query-container proof has explicitly discounted it. Older artifacts can still carry
+    /// the unmodeled entry; never report the same fact twice.
     fn container_type_unknown(&self, node: Option<&BoxNode>) -> bool {
         let unresolved_in_layout = node.is_some_and(|node| {
             node.unresolved.iter().any(|entry| {
@@ -276,8 +277,13 @@ impl OwnEvidence<'_> {
                     == Some(sm::StyleProperty::ContainerType)
             })
         });
+        let laid_out_apart = node.is_some_and(|node| !node.children.is_empty())
+            && container_type_winner(self.element).is_some_and(|declaration| {
+                matches!(&declaration.value, sm::StyleValue::Keyword { value } if value == "inline-size")
+            });
         !self.ignored_unmodeled.contains("container-type")
             && !unresolved_in_layout
+            && !laid_out_apart
             && !self
                 .element
                 .unmodeled_style

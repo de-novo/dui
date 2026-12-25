@@ -16,6 +16,7 @@ use super::{
     cache_file,
     first_run::layout_options,
     live_replies::{LiveLayout, LiveReplies},
+    more_questions,
     opening::request_key,
     plan::ExecutionPlan,
 };
@@ -30,7 +31,7 @@ use std::{collections::BTreeSet, fs, path::PathBuf, sync::Arc};
 const FOLDER: &str = "layout-answers/v1";
 /// The reads that only the box of their own element answers, and for the first ones only the
 /// part of it that has their name.
-const OF_ONE_BOX: [&str; 14] = [
+const OF_ONE_BOX: [&str; 15] = [
     "clientWidth",
     "clientHeight",
     "offsetWidth",
@@ -43,6 +44,7 @@ const OF_ONE_BOX: [&str; 14] = [
     "getBoundingClientRect",
     "getClientRects",
     "IntersectionObserver",
+    "lazy-image",
     "scrollTo",
     "scrollBy",
 ];
@@ -184,11 +186,13 @@ impl StartingAnswers {
     }
 }
 
-fn confirms(told: &Value, reads: &Value, lookups: &Value, now: &Value) -> bool {
-    if !same_questions(&told["lookups"], lookups) {
+/// Whether another run that is told `now` would read what this one, which was told `told`, did.
+pub(super) fn confirms(told: &Value, reads: &Value, lookups: &Value, now: &Value) -> bool {
+    let same = same_questions(&told["lookups"], lookups);
+    if !same && !more_questions::are_answered(told, reads, lookups, now) {
         return false;
     }
-    if told["boxes"] == *now {
+    if same && told["boxes"] == *now {
         return true;
     }
     if reads["truncated"].as_u64() != Some(0) {
@@ -217,7 +221,10 @@ fn confirms(told: &Value, reads: &Value, lookups: &Value, now: &Value) -> bool {
         // The limits of a scroll are made of several parts.
         && (!(asked("scrollTo") || asked("scrollBy")) || boxes(None))
         // The page is scrolled through as far as it goes for whoever observes intersections.
-        && (!asked("IntersectionObserver") || page_extent(&told["boxes"]) == page_extent(now))
+        && (!(asked("IntersectionObserver") || asked("lazy-image"))
+            || page_extent(&told["boxes"]) == page_extent(now))
+        // The reads name the box of an element by its path at that moment.
+        && moved_paths(lookups).all(|path| told["boxes"][path] == now[path])
         && refuted_answer(Some(told), reads, lookups, now).is_none()
 }
 
@@ -236,6 +243,13 @@ fn same_questions(before: &Value, after: &Value) -> bool {
 fn settled_paths(lookups: &Value) -> impl Iterator<Item = &str> {
     let rows = lookups.as_array().into_iter().flatten();
     rows.filter(|lookup| lookup["disconnected"] != true)
+        .filter_map(|lookup| lookup["settledXpath"].as_str())
+}
+
+/// The places of the elements that were somewhere else when the page asked for them.
+fn moved_paths(lookups: &Value) -> impl Iterator<Item = &str> {
+    let rows = lookups.as_array().into_iter().flatten();
+    rows.filter(|lookup| lookup["xpath"] != lookup["settledXpath"])
         .filter_map(|lookup| lookup["settledXpath"].as_str())
 }
 
@@ -331,6 +345,18 @@ mod tests {
             &elsewhere,
             &now
         ));
+    }
+
+    #[test]
+    fn the_box_of_an_element_that_moved_has_to_be_the_same() {
+        let elsewhere = "/html[1]/p[2]";
+        let told =
+            json!({"boxes": {elsewhere: {"clientWidth": 40.0}}, "lookups": lookups(elsewhere)});
+        let now = |width: f64| json!({elsewhere: {"x": 9.0, "clientWidth": width}});
+        let holds = |now: &Value| confirms(&told, &read("clientWidth"), &lookups(elsewhere), now);
+        assert!(!holds(&now(41.0)));
+        assert!(!holds(&now(40.0)));
+        assert!(holds(&told["boxes"]));
     }
 
     #[test]

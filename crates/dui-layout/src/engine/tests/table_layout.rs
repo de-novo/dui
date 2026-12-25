@@ -207,6 +207,57 @@ fn cells_place_their_content_and_share_a_height() {
     assert_eq!(area(&tree, "i20x22")[1], 58.0);
 }
 
+/// Chrome 161: a column narrower than the `inline-flex` box in it breaks the box over two
+/// lines, and its row is as high as both.
+#[test]
+fn a_row_is_as_high_as_an_inline_flex_box_that_its_column_breaks() {
+    let second = styled(block(30.0, 10.0), Vec::new());
+    let first = sm::Element {
+        id: "first".to_owned(),
+        ..second.clone()
+    };
+    let broken = styled(
+        element("broken", "span", nodes(vec![first, second])),
+        vec![
+            (P::Display, keyword("inline-flex")),
+            (P::Wrap, keyword("wrap")),
+            (P::VerticalAlign, keyword("top")),
+        ],
+    );
+    let rows = vec![
+        tr(
+            "r1",
+            vec![
+                td("c1", broken, Vec::new()),
+                td("c2", block(40.0, 10.0), Vec::new()),
+            ],
+        ),
+        tr(
+            "r2",
+            vec![
+                td("c3", block(31.0, 10.0), Vec::new()),
+                td("c4", block(39.0, 10.0), Vec::new()),
+            ],
+        ),
+    ];
+    check(
+        table(
+            rows,
+            vec![
+                (P::Width, px(80.0)),
+                (P::FontSize, px(0.0)),
+                (P::LineHeight, px(0.0)),
+                gaps(0.0, 0.0),
+            ],
+        ),
+        &[
+            ("c1", [0.0, 0.0, 40.0, 20.0]),
+            ("c2", [40.0, 0.0, 40.0, 20.0]),
+            ("c3", [0.0, 20.0, 40.0, 10.0]),
+        ],
+    );
+}
+
 #[test]
 fn a_share_of_the_height_needs_a_height_of_the_cell_or_the_table() {
     let half = || {
