@@ -74,18 +74,34 @@ impl Card {
         files: Option<&ArchiveFiles>,
         text: Rc<WindowTextSystem>,
     ) -> Result<Self, String> {
-        finish(Self::lay_out_in_turns(model, env, files, text))
+        finish(Self::lay_out_in_turns(
+            Cow::Borrowed(model),
+            env,
+            files,
+            text,
+        ))
     }
 
-    /// The same with rests between the steps: see [`Unfinished`].
-    async fn lay_out_in_turns(
-        model: &Value,
+    /// The same for a model that nobody else needs. That spares a copy of it.
+    pub fn lay_out_owned(
+        model: Value,
         env: &RenderEnv,
         files: Option<&ArchiveFiles>,
         text: Rc<WindowTextSystem>,
     ) -> Result<Self, String> {
-        let env = render_env_for_model(model, env);
-        let fonts = PageFonts::load(model, &env);
+        finish(Self::lay_out_in_turns(Cow::Owned(model), env, files, text))
+    }
+
+    /// The same with rests between the steps: see [`Unfinished`].
+    async fn lay_out_in_turns(
+        model: Cow<'_, Value>,
+        env: &RenderEnv,
+        files: Option<&ArchiveFiles>,
+        text: Rc<WindowTextSystem>,
+    ) -> Result<Self, String> {
+        let env = render_env_for_model(&model, env);
+        let background = own_canvas_background(&model, &env);
+        let fonts = PageFonts::load(&model, &env);
         turn().await;
         let page = fonts.page_model_in_turns(model).await;
         turn().await;
@@ -116,7 +132,7 @@ impl Card {
         )?;
         turn().await;
         Ok(Self {
-            background: own_canvas_background(model, &env),
+            background,
             layout,
             context,
             env,

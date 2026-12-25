@@ -2,11 +2,11 @@
 //! a viewer does it in parts and shows what comes in between.
 
 use super::{ArchiveFiles, Card};
-use crate::{RenderEnv, model_in_turns::free};
+use crate::RenderEnv;
 use dui_layout::turns;
 use gpui::WindowTextSystem;
 use serde_json::Value;
-use std::{pin::Pin, rc::Rc};
+use std::{borrow::Cow, pin::Pin, rc::Rc};
 
 /// The layout of a card up to a rest. It holds all it reads, and dropping it ends it.
 pub struct Unfinished(Pin<Box<dyn Future<Output = Result<Card, String>>>>);
@@ -21,11 +21,13 @@ impl Unfinished {
         text: Rc<WindowTextSystem>,
     ) -> Self {
         Self(Box::pin(async move {
-            let card = Card::lay_out_in_turns(&model, &env, files.as_ref(), text).await;
-            if let Ok(model) = Rc::try_unwrap(model) {
-                free(model).await;
+            let files = files.as_ref();
+            match Rc::try_unwrap(model) {
+                Ok(model) => Card::lay_out_in_turns(Cow::Owned(model), &env, files, text).await,
+                Err(shared) => {
+                    Card::lay_out_in_turns(Cow::Borrowed(&shared), &env, files, text).await
+                }
             }
-            card
         }))
     }
 
