@@ -69,11 +69,22 @@ fn location(start: usize, end: usize) -> Value {
 
 fn source(node: &Node, text: &mut String, facts: &mut Value) {
     let mut declarations = vec![];
-    for field in &node.fields {
+    // A removed absolute position falls back to the toolkit's relative position.
+    // Record that resolved fact separately so its provenance never points at Absolute.
+    let default_position = gpui::Style::default().position;
+    let fallback = node
+        .fields
+        .iter()
+        .any(|field| matches!(field, Field::Position(p) if *p != default_position))
+        .then_some(Field::Position(default_position));
+    for field in node.fields.iter().chain(&fallback) {
         let (name, value) = field.source();
         let path = format!("Style.{name}");
-        let clause =
-            json!({"node":node.id,"platform":"GPUI","path":path,"value":value}).to_string();
+        let mut clause = json!({"node":node.id,"platform":"GPUI","path":path,"value":value});
+        if declarations.len() == node.fields.len() {
+            clause["default"] = json!(true);
+        }
+        let clause = clause.to_string();
         if text.len() > 1 {
             text.push(',');
         }
@@ -117,12 +128,13 @@ impl Converter {
     fn element(&mut self, node: &Node, facts: &Value) -> Result<Value> {
         let mut fields = vec![];
         for field in &node.fields {
-            let name = format!("Style.{}", field.source().0);
+            let (key, value) = field.source();
+            let name = format!("Style.{key}");
             let source = facts[node.id]
                 .as_array()
                 .ok_or("no facts")?
                 .iter()
-                .find(|item| item["path"] == name)
+                .find(|item| item["path"] == name && item["value"] == value)
                 .ok_or("missing field")?;
             fields.push(source);
         }

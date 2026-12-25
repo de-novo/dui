@@ -83,6 +83,7 @@ fn positioned() -> Node {
             "shift",
             vec![
                 Size(112, 48),
+                Position(Relative),
                 Inset([Some(8), None, None, Some(10)]),
                 Background(0x174675ff),
             ],
@@ -101,6 +102,7 @@ fn positioned() -> Node {
         "stripe",
         vec![
             Size(152, 58),
+            Position(Relative),
             Margin([0, 0, 0, -26]),
             Background(0xcb2866be),
         ],
@@ -162,7 +164,7 @@ fn limits() -> Node {
         vec![
             leaf(
                 "smaller",
-                vec![Size(100, 116), Max(70, 82), Background(0x3f5d92ff)],
+                vec![Size(100, 116), Max(52, 82), Background(0x3f5d92ff)],
             ),
             leaf(
                 "larger",

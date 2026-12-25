@@ -35,7 +35,13 @@ fn omit(node: &mut Node, id: &str, key: &str) -> usize {
     if node.id == id {
         node.fields.retain(|f| f.source().0 != key);
     }
-    n - node.fields.len()
+    let removed = n - node.fields.len();
+    if removed == 1 && key == "position" {
+        // Resolve the omitted field just as the div does. Other fields retain their insets.
+        node.fields
+            .push(scene::Field::Position(gpui::Style::default().position));
+    }
+    removed
         + node
             .children
             .iter_mut()
