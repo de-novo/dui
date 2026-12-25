@@ -60,6 +60,8 @@ fn fragment_color(
 pub(super) struct TextInk<'b> {
     /// Replaces the text color of the style.
     pub(super) color: Option<u32>,
+    /// The opacity of the text within the one of its element, as a placeholder can have.
+    pub(super) fade: Option<f32>,
     /// The clipped backgrounds of the elements around the text.
     pub(super) backgrounds: &'b [crate::glyph_paint::TextBackground],
     /// The `::selection` style of selected text and the parts painted.
@@ -196,6 +198,7 @@ impl SharedPainter<'_> {
         }
         let TextInk {
             color: own_color,
+            fade,
             backgrounds,
             pass,
         } = ink;
@@ -206,7 +209,8 @@ impl SharedPainter<'_> {
         }
         let empty = BTreeMap::new();
         let owner_id = fragment.node_id.as_deref().unwrap_or(&node.id);
-        let opacity = context.opacities.get(owner_id).copied().unwrap_or(opacity);
+        let opacity =
+            context.opacities.get(owner_id).copied().unwrap_or(opacity) * fade.unwrap_or(1.0);
         let owner = context.styles.get(owner_id).unwrap_or(&empty);
         if opacity <= 0. || matches!(keyword(owner, "visibility"), Some("hidden" | "collapse")) {
             return;
