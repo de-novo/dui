@@ -9,12 +9,13 @@
 
 use super::animation_override::{ANIMATION_UNCERTAINTY, shorthand_or_logical_overlap};
 use super::animation_values::{animation_candidate_rule_ids, animation_rule_ranked_values};
+use super::cache::{ELEMENT_ANIMATIONS_CACHE, KEYFRAME_PROPERTIES_CACHE};
 use super::custom_properties::{Substitution, substitute_vars};
 use super::element_ctx::ElementCascadeCtx;
 use super::evidence::{Decision, Tri};
 use super::property_names::canonical_animation_property;
 use super::rule_lookup::rule_index_by_id;
-use super::rule_state::rule_state_uncached;
+use super::rule_state::rule_state;
 use crate::motion::definitions::definition;
 use dui_core::motion::easing::{EasingInput, ease};
 use dui_core::motion::timing::progress;
@@ -22,6 +23,7 @@ use dui_core::source_model as sm;
 use dui_core::source_model::animation::{AnimationComposition, AnimationIterations, Easing};
 use dui_css::animation_list::{Declared, ListedAnimation, ListedTimeline, listed_animations};
 use std::collections::BTreeSet;
+use std::rc::Rc;
 
 /// Properties whose keyframe values replace the underlying value one to one in the model.
 /// Shorthands, logical properties and properties the model composes from several CSS
@@ -63,29 +65,43 @@ pub(super) struct KeyframeValue {
 
 /// Whether any keyframe block declares `css_property`, so that a completion pass can ask
 /// for a property that no ordinary rule declares.
-pub(super) fn may_supply(table: &sm::BuiltCssCascade, css_property: &str) -> bool {
-    SETTLED_PROPERTIES.contains(&css_property) && keyframes_may_set(table, css_property)
+pub(super) fn may_supply(table: &sm::BuiltCssCascade, table_id: usize, css_property: &str) -> bool {
+    SETTLED_PROPERTIES.contains(&css_property) && keyframes_may_set(table, table_id, css_property)
 }
 
 /// Whether some keyframes rule may set `css_property`, a shorthand of it, a logical twin
 /// or, for `transform`, an individual transform property.
-pub(super) fn keyframes_may_set(table: &sm::BuiltCssCascade, css_property: &str) -> bool {
-    table.keyframes.iter().any(|keyframes| {
-        keyframes.properties_unknown
-            || keyframes
-                .properties
-                .iter()
-                .any(|property| shorthand_or_logical_overlap(property, css_property))
+pub(super) fn keyframes_may_set(
+    table: &sm::BuiltCssCascade,
+    table_id: usize,
+    css_property: &str,
+) -> bool {
+    KEYFRAME_PROPERTIES_CACHE.with(|cache| {
+        let mut cache = cache.borrow_mut();
+        let known = cache.entry(table_id).or_default();
+        if let Some(may_set) = known.get(css_property) {
+            return *may_set;
+        }
+        let may_set = table.keyframes.iter().any(|keyframes| {
+            keyframes.properties_unknown
+                || keyframes
+                    .properties
+                    .iter()
+                    .any(|property| shorthand_or_logical_overlap(property, css_property))
+        });
+        known.insert(css_property.to_owned(), may_set);
+        may_set
     })
 }
 
 /// Model properties that only keyframe blocks may declare.
 pub(super) fn completion_properties(
     table: &sm::BuiltCssCascade,
+    table_id: usize,
 ) -> impl Iterator<Item = sm::StyleProperty> + '_ {
     SETTLED_PROPERTIES
         .iter()
-        .filter(|css_property| may_supply(table, css_property))
+        .filter(move |css_property| may_supply(table, table_id, css_property))
         .flat_map(|css_property| {
             super::property_names::model_properties_for_css_property(css_property)
         })
@@ -104,7 +120,12 @@ pub(super) fn settle_decision(
 ) -> Decision {
     let proven = match &decision {
         Decision::Winner { .. } | Decision::Absent => {
-            if animated || may_supply(ctx.table, css_property) {
+            // A property that no other animation overrides has no other value than the base
+            // where no animation is proven on the element.
+            if animated
+                || may_supply(ctx.table, ctx.tree.table_identity, css_property)
+                    && element_animations(ctx).is_some()
+            {
                 final_value(ctx, property, css_property, &decision)
             } else {
                 None
@@ -216,7 +237,7 @@ fn final_value(
         return None;
     }
     let mut result = Settled::Base;
-    for animation in element_animations(ctx)? {
+    for animation in element_animations(ctx).as_ref().as_ref()? {
         let Some(found) = definition(ctx.table, ctx.viewport, &animation.name) else {
             // No keyframes rule: the animation does not run.
             continue;
@@ -227,7 +248,7 @@ fn final_value(
         if !animates(found.rule, css_property)? {
             continue;
         }
-        let Some(end) = end_of(&animation, quiet_ms)? else {
+        let Some(end) = end_of(animation, quiet_ms)? else {
             // Finished without fill: the animation has no effect.
             continue;
         };
@@ -390,7 +411,7 @@ fn important_declared(ctx: ElementCascadeCtx<'_>, css_property: &str) -> Option<
         if !declares || dui_css::rule_targets_pseudo_element(rule) {
             continue;
         }
-        match rule_state_uncached(rule, index, ctx).0 {
+        match rule_state(rule, index, ctx).0 {
             Tri::No => {}
             Tri::Maybe => return None,
             Tri::Yes => important = true,
@@ -445,7 +466,23 @@ fn individual_transforms_declared(table: &sm::BuiltCssCascade) -> bool {
 /// The element's computed animation list, when one `animation` shorthand provably wins
 /// every animation longhand. Any uncertain rule, element-attached animation input, longhand
 /// that outranks the shorthand, or property the shorthand does not reset leaves it unproven.
-fn element_animations(ctx: ElementCascadeCtx<'_>) -> Option<Vec<ListedAnimation>> {
+pub(super) fn element_animations(ctx: ElementCascadeCtx<'_>) -> Rc<Option<Vec<ListedAnimation>>> {
+    let key = (
+        ctx.tree.evaluation_scope,
+        ctx.tree.table_identity,
+        ctx.element,
+        ctx.tree
+            .environment_number((ctx.viewport, ctx.color_scheme)),
+    );
+    if let Some(known) = ELEMENT_ANIMATIONS_CACHE.with(|cache| cache.borrow().get(&key).cloned()) {
+        return known;
+    }
+    let animations = Rc::new(element_animations_uncached(ctx));
+    ELEMENT_ANIMATIONS_CACHE.with(|cache| cache.borrow_mut().insert(key, animations.clone()));
+    animations
+}
+
+fn element_animations_uncached(ctx: ElementCascadeCtx<'_>) -> Option<Vec<ListedAnimation>> {
     let record = ctx.tree.element(ctx.element);
     if record.inline_possible.animation || !record.inline_animation_declarations.is_empty() {
         return None;
@@ -457,15 +494,15 @@ fn element_animations(ctx: ElementCascadeCtx<'_>) -> Option<Vec<ListedAnimation>
         if dui_css::rule_targets_pseudo_element(rule) {
             continue;
         }
-        let values = animation_rule_ranked_values(ctx.table, rule);
-        if values.is_empty() {
+        let state = rule_state(rule, index, ctx).0;
+        if state == Tri::No {
             continue;
         }
-        match rule_state_uncached(rule, index, ctx).0 {
-            Tri::No => continue,
-            Tri::Maybe => return None,
-            Tri::Yes => entries.extend(values),
+        let values = animation_rule_ranked_values(ctx.table, rule);
+        if state == Tri::Maybe && !values.is_empty() {
+            return None;
         }
+        entries.extend(values);
     }
     let (_, raw, rank) = entries
         .iter()

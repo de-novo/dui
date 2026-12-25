@@ -5,6 +5,8 @@
 //! specifications.
 
 use crate::css_text::css_words;
+use std::collections::HashMap;
+use std::sync::LazyLock;
 
 /// Shorthands that give every longhand the same value, or one value per longhand where a
 /// missing later value repeats an earlier one.
@@ -377,18 +379,14 @@ const OFFSET: &[&str] = &[
 
 /// The longhands a shorthand of the simple styles writes.
 pub fn targets(name: &str) -> Option<&'static [&'static str]> {
-    if let Some((_, targets)) = REPEATED
-        .iter()
-        .chain(OTHER)
-        .chain(CORNER_SETS)
-        .find(|(shorthand, _)| *shorthand == name)
-    {
-        return Some(targets);
-    }
-    PAIRS
-        .iter()
-        .find(|(shorthand, _)| *shorthand == name)
-        .map(|(_, targets)| targets.as_slice())
+    static TARGETS: LazyLock<HashMap<&str, &[&str]>> = LazyLock::new(|| {
+        let pairs = PAIRS
+            .iter()
+            .map(|(name, targets)| (*name, targets.as_slice()));
+        let lists = REPEATED.iter().chain(OTHER).chain(CORNER_SETS).copied();
+        pairs.chain(lists).collect()
+    });
+    TARGETS.get(name).copied()
 }
 
 /// One longhand of a shorthand: the written value, or `None` for the longhand's initial

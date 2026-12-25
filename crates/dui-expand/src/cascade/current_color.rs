@@ -34,7 +34,11 @@ fn current_color_value(ctx: ElementCascadeCtx<'_>) -> Option<sm::StyleValue> {
         // when proven, otherwise unknown (CSS Color 4 §4.2 uses the computed value).
         let animated = (matches!(decision, Decision::Winner { .. })
             || (matches!(decision, Decision::Absent)
-                && settled_animation::keyframes_may_set(ctx.table, "color")))
+                && settled_animation::keyframes_may_set(
+                    ctx.table,
+                    ctx.tree.table_identity,
+                    "color",
+                )))
             && css_animation_may_override(
                 ctx.at(index),
                 ctx.tree.execution_quiet_ms.is_some(),
