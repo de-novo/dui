@@ -109,3 +109,25 @@ fn length_math_on_z_index_reports_a_number_type_error() {
         );
     }
 }
+
+/// CSS Values and Units 4 §10.7.2 and §10.12: infinity takes part in the calculation, and
+/// only the result of the whole calculation is limited.
+#[test]
+fn infinite_calculations_end_in_lengths() {
+    use sm::calculation::LENGTH_LIMIT;
+    for (raw, wanted) in [
+        ("calc(infinity * 1rem)", LENGTH_LIMIT),
+        ("calc(infinity * 1px)", LENGTH_LIMIT),
+        ("min(infinity * 1rem, 2rem + 10vw)", 71.0),
+        ("max(NaN * 1px, 2rem)", 0.0),
+    ] {
+        let target = math_eval_case("width", "width", raw);
+        assert_length_px(&target, sm::StyleProperty::Width, wanted);
+    }
+    let target = math_eval_case("width", "width", "min(infinity * 1rem, 50%)");
+    let value = style_value(&target, sm::StyleProperty::Width).expect("a width");
+    let sm::StyleValue::LengthExpression { expression } = value else {
+        panic!("{value:?} counts from the containing block");
+    };
+    assert!(expression.contains_percentage());
+}
