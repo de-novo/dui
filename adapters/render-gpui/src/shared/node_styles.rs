@@ -551,7 +551,7 @@ mod tests {
                     .expect("selected");
             assert_eq!(context.opacities["leaf"], expected);
             assert_eq!(context.opacities["sibling"], 1.);
-            assert!(!context.nodes.contains_key("other"));
+            assert!(context.nodes.get("other").is_none());
         }
     }
 
