@@ -43,7 +43,10 @@ fn depth(children: Vec<sm::Node>) -> BoxTree {
 }
 
 fn shift(tree: &BoxTree, id: &str) -> Option<f64> {
-    box_by_id(tree, id).placed_transform.map(|m| m[2][3])
+    box_by_id(tree, id)
+        .placed_transform
+        .as_ref()
+        .map(|m| m[2][3])
 }
 
 #[test]

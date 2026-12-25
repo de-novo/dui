@@ -146,19 +146,19 @@ fn run(items: &[Item<'_>], wanted: impl Fn(&Item<'_>) -> bool) -> usize {
 
 impl Builder<'_> {
     /// Builds the children of a table, row group or row.
-    pub(in crate::engine) fn build_table_children(
+    pub(in crate::engine) async fn build_table_children(
         &mut self,
         nodes: &[&sm::Node],
         inherited: &ComputedStyle,
         parent: TableRole,
     ) -> Vec<NodeId> {
         let items = Items::of(nodes, inherited, self.env);
-        self.table_items(&items.items, &items.scopes, parent)
+        Box::pin(self.table_items(&items.items, &items.scopes, parent)).await
     }
 
     /// Builds the table around the table parts at the start of `nodes`. Returns its boxes
     /// and how many nodes it holds.
-    pub(in crate::engine) fn build_table_around(
+    pub(in crate::engine) async fn build_table_around(
         &mut self,
         nodes: &[&sm::Node],
         inherited: &ComputedStyle,
@@ -186,7 +186,9 @@ impl Builder<'_> {
                 (false, false) => break,
             }
         }
-        let children = self.build_table_children(&nodes[..length], inherited, TableRole::Table);
+        let children = self
+            .build_table_children(&nodes[..length], inherited, TableRole::Table)
+            .await;
         if children.is_empty() {
             return Some((children, length));
         }
@@ -197,7 +199,7 @@ impl Builder<'_> {
         Some((vec![table], length))
     }
 
-    fn table_items(
+    async fn table_items(
         &mut self,
         items: &[Item<'_>],
         scopes: &[ComputedStyle],
@@ -208,7 +210,7 @@ impl Builder<'_> {
         while let Some(item) = items.get(index) {
             if item.loose || belongs(parent, item.role) {
                 if !whitespace_only_text(item.node) {
-                    out.extend(self.build_node(item.node, &scopes[item.scope], None));
+                    out.extend(self.build_node(item.node, &scopes[item.scope], None).await);
                 }
                 index += 1;
                 continue;
@@ -221,13 +223,16 @@ impl Builder<'_> {
                 let mut children = Vec::new();
                 for part in inside.chunk_by(|a, b| a.scope == b.scope) {
                     let nodes: Vec<_> = part.iter().map(|item| item.node).collect();
-                    children.extend(self.build_flow_children(&nodes, &scopes[part[0].scope], None));
+                    children.extend(
+                        self.build_flow_children(&nodes, &scopes[part[0].scope], None)
+                            .await,
+                    );
                 }
                 (TableRole::Cell, children)
             } else {
                 (
                     TableRole::Row,
-                    self.table_items(inside, scopes, TableRole::Row),
+                    Box::pin(self.table_items(inside, scopes, TableRole::Row)).await,
                 )
             };
             if !children.is_empty() {

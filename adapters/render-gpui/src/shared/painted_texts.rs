@@ -131,7 +131,7 @@ mod tests {
     fn a_text_in_a_moved_box_stands_where_it_is_painted() {
         let mut outer = node("a", &[]);
         let double = [[2.0, 0.0, 5.0], [0.0, 2.0, 0.0], [0.0, 0.0, 1.0]];
-        outer.transform = Some(dui_layout::BoxTransform {
+        outer.transform = Some(Box::new(dui_layout::BoxTransform {
             local: dui_layout::transform::IDENTITY,
             shares_depth: false,
             back_face_hidden: false,
@@ -139,7 +139,7 @@ mod tests {
             page_depth: dui_layout::transform::IDENTITY,
             depth_order: Vec::new(),
             depth_clips: Vec::new(),
-        });
+        }));
         outer.children.push(node("b", &[("word", None)]));
         assert_eq!(
             places(&outer),

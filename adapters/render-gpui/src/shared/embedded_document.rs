@@ -1,7 +1,7 @@
 //! The document inside a frame: a card of its own in the content box of the frame.
 
-use super::{painter::SharedPainter, style_values::frame};
-use crate::{ArchiveFiles, Card, RenderEnv, RenderReport, card_env};
+use super::{node_table::NodeTable, painter::SharedPainter, style_values::frame};
+use crate::{ArchiveFiles, Card, RenderEnv, RenderReport, SharedPaintContext, card_env};
 use dui_layout::BoxNode;
 use gpui::{App, Bounds, Pixels, Window, WindowTextSystem, point, px, size};
 use serde_json::Value;
@@ -17,15 +17,13 @@ pub(crate) fn document(node: &Value) -> Option<&Value> {
     node.get("embeddedDocument")
 }
 
-/// Lays out the documents of the frames of `nodes`, and adds what they cannot draw to
-/// `report`.
+/// Lays out the documents of the frames of `nodes`.
 pub(crate) fn lay_out(
-    nodes: &BTreeMap<String, Value>,
+    nodes: &NodeTable,
     root: &BoxNode,
     env: &RenderEnv,
     files: Option<&ArchiveFiles>,
     text: &Rc<WindowTextSystem>,
-    report: &mut RenderReport,
 ) -> Result<EmbeddedCards, String> {
     let mut cards = EmbeddedCards::new();
     let mut open = vec![root];
@@ -45,13 +43,31 @@ pub(crate) fn lay_out(
             ..card_env(model, width, height, env.asset_dir.clone())
         };
         let card = Card::lay_out(model, &own, files, text.clone())?;
-        report.unresolved.extend(card.report.unresolved.clone());
-        report.unrenderable.extend(card.report.unrenderable.clone());
+        cards.insert(node.id.clone(), Rc::new(card));
+    }
+    Ok(cards)
+}
+
+/// Adds what the documents of the frames do not show to `report`, in the order in which they
+/// were laid out.
+pub(crate) fn report(context: &SharedPaintContext, root: &BoxNode, report: &mut RenderReport) {
+    let mut open = vec![root];
+    while let Some(node) = open.pop() {
+        open.extend(&node.children);
+        let (Some(model), Some(card)) = (
+            context.nodes.get(&node.id).and_then(document),
+            context.embedded.get(&node.id),
+        ) else {
+            continue;
+        };
+        let own = card.report(model);
+        report.unresolved.extend(own.unresolved.iter().cloned());
+        report.unrenderable.extend(own.unrenderable.iter().cloned());
         // A bar that lies over the content shows only while it scrolls.
         let classic = model
             .pointer("/environment/scrollbar/type")
             .and_then(Value::as_str);
-        if classic == Some("classic") && card.content_height() > height + 0.5 {
+        if classic == Some("classic") && card.content_height() > content_size(node).1 + 0.5 {
             report.push(crate::RenderIssue {
                 property: "embeddedDocument".to_owned(),
                 text: node.id.clone(),
@@ -59,9 +75,7 @@ pub(crate) fn lay_out(
                 unrenderable: true,
             });
         }
-        cards.insert(node.id.clone(), Rc::new(card));
     }
-    Ok(cards)
 }
 
 fn content_size(node: &BoxNode) -> (f32, f32) {

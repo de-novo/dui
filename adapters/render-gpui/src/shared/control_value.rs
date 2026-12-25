@@ -182,24 +182,7 @@ fn reading(node: &Value) -> Reading {
 
 /// Whether the bar keeps its native look.
 pub(super) fn native(node: &Value, values: &Values) -> bool {
-    let mut declarations = node
-        .get("style")
-        .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-        .filter(|declaration| {
-            declaration.pointer("/from/syntax").and_then(Value::as_str) != Some("userAgent")
-        });
-    let replaced = declarations.any(|declaration| {
-        declaration
-            .get("property")
-            .and_then(Value::as_str)
-            .is_some_and(|property| {
-                property != "boxShadow"
-                    && super::controls::CONTROL_BOX_PROPERTIES.contains(&property)
-            })
-    });
-    !replaced && keyword(values, "appearance") != Some("none")
+    super::controls::restyling(node).is_none() && keyword(values, "appearance") != Some("none")
 }
 
 /// The part of `area` a value fills, from the inline start.
