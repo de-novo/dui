@@ -340,6 +340,7 @@ mod tests {
     fn a_page_draws_when_something_in_its_body_can_be_seen() {
         let height =
             json!({"property":"height","value":{"kind":"length","value":40.0,"unit":"px"}});
+        let width = json!({"property":"width","value":{"kind":"length","value":90.0,"unit":"px"}});
         let div = |style: Value, children: Value| json!([element("div@0", "div", style, children)]);
         assert!(is_empty(json!([])));
         assert!(is_empty(div(json!([]), json!([text("  ")]))));
@@ -364,7 +365,7 @@ mod tests {
         assert!(!is_empty(json!([element(
             "in@0",
             "input",
-            json!([keyword("display", "block"), height]),
+            json!([keyword("display", "block"), height, width]),
             json!([])
         )])));
     }
