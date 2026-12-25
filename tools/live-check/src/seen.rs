@@ -20,7 +20,43 @@ use std::{
 mod burst;
 mod errors;
 
-const LINES: [u32; 7] = [3, 7, 9, 10, 17, 4, 8];
+// Each expectation has a separate source file, including those still awaiting a check.
+macro_rules! lines {
+    ($($number:literal => $module:ident),+ $(,)?) => {
+        $(mod $module;)+
+        const LINES: &[u32]=&[$($number),+];
+        impl Check<'_> {
+            fn line(&mut self,line:u32)->Result<()> {
+                match line {
+                    $($number=>$module::check(self),)+
+                    _=>Err(format!("unknown expectation {line}").into()),
+                }
+            }
+        }
+    }
+}
+
+lines! {
+    1 => line_01,
+    2 => line_02,
+    3 => line_03,
+    4 => line_04,
+    5 => line_05,
+    6 => line_06,
+    7 => line_07,
+    8 => line_08,
+    9 => line_09,
+    10 => line_10,
+    11 => line_11,
+    12 => line_12,
+    13 => line_13,
+    14 => line_14,
+    15 => line_15,
+    16 => line_16,
+    17 => line_17,
+    18 => line_18,
+}
+
 pub const SAMPLES: usize = 5;
 const BURST: usize = 20;
 const WAIT: Duration = Duration::from_secs(120);
@@ -38,7 +74,7 @@ pub fn run(plan: &Plan, live: &mut Live, lines: &[u32]) -> Result<bool> {
         "First exact paint, median of {SAMPLES}: shown {} ms, last affected {} ms. Timing requires release and load below {}.",
         limits.shown_ms, limits.last_ms, limits.calm_load
     );
-    let requested = if lines.is_empty() { &LINES[..] } else { lines };
+    let requested = if lines.is_empty() { LINES } else { lines };
     if limits.other.screens.is_empty()
         || limits.other.screens.contains(&plan.shown)
         || plan.shared.screens.len() < 2
@@ -98,37 +134,6 @@ struct Check<'a> {
 }
 
 impl Check<'_> {
-    fn line(&mut self, line: u32) -> Result<()> {
-        let plan = self.plan;
-        match line {
-            3 => {
-                self.verdict
-                    .missing
-                    .push("states outside the live picture and scroll offsets inside cards".into());
-                for (name, change) in [
-                    ("text", &plan.text),
-                    ("color", &plan.color),
-                    ("size", &self.limits.size),
-                ] {
-                    if let Err(error) = self.edits(name, change) {
-                        self.verdict.missing.push(format!("{name}: {error}"));
-                    }
-                }
-                Ok(())
-            }
-            4 => {
-                self.verdict
-                    .missing
-                    .push("changed-screen marks are absent from the paint report".into());
-                self.edits("shared", &plan.shared)
-            }
-            7..=9 => self.errors(line),
-            10 => self.edits("reload", &plan.reload),
-            17 => self.edits("burst", &plan.text),
-            _ => Err(format!("no viewer check for line {line}").into()),
-        }
-    }
-
     fn baseline(&mut self, screens: &[String]) -> Result<Frame> {
         settled(self.live)?;
         let started = Instant::now();
