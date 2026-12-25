@@ -73,11 +73,15 @@ fn a_nested_condition_keeps_a_custom_property_that_comes_first() {
             &["b (width >= 6px)"],
         ),
     ];
-    for (around, containers) in cases {
+    // The last one is an empty value, which a condition with a comparison lost as well.
+    let values = ["blur(1px)", "0 ", "b", " "];
+    for ((around, containers), value) in cases
+        .into_iter()
+        .flat_map(|case| values.map(|value| (case, value)))
+    {
         let open = around.join("{");
         let close = "}".repeat(around.len());
-        let css =
-            format!(".cell{{{open}{{--a: blur(1px);filter: var(--a)}}{close}.next{{color:red}}");
+        let css = format!(".cell{{{open}{{--a:{value};filter: var(--a)}}{close}.next{{color:red}}");
         let file =
             crate::parse_stylesheet("bundle.css", css.clone(), &mut tree_sitter::Parser::new())
                 .expect("css parse");
