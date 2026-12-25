@@ -14,11 +14,12 @@ import { settledBoxLookups } from '../layout/box-lookups.mjs';
 import { dimensionWriteEvidence } from '../layout/dimension-writes.mjs';
 import { intersectionEvidence } from '../layout/intersection-observer.mjs';
 import { rectangleMisses } from '../layout/live-rectangles.mjs';
+import { forgetPastReads } from '../layout/past-reads.mts';
 import {
-  measurementReadCount, measurementReads, measurementReadsTruncated, nonFiniteLayoutAnswers,
+  measurementReads, measurementReadsTruncated, nonFiniteLayoutAnswers, reportedReadCount,
   pendingResizes, viewportScrollReads,
 } from '../layout/reads.mjs';
-import { boxLookupCount } from '../layout/replay.mjs';
+import { reportedLookupCount } from '../layout/replay.mjs';
 import { hasElementScroll } from '../layout/scroll-state.mjs';
 import { unresolvedScrolls } from '../layout/scrolling.mjs';
 import { deliverySnapshot } from '../layout/snapshot-exchange.mjs';
@@ -38,6 +39,7 @@ export let selectedTimeSnapshot = null;
 export let restCaptured = false;
 
 function captureExecutionTimeSnapshot(kind, timeMs) {
+  forgetPastReads();
   const media = serializeMediaEvidence();
   const snapshot = {
     id: executionTimeStateId(kind, timeMs),
@@ -72,7 +74,7 @@ function captureExecutionTimeSnapshot(kind, timeMs) {
     storageReads: runtimeStorageReads.map(entry => ({ ...entry })),
     stylesheets: collectStylesheets(),
     fontFaces: fontFaceEvidence(),
-    measurementReadCount,
+    measurementReadCount: reportedReadCount(),
     measurementReadsTruncated,
     measurementReads: measurementReads.slice(),
     viewportScrollReads: { ...viewportScrollReads },
@@ -84,7 +86,7 @@ function captureExecutionTimeSnapshot(kind, timeMs) {
     deliverySnapshot,
     unresolvedScrolls,
     elementScrollMoved: hasElementScroll,
-    boxLookupCount,
+    boxLookupCount: reportedLookupCount(),
     boxLookups: settledBoxLookups(),
   };
   selectedTimeSnapshot = snapshot;
