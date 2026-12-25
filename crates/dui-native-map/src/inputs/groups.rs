@@ -11,6 +11,23 @@ mod text;
 pub use text::tab;
 
 pub fn combine(kind: &str, entries: &[F], context: &ElementInputs) -> Option<Vec<V>> {
+    if matches!(
+        kind,
+        "layerFrame" | "layerGradient" | "layerShadow" | "paragraphIndent"
+    ) {
+        return super::sdk::group(kind, entries, context);
+    }
+    if matches!(
+        kind,
+        "scrollbarMargins"
+            | "boxOffset"
+            | "followerLink"
+            | "menuPoint"
+            | "badgePoint"
+            | "tooltipGap"
+    ) {
+        return super::placement::group(kind, entries, context);
+    }
     if kind == "tabStopSet" {
         return text::stops(entries, context);
     }

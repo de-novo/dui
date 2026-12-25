@@ -23,12 +23,15 @@ const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
 // Small identical requests recur across elements (especially rule constants).
-// Cache wire text, never caller-owned objects or identity-bearing transfers.
-const replies = new Map<string, string>();
+// Cache wire text only. Decode against this call's reference table even on
+// a hit. Keep short batches separate so they do not evict the constants.
+const constants = new Map<string, string>();
+const batches = new Map<string, string>();
 type Transfer = (key: string, value: unknown) => unknown;
 export function call(input: object, encode?: Transfer, decode?: Transfer) {
   const request = JSON.stringify(input, encode);
-  const cacheable = !encode && request.length <= 512;
+  const replies = encode ? batches : constants;
+  const cacheable = request.length <= 512;
   const hit = cacheable ? replies.get(request) : undefined;
   if (hit !== undefined) return JSON.parse(hit, decode);
   const bytes = encoder.encode(request);
@@ -91,7 +94,6 @@ export const rotation = (...rotation: number[]) => call({ matrix: { rotation } }
 export const concat = (...concat: number[][]) => call({ matrix: { concat } });
 export const invert = (invert: number[]) => call({ matrix: { invert } }) ?? undefined;
 
-export const imagePaint = (value: unknown) => call({ kind: "$imagePaint", value }) ?? undefined;
 export const imageSource = (picture: unknown, options: unknown) =>
   call({ kind: "$particle", value: [picture, options] }) ?? undefined;
 export const composeMesh = (value: unknown) => call({ kind: "$mesh", value }) ?? undefined;
