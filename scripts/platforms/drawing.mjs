@@ -12,7 +12,7 @@
 //   shader    { kind: linear, from, to, colors, stops } | { kind: radial, center, radius,
 //               colors, stops } | { kind: sweep, center, colors, stops }
 //   path      { fillType: nonzero|evenodd, segments: [{ op, ... }] } or
-//             { fillType, data: "<SVG path data>" }; segments follow path-data.mjs;
+//             { fillType, data: "<SVG path data>" }; segments follow the Rust path reader;
 //             paths computed from paths (boolean operations, reversed, trimmed, stroke
 //             outlines) follow path-operations.mjs
 // A vector image (ImageVector, VectorDrawable) is one `vectorImage` fact: vector-image.mjs.
@@ -53,7 +53,7 @@ import {
   rad,
   rectSegments,
   roundRectSegments,
-} from "../../adapters/native-map/drawn-shapes.mjs";
+} from "../../adapters/native-map/rust.mts";
 import { affine, flat, placeProjections } from "./layer-projection.mjs";
 import { imageCommands, patternCommands } from "./image-commands.mjs";
 import { effectOf } from "./path-effects.mjs";

@@ -9,7 +9,7 @@
 //   length, and the turns and moves around it follow afterwards.
 // - A shape with a side that mirrors, at any depth, is mirrored as a whole from right to left.
 import { cornerSegments } from "./apple-corners.mjs";
-import { cornerRadii, ellipseArc, pathOf, rectSegments, TURN } from "./drawn-shapes.mjs";
+import { cornerRadii, ellipseArc, pathOf, rectSegments, TURN } from "./rust.mts";
 import { allBut, sideBySide } from "./outline-areas.mjs";
 import { trimSegments } from "./path-geometry.mjs";
 import { shares } from "./polygon-shape.mjs";

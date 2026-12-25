@@ -7,7 +7,7 @@
 // (painting/geometry.dart, cupertino/magnifier.dart, cupertino/menu_anchor.dart,
 // material/theme_data.dart, material/button.dart, material/menu_anchor.dart,
 // widgets/two_dimensional_viewport.dart, rendering/editable.dart).
-import { plainFields } from "./fact-fields.mjs";
+import { plainFields } from "./rust.mts";
 import { Missing } from "./missing-fact.mjs";
 import { numberOf } from "./scroll-facts.mjs";
 

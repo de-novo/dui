@@ -15,17 +15,10 @@ pub(super) fn compute_rendered_states(
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
 ) {
-    let rule_ids = exact_rule_ids(table, tree.table_identity, "display")
-        .iter()
-        .cloned()
-        .collect();
-    let set = sm::BuiltCssCandidateSet {
-        id: "display-prepass".into(),
-        rule_ids,
-    };
+    let rule_ids = exact_rule_ids(table, tree.table_identity, "display");
+    let properties = singleton("display");
     let mut local = Vec::with_capacity(tree.elements.len());
     for index in 0..tree.elements.len() {
-        let properties = singleton("display");
         let decision = ElementCascadeCtx {
             table,
             tree,
@@ -33,7 +26,7 @@ pub(super) fn compute_rendered_states(
             viewport,
             color_scheme,
         }
-        .decide_simple(Candidates::listed(&set.rule_ids, &properties));
+        .decide_simple(Candidates::interned(&rule_ids, &properties));
         let explicit_display = matches!(decision, Decision::Winner { .. });
         let mut state = match decision {
             Decision::Absent => Tri::Yes,

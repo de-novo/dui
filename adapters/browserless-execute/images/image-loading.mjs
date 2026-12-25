@@ -149,7 +149,7 @@ function settleImage(element, token, outcome) {
 function requestImage(element, src, token) {
   const declaredExact = resourceEntry(src);
   const declared = answerDeclaredResource(src);
-  const local = resolveLocal(src);
+  const local = resolveLocal(src, false, 'image');
   const data = imageBytesFromDataUrl(src);
   let outcome = null;
   if (declared.failed) {

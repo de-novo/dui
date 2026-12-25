@@ -150,11 +150,15 @@
 
 데모 사용 여부와 무관하게 [참조 자료](../../scripts/platforms/sources.json)로 수집 범위를 정한다. 선택 사항인 스냅샷 생성에는 Python 3.10 이상, Xcode SDK 26.5와 Cargo 캐시의 GPUI 0.3.0이 필요하다. 기존 입력은 건너뛴다. 최신 자료를 받으려면 새 디렉터리를 사용한다. SDK 자료는 로컬에 보관한다.
 
+Node 플랫폼 도구는 `dui-native-map`의 WebAssembly 빌드를 사용한다. Rust 타깃은 한 번만 설치한다. 처음 사용하기 전과 변환기를 변경한 뒤에는 저장소 루트에서 `npm run build:native-map`을 실행한다.
+
 ```sh
+rustup target add wasm32-unknown-unknown
+npm run build:native-map
 python3 scripts/platforms/snapshot.py target/sdk-inputs
 python3 scripts/platforms/catalog.py target/sdk-inputs target/platforms
 python3 -B scripts/platforms/test_catalog.py
-node --test scripts/platforms/convert.test.mjs scripts/platforms/controls.test.mjs scripts/support-matrix.test.mts
+node --test scripts/platforms/*.test.mjs scripts/support-matrix.test.mts
 ```
 
 오프라인 단계에서 Webref·Chromium 자료와 SDK 스냅샷을 합쳐 출처별 해시, 후보 목록, [변환 규칙](../../rules/input/native.v1.json) 보고서를 생성한다. 후보에는 메서드, 오버로드, 화면 표시와 무관한 API도 포함된다. 수집 범위는 제한적이다. Apple은 플랫폼별 모듈 4개를 대상으로 iOS 공개 심볼 그래프와 macOS 선언을 읽는다. Compose는 모듈 9개, Qt와 WinUI는 타입 색인과 일부 기본 타입 멤버를 수집한다. 이름이 누락돼도 미지원이라고 단정할 수 없다. 마크업, 어노테이션과 SDK 변경이 추출에 영향을 줄 수 있다.

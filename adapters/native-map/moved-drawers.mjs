@@ -1,7 +1,7 @@
 // The navigation drawers of Compose while the finger has them: the sheet stands its offset away
 // from its open place, in pixels of the screen, and the scrim is as far from its whole color.
 // `drawers` of rules/input/content has the names and the width of the sheet.
-import { sixDecimals } from "./rounding.mjs";
+import { sixDecimals } from "./rust.mts";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const lastName = (name) => (typeof name === "string" ? name.split(".").at(-1) : undefined);

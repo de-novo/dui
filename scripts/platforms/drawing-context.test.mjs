@@ -303,3 +303,28 @@ test("a linear canvas mixes its colors in linear light", () => {
   );
   assert.equal(draw(mode({ mode: "nonLinear" }), fill()).colorSpace, undefined);
 });
+
+test("a rounded superellipse clips a Flutter layer", () => {
+  const { commands } = convertDrawing(
+    [
+      {
+        platform: "Flutter",
+        path: "rendering.ClipRSuperellipseLayer.clipRSuperellipse",
+        value: {
+          path: {
+            segments: [
+              {
+                op: "addRSuperellipse",
+                rect: { left: 2, top: 0, right: 42, bottom: 40 },
+                radii: [{ x: 10, y: 10 }],
+              },
+            ],
+          },
+        },
+      },
+    ],
+    { width: 44, height: 40 },
+  );
+  assert.equal(commands[0].op, "clip");
+  assert.deepEqual(commands[0].path.segments[0], { kind: "move", x: 22, y: 0 });
+});

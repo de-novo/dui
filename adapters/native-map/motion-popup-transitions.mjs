@@ -12,7 +12,7 @@ import { curveOf } from "./motion-curves.mjs";
 import { eased } from "./motion-layout-delays.mjs";
 import { inherited, resourceOf, schedule } from "./motion-window-transitions.mjs";
 import { gap, own } from "./motion-table.mjs";
-import { sixDecimals } from "./rounding.mjs";
+import { sixDecimals } from "./rust.mts";
 
 const WINDOWS = JSON.parse(readFileSync(new URL("../../rules/input/android-windows.v1.json", import.meta.url), "utf8"));
 const REVEAL = "com.android.internal.transition.EpicenterTranslateClipReveal";

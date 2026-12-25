@@ -4,7 +4,7 @@
 // Facts: https://docs.gtk.org/gtk4/class.Constraint.html, class.ConstraintGuide.html and
 // enum.ConstraintStrength.html; https://doc.qt.io/qt-6/qtquick-positioning-anchors.html
 import { Missing } from "./missing-fact.mjs";
-import { sixDecimals } from "./rounding.mjs";
+import { sixDecimals } from "./rust.mts";
 
 const SIGNS = { eq: "=", le: "<=", ge: ">=" };
 const ATTRIBUTES = new Set(["left", "right", "top", "bottom", "start", "end", "width", "height", "center-x", "center-y", "baseline"]);
