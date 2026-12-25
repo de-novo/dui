@@ -39,6 +39,9 @@ pub(super) fn chrome_family_stack(stack: &str) -> String {
             if UNKNOWN_TO_CHROME.contains(&lower.as_str()) {
                 return None;
             }
+            if crate::installed_fonts::web_fonts() {
+                return Some(raw.trim().to_owned());
+            }
             Some(
                 NAMED_GENERICS
                     .iter()
