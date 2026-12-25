@@ -485,6 +485,67 @@ fn a_condition_on_a_named_container_in_a_rule_holds_for_its_whole_block() {
 }
 
 #[test]
+fn a_nested_condition_keeps_a_custom_property_that_comes_first() {
+    // The at-rules around the declarations, and the container conditions that then hold.
+    let cases: [(&[&str], &[&str]); 12] = [
+        (&["@container (width >= 6px)"], &["(width >= 6px)"]),
+        (&["@container a (width >= 6px)"], &["a (width >= 6px)"]),
+        (
+            &["@container a not (width >= 6px)"],
+            &["a not (width >= 6px)"],
+        ),
+        (&["@container a style(--x: y)"], &["a style(--x: y)"]),
+        (
+            &["@container a (width >= 5px)", "@container (width >= 6px)"],
+            &["a (width >= 5px)", "(width >= 6px)"],
+        ),
+        (
+            &["@container (width >= 5px)", "@container b (width >= 6px)"],
+            &["(width >= 5px)", "b (width >= 6px)"],
+        ),
+        (
+            &["@media (width >= 5px)", "@container b (width >= 6px)"],
+            &["b (width >= 6px)"],
+        ),
+        (
+            &["@container b (width >= 6px)", "@media (width >= 5px)"],
+            &["b (width >= 6px)"],
+        ),
+        (&["@media screen and (width >= 5px)"], &[]),
+        (&["@supports (display: grid)"], &[]),
+        (&["@layer inner"], &[]),
+        (
+            &["@layer inner", "@container b (width >= 6px)"],
+            &["b (width >= 6px)"],
+        ),
+    ];
+    for (around, containers) in cases {
+        let open = around.join("{");
+        let close = "}".repeat(around.len());
+        let css =
+            format!(".cell{{{open}{{--a: blur(1px);filter: var(--a)}}{close}}}.next{{color:red}}");
+        let file =
+            crate::parse_stylesheet("bundle.css", css.clone(), &mut tree_sitter::Parser::new())
+                .expect("css parse");
+        let rules = parse_file(&file).model.rules;
+        assert_eq!(rules.len(), 2, "{css}: {rules:#?}");
+        let names: Vec<_> = rules[0]
+            .declarations
+            .iter()
+            .map(|declaration| declaration.css_property.as_str())
+            .collect();
+        assert_eq!(names, ["--a", "filter"], "{css}");
+        let held: Vec<_> = rules[0]
+            .containers
+            .iter()
+            .map(|condition| condition.query.as_str())
+            .collect();
+        assert_eq!(held, containers, "{css}");
+        assert_eq!(rules[1].selector, ".next", "{css}");
+    }
+}
+
+#[test]
 fn scope_starting_style_container_and_color_functions_preserve_limits() {
     let css = "@scope(:root:not([data-theme=light])) to ([data-theme=light]){.scoped{color:#334455}}\
             @starting-style{.dialog{opacity:0}}\
