@@ -251,7 +251,7 @@ impl Viewer {
         let page = window.viewport_size();
         let around = Rect {
             origin: point(-page.width * 0.5, -page.height * 0.5),
-            size: page * 2.,
+            size: size(page.width * 2., page.height * 2.),
         };
         let near: Vec<_> = self
             .visible
