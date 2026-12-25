@@ -37,6 +37,7 @@ export type Server = {
 export async function serve(
   context: TestContext,
   files: Record<string, [string, string]>,
+  handle?: (request: http.IncomingMessage, response: http.ServerResponse) => boolean,
 ): Promise<Server> {
   const asked: string[] = [];
   const requests: http.IncomingMessage[] = [];
@@ -45,6 +46,7 @@ export async function serve(
     const url = request.url ?? "/";
     asked.push(url);
     requests.push(request);
+    if (handle?.(request, response)) return;
     if (url === "/events") {
       response.writeHead(200, { "content-type": "text/event-stream" });
       response.write(": open\n\n");
