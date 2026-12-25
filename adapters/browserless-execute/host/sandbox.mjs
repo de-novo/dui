@@ -3,7 +3,7 @@
 import { JSDOM, requestInterceptor } from 'jsdom';
 import { remoteStylesheetDecision } from '../remote-rules.mjs';
 import {
-  bindWindowForResources, remoteResourceEntry, resolveLocal, resourceEntry, stylesheetFetchOwner,
+  bindWindowForResources, fetchLocal, remoteResourceEntry, resourceEntry, stylesheetFetchOwner,
   stylesheetResponseDecision,
 } from '../network/served-resources.mjs';
 import { installSvgFontSizes } from '../style/svg-font-size.mjs';
@@ -45,7 +45,7 @@ const localResourceInterceptor = requestInterceptor(async (request, { element } 
   if (nestsWithoutEnd(element, request.url)) {
     return new Response('', { status: 200, headers: { 'content-type': 'text/html' } });
   }
-  const file = resolveLocal(request.url);
+  const file = fetchLocal(request.url, false, stylesheetFetchOwner(element) ? 'style' : undefined);
   if (file) {
     let bytes;
     try {

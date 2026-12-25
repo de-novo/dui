@@ -139,7 +139,7 @@ pub(super) fn token(item: Option<usize>, width: f64, space: bool) -> InlineToken
             ascent: 8.0,
             layout_ascent: 8.0,
             layout_descent: 2.0,
-            style: test_text_style(),
+            style: test_text_style().into(),
             break_widths: Vec::new(),
             glyph: Default::default(),
         }],

@@ -14,14 +14,16 @@ use crate::{
         model_text::{literal_expr, whitespace_only_text},
         reasons::push_unresolved_once,
         replaced::inline_box::{ReplacedParent, append_replaced},
-        ruby, small_caps, static_position,
+        ruby,
+        shared_style::SharedStyle,
+        small_caps, static_position,
         style_values::{keyword, physical_float_side, proven_non_auto_inset},
         text_rules,
         text_style::{font_environment, specified_font_size_of, text_style},
         zoom::apply_element_zoom,
     },
     letter_case,
-    measure::{TextMeasurer, TextStyle},
+    measure::TextMeasurer,
     style::{ComputedStyle, LayoutEnvironment},
 };
 use dui_core::source_model as sm;
@@ -174,7 +176,8 @@ impl<'a> Collector<'a> {
 
     fn collect_text(&mut self, text: &sm::Text, around: Surroundings<'_>) {
         let Surroundings { inherited, env, .. } = around;
-        let style = text_style(inherited, env);
+        let style = SharedStyle::from(text_style(inherited, env));
+        let node_id: std::sync::Arc<str> = text.id.as_str().into();
         let content = shown_text(text, inherited, &self.chars);
         let mut rules = text_rules::TextRules::of(inherited, env);
         // No soft wrap opportunity exists inside text that does not wrap.
@@ -200,11 +203,11 @@ impl<'a> Collector<'a> {
         let mut places = hyphenation.places.into_iter().peekable();
         let small_caps = small_caps::Faked::of(&style, inherited, self.measurer);
         let mut smaller = false;
-        let one = |ch: char, style: &TextStyle| InlineChar {
+        let one = |ch: char, style: &SharedStyle| InlineChar {
             rules,
             tab: if ch == '\t' { tab.clone() } else { None },
             break_all,
-            node_id: Some(text.id.clone()),
+            node_id: Some(node_id.clone()),
             ..InlineChar::mark(ch, around.item, style.clone())
         };
         for (at, ch) in content.char_indices() {
@@ -342,7 +345,7 @@ impl<'a> Collector<'a> {
             let style = text_style(around.inherited, around.env);
             self.chars.push(InlineChar {
                 edge: Some(0.0),
-                node_id: Some(boxed.element.id.clone()),
+                node_id: Some(boxed.element.id.as_str().into()),
                 ..InlineChar::mark(static_position::PLACEHOLDER, around.item, style)
             });
         }

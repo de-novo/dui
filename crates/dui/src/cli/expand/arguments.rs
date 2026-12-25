@@ -31,6 +31,10 @@ pub(super) struct ExpandArguments<'a> {
     pub(super) scrollbar: Option<ScrollbarEnvironment>,
     pub(super) resources: Vec<(String, ResourceAvailability)>,
     pub(super) execute: ExecuteOptions,
+    /// The origin of a running local server that serves the application.
+    pub(super) server: Option<String>,
+    /// Keep the served page open and write each change as `OUT.N`.
+    pub(super) follow: bool,
     /// The moments of the motion to stop at.
     pub(super) frame: motion_frame::Request,
 }
@@ -78,6 +82,8 @@ impl<'a> ExpandArguments<'a> {
             "--height" => self.height = Some(arguments.number(option)?),
             "--font-size" => self.font_size = Some(arguments.number(option)?),
             "--omit-static-fallback" => self.omit_static_fallback = true,
+            "--server" => self.server = Some(arguments.text(option)?.to_owned()),
+            "--follow" => self.follow = true,
             "--omit-expansion-report" => self.omit_expansion_report = true,
             "--out" => self.out = Some(arguments.path(option)?),
             "--cascade-report" => self.cascade_report = Some(arguments.path(option)?),

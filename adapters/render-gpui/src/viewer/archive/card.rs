@@ -48,6 +48,8 @@ pub struct Card {
     pub(super) component: Rc<Value>,
     pub(super) slot_ids: BTreeSet<String>,
     pub(super) slot_names: BTreeMap<String, String>,
+    /// The route where the application went from this screen's address, as its execution found.
+    pub(super) ends_at: Option<String>,
 }
 
 pub fn location(loc: &Value) -> Option<String> {
@@ -94,7 +96,29 @@ impl Card {
             component: Rc::new(Value::Null),
             slot_ids: BTreeSet::new(),
             slot_names: BTreeMap::new(),
+            ends_at: None,
         }
+    }
+
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+
+    pub fn ends_at(&self) -> Option<&str> {
+        self.ends_at.as_deref()
+    }
+
+    /// Takes over what `executed` draws; the screen's name, states and selection stay.
+    pub(super) fn replace_picture(&mut self, executed: Card) {
+        self.component = executed.component;
+        self.metadata = executed.metadata;
+        self.images = executed.images;
+        self.item_schemas = executed.item_schemas;
+        self.choices = executed.choices;
+        self.lists = executed.lists;
+        self.slot_ids = executed.slot_ids;
+        self.slot_names = executed.slot_names;
+        self.ends_at = executed.ends_at;
     }
 
     pub fn has_controls(&self) -> bool {

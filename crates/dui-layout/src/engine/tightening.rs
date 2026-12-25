@@ -105,7 +105,9 @@ pub(super) fn tighten(
             for segment in &mut token.segments {
                 let less = closer * segment.text.chars().count() as f64;
                 segment.width -= less;
-                segment.style.font.letter_spacing -= closer;
+                segment
+                    .style
+                    .change(|style| style.font.letter_spacing -= closer);
                 segment.break_widths.clear();
                 token.width -= less;
             }

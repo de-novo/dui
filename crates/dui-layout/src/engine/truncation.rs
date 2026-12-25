@@ -69,7 +69,7 @@ impl Ellipsis<'_> {
                 ascent: self.measure.ascent,
                 layout_ascent: self.strut.ascent,
                 layout_descent: self.strut.descent,
-                style: self.style.clone(),
+                style: self.style.clone().into(),
                 break_widths: Vec::new(),
                 bidi: bidi::Levels {
                     own: paragraph,
@@ -286,10 +286,7 @@ fn part_of(
             segments.push(segment.clone());
             continue;
         }
-        let style = TextStyle {
-            white_space: "pre".to_owned(),
-            ..segment.style.clone()
-        };
+        let style = segment.style.preserved();
         let mut bounds = grapheme_boundaries(&segment.text);
         if from_end {
             bounds.reverse();
@@ -301,7 +298,7 @@ fn part_of(
             } else {
                 (&segment.text[..at], 0.0)
             };
-            let width = measurer.measure(text, &style, None).width + after;
+            let width = measurer.measure(text, style, None).width + after;
             if width > left + INLINE_TRUNCATION_EPSILON {
                 break;
             }

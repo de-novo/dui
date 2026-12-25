@@ -17,7 +17,7 @@ use super::{
             empty_measurement_input, measurement_box_lookups, measurement_read_evidence,
             replay_limit_evidence,
         },
-        navigation::archive_navigation_target,
+        navigation::navigation_destination,
         probe::execute_probe_detailed,
         probe_context::{ProbeContext, ProbeFailure},
         request::PrepareModelRequest,
@@ -105,6 +105,7 @@ pub(super) struct LayoutBridge<'a> {
     given: GivenMeasurements,
     report: BridgeReport,
     canvas_sizes: BTreeMap<String, (f64, f64, f64)>,
+    max_rounds: u32,
 }
 
 impl<'a> LayoutBridge<'a> {
@@ -141,7 +142,14 @@ impl<'a> LayoutBridge<'a> {
             },
             report: BridgeReport::default(),
             canvas_sizes: BTreeMap::new(),
+            max_rounds: MAX_ROUNDS,
         }
+    }
+
+    /// Lays the run out as it is: a document that stays open cannot run again.
+    pub(super) fn without_replay(mut self) -> Self {
+        self.max_rounds = 1;
+        self
     }
 
     /// Repeats `run` until its reads agree with layout, and returns the expansion to publish.
@@ -155,7 +163,7 @@ impl<'a> LayoutBridge<'a> {
         self.fonts
             .set_runtime_fonts(runtime_fonts::blobs(&run.output));
         let mut expanded = None;
-        for round in 1..=MAX_ROUNDS {
+        for round in 1..=self.max_rounds {
             let routes = self.snapshot_routes(run);
             match self.measure_round(round, run, &routes)? {
                 RoundEnd::Finished(result) => {
@@ -194,17 +202,19 @@ impl<'a> LayoutBridge<'a> {
         SnapshotRoutes {
             request: &self.context.base_url,
             source: (self.component, self.context.proof_url()),
-            destination: archive_navigation_target(
+            destination: navigation_destination(
                 self.source,
                 self.component,
                 self.context,
                 &run.output,
             )
-            .and_then(|(screen, proof)| {
+            .and_then(|destination| {
                 Some((
                     run.output["settledUrl"].as_str()?.to_owned(),
-                    screen.component.as_str(),
-                    proof,
+                    destination
+                        .screen
+                        .map_or(self.component, |screen| screen.component.as_str()),
+                    destination.url,
                 ))
             }),
         }
@@ -223,7 +233,7 @@ impl<'a> LayoutBridge<'a> {
             .cloned()
             .unwrap_or(Value::Null);
         let mut reads = measurement_read_evidence(&run.output);
-        let expansion = match self.expand_round(&run.model, &reads) {
+        let mut expansion = match self.expand_round(&run.model, &reads) {
             Ok(expansion) => expansion,
             Err(error) => {
                 let reason = format!("expansion-unavailable: {error}");
@@ -231,6 +241,7 @@ impl<'a> LayoutBridge<'a> {
                 return Ok(RoundEnd::Finished(None));
             }
         };
+        let known = expansion.fixed_point.layout.take();
         let expanded = &expansion.fixed_point.expanded;
         let measured = measurement_feedback(
             &mut self.fonts,
@@ -244,6 +255,7 @@ impl<'a> LayoutBridge<'a> {
                 empty_cascade_complete: false,
             },
             Some(&expanded.report.built_css_cascade),
+            known,
         );
         let mut feedback = match measured {
             Ok((feedback, canvas_sizes)) => {
@@ -265,7 +277,7 @@ impl<'a> LayoutBridge<'a> {
             lookups: &lookups,
             settled: run.output["settled"] == true,
             first: round == 1,
-            last: round == MAX_ROUNDS,
+            last: round == self.max_rounds,
         };
         let viewport_scheduled = self.schedule.add_viewport_scroll(&measured);
         self.schedule.add_moved_rectangles(&measured);
@@ -290,7 +302,7 @@ impl<'a> LayoutBridge<'a> {
             &expansion.fixed_point,
             fixed_point,
         ));
-        if fixed_point || round == MAX_ROUNDS {
+        if fixed_point || round == self.max_rounds {
             self.report.converged = fixed_point;
             if !fixed_point {
                 self.report.stop_reason = Some("round-limit".to_owned());
@@ -350,6 +362,10 @@ impl<'a> LayoutBridge<'a> {
             &mut fixed_point.expanded.model,
             self.model_path,
         );
+        // Sizes of images that became known change the layout.
+        if published.as_ref() != Some(&fixed_point.expanded.model.components) {
+            fixed_point.layout = None;
+        }
         Ok(RoundExpansion {
             fixed_point,
             published,

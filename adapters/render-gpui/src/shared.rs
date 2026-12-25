@@ -137,6 +137,7 @@ pub(crate) use glyph_ink::LARGEST_GLYPH;
 pub(crate) use group::draws_material;
 pub(crate) use image_paint::rounded_image;
 pub(crate) use images::Images;
+pub(crate) use layout::layout_page;
 pub use layout::{
     LayoutEvidenceBox, SharedLayout, flatten_boxes, flatten_layout_evidence, layout_shared,
 };

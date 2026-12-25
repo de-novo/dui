@@ -100,6 +100,7 @@ mod scroll;
 mod scrollbar_layout;
 mod scrollbar_placement;
 mod shaping;
+mod shared_style;
 mod shrink_order;
 mod size_steps;
 mod slot_placement;

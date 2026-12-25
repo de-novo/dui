@@ -6,9 +6,7 @@
 //! and metric from the same prepared face.
 
 mod aliases;
-mod descriptors;
 mod hidden;
-mod matching;
 mod palettes;
 mod plan;
 mod registry;

@@ -4,7 +4,7 @@
 
 /// The weights, widths and slopes one face covers. A single value is a range of one.
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct FaceRanges {
+pub struct FaceRanges {
     pub weight: (f64, f64),
     /// `font-stretch` as a percentage of the normal width.
     pub stretch: (f64, f64),
@@ -15,7 +15,7 @@ pub(crate) struct FaceRanges {
 
 /// `font-style`: `normal`, `italic`, or `oblique` with an angle range in degrees.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) enum FaceStyle {
+pub enum FaceStyle {
     Normal,
     Italic,
     Oblique(f64, f64),
@@ -78,7 +78,7 @@ fn weight_value(text: &str) -> Option<f64> {
 }
 
 /// The `font-stretch` keywords and their percentages (CSS Fonts 4 §2.4).
-pub(crate) fn stretch_value(text: &str) -> Option<f64> {
+pub fn stretch_value(text: &str) -> Option<f64> {
     Some(match text.to_ascii_lowercase().as_str() {
         "ultra-condensed" => 50.0,
         "extra-condensed" => 62.5,

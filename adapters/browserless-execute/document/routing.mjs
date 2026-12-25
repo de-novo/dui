@@ -1,6 +1,7 @@
 // Evidence for how the document addresses its routes.
 import { state } from '../host/artifacts.mjs';
 import { moduleError, uncaughtErrors } from '../host/errors.mjs';
+import { addressReads, noteAddressReads } from './address-reads.mts';
 import { baseUrl } from '../host/options.mjs';
 import { window } from '../host/sandbox.mjs';
 import { moduleCache } from '../scripts/module-graph.mjs';
@@ -19,6 +20,7 @@ const routingEvidence = {
   initialPathname: window.location?.pathname ?? '/',
 };
 export function installRoutingEvidence() {
+  noteAddressReads();
   if (state.archivedRoute || mappedPath) {
     window.addEventListener('hashchange', () => { observedFragmentChange = true; });
   }
@@ -108,8 +110,12 @@ export function documentRouting(outputLocation) {
   const retainedDocumentPath = unchangedAddress &&
     ((state.archivedRoute === routingEvidence.initialPathname && routingEvidence.pathHistoryCalls > 0) ||
      (retainedMappedPath && hashEvidenceCount > 0));
+  // Opened behind the hash, a page that asks for nothing else of its address finds its route there.
+  const read = addressReads();
+  const routeInFragment = routingEvidence.initialHash.startsWith('#/') && read.hash && !read.pathname &&
+    !routingEvidence.pathHistoryCalls;
   const observedRoutingMode = retainedDocumentPath ? 'path'
-    : hashEvidenceCount > 0 || hashLinks ? 'hash' : (pathEvidenceCount > 0 ? 'path' : 'unresolved');
+    : hashEvidenceCount > 0 || hashLinks || routeInFragment ? 'hash' : (pathEvidenceCount > 0 ? 'path' : 'unresolved');
   return {
     observedMode: observedRoutingMode,
     ...(retainedDocumentPath ? { retainedDocumentPath: true } : {}),
@@ -128,6 +134,7 @@ export function documentRouting(outputLocation) {
     popstateListeners: routingEvidence.popstateListeners + (onpopstateAssigned ? 1 : 0),
     hashHistoryCalls: routingEvidence.hashHistoryCalls,
     pathHistoryCalls: routingEvidence.pathHistoryCalls,
+    addressReads: read,
     hashRouteChanged,
     ...(hashLinks ? { hashLinks } : {}),
   };

@@ -5,12 +5,13 @@ use crate::{
     LengthValue, RValue,
     viewer::{
         Action, Viewer,
-        archive::{Card, Choice, Frame, ListControl, SourceInputTruncation, location},
+        archive::{Card, Choice, Frame, ListControl, MockedData, SourceInputTruncation, location},
         paint::find,
         value_sets::{ListCount, SavedValueSet},
     },
 };
 use gpui::{prelude::*, *};
+use std::collections::BTreeMap;
 
 fn style_value(value: &RValue) -> String {
     match value {
@@ -69,6 +70,22 @@ fn truncation_notice(truncation: &SourceInputTruncation) -> String {
     notice
 }
 
+/// Lists the mocked data of a screen with the origin of each value.
+fn mocked_section(data: &[MockedData], p: &Palette) -> Option<Div> {
+    let row = |entry: &MockedData| {
+        p.notice(11., entry.what.clone())
+            .child(div().child(format!("from: {}", entry.from)))
+    };
+    (!data.is_empty()).then(|| {
+        div()
+            .flex()
+            .flex_col()
+            .gap(px(4.))
+            .child(heading("Mock data", p.secondary))
+            .children(data.iter().map(row))
+    })
+}
+
 impl Viewer {
     pub(super) fn inspect_body(
         &self,
@@ -86,6 +103,7 @@ impl Viewer {
             .gap(px(if self.small(window) { 6. } else { 10. }))
             .p(px(14.))
             .overflow_y_scroll();
+        body = body.children(mocked_section(&card.mocked_data(), &p));
         if !card.states.is_empty() {
             body = body
                 .child(heading("Declared states", p.secondary))
@@ -409,6 +427,37 @@ impl Viewer {
                 .flatten()
                 .map(|(property, reason)| format!("Unrenderable · {property} · {reason}")),
         );
-        issues
+        counted(issues)
+    }
+}
+
+/// Each line once, in the order of its first place, with how often it was there.
+fn counted(lines: Vec<String>) -> Vec<String> {
+    let mut known: Vec<(String, usize)> = Vec::new();
+    let mut places = BTreeMap::new();
+    for line in lines {
+        let place = *places.entry(line.clone()).or_insert(known.len());
+        match known.get_mut(place) {
+            Some((_, count)) => *count += 1,
+            None => known.push((line, 1)),
+        }
+    }
+    known
+        .into_iter()
+        .map(|(line, count)| match count {
+            1 => line,
+            count => format!("{line} · {count} times"),
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::counted;
+
+    #[test]
+    fn a_reason_shows_once_with_a_count() {
+        let lines = ["b", "a", "b", "b"].map(str::to_owned).to_vec();
+        assert_eq!(counted(lines), ["b · 3 times", "a"]);
     }
 }

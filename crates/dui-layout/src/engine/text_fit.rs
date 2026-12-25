@@ -613,8 +613,10 @@ fn scale_token(token: &mut InlineToken, fitted: &Fitted) {
         segment.ascent *= by;
         let leading = segment.place.leading;
         (segment.layout_ascent, segment.layout_descent) = leading.text(by);
-        scale_font(&mut segment.style.font, by);
-        segment.style.line_height = leading.line_height(by);
+        segment.style.change(|style| {
+            scale_font(&mut style.font, by);
+            style.line_height = leading.line_height(by);
+        });
         segment.place.marks = segment.place.marks.map(|marks| marks.at(by));
         segment.break_widths.clear();
     }

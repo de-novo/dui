@@ -125,6 +125,20 @@ fn holds_replaced_of_unknown_size(items: &[InlineItem]) -> bool {
 }
 
 impl Builder<'_> {
+    /// The items and tokens of inline nodes. Text in an element with `display: none` has no
+    /// lines (CSS Display 3 §2.5), and a page can hold its whole style sheet in one.
+    pub(super) fn inline_content(
+        &mut self,
+        nodes: &[sm::Node],
+        style: &ComputedStyle,
+    ) -> (Vec<InlineItem>, Vec<InlineToken>) {
+        let only_text = nodes.iter().all(|node| matches!(node, sm::Node::Text(_)));
+        if self.undisplayed && only_text {
+            return (Vec::new(), Vec::new());
+        }
+        inline_content_for(nodes, style, self.env, self.measurer)
+    }
+
     pub(super) fn build_inline_leaf(&mut self, mut boxed: ElementBox<'_>, inline: bool) -> NodeId {
         let element = boxed.element;
         let mut text = subtree_text(element.visual_children());
@@ -133,12 +147,7 @@ impl Builder<'_> {
         }
         let text_style = text_style(&boxed.style, self.env);
         let (items, mut tokens) = if inline {
-            inline_content_for(
-                element.visual_children(),
-                &boxed.style,
-                self.env,
-                self.measurer,
-            )
+            self.inline_content(element.visual_children(), &boxed.style)
         } else {
             (Vec::new(), Vec::new())
         };

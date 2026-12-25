@@ -122,6 +122,8 @@ fn archive_entry(state: &ViewerState, projects: Option<&Path>, root: PathBuf) ->
         "branch": text("branch"),
         "version": text("id").or(folder).unwrap_or(""),
         "liveAvailable": project_path.is_some(),
+        // This server can read the fonts of the computer (`/api/glyph-fonts`).
+        "glyphFonts": true,
         "responsiveAvailable": can_open_live(state, project_path.as_deref(), &root),
     });
     let mut report_time = None;
@@ -151,12 +153,19 @@ pub(super) fn list_archives(state: &ViewerState) -> Vec<ArchiveEntry> {
     }
     let projects = archive::home_dir().ok().map(|home| home.join("projects"));
     let mut seen = BTreeSet::new();
-    paths
+    let mut entries: Vec<_> = paths
         .into_iter()
         .filter_map(|path| path.canonicalize().ok())
         .filter(|path| seen.insert(path.clone()))
         .map(|root| archive_entry(state, projects.as_deref(), root))
-        .collect()
+        .collect();
+    // The server given to `dui open` runs the project of its first run.
+    if state.live.is_some()
+        && let Some(first) = entries.first_mut()
+    {
+        first.run["followsServer"] = json!(true);
+    }
+    entries
 }
 
 // Keep the requested order, using the preceding saved report in each

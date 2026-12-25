@@ -2,11 +2,14 @@
 mod actions;
 mod archive;
 mod camera;
+mod edge;
 pub mod evidence;
 #[path = "../../fixtures/map.rs"]
 mod fixture;
+mod glyph_fonts;
 mod images;
 mod launch;
+pub mod live;
 mod load;
 pub mod manifest;
 mod page_font_files;
@@ -15,6 +18,7 @@ mod status;
 mod ui;
 pub mod value_sets;
 pub use fixture::demo;
+pub use glyph_fonts::GlyphFonts;
 pub use launch::{LaunchOptions, is_safe_key};
 
 use crate::RenderEnv;
@@ -89,6 +93,8 @@ pub fn builtin_showcase() -> Vec<ProjectBundle> {
             diff: None,
             comments: None,
             writable_comments: false,
+            follows_server: false,
+            glyph_fonts: false,
         },
         archive: Archive::read(&demo()),
         loaded: true,
@@ -127,6 +133,8 @@ pub fn builtin_showcase() -> Vec<ProjectBundle> {
             diff: Some("showcase/workspace/diff.json".into()),
             comments: Some("showcase/workspace/comments.json".into()),
             writable_comments: false,
+            follows_server: false,
+            glyph_fonts: false,
         },
         archive: workspace_archive,
         loaded: true,
@@ -160,6 +168,8 @@ pub fn builtin_showcase() -> Vec<ProjectBundle> {
             diff: Some("showcase/dispatch/diff.json".into()),
             comments: Some("showcase/dispatch/comments.json".into()),
             writable_comments: false,
+            follows_server: false,
+            glyph_fonts: false,
         },
         archive: dispatch_archive,
         loaded: true,
@@ -235,6 +245,7 @@ pub struct Viewer {
     /// What the renderer could not draw on each card the last time it was painted, by
     /// archive generation and card.
     paint_failures: std::cell::RefCell<BTreeMap<(u64, usize), Vec<crate::raster::Failure>>>,
+    live: live::LivePictures,
 }
 
 impl Viewer {
@@ -259,6 +270,8 @@ impl Viewer {
                 diff: None,
                 comments: None,
                 writable_comments: false,
+                follows_server: false,
+                glyph_fonts: false,
             },
             archive: input,
             loaded: true,
@@ -287,6 +300,8 @@ impl Viewer {
                     diff: None,
                     comments: None,
                     writable_comments: false,
+                    follows_server: false,
+                    glyph_fonts: false,
                 },
                 archive: Err("No projects in manifest".into()),
                 loaded: true,
@@ -341,6 +356,7 @@ impl Viewer {
             searching: false,
             status,
             paint_failures: Default::default(),
+            live: live::LivePictures::new(),
         }
     }
 
@@ -829,6 +845,7 @@ impl Viewer {
             self.error = None;
         }
         self.active_project = index;
+        self.live.clear();
         self.loading_project = None;
         self.filter.clear();
         self.searching = false;

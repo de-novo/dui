@@ -2,17 +2,17 @@
 
 use super::size::{container_horizontal_side_decision, container_side_decision};
 use crate::cascade::animation_override::css_animation_may_override;
-use crate::cascade::candidates::Candidates;
+use crate::cascade::cache::UNMODELED_LAYOUT_PROPERTIES_CACHE;
 use crate::cascade::element_ctx::ElementCascadeCtx;
 use crate::cascade::element_tree::ElementTree;
 use crate::cascade::evidence::{AnimationLookup, AnimationOverrideEvidence, Decision};
 use crate::cascade::inherit::font_state::FontSizeState;
-use crate::cascade::rule_lookup::singleton_cached;
 use crate::cascade::unmodeled::{
-    author_css_properties, is_layout_applied_css_property, unmodeled_candidate_rule_ids,
+    UnmodeledProperty, author_css_properties, is_layout_applied_css_property, with_rules,
 };
 use crate::options::Viewport;
 use dui_core::source_model as sm;
+use std::rc::Rc;
 
 /// The root element's font-relative size as compile-time evidence: a proven absolute
 /// winner or, when nothing declares it, the browser initial value carried by the viewport.
@@ -247,7 +247,23 @@ pub(super) fn container_unmodeled_animation_layout_uncertain(ctx: ElementCascade
 /// Evaluate the same author-cascade subset that later materializes `unmodeledStyle`; any
 /// winner or unresolved candidate whose property can affect layout invalidates the proof.
 pub(super) fn container_unmodeled_layout_uncertain(ctx: ElementCascadeCtx<'_>) -> bool {
-    author_css_properties(ctx.table, is_layout_applied_css_property)
+    unmodeled_layout_properties(ctx.table, ctx.tree.table_identity)
+        .iter()
+        .any(|property| !matches!(ctx.decide_simple(property.candidates()), Decision::Absent))
+}
+
+/// The declared properties whose effect on a width no part of the proof covers. The rules alone
+/// decide them, so all elements share one list.
+fn unmodeled_layout_properties(
+    table: &sm::BuiltCssCascade,
+    table_id: usize,
+) -> Rc<Vec<UnmodeledProperty>> {
+    let known =
+        UNMODELED_LAYOUT_PROPERTIES_CACHE.with(|cache| cache.borrow().get(&table_id).cloned());
+    if let Some(known) = known {
+        return known;
+    }
+    let css_properties = author_css_properties(table, is_layout_applied_css_property)
         .into_iter()
         .filter(|css_property| {
             // Scrollbar and logical-overflow effects are already part of the explicit
@@ -263,17 +279,29 @@ pub(super) fn container_unmodeled_layout_uncertain(ctx: ElementCascadeCtx<'_>) -
                     | "scrollbar-width"
             ) && !animation_control_css_property(css_property)
                 && dui_css::property_effects::classify(css_property).affects_layout
-        })
-        .any(|css_property| {
-            let rule_ids =
-                unmodeled_candidate_rule_ids(ctx.table, ctx.tree.table_identity, &css_property);
-            if rule_ids.is_empty() {
-                return false;
-            }
-            let properties = singleton_cached(&css_property);
-            !matches!(
-                ctx.decide_simple(Candidates::interned(&rule_ids, &properties)),
-                Decision::Absent
-            )
-        })
+        });
+    let properties = Rc::new(with_rules(css_properties, table, table_id));
+    UNMODELED_LAYOUT_PROPERTIES_CACHE.with(|cache| {
+        cache.borrow_mut().insert(table_id, Rc::clone(&properties));
+    });
+    properties
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn all_elements_share_the_unmodeled_layout_properties_of_one_table() {
+        let sheet = |css: &str| {
+            let file = dui_css::StylesheetFile::parse("app.css", css.to_owned()).expect("css");
+            dui_css::parse_file(&file).model
+        };
+        let first = sheet(".a{zoom:2;color:red}");
+        let list = unmodeled_layout_properties(&first, usize::MAX - 1);
+        let again = unmodeled_layout_properties(&first, usize::MAX - 1);
+        assert!(Rc::ptr_eq(&list, &again));
+        let other = unmodeled_layout_properties(&sheet(".a{color:red}"), usize::MAX);
+        assert!(other.is_empty());
+    }
 }

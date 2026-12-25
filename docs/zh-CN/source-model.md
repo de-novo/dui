@@ -1,6 +1,10 @@
 # dui 源码模型
 > 2026-12-25：英文版新增了规则：执行页面时，框架若指向同一应用的界面，则执行该界面并存入 `embeddedDocument`。本译文尚未同步。
 > 2026-12-25：英文版新增了按各属性实测的关键词和长度判定 `@supports` 条件的规则。本翻译尚未同步。
+> 2026-12-25：英文版新增了在其他地址结束的画面（`endsAt`）的规则和显示方式。本译文尚未同步。
+> 2026-12-25：英文版新增了由应用自己的登录表单生成会话的规则，以及保存之后重新打开画面的规则。本译文尚未同步。
+> 2026-12-25：英文版新增了书写响应的字段（`status`、`headers` 等）、无人应答的请求的规则，以及画面的加载中、出错和空状态（`execution.requests`、`<state>@loading` 等）。本译文尚未同步。
+> 2026-12-25：英文版改为不再为内容未知的存储键填入虚构文本，而是以 `needsSession` 报告，并新增用示例会话显示登录后画面的 `<state>@session` 状态。本译文尚未同步。
 > 2026-12-25：英文版的 `highlight` 新增了 `placeholder`（CSS `::placeholder`），用于空输入框的占位文字。本译文尚未同步。
 > 2026-12-24：英文版外观表的部件新增 `fills`，按比例把插槽中的图片放进一个框；`times` 可为多个数的列表并取其乘积；`hands` 也传给普通视图内的控件。本译文尚未同步。
 > 2026-12-24：英文版的平台控件一节新增了应用给控件某一部分（如滑块的滑柄、标签片的文字）的样式 `parts`、部分名称表、优先顺序以及外观条件 `part:`。本译文尚未同步。
@@ -294,6 +298,7 @@
 > 2026-12-24：英文版新增 `fontMetricsRounding` 和 `glyphAdvanceRounding: whole`，并更新了 `tabStops`、`caretAspectRatio`、`textBackgroundHeight` 的说明。本译文尚未同步。
 > 2026-12-24：英文版新增 `glyphPlacement: free`、`glyphPlacement: row-under` 和 `flexShareRounding`。本译文尚未同步。
 > 2026-12-25：英文版修改了规则：项目中有多个 GraphQL 模式时，只要它们给出相同的响应形状即可接受。本译文尚未同步。
+> 2026-12-25：英文版在 `lengthExpression` 的说明中新增常量 `infinity`、`-infinity`、`NaN`、`pi`、`e` 以及结果的上限。本译文尚未同步。
 > 也未同步执行路径将无 `Content-Type`、空 `Content-Type` 或 `application/x-unknown-content-type` 的远程样式表与远程 `@import` 保持为未知样式表的规则（#993）。
 > 也未同步样式表与内联 `style` declaration list 在 parse time 按 Chromium support baseline 丢弃未知非 custom property 名称的规则（#956）。
 > 也未同步 CSS `env()` 在展开捕获环境中的长度求值、safe-area inset 的 `0px` 矩形视口规则、fallback/invalid 规则以及声明级 `provenance: "environment"`（#955）。

@@ -71,7 +71,8 @@ fn block<'a, S: Stylesheet + ?Sized>(
     for part in node.children(&mut cursor) {
         match part.kind() {
             "block" => {
-                let (declarations, error) = collect_declarations(file, part, state);
+                let (declarations, error) =
+                    collect_declarations(file, part, &children(part), state);
                 found.complete &= !error;
                 found.properties_known &= !error;
                 (found.declarations).extend(declarations.into_iter().map(|(_, d)| d));

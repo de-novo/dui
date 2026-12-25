@@ -2,7 +2,8 @@
 
 use super::{
     Rect, Viewer,
-    archive::{Card, Frame},
+    archive::{Card, DataMark, Frame},
+    edge,
     ui::Palette,
 };
 use dui_layout::BoxNode;
@@ -71,35 +72,6 @@ pub fn find<'a>(node: &'a BoxNode, id: &str) -> Option<&'a BoxNode> {
     }
 }
 
-fn edge(from: Rect, to: Rect, ink: u32, window: &mut Window) {
-    let (a, b, sign) = if from.origin.y == to.origin.y {
-        if from.origin.x < to.origin.x {
-            (from.right_center(), to.left_center(), 1.)
-        } else {
-            (from.left_center(), to.right_center(), -1.)
-        }
-    } else {
-        (from.right_center(), to.left_center(), 1.)
-    };
-    let mut line = PathBuilder::stroke(px(1.5));
-    line.move_to(a);
-    if a.y != b.y {
-        let gap = (from.size.width * 0.16).min(px(20.));
-        let lane = from.top() - px(4.);
-        line.line_to(a + point(gap, px(0.)));
-        line.line_to(point(a.x + gap, lane));
-        line.line_to(point(b.x - gap, lane));
-        line.line_to(b - point(gap, px(0.)));
-    }
-    line.line_to(b);
-    line.move_to(b - point(px(5. * sign), px(4.)));
-    line.line_to(b);
-    line.line_to(b - point(px(5. * sign), px(-4.)));
-    if let Ok(path) = line.build() {
-        window.paint_path(path, rgb(ink));
-    }
-}
-
 /// `text` on one line in the font of the map's own labels.
 fn label_line(text: &str, size: f32, ink: u32, window: &Window) -> ShapedLine {
     let run = TextRun {
@@ -140,6 +112,35 @@ fn caption(text: &str, rect: Rect, ink: u32, window: &mut Window, cx: &mut App) 
     let _ = line.paint(origin, px(16.), TextAlign::Left, None, window, cx);
 }
 
+/// Lines over the top of a screen whose picture is not what the source says.
+fn notice(lines: &[String], rect: Rect, colors: &Palette, window: &mut Window, cx: &mut App) {
+    const LINE: f32 = 18.;
+    const EDGE: f32 = 8.;
+    let width = f32::from(rect.size.width) - 2. * EDGE;
+    if lines.is_empty() || width < 80. {
+        return;
+    }
+    let height = px(LINE * lines.len() as f32 + EDGE);
+    let band = Rect {
+        origin: rect.origin,
+        size: size(rect.size.width, height),
+    };
+    window.paint_quad(fill(band, rgb(colors.surface)));
+    let mark = Rect {
+        origin: rect.origin,
+        size: size(px(3.), height),
+    };
+    window.paint_quad(fill(mark, rgb(colors.removed)));
+    for (row, text) in lines.iter().enumerate() {
+        let text = shortened(text, width, |text| {
+            f32::from(label_line(text, 12., colors.text, window).width)
+        });
+        let line = label_line(&text, 12., colors.text, window);
+        let origin = rect.origin + point(px(EDGE), px(EDGE * 0.5 + LINE * row as f32));
+        let _ = line.paint(origin, px(LINE), TextAlign::Left, None, window, cx);
+    }
+}
+
 fn placeholder_label(text: &str, rect: Rect, ink: u32, window: &mut Window, cx: &mut App) {
     if rect.size.width < px(48.) || rect.size.height < px(28.) {
         return;
@@ -173,9 +174,11 @@ impl Viewer {
         };
         window.with_content_mask(Some(ContentMask { bounds: canvas }), |window| {
             self.paint_dots(canvas, window);
-            for &(a, b) in &self.archive.edges {
+            let ends = self.archive.ends();
+            for &(a, b) in self.archive.edges.iter().chain(&ends) {
                 if let (Some(from), Some(to)) = (rects[a], rects[b]) {
-                    edge(from, to, colors.link, window);
+                    let (from, to) = (self.camera.frame(from), self.camera.frame(to));
+                    edge::paint(from, to, colors.link, window);
                 }
             }
             for (i, rect) in rects.iter().enumerate() {
@@ -238,6 +241,9 @@ impl Viewer {
             }
         }
         self.paint_badges(card, rect, &colors, window);
+        window.with_content_mask(Some(ContentMask { bounds: rect }), |window| {
+            notice(&self.live_notice(card), rect, &colors, window, cx);
+        });
         if let Some(label) = self.screen_label(card, rect) {
             window.with_content_mask(Some(ContentMask { bounds: shell }), |window| {
                 caption(&label, rect, colors.text, window, cx)
@@ -359,17 +365,69 @@ impl Viewer {
         if max < 3 || self.camera.label_band < 23. || rect.size.width < px(38.) {
             return None;
         }
-        Some(if label.chars().count() > max {
-            format!("{}…", label.chars().take(max - 1).collect::<String>())
+        // A card without a picture shows no data and no other page.
+        Some(if card.frame.is_ok() {
+            caption_text(label, card.ends_at(), card.data_mark(), max)
         } else {
-            label.into()
+            cut(label, max)
         })
+    }
+}
+
+/// The caption of a card with a picture: its name, where the application went, and where the data
+/// is from. A card that ends elsewhere keeps its own name first, so that the two stay apart.
+fn caption_text(name: &str, ends_at: Option<&str>, data: Option<DataMark>, max: usize) -> String {
+    let whole = captioned(name, &marks(ends_at, data), max);
+    match ends_at.filter(|_| data.is_none()) {
+        Some(route) if !whole.starts_with(name) || whole.contains('…') => {
+            cut(&format!("{name} → {route}"), max)
+        }
+        _ => whole,
+    }
+}
+
+/// What a caption says beside the name, from the fullest wording to the shortest.
+fn marks(ends_at: Option<&str>, data: Option<DataMark>) -> Vec<String> {
+    let end = ends_at.map(|route| format!("ends at {route}"));
+    let data = data.map_or(&[][..], DataMark::words);
+    let with_data = data.iter().map(|words| match &end {
+        Some(end) => format!("{end} · {words}"),
+        None => (*words).to_owned(),
+    });
+    // Where a picture is from matters most when there is no room for both.
+    let shortest = data.last().filter(|_| end.is_some());
+    let shortest = shortest.map(|words| (*words).to_owned());
+    let mut marks: Vec<String> = with_data.chain(shortest).collect();
+    if marks.is_empty() {
+        marks.extend(end);
+    }
+    marks
+}
+
+/// The least of a name that a caption keeps beside a mark.
+const LEAST_NAME: usize = 3;
+
+/// A caption of at most `max` characters. The mark stays when the name does not fit.
+fn captioned(name: &str, marks: &[String], max: usize) -> String {
+    let beside = marks.iter().find_map(|words| {
+        let room = max.checked_sub(words.chars().count() + 3)?;
+        (room >= LEAST_NAME).then(|| format!("{} · {words}", cut(name, room)))
+    });
+    beside.unwrap_or_else(|| cut(marks.last().map_or(name, String::as_str), max))
+}
+
+fn cut(text: &str, max: usize) -> String {
+    if text.chars().count() > max {
+        format!("{}…", text.chars().take(max - 1).collect::<String>())
+    } else {
+        text.into()
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::shortened;
+    use super::{caption_text, shortened};
+    use crate::viewer::archive::DataMark;
 
     #[test]
     fn a_reason_ends_in_an_ellipsis_inside_its_card() {
@@ -381,5 +439,36 @@ mod tests {
         for width in 0..200 {
             assert!(wide(&shortened(reason, width as f32, wide)) <= width as f32);
         }
+    }
+    #[test]
+    fn a_caption_says_that_data_is_mocked_at_every_width() {
+        let captioned = |name, data, max| caption_text(name, None, data, max);
+        let mocked = Some(DataMark::Mocked);
+        assert_eq!(captioned("/orders", None, 40), "/orders");
+        assert_eq!(captioned("/orders", mocked, 40), "/orders · mock data");
+        assert_eq!(captioned("/orders", mocked, 16), "/or… · mock data");
+        assert_eq!(captioned("/orders", mocked, 10), "mock data");
+        let own = Some(DataMark::OwnSignIn);
+        let full = "/orders · signed in by the app's own form";
+        assert_eq!(captioned("/orders", own, 41), full);
+        assert_eq!(captioned("/orders", own, 21), "/orders · own sign-in");
+        assert_eq!(captioned("/orders", own, 12), "own sign-in");
+        for max in 3..60 {
+            for mark in [None, mocked, own] {
+                assert!(captioned("/orders/archive", mark, max).chars().count() <= max);
+            }
+        }
+    }
+
+    #[test]
+    fn a_caption_says_where_the_application_went() {
+        let caption = |data, max| caption_text("/start", Some("/home"), data, max);
+        assert_eq!(caption(None, 40), "/start · ends at /home");
+        assert_eq!(caption(None, 16), "/start → /home");
+        assert_eq!(caption(None, 11), "/start → /…");
+        assert_eq!(caption(None, 4), "/st…");
+        let own = Some(DataMark::OwnSignIn);
+        assert_eq!(caption(own, 40), "/start · ends at /home · own sign-in");
+        assert_eq!(caption(own, 23), "/start · own sign-in");
     }
 }

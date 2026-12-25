@@ -71,12 +71,11 @@ impl TextIndent {
                 min,
                 preferred,
                 max,
-            } => Some(
-                Self::length_px(preferred, env, font_size, base, intrinsic)?.clamp(
-                    Self::length_px(min, env, font_size, base, intrinsic)?,
-                    Self::length_px(max, env, font_size, base, intrinsic)?,
-                ),
-            ),
+            } => Some(sm::calculation::between(
+                Self::length_px(min, env, font_size, base, intrinsic)?,
+                Self::length_px(preferred, env, font_size, base, intrinsic)?,
+                Self::length_px(max, env, font_size, base, intrinsic)?,
+            )),
             sm::StyleValue::LengthExpression { expression } => length_expression_px(
                 expression,
                 env,

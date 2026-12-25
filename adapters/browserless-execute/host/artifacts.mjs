@@ -1,10 +1,11 @@
 // The served build files and the declared state: the only inputs this process reads. Every
 // file read goes through `readArtifact`, which records the bytes that were consumed.
-import { lstatSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import { copyFileSync, lstatSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
 import servedContentTypeTable from '../../../rules/served-content-types.v1.json' with { type: 'json' };
+import { servedAt, servedFile } from '../network/served-origin.mts';
 import { sha256Hex } from './digest.mjs';
-import { baseUrl, htmlPath, root, statePath } from './options.mjs';
+import { baseUrl, htmlPath, root, servedMode, statePath } from './options.mjs';
 
 // Hash the actual bytes passed to the runtime, including lazy imports. A
 // post-run stat cannot identify the bytes consumed during a concurrent build.
@@ -31,6 +32,11 @@ export function readArtifact(file, encoding, kind = 'asset') {
     artifactReads.set(key, { kind, relative, sha256: digest });
   }
   return encoding ? bytes.toString(encoding) : bytes;
+}
+if (servedMode) {
+  const page = servedFile(baseUrl, 'document');
+  if (!page) throw new Error(`the local server does not answer ${baseUrl}`);
+  copyFileSync(page.file, htmlPath);
 }
 export const html = readArtifact(htmlPath, 'utf8', 'html');
 export const state = statePath ? JSON.parse(readFileSync(statePath, 'utf8')) : {};
@@ -110,6 +116,8 @@ export function moduleFileError(file, role) {
 // data table. `null` means the loader has no type for it: the response carries no
 // content type, and decisions that depend on one stay unknown.
 export function servedContentType(file) {
+  const served = servedAt(file);
+  if (served) return served.type;
   const extension = path.extname(file).toLowerCase();
   const table = servedContentTypeTable.extensions ?? {};
   return extension && Object.prototype.hasOwnProperty.call(table, extension) ? table[extension] : null;

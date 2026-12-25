@@ -8,7 +8,7 @@ use super::{
         concrete_route_path, normalize_route_path, route_from_url, settled_route_from_execution,
     },
     selected_state::worker_state,
-    session_material::SessionExecutionCandidate,
+    session_material::{SessionExecutionCandidate, needed_session_keys, states_supplying},
     session_retry::{RedirectedFixtureSelection, redirected_fixture, redirected_observed_seed},
 };
 use crate::session_state;
@@ -307,9 +307,9 @@ fn observed_redirect_candidate(
 
 /// Storage keys of one execution material whose seeded value shape no compiler proof
 /// backs. Response resources never appear here: derived resource mocks exist only when
-/// a response shape is proven, and unproven requests stay unresolved instead. Keys whose
-/// shape is unproven seed opaque deterministic strings, so a gate rejecting them says
-/// nothing about the values the application actually writes.
+/// a response shape is proven, and unproven requests stay unresolved instead. A gate that
+/// rejects a value without a proof says nothing about the values the application actually
+/// writes.
 fn unproven_material_keys(model: &SourceModel, material: &Map<String, Value>) -> Vec<String> {
     let mut out = Vec::new();
     for (field, mechanism) in [
@@ -535,6 +535,18 @@ fn common_settled_route(states: &[Value]) -> Result<String, &'static str> {
     Ok(normalize_route_path(first))
 }
 
+/// The stored values that the default run looked for and that nothing states, unless the project
+/// declares a state with one of them. No state shows what the route does with the others, so
+/// the states that exist cannot prove that it always redirects.
+fn undeclared_session_keys(route: &ObservedRoute<'_>, output: &Value) -> Vec<String> {
+    let keys = needed_session_keys(route.model, output);
+    if states_supplying(route.inputs, &keys).is_empty() {
+        keys
+    } else {
+        Vec::new()
+    }
+}
+
 pub(super) fn prove_observed_redirect(
     route: &ObservedRoute<'_>,
     initial_output: Option<&Value>,
@@ -571,14 +583,22 @@ pub(super) fn prove_observed_redirect(
     };
     let mut states: Vec<Value> = names.iter().map(run).collect();
     let unproven = note_unproven_inputs(route, &names, candidate.as_ref(), &mut states);
+    let needed = initial_output
+        .map(|output| undeclared_session_keys(route, output))
+        .unwrap_or_default();
     let settled = if over_limit {
         Err("state-set-limit-exceeded".to_owned())
-    } else if insufficient {
-        Err("single-runnable-state".to_owned())
     } else if let Some((state, key)) = unproven {
         Err(format!(
             "state-input-unproven: {state}: {key} has no proven value shape"
         ))
+    } else if !needed.is_empty() {
+        Err(format!(
+            "needs-session: nothing states what {} holds",
+            needed.join(", ")
+        ))
+    } else if insufficient {
+        Err("single-runnable-state".to_owned())
     } else {
         common_settled_route(&states).map_err(str::to_owned)
     };

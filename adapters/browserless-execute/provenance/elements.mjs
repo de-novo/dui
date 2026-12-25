@@ -31,6 +31,11 @@ export function indexShippedElements() {
   }
 }
 
+let creationListener = null;
+/** Tells `listener` of each element that a script creates from now on, with the text of the stack. */
+export function onElementCreated(listener) {
+  creationListener = listener;
+}
 export function captureGeneratedFrame() {
   const previousPrepareStackTrace = Error.prepareStackTrace;
   const holder = {};
@@ -61,6 +66,7 @@ export function installCreationProvenance() {
     window.document[name] = function createWithProvenance(...args) {
       const element = original(...args);
       elementProvenance.set(element, { mechanism: name, generated: captureGeneratedFrame() });
+      creationListener?.(element, `${new Error().stack}`);
       return element;
     };
   }

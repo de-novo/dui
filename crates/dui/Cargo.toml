@@ -11,6 +11,7 @@ source-edit = ["dui-app/source-edit"]
 
 [dependencies]
 rustybuzz.workspace = true
+fontdb.workspace = true
 dui-lang-html.workspace = true
 dui-lang-typescript.workspace = true
 serde.workspace = true

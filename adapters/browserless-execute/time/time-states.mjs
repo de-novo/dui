@@ -15,6 +15,12 @@ export const SETTLE_QUIET_MS = 500;
 export const TIME_STATE_MAX_COUNT = 8;
 export const TIME_STATE_HORIZON_MS = 10000;
 export let settleTime = null;
+/** A followed document settles again after each change of its server. */
+export function settleAgain() {
+  settleTime = null;
+  postSettleStateTimes.clear();
+  timeStateBeyondHorizon = false;
+}
 export function settleAfterQuiet() {
   settleTime = lastMutationTime + SETTLE_QUIET_MS;
 }
