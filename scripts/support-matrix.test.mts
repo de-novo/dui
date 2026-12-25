@@ -336,8 +336,14 @@ test("chromeTestable leaves out only the cells no picture of Chrome can test", (
       { cell: "style.a=x", status: "supported" },
       { cell: "style.a=y", status: "unsupported", reason: "assertion-failed", detail: "differs" },
       { cell: "style.a=unresolved", status: "unsupported", reason: "placeholder-only" },
-      unproven("style.b=native", "Chrome cannot draw this value, so no picture of Chrome proves it"),
-      unproven("style.b=mode", "the web renderer's picture of this value differs from Chrome's own drawing"),
+      unproven(
+        "style.b=native",
+        "Chrome cannot draw this value, so no picture of Chrome proves it",
+      ),
+      unproven(
+        "style.b=mode",
+        "the web renderer's picture of this value differs from Chrome's own drawing",
+      ),
       unproven("style.b=other", "no reason this function knows"),
       { cell: "node.tag=div", status: "unsupported", reason: "placeholder-only" },
     ]),

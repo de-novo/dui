@@ -185,7 +185,8 @@ export function chromeTestable(cells: RendererCell[]): ChromeTestable {
     if (!cell.cell.startsWith("style.")) continue;
     const detail = cell.detail ?? "";
     const unproven = cell.status === "unsupported" && cell.reason === "no-official-renderer-proof";
-    if (cell.status === "unsupported" && cell.reason === "placeholder-only") result.placeholder += 1;
+    if (cell.status === "unsupported" && cell.reason === "placeholder-only")
+      result.placeholder += 1;
     else if (unproven && detail.startsWith("Chrome cannot draw")) result.noWebForm += 1;
     else if (unproven && detail.startsWith("the web renderer")) result.referenceCannotDraw += 1;
     else {
