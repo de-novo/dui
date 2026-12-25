@@ -79,3 +79,64 @@ fn a_killed_viewer_is_cleaned_up_after_by_the_next_dui_and_a_living_one_is_not()
         viewer.run_another();
     }
 }
+
+/// How long the pages of a dui that is gone may take to end.
+const END: Duration = Duration::from_secs(2);
+
+/// Fails when a process of `folder` is there for longer than a page may take to end, and ends it.
+fn assert_all_end(folder: &Path, what: &str) {
+    let started = Instant::now();
+    let mut left = processes_in(folder);
+    while !left.is_empty() && started.elapsed() < END {
+        thread::sleep(Duration::from_millis(50));
+        left = processes_in(folder);
+    }
+    for process in &left {
+        let number = process.split_whitespace().next().expect("number");
+        let ended = Command::new("kill").args(["-KILL", number]).status();
+        assert!(ended.is_ok());
+    }
+    assert!(left.is_empty(), "{what}: {left:?}");
+}
+
+#[test]
+fn a_killed_viewer_leaves_no_page_that_waits_and_none_that_computes() {
+    let server = Server::default();
+    let script = "new EventSource('/events').onmessage = ({ data }) => import(data);
+document.querySelector('main').textContent = 'Here'";
+    for part in [None, Some("for (;;);")] {
+        let mut viewer = Viewer::open(&server, script);
+        viewer.until("the page opens", is_current);
+        server.wait_for_the_open_page();
+        if let Some(part) = part {
+            server.update("/part.js", part);
+        }
+        let temporary = viewer.temporary();
+        assert!(!processes_in(&temporary).is_empty());
+        viewer.kill();
+        assert_all_end(&temporary, part.unwrap_or("it waits"));
+    }
+}
+
+#[test]
+fn a_viewer_that_is_dropped_with_its_folder_while_a_page_starts_leaves_none() {
+    // A page starts in a tenth of a second. It must not matter how far it is.
+    thread::scope(|scope| {
+        for delay in [0, 30, 60, 90, 120, 200] {
+            scope.spawn(move || {
+                let server = Server::default();
+                let script = "document.querySelector('main').textContent = 'Here'";
+                let viewer = Viewer::open(&server, script);
+                viewer.cards();
+                let temporary = viewer.temporary();
+                let started = Instant::now();
+                while processes_in(&temporary).is_empty() {
+                    assert!(started.elapsed() < PATIENCE, "no page starts");
+                }
+                thread::sleep(Duration::from_millis(delay));
+                drop(viewer);
+                assert_all_end(&temporary, &format!("after {delay} ms"));
+            });
+        }
+    });
+}

@@ -15,6 +15,8 @@ mod open;
 mod overview;
 mod paint;
 mod rail;
+#[cfg(test)]
+mod save_frames_tests;
 mod screen_search;
 mod state;
 mod summary;

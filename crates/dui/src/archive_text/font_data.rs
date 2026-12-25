@@ -383,6 +383,44 @@ impl FontData {
         shaping: &Shaping,
         plans: &mut Plans,
     ) -> Option<f64> {
+        let (shaped, units) = self.shaped(text, weight, shaping, plans)?;
+        if shaped.glyph_infos().iter().any(|info| info.glyph_id == 0) {
+            return None;
+        }
+        let total = shaped
+            .glyph_positions()
+            .iter()
+            .map(|p| f64::from(p.x_advance))
+            .sum::<f64>();
+        (total > 0.0).then_some(total / units)
+    }
+
+    /// The glyphs `text` is shaped into, as the viewer's text system tells a feature that
+    /// changes a glyph: by its other glyph, whatever its width.
+    pub(super) fn glyph_ids(
+        &self,
+        text: &str,
+        weight: u16,
+        shaping: &Shaping,
+        plans: &mut Plans,
+    ) -> Option<Vec<u32>> {
+        let (shaped, _) = self.shaped(text, weight, shaping, plans)?;
+        Some(
+            shaped
+                .glyph_infos()
+                .iter()
+                .map(|info| info.glyph_id)
+                .collect(),
+        )
+    }
+
+    fn shaped(
+        &self,
+        text: &str,
+        weight: u16,
+        shaping: &Shaping,
+        plans: &mut Plans,
+    ) -> Option<(harfrust::GlyphBuffer, f64)> {
         let face = self.face_for_shaping(weight, &shaping.axes)?;
         face.tables().hmtx?;
         let units = f64::from(face.units_per_em());
@@ -424,14 +462,6 @@ impl FontData {
         } else {
             shaper.shape(buf, &features)
         };
-        if shaped.is_empty() || shaped.glyph_infos().iter().any(|info| info.glyph_id == 0) {
-            return None;
-        }
-        let total = shaped
-            .glyph_positions()
-            .iter()
-            .map(|p| f64::from(p.x_advance))
-            .sum::<f64>();
-        (total > 0.0).then_some(total / units)
+        (!shaped.is_empty()).then_some((shaped, units))
     }
 }

@@ -14,6 +14,29 @@ test("the page ends when its caller is gone", async (context) => {
   await page.ended;
 });
 
+// Such a page would wait for ever for the thread that asks the server.
+test("a page opens in a folder that is gone and ends", { timeout: 20000 }, async (context) => {
+  const server = await serve(context, {
+    "/": ["text/html", "<!doctype html><script>new EventSource('/events')</script>"],
+  });
+  const remove = "import { rmdirSync } from 'node:fs'; rmdirSync(process.cwd());";
+  const page = open(context, server.origin, true, {}, [], remove);
+  assert.equal((await page.next()).follow, "opened");
+  page.hangUp();
+  await page.ended;
+});
+
+test("an endless page ends when its caller is gone", { timeout: 20000 }, async (context) => {
+  const server = await serve(context, {
+    "/": ["text/html", "<!doctype html><script type='module' src='/endless.js'></script>"],
+    "/endless.js": ["text/javascript", "for (;;);"],
+  });
+  const page = open(context, server.origin, true);
+  while (!page.loaded().includes("/endless.js")) await new Promise((go) => setTimeout(go, 20));
+  page.hangUp();
+  await page.ended;
+});
+
 test("the page says that it heard the server before it takes the change in", async (context) => {
   const server = await serve(context, {
     "/": [

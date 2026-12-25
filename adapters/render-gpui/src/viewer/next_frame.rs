@@ -29,7 +29,8 @@ impl NextFrame {
         // This frame looked for no waiting screen when the pictures were not ready before it.
         // When they are now, the next one looks.
         let ready = inexact == 0;
-        let became_ready = ready && !self.pictures_ready.replace(ready);
+        let was_ready = self.pictures_ready.replace(ready);
+        let became_ready = ready && !was_ready;
         goes_on || became_ready
     }
 }
@@ -37,6 +38,18 @@ impl NextFrame {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn what_can_wait_does_not_begin_while_a_picture_is_in_the_making() {
+        // Regression: a picture in the making was never remembered.
+        let next = NextFrame::default();
+        assert!(next.may_lay_out());
+        assert!(next.follows(1, true));
+        assert!(!next.may_lay_out());
+        assert!(next.follows(0, false), "the frame for what waited");
+        assert!(next.may_lay_out());
+        assert!(!next.follows(0, false), "and then none");
+    }
 
     /// A map at rest: the screens that wait, the frames that the pictures in view still need,
     /// and those for what a movement needs.
