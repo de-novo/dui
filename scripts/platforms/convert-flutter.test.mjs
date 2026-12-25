@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { nativeAliases, nativeBundles, nativeGaps } from "../../adapters/native-map/native-inputs.mjs";
+import { nativeAliases, nativeBundles, nativeGaps } from "../../adapters/native-map/inputs.mts";
 import { convertElement } from "./convert.mjs";
 
 const read = (path) => JSON.parse(readFileSync(new URL("../../" + path, import.meta.url), "utf8"));

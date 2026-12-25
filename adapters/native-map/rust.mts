@@ -22,13 +22,26 @@ const wasm = load().exports as {
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
-export function call(input: object) {
-  const bytes = encoder.encode(JSON.stringify(input));
+// Small identical requests recur across elements (especially rule constants).
+// Cache wire text, never caller-owned objects or identity-bearing transfers.
+const replies = new Map<string, string>();
+type Transfer = (key: string, value: unknown) => unknown;
+export function call(input: object, encode?: Transfer, decode?: Transfer) {
+  const request = JSON.stringify(input, encode);
+  const cacheable = !encode && request.length <= 512;
+  const hit = cacheable ? replies.get(request) : undefined;
+  if (hit !== undefined) return JSON.parse(hit, decode);
+  const bytes = encoder.encode(request);
   const start = wasm.reserve(bytes.byteLength);
   new Uint8Array(wasm.memory.buffer, start, bytes.length).set(bytes);
   const length = wasm.convert_value();
   if (!length) throw new Error("Invalid native-map tool request");
-  return JSON.parse(decoder.decode(new Uint8Array(wasm.memory.buffer, wasm.result(), length)));
+  const reply = decoder.decode(new Uint8Array(wasm.memory.buffer, wasm.result(), length));
+  if (cacheable && reply.length <= 512) {
+    if (replies.size >= 4096) replies.clear();
+    replies.set(request, reply);
+  }
+  return JSON.parse(reply, decode);
 }
 
 const kinds = new Set<string>(call({ kind: "$names" }));

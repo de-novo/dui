@@ -11,7 +11,7 @@
 import { allBut, sideBySide, trimSegments, shares, scaled, affineOutline, mirror, shifted, turned, pathShapeSegments } from "./drawing.mts";
 import { cornerSegments } from "./apple-corners.mjs";
 import { cornerRadii, ellipseArc, pathOf, rectSegments, TURN } from "./rust.mts";
-import { typeOf } from "./value-types.mjs";
+import { typeOf } from "./inputs.mts";
 
 const MIRRORED = { topLeading: "topTrailing", topTrailing: "topLeading", bottomLeading: "bottomTrailing", bottomTrailing: "bottomLeading" };
 const CORNERS = ["topLeading", "topTrailing", "bottomTrailing", "bottomLeading"];
