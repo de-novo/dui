@@ -137,6 +137,7 @@ fn stays_within(elements: usize) {
             .draw_anew(&names[screen], picture, &env, &surface)
             .expect("the screen of the run");
     };
+    println!("start {}", held());
     take(&mut archive, 0);
     let empty = held();
     MOST.store(empty, Relaxed);
@@ -153,6 +154,7 @@ fn stays_within(elements: usize) {
 
     for screen in 2..IN_VIEW {
         take(&mut archive, screen);
+        println!("{screen}: {} of {limit}", held() as i64 - empty as i64);
     }
     // A screen that waits keeps only its compressed model.
     let before = held();
