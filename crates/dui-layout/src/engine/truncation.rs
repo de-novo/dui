@@ -88,6 +88,7 @@ impl Ellipsis<'_> {
             width: self.measure.width,
             line_height: self.strut.line_height(),
             space: false,
+            flush_suffix: false,
             preserved_space: false,
             pretty: false,
             balance: None,
@@ -143,7 +144,7 @@ pub(super) fn truncate(
             Position::EndFilled | Position::End => room,
             Position::Start { .. } => 0.0,
         };
-        let (mut head, head_width) = kept(cut.iter(), head_room, false, measurer);
+        let (mut head, _) = kept(cut.iter(), head_room, false, measurer);
         // The labels of Apple show no space before the ellipsis.
         if position == Position::EndFilled {
             while head.last().is_some_and(|token| token.space) {
@@ -159,16 +160,11 @@ pub(super) fn truncate(
         out.extend_from_slice(&tokens[done..part.tokens.start]);
         out.extend(head);
         let mut marker = ellipsis.token(paragraph);
-        if matches!(
-            position,
-            Position::Start { flush: true } | Position::Middle { flush: true }
-        ) && !tail.is_empty()
-        {
-            // The extra advance belongs after the marker in logical order. Keep the
-            // segment at its measured width. Bidi places the spare advance on the
-            // opposite side of the glyph in a right-to-left paragraph.
-            marker.width += (room - used - head_width).max(0.0);
-        }
+        marker.flush_suffix = !tail.is_empty()
+            && matches!(
+                position,
+                Position::Start { flush: true } | Position::Middle { flush: true }
+            );
         out.push(marker);
         out.extend(tail);
         done = part.tokens.end;

@@ -147,6 +147,7 @@ pub(super) fn token(item: Option<usize>, width: f64, space: bool) -> InlineToken
         width,
         line_height: 12.0,
         space,
+        flush_suffix: false,
         preserved_space: false,
         pretty: false,
         balance: None,
