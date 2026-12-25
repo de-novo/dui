@@ -32,6 +32,7 @@ function fontRequestFact() {
     mode: 'cors',
     credentials: 'same-origin',
     hasAuthorHeaders: false,
+    headersKeepFile: true,
     hasBody: false,
     explicitCredentials: false,
   };
