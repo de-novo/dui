@@ -24,6 +24,7 @@ use crate::{
         radii::{EllipticalRadii, elliptical_radii, inset},
         style_values::{Rect, Values, color_value, edges, frame},
         text_runs::line_glyphs,
+        text_selection::Highlight,
     },
 };
 use dui_layout::{BoxNode, PixelSnapping};
@@ -109,6 +110,38 @@ impl Drawer<'_, '_> {
                 self.fragment(out, container, (index, fragment), base, glyphs)?;
             }
         }
+        Some(())
+    }
+
+    /// The text of a form control that shows nothing else.
+    pub(super) fn field(
+        &self,
+        out: &mut Raster,
+        node: &BoxNode,
+        alpha: f32,
+        glyphs: &mut dyn Glyphs,
+    ) -> Option<()> {
+        let values = self.painter.values(node);
+        if hidden(&values) {
+            return Some(());
+        }
+        let Some(text) = glyphs.field(self.painter, node) else {
+            return Some(());
+        };
+        let field = self.at(text.field);
+        let Some(mut inside) = sub_raster(out, field) else {
+            return Some(());
+        };
+        over_into(&mut inside, out, 1.0);
+        let color = (text.color)
+            .or_else(|| color_value(&values, "textFillColor"))
+            .or_else(|| color_value(&values, "color"))
+            .unwrap_or(0x000000ff);
+        for fragment in text.fragments(node) {
+            let ink = (color, alpha * text.opacity, None);
+            self.ink(&mut inside, node, &fragment, ink, glyphs)?;
+        }
+        clip_into(out, &inside, field, EllipticalRadii::default());
         Some(())
     }
 
@@ -281,6 +314,23 @@ impl Drawer<'_, '_> {
             .or_else(|| color_value(owner, "color"))
             .or_else(|| color_value(fallback, "color"))
             .unwrap_or(0x000000ff);
+        let highlight = context.highlight(node, (index, fragment));
+        self.ink(out, node, fragment, (color, alpha, highlight), glyphs)
+    }
+
+    /// The glyphs of a line in one colour, and its selected part in the colours of that.
+    fn ink(
+        &self,
+        out: &mut Raster,
+        node: &BoxNode,
+        fragment: &dui_layout::TextLineFragment,
+        (color, alpha, highlight): (u32, f32, Option<Highlight<'_>>),
+        glyphs: &mut dyn Glyphs,
+    ) -> Option<()> {
+        let text = line_glyphs(&fragment.text);
+        if text.is_empty() {
+            return Some(());
+        }
         // The glyphs stand where the GPU path puts them: the line keeps its place inside a
         // device pixel along it, and its baseline is on a whole device row.
         let (start, baseline) = out.device(
@@ -294,7 +344,6 @@ impl Drawer<'_, '_> {
             glyph_baseline::row(baseline) - (ascent * out.scale).round() as i32 + top - out.top;
         let ink = raster::color_pixel(color).map(|value| value * alpha);
         let tone = Tone::of_color(color);
-        let highlight = context.highlight(node, (index, fragment));
         // The selected glyphs, between these device columns, take the `::selection` colour
         // over the highlight; the CPU draws no style of selected text beyond these two.
         let mut selected = None;

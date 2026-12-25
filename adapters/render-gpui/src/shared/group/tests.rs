@@ -8,6 +8,7 @@ use gpui::{Bounds, size};
 use serde_json::{Value, json};
 
 /// One box of a test scene: id, parent, x, y, width, height, border width and styles.
+mod fields;
 mod glass;
 mod raised_shadow;
 mod turned;
@@ -32,6 +33,10 @@ impl Glyphs for Blocks {
             0,
             0.0,
         ))
+    }
+
+    fn field(&self, _: &SharedPainter<'_>, _: &BoxNode) -> Option<SetText> {
+        None
     }
 }
 

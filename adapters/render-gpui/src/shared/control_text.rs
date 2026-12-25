@@ -6,7 +6,8 @@
 use super::{
     caret,
     clips::with_clip,
-    control_value, native_controls,
+    control_lines::SetText,
+    control_value,
     painter::SharedPainter,
     style_values::{Values, frame, keyword, number},
     text_font,
@@ -14,10 +15,7 @@ use super::{
     text_runs::{line_glyphs, styled_runs, tracked_width},
 };
 use crate::{literal_prop, selected_option_text};
-use dui_layout::{
-    BoxNode, TextLineFragment, TextStyle,
-    controls::{InputKind, default_button_label},
-};
+use dui_layout::{BoxNode, TextLineFragment, TextStyle, controls::default_button_label};
 use gpui::{App, Bounds, SharedString, Window, point, px, size};
 use serde_json::Value;
 
@@ -147,7 +145,7 @@ pub(super) fn painted(node: &Value, values: &Values) -> Option<Shown> {
 /// The lines of preserved text no wider than `limit`: broken at line breaks, after spaces,
 /// and inside a word that does not fit (`white-space: pre-wrap; overflow-wrap: break-word`,
 /// the browser's style of a `<textarea>`). Spaces at the end of a line hang.
-fn wrapped(text: &str, limit: f64, width: impl Fn(&str) -> f64) -> Vec<String> {
+pub(super) fn wrapped(text: &str, limit: f64, width: impl Fn(&str) -> f64) -> Vec<String> {
     // The box may have been made for this text, and its sides are single precision.
     let limit = limit + 0.01;
     let mut lines = Vec::new();
@@ -236,7 +234,7 @@ impl Setting {
     }
 
     /// The line as a `lineHeightMode` measures it.
-    fn by_mode(mut self, values: &Values, window: &Window) -> Self {
+    pub fn by_mode(mut self, values: &Values, window: &Window) -> Self {
         let mode = keyword(values, "lineHeightMode").unwrap_or("auto");
         let share = match keyword(values, "leadingDistribution") {
             Some("proportional") => None,
@@ -306,7 +304,7 @@ impl Setting {
 }
 
 /// The width of the arrows of a number field in CSS pixels.
-const NUMBER_ARROWS: f32 = 11.0;
+pub(super) const NUMBER_ARROWS: f32 = 11.0;
 
 /// The content box of a control on the card.
 pub(super) fn content_box(node: &BoxNode) -> super::style_values::Rect {
@@ -340,6 +338,42 @@ pub(super) struct Line<'t> {
     pub color: Option<u32>,
 }
 
+impl Line<'_> {
+    /// The pieces of the line with one direction, as the text of the box `node`.
+    pub fn fragments(&self, node: &BoxNode, setting: &Setting) -> Vec<TextLineFragment> {
+        let mut x = self.x - node.x;
+        let y = self.y - node.y;
+        let pieces = directed(self.text, self.right_to_left).into_iter();
+        pieces
+            .map(|(text, right_to_left)| {
+                let width = setting.measure(&text);
+                let start = x;
+                x += width;
+                TextLineFragment {
+                    line: 0,
+                    text,
+                    node_id: Some(node.id.clone()),
+                    list_marker: false,
+                    right_to_left,
+                    marker_symbol: None,
+                    turn: None,
+                    squeeze: None,
+                    glyphs: Vec::new(),
+                    x: start,
+                    y,
+                    width,
+                    height: setting.line_height,
+                    baseline: y + setting.leading + setting.ascent,
+                    style: TextStyle {
+                        white_space: "pre".to_owned(),
+                        ..setting.style.clone()
+                    },
+                }
+            })
+            .collect()
+    }
+}
+
 /// What a field shows, one over the other.
 #[derive(Clone, Copy)]
 enum Part {
@@ -356,37 +390,13 @@ impl SharedPainter<'_> {
         window: &mut Window,
         cx: &mut App,
     ) {
-        let mut x = line.x - node.x;
-        let y = line.y - node.y;
-        for (text, right_to_left) in directed(line.text, line.right_to_left) {
-            let width = setting.measure(&text);
-            let fragment = TextLineFragment {
-                line: 0,
-                text,
-                node_id: Some(node.id.clone()),
-                list_marker: false,
-                right_to_left,
-                marker_symbol: None,
-                turn: None,
-                squeeze: None,
-                glyphs: Vec::new(),
-                x,
-                y,
-                width,
-                height: setting.line_height,
-                baseline: y + setting.leading + setting.ascent,
-                style: TextStyle {
-                    white_space: "pre".to_owned(),
-                    ..setting.style.clone()
-                },
-            };
+        for fragment in line.fragments(node, setting) {
             let ink = TextInk {
                 color: line.color,
                 backgrounds: &[],
                 pass: Default::default(),
             };
             self.paint_text(node, &fragment, ink, opacity, window, cx);
-            x += width;
         }
     }
 
@@ -403,143 +413,59 @@ impl SharedPainter<'_> {
         window: &mut Window,
         cx: &mut App,
     ) {
+        let Some(set) = self.set_control_text(node, entry, values, content, window) else {
+            return;
+        };
+        let SetText { setting, field, .. } = &set;
         // The cursor keeps the look of the field when a placeholder has one of its own.
-        let (cursor, cursor_opacity) = (values, opacity);
-        let (mut values, mut opacity) = (values, opacity);
-        let own;
-        let (text, color) = match painted(entry, values) {
-            Some(Shown::Value(text)) => (text, None),
-            Some(Shown::Placeholder(text)) => {
-                let look = self.context.placeholder(&node.id, values, self.scale);
-                own = look.values;
-                values = &own;
-                opacity *= look.opacity;
-                (text, Some(look.color))
-            }
-            // An empty field still shows its cursor.
-            None if caret::shows(entry) => (String::new(), None),
-            None => return,
-        };
-        let text = dui_layout::letter_case::shown(
-            &text,
-            keyword(values, "textTransform").unwrap_or("none"),
-            keyword(values, "contentLanguage").unwrap_or_default(),
-            "",
-        );
-        let mut content = content;
-        let numeric = matches!(
-            native_controls::kind(entry),
-            Some(native_controls::Kind::Input(InputKind::Number))
-        );
-        if numeric {
-            // The two arrows of a number field keep their room with any look, shown or not.
-            let arrows = px(NUMBER_ARROWS * self.css_pixel(&node.id)).min(content.size.width);
-            content.size.width -= arrows;
-            if keyword(values, "writingDirection") == Some("rtl") {
-                content.origin.x += arrows;
-            }
-        }
-        let area = self.tag(node) == "textarea";
-        let style = text_font::style_of(values);
-        let web = self.context.web;
-        let setting = match native_controls::kind(entry) {
-            Some(native_controls::Kind::Menu) => Setting::option(window, web, style),
-            Some(native_controls::Kind::Input(InputKind::Button)) => {
-                Setting::normal(window, web, style)
-            }
-            _ => Setting::new(window, web, style).by_mode(values, window),
-        };
-        let (width, height) = (
-            f64::from(f32::from(content.size.width)),
-            f64::from(f32::from(content.size.height)),
-        );
-        let unit = f64::from(self.css_pixel(&node.id));
-        let wraps = area && keyword(values, "whiteSpace").is_none_or(|wrap| wrap != "pre");
-        let lines = if wraps {
-            wrapped(&text, width, |text| setting.measure(text))
-        } else if area {
-            text.split('\n')
-                .map(|line| line.trim_end_matches('\r').to_owned())
-                .collect()
-        } else {
-            vec![line_glyphs(&text).into_owned()]
-        };
-        let line_height = setting.line_height;
-        let top = f64::from(f32::from(content.origin.y))
-            + if area {
-                0.0
-            } else {
-                ((height - line_height) / 2.0).floor()
-            };
-        let rtl = keyword(values, "writingDirection") == Some("rtl");
-        let under = caret::is_under_text(cursor);
+        let text_opacity = opacity * set.opacity;
+        let under = caret::is_under_text(values);
         let mut paint = |window: &mut Window, parts: &[Part]| {
-            for (index, text) in lines.iter().enumerate() {
-                let taken = setting.width(text.trim_end(), unit);
-                // Text that does not fit starts at the start of the field.
-                let spare = width - taken;
-                let x = match (keyword(values, "textAlign"), rtl) {
-                    (Some("center"), _) if spare > 0.0 => spare / 2.0,
-                    (Some("right"), _) | (Some("end"), false) if spare > 0.0 => spare,
-                    (Some("left"), _) | (Some("end"), true) if spare > 0.0 => 0.0,
-                    (_, true) => spare,
-                    (_, false) => 0.0,
-                };
-                let line = Line {
-                    text,
-                    x: f64::from(f32::from(content.origin.x)) + x,
-                    y: top + index as f64 * line_height,
-                    right_to_left: rtl,
-                    color,
-                };
+            for index in 0..set.lines.len() {
+                let line = set.line(index);
                 let caret = (index == 0 && caret::shows(entry)).then(|| {
-                    let first = text.chars().next().map(String::from);
+                    let first = line.text.chars().next().map(String::from);
                     caret::CaretLine {
-                        start: line.x + if rtl { taken } else { 0.0 },
-                        from: f64::from(f32::from(content.origin.x)),
-                        limit: f64::from(f32::from(content.right())),
+                        start: line.x
+                            + if set.right_to_left {
+                                set.lines[0].width
+                            } else {
+                                0.0
+                            },
+                        from: f64::from(f32::from(set.content.origin.x)),
+                        limit: f64::from(f32::from(set.content.right())),
                         top: line.y + setting.leading,
                         height: setting.ascent + setting.descent,
                         character: setting.measure(first.as_deref().unwrap_or("0")),
-                        middle: line.y + line_height / 2.0,
+                        middle: line.y + setting.line_height / 2.0,
                     }
                 });
                 for part in parts {
                     match (part, caret) {
                         (Part::Text, _) => {
-                            self.paint_control_line((node, opacity), &setting, &line, window, cx);
+                            self.paint_control_line(
+                                (node, text_opacity),
+                                setting,
+                                &line,
+                                window,
+                                cx,
+                            );
                         }
                         (Part::Caret, Some(caret)) => {
-                            self.paint_caret(cursor_opacity, cursor, caret, window);
+                            self.paint_caret(opacity, values, caret, window);
                         }
                         (Part::Caret, None) => {}
                     }
                 }
             }
         };
-        // A field shows the part of its text that fits, and never text over its padding; a
-        // text area scrolls, so its text goes on to the border.
-        let whole = frame(node);
-        let field = if area {
-            let edge = |width: f64| px(-(width as f32));
-            whole.extend(gpui::Edges {
-                top: edge(node.border.top),
-                right: edge(node.border.right + node.scrollbar.right),
-                bottom: edge(node.border.bottom + node.scrollbar.bottom),
-                left: edge(node.border.left + node.scrollbar.left),
-            })
-        } else {
-            Bounds {
-                origin: point(content.origin.x, whole.origin.y),
-                size: size(content.size.width, whole.size.height),
-            }
-        };
+        let field = *field;
         let order = if under {
             [Part::Caret, Part::Text]
         } else {
             [Part::Text, Part::Caret]
         };
-        if !caret::is_moved(cursor) {
+        if !caret::is_moved(values) {
             with_clip(window, field, Default::default(), |window| {
                 paint(window, &order);
             });

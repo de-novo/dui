@@ -16,6 +16,8 @@
 use super::{
     box_shape, clip_coverage,
     clips::overflow_clip,
+    control_lines::SetText,
+    controls::is_field_tag,
     edge_cutout, glyph_ink,
     painter::SharedPainter,
     projected_layer,
@@ -85,6 +87,9 @@ pub(super) trait Glyphs {
         text: &str,
         at: (f32, f32),
     ) -> Option<(image::GrayImage, i32, i32, f32)>;
+
+    /// The text of a form control, set in its box.
+    fn field(&self, painter: &SharedPainter<'_>, node: &BoxNode) -> Option<SetText>;
 }
 
 /// Glyphs shaped by the window's text system, as `paint_fragment` shapes them.
@@ -136,6 +141,10 @@ impl Glyphs for WindowGlyphs<'_> {
         }
         let (mask, left, top) = crate::text_shadow::coverage_from(&line, scale, start, self.cx)?;
         Some((mask, left, top, f32::from(line.ascent)))
+    }
+
+    fn field(&self, painter: &SharedPainter<'_>, node: &BoxNode) -> Option<SetText> {
+        painter.field_text(node, self.window)
     }
 }
 
@@ -282,6 +291,9 @@ impl Drawer<'_, '_> {
                     && let Some(entry) = self.painter.context.nodes.get(&node.id)
                 {
                     self.image(out, node, entry, alpha)?;
+                }
+                if is_field_tag(self.painter.tag(node)) {
+                    return self.field(out, node, alpha, glyphs);
                 }
                 if self.painter.has_content(node) {
                     self.within(out, inside, own, &mut |out: &mut Raster| {
