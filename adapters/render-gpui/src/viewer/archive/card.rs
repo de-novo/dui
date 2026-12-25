@@ -418,14 +418,14 @@ impl Card {
         match &self.kept {
             Some(kept) if put_away => {
                 let mut model = kept.open()?;
-                let components = model["components"].take();
+                let Value::Array(components) = model["components"].take() else {
+                    return Err("the kept model has no components".into());
+                };
                 let component = components
-                    .as_array()
                     .into_iter()
-                    .flatten()
                     .find(|component| component["id"] == self.component["id"])
                     .ok_or("the kept model has no such screen")?;
-                Ok((without_screens(model), component.clone()))
+                Ok((without_screens(model), component))
             }
             Some(_) | None => Ok(((*self.metadata).clone(), (*self.component).clone())),
         }
