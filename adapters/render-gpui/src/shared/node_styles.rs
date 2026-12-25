@@ -287,10 +287,12 @@ async fn collect_element(
         }
         // SVG painting walks the children of the drawing.
         if node["tag"] == "svg" {
-            let own_units = |node: &Value| element_units(&units, node);
-            let drawing =
-                vector_values::drawing(node, inherited.values, tokens, env, &own_units, true);
-            context.keep_drawing(id, drawing);
+            let drawing = vector_values::Drawing {
+                tokens,
+                env,
+                units: &|node: &Value| element_units(&units, node),
+            };
+            context.keep_drawing(id, drawing.copy(node, inherited.values));
         } else {
             context.nodes.insert(id.to_owned(), paint_node(node));
         }
@@ -481,7 +483,6 @@ pub(super) async fn settled_paint_context(
         &mut context,
     )
     .await;
-    context.drawings.settle();
     Some(context)
 }
 

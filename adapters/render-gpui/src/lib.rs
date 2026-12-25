@@ -110,9 +110,9 @@ pub(crate) use colour::{hsla, parse_color, parse_fill_color};
 #[cfg(test)]
 pub(crate) use computed_style::compute_style;
 pub(crate) use computed_style::{
-    ComputedStyle, apply_ua_defaults, collect_tokens, compute_style_in, condition_applies,
-    document_inherited_values, eval_expr, is_inherited, is_link, length_px, resolve_style_value,
-    simple_inherited,
+    ComputedStyle, apply_ua_defaults, collect_tokens, compute_style_in, compute_wanted_style,
+    condition_applies, document_inherited_values, eval_expr, is_inherited, is_link, length_px,
+    resolve_style_value, simple_inherited,
 };
 pub use document::{
     RenderEnv, canvas_background, proven_document_color_scheme, render_env_for_model,
