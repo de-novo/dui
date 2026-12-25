@@ -365,16 +365,29 @@ impl Tree<'_> {
         Some(rest)
     }
 
+    fn container(&self, item: &F) -> Option<(&F, bool)> {
+        let containers = self.rules.at("lazyItems").at("containers");
+        if containers.pairs().is_empty() {
+            return None;
+        }
+        if let Some(direct) = containers.field(last(name(item))) {
+            return Some((direct, true));
+        }
+        item.at("facts")
+            .items()
+            .iter()
+            .find_map(|v| containers.field(last(v.string("path")?)))
+            .map(|rule| (rule, false))
+    }
+
+    // Only these nodes need to send their completed children back to Rust.
+    pub(in crate::content) fn needs_children(&self, item: &F) -> bool {
+        item.has("slides") || self.container(item).is_some()
+    }
+
     pub(super) fn lazy(&self, item: &F, children: &[F], style: &F) -> Option<(Vec<F>, Option<F>)> {
         let rules = self.rules.at("lazyItems");
-        let containers = rules.at("containers");
-        let direct = containers.field(last(name(item)));
-        let rule = direct.or_else(|| {
-            item.at("facts")
-                .items()
-                .iter()
-                .find_map(|v| containers.field(last(v.string("path")?)))
-        })?;
+        let (rule, direct) = self.container(item)?;
         let container = Container {
             rule,
             platform: rules.at("platform"),
@@ -391,15 +404,17 @@ impl Tree<'_> {
                 })
                 .collect()
         };
-        let padding = direct.filter(|_| item.has("start")).and_then(|rule| {
-            let [padding, to] = axis(rule).at("padding").items() else {
-                return None;
-            };
-            Some(merge(
-                property(style, padding.text()?)?,
-                &F::object([("property", to.clone())]),
-            ))
-        });
+        let padding = (direct && item.has("start"))
+            .then_some(rule)
+            .and_then(|rule| {
+                let [padding, to] = axis(rule).at("padding").items() else {
+                    return None;
+                };
+                Some(merge(
+                    property(style, padding.text()?)?,
+                    &F::object([("property", to.clone())]),
+                ))
+            });
         Some((container.started(items, item.at("start")), padding))
     }
 }

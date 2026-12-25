@@ -11,7 +11,7 @@ export function windowAt(view: View, parent: Parent, root: boolean) {
   const { platform, type, arguments: args, theme } = parent;
   const rules = changeRules(platform);
   if (
-    !rules.windows &&
+    !rules.windows?.views?.[view.type?.split(".").at(-1) ?? ""] &&
     !rules.tooltips?.holders?.[view.type ?? ""] &&
     !contentRules(platform, view.type ?? "", "").exact?.$opens
   )
@@ -99,9 +99,9 @@ type ListView = View & {
   start?: object;
   pageCount?: number;
 };
-export function listContent(node: ListView, items: unknown[], style: object[]) {
+export function listContent(node: ListView, items: unknown[], style: object[], needed: boolean) {
+  if (!needed) return [items, undefined, []];
   const { platform, type, facts, location, start, pageCount, slides, arguments: args } = node;
-  if (!slides && !changeRules(platform).lazyItems) return [items, undefined, []];
   return tree("children", {
     platform,
     view: { type, arguments: args, facts, location, start, pageCount, slides },

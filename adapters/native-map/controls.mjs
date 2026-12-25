@@ -173,7 +173,7 @@ export function controlScreen(root, convert) {
       const { control, slots } = filledControl(node, read, own, rest);
       const slotted = {};
       for (const [slot, content] of slots) {
-        node.icons = iconsIn(control, slot);
+        if (content.length) node.icons = iconsIn(control, slot);
         const ids = content.map(add);
         if (slot !== "content") slotted[slot] = ids;
       }
@@ -190,13 +190,14 @@ export function controlScreen(root, convert) {
       unresolvedStyle.push({ ...from, reason: uncalled.includes(name) ? `What the code in ${name} of ${node.type} returns is not known` : `The argument ${name} of ${node.type} is not ${what}` });
     const unknown = node.unknown ?? prepared.unknown;
     if (unknown) unresolvedStyle.push({ ...from, reason: unknown });
-    const [inside, padding, slide] = listContent(node, [...withBetween(prepared.between, own.children), ...rest.children, ...held, ...(node.content ?? []), ...(node.children ?? [])], style);
+    const [inside, padding, slide] = listContent(node, [...withBetween(prepared.between, own.children), ...rest.children, ...held, ...(node.content ?? []), ...(node.children ?? [])], style, prepared.children);
     if (padding) style.push(padding);
     style.push(...declarations(slide, from));
     // A group outside a control can still say which of its members is on.
     if (!read) inside.splice(0, inside.length, ...withSelected(inside, own.select, ({ type }) => bindingFor(node.platform, type)?.kind));
-    node.icons = iconsIn(read?.control, "content");
-    for (const child of inside.length || read ? inside : (defaultContent(node).content ?? [])) add(child);
+    const content = inside.length || read ? inside : (defaultContent(node).content ?? []);
+    if (content.length) node.icons = iconsIn(read?.control, "content");
+    for (const child of content) add(child);
     const styled = read && { platform: node.platform, kind: read.control.kind, variant: read.control.variant, states: element.control.state, numbers: element.control.numbers, facts: told.length ? facts : general, icons: iconIn(element.control, children) };
     const partial = styled && controlParts(styled, convert, children);
     if (partial?.parts.length) element.control = { ...element.control, parts: partial.parts };

@@ -85,7 +85,7 @@ export function iconsInside(
   platform: string,
   node: { type: string; theme?: object; iconTheme?: object },
   around: object,
-  control: object,
+  control: { look?: string; kind?: string } | undefined,
   slot: string,
   location: object,
 ) {
@@ -95,7 +95,7 @@ export function iconsInside(
     platform,
     view: { type, theme, iconTheme },
     around,
-    control,
+    control: control && { look: control.look, kind: control.kind },
     slot,
     location,
   });
