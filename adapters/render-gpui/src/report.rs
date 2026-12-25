@@ -592,34 +592,36 @@ pub(crate) fn unproven_color_scheme_issue() -> RenderIssue {
 
 /// What the painter cannot draw, or draws only in part, in `model`.
 pub fn analyze_model(model: &Value, env: &RenderEnv) -> RenderReport {
-    finish(report_in_turns(model, env, true))
+    let env = render_env_for_model(model, env);
+    finish(report_in_turns(model, &env, true))
 }
 
 /// The same in turns. A model that is settled already does not `settle`.
 pub(crate) async fn report_in_turns(model: &Value, env: &RenderEnv, settles: bool) -> RenderReport {
     let settled = settles.then(|| settled::settled(model)).flatten();
-    let model = settled.as_ref().unwrap_or(model);
+    turn().await;
+    let own_env = settled
+        .as_ref()
+        .map(|model| render_env_for_model(model, env));
+    let (model, env) = (
+        settled.as_ref().unwrap_or(model),
+        own_env.as_ref().unwrap_or(env),
+    );
     let mut report = RenderReport::default();
-    let effective_env = render_env_for_model(model, env);
     let tokens = collect_tokens(model);
     if expanded_root_font_size(model).is_none() {
         report.push(unproven_root_font_issue());
     }
-    if effective_env.color_scheme_unproven {
+    if env.color_scheme_unproven {
         report.push(unproven_color_scheme_issue());
     }
+    turn().await;
     glyph_smoothing::enter_document(model_root(model));
     if let Some(root) = model_root(model) {
-        let document_values = document_inherited_values(model, &tokens, &effective_env);
-        collect_report_node(
-            false,
-            root,
-            &document_values,
-            &tokens,
-            &effective_env,
-            &mut report,
-        )
-        .await;
+        rest().await;
+        let document_values = document_inherited_values(model, &tokens, env);
+        collect_report_node(false, root, &document_values, &tokens, env, &mut report).await;
+        rest().await;
         inline_svg::page_references::report(root, &mut report);
     }
     glyph_smoothing::leave_document();

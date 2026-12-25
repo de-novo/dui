@@ -4,7 +4,8 @@
 //! so a screen looks the same wherever it is shown.
 
 use crate::{
-    RenderEnv, RenderReport, SharedLayout, SharedPaintContext, canvas_background,
+    RenderEnv, RenderReport, SharedLayout, SharedPaintContext,
+    document::own_canvas_background,
     model_in_turns::free,
     page_fonts::PageFonts,
     render_env_for_model,
@@ -108,6 +109,7 @@ impl Card {
         let mut report = report_in_turns(model, &env, layout.settles).await;
         turn().await;
         report_layout(&mut report, &layout.tree);
+        turn().await;
         crate::glyph_smoothing::report_in_shared_window(model, &mut report);
         turn().await;
         // Images whose bytes the painter cannot draw are known once the context loaded them.
@@ -122,8 +124,9 @@ impl Card {
             &text,
             &mut report,
         )?;
+        turn().await;
         Ok(Self {
-            background: canvas_background(model, &env),
+            background: own_canvas_background(model, &env),
             layout,
             context,
             env,
