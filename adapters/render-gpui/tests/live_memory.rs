@@ -122,12 +122,13 @@ fn stays_within(elements: usize) {
         assert_eq!(reason, Some("Waiting to be drawn"), "nobody sees it");
     }
 
-    // The map moves: other screens are in view now, and one of them is selected.
-    let in_view: Vec<_> = [75].into_iter().chain(60..75).collect();
+    // The map moves: as many other screens are in view now, and one of them is selected.
+    let in_view: Vec<_> = [75].into_iter().chain(76 - IN_VIEW..75).collect();
     archive.show(in_view.clone());
     while archive.draw_next(&env, &surface, || false) != Drawing::Nothing {}
     let second = drawn(&archive);
-    assert!(second.contains(&75) && second.contains(&60), "{second:?}");
+    assert!(second.contains(&75), "{second:?}");
+    assert!(second.contains(&in_view[1]), "{second:?}");
     assert!(is_full(), "{} of {limit}: {second:?}", held());
     // They waited for their turn, and now there is no room for them.
     assert!(in_view.iter().any(|card| !second.contains(card)));
