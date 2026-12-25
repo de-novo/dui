@@ -7,7 +7,7 @@
 //   has an `id`, and `NSLayoutConstraint.constant`, `priority` or `isActive` names it with `of`.
 // - The model names an element by its place in the tree, so `#id` becomes that name at the end.
 import registry from "../../rules/input/native.v1.json" with { type: "json" };
-import { definingInput } from "./native-inputs.mjs";
+import { definingInput } from "./inputs.mts";
 import { unresolvedValue } from "./style-facts.mjs";
 
 const PARTS = new Map(registry.entries.filter(({ kind }) => kind === "viewConstraints").map(({ input, part }) => [input, part]));

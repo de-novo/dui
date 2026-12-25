@@ -2,12 +2,10 @@
 // gradients, shapes, filters measured on Apple's renderer, and layer properties that only
 // have a meaning together. A function returns `undefined` when a member is missing, unknown
 // or out of range, so the whole fact stays unresolved instead of converting partly.
-import { hasOnly, hex, isColor } from "./native-shapes.mjs";
-import { typeOf } from "./value-types.mjs";
+import { hasOnly, hex, isColor, typeOf } from "./inputs.mts";
 import { appleLineHeight, lineHeightFactor } from "./line-height.mjs";
 import { popoverRoom, reservedMargin } from "./anchored-boxes.mjs";
 import { extendedEdges, safeAreaIgnore, safeAreaRegions } from "./safe-area.mjs";
-import { tabStopSet } from "./tab-stops.mjs";
 import { outlineBox, outlineClip, shapePath } from "./apple-outlines.mjs";
 import { OPEN_FLUTTER_KINDS } from "./open-flutter-kinds.mjs";
 import { OPEN_PROPERTY_KINDS } from "./open-property-kinds.mjs";
@@ -601,8 +599,4 @@ export const NATIVE_GROUPS = {
     "A paragraph indent is invalid or needs the width of the text container",
   ],
   layerGradient: [layerGradient, "The layer gradient is incomplete, slanted or not opaque"],
-  tabStopSet: [
-    tabStopSet,
-    "A tab stop is invalid, two share a place, or its side needs the text direction",
-  ],
 };

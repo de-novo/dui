@@ -6,7 +6,7 @@
 // - `variable`: "Variable line height based on font metrics", the font's own (`normal`).
 // `loose`, `normal` and `tight` are multiples the reference does not give, and
 // `leading(increase:)` does not say what the increase is added to, so they stay unresolved.
-import { typeOf } from "./value-types.mjs";
+import { typeOf } from "./inputs.mts";
 
 const finite = (arg) =>
   arg && arg.unit === undefined && Number.isFinite(arg.value) ? arg.value : undefined;

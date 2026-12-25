@@ -2,7 +2,7 @@
 // rows. Each group names the document or source file its expected values come from.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { sdkTheme } from "../../adapters/native-map/named-values.mjs";
+import { sdkTheme } from "../../adapters/native-map/inputs.mts";
 import { convertElement } from "./convert.mjs";
 
 const from = {

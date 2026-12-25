@@ -2,7 +2,7 @@
 // (`RectangleCornerInsets` of SwiftUI). Measured on macOS 26.5: a side keeps clear of the larger
 // one of its two corners, by their widths at the leading and trailing side and by their heights at
 // the top and the bottom.
-import { typed } from "./value-types.mjs";
+import { typed } from "./inputs.mts";
 
 const SIDES = {
   top: ["topLeading", "topTrailing", "height"],
