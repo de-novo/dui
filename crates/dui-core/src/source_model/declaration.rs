@@ -56,8 +56,12 @@ pub enum StyleDeclarationProvenance {
     /// No declaration applies to the element; expansion copied the parent's value
     /// (CSS Cascade 5 §7.2). Recorded for the inherited vector styles, so that a drawing
     /// can leave them to its own inheritance: an element a `use` instantiates takes them
-    /// from the `use`, not from where it is defined (SVG 2 §5.6.2).
+    /// from the `use`, not from where it is defined (SVG 2 §5.6.2). Inside a drawing the
+    /// text color is recorded too, because `currentcolor` paints use it.
     Inherited,
+    /// The declaration says `currentcolor`, and the value is the color of this element. An
+    /// element a `use` instantiates has the color of the `use` instead.
+    CurrentColor,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
