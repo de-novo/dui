@@ -1,9 +1,12 @@
 //! What painting reads of the nodes of a page, by node id. Of most boxes that is the tag and
-//! the place in the source, which many boxes have in common, so equal entries are kept once.
+//! the place in the source, which many boxes have in common, so equal entries are kept once, also those of different cards.
 
+use super::alike::Alike;
 use serde_json::{Map, Value};
 use std::{
-    collections::{BTreeMap, HashMap},
+    cell::RefCell,
+    collections::BTreeMap,
+    hash::{DefaultHasher, Hash, Hasher},
     sync::Arc,
 };
 
@@ -15,34 +18,34 @@ const ORIGIN_ATTRIBUTES: [&str; 3] = [
     "data-dui-layout-read",
 ];
 
-#[derive(Clone, Default)]
-pub(crate) struct NodeTable {
-    nodes: BTreeMap<String, Arc<Value>>,
-    /// The different entries so far, by their text. Empty when all are collected.
-    known: HashMap<String, Arc<Value>>,
+thread_local! {
+    /// The different entries of all cards, by [`key`].
+    static KNOWN: RefCell<Alike<Value>> = RefCell::default();
 }
+
+#[derive(Clone, Default)]
+pub(crate) struct NodeTable(BTreeMap<String, Arc<Value>>);
 
 impl NodeTable {
     pub(crate) fn get(&self, id: &str) -> Option<&Value> {
-        self.nodes.get(id).map(Arc::as_ref)
+        self.0.get(id).map(Arc::as_ref)
     }
 
     pub(crate) fn values(&self) -> impl Iterator<Item = &Value> {
-        self.nodes.values().map(Arc::as_ref)
+        self.0.values().map(Arc::as_ref)
     }
 
     pub(super) fn insert(&mut self, id: String, entry: Value) {
-        let entry = self
-            .known
-            .entry(entry.to_string())
-            .or_insert_with(|| Arc::new(entry));
-        self.nodes.insert(id, entry.clone());
+        let entry = KNOWN.with_borrow_mut(|known| known.share(key(&entry), entry));
+        self.0.insert(id, entry);
     }
+}
 
-    /// Ends the collecting.
-    pub(super) fn settle(&mut self) {
-        self.known = HashMap::new();
-    }
+/// A number that equal entries share.
+fn key(entry: &Value) -> u64 {
+    let mut hasher = DefaultHasher::new();
+    entry.hash(&mut hasher);
+    hasher.finish()
 }
 
 /// The fields of a node without those that only say where its values come from.
@@ -71,7 +74,7 @@ impl std::ops::Index<&str> for NodeTable {
     type Output = Value;
 
     fn index(&self, id: &str) -> &Value {
-        &self.nodes[id]
+        &self.0[id]
     }
 }
 
@@ -86,7 +89,7 @@ mod tests {
         for (id, tag) in [("a", "div"), ("b", "div"), ("c", "p")] {
             table.insert(id.into(), json!({ "tag": tag }));
         }
-        assert!(Arc::ptr_eq(&table.nodes["a"], &table.nodes["b"]));
+        assert!(Arc::ptr_eq(&table.0["a"], &table.0["b"]));
         assert_eq!(table["c"], json!({"tag": "p"}));
     }
 
