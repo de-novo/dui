@@ -10,7 +10,7 @@ import { editedRow, editingNames, editsIn, editsOf } from "./edited-rows.mjs";
 import { branched, outlineOf, placedRow } from "./outline-rows.mjs";
 import { framed } from "./framed-pictures.mjs";
 import { DRESS, dressIn, dressOf, withLineColors } from "./row-dress.mjs";
-import { rowLabel, tintColor } from "./row-labels.mjs";
+import { rowLabel, tintColor } from "./tree.mts";
 import { inColumns } from "./form-rows.mjs";
 import { withCellLines } from "./list-separators.mjs";
 import { holds } from "./widgets.mts";

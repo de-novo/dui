@@ -7,6 +7,7 @@ use super::{
 };
 
 mod anchors;
+pub mod apple;
 mod bars;
 mod calls;
 mod carousel;

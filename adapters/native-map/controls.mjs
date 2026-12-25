@@ -1,12 +1,11 @@
+import { barSlots, settled, windowAt, arranged, listContent, layout, contextual, implied, withoutLimit, selectIn } from "./tree.mts";
 // Turns the facts of a platform widget into the `control` of a source-model element. The
 // table rules/controls/bindings.v1.json says which class is which control and what its
 // arguments mean; the look tables next to it say what the control looks like.
 import { bindingFor, changeRules, contentRules, lookOf, nameIn, themeRules } from "./content.mts";
 import { tintAt } from "./app-tint.mjs";
 import { withModelNames, withOwnConstraints } from "./auto-layout-tree.mjs";
-import { barSlots } from "./bar-items.mjs";
 import { calendarOf, calendarParts } from "./calendar-values.mjs";
-import { settled, windowAt, arranged, listContent, layout, contextual, implied, withoutLimit, selectIn } from "./tree.mts";
 import { asCall, withContentColors } from "./content-colors.mjs";
 import { withDeviceParts } from "./device-parts.mjs";
 import { iconsInside, usualIcons, withIcons } from "./icon-theme.mjs";

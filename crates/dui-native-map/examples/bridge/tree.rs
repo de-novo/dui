@@ -2,7 +2,7 @@ use dui_native_map::{
     FactValue as F,
     content::{
         Catalog,
-        widgets::{layout, panes, placement, selection},
+        widgets::{apple, apple::appearance, layout, panes, placement, selection},
     },
 };
 use serde::Deserialize;
@@ -26,7 +26,12 @@ pub enum Tree {
     Anchored,
     Beside,
     Standing,
-    Aligned,
+    Bar,
+    Top,
+    TabNumbers,
+    Tint,
+    Label,
+    Ground,
     Panes,
     Column,
 }
@@ -70,7 +75,16 @@ impl Tree {
                 v.at("gap"),
             )),
             Self::Standing => to_vec(&placement::standing(view, alignment)),
-            Self::Aligned => to_vec(&placement::aligned(items, alignment, false, &F::Null)),
+            Self::Bar => to_vec(&apple::arrange(
+                v.at("slots"),
+                v.string("kind").unwrap_or_default(),
+                v.at("values"),
+            )),
+            Self::Top => to_vec(&apple::top(items, v.at("bar"))),
+            Self::TabNumbers => to_vec(&appearance::numbers(v.at("bar"))),
+            Self::Tint => to_vec(&appearance::tint(view)),
+            Self::Label => to_vec(&appearance::label(view, rule, v.at("color"))),
+            Self::Ground => to_vec(&appearance::ground(view, v.at("alignment"))),
             Self::Panes => to_vec(&panes::panes(v.at("items"), rule)),
             Self::Column => to_vec(&panes::column(v.at("width"), rule, v.at("given"))),
         }

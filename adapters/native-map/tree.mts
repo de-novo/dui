@@ -30,8 +30,6 @@ export const overlay = (place: string, items: unknown[]) => tree("overlay", { pl
 export const isAnchored = (place: string) => tree("anchored", { place });
 export const beside = (view: object, items: unknown[], options: object) =>
   tree("beside", { view, items, ...options });
-export const aligned = (items: unknown[], alignment?: string) =>
-  tree("aligned", { items, alignment });
 export const standing = (view: object, alignment?: string) => tree("standing", { view, alignment });
 
 type Found = { slots: Record<string, unknown[]> };
@@ -148,3 +146,23 @@ export function listContent(node: ListView, items: unknown[], style: object[]) {
     style,
   });
 }
+
+export const barSlots = (slots: object, kind: string, values: object) =>
+  tree("bar", { slots, kind, values });
+export const topItem = (items: object[], bar?: object) => tree("top", { items, bar });
+export const tabItemNumbers = (bar?: object) => tree("tabNumbers", { bar });
+export const tintColor = (view: unknown) => (view == null ? undefined : tree("tint", { view }));
+export const rowLabel = (view: object, rule: object, color?: object) =>
+  tree("label", { view, rule, color });
+export const groundView = (view: unknown) => tree("ground", { view });
+export const groundActions = {
+  ground(
+    found: Found,
+    view: unknown,
+    { rule, given }: { rule: { ground: string; by: string }; given: Record<string, unknown> },
+  ) {
+    const shown = tree("ground", { view, alignment: given[rule.by] });
+    if (!shown) return false;
+    found.slots[rule.ground] = [shown];
+  },
+};
