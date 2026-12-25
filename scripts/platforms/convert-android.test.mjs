@@ -4,7 +4,7 @@ import test from "node:test";
 import registry from "../../rules/input/native.v1.json" with { type: "json" };
 import inputs from "../../rules/input/native-inputs/android.v1.json" with { type: "json" };
 import named from "../../rules/input/native-values/android.v1.json" with { type: "json" };
-import { sdkTheme } from "../../adapters/native-map/named-values.mjs";
+import { sdkTheme } from "../../adapters/native-map/inputs.mts";
 import { androidLayout } from "./android.mjs";
 import { convertElement } from "./convert.mjs";
 import { companions, factsFor, formsOf } from "./native-samples.mjs";

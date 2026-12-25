@@ -137,13 +137,17 @@ fn line_key(text: &str, line: &gpui::LineLayout, device: f32) -> String {
     )
 }
 
-/// The integer device offset a line at `origin` is painted at. Its coverage is built at
-/// the origin and moved by this offset, so the cache survives scrolling and panning.
-fn device_offset(origin: Point<Pixels>, device: f32) -> Point<Pixels> {
-    point(
-        px((f32::from(origin.x) * device).round() / device),
-        px((f32::from(origin.y) * device).round() / device),
-    )
+/// Where the pixels of a line at `origin` go: the device pixel its coverage is built from, in
+/// points, and how far inside of that pixel the line starts. Glyphs stand at parts of a pixel
+/// along the line and on whole ones across it, so the baseline is what is rounded. The coverage
+/// is moved by the offset, so the cache survives scrolling and panning by whole pixels.
+fn line_place(origin: Point<Pixels>, ascent: Pixels, device: f32) -> (Point<Pixels>, f32) {
+    let left = f32::from(origin.x) * device;
+    let column = left.floor();
+    let baseline = (f32::from(origin.y + ascent) * device).round();
+    let above = (f32::from(ascent) * device).round();
+    let offset = point(px(column / device), px((baseline - above) / device));
+    (offset, left - column)
 }
 
 /// Paints the background of every enclosing `background-clip: text` box through this line.
@@ -174,8 +178,8 @@ pub(crate) fn paint_backgrounds(
         return;
     }
     let device = window.scale_factor();
-    let offset = device_offset(origin, device);
-    let base = line_key(&line.text, line, device);
+    let (offset, start) = line_place(origin, line.ascent, device);
+    let base = format!("{start}/{}", line_key(&line.text, line, device));
     for (bounds, values, opacity) in backgrounds {
         // The box in the coordinates the raster is built in.
         let bounds = Bounds {
@@ -195,7 +199,7 @@ pub(crate) fn paint_backgrounds(
             crate::effects::insets(&values),
         );
         let painted = raster::paint_cached(key, offset, window, || {
-            let (mask, left, top) = crate::text_shadow::coverage(line, device, cx)?;
+            let (mask, left, top) = crate::text_shadow::coverage_from(line, device, start, cx)?;
             let mut out = Raster::over_mask(&mask, (left, top), device);
             if out.pixels.is_empty() {
                 return Some(out);
@@ -254,13 +258,12 @@ pub(crate) fn paint_glyphs(
     }
     let hard = edges == Edges::Hard;
     let device = window.scale_factor();
-    let left = f32::from(origin.x) * device;
-    // Hard-edged glyphs only start at whole pixels.
-    let column = if hard { left.round() } else { left.floor() };
-    let start = if hard { 0.0 } else { left - column };
-    let baseline = ((f32::from(origin.y) + f32::from(line.ascent)) * device).round();
-    let ascent = (f32::from(line.ascent) * device).round();
-    let offset = point(px(column / device), px((baseline - ascent) / device));
+    let (mut offset, mut start) = line_place(origin, line.ascent, device);
+    if hard {
+        // Hard-edged glyphs only start at whole pixels.
+        offset.x = px((f32::from(origin.x) * device).round() / device);
+        start = 0.0;
+    }
     let key = format!(
         "plain:{edges:?}|{start}|{color:08x}|{}",
         line_key(&line.text, line, device)
@@ -400,12 +403,13 @@ fn stroke_piece(
     line: &ShapedLine,
     range: std::ops::Range<usize>,
     width: f32,
-    device: f32,
+    (device, start): (f32, f32),
     sample: i32,
     cx: &App,
 ) -> Option<Piece> {
     let fine = device * sample as f32;
-    let (mask, left, top) = crate::text_shadow::coverage_of(line, fine, cx, range)?;
+    let place = (fine, start * sample as f32);
+    let (mask, left, top) = crate::text_shadow::coverage_of(line, place, cx, range)?;
     if mask.is_empty() {
         return Some((Vec::new(), (0, 0, 0, 0)));
     }
@@ -450,12 +454,12 @@ fn stroke_pieces(
     line: &ShapedLine,
     range: std::ops::Range<usize>,
     width: f32,
-    device: f32,
+    place: (f32, f32), // the device scale and where the line starts inside a pixel
     cx: &App,
     out: &mut Vec<Piece>,
 ) -> Option<()> {
     for sample in [SUPERSAMPLE, 2, 1] {
-        if let Some(piece) = stroke_piece(line, range.clone(), width, device, sample, cx) {
+        if let Some(piece) = stroke_piece(line, range.clone(), width, place, sample, cx) {
             out.push(piece);
             return Some(());
         }
@@ -464,8 +468,8 @@ fn stroke_pieces(
         return None;
     }
     let middle = range.start + range.len() / 2;
-    stroke_pieces(line, range.start..middle, width, device, cx, out)?;
-    stroke_pieces(line, middle..range.end, width, device, cx, out)
+    stroke_pieces(line, range.start..middle, width, place, cx, out)?;
+    stroke_pieces(line, middle..range.end, width, place, cx, out)
 }
 
 /// Joins stroke pieces into one raster. Where pieces overlap the stroke is their union,
@@ -532,15 +536,15 @@ pub(crate) fn paint_stroke(
         return;
     }
     let device = window.scale_factor();
-    let offset = device_offset(origin, device);
+    let (offset, start) = line_place(origin, line.ascent, device);
     let key = format!(
-        "stroke:{}|{width}|{color:08x}",
+        "stroke:{start}/{}|{width}|{color:08x}",
         line_key(&line.text, line, device)
     );
     let painted = raster::paint_cached(key, offset, window, || {
         let glyphs = line.runs.iter().map(|run| run.glyphs.len()).sum::<usize>();
         let mut pieces = Vec::new();
-        stroke_pieces(line, 0..glyphs, width, device, cx, &mut pieces)?;
+        stroke_pieces(line, 0..glyphs, width, (device, start), cx, &mut pieces)?;
         join_pieces(&pieces, raster::color_pixel(color), device)
     });
     if painted.is_none() {
@@ -554,6 +558,20 @@ pub(crate) fn paint_stroke(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_line_keeps_its_part_of_a_pixel_along_it_and_none_across_it() {
+        let at = |x: f32, y: f32, device: f32| {
+            let (offset, start) = line_place(point(px(x), px(y)), px(11.6), device);
+            (f32::from(offset.x), f32::from(offset.y), start)
+        };
+        assert_eq!(at(20.25, 30.0, 1.0), (20.0, 30.0, 0.25));
+        // The baseline is at 42.0, the top of 12 rows above it at 30, not at the rounded 30.4.
+        assert_eq!(at(20.75, 30.4, 1.0), (20.0, 30.0, 0.75));
+        // 30.6 + 11.6 is 42.2: the line does not go down with its top.
+        assert_eq!(at(20.0, 30.6, 1.0), (20.0, 30.0, 0.0));
+        assert_eq!(at(20.75, 30.0, 2.0), (20.5, 30.0, 0.5));
+    }
 
     #[test]
     fn a_box_that_applies_its_filter_is_open_for_its_text() {

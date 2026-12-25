@@ -2,6 +2,8 @@
 //! request into a buffer owned by this instance, then reads the reply before
 //! the next call. No host functions, WASI or foreign pointers.
 mod bridge;
+#[path = "bridge/inputs.rs"]
+mod inputs;
 use dui_native_map::drawing::{self, path};
 use dui_native_map::foundation::{
     color::color,
@@ -24,6 +26,7 @@ struct Input {
     value: Option<FactValue>,
     #[serde(default)]
     unit: FactUnit,
+    reader: Option<inputs::Reader>,
     matrix: Option<Operation>,
     drawing: Option<String>,
     shape: Option<Shape>,
@@ -48,6 +51,9 @@ fn convert(register: &Register, bytes: &[u8]) -> serde_json::Result<Vec<u8>> {
 }
 
 fn reply(register: &Register, input: Input) -> serde_json::Result<Vec<u8>> {
+    if let Some(reader) = input.reader {
+        return reader.reply(input.value.unwrap_or(FactValue::Null));
+    }
     if let Some(name) = input.drawing {
         return serde_json::to_vec(&input.value.as_ref().and_then(|v| bridge::convert(&name, v)));
     }
@@ -65,7 +71,6 @@ fn reply(register: &Register, input: Input) -> serde_json::Result<Vec<u8>> {
     };
     let kind = input.rule.kind.as_deref().unwrap_or_default();
     match kind {
-        "$imagePaint" => serde_json::to_vec(&value.and_then(drawing::image_paint)),
         "$particle" => serde_json::to_vec(&value.and_then(drawing::particle_image)),
         "$mesh" => serde_json::to_vec(&value.and_then(drawing::compose_mesh)),
         "$parse" => match path::parse(value.and_then(FactValue::text).unwrap_or_default()) {

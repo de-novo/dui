@@ -96,7 +96,9 @@ fn add_lines(
         .iter()
         .map(|fragment| fragment.y + fragment.height)
         .fold(0.0f64, f64::max);
-    let free_height = || (content.height - text_height - room_below(record, lines)).max(0.0);
+    // Text higher than its flex container overflows both edges in the middle and the top at the
+    // end (CSS Box Alignment 3 §5.4, "unsafe" by default).
+    let free_height = || content.height - text_height - room_below(record, lines);
     let vertical_shift = match record.inline_vertical_align.as_deref() {
         Some("center") => free_height() / 2.0,
         Some("end") | Some("flex-end") => free_height(),

@@ -215,7 +215,12 @@ impl Builder<'_> {
             return None;
         }
         let control = form_control_intrinsic_size(element, style, self.env, self.measurer);
-        let shared_width = control.width.clone().ok().filter(|_| width_share);
+        let shared_width = control
+            .width
+            .clone()
+            .ok()
+            .or(control.fallback_width)
+            .filter(|_| width_share);
         let mut proven = |auto: bool, axis: &str, size: Result<f64, String>| {
             if !auto {
                 return None;
@@ -232,7 +237,9 @@ impl Builder<'_> {
         // zero-box measure fallback. The missing axes remain unknown evidence;
         // they are never written as proven zero dimensions.
         Some(IntrinsicSize {
-            width: shared_width.or_else(|| proven(width_auto, "width", control.width)),
+            width: shared_width
+                .or_else(|| proven(width_auto, "width", control.width))
+                .or(control.fallback_width.filter(|_| width_auto)),
             height: proven(height_auto, "height", control.height),
             only_ratio: false,
             proportional: controls::kind_of(element) == Some(crate::controls::InputKind::Image),

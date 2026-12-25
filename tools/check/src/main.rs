@@ -1,0 +1,107 @@
+//! Repository checks. Run from the repository root.
+#![deny(clippy::unwrap_used, clippy::wildcard_enum_match_arm)]
+mod additive;
+mod catalog;
+mod column;
+mod deps;
+mod independence;
+mod licenses;
+mod matrix;
+mod schema;
+mod version;
+
+use serde::Deserialize;
+use std::{
+    env, fs,
+    path::{Path, PathBuf},
+    process::{Command, ExitCode},
+};
+
+type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
+
+fn main() -> ExitCode {
+    match run() {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("{error}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn run() -> Result {
+    let args: Vec<_> = env::args().skip(1).collect();
+    match args.first().map(String::as_str) {
+        Some("version") => version::check(args.iter().any(|s| s == "--published")),
+        Some("deps") => deps::check(),
+        Some("column") => column::run(args.iter().any(|s| s == "--write"), args.iter().any(|s| s == "--list")),
+        Some("column-docs") => column::update(args.iter().any(|s| s == "--check")),
+        Some("matrix") => matrix::run(args.iter().any(|s| s == "--check")),
+        Some("model") => schema::check(),
+        Some("additive") => additive::check(),
+        Some("catalog") => catalog::check(args.iter().any(|s| s == "--write")),
+        Some("licenses") => licenses::check(),
+        Some("style") => {
+            version::check(false)?;
+            independence::check()
+        }
+        Some("independence") => independence::check(),
+        _ => Err("usage: dui-check version [--published] | style | matrix [--check] | model | additive | column [--write | --list] | column-docs [--check] | deps | independence | catalog [--write] | licenses".into()),
+    }
+}
+
+#[derive(Deserialize)]
+struct Package {
+    name: String,
+    version: String,
+    dependencies: Vec<Dependency>,
+}
+
+#[derive(Deserialize)]
+struct Dependency {
+    name: String,
+    kind: Option<String>,
+}
+
+fn output(command: &mut Command) -> Result<String> {
+    let out = command.output()?;
+    if !out.status.success() {
+        return Err(String::from_utf8_lossy(&out.stderr)
+            .trim()
+            .to_owned()
+            .into());
+    }
+    Ok(String::from_utf8(out.stdout)?)
+}
+
+// With --no-deps the package list contains only workspace members.
+fn packages(manifest: &str) -> Result<Vec<Package>> {
+    #[derive(Deserialize)]
+    struct Metadata {
+        packages: Vec<Package>,
+    }
+    let json = output(Command::new("cargo").args([
+        "metadata",
+        "--locked",
+        "--no-deps",
+        "--format-version=1",
+        "--manifest-path",
+        manifest,
+    ]))?;
+    Ok(serde_json::from_str::<Metadata>(&json)?.packages)
+}
+
+fn rust_sources(dir: &Path) -> Result<Vec<PathBuf>> {
+    let mut files = vec![];
+    for entry in fs::read_dir(dir)? {
+        let entry = entry?;
+        let path = entry.path();
+        if entry.file_type()?.is_dir() {
+            files.extend(rust_sources(&path)?);
+        } else if path.extension().is_some_and(|s| s == "rs") {
+            files.push(path);
+        }
+    }
+    files.sort();
+    Ok(files)
+}

@@ -1,3 +1,4 @@
+import { cellFont } from "../cell-fonts.js";
 import { createHash } from "node:crypto";
 import { type SceneNode } from "../fixturelib.js";
 import { Style, files, sides, el, div, span, run, picture, pictures, png, CHECKER } from "./kit.js";
@@ -354,6 +355,23 @@ export function writingBaselinePictures(): void {
       div({ ...face, fontStyle: "italic", ...style }, "Ag Moon"),
       div({ ...face, fontStyle: "normal", ...style }, "Ag Moon"),
     ]);
+  }
+
+  {
+    // A colour font of our own whose three palettes are plain, for a light background and for
+    // a dark background (cell-palette.ttf).
+    const fonts = [cellFont("cell-palette.ttf", "DuiCellPalette")];
+    const face = { fontFamily: "DuiCellPalette", fontSize: "40px", lineHeight: "48px" };
+    for (const value of ["normal", "light", "dark"])
+      picture("fontPalette", value, [div({ ...face, fontPalette: value }, "AB")], {}, {}, fonts);
+    picture(
+      "fontPalette",
+      "inherit",
+      [div({ fontPalette: "dark" }, [div({ ...face, fontPalette: "inherit" }, "AB")])],
+      {},
+      {},
+      fonts,
+    );
   }
 
   for (const [property, fit, limit] of [

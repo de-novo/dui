@@ -304,6 +304,8 @@ impl Drawn {
         state.shown = screen.to_owned();
         state.turns.rest();
         state.turns.ask();
+        let revision = state.revision;
+        state.screens.set_computing(None, revision);
         state.page = Openness::Opening;
         state.read_after = None;
         // The old page ends here; its screen is one of the others now.
@@ -336,6 +338,7 @@ impl LiveState {
     fn server_spoke(&mut self) {
         let now = Instant::now();
         self.turns.rest();
+        self.screens.set_computing(None, self.revision);
         if self.screens.take_echo() {
             self.turns.echo(now);
         } else {
@@ -345,12 +348,13 @@ impl LiveState {
     }
 
     /// The page of the shown screen takes nothing in any more. One that was open has everything
-    /// that it loaded, and it is looked after whether the server has something else.
-    fn page_ended(&mut self) {
-        self.turns.rest();
+    /// that it loaded, and it is looked after whether the server has something else. Whether it
+    /// was taking something in.
+    fn page_ended(&mut self) -> bool {
         if self.page == Openness::Listening {
             self.page = Openness::Open;
         }
+        self.turns.rest()
     }
 
     /// What a page says before it listens is no answer to a save.

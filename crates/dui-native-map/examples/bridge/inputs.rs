@@ -1,0 +1,90 @@
+//! Tools only. Preserve member order and distinguish a missing result from a value.
+use dui_native_map::{
+    FactValue as F,
+    inputs::{self, AREA, ElementInputs, INPUTS, groups, shapes},
+};
+use serde::Deserialize;
+use serde_json::{Value as V, to_vec};
+
+#[derive(Deserialize)]
+#[serde(tag = "op", rename_all = "camelCase")]
+pub enum Reader {
+    Tables,
+    Lookup,
+    Resolve {
+        theme: F,
+    },
+    Expand,
+    Only {
+        keys: Vec<String>,
+    },
+    Hex,
+    Length {
+        signed: Option<bool>,
+        percent: Option<bool>,
+    },
+    Shape {
+        kind: String,
+        unit: Option<V>,
+        options: F,
+        element: ElementInputs,
+    },
+    Group {
+        kind: String,
+        element: ElementInputs,
+    },
+    TextTab,
+}
+
+impl Reader {
+    pub fn reply(self, value: F) -> serde_json::Result<Vec<u8>> {
+        let db = INPUTS
+            .as_ref()
+            .map_err(<serde_json::Error as serde::de::Error>::custom)?;
+        let name = value.text().unwrap_or_default();
+        match self {
+            Self::Tables => {
+                let kinds = AREA.kinds.iter().map(|k| k.name).collect::<Vec<_>>();
+                let sets = AREA
+                    .groups
+                    .iter()
+                    .map(|g| (g.name, g.unresolved))
+                    .collect::<Vec<_>>();
+                to_vec(&(db, kinds, sets, inputs::placement::siblings()))
+            }
+            Self::Lookup => {
+                let (candidates, family, defining) = db.lookup(name);
+                let layer = dui_native_map::drawing::layers::is_layer_input(name);
+                to_vec(&(candidates, family, defining, layer))
+            }
+            Self::Resolve { theme } => to_vec(&db.resolve(value.items(), &theme)),
+            Self::Expand => to_vec(&db.expand(value.items())),
+            Self::Only { keys } => {
+                let names = keys.iter().map(String::as_str).collect::<Vec<_>>();
+                to_vec(&shapes::only(&value.to_json(), &names).is_some())
+            }
+            Self::Hex => to_vec(&shapes::hex(&value.to_json())),
+            Self::Length { signed, percent } => to_vec(&shapes::length(
+                &value.to_json(),
+                signed.unwrap_or(true),
+                percent.unwrap_or(false),
+            )),
+            Self::Shape {
+                kind,
+                unit,
+                options,
+                element,
+            } => to_vec(&shapes::read(
+                &kind,
+                &value,
+                &unit.unwrap_or_default(),
+                &options,
+                &element,
+            )),
+            Self::Group { kind, element } => {
+                to_vec(&groups::combine(&kind, value.items(), &element))
+            }
+            Self::TextTab => to_vec(&groups::tab(&value.to_json())),
+        }
+    }
+}

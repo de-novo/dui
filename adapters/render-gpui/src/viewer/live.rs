@@ -46,6 +46,8 @@ pub enum LiveCondition {
     Current,
     /// The page of the screen is still being opened, and a file was saved since.
     Opening(String),
+    /// The page took in a change and computes for long already.
+    Computing,
     /// The picture is what the server has, but the server is silent about a saved file.
     Silent(String),
     /// The shown picture is not what the source says, and why.
@@ -61,6 +63,7 @@ impl LiveCondition {
             "loading" => Some(Self::Loading),
             "current" => Some(Self::Current),
             "opening" => Some(Self::Opening(reason())),
+            "computing" => Some(Self::Computing),
             "silent" => Some(Self::Silent(reason())),
             "failed" => Some(Self::Failed(reason())),
             "unbuilt" => Some(Self::Unbuilt(reason())),
@@ -73,6 +76,7 @@ impl LiveCondition {
             Self::Loading => "loading",
             Self::Current => "current",
             Self::Opening(_) => "opening",
+            Self::Computing => "computing",
             Self::Silent(_) => "silent",
             Self::Failed(_) => "failed",
             Self::Unbuilt(_) => "unbuilt",

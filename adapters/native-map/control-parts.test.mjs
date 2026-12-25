@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { convertElement } from "../../scripts/platforms/convert.mjs";
 import { controlParts, dressItems, splitFacts, waitsFor } from "./control-parts.mjs";
 import { bindingFor, controlTree } from "./controls.mjs";
-import { nativeAliases, nativeBundles } from "./native-inputs.mjs";
+import { nativeAliases, nativeBundles } from "./inputs.mts";
 
 const read = (path) =>
   JSON.parse(readFileSync(new URL(`../../rules/${path}`, import.meta.url), "utf8"));

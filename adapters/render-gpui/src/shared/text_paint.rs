@@ -187,7 +187,7 @@ impl SharedPainter<'_> {
             crate::transform::paint(
                 &pivot,
                 &transform,
-                true,
+                crate::transform::Owner::Box,
                 scale,
                 window,
                 cx,
@@ -373,11 +373,11 @@ impl SharedPainter<'_> {
         runs: &[TextRun],
         window: &Window,
     ) -> (ShapedLine, Arc<LineLayout>) {
-        let mut line = window.text_system().shape_line(
-            SharedString::from(text.to_string()),
-            px(text_font::glyph_size(&fragment.style, self.context.web)),
+        let mut line = super::web_line::shape(
+            window.text_system(),
+            text,
+            text_font::glyph_size(&fragment.style, self.context.web),
             runs,
-            None,
         );
         vertical_forms::apply(&mut line, (text, runs), &fragment.style);
         formula_text::apply(&mut line, fragment);

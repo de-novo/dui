@@ -1035,6 +1035,7 @@ dependencies = [
  "taffy",
  "unicode-bidi",
  "unicode-linebreak",
+ "unicode-properties",
  "unicode-segmentation",
 ]
 
@@ -1053,6 +1054,7 @@ dependencies = [
  "gpui_platform_apple",
  "gpui_platform_web",
  "gpui_renderer_wgpu",
+ "harfrust 0.5.2",
  "image",
  "objc2 0.6.5",
  "objc2-app-kit 0.3.2",

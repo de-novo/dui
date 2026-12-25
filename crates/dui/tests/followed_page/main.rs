@@ -10,6 +10,7 @@ mod map_of_routes;
 mod order_of_work;
 mod plain_site;
 mod routes;
+mod same_twice;
 mod saved_sources;
 mod state_that_draws;
 mod stuck;

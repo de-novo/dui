@@ -9,6 +9,7 @@
 mod areas;
 pub mod drawing;
 pub mod foundation;
+pub mod inputs;
 pub mod not_ported;
 
 pub use areas::{AREAS, converter};

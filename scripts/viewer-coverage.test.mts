@@ -1950,7 +1950,7 @@ test("runtime entry count follows the runtime loader budget", (t) => {
 
 test("runtime budgets match the CLI runtime resource loader", () => {
   const source = readFileSync(
-    new URL("../crates/dui/src/remote_resources/runtime.rs", import.meta.url),
+    new URL("../crates/dui/src/remote_resources/intake.rs", import.meta.url),
     "utf8",
   );
   const constant = (name: string) => {

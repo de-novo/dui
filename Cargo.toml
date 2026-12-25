@@ -16,6 +16,7 @@ members = [
   "crates/dui-app",
   "crates/dui",
   "tools/live-check",
+  "tools/check",
 ]
 resolver = "3"
 
@@ -53,6 +54,7 @@ png = "0.18.1"
 gif = { version = "=0.14.2", default-features = false, features = ["std"] }
 image-webp = { version = "=0.2.5", default-features = false }
 regex = "1.13.2"
+glob = "0.3.4"
 roxmltree = "0.20.0"
 url = "=2.5.4"
 rusqlite = { version = "0.43", features = ["bundled"] }

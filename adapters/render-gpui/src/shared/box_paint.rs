@@ -3,7 +3,7 @@
 use super::{
     background::paint_fill,
     border_image,
-    border_sides::{Stroke, border_sides, outline},
+    border_sides::outline,
     borders::{paint_border, paint_ring},
     box_extras, box_shadow, box_shape,
     clips::with_clip,
@@ -12,19 +12,16 @@ use super::{
     drawing::Part,
     fragment_parts, gap_rule,
     image_paint::{paint_image_node, paint_missing},
-    light_shadow, line_style,
+    light_shadow,
     painter::{SharedPainter, hidden},
     popover_arrow,
     radii::{EllipticalRadii, elliptical_radii, inset},
     row_stripes, scroll_indicators, shadow_outline,
-    style_values::{Rect, Values, edges, frame, keyword, with_opacity},
+    style_values::{Rect, Values, edges, frame, keyword},
 };
-use crate::{
-    hsla,
-    paint_order::{Painted, Styles},
-};
-use dui_layout::{BorderSide, BoxNode};
-use gpui::{App, Bounds, Edges, Window, point, px, size};
+use crate::paint_order::{Painted, Styles};
+use dui_layout::BoxNode;
+use gpui::{App, Window, px};
 
 impl<'a> SharedPainter<'a> {
     /// Draw the shadow, background and borders of an inline box, one line at a time. The box
@@ -147,65 +144,6 @@ impl<'a> SharedPainter<'a> {
         }
     }
 
-    /// The borders that the cells of a table share. Each line looks like the side of the
-    /// element it belongs to.
-    pub(super) fn paint_table_lines(&self, of: &Painted<'a>, window: &mut Window) {
-        for line in of.node.collapsed_borders.iter().flatten() {
-            let Some(values) = self.context.styles.get(&line.node_id) else {
-                continue;
-            };
-            let mut widths = Edges::default();
-            let side = match line.side {
-                BorderSide::Top => {
-                    widths.top = px(line.height as f32);
-                    0
-                }
-                BorderSide::Right => {
-                    widths.right = px(line.width as f32);
-                    1
-                }
-                BorderSide::Bottom => {
-                    widths.bottom = px(line.height as f32);
-                    2
-                }
-                BorderSide::Left => {
-                    widths.left = px(line.width as f32);
-                    3
-                }
-            };
-            let sides = border_sides(values, widths);
-            let rect = Bounds::new(
-                point(
-                    px((of.node.x + line.x) as f32),
-                    px((of.node.y + line.y) as f32),
-                ),
-                size(px(line.width as f32), px(line.height as f32)),
-            );
-            let Stroke { style, color, .. } = sides[side];
-            let Some(halves) = line_style::shared_halves(style, color) else {
-                paint_ring(rect, Default::default(), sides, of.opacity, window);
-                continue;
-            };
-            let upright = matches!(line.side, BorderSide::Left | BorderSide::Right);
-            for (index, color) in halves.into_iter().enumerate() {
-                let mut half = rect;
-                if upright {
-                    half.size.width *= 0.5;
-                    half.origin.x += half.size.width * index as f32;
-                } else {
-                    half.size.height *= 0.5;
-                    half.origin.y += half.size.height * index as f32;
-                }
-                crate::transform::fill_rect(
-                    window,
-                    half,
-                    Default::default(),
-                    with_opacity(hsla(color), of.opacity),
-                );
-            }
-        }
-    }
-
     /// The border image when one is drawn, the border lines otherwise.
     fn paint_border_lines(
         &self,
@@ -314,6 +252,7 @@ impl<'a> SharedPainter<'a> {
             || !node.inline_ellipses.is_empty()
             || bar.is_some()
             || self.is_image(node);
+        let inside_lines = self.inside_shared_lines(node);
         let mut fill = |window: &mut Window| {
             if !crate::effects::paint_background(
                 node,
@@ -333,7 +272,10 @@ impl<'a> SharedPainter<'a> {
                     with_clip(window, cell, Default::default(), &mut fill);
                 }
             }
-            None => fill(window),
+            None => match inside_lines {
+                Some(inside) => with_clip(window, inside, Default::default(), &mut fill),
+                None => fill(window),
+            },
         }
         row_stripes::paint(self, node, values, (rect, radii), opacity, window);
         popover_arrow::paint(node, values, opacity, window);

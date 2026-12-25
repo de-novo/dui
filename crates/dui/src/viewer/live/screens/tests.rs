@@ -375,6 +375,27 @@ fn a_save_without_a_word_of_the_server_stands_over_the_shown_screen_only() {
 }
 
 #[test]
+fn a_page_that_computes_for_long_is_not_called_current() {
+    let mut screens = screens();
+    screens.set_condition("b", Condition::Current, 4);
+    let said = |screens: &Screens, since| {
+        let news = screens.report(Some(since));
+        let of = |news: &Value| (news["screen"].clone(), news["condition"].clone());
+        news.iter().map(of).collect::<Vec<_>>()
+    };
+    screens.set_computing(Some("b"), 5);
+    assert_eq!(said(&screens, 4), [(json!("b"), json!("computing"))]);
+    screens.set_computing(Some("b"), 6);
+    assert!(said(&screens, 5).is_empty(), "nothing new");
+    // What is known to be wrong says more.
+    screens.set_condition("b", Condition::Failed("a".to_owned()), 7);
+    assert_eq!(said(&screens, 6), [(json!("b"), json!("failed"))]);
+    screens.set_condition("b", Condition::Current, 8);
+    screens.set_computing(None, 9);
+    assert_eq!(said(&screens, 8), [(json!("b"), json!("current"))]);
+}
+
+#[test]
 fn a_kept_page_opens_again_while_it_is_right() {
     let is_drawn = |screens: &Screens| screens.kept("b").map(|(_, is_drawn)| is_drawn);
     let mut screens = styled(false);

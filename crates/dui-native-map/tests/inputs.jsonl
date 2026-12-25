@@ -1,0 +1,69 @@
+{"kind":"boxShadows","value":[{"x":0,"y":2,"blur":4,"color":[0,0,0,64]}],"options":{"blur":"sigma"},"expected":{"kind":"keyword","value":"0px 2px 8px 0px #00000040"}}
+{"kind":"castDepth","value":"ThemeShadow","options":{"translation":"WinUI/UIElement.Translation","values":{"null":{"kind":"length","value":0,"unit":"dp"}},"derived":true},"siblings":{"translation":{"value":{"x":0,"y":0,"z":32}}},"expected":{"kind":"length","value":32,"unit":"dp"}}
+{"kind":"circle","value":"circle","options":{"width":"Flutter/widgets.SizedBox.width","height":"Flutter/widgets.SizedBox.height","skip":["rectangle"]},"siblings":{"width":{"value":40,"unit":"dp"},"height":{"value":40,"unit":"dp"}},"expected":{"kind":"length","value":50,"unit":"percent"}}
+{"kind":"circle","value":"circle","options":{"width":"Flutter/widgets.SizedBox.width","height":"Flutter/widgets.SizedBox.height","skip":["rectangle"]},"expected":null}
+{"kind":"clipRect","value":{"x":1,"y":2,"width":30,"height":40},"expected":{"kind":"clipShape","clips":[{"shape":{"xywh":{"x":{"value":1,"unit":"dp"},"y":{"value":2,"unit":"dp"},"width":{"value":30,"unit":"dp"},"height":{"value":40,"unit":"dp"}}}}]}}
+{"kind":"combination","value":{"start":{"value":true},"end":{"value":true}},"options":{"fields":{"start":"applyHeightToFirstAscent","end":"applyHeightToLastDescent"},"values":{"true,true":"none","false,true":"start","true,false":"end","false,false":"both"}},"expected":{"kind":"keyword","value":"none"}}
+{"kind":"edgeLine","value":{"width":{"value":4,"unit":"dp"},"color":{"value":[0,1,254,255]}},"options":{"edge":"bottom","fields":{"width":"width","color":"color"}},"expected":{"kind":"keyword","value":"inset 0px -4px 0px 0px #0001feff"}}
+{"kind":"equalTracks","value":2,"expected":{"kind":"tracks","tracks":[{"min":{"value":0,"unit":"px"},"max":{"fr":1}},{"min":{"value":0,"unit":"px"},"max":{"fr":1}}]}}
+{"kind":"families","value":["Noto Sans","serif"],"options":{"field":"families"},"expected":{"kind":"keyword","value":"\"Noto Sans\", serif"}}
+{"kind":"families","value":["Noto Sans","serif"],"options":{"first":"Flutter/painting.TextStyle.fontFamily","derived":true},"expected":null}
+{"kind":"fill","value":{"angle":90,"stops":[{"color":[0,1,254,255]},{"color":[0,0,255,255]}],"space":"oklab"},"options":{"field":"gradient"},"expected":{"kind":"fillLayers","layers":[{"paint":{"kind":"linearGradient","angle":90,"stops":[{"color":"#0001feff"},{"color":"#0000ffff"}],"interpolation":{"space":"oklab"}}}]}}
+{"kind":"fills","value":[{"color":[255,0,0,255]},{"color":[255,255,255,255]}],"expected":{"kind":"fillLayers","layers":[{"paint":{"kind":"solid","color":"#ff0000ff"}},{"paint":{"kind":"solid","color":"#ffffffff"}}]}}
+{"kind":"filters","value":[{"opacity":0.5}],"expected":{"kind":"filters","operations":[{"kind":"opacity","amount":0.5}]}}
+{"kind":"flexShare","value":1,"options":{"member":"grow"},"expected":{"kind":"number","value":1}}
+{"kind":"flutterFilter","value":{"sigmaX":3,"sigmaY":3},"expected":{"kind":"filters","operations":[{"kind":"blur","radius":{"value":3,"unit":"dp"}}]}}
+{"kind":"flutterFilter","value":{"sigmaX":3,"sigmaY":1},"expected":null}
+{"kind":"fontAxes","value":{"wdth":75},"expected":{"kind":"fontVariationAxes","axes":[{"tag":"wdth","value":75,"origin":"explicit"}]}}
+{"kind":"fontAxis","value":93,"options":{"axis":"wdth"},"expected":{"kind":"fontVariationAxes","axes":[{"tag":"wdth","value":93,"origin":"font-matching"}]}}
+{"kind":"fontFeatures","value":{"tnum":1},"expected":{"kind":"fontFeatures","settings":[{"tag":"tnum","value":1}]}}
+{"kind":"lengthOrNumber","value":1.5,"expected":{"kind":"number","value":1.5}}
+{"kind":"lineOrSpan","value":3,"options":{"field":"row.start"},"expected":{"kind":"number","value":3}}
+{"kind":"maskGlyph","value":"*","expected":{"kind":"keyword","value":"\"*\""}}
+{"kind":"matrix","value":[2,0,0,0,0,2,0,0,0,0,1,0,5,6,0,1],"expected":{"kind":"transforms","operations":[{"matrix3d":[2,0,0,0,0,2,0,0,0,0,1,0,5,6,0,1]}]}}
+{"kind":"objectTransforms","value":{"type":"RotateTransform","Angle":90},"options":{"sdk":"xaml"},"expected":{"kind":"transforms","operations":[{"rotate":{"degrees":90}}]}}
+{"kind":"scaledPx","value":12,"options":{"factor":1.3333333333333333},"expected":{"kind":"length","value":16,"unit":"px"}}
+{"kind":"strokeOffset","value":{"width":{"value":2,"unit":"dp"},"align":{"value":-1}},"options":{"fields":{"width":"width","align":"strokeAlign"}},"expected":{"kind":"length","value":-2,"unit":"dp"}}
+{"kind":"surfaceTint","value":[0,1,254,255],"options":{"surface":["Flutter/material.Material.color","Flutter/painting.BoxDecoration.color","Flutter/widgets.Container.color"],"height":"Flutter/material.Material.elevation","derived":true},"siblings":{"surface":{"value":[255,255,255,255]},"height":{"value":2,"unit":"dp"}},"expected":{"kind":"color","value":"#eeeeffff"}}
+{"kind":"surfaceTint","value":[0,1,254,255],"options":{"surface":["Flutter/material.Material.color","Flutter/painting.BoxDecoration.color","Flutter/widgets.Container.color"],"height":"Flutter/material.Material.elevation","derived":true},"expected":null}
+{"kind":"track","value":10,"unit":"dp","options":{"flexMinimum":0},"expected":{"kind":"tracks","tracks":[{"value":10,"unit":"dp"}]}}
+{"kind":"tracks","value":[{"value":10,"unit":"dp"},{"fr":2},"auto"],"options":{"flexMinimum":0},"expected":{"kind":"tracks","tracks":[{"value":10,"unit":"dp"},{"min":{"value":0,"unit":"px"},"max":{"fr":2}},"auto"]}}
+{"kind":"transforms","value":[{"rotate":{"value":45,"unit":"deg"}}],"expected":{"kind":"transforms","operations":[{"rotate":{"degrees":45}}]}}
+{"kind":"translateFraction","value":{"x":{"value":0.25},"y":{"value":0}},"options":{"fields":{"x":"dx","y":"dy"}},"expected":{"kind":"transforms","operations":[{"translate":{"x":{"value":25,"unit":"percent"},"y":{"value":0,"unit":"percent"}}}]}}
+{"kind":"quarterTurns","value":-5,"expected":{"kind":"number","value":3}}
+{"kind":"strokeAlign","value":-0.5,"expected":{"kind":"number","value":-0.5}}
+{"kind":"offsetPart","value":{"x":{"value":3,"unit":"dp"}},"options":{"axis":"dx","plus":1},"expected":{"kind":"length","value":4,"unit":"dp"}}
+{"kind":"reservedMargin","value":{"start":1,"end":2},"options":{"axis":"x"},"expected":{"kind":"lengthExpression","expression":{"kind":"sum","terms":[{"kind":"dimension","value":100,"unit":"percent"},{"kind":"dimension","value":-3,"unit":"px"}]}}}
+{"kind":"popoverRoom","value":true,"expected":{"kind":"keyword","value":"none"}}
+{"kind":"filterAmount","value":0.3,"options":{"filter":"contrast"},"expected":{"kind":"filters","operations":[{"kind":"contrast","amount":0.3}]}}
+{"kind":"filterHue","value":-15,"expected":{"kind":"filters","operations":[{"kind":"hueRotate","degrees":-15}]}}
+{"kind":"filterBlur","value":4,"unit":"dp","options":{},"expected":{"kind":"filters","operations":[{"kind":"blur","radius":{"value":4,"unit":"dp"}}]}}
+{"kind":"filterAdd","value":-0.25,"expected":{"kind":"filters","operations":[{"kind":"brightness","amount":0.666667},{"kind":"contrast","amount":1.5}]}}
+{"kind":"filterShadow","value":{"color":{"value":[20,30,40,255]},"radius":{"value":2,"unit":"dp"},"opacity":{"value":0.5}},"expected":{"kind":"filters","operations":[{"kind":"dropShadow","x":{"value":0,"unit":"dp"},"y":{"value":0,"unit":"dp"},"blur":{"value":4,"unit":"dp"},"color":"#141e2880"}]}}
+{"kind":"matrixTransform","value":[1,0,0,0,1,0,3,4,1],"expected":{"kind":"transforms","operations":[{"matrix3d":[1,0,0,0,0,1,0,0,0,0,1,0,3,4,0,1]}]}}
+{"kind":"turn","value":30,"options":{"yAxis":"up"},"expected":{"kind":"transforms","operations":[{"rotate":{"degrees":-30}}]}}
+{"kind":"frameOriginY","value":3,"options":{"yAxis":"up"},"expected":{"kind":"length","value":100,"unit":"percent"}}
+{"kind":"share","value":0.35,"expected":{"kind":"length","value":35,"unit":"percent"}}
+{"kind":"negativeDp","value":-4,"unit":"dp","options":{},"expected":{"kind":"length","value":4,"unit":"dp"}}
+{"kind":"exponent","value":0.3,"expected":{"kind":"number","value":1.349859}}
+{"kind":"scriptSteps","value":-2,"expected":{"kind":"length","value":-80,"unit":"percent"}}
+{"kind":"strokePercent","value":-3,"expected":{"kind":"length","value":0.03,"unit":"em"}}
+{"kind":"strokeOnly","value":4,"expected":{"kind":"color","value":"#00000000"}}
+{"kind":"underlineLine","value":["single","byWord"],"options":{"line":"line-through"},"expected":{"kind":"keyword","value":"line-through"}}
+{"kind":"underlineStyle","value":["single","patternDash"],"expected":{"kind":"keyword","value":"dashed"}}
+{"kind":"underlineStyle","value":["double","patternDash"],"expected":null}
+{"kind":"gradientFill","value":{"colors":[[255,0,0,255],[0,255,0,255]],"stops":null,"center":{"x":0.5,"y":0.5},"startAngle":45,"endAngle":405},"options":{},"sdkType":"angularGradient","expected":{"kind":"fillLayers","layers":[{"paint":{"kind":"conicGradient","fromAngle":135,"center":{"x":{"alignment":0.5},"y":{"alignment":0.5}},"stops":[{"color":"#ff0000ff","start":{"value":0,"unit":"percent"}},{"color":"#00ff00ff","start":{"value":100,"unit":"percent"}}]}}]}}
+{"kind":"gridItems","value":[{"size":{"value":{"fixed":{"value":30,"unit":"dp"}}},"spacing":{"value":4,"unit":"dp"}}],"expected":{"kind":"tracks","tracks":[{"value":30,"unit":"dp"}]}}
+{"kind":"gridItemGap","value":[{"size":{"value":{"fixed":{"value":30,"unit":"dp"}}},"spacing":{"value":4,"unit":"dp"}}],"expected":{"kind":"length","value":4,"unit":"dp"}}
+{"kind":"shapeRadius","value":{"kind":{"value":"capsule"}},"options":{"corner":"bottomLeft"},"sdkType":"box","expected":{"kind":"length","value":9999,"unit":"dp"}}
+{"kind":"shapeCorner","value":{"kind":{"value":"capsule"}},"options":{},"sdkType":"box","expected":{"kind":"keyword","value":"continuous"}}
+{"kind":"shapeOverflow","value":{"kind":{"value":"capsule"}},"options":{},"sdkType":"box","expected":{"kind":"keyword","value":"clip"}}
+{"kind":"concentricMinimum","value":{"minimum":{"value":4,"unit":"dp"}},"options":{},"sdkType":"concentricShape","expected":{"kind":"length","value":4,"unit":"dp"}}
+{"kind":"shapeClip","value":{"kind":{"value":"circle"}},"options":{},"sdkType":"inscribed","expected":{"kind":"clipShape","clips":[{"shape":{"circle":{"radius":"closestSide"}}}]}}
+{"kind":"shapeSquare","value":{"kind":{"value":"circle"}},"options":{},"sdkType":"inscribed","expected":{"kind":"length","value":50,"unit":"percent"}}
+{"kind":"maskedRadius","value":["layerMinXMinYCorner"],"options":{"yAxis":"down","corner":"TopLeft","radius":"iOS/QuartzCore.CALayer.cornerRadius"},"siblings":{"radius":{"value":8,"unit":"dp"}},"expected":{"kind":"length","value":8,"unit":"dp"}}
+{"kind":"safeAreaIgnore","value":{"regions":{"value":"all"},"edges":{"value":["leading","top"]}},"expected":{"kind":"keyword","value":"all top start"}}
+{"kind":"safeAreaRegions","value":["keyboard"],"expected":{"kind":"keyword","value":"container"}}
+{"kind":"extendedEdges","value":["left","bottom"],"options":{"direction":"rtl"},"expected":{"kind":"keyword","value":"container bottom end"}}
+{"kind":"appleLineHeight","value":{"exact":{"value":22,"unit":"dp"}},"options":{},"sdkType":"lineHeight","expected":{"kind":"length","value":22,"unit":"dp"}}
+{"kind":"lineHeightFactor","value":0,"expected":{"kind":"keyword","value":"none"}}

@@ -6,7 +6,7 @@ use super::{
     font_families::svg_text,
     images::Image,
     painter::SharedPainter,
-    radii::snap,
+    radii::{EllipticalRadii, circular_radii, snap},
     style_values::{Rect, Values, color_value},
 };
 use crate::{
@@ -18,7 +18,7 @@ use crate::{
 };
 use gpui::{Bounds, Window, point, px, size};
 use serde_json::Value;
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, sync::Arc};
 
 /// The pixels of a drawing: its columns, its rows and the pixels of one CSS px.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -41,6 +41,9 @@ type Drawn = [u32; 6];
 pub(super) struct InlineSvgDrawings {
     /// By node id, at the last zoom level each was drawn at.
     ready: BTreeMap<String, (Drawn, Vec<(Image, Share)>)>,
+    /// Those that are drawn under a transform, by node id, with the content box each was read
+    /// for.
+    read: BTreeMap<String, ([u32; 2], Arc<Vector>)>,
     /// The one that is not ready yet.
     begun: Option<(String, Drawn, Begun)>,
 }
@@ -146,6 +149,39 @@ fn place(area: Rect, [left, top, width, height]: Share) -> Rect {
 }
 
 impl SharedPaintContext {
+    fn vector(
+        &self,
+        (node, env): (&Value, &RenderEnv),
+        id: &str,
+        (width, height): (f32, f32),
+        (color, text): (Option<u32>, RootText),
+    ) -> Option<Vector> {
+        let root_box = Some((f64::from(width), f64::from(height)));
+        let whole = self.whole_drawing(id, node);
+        let svg = serialized_inline_svg_in_box(&whole, color, env, (root_box, text)).ok()?;
+        Vector::read(svg.as_bytes())
+    }
+
+    /// The drawing for a content box of `content` CSS pixels, read once.
+    fn read_drawing(
+        &self,
+        (node, env): (&Value, &RenderEnv),
+        content: (f32, f32),
+        ink: (Option<u32>, RootText),
+    ) -> Option<Arc<Vector>> {
+        let id = node.get("id")?.as_str()?;
+        let known = [content.0.to_bits(), content.1.to_bits()];
+        if let Some((of, vector)) = self.inline_svg.borrow().read.get(id)
+            && *of == known
+        {
+            return Some(vector.clone());
+        }
+        let vector = Arc::new(self.vector((node, env), id, content, ink)?);
+        let mut drawings = self.inline_svg.borrow_mut();
+        drawings.read.insert(id.into(), (known, vector.clone()));
+        Some(vector)
+    }
+
     /// The tiles of the drawing for a content box of `content` CSS pixels.
     fn drawing_tiles(
         &self,
@@ -177,10 +213,8 @@ impl SharedPaintContext {
             .filter(|(of, known, _)| of == id && *known == drawn)
             .map(|(_, _, begun)| begun);
         let begun = begun.or_else(|| {
-            let root_box = Some((f64::from(content.0), f64::from(content.1)));
-            let whole = self.whole_drawing(id, node);
-            let svg = serialized_inline_svg_in_box(&whole, color, env, (root_box, text)).ok()?;
-            Some(Begun::new(Vector::read(svg.as_bytes())?, grid, opacity))
+            let vector = self.vector((node, env), id, content, (color, text))?;
+            Some(Begun::new(vector, grid, opacity))
         });
         let mut tiles = Vec::new();
         if let Some(mut begun) = begun {
@@ -217,6 +251,60 @@ pub(super) fn tiles(
         .into_iter()
         .map(|(image, share)| (image, place(area, share)))
         .collect()
+}
+
+/// Paints an inline drawing at the pixels of the window onto which a transform puts it, so that
+/// no edge of it is resampled. `false` when it has to be drawn by itself first: without a
+/// transform, under a perspective, and when it takes longer than a frame has.
+pub(super) fn through_transform(
+    painter: &SharedPainter<'_>,
+    model_node: &Value,
+    values: &Values,
+    (area, radii, opacity): (Rect, EllipticalRadii, f32),
+    window: &mut Window,
+) -> bool {
+    if !crate::transform::active() || crate::color_filter::filtering() {
+        return false;
+    }
+    let Some(corners) = circular_radii(area, radii) else {
+        return false;
+    };
+    let unit = painter.scale;
+    let content = (
+        f32::from(area.size.width) / unit,
+        f32::from(area.size.height) / unit,
+    );
+    let ink = (color_value(values, "color"), svg_text(values));
+    let of = (model_node, painter.env);
+    let Some(vector) = painter.context.read_drawing(of, content, ink) else {
+        return false;
+    };
+    let device = window.scale_factor();
+    let scale = crate::transform::raster_stretch(area) * device * unit;
+    if !vector.is_quick(content, scale) {
+        return false;
+    }
+    let key = vec![
+        Arc::as_ptr(&vector) as usize as u64,
+        u64::from(opacity.to_bits()),
+    ];
+    let area = if painter.context.web {
+        crate::transform::onto_pixels_inside(area, device)
+    } else {
+        area
+    };
+    let drawn = vector.clone();
+    crate::transform::drawing(
+        window,
+        (area, corners),
+        area,
+        (key, vector),
+        |onto, size| {
+            let mut pixels = drawn.through(content, onto.pre_scale(unit, unit), size)?;
+            crate::paint_images::fade(&mut pixels, opacity);
+            Some(pixels)
+        },
+    )
 }
 
 /// The same for the pixels of a window. A browser puts the drawing on whole device pixels

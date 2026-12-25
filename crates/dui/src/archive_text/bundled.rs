@@ -7,8 +7,8 @@ use damascene_fonts_roboto::{ROBOTO_BOLD, ROBOTO_ITALIC, ROBOTO_MEDIUM, ROBOTO_R
 use dui_layout::font_matching::{WEB_FALLBACK, WEB_MONO, packaged_family};
 use dui_layout::{FontMetrics, TextFont, TextMeasure, TextStyle, shaped_text};
 use harfrust::{Feature, FontRef, ShapePlan, ShaperData, UnicodeBuffer};
-use rustybuzz::ttf_parser::Face;
 use std::{collections::HashMap, sync::LazyLock};
+use ttf_parser::Face;
 
 struct Font {
     face: Face<'static>,
@@ -151,10 +151,31 @@ fn sans_face(font: &TextFont) -> usize {
         .expect("bundled faces")
 }
 
+// The packaged faces contain no color emoji. Leave a real glyph alone,
+// including a page font (which is resolved before this fallback).
+fn missing_emoji<'a>(
+    text: &'a str,
+    font: &'a TextFont,
+) -> impl Iterator<Item = std::ops::Range<usize>> + 'a {
+    let face = primary(font);
+    shaped_text::emoji_clusters(text).filter(move |range| {
+        text[range.clone()].chars().any(|ch| {
+            face.for_char(font, ch)
+                .font()
+                .face
+                .glyph_index(ch)
+                .is_none()
+        })
+    })
+}
+
 pub(super) fn face_name(text: &str, font: &TextFont) -> &'static str {
     let main = primary(font);
     if text.is_ascii() {
         return main.name();
+    }
+    if missing_emoji(text, font).next().is_some() {
+        return "a missing emoji placeholder";
     }
     let mut chars = text.chars().map(|ch| main.for_char(font, ch));
     let first = chars.next().unwrap_or(main);
@@ -167,6 +188,15 @@ pub(super) fn face_name(text: &str, font: &TextFont) -> &'static str {
 
 pub(super) fn first(style: &TextStyle) -> (f64, f64) {
     primary(&style.font).font().metrics(style)
+}
+
+pub(super) fn field_widths(style: &TextStyle) -> Option<(f64, f64)> {
+    let font = primary(&style.font).font();
+    let advance = font.advance('x', style.font.size).filter(|x| *x > 0.)?;
+    Some(shaped_text::field_character_widths(
+        advance,
+        font.metrics(style).0,
+    ))
 }
 
 pub(super) fn metrics(style: &TextStyle) -> FontMetrics {
@@ -269,7 +299,20 @@ impl Bundled {
         let mut width = 0.;
         let (mut start, mut current) = (0, index);
         if !text.is_ascii() {
+            let mut emoji = missing_emoji(text, font).peekable();
             for (i, ch) in text.char_indices() {
+                if i < start {
+                    continue;
+                }
+                if let Some(range) = emoji.next_if(|r| r.start == i) {
+                    if i > start {
+                        width += self.advance(current, &text[start..i], size, &features);
+                    }
+                    width += shaped_text::emoji_em(size.into()).round() as f32;
+                    start = range.end;
+                    current = index;
+                    continue;
+                }
                 let next = index.for_char(font, ch);
                 if next != index {
                     let (a, b) = next.font().line(style);
@@ -285,7 +328,9 @@ impl Bundled {
                 }
             }
         }
-        width += self.advance(current, &text[start..], size, &features);
+        if start < text.len() {
+            width += self.advance(current, &text[start..], size, &features);
+        }
         let width = shaped_text::tracked_width(
             width.into(),
             text,

@@ -121,6 +121,10 @@ impl Viewer {
             let in_view = self.archive.in_view().iter();
             let in_view: Vec<_> = in_view.map(|&i| self.archive.cards[i].id()).collect();
             obj.insert("inView".into(), json!(in_view));
+            obj.insert(
+                "pendingCard".into(),
+                json!(painted.pending_card.map(|i| &self.archive.cards[i].route)),
+            );
             // Screens that do not show their exact picture yet.
             obj.insert("inexact".into(), json!(painted.pace.inexact()));
             obj.insert("waiting".into(), json!(painted.waiting));

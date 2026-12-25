@@ -496,6 +496,39 @@ pub(crate) fn warp(
     })
 }
 
+/// Pixels that are already those of `tile`, limited to `region`: each keeps as much of its alpha
+/// as four samples of it lie inside.
+pub(crate) fn cut_out(
+    mut pixels: Vec<u8>,
+    (width, height): (u32, u32),
+    to_screen: &Homography,
+    region: &Region,
+    [left, top, ..]: Extent,
+    scale: f64,
+) -> Option<Warped> {
+    let from_screen = invert(to_screen)?;
+    let places = (0..height).flat_map(|row| (0..width).map(move |column| (column, row)));
+    for (pixel, (column, row)) in pixels.as_chunks_mut::<4>().0.iter_mut().zip(places) {
+        if pixel[3] == 0 {
+            continue;
+        }
+        let (x, y) = (left as f64 + f64::from(column), top as f64 + f64::from(row));
+        let inside = SAMPLES.iter().filter(|(right, down)| {
+            apply(&from_screen, (x + right) / scale, (y + down) / scale)
+                .is_some_and(|(x, y)| region.contains(x, y))
+        });
+        pixel[3] = (u16::from(pixel[3]) * inside.count() as u16 / 4) as u8;
+    }
+    Some(Warped {
+        pixels,
+        width,
+        height,
+    })
+}
+
+/// The places in a pixel that are sampled.
+const SAMPLES: [Vertex; 4] = [(0.25, 0.25), (0.75, 0.25), (0.25, 0.75), (0.75, 0.75)];
+
 /// The premultiplied colour of the device pixel whose top-left corner is `(x, y)`: four
 /// samples per pixel give the edges of the warped area their coverage.
 fn supersampled(
@@ -505,9 +538,8 @@ fn supersampled(
     (x, y): Vertex,
     scale: f64,
 ) -> [f64; 4] {
-    const OFFSETS: [(f64, f64); 4] = [(0.25, 0.25), (0.75, 0.25), (0.25, 0.75), (0.75, 0.75)];
     let mut sum = [0.0; 4];
-    for (ox, oy) in OFFSETS {
+    for (ox, oy) in SAMPLES {
         let Some((lx, ly)) = apply(from_screen, (x + ox) / scale, (y + oy) / scale) else {
             continue;
         };
@@ -609,6 +641,27 @@ mod tests {
         };
         assert!(!region.contains(0.5, 0.5));
         assert!(region.contains(9.5, 0.5));
+    }
+
+    #[test]
+    fn made_pixels_keep_the_share_of_the_region_and_nothing_else_changes() {
+        let pixels = [9, 8, 7, 200].repeat(4);
+        let region = Region {
+            rounded: Some(((0.0, 0.0, 2.5, 2.0), [0.0; 4])),
+            ..Region::default()
+        };
+        // Two device pixels to a point, moved by a point: columns 2 to 6 are the region.
+        let moved = [[1.0, 0.0, 1.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
+        let made = cut_out(pixels, (4, 1), &moved, &region, [4, 1, 8, 2], 2.0).expect("pixels");
+        let shown: Vec<_> = made
+            .pixels
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|one| one[3])
+            .collect();
+        assert_eq!(shown, [200, 200, 200, 0]);
+        assert_eq!(made.pixels[..3], [9, 8, 7]);
     }
 
     #[test]
