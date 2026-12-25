@@ -1001,8 +1001,8 @@ pub enum StyleProperty {
     /// the last stop, tabs advance by `tabSize`. Inherited.
     TabStops,
     /// Which characters that draw nothing a native text system shows with a visible mark:
-    /// spaces, tabs, line breaks and control characters, as a text view's option to show
-    /// invisible or control characters sets it. Inherited.
+    /// spaces, tabs, other separators, line breaks, controls and Unicode default
+    /// ignorables. Inherited.
     InvisibleCharacterMarks,
     /// The form of a symbol (SwiftUI `symbolVariant`): enclosed, filled or slashed.
     SymbolVariant,

@@ -61,7 +61,7 @@ pub(super) struct TextRules {
     pub ruby: ruby::Rules,
     /// `invisibleCharacterMarks`: a space is drawn as `␣`, with the advance of that glyph
     /// (measured with `NSLayoutManager.showsInvisibleCharacters`).
-    pub shows_spaces: bool,
+    pub marks: crate::invisible_marks::Marks,
 }
 
 impl Default for TextRules {
@@ -83,7 +83,7 @@ impl Default for TextRules {
             trim: glyph_space::SpacingTrim::default(),
             unhyphenated: false,
             ruby: ruby::Rules::default(),
-            shows_spaces: false,
+            marks: Default::default(),
         }
     }
 }
@@ -179,14 +179,16 @@ impl TextRules {
             trim: glyph_space::SpacingTrim::of(style),
             unhyphenated: false,
             ruby: ruby::Rules::of(style),
-            shows_spaces: keyword(&style.values, sm::StyleProperty::InvisibleCharacterMarks)
-                .is_some_and(|marks| marks.split(' ').any(|mark| mark == "spaces")),
+            marks: crate::invisible_marks::Marks::of(keyword(
+                &style.values,
+                sm::StyleProperty::InvisibleCharacterMarks,
+            )),
         }
     }
 
     /// The character that is drawn for `ch`.
     pub fn shown(&self, ch: char) -> char {
-        if self.shows_spaces && ch == ' ' {
+        if self.marks.spaces && ch == ' ' {
             '␣'
         } else {
             ch
@@ -382,6 +384,7 @@ pub(super) fn glyph_shape(
         Some(_) | None => None,
     };
     let shape = crate::measure::GlyphShape {
+        mark: None,
         scale_x: number(sm::StyleProperty::GlyphScaleX)
             .filter(|scale| *scale > 0.0)
             .unwrap_or(1.0),

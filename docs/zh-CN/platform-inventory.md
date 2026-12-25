@@ -1,6 +1,7 @@
 [English](../en/platform-inventory.md) | 简体中文 | [한국어](../ko/platform-inventory.md)
 > 2026-12-26：英文版补充了 `environment.system`、iPhone 系统字体的上升部和下降部测量方法，以及行距和布局优先级的图片比较结果。本译文尚未同步。
 > 2026-12-26：英文版新增了 Flutter 行高和基线的 `fontMetricsRounding: line-from-bottom` 取整规则及测量用例。本译文尚未同步。
+> 2026-12-26：英文版新增了 `invisibleCharacterMarks` 的 `separators` 和 `ignorables` 以及 GTK 和 TextKit 的测量结果。本译文尚未同步。
 > 2026-12-25：英文版新增了更严格的图片比较规则（列出未参与比较的用例及其原因；4 x 4 pt 的方块全部不同，或文字行数不同，即为 `different`；在原位附近找不到的文字也为 `different`；4 x 4 pt 的方块朝同一方向偏差超过 9 级时最多为 `near`；外观未描述的变体为 `limited`；以及该规则的两个局限）。本译文尚未同步。
 > 2026-12-24：英文版新增了在没有 San Francisco 字体的系统上把 Cupertino 图片留给 Mac 判定的状态（`needsMac`），以及代替工具包自有图形的简单形状的说明。本译文尚未同步。
 > 2026-12-24：英文版新增了 GTK 树中编辑中单元格的编辑器（`editor`），以及用各自字体书写字体名称的字体选择器的说明。本译文尚未同步。

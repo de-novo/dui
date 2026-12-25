@@ -254,3 +254,40 @@ fn the_ends_of_a_selection_lie_on_its_first_and_its_last_line() {
         ("p/text", "p/text")
     );
 }
+
+#[test]
+fn marked_characters_select_their_source_bytes_and_actual_advances() {
+    let mut root = paragraph(
+        360.0,
+        vec![
+            (P::WhiteSpace, keyword("pre")),
+            (P::TabStops, keyword("start 90px")),
+            (
+                P::InvisibleCharacterMarks,
+                keyword("spaces tabs separators ignorables"),
+            ),
+        ],
+    );
+    let source = "a b\t\u{a0}\u{200b}\u{200b}c";
+    root.children = vec![text("p/text", source)];
+    for (start, ch) in source.char_indices() {
+        let (tree, selection) = select(root.clone(), (start, start + ch.len_utf8()));
+        let shown = lines(&tree);
+        let boxes = highlights(&selection);
+        assert_eq!(boxes.len(), 1, "{ch:?} {shown:?}");
+        let selected = boxes[0];
+        let run = &shown[selected.fragment];
+        if ch == ' ' {
+            assert_eq!(run.text, "a␣b");
+            assert_eq!(selected.left, run.x + width("a"));
+            assert_eq!(selected.right, run.x + width("a␣"));
+        } else if matches!(ch, '\t' | '\u{a0}' | '\u{200b}') {
+            assert_eq!(run.text, ch.to_string());
+            assert_eq!(selected.left, run.x);
+            assert_eq!(selected.right, run.x + run.width);
+            if ch == '\t' {
+                assert_eq!(selected.right, 90.0);
+            }
+        }
+    }
+}

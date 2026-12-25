@@ -242,6 +242,10 @@ impl SharedPainter<'_> {
             |color: Option<u32>| color.map_or(ink, |color| with_opacity(hsla(color), opacity));
         // The browser's own color of a placeholder is a fill color too.
         let fill = color_value(owner, "textFillColor").filter(|_| own_color.is_none());
+        if let Some(mark) = fragment.style.font.glyphs.and_then(|shape| shape.mark) {
+            super::invisible_marks::paint(node, fragment, mark, paint(fill), window, cx);
+            return;
+        }
         let mut runs = styled_runs(window.text_system(), &text, &fragment.style, context.web);
         for run in &mut runs {
             run.color = paint(fill);

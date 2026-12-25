@@ -19422,12 +19422,12 @@
     {
       "input": "GTK/TextTag.show-spaces",
       "property": "invisibleCharacterMarks",
-      "kind": "keyword",
+      "kind": "keywordSet",
       "values": {
         "none": "none",
-        "spaces": "spaces tabs line-breaks",
+        "spaces": "spaces tabs separators",
         "line-breaks": "line-breaks",
-        "ignorables": "controls"
+        "ignorables": "ignorables"
       }
     },
     {

@@ -390,6 +390,7 @@ pub(in crate::engine) struct InlineToken {
     /// The area that the text of the block flows around. Only the first token has it.
     pub(in crate::engine) exclusion: Option<std::sync::Arc<super::exclusion::Exclusion>>,
     pub(in crate::engine) unsupported_word_break: bool,
+    pub(in crate::engine) unknown_mark: bool,
     /// Automatic hyphenation has no rules for the language of a word here.
     pub(in crate::engine) unhyphenated: bool,
     /// More width that must fit for the token to stay on a line that began before it.

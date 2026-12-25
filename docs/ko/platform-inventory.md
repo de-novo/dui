@@ -1,6 +1,7 @@
 [English](../en/platform-inventory.md) | [简体中文](../zh-CN/platform-inventory.md) | 한국어
 > 2026-12-26: 영어판에 `environment.system`, iPhone 시스템 글꼴의 어센트와 디센트 측정 방법, 줄 간격과 레이아웃 우선순위의 그림 비교 결과가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-26: 영어판에 Flutter의 줄 높이와 기준선을 계산하는 `fontMetricsRounding: line-from-bottom` 규칙과 측정 사례가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-26: 영어판에 `invisibleCharacterMarks`의 `separators`와 `ignorables`, GTK와 TextKit의 측정 결과가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-25: 영어판에 더 엄격해진 그림 비교 규칙이 추가되었다(비교하지 않은 케이스를 이유와 함께 표시, 4 x 4 pt가 통째로 다르거나 글자의 줄 수가 다르면 `different`, 제자리 근처에 없는 글자도 `different`, 4 x 4 pt가 한쪽으로 9단계 넘게 다르면 최대 `near`, 룩이 모르는 변형은 `limited`, 규칙의 두 한계). 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 San Francisco 글꼴이 없는 시스템에서 Cupertino 그림을 Mac에 맡기는 상태(`needsMac`)와 툴킷 고유 그림을 대신하는 도형의 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 GTK 트리에서 편집 중인 셀의 편집기(`editor`)와 글꼴 이름을 제 서체로 쓰는 글꼴 선택기의 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
