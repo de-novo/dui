@@ -3,7 +3,8 @@
 
 use super::block::collect_declarations;
 use super::pending_substitution::{
-    keyframe_pending_substitution_targets_known, shorthand_without_local_longhand_expansion,
+    keyframe_pending_substitution_targets_known, listed_longhands,
+    shorthand_without_local_longhand_expansion,
 };
 use super::table::{Context, WalkState};
 use super::text::keyframes_name_text;
@@ -118,7 +119,7 @@ fn offset<S: Stylesheet + ?Sized>(file: &S, part: Ast<'_>) -> Option<f64> {
 /// targets of a pending substitution.
 fn targets_known(declaration: &m::BuiltCssDeclaration) -> bool {
     let name = &declaration.css_property;
-    if name.starts_with("--") {
+    if name.starts_with("--") || listed_longhands(name).is_some() {
         true
     } else if declaration.from.text.to_ascii_lowercase().contains("var(") {
         keyframe_pending_substitution_targets_known(declaration)
@@ -193,7 +194,11 @@ pub(super) fn statement<S: Stylesheet + ?Sized>(
         .flat_map(|declaration| {
             (declaration.longhands.iter()).chain(&declaration.omitted_longhand_resets)
         })
-        .map(|longhand| longhand.css_property.clone())
+        .flat_map(|longhand| {
+            let name = longhand.css_property.as_str();
+            let listed = listed_longhands(name).unwrap_or_default();
+            listed.into_iter().chain([name]).map(str::to_owned)
+        })
         .collect();
     let properties_unknown = list.is_none()
         || state.has_unrecoverable_error(node.start_byte(), node.end_byte())

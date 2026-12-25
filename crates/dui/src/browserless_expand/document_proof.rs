@@ -6,7 +6,7 @@ use super::{
     evidence_values::json_u64,
     mapped_page::static_document_component,
     routes::{normalized_url_path, settled_url_matches_route},
-    shipped_identity::shipped_paths,
+    shipped_identity::DocumentElements,
 };
 use dui_core::source_model::SourceModel;
 use serde_json::{Map, Value, json};
@@ -46,7 +46,9 @@ pub(super) fn validate_static_document_execution(
         })?;
     check_scripts_ran(execution, scripts)?;
     check_lifecycle(execution)?;
-    check_script_mutations(execution, mount, scripts)
+    // The scripts may change the document as they like: the executed page is the truth. Each element
+    // that they added has to be told from the shipped ones.
+    DocumentElements::of(execution).map(drop)
 }
 
 fn check_scripts_ran(execution: &Value, scripts: &Map<String, Value>) -> Result<(), String> {
@@ -96,59 +98,6 @@ fn check_lifecycle(execution: &Value) -> Result<(), String> {
     ]);
     if lifecycle.get("events") != Some(&expected_events) {
         return Err(lifecycle_invalid());
-    }
-    Ok(())
-}
-
-fn check_script_mutations(
-    execution: &Value,
-    mount: &Map<String, Value>,
-    scripts: &Map<String, Value>,
-) -> Result<(), String> {
-    // A move preserves object identity. Auxiliary nodes must have been
-    // accounted for at the mutation checkpoint and in the selected tree.
-    let invalid = || {
-        "execution-proof-missing: document scripts did not only mutate the shipped markup"
-            .to_owned()
-    };
-    let count = |key: &str| scripts.get(key).and_then(Value::as_u64).ok_or_else(invalid);
-    let added = count("addedElementCount")?;
-    let moved = count("reinsertedElementCount")?;
-    let connected = count("connectedGeneratedCount")?;
-    let detached = count("detachedGeneratedCount")?;
-    if count("unprovenMutationCount")? != 0
-        || moved
-            .checked_add(connected)
-            .and_then(|n| n.checked_add(detached))
-            .is_none_or(|n| n > added)
-        || (added > moved && connected == 0 && detached == 0)
-        || (count("nonShellMutationCount")? != 0 && connected == 0 && detached == 0)
-    {
-        return Err(invalid());
-    }
-    if added > 0 {
-        let (_, accounted) = shipped_paths(execution).map_err(|_| invalid())?;
-        if accounted != connected {
-            return Err(invalid());
-        }
-        if has_runtime_additions(scripts) {
-            if mount
-                .get("initialShellMarkupReplaced")
-                .and_then(Value::as_bool)
-                != Some(false)
-                || count("detachedShippedElementCount")?
-                    != json_u64(scripts.get("runtimeIconCount"))
-                || detached != 0
-                || count("reinsertedGeneratedElementCount")? != 0
-                || (json_u64(scripts.get("runtimeIconCount")) > 0 && moved != 0)
-                || execution["settled"] != true
-            {
-                return Err(invalid());
-            }
-            if !every_resource_is_resolved(&execution["network"]) {
-                return Err(UNRESOLVED_DOCUMENT_RESOURCES.into());
-            }
-        }
     }
     Ok(())
 }
@@ -348,27 +297,3 @@ pub(super) fn static_document_root_proof(node: &Value, tag: Option<&str>) -> boo
                     && provenance.get("confidence").and_then(Value::as_str) == Some("high")
             })
 }
-
-/// Whether every request of the document has the answer a browser has. That is so for a font
-/// whose bytes are known and are no usable font: a browser refuses them too.
-fn every_resource_is_resolved(network: &Value) -> bool {
-    let refused_font = |request: &Value| request["type"] == "font" && request["sha256"].is_string();
-    network["pending"].as_array().is_some_and(Vec::is_empty)
-        && network["failed"]
-            .as_array()
-            .is_some_and(|failed| failed.iter().all(refused_font))
-}
-
-pub(super) fn has_runtime_additions(scripts: &Map<String, Value>) -> bool {
-    [
-        "runtimeOnlyLeafCount",
-        "runtimeAccessibilityCount",
-        "runtimeContainerCount",
-        "runtimeIconCount",
-    ]
-    .iter()
-    .any(|key| json_u64(scripts.get(*key)) > 0)
-}
-
-pub(super) const UNRESOLVED_DOCUMENT_RESOURCES: &str =
-    "execution-input-missing: runtime document additions have unresolved resources";

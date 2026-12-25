@@ -59,7 +59,7 @@ pub(in crate::engine) fn inline_content_for_parts(
         mut items, chars, ..
     } = collector;
 
-    let mut chars = collapse_across_boxes(chars);
+    let mut chars = collapse_across_boxes(&items, chars);
     if let Some(part) = parts.first() {
         bidi::resolve(
             &mut chars,

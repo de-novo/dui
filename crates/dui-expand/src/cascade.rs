@@ -109,10 +109,10 @@ pub(crate) use line_widths::{border_width_keyword_value, outline_width_keyword_v
 pub(crate) use logical_competitors::logical_competitors;
 pub(crate) use media::media_state;
 pub(crate) use precedence::cascade_layer_order_position;
+pub use presentation::is_misspelled_svg_presentation_attribute;
 pub(crate) use property_names::{
     model_properties_for_css_property, model_property_for_css_property, style_css_property,
 };
-pub use presentation::is_misspelled_svg_presentation_attribute;
 pub use report::{BuiltCssCascadeReport, BuiltCssUndecidedContainerRule};
 pub(crate) use style_evidence::web_document_input;
 pub(crate) use unmodeled::is_handled_css_property;

@@ -201,6 +201,10 @@ fn text_size(
     }
     let floats = &context.float_rects;
     let (mut used, height) = token_size(context, width, line_height, floats, context.max_lines);
+    // CSS 2.1 §10.3.5: the preferred width breaks no line, so the floats stand beside the text.
+    if !width.min_content && width.limit.is_none() && used > 0.0 {
+        used += context.floats_on_line;
+    }
     // The end of a cut text takes the room of its line, not only that of the words that fit.
     let cut = || {
         context.fills_last_line && token_size(context, width, line_height, floats, None).1 > height

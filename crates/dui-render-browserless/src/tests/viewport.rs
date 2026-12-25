@@ -67,6 +67,7 @@ observer.observe(target);
         wall_backstop: None,
         memory_cap_bytes: 512 * 1024 * 1024,
         output_size_cap_bytes: 64 * 1024 * 1024,
+        opened_with: None,
         cancellation: None,
     };
     let mut renderer = BrowserlessRenderer::new();
@@ -172,6 +173,7 @@ setTimeout(() => {}, 600);
         wall_backstop: None,
         memory_cap_bytes: 512 * 1024 * 1024,
         output_size_cap_bytes: 64 * 1024 * 1024,
+        opened_with: None,
         cancellation: None,
     };
     let mut renderer = BrowserlessRenderer::new();
@@ -250,6 +252,7 @@ fn run_sweep_fixture(script: &str, state: serde_json::Value) -> serde_json::Valu
         wall_backstop: None,
         memory_cap_bytes: 512 * 1024 * 1024,
         output_size_cap_bytes: 64 * 1024 * 1024,
+        opened_with: None,
         cancellation: None,
     };
     let mut renderer = BrowserlessRenderer::new();

@@ -39,8 +39,7 @@ mod viewport;
 mod viewport_reads;
 
 pub use cascade::{
-    BuiltCssCascadeReport, BuiltCssUndecidedContainerRule,
-    is_misspelled_svg_presentation_attribute,
+    BuiltCssCascadeReport, BuiltCssUndecidedContainerRule, is_misspelled_svg_presentation_attribute,
 };
 pub use environment::safe_area_input;
 pub use environment_layer::{chromium_font_size_minimums, valid_bcp47_language_tag};

@@ -15,6 +15,14 @@ pub struct FontMaterializeOutcome {
     pub linked: usize,
 }
 
+impl std::ops::AddAssign for FontMaterializeOutcome {
+    fn add_assign(&mut self, other: Self) {
+        self.copied += other.copied;
+        self.bytes += other.bytes;
+        self.linked += other.linked;
+    }
+}
+
 use dui_core::source_model::{font_extension, font_magic_matches};
 
 fn font_asset_name_parts(asset: &str) -> Option<(&str, &'static str)> {

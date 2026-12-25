@@ -76,6 +76,9 @@ pub(crate) fn follow(
         .arg("--follow")
         .stdin(Stdio::piped())
         .stderr(Stdio::null());
+    if let Some(file) = &job.opened_with {
+        command.arg("--opened-with").arg(file);
+    }
     let mut child = command.spawn()?;
     let lines = child.stdout.take();
     let _worker = Worker::new(child, job.cancellation.clone());
@@ -128,7 +131,9 @@ impl Fact {
     fn read(line: &str, folder: &Path) -> Option<Self> {
         let fact: Value = serde_json::from_str(line).ok()?;
         match fact["follow"].as_str()? {
-            "reload" if fact["because"] == "memory" => Some(Self::Renewed),
+            "reload" if matches!(fact["because"].as_str(), Some("memory" | "errors")) => {
+                Some(Self::Renewed)
+            }
             "reload" => Some(Self::Reload),
             "unchanged" => Some(Self::Unchanged),
             // The worker waits until the server is back, and asks for a reload then.
@@ -197,10 +202,10 @@ mod tests {
             Some(Fact::Settled { file, .. }) if file == Path::new("/private/worker/out.1")
         ));
         assert!(matches!(read(r#"{"follow":"reload"}"#), Some(Fact::Reload)));
-        assert!(matches!(
-            read(r#"{"follow":"reload","because":"memory"}"#),
-            Some(Fact::Renewed)
-        ));
+        for because in ["memory", "errors"] {
+            let line = format!(r#"{{"follow":"reload","because":"{because}"}}"#);
+            assert!(matches!(read(&line), Some(Fact::Renewed)), "{because}");
+        }
         assert!(matches!(
             read(r#"{"follow":"broken","reason":"a.ts:1:2"}"#),
             Some(Fact::Broken { reason }) if reason == "a.ts:1:2"

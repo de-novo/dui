@@ -14,3 +14,4 @@ pub(super) mod node;
 pub(super) mod record;
 pub(super) mod root;
 pub(super) mod table_role;
+mod text_run;

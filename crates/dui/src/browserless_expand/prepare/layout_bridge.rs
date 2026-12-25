@@ -16,6 +16,7 @@ use super::{
     bridge_report::{BridgeReport, MAX_ROUNDS},
     first_run::{ExecutedRun, RecoveredReads, layout_options},
     kept_answers::{self, KeptAnswers, StartingAnswers},
+    last_layout::LastLayout,
     live_replies::{LiveLayout, LiveReplies},
     measurement_schedule::MeasurementSchedule,
     plan::ExecutionPlan,
@@ -31,6 +32,7 @@ use std::{
     sync::Arc,
 };
 
+mod repetition;
 mod round;
 use round::RoundEnd;
 
@@ -82,9 +84,16 @@ pub(super) struct LayoutBridge<'a> {
     schedule: MeasurementSchedule,
     replies: LiveReplies,
     given: GivenMeasurements,
+    /// The paths that the live replies of the current execution could answer.
+    given_paths: BTreeSet<String>,
     report: BridgeReport,
     canvas_sizes: BTreeMap<String, (f64, f64, f64)>,
     known: KnownGeometry,
+    /// The digests of the font files that the current run loaded.
+    loaded_fonts: BTreeSet<String>,
+    /// Whether the run before had the same ones. The live layouts of the current run used those.
+    fonts_stayed: bool,
+    last: Option<LastLayout>,
     /// A document that stays open cannot run again.
     stays_open: bool,
     /// What the first execution was given, when it did not start with nothing.
@@ -139,12 +148,19 @@ impl<'a> LayoutBridge<'a> {
             ),
             replies: LiveReplies::new(),
             given: told.map(GivenMeasurements::of).unwrap_or_default(),
+            given_paths: start
+                .as_ref()
+                .map(|start| start.reply_paths().clone())
+                .unwrap_or_default(),
             report: BridgeReport::default(),
             canvas_sizes: BTreeMap::new(),
             known: KnownGeometry {
                 given: told.cloned(),
                 ..KnownGeometry::default()
             },
+            loaded_fonts: BTreeSet::new(),
+            fonts_stayed: false,
+            last: None,
             stays_open: false,
             kept: None,
             kept_place: kept_answers::place(request, plan),
@@ -173,7 +189,7 @@ impl<'a> LayoutBridge<'a> {
     ) -> Result<Option<ExpandedModel>, BridgeStop> {
         let directory = tempfile::tempdir().map_err(internal)?;
         let feedback_path = directory.path().join("measurements.json");
-        let mut settled = self.rounds(run, &feedback_path);
+        let (mut settled, second) = self.rounds_and_second_run(run, &feedback_path);
         // Answers that lead nowhere may not decide what the page comes to.
         if self.start.is_some() && !(settled.is_ok() && self.report.converged) {
             self.begin_again(run, recovered)?;
@@ -189,6 +205,12 @@ impl<'a> LayoutBridge<'a> {
             kept_answers::keep(place, kept.filter(|_| !has_fonts));
         }
         check_result(&run.output, recovered)?;
+        if let Some(difference) = self.check_repetition(run, second, &feedback_path)? {
+            if let Some(expanded) = &mut expanded {
+                expanded.model.diagnostics.push(difference.clone());
+            }
+            run.model.diagnostics.push(difference);
+        }
         attach_canvas_layout_evidence(&mut run.output, expanded.as_mut(), &self.canvas_sizes);
         if non_finite_layout_answers(&run.output).is_some()
             && let Some(expanded) = expanded.as_mut()
@@ -211,9 +233,11 @@ impl<'a> LayoutBridge<'a> {
         self.schedule = MeasurementSchedule::new(recovered);
         self.replies = LiveReplies::new();
         self.given = GivenMeasurements::default();
+        self.given_paths.clear();
         self.report = BridgeReport::default();
         self.known = KnownGeometry::default();
         self.kept = None;
+        self.last = None;
         let (output, model) = execute_probe_detailed(
             self.context,
             self.source,
@@ -233,14 +257,14 @@ impl<'a> LayoutBridge<'a> {
         run: &mut ExecutedRun,
         feedback_path: &Path,
     ) -> Result<Option<ExpandedModel>, BridgeStop> {
-        self.fonts
-            .set_runtime_fonts(runtime_fonts::blobs(&run.output));
+        self.take_fonts(run);
         for round in 1..=MAX_ROUNDS {
             let routes = self.snapshot_routes(run);
             match self.measure_round(round, run, &routes)? {
                 RoundEnd::Finished(result) => return Ok(result.map(|model| *model)),
                 RoundEnd::Replay {
                     feedback,
+                    expansion,
                     reply_paths,
                 } => {
                     let bytes = serde_json::to_vec(&feedback).map_err(internal)?;
@@ -248,14 +272,24 @@ impl<'a> LayoutBridge<'a> {
                     let (output, model) = self
                         .replay(&routes, feedback_path.to_owned(), &reply_paths)
                         .map_err(BridgeStop::Probe)?;
-                    run.replace(output, model);
+                    let before = run.replace(output, model);
+                    let fonts = std::mem::take(&mut self.loaded_fonts);
                     self.known.given = Some(feedback);
-                    self.fonts
-                        .set_runtime_fonts(runtime_fonts::blobs(&run.output));
+                    self.given_paths = reply_paths;
+                    self.take_fonts(run);
+                    self.fonts_stayed = self.loaded_fonts == fonts;
+                    self.last = Some(LastLayout::new(round, before, fonts, *expansion));
                 }
             }
         }
         Ok(None)
+    }
+
+    /// Measures from now on with the fonts that `run` loaded itself.
+    fn take_fonts(&mut self, run: &ExecutedRun) {
+        let fonts = runtime_fonts::blobs(&run.output);
+        self.loaded_fonts = fonts.keys().cloned().collect();
+        self.fonts.set_runtime_fonts(fonts);
     }
 
     fn snapshot_routes(&self, run: &ExecutedRun) -> SnapshotRoutes<'a> {

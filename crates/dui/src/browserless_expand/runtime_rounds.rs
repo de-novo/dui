@@ -1,16 +1,17 @@
 //! Owns repeating an execution until its routing, session and remote resources are answered.
 
 use super::{
-    document_proof::{UNRESOLVED_DOCUMENT_RESOURCES, execution_completed_without_fatal_error},
+    document_proof::execution_completed_without_fatal_error,
     pending_requests::{
         annotate_unproven_pending_requests, context_with_response_mocks,
-        derived_response_mocks_for, pending_document_images_only, response_mocks_absent_from_state,
+        derived_response_mocks_for, response_mocks_absent_from_state,
     },
     probe::execute_probe,
     probe_context::{ProbeContext, ProbeFailure},
     routes::{hash_route_url, observed_routing_mode_from_output, route_from_url},
     session_material::with_needed_session,
     session_retry::{lacks_a_session, session_retry},
+    tree_validation::MOUNT_UNPROVEN,
 };
 use dui_core::source_model::SourceModel;
 use dui_ports::BrowserlessExecutionJob;
@@ -94,6 +95,7 @@ fn observe_boot_routing_mode(context: &ProbeContext) -> Option<String> {
         wall_backstop: None,
         memory_cap_bytes: context.memory_cap_bytes,
         output_size_cap_bytes: 64 * 1024 * 1024,
+        opened_with: context.opened_with.clone(),
         cancellation: context.cancellation.clone(),
     };
     let mut renderer = dui_render_browserless::BrowserlessRenderer::new();
@@ -102,11 +104,6 @@ fn observe_boot_routing_mode(context: &ProbeContext) -> Option<String> {
         .output
         .get("moduleError")
         .is_some_and(|value| !value.is_null())
-        || execution
-            .output
-            .get("uncaughtErrors")
-            .and_then(Value::as_array)
-            .is_some_and(|errors| !errors.is_empty())
         || !execution_completed_without_fatal_error(&execution.output);
     if boot_failed {
         return None;
@@ -201,38 +198,69 @@ fn attach_runtime_round_evidence(output: &mut Value, rounds: &[Value]) {
     );
 }
 
-// Conversion can reject pending document resources before the normal
-// intake round. Only retry with an eligible recorded image response.
-// The next execution must independently pass every document check.
-fn pending_image_intake(
-    active: &ProbeContext,
+/// How often a page that draws nothing gets the proven answers of the requests it waits for. One
+/// answer can lead to the next request.
+const UNANSWERED_START_ROUNDS: usize = 2;
+
+/// Executes `context` until everything that the page asks for is answered as far as it can be.
+pub(super) fn execute_context_with_runtime_resources(
+    context: &ProbeContext,
+    model: &SourceModel,
+    component: &str,
+    inputs: Option<&Value>,
+    input_provenance: &str,
+    detect_hash_routing: bool,
+    mut recover: impl FnMut(&mut ProbeFailure) -> Option<(Value, SourceModel)>,
+) -> Result<(ProbeContext, Value, SourceModel), ProbeFailure> {
+    let mut run = |context: &ProbeContext| {
+        execute_resource_rounds(
+            context,
+            model,
+            component,
+            inputs,
+            input_provenance,
+            detect_hash_routing,
+            &mut recover,
+        )
+    };
+    let first = match run(context) {
+        Ok(proven) => return Ok(proven),
+        Err(failure) => failure,
+    };
+    let mut next = context_with_proven_answers(context, model, &first);
+    for _ in 0..UNANSWERED_START_ROUNDS {
+        let Some(active) = next else {
+            break;
+        };
+        match run(&active) {
+            Ok(proven) => return Ok(proven),
+            Err(failure) => next = context_with_proven_answers(&active, model, &failure),
+        }
+    }
+    // Why the page as it was asked for shows nothing.
+    Err(first)
+}
+
+/// `context` with the answers whose shape the source proves, for a run that drew nothing while
+/// their requests waited.
+fn context_with_proven_answers(
+    context: &ProbeContext,
+    model: &SourceModel,
     failure: &ProbeFailure,
-    round: usize,
-) -> Option<(Value, crate::remote_resources::RemoteDocumentResources)> {
-    if !active.static_document
-        || round + 1 >= RUNTIME_RESOURCE_MAX_ROUNDS
-        || active.state.get("_duiAssetPrefix").is_some()
-        || failure.reason != UNRESOLVED_DOCUMENT_RESOURCES
+) -> Option<ProbeContext> {
+    if !failure.reason.starts_with(MOUNT_UNPROVEN)
+        || !context.state["environment"]["requests"].is_null()
     {
         return None;
     }
     let output = failure.output.as_ref()?;
-    if !pending_document_images_only(output) {
-        return None;
-    }
-    let intake = crate::remote_resources::read_runtime_resources(
-        output,
-        active.served,
-        &active.base_url,
-        &active.state,
-        &active.remote_records,
-        &active.initial_remote_records,
-    );
-    (!intake.records.is_empty() && intake.unavailable.is_empty())
-        .then(|| (runtime_round_evidence(output, round, false), intake))
+    let (proven, _) =
+        derived_response_mocks_for(model, &context.project_root, &context.base_url, output);
+    let mocks = response_mocks_absent_from_state(context, &proven);
+    (!mocks.is_empty()).then(|| context_with_response_mocks(context, &mocks))
 }
 
-pub(super) fn execute_context_with_runtime_resources(
+fn execute_resource_rounds(
     context: &ProbeContext,
     model: &SourceModel,
     component: &str,
@@ -271,18 +299,7 @@ pub(super) fn execute_context_with_runtime_resources(
             }
             Err(failure)
         });
-        let (returned, mut output, mut converted) = match attempt {
-            Err(failure) => {
-                let Some((evidence, intake)) = pending_image_intake(&active, &failure, round)
-                else {
-                    return Err(failure);
-                };
-                rounds.push(evidence);
-                active = context_with_runtime_resource_intake(&active, intake);
-                continue;
-            }
-            Ok(run) => run,
-        };
+        let (returned, mut output, mut converted) = attempt?;
         active = returned;
         let automatic_hash = detect_hash_routing
             && active.base_url != context.base_url

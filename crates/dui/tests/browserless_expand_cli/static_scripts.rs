@@ -8,7 +8,7 @@ use crate::fixture::{
     write_static_fixture,
 };
 use serde_json::Value;
-use std::{fs, path::Path};
+use std::{fs, path::Path, process::Command};
 
 #[test]
 fn concurrent_graphs_share_transitive_links_and_nested_evaluation_stays_live() {
@@ -264,27 +264,6 @@ tab.textContent = 'Executed static document';"#,
     assert!(
         examples_expanded.contains("static-html-document"),
         "{examples_expanded}"
-    );
-}
-
-#[test]
-fn static_document_scripts_that_add_elements_fail_closed() {
-    let directory = tempfile::tempdir().expect("tempdir");
-    write_static_fixture(
-        directory.path(),
-        "const added = document.createElement('section'); added.textContent = 'runtime addition'; document.body.appendChild(added);",
-        r#"<script src="./site.js"></script>"#,
-    );
-    let out = directory.path().join("static-addition.json");
-    let (response, stderr) = run_static_expand(directory.path(), &out, &["--execute"]);
-    assert_eq!(response["status"], "ok", "{stderr} {response}");
-    assert_eq!(response["execution"]["status"], "execution-failed");
-    assert!(
-        response["execution"]["reason"]
-            .as_str()
-            .is_some_and(|reason| reason.contains("only mutate the shipped markup")),
-        "{}",
-        response["execution"]["reason"]
     );
 }
 
@@ -804,4 +783,23 @@ fn static_document_deferred_classics_reject_ambiguous_or_changed_inputs() {
             "{markup}"
         );
     }
+}
+
+#[test]
+fn the_folder_of_a_document_may_be_given_relative_to_the_current_one() {
+    let dir = tempfile::tempdir().expect("dir");
+    write_static_fixture(
+        dir.path(),
+        "document.querySelector('#tab').title='seen'",
+        r#"<script src="./site.js"></script>"#,
+    );
+    let output = Command::new(env!("CARGO_BIN_EXE_dui"))
+        .current_dir(dir.path())
+        .args(["expand", "static-model/source-model.json", "--component"])
+        .args(["index.html#document", "--execute", "--execute-root"])
+        .args(["static-project", "--out", "out.json"])
+        .output()
+        .expect("dui expand runs");
+    let response: Value = serde_json::from_slice(&output.stdout).expect("response");
+    assert_eq!(response["execution"]["status"], "executed", "{response}");
 }

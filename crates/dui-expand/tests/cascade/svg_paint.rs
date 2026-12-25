@@ -394,7 +394,7 @@ fn svg_stop_color_substitutes_only_a_proven_presentation_winner() {
         ("stop-color", "stop { stop-color: #ffffff }", "var(--ink)"),
         (
             "stop-color",
-            "@supports (unknown: value) { stop { stop-color: #ffffff } }",
+            "@supports (display: unlisted) { stop { stop-color: #ffffff } }",
             "var(--ink)",
         ),
         ("stop-color", "stop { --ink: var(--missing) }", "var(--ink)"),

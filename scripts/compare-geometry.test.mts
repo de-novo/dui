@@ -375,7 +375,7 @@ test("an unverified (layout-read-unknown) screen has no compared geometry, not e
     for (const [code, count] of [
       ["timer-drain-incomplete", "unverifiedTimerDrainIncomplete"],
       ["shadow-root-unresolved", "unverifiedShadowRoot"],
-      ["runtime-only-document-elements", "unverifiedRuntimeOnlyElements"],
+      ["executed-runs-differ", "unverifiedRunsDiffer"],
       ["dialog-presentation-unverified", "unverifiedDialogPresentation"],
     ]) {
       const excluded = geometry([{ code, message: "not a fact" }]);

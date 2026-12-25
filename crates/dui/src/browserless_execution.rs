@@ -118,6 +118,7 @@ pub(crate) fn execute_browserless_probe_with_state(
         wall_backstop: Some(budget.wall_backstop),
         memory_cap_bytes: 384 * 1024 * 1024,
         output_size_cap_bytes: 64 * 1024 * 1024,
+        opened_with: None,
         cancellation: None,
     };
     dui_ports::Renderer::execute_browserless(&mut renderer, &job).map_err(|error| error.to_string())
