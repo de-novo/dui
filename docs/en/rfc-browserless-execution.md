@@ -337,3 +337,11 @@ A server tells a change only to the pages that listen at that time. A page loads
 A screen that has its picture already is followed in one step when it is selected: the page that was loaded for the picture is opened again with the sizes that it was told, and stays open. A file that is saved while a page is being opened is named over the picture with the words that the screen is still opening.
 
 A server that ignores such a change says nothing, to a browser or to dui. dui then says what it saw, in one quiet line that is no error: `FILE was saved, the server sent nothing. Restart it if the picture should change.` The line names the newest saved file only, three seconds after the save, and goes away with the next message of the server. When the page loaded that file under an address of its own, the line says so, because the silence is then a sign of trouble; a file inside a served bundle has no such address. Every file of the project counts that git does not ignore, by no list of names. So a change of an installed dependency, or of an ignored settings file such as a local `.env`, is not covered, and a project outside a git repository has no such line.
+
+**Three ways to load many screens faster that were measured and are not taken (decided 2026-12-25).** The page was the settings page of a React admin app with 29 screens, on an M1 Mac; a load took 6.8 s, of which the page process took 2.9 s.
+
+- *Compiled code of unchanged modules, kept between loads.* Compiling is about 3% of the time of a page process (0.2 of 7 s with the profiler on), so there is little to save.
+- *Several screens in one process.* It would save the start of the process (about 0.16 s) and some warming up. The modules of the runtime hold the state of one page, so each of them would have to be made anew for each screen, and whatever was forgotten would carry state from one screen to another.
+- *A larger young generation for the garbage collector.* Between 16 and 64 MB the processor time stays within 3%, and the peak memory grows from 273 to 389 MB. Collection takes 0.24 s of a page.
+
+More open pages than the shown one save only the page process, for about 0.5 GB each. That is left for the screens in view, after everything that makes a load itself shorter.
