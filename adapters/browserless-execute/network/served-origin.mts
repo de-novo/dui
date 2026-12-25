@@ -5,7 +5,7 @@ import { mkdirSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { MessageChannel, Worker, receiveMessageOnPort } from "node:worker_threads";
 import { sha256Hex } from "../host/digest.mjs";
-import { baseUrl, root, servedMode } from "../host/options.mjs";
+import { baseUrl, root, servedAddress, servedMode } from "../host/options.mjs";
 import { wallClockNow } from "../host/wall-clock.mjs";
 import { noteServedInput } from "./served-inputs.mts";
 
@@ -31,9 +31,14 @@ export const servedOrigin = servedMode ? new URL(baseUrl).origin : null;
 const CLIENT = `
 const { parentPort, workerData } = require('node:worker_threads');
 const http = require('node:http');
-const { signal, port, origin } = workerData;
+const { signal, port, origin, address } = workerData;
 const flag = new Int32Array(signal);
-const agent = new http.Agent({ keepAlive: true, maxSockets: 24 });
+// A URL names localhost or an address; localhost is the address that the document came from.
+const lookup = (host, options, found) => {
+  const family = address.includes(':') ? 6 : 4;
+  process.nextTick(() => options.all ? found(null, [{ address, family }]) : found(null, address, family));
+};
+const agent = new http.Agent({ keepAlive: true, maxSockets: 24, ...(address ? { lookup } : {}) });
 function get(url, headers, hops, done) {
   const target = new URL(url);
   if (target.origin !== origin) return done({ status: 0, error: 'another origin', final: url, type: null, body: null });
@@ -73,7 +78,7 @@ export const servedStatistics = { requests: 0, bytes: 0, waitedMs: 0 };
 if (servedMode) {
   const client = new Worker(CLIENT, {
     eval: true,
-    workerData: { signal: flag.buffer, port: port2, origin: servedOrigin },
+    workerData: { signal: flag.buffer, port: port2, origin: servedOrigin, address: servedAddress },
     transferList: [port2],
   });
   client.unref();

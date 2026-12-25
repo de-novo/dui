@@ -1,0 +1,229 @@
+//! Which server on this computer is meant. Two servers can share a port: one at 127.0.0.1, the
+//! other at `[::1]`.
+
+use std::{
+    collections::BTreeMap,
+    fmt,
+    net::{IpAddr, Ipv4Addr, Ipv6Addr, TcpStream},
+    sync::{Mutex, PoisonError},
+};
+
+const V4: IpAddr = IpAddr::V4(Ipv4Addr::LOCALHOST);
+const V6: IpAddr = IpAddr::V6(Ipv6Addr::LOCALHOST);
+
+/// The address that answered as `localhost` first, by port. All later requests go to it: the other
+/// one can belong to another server.
+static ANSWERED: Mutex<BTreeMap<u16, IpAddr>> = Mutex::new(BTreeMap::new());
+
+/// A server on this computer under the name that it was given.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Server {
+    name: Name,
+    port: u16,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Name {
+    Address(IpAddr),
+    /// Either address.
+    Localhost,
+}
+
+impl Name {
+    const ALL: [Self; 3] = [Self::Localhost, Self::Address(V4), Self::Address(V6)];
+}
+
+impl fmt::Display for Name {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Address(IpAddr::V4(address)) => write!(formatter, "{address}"),
+            Self::Address(IpAddr::V6(address)) => write!(formatter, "[{address}]"),
+            Self::Localhost => formatter.write_str("localhost"),
+        }
+    }
+}
+
+/// The host and the port, as a request names them.
+impl fmt::Display for Server {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(formatter, "{}:{}", self.name, self.port)
+    }
+}
+
+impl Server {
+    /// The server at `port` of 127.0.0.1, where dui itself listens.
+    #[must_use]
+    pub fn own(port: u16) -> Self {
+        Self {
+            name: Name::Address(V4),
+            port,
+        }
+    }
+
+    /// The server that a URL names with `host`; nothing for a host that is not this computer.
+    #[must_use]
+    pub fn named(host: &str, port: u16) -> Option<Self> {
+        let name = Name::ALL
+            .into_iter()
+            .find(|name| name.to_string() == host)?;
+        Some(Self { name, port })
+    }
+
+    /// Its address. That of `localhost` is known once it answered.
+    #[must_use]
+    pub fn address(&self) -> Option<IpAddr> {
+        match self.name {
+            Name::Address(address) => Some(address),
+            Name::Localhost => answered().get(&self.port).copied(),
+        }
+    }
+
+    pub(crate) fn connect(self) -> std::io::Result<TcpStream> {
+        if let Some(address) = self.address() {
+            return TcpStream::connect((address, self.port));
+        }
+        let stream = TcpStream::connect(&[(V4, self.port).into(), (V6, self.port).into()][..])?;
+        let address = stream.peer_addr()?.ip();
+        // Another thread may have been first.
+        let address = *answered().entry(self.port).or_insert(address);
+        if stream.peer_addr()?.ip() == address {
+            return Ok(stream);
+        }
+        TcpStream::connect((address, self.port))
+    }
+
+    /// The path of `location` when it is on this server.
+    pub(crate) fn path_of(self, location: &str) -> Option<String> {
+        let path = Name::ALL
+            .into_iter()
+            .filter(|name| self.is_also(*name))
+            .find_map(|name| location.strip_prefix(&format!("http://{name}:{}", self.port)))
+            .unwrap_or(location);
+        path.starts_with('/').then(|| path.to_owned())
+    }
+
+    fn is_also(self, name: Name) -> bool {
+        match name {
+            // dui knows one server at this port.
+            Name::Localhost => true,
+            Name::Address(address) => self.address() == Some(address),
+        }
+    }
+}
+
+fn answered() -> std::sync::MutexGuard<'static, BTreeMap<u16, IpAddr>> {
+    ANSWERED.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::get;
+    use std::{
+        io::{BufRead as _, BufReader, Write as _},
+        net::TcpListener,
+        thread,
+    };
+
+    /// Answers every request with `name` and the host that the request names.
+    fn serve(name: &'static str, listener: TcpListener) {
+        thread::spawn(move || {
+            for mut stream in listener.incoming().flatten() {
+                let lines = BufReader::new(stream.try_clone().expect("stream")).lines();
+                let lines = lines
+                    .map_while(Result::ok)
+                    .take_while(|line| !line.is_empty());
+                let head: Vec<_> = lines.collect();
+                let host = head.iter().find_map(|line| line.strip_prefix("Host: "));
+                let text = format!("{name} as {}", host.unwrap_or_default());
+                let answer = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n{text}",
+                    text.len()
+                );
+                stream.write_all(answer.as_bytes()).unwrap_or_default();
+            }
+        });
+    }
+
+    /// Two servers at one port. Nothing where the computer has no IPv6.
+    fn two_servers() -> Option<(u16, TcpListener, TcpListener)> {
+        (0..20).find_map(|_| {
+            let first = TcpListener::bind((V4, 0)).ok()?;
+            let port = first.local_addr().ok()?.port();
+            let second = TcpListener::bind((V6, port)).ok()?;
+            Some((port, first, second))
+        })
+    }
+
+    fn text(host: &str, port: u16) -> String {
+        let server = Server::named(host, port).expect("this computer");
+        let answer = get(server, "/", "document").expect("an answer");
+        String::from_utf8(answer.body).expect("text")
+    }
+
+    #[test]
+    fn each_address_of_a_port_has_its_own_server() {
+        let Some((port, first, second)) = two_servers() else {
+            return;
+        };
+        serve("first", first);
+        serve("second", second);
+        assert_eq!(text("[::1]", port), format!("second as [::1]:{port}"));
+        assert_eq!(
+            text("127.0.0.1", port),
+            format!("first as 127.0.0.1:{port}")
+        );
+    }
+
+    #[test]
+    fn localhost_stays_with_the_address_that_answered() {
+        let Some((port, first, second)) = two_servers() else {
+            return;
+        };
+        drop(first);
+        serve("second", second);
+        let server = Server::named("localhost", port).expect("this computer");
+        assert_eq!(server.address(), None);
+        assert_eq!(
+            text("localhost", port),
+            format!("second as localhost:{port}")
+        );
+        assert_eq!(server.address(), Some(V6));
+        let Ok(first) = TcpListener::bind((V4, port)) else {
+            return;
+        };
+        serve("first", first);
+        assert_eq!(
+            text("localhost", port),
+            format!("second as localhost:{port}")
+        );
+        assert_eq!(
+            text("127.0.0.1", port),
+            format!("first as 127.0.0.1:{port}")
+        );
+    }
+
+    #[test]
+    fn a_redirect_stays_on_the_server() {
+        let server = Server::named("[::1]", 5173).expect("this computer");
+        let path = |location| server.path_of(location);
+        assert_eq!(path("/home").as_deref(), Some("/home"));
+        assert_eq!(path("http://[::1]:5173/home").as_deref(), Some("/home"));
+        assert_eq!(path("http://localhost:5173/home").as_deref(), Some("/home"));
+        assert_eq!(path("http://127.0.0.1:5173/home"), None);
+        assert_eq!(path("http://example.org/home"), None);
+    }
+
+    #[test]
+    fn no_other_computer_is_named() {
+        for host in [
+            "example.org",
+            "localhost.example.org",
+            "192.168.0.1",
+            "::1",
+            "",
+        ] {
+            assert_eq!(Server::named(host, 80), None, "{host}");
+        }
+    }
+}

@@ -89,6 +89,7 @@ fn observe_boot_routing_mode(context: &ProbeContext) -> Option<String> {
         document_scripts: context.static_document,
         shell_classic_scripts: context.shell_classic_scripts,
         served: false,
+        served_address: None,
         timeout: context.timeout,
         wall_backstop: None,
         memory_cap_bytes: context.memory_cap_bytes,

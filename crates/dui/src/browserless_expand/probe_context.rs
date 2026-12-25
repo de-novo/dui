@@ -12,6 +12,7 @@ use super::{
 use dui_core::source_model::{self as sm};
 use serde_json::{Map, Value, json};
 use std::{
+    net::IpAddr,
     path::PathBuf,
     sync::{Arc, atomic::AtomicBool},
     time::Duration,
@@ -40,6 +41,7 @@ pub(super) struct ProbeContext {
     pub(super) route_shell: bool,
     pub(super) shell_classic_scripts: bool,
     pub(super) served: bool,
+    pub(super) served_address: Option<IpAddr>,
     pub(super) timeout: Duration,
     pub(super) memory_cap_bytes: u64,
     pub(super) cancellation: Option<Arc<AtomicBool>>,

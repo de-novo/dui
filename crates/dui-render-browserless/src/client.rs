@@ -90,6 +90,9 @@ pub(crate) fn worker_command(
     if job.served {
         command.arg("--served");
     }
+    if let Some(address) = job.served_address {
+        command.arg("--served-address").arg(address.to_string());
+    }
     command
         .current_dir(&job.artifact_root)
         .stdin(Stdio::null())

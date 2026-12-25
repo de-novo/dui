@@ -77,6 +77,7 @@ fn run_selected_fixture(
         .expect("html");
     let job = BrowserlessExecutionJob {
         served: false,
+        served_address: None,
         artifact_root: build.clone(),
         html,
         module: None,
