@@ -91,8 +91,7 @@ export async function followServer(progress: object, write: Write) {
     if (next) return say({ follow: "reload", ...next, ...facts });
     // An error, or the end of one, is news also where the page looks the same.
     const fails = failures();
-    const isRedrawn =
-      changed || style !== scrollStyleRevision || controls !== controlStateRevision;
+    const isRedrawn = changed || style !== scrollStyleRevision || controls !== controlStateRevision;
     const isTold = fails.length === failed.length && fails.every((error, at) => error === failed[at]);
     if (isRedrawn || !isTold) await publish({ follow: "changed", ...facts });
     else say({ follow: "unchanged", ...facts });
