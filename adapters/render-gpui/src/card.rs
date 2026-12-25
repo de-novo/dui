@@ -16,6 +16,8 @@ use serde_json::Value;
 use std::{cell::RefCell, collections::BTreeMap, path::PathBuf, rc::Rc, sync::Arc};
 
 mod moving;
+#[cfg(test)]
+mod parts_tmp;
 pub use moving::Pace;
 
 /// The archived files a viewer read itself, by asset name. A card given them reads no other
