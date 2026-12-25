@@ -259,7 +259,7 @@ test("a page that was built anew many times still shows what is mounted", async 
     );
     assert.deepEqual(
       present.map((added: { tag: string }) => added.tag),
-      // The text is what `show` writes into the paragraph.
+      // The text is the one that `show` puts into the paragraph of the document.
       ["main", "#text"],
       `save ${save}`,
     );
