@@ -4,6 +4,7 @@ use super::model_queries::{element_style_value, literal_string};
 use dui_core::source_model::{self as sm, SourceModel, StyleProperty as P, StyleValue};
 use dui_expand::ExpandOptions;
 use dui_layout::{BoxNode, DeterministicTextMeasurer, LayoutInput, layout_model};
+use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// The elements that the style sheet of the HTML standard hides (§15.3.1), and what a page has for
@@ -11,6 +12,18 @@ use std::collections::{BTreeMap, BTreeSet};
 const NEVER_DRAWN: [&str; 16] = [
     "area", "base", "basefont", "datalist", "head", "link", "meta", "noembed", "noframes",
     "noscript", "param", "rp", "script", "style", "template", "title",
+];
+
+/// Elements that lay out their text wherever they stand, with the names of attributes that say
+/// nothing about their boxes.
+const PLAIN_TAGS: [&str; 29] = [
+    "a", "article", "aside", "b", "body", "button", "div", "em", "footer", "form", "h1", "h2",
+    "h3", "h4", "h5", "h6", "header", "html", "i", "label", "li", "main", "nav", "ol", "p",
+    "section", "span", "strong", "ul",
+];
+const PLAIN_ATTRIBUTES: [&str; 13] = [
+    "class", "dir", "for", "href", "id", "lang", "name", "rel", "role", "tabindex", "target",
+    "title", "type",
 ];
 
 /// The component that is the page, and the window it is laid out in.
@@ -60,6 +73,51 @@ pub(super) fn draws_nothing(model: &SourceModel, page: &Page<'_>) -> bool {
     let mut root = component.root.clone();
     root.attach_generated_boxes();
     !seen.shows(&root, &Around::default())
+}
+
+/// Whether the DOM tree of an execution has a text with letters that no layout is needed to find:
+/// every element around it is a plain one, and nothing on it could hide the text or take its room.
+/// `false` says nothing about the page.
+pub(super) fn has_plain_text(tree: &Value) -> bool {
+    if tree["kind"] == "text" {
+        let text = tree["value"].as_str().unwrap_or_default();
+        return text.contains(|letter: char| letter.is_ascii_alphanumeric());
+    }
+    let children = tree["children"].as_array();
+    is_plain(tree) && children.is_some_and(|children| children.iter().any(has_plain_text))
+}
+
+fn is_plain(element: &Value) -> bool {
+    let tag = element["tag"].as_str().unwrap_or_default();
+    let mut attributes = element["attributes"].as_object().into_iter().flatten();
+    // A field of the report that is not known here may say anything about the element.
+    let fields = element.as_object();
+    let is_known = |field: &str| {
+        matches!(
+            field,
+            "kind" | "tag" | "attributes" | "xpath" | "provenance" | "childIndex" | "children"
+        )
+    };
+    PLAIN_TAGS.contains(&tag)
+        && fields.is_some_and(|fields| fields.keys().all(|field| is_known(field)))
+        && attributes.all(|(name, value)| match name.as_str() {
+            "style" => value.as_str().is_some_and(styles_no_box),
+            name if name.starts_with("data-dui-") => false,
+            name => {
+                name.starts_with("data-")
+                    || name.starts_with("aria-")
+                    || PLAIN_ATTRIBUTES.contains(&name)
+            }
+        })
+}
+
+/// Whether an inline style sets nothing but custom properties and the color scheme.
+fn styles_no_box(style: &str) -> bool {
+    let mut declarations = dui_css::split_declarations(style).into_iter();
+    declarations.all(|declaration| {
+        let name = declaration.split(':').next().unwrap_or_default().trim();
+        name.is_empty() || name.starts_with("--") || name.eq_ignore_ascii_case("color-scheme")
+    })
 }
 
 /// What the elements around a node decide about it.
@@ -167,7 +225,10 @@ fn is_transparent(color: &StyleValue) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{Page, draws_nothing};
+    use super::{
+        super::{node_conversion::NodeConverter, placed_files::PlacedFiles},
+        Page, draws_nothing, has_plain_text,
+    };
     use dui_core::source_model::SourceModel;
     use serde_json::{Value, json};
 
@@ -199,6 +260,10 @@ mod tests {
 
     fn is_empty(children: Value) -> bool {
         let body = element("body@0", "body", json!([color("#ffffff")]), children);
+        is_empty_page(&body)
+    }
+
+    fn is_empty_page(body: &Value) -> bool {
         let model: SourceModel = serde_json::from_value(json!({
             "schemaVersion":1,
             "extractor":{"name":"test","version":"0"},
@@ -251,5 +316,64 @@ mod tests {
             json!([keyword("display", "block"), height, width]),
             json!([])
         )])));
+    }
+
+    /// The page that an execution reports, with `inner` in its body.
+    fn reported(inner: Value) -> Value {
+        json!({"kind":"element","tag":"html","attributes":{"lang":"en"},"children":[
+            {"kind":"element","tag":"head","attributes":{},"children":[
+                {"kind":"element","tag":"title","attributes":{},"children":[
+                    {"kind":"text","value":"Orders"}]}]},
+            {"kind":"element","tag":"body","attributes":{},"children":[inner]}]})
+    }
+
+    fn reported_div(attributes: Value, value: &str) -> Value {
+        reported(json!({"kind":"element","tag":"div","attributes":attributes,
+            "children":[{"kind":"text","value":value}]}))
+    }
+
+    fn layout_finds_nothing(tree: &Value) -> bool {
+        let files = PlacedFiles::new(None, &[]);
+        let page = NodeConverter::new(&json!({}), "http://localhost/", files).convert(tree);
+        is_empty_page(&page.expect("page"))
+    }
+
+    #[test]
+    fn a_plain_text_in_the_report_is_one_that_the_layout_finds() {
+        for attributes in [
+            json!({}),
+            json!({"class":"hidden","dir":"rtl","data-state":"open","aria-label":"x"}),
+            json!({"style":"--width: 16rem; color-scheme: dark;"}),
+        ] {
+            let tree = reported_div(attributes, "Desk lamp");
+            assert!(has_plain_text(&tree), "{tree}");
+            assert!(!layout_finds_nothing(&tree), "{tree}");
+        }
+    }
+
+    #[test]
+    fn a_report_without_a_plain_text_leaves_the_question_to_the_layout() {
+        // Only the title of the document has letters.
+        let empty = reported_div(json!({}), " \n ");
+        assert!(!has_plain_text(&empty));
+        assert!(layout_finds_nothing(&empty));
+
+        for attributes in [
+            json!({"hidden":""}),
+            json!({"popover":""}),
+            json!({"style":"display: none"}),
+            json!({"style":"--a: 1; font-size: 0"}),
+        ] {
+            let tree = reported_div(attributes, "Desk lamp");
+            assert!(!has_plain_text(&tree), "{tree}");
+        }
+        let text = json!([{"kind":"text","value":"Desk lamp"}]);
+        for inner in [
+            json!({"kind":"element","tag":"details","attributes":{},"children":text}),
+            json!({"kind":"element","tag":"x-card","attributes":{},"children":text}),
+            json!({"kind":"element","tag":"div","attributes":{},"shadowRoot":{},"children":text}),
+        ] {
+            assert!(!has_plain_text(&reported(inner)));
+        }
     }
 }
