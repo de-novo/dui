@@ -33,7 +33,7 @@ pub(super) fn proven_root_font_size(
         .iter()
         .position(|element| element.parent.is_none())?;
     let record = tree.element(root);
-    if record.inline_possible.style
+    if record.inline_possible.font_size
         || record.attrs_open
         || css_animation_may_override(
             ElementCascadeCtx {
