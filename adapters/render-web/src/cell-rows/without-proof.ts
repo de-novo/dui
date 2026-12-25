@@ -237,6 +237,7 @@ export const WITHOUT_PROOF: Group[] = [
       "fontSynthesisWeight",
       "fontSynthesisStyle",
       "fontSynthesisSmallCaps",
+      "fontVariantCaps",
       "fontPalette",
       "textSpacingTrim",
       "hyphenationLimits",
