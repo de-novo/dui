@@ -46,9 +46,10 @@ fn place(request: &PrepareModelRequest<'_>, plan: &ExecutionPlan) -> Option<Path
     is_followed.then(|| cache_file::place(FOLDER, &request_key(request, plan)?))?
 }
 
+/// Whether an error stopped a part of the page, also one that a library reported in its place.
 fn threw(output: &Value) -> bool {
-    let uncaught = output["uncaughtErrors"].as_array();
-    output["moduleError"].is_object() || uncaught.is_some_and(|errors| !errors.is_empty())
+    let raised = output["errors"].as_array();
+    output["moduleError"].is_object() || raised.is_some_and(|errors| !errors.is_empty())
 }
 
 /// The areas and keys of the storage that a run asked for, whether something was there or not.
@@ -68,8 +69,8 @@ mod tests {
     #[test]
     fn an_error_of_the_page_is_told_from_a_page_that_is_missing_something() {
         assert!(threw(&json!({"moduleError": {"message": "a"}})));
-        assert!(threw(&json!({"uncaughtErrors": [{"message": "a"}]})));
-        let silent = json!({"moduleError": null, "uncaughtErrors": [], "errors": []});
+        assert!(threw(&json!({"errors": [{"message": "a"}]})));
+        let silent = json!({"moduleError": null, "errors": [], "loggedErrors": [{"message": "a"}]});
         assert!(!threw(&silent));
     }
 

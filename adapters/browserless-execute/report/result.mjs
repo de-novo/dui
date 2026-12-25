@@ -42,7 +42,7 @@ import { scriptAnimationCount, scriptEffects } from '../time/script-animations.m
 import { SETTLE_QUIET_MS, settleTime } from '../time/time-states.mjs';
 import { virtualTimers } from '../time/virtual-tasks.mjs';
 import { bindReadsToNodes, measurementReport, textProbeReport } from './measurement-report.mjs';
-import { currentErrors } from './page-errors.mts';
+import { currentErrors, failedScripts } from './page-errors.mts';
 import { probeOutput } from './probe-output.mjs';
 import { selectedTimeSnapshot } from './time-snapshot.mjs';
 import {
@@ -189,7 +189,7 @@ export function executionResult(dialog, progress) {
 export async function writeResult(result, last = true, file = out) {
   await memoryCheckpoint('output');
   result.memory = memoryEvidence();
-  if (servedMode) result.served = { message: serverMessage(), inputs: servedInputs() };
+  if (servedMode) result.served = { message: serverMessage(), inputs: servedInputs(), failedScripts: failedScripts() };
   result.artifactReads = artifactConflict ? null : [...artifactReads.values()];
   mkdirSync(path.dirname(file), { recursive: true });
   writeFileSync(file, `${JSON.stringify(result)}\n`);

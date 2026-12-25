@@ -73,6 +73,8 @@ pub struct ServedFacts {
     pub(crate) inputs: ServedInputs,
     /// The scripts that the server refused when they were asked for last.
     pub(crate) refused: Vec<ServedInput>,
+    /// The scripts that the errors of the page came from.
+    pub(crate) failed: Vec<ServedInput>,
     /// The text of each stylesheet of the document.
     pub(crate) sheets: Vec<Arc<str>>,
     /// Requests of the page itself that the server answered while it applied an update.
@@ -89,6 +91,13 @@ impl ServedFacts {
         }
         let answers = Vec::<Answer>::deserialize(&output["served"]["inputs"]).unwrap_or_default();
         let answered = output["network"]["answered"].as_array();
+        let failed = output["served"]["failedScripts"].as_array();
+        let named = |input: &ServedInput| {
+            let mut urls = failed.into_iter().flatten();
+            input.is_script() && urls.any(|url| url.as_str() == Some(&input.url))
+        };
+        let failed = answers.iter().map(|answer| &answer.input);
+        let failed = failed.filter(|input| named(input)).cloned().collect();
         // The list is in the order of the answers, and a new version has another query.
         let mut latest = BTreeMap::new();
         for answer in answers.iter().filter(|it| it.input.is_script()) {
@@ -98,6 +107,7 @@ impl ServedFacts {
         let refused = refused.map(|answer| answer.input.clone()).collect();
         Self {
             refused,
+            failed,
             message: output["served"]["message"].as_str().map(str::to_owned),
             inputs: answers
                 .into_iter()
@@ -283,7 +293,9 @@ mod tests {
                 "inputs": [
                     {"url": "/a.css", "destination": "style", "sha256": "1"},
                     {"url": "/b.js", "destination": "script", "sha256": null},
+                    {"url": "/c.js", "destination": "script", "sha256": "2"},
                 ],
+                "failedScripts": ["/c.js", "/gone.js"],
             },
             "network": {"answered": [
                 {"url": "/hot.json", "type": "fetch", "source": "local-server"},
@@ -292,7 +304,9 @@ mod tests {
             ]},
         }));
         assert_eq!(facts.message.as_deref(), Some("a.ts:1:2"));
-        assert_eq!(facts.inputs.len(), 2);
+        assert_eq!(facts.inputs.len(), 3);
+        let failed: Vec<_> = facts.failed.iter().map(|input| &input.url).collect();
+        assert_eq!(failed, ["/c.js"]);
         assert_eq!(facts.asked, ["/hot.json"]);
     }
 

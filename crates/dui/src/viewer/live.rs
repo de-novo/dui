@@ -120,6 +120,8 @@ struct Outcome {
     inputs: ServedInputs,
     /// The scripts that the server refused.
     refused: Vec<ServedInput>,
+    /// The scripts that its errors came from.
+    failed: Vec<ServedInput>,
     /// The page, when it was loaded once and closed.
     kept: Option<Arc<dyn Restylable>>,
 }
