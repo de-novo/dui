@@ -3,6 +3,13 @@ export type WorkerReport = {
   html: string;
   errors: unknown[];
   routing: { addressReads: { hash: boolean; pathname: boolean } };
+  signIn?: {
+    address: string;
+    filled: boolean;
+    outcome?: string;
+    asked?: string[];
+    stored?: Record<string, Record<string, string>>;
+  };
   network: Record<"answered" | "pending" | "failed", NetworkEntry[]>;
 };
 export type WorkerOptions = {

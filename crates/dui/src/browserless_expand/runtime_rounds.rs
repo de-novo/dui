@@ -10,13 +10,13 @@ use super::{
     probe_context::{ProbeContext, ProbeFailure},
     routes::{hash_route_url, observed_routing_mode_from_output, route_from_url},
     session_material::with_needed_session,
-    session_retry::session_retry,
+    session_retry::{lacks_a_session, session_retry},
 };
 use dui_core::source_model::SourceModel;
 use dui_ports::BrowserlessExecutionJob;
 use serde_json::{Value, json};
 
-fn context_with_hash_route(context: &ProbeContext) -> Option<ProbeContext> {
+pub(super) fn context_with_hash_route(context: &ProbeContext) -> Option<ProbeContext> {
     if context.static_document || context.base_url.contains("#/") {
         return None;
     }
@@ -416,6 +416,11 @@ fn execute_context_with_session_recovery(
                     module_error,
                 } = probe_failure;
                 let output = output.expect("proof failure output");
+                let evidence = if lacks_a_session(context, &output) {
+                    with_needed_session(evidence, model, &output)
+                } else {
+                    evidence
+                };
                 return session_retry(
                     context,
                     model,
@@ -427,7 +432,7 @@ fn execute_context_with_session_recovery(
                 )
                 .map_err(|error| ProbeFailure {
                     reason: error,
-                    evidence: with_needed_session(evidence, model, &output),
+                    evidence,
                     output: Some(output),
                     observed_routing_mode,
                     module_error,

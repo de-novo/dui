@@ -156,11 +156,8 @@ impl ArchiveExecution {
         let diagnostics = json!({"diagnostics":expanded.diagnostics});
         let unverified = runtime::executed_verification(&diagnostics)
             .and_then(|v| v["reason"].as_str().map(str::to_owned));
-        if let Some(destination) = prepared
-            .evidence
-            .as_ref()
-            .and_then(|v| v["archiveDestination"].as_str())
-        {
+        let end = expanded.screens.iter().find(|shown| shown.id == screen.id);
+        if let Some(destination) = end.and_then(|shown| shown.ends_at.as_deref()) {
             self.diagnostics.push(sm::Diagnostic {
                 code: "browserless-route-navigation".into(),
                 message: format!("{}: default state settled at {destination}", screen.id),
