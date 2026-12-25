@@ -363,7 +363,7 @@ fn declared_runtime_mock_wins_over_remote_intake() {
         "type":"fetch","url":url,"method":"GET","mode":"cors","credentials":"same-origin","headers":[],"hasBody":false
     })]);
     let state = runtime_state(json!({url: {"body":"{}","contentType":"application/json"}}));
-    let intake = read_runtime_resources(&output, "https://app.example/", &state, &[], &[]);
+    let intake = read_runtime_resources(&output, false, "https://app.example/", &state, &[], &[]);
     assert!(intake.worker.is_empty(), "a declared mock is never fetched");
     assert!(intake.records.is_empty());
 }
@@ -378,7 +378,8 @@ fn private_and_reserved_runtime_addresses_are_refused_before_network() {
     ] {
         let output = runtime_output(vec![runtime_request(url)]);
         let state = runtime_state(json!({}));
-        let intake = read_runtime_resources(&output, "https://app.example/", &state, &[], &[]);
+        let intake =
+            read_runtime_resources(&output, false, "https://app.example/", &state, &[], &[]);
         let reason = intake.worker[url]["reason"].as_str().unwrap_or_default();
         assert!(
             reason.contains("private or reserved") || reason.contains("local resource hosts"),
@@ -397,7 +398,7 @@ fn runtime_resource_count_and_byte_bounds_are_enforced_before_network() {
     let many = (0..MAX_RUNTIME_RESOURCES)
         .map(|index| runtime_record(&format!("https://cdn.example/{index}.png"), 1))
         .collect::<Vec<_>>();
-    let intake = read_runtime_resources(&output, base, &state, &many, &[]);
+    let intake = read_runtime_resources(&output, false, base, &state, &many, &[]);
     assert!(
         intake.worker[url]["reason"]
             .as_str()
@@ -410,7 +411,7 @@ fn runtime_resource_count_and_byte_bounds_are_enforced_before_network() {
         "https://cdn.example/existing.png",
         MAX_TOTAL_RUNTIME_RESOURCE_BYTES,
     )];
-    let intake = read_runtime_resources(&output, base, &state, &full, &[]);
+    let intake = read_runtime_resources(&output, false, base, &state, &full, &[]);
     assert!(
         intake.worker[url]["reason"]
             .as_str()
@@ -513,5 +514,32 @@ fn remote_stylesheets_distinguish_untyped_from_declared_non_css_refusal() {
             content_type,
             "{url}: {entry}"
         );
+    }
+}
+
+#[test]
+fn served_limits_keep_script_requests_out_of_remote_intake() {
+    // Reserved addresses give a refusal in intake without touching the network.
+    let state = runtime_state(json!({}));
+    let base = "http://localhost:3000/";
+    for kind in [
+        "fetch",
+        "XMLHttpRequest",
+        "img",
+        "svg-image",
+        "icon",
+        "font",
+    ] {
+        let url = "https://127.0.0.1/resource";
+        let output = runtime_output(vec![json!({"type": kind, "url": url, "method": "GET"})]);
+        for served in [false, true] {
+            let intake = read_runtime_resources(&output, served, base, &state, &[], &[]);
+            let skipped = served && matches!(kind, "fetch" | "XMLHttpRequest");
+            assert_eq!(
+                intake.unavailable.is_empty(),
+                skipped,
+                "{kind}, served={served}"
+            );
+        }
     }
 }

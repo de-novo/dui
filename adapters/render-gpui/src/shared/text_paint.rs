@@ -191,7 +191,7 @@ impl SharedPainter<'_> {
                 scale,
                 window,
                 cx,
-                |_, _, window, cx| {
+                |_, window, cx| {
                     self.paint_text(node, &flat, ink, opacity, window, cx);
                 },
             );
