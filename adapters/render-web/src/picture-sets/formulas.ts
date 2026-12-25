@@ -171,7 +171,7 @@ export function formulaPictures(): void {
       ],
     ],
   ];
-  for (const [name, scene] of [...scenes, ...signScenes()])
+  for (const [name, scene] of [...scenes, ...tokenScenes(), ...signScenes()])
     picture("display", name, scene, {}, {}, FONT);
 }
 
@@ -261,6 +261,58 @@ function signScenes(): [name: string, scene: SceneNode[]][] {
     [
       "formula signs right to left",
       [formula({ writingDirection: "rtl" }, between(fraction(mn("1"), mn("2"))), root(mn("3")))],
+    ],
+  ];
+}
+
+// The elements of MathML Core that the other formulas do not use, each with what the user agent
+// sheet declares for it (crates/dui-css/rules/mathml-user-agent.v1.css).
+function tokenScenes(): [name: string, scene: SceneNode[]][] {
+  const hidden: Style = { display: "none" };
+  return [
+    [
+      "formula tokens",
+      [
+        formula(
+          {},
+          token("mi", "ab", { textTransform: "math-auto" }),
+          token("mtext", "cd"),
+          token("ms", "ef"),
+          group("mstyle", [mn("1")]),
+          group("mpadded", [mn("2")]),
+          group("a", [mn("3")]),
+        ),
+      ],
+    ],
+    [
+      "formula error and phantom",
+      [
+        formula(
+          {},
+          group("merror", [mn("4")], {
+            borderWidth: "1px",
+            borderStyle: "solid",
+            borderColor: "#ff0000",
+            background: "#ffffe0",
+          }),
+          group("mphantom", [mn("5")], { visibility: "hidden" }),
+          mn("6"),
+        ),
+      ],
+    ],
+    [
+      "formula semantics",
+      [
+        formula(
+          {},
+          group("semantics", [
+            mn("7"),
+            token("annotation", "x", hidden),
+            group("annotation-xml", [mn("y")], hidden),
+          ]),
+          group("maction", [mn("8"), mn("9", hidden)]),
+        ),
+      ],
     ],
   ];
 }
