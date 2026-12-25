@@ -518,7 +518,7 @@ async function verifyViewport(
 
 // GPUI paints with WebGPU or WebGL2. The shared viewer launcher disables the GPU,
 // so this check starts Chromium with a graphics backend still available.
-async function withGpuiChromium<T>(
+export async function withGpuiChromium<T>(
   viewport: { width: number; height: number; mobile: boolean },
   verify: (page: ChromiumPage) => Promise<T>,
 ): Promise<T> {
@@ -530,6 +530,10 @@ async function withGpuiChromium<T>(
       "--headless",
       ...(process.platform === "linux"
         ? ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"]
+        : []),
+      // The macOS headless shell otherwise starts without a usable graphics backend.
+      ...(process.platform === "darwin" && path.basename(chromeBin) === "chrome-headless-shell"
+        ? ["--use-angle=metal", "--ignore-gpu-blocklist", "--enable-gpu"]
         : []),
       "--no-sandbox",
       "--no-first-run",
