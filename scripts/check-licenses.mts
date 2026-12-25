@@ -38,6 +38,108 @@ const CARGO_EXCEPTIONS: Record<
   cbindgen: { license: "MPL-2.0", scope: "build", why: "GPUI macOS build script" },
 };
 
+// Code inside a crate's prebuilt archive, whose licences cargo metadata does not name. Approved by
+// the maintainer on 2026-12-25 ("the six licences that come with V8, for V8 only"): these six
+// licences count only for the components of the `v8` crate's record; on every other package they
+// stay outside the allowlist.
+export const EMBEDDED_EXCEPTIONS: Record<
+  string,
+  { licenses: Set<string>; record: string; why: string }
+> = {
+  v8: {
+    licenses: new Set([
+      "PSF-2.0",
+      "SunPro",
+      "ICU",
+      "NAIST-2003",
+      "bzip2-1.0.6",
+      "LicenseRef-tz-public-domain",
+    ]),
+    record: "third_party/v8/components.json",
+    why: "the prebuilt V8 archive of the v8 crate (browserless execution in V8, `--features v8`)",
+  },
+};
+
+export interface EmbeddedRecord {
+  package: string;
+  version: string;
+  notices: string;
+  components: { name: string; license: string; notice: string }[];
+}
+
+/** The versions of crate `name` in the text of a Cargo.lock, optional ones included. */
+export function lockVersions(lock: string, name: string): string[] {
+  const versions = new Set<string>();
+  for (const block of lock.split("[[package]]")) {
+    if (new RegExp(`^name = "${name}"$`, "m").test(block)) {
+      const version = /^version = "([^"]+)"$/m.exec(block)?.[1];
+      if (version !== undefined) versions.add(version);
+    }
+  }
+  return [...versions];
+}
+
+/**
+ * Failures of the record of the code inside one crate's archive: it belongs to the crate's version
+ * in Cargo.lock, every component has an allowed licence (or one of the exceptions of exactly this
+ * crate), every component's notice is in the notice file, and every exception is still needed.
+ */
+export function checkEmbedded(
+  record: EmbeddedRecord,
+  lockVersions: string[],
+  notices: string,
+): string[] {
+  const failures: string[] = [];
+  const where = `${record.package} ${record.version} (embedded)`;
+  const exception = EMBEDDED_EXCEPTIONS[record.package];
+  for (const version of lockVersions) {
+    if (version !== record.version) {
+      failures.push(
+        `${where}: Cargo.lock has ${record.package} ${version}; the record and its notices are for ${record.version}`,
+      );
+    }
+  }
+  if (!notices.split("\n", 1)[0]?.includes(`${record.package} crate ${record.version} `)) {
+    failures.push(
+      `${where}: the first line of ${record.notices} must name the ${record.package} crate ${record.version}`,
+    );
+  }
+  const used = new Set<string>();
+  for (const component of record.components) {
+    let expr: Expr;
+    try {
+      expr = parseSpdx(component.license);
+    } catch (error) {
+      failures.push(
+        `${where}: ${component.name}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      continue;
+    }
+    const allowed = (id: string) => {
+      if (ALLOWED.has(id)) return true;
+      if (!exception?.licenses.has(id)) return false;
+      used.add(id);
+      return true;
+    };
+    if (!satisfies(expr, allowed)) {
+      failures.push(`${where}: ${component.name} is '${component.license}', outside the allowlist`);
+    }
+    if (!notices.includes(`\n${component.notice}\nSource: `)) {
+      failures.push(
+        `${where}: ${component.name}: no notice '${component.notice}' in ${record.notices}`,
+      );
+    }
+  }
+  for (const license of exception?.licenses ?? []) {
+    if (!used.has(license)) {
+      failures.push(
+        `${where}: exception '${license}' is no longer used; remove it from scripts/check-licenses.mts`,
+      );
+    }
+  }
+  return failures;
+}
+
 const LIGHTNINGCSS_PACKAGE = /^lightningcss(?:-[a-z0-9-]+)?$/;
 const NPM_REGISTRY_PREFIX = "https://registry.npmjs.org/";
 
@@ -630,6 +732,25 @@ function main(): void {
     }
     checkedCrates += external;
     console.log(`ok ${root === "." ? "(root)" : root}: ${external} external crates`);
+    // The code inside crates' prebuilt archives, by its record beside the repository root.
+    for (const [name, exception] of Object.entries(EMBEDDED_EXCEPTIONS)) {
+      // From Cargo.lock itself: an optional crate (the `v8` feature) is not in the default resolve.
+      const versions = lockVersions(readFileSync(lock, "utf8"), name);
+      if (versions.length === 0) continue;
+      if (!existsSync(exception.record)) {
+        failures.push(`${root}: ${name} is in Cargo.lock but ${exception.record} is missing`);
+        continue;
+      }
+      const record = JSON.parse(readFileSync(exception.record, "utf8")) as EmbeddedRecord;
+      const notices = readFileSync(join(dirname(exception.record), record.notices), "utf8");
+      const embedded = checkEmbedded(record, [...new Set(versions)], notices);
+      failures.push(...embedded.map((failure) => `${root}: ${failure}`));
+      if (embedded.length === 0) {
+        console.log(
+          `ok ${name} ${record.version}: ${record.components.length} embedded components`,
+        );
+      }
+    }
   }
   for (const name of Object.keys(CARGO_EXCEPTIONS)) {
     if (!usedCargoExceptions.has(name)) {

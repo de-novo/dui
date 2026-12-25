@@ -8,6 +8,8 @@ publish = false
 [features]
 default = ["source-edit"]
 source-edit = ["dui-app/source-edit"]
+# Browserless execution can run in V8 embedded in this binary (`DUI_JS_ENGINE=v8`), beside Node.
+v8 = ["dui-render-browserless/v8"]
 
 [dependencies]
 rustybuzz.workspace = true

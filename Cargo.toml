@@ -23,6 +23,8 @@ license = "Apache-2.0"
 version = "0.2.1"
 
 [workspace.dependencies]
+# The JavaScript engine of browserless execution beside Node (step A of the V8 plan).
+v8 = "=158.1.0"
 ureq = { version = "3.5.2", default-features = false, features = ["native-tls-no-default"] }
 brotli-decompressor = { version = "6.2.0", default-features = false, features = ["std"] }
 dui-lang-html = { path = "crates/dui-lang-html" }

@@ -76,6 +76,13 @@ use serde_json::Value;
 use std::{env, process::ExitCode};
 
 fn main() -> ExitCode {
+    #[cfg(feature = "v8")]
+    if env::args_os()
+        .nth(1)
+        .is_some_and(|first| first == dui_render_browserless::v8_engine::CHILD_COMMAND)
+    {
+        return dui_render_browserless::v8_engine::child_main(env::args_os().skip(2).collect());
+    }
     let (code, body) = match cli::run_with(env::args_os().skip(1).collect()) {
         Ok(body) => (0, body),
         Err(err) => err,

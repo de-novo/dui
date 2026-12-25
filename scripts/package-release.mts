@@ -333,6 +333,11 @@ const upstreamLicenses: Record<string, [string, string]> = {
     "https://raw.githubusercontent.com/tree-sitter/tree-sitter-typescript/f975a621f4e7f532fe322e13c4f79495e0a7b2e7/LICENSE",
     "sha256-Sb8zz3jvWJfk4WHOFRfffeGuUEKmW2vP1EQB4PxgZVk=",
   ],
+  // crates.io's v8 package ships no licence file; this is rusty_v8's MIT licence at tag v158.1.0.
+  "v8-158.1.0": [
+    "https://raw.githubusercontent.com/denoland/rusty_v8/f7258fb721d8c52a96ea366a94f67c17c846fbfe/LICENSE",
+    "sha256-HGNW+3UdRfDFMJPr+Kf15YDoAvUZmReOGdYPPsOeFH0=",
+  ],
   "zune-core-0.4.12": [
     "https://raw.githubusercontent.com/etemesi254/zune-image/f8fbb123d5ed04441e8324a555bfcda0cb1bd28f/LICENSE.md",
     "sha256-xt/xRqnzGEisKW+qWgikJTyvLDhMhvkG3Jnn/Ao5zIw=",

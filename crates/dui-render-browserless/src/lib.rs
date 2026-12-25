@@ -18,19 +18,58 @@ mod follow;
 mod process;
 mod server;
 mod snapshot;
+#[cfg(feature = "v8")]
+pub mod v8_engine;
 
 #[derive(Default)]
 pub struct BrowserlessRenderer {
     node: Option<PathBuf>,
+    /// `dui` itself, when the worker runs in its embedded V8 instead of Node.
+    #[cfg(feature = "v8")]
+    v8: Option<PathBuf>,
 }
 
 impl BrowserlessRenderer {
+    /// The renderer of this process. With the `v8` feature, `DUI_JS_ENGINE=v8` runs the client
+    /// worker in V8 embedded in `dui` (step A of the V8 plan, beside Node): `DUI_V8_PROGRAM` names
+    /// that `dui` binary, else this executable is it. Otherwise Node runs the worker.
     pub fn new() -> Self {
+        #[cfg(feature = "v8")]
+        if std::env::var_os("DUI_JS_ENGINE").is_some_and(|engine| engine == "v8") {
+            let program = std::env::var_os("DUI_V8_PROGRAM")
+                .map(PathBuf::from)
+                .or_else(|| std::env::current_exe().ok());
+            if let Some(program) = program {
+                return Self::with_v8(program);
+            }
+        }
         Self::default()
     }
 
     pub fn with_node(node: PathBuf) -> Self {
-        Self { node: Some(node) }
+        Self {
+            node: Some(node),
+            ..Self::default()
+        }
+    }
+
+    /// Runs the client worker in V8 embedded in `dui`: `program` is the `dui` binary, started with
+    /// [`v8_engine::CHILD_COMMAND`]. Server renders stay with Node.
+    #[cfg(feature = "v8")]
+    pub fn with_v8(program: PathBuf) -> Self {
+        Self {
+            v8: Some(program),
+            ..Self::default()
+        }
+    }
+
+    /// Runs `run` with the program of the client worker: Node, or `dui` with its V8 engine.
+    fn with_program<R>(&self, run: impl FnOnce(client::Program<'_>) -> R) -> R {
+        #[cfg(feature = "v8")]
+        if let Some(dui) = &self.v8 {
+            return run(client::Program::V8(dui));
+        }
+        run(client::Program::Node(&self.node()))
     }
 
     fn node(&self) -> PathBuf {
@@ -63,7 +102,7 @@ impl Renderer for BrowserlessRenderer {
         job: &BrowserlessExecutionJob,
         measure: Option<&mut dui_ports::ResizeMeasurement<'_>>,
     ) -> Result<BrowserlessExecutionOutput, Box<dyn Error>> {
-        client::execute(&self.node(), job, measure)
+        self.with_program(|program| client::execute(program, job, measure))
     }
 
     fn follow_browserless(
@@ -71,7 +110,7 @@ impl Renderer for BrowserlessRenderer {
         job: &BrowserlessExecutionJob,
         take: &mut dyn FnMut(dui_ports::FollowStep) -> bool,
     ) -> Result<FollowEnd, Box<dyn Error>> {
-        follow::follow(&self.node(), job, take)
+        self.with_program(|program| follow::follow(program, job, take))
     }
 
     fn render_browserless_server(

@@ -1,7 +1,7 @@
 //! A served document that stays open: the worker applies what the server sends, and every
 //! settled change comes back as one more result.
 
-use crate::client::{worker_command, worker_directory};
+use crate::client::{Program, worker_command, worker_directory};
 use dui_ports::{BrowserlessExecutionJob, BrowserlessExecutionOutput, FollowEnd, FollowStep};
 use serde_json::Value;
 use std::{
@@ -65,12 +65,12 @@ fn stop(child: &Mutex<Child>) {
 }
 
 pub(crate) fn follow(
-    node: &Path,
+    program: Program<'_>,
     job: &BrowserlessExecutionJob,
     take: &mut dyn FnMut(FollowStep) -> bool,
 ) -> Result<FollowEnd, Box<dyn Error>> {
-    let directory = worker_directory(job)?;
-    let mut command = worker_command(node, job, directory.path());
+    let directory = worker_directory(program, job)?;
+    let mut command = worker_command(program, job, directory.path());
     command.arg("--follow").stderr(Stdio::null());
     let mut child = command.spawn()?;
     let lines = child.stdout.take();
