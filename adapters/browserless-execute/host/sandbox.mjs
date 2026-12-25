@@ -12,6 +12,7 @@ import { html, readArtifact, servedContentType, state } from './artifacts.mjs';
 import { baseUrl, documentScriptsMode } from './options.mjs';
 import { fixEventTimes } from './event-times.mjs';
 import { fixHardware } from './hardware.mjs';
+import { nameInterface } from './interface-name.mts';
 import { fixRealms } from './realms.mjs';
 
 installSvgFontSizes();
@@ -77,6 +78,7 @@ export function reportAbsentWindowApi(name) {
 
 /** Defines a global of the document's window, or of another one. */
 export function define(name, value, target = window) {
+  nameInterface(name, value);
   try {
     Object.defineProperty(target, name, { value, configurable: true, writable: true });
   } catch {
