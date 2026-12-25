@@ -87,6 +87,32 @@ fn empty_inline_controls_occupy_space_between_text_runs() {
 }
 
 #[test]
+fn a_control_has_its_size_whatever_its_inner_display_type() {
+    for tag in ["select", "input", "textarea", "img"] {
+        for display in ["inline", "inline-flex", "inline-grid", "inline-table"] {
+            let mut control = empty_control(tag, "border-box");
+            control
+                .style
+                .retain(|item| item.property != sm::StyleProperty::Display);
+            control
+                .style
+                .push(declaration(sm::StyleProperty::Display, keyword(display)));
+            // The wrapper is as wide as the control, and a mark is placed at its end.
+            let mut wrapper = element("wrapper", "div", vec![sm::Node::Element(control)]);
+            wrapper.style.push(declaration(
+                sm::StyleProperty::Width,
+                keyword("max-content"),
+            ));
+            let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(wrapper)]));
+            let node = box_by_id(&tree, "control");
+            assert_eq!((node.width, node.height), (84.0, 26.0), "{tag} {display}");
+            let wrapper = box_by_id(&tree, "wrapper");
+            assert_eq!(wrapper.width, 84.0, "{tag} {display}");
+        }
+    }
+}
+
+#[test]
 fn empty_inline_controls_keep_standalone_content_size_and_wrap_as_one_box() {
     for standalone in [true, false] {
         let mut children = Vec::new();
