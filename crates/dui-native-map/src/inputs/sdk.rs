@@ -8,7 +8,9 @@ use crate::foundation::{color::hex, number::six_decimals as tidy};
 use serde_json::{Value as V, json};
 mod effects;
 mod fill;
+mod font_metrics;
 mod geometry;
+mod grid;
 mod layers;
 mod lighting;
 mod outline;
@@ -136,7 +138,7 @@ pub(super) fn read(kind: &str, v: &V, u: &V, o: &V, element: &ElementInputs) -> 
         "share" => length(percent(free()?)),
         "negativeDp" => length(dp(-amount(v, u).filter(|n| *n <= 0.)? + 0.)),
         "gradientFill" => fill::gradient(v, tag?)?,
-        "gridItems" | "gridItemGap" => geometry::grid(kind, v.as_array()?)?,
+        "gridItems" | "gridItemGap" => grid::read(kind, v.as_array()?)?,
         "shapeRadius" | "shapeCorner" | "shapeOverflow" | "shapeSquare" | "shapeClip"
         | "concentricMinimum" => geometry::shape(kind, v, o, tag?)?,
         "maskedRadius" => geometry::masked(v, o, element)?,

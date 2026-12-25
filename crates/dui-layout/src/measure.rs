@@ -126,6 +126,10 @@ pub struct GlyphShape {
     /// How the ascent and the descent of the font are rounded (`fontMetricsRounding`).
     #[serde(default, skip_serializing_if = "MetricsRounding::is_nearest")]
     pub metrics: MetricsRounding,
+    /// On a laid-out fragment, how far its painted glyphs stand below the
+    /// fractional line metric used for alignment and selection.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub ink_offset: f64,
     /// The ascent of the first available font in place of its own, as a part of the font size
     /// (`fontAscentOverride`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -165,6 +169,7 @@ impl Default for GlyphShape {
             whole_places: false,
             whole_advances: None,
             metrics: MetricsRounding::Nearest,
+            ink_offset: 0.0,
             ascent: None,
             descent: None,
             without_tracking: false,

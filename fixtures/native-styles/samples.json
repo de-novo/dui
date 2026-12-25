@@ -25647,6 +25647,13 @@
      "kind": "number",
      "value": 1.5
     }
+   ],
+   [
+    "fontMetricsRounding",
+    {
+     "kind": "keyword",
+     "value": "line-from-bottom"
+    }
    ]
   ],
   "unresolved": 0
@@ -28250,6 +28257,13 @@
     {
      "kind": "number",
      "value": 1.5
+    }
+   ],
+   [
+    "fontMetricsRounding",
+    {
+     "kind": "keyword",
+     "value": "line-from-bottom"
     }
    ],
    [
@@ -32291,6 +32305,13 @@
     {
      "kind": "number",
      "value": 1.5
+    }
+   ],
+   [
+    "fontMetricsRounding",
+    {
+     "kind": "keyword",
+     "value": "line-from-bottom"
     }
    ],
    [
@@ -49540,6 +49561,42 @@
  {
   "input": "iOS/SwiftUICore.View.font(_:)",
   "value": {
+   "ascentOverride": {
+    "value": 1
+   }
+  },
+  "style": [
+   [
+    "fontAscentOverride",
+    {
+     "kind": "number",
+     "value": 1
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.View.font(_:)",
+  "value": {
+   "descentOverride": {
+    "value": 1
+   }
+  },
+  "style": [
+   [
+    "fontDescentOverride",
+    {
+     "kind": "number",
+     "value": 1
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.View.font(_:)",
+  "value": {
    "leading": {
     "value": 1.5,
     "unit": "dp"
@@ -56605,6 +56662,56 @@
  {
   "input": "iOS/UIKit.UILabel.font",
   "value": {
+   "ascentOverride": {
+    "value": 1
+   }
+  },
+  "style": [
+   [
+    "fontLeading",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
+    "fontAscentOverride",
+    {
+     "kind": "number",
+     "value": 1
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UILabel.font",
+  "value": {
+   "descentOverride": {
+    "value": 1
+   }
+  },
+  "style": [
+   [
+    "fontLeading",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
+    "fontDescentOverride",
+    {
+     "kind": "number",
+     "value": 1
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UILabel.font",
+  "value": {
    "leading": {
     "value": 1.5,
     "unit": "dp"
@@ -61931,7 +62038,7 @@
     }
    ]
   ],
-  "unresolved": 1
+  "unresolved": 0
  },
  {
   "input": "macOS/AppKit.NSTextBlock.contentWidth",
@@ -61952,7 +62059,7 @@
     }
    ]
   ],
-  "unresolved": 1
+  "unresolved": 0
  },
  {
   "input": "macOS/AppKit.NSTextBlock.verticalAlignment",

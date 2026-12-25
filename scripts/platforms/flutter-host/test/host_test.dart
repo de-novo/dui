@@ -123,7 +123,7 @@ void main() {
     final kinds = Platform.environment['DUI_FLUTTER_KINDS']?.split(',');
     final looks = Platform.environment['DUI_FLUTTER_LOOKS']?.split(',');
     bool asked(Spec spec) => (kinds?.contains(spec.kind) ?? true) && (looks?.contains(spec.look.name) ?? true);
-    for (final spec in (styles ? [...styleSpecs, ...dressedSpecs, ...groupSpecs] : specs).where(asked)) {
+    for (final spec in (styles ? [...styleSpecs, ...dressedSpecs, ...groupSpecs, ...lineSpecs] : specs).where(asked)) {
       for (final states in spec.states) {
         final id = caseId(spec, states);
         tester.view.physicalSize = spec.window;

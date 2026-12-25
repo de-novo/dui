@@ -12,7 +12,7 @@
 // unresolved and names what is missing.
 import apple from "../../rules/input/native-values/apple.v1.json" with { type: "json" };
 import measured from "../../rules/input/native-values/apple-measured.v1.json" with { type: "json" };
-import { throughFamilies, hasOnly, isColor, problem, problemOf, typed, typeOf, textTab } from "./inputs.mts";
+import { throughFamilies, hasOnly, isColor, problem, problemOf, typed, typeOf, textTab, systemMetrics } from "./inputs.mts";
 import { FONT_RECIPES } from "./apple-fonts.mjs";
 import { SYMBOL_RECIPES } from "./symbol-configurations.mjs";
 import { CORNER_RECIPES } from "./corner-insets.mjs";
@@ -203,7 +203,7 @@ const RECIPES = {
     const base = own(args)?.value;
     return typeOf(base) === "glass" && args.color ? typed("glass", { ...base, tint: args.color }) : undefined;
   },
-  gridFlexible: ({ minimum = dp(10), maximum = { value: "infinity" } }) => typed("gridSize", { flexible: { minimum, maximum } }),
+  gridFlexible: (flexible) => typed("gridSize", { flexible }),
   // A rounded rectangle whose corners are each a fixed radius or follow the container.
   // `corners` names the corners that each argument sets.
   cornerSet: (args, { corners, physical }) => {
@@ -566,7 +566,14 @@ export function fitArguments(fact, known) {
   const [[only, lone] = [], ...more] = Object.entries(fact.value);
   if (!more.length && typeOf(lone?.value) === "font" && ![...known].some((field) => field.split(".")[0] === only))
     return fitArguments({ ...fact, value: lone.value }, known);
-  if (typeOf(fact.value) === "font") return { ...fact, value: fontArguments(fact.value, known) };
+  // Pass the runtime and the resolved face together. Named SDK text styles
+  // carry a line distance, while a plain font may carry an explicit gap.
+  const fitted = (value, textStyle = false) => {
+    const system = fact.environment?.system;
+    const metrics = system && known.has("ascentOverride") && systemMetrics(fact.platform, system, value, textStyle);
+    return { ...fact, value: metrics ? { ...value, ...metrics } : value };
+  };
+  if (typeOf(fact.value) === "font") return fitted(fontArguments(fact.value, known), !!fact.value.textStyle);
   const flat = {};
   const reads = (name) => [...known].some((field) => field.startsWith(name + "."));
   const add = (name, arg) => {
@@ -589,7 +596,7 @@ export function fitArguments(fact, known) {
   const whole = type && [...known].find((field) => field === type || field.endsWith("." + type));
   if (whole || (type && reads(type))) add(whole ?? type, { value: fact.value });
   else for (const [name, arg] of Object.entries(fact.value)) add(name, arg);
-  return { ...fact, value: flat };
+  return fitted(flat);
 }
 
 // Why a fact could not be resolved, when one of its values says so.

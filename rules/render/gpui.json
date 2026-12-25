@@ -6,7 +6,7 @@
     "version": "gpui 0.3.0; zed source revision 531fd5df2f7fb9c6f8406f885c5254dfa5755ba9",
     "environment": "macOS 26.5.2 (25F84), Xcode 26.6 (17F113), Apple M1 Pro Metal 4, rustc 1.100.1, cargo 1.100.1; font scale fixture input, default 1.0; pictures drawn without a window by tools/draw-models and compared with Google Chrome for Testing 161.0.8219.4 drawing the same models through the web renderer, --line-height 24; values Chrome cannot draw are compared with the pictures of the platform hosts in fixtures/platform-verdicts.json"
   },
-  "sourceModelCommit": "d20f7f013647e516352b1b5f4cc1fa39b4425b92",
+  "sourceModelCommit": "5aa8ce569636dd3b3ab3354f57cb7e0f84bdd1ca",
   "cells": [
     {
       "cell": "style.display=none",
@@ -21109,7 +21109,7 @@
       "cell": "style.glyphSmoothing=grayscale",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; iphone-values host: no visible effect in control-progress-track (light)"
     },
     {
       "cell": "style.glyphSmoothing=subpixel",
@@ -31019,21 +31019,27 @@
     },
     {
       "cell": "style.initialScrollOffsetX=length:px",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_x",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_x (dark) with 27 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetX=length:rem",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_x",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_x (dark) with 27 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetX=length:em",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_x",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_x (dark) with 27 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetX=length:ch",
@@ -31103,123 +31109,163 @@
     },
     {
       "cell": "style.initialScrollOffsetX=length:pt",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_x",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_x (dark) with 27 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetX=length:dp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_x",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): dui's picture of layout.scroll_initial_x (dark) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.initialScrollOffsetX=length:vw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_x",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_x (dark) with 27 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetX=length:vh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_x",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_x (dark) with 27 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetX=length:svw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_x",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_x (dark) with 27 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetX=length:svh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_x",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_x (dark) with 27 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetX=length:lvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_x",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_x (dark) with 27 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetX=length:lvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_x",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_x (dark) with 27 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetX=length:dvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_x",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_x (dark) with 27 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetX=length:dvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_x",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_x (dark) with 27 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetX=length:vmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_x",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_x (dark) with 27 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetX=length:vmax",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_x",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_x (dark) with 27 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetX=length:cqw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_x",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_x (dark) with 27 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetX=length:cqh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_x",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_x (dark) with 27 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetX=length:cqi",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_x",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_x (dark) with 27 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetX=length:cqb",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_x",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_x (dark) with 27 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetX=length:cqmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_x",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_x (dark) with 27 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetX=length:cqmax",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_x",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_x (dark) with 27 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetX=length:sp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_x",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_x (dark) with 27 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetX=clamp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_x",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_x (dark) with 27 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetX=auto",
@@ -31229,15 +31275,19 @@
     },
     {
       "cell": "style.initialScrollOffsetX=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_x",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_x (dark) with 27 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetX=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_x",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_x (dark) with 27 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetX=unresolved",
@@ -31247,21 +31297,27 @@
     },
     {
       "cell": "style.initialScrollOffsetY=length:px",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_y",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_y (dark) with 41 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetY=length:rem",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_y",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_y (dark) with 41 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetY=length:em",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_y",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_y (dark) with 41 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetY=length:ch",
@@ -31331,123 +31387,163 @@
     },
     {
       "cell": "style.initialScrollOffsetY=length:pt",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_y",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_y (dark) with 41 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetY=length:dp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_y",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): dui's picture of layout.scroll_initial_y (dark) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.initialScrollOffsetY=length:vw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_y",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_y (dark) with 41 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetY=length:vh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_y",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_y (dark) with 41 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetY=length:svw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_y",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_y (dark) with 41 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetY=length:svh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_y",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_y (dark) with 41 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetY=length:lvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_y",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_y (dark) with 41 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetY=length:lvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_y",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_y (dark) with 41 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetY=length:dvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_y",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_y (dark) with 41 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetY=length:dvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_y",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_y (dark) with 41 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetY=length:vmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_y",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_y (dark) with 41 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetY=length:vmax",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_y",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_y (dark) with 41 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetY=length:cqw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_y",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_y (dark) with 41 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetY=length:cqh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_y",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_y (dark) with 41 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetY=length:cqi",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_y",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_y (dark) with 41 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetY=length:cqb",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_y",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_y (dark) with 41 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetY=length:cqmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_y",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_y (dark) with 41 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetY=length:cqmax",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_y",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_y (dark) with 41 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetY=length:sp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_y",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_y (dark) with 41 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetY=clamp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_y",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_y (dark) with 41 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetY=auto",
@@ -31457,15 +31553,19 @@
     },
     {
       "cell": "style.initialScrollOffsetY=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_y",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_y (dark) with 41 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetY=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.scroll_initial_y",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.scroll_initial_y (dark) with 41 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.initialScrollOffsetY=unresolved",
@@ -39496,24 +39596,24 @@
       "status": "supported",
       "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
       "fixture": "rules/controls/measured/appkit-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --filter text-not-tightened",
-      "detail": "Drawn by scripts/platforms/appkit-value-host, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of text-not-tightened (light) is equal to the host's, and drawing it without the value changes it"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --filter text-before-space",
+      "detail": "Drawn by scripts/platforms/appkit-value-host, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of text-before-space (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.truncationPosition=inherit",
       "status": "supported",
       "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
       "fixture": "rules/controls/measured/appkit-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --filter text-not-tightened",
-      "detail": "Drawn by scripts/platforms/appkit-value-host, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-not-tightened (light) with end-filled, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --filter text-before-space",
+      "detail": "Drawn by scripts/platforms/appkit-value-host, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-before-space (light) with end-filled, whose picture is equal to the host's"
     },
     {
       "cell": "style.truncationPosition=token",
       "status": "supported",
       "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
       "fixture": "rules/controls/measured/appkit-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --filter text-not-tightened",
-      "detail": "Drawn by scripts/platforms/appkit-value-host, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-not-tightened (light) with end-filled, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --filter text-before-space",
+      "detail": "Drawn by scripts/platforms/appkit-value-host, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-before-space (light) with end-filled, whose picture is equal to the host's"
     },
     {
       "cell": "style.truncationPosition=unresolved",
@@ -39523,9 +39623,11 @@
     },
     {
       "cell": "style.overlongLineAlign=left",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-clipped-paragraph-rtl",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of text-clipped-paragraph-rtl (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.overlongLineAlign=start",
@@ -39535,21 +39637,27 @@
     },
     {
       "cell": "style.overlongLineAlign=aligned",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-clipped-last-center",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of text-clipped-last-center (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.overlongLineAlign=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-clipped-paragraph-rtl",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-clipped-paragraph-rtl (light) with left, whose picture is equal to the host's"
     },
     {
       "cell": "style.overlongLineAlign=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-clipped-paragraph-rtl",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-clipped-paragraph-rtl (light) with left, whose picture is equal to the host's"
     },
     {
       "cell": "style.overlongLineAlign=unresolved",
@@ -39900,7 +40008,7 @@
       "cell": "style.truncationTightening=none",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; iphone-values host: used only where the pictures are not equal: constraint-baseline (light); uikit-values host: no visible effect in constraint-baseline (light)"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; iphone-values host: no visible effect in text-clipped-center (light); uikit-values host: no visible effect in constraint-baseline (light)"
     },
     {
       "cell": "style.truncationTightening=allow",
@@ -40377,11 +40485,9 @@
     },
     {
       "cell": "style.symbolRenderingMode=hierarchical",
-      "status": "supported",
-      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
-      "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter symbol-hierarchical",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of symbol-hierarchical (light) is equal to the host's, and drawing it without the value changes it"
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; iphone-values host: used only where the pictures are not equal: symbol-hierarchical (light); uikit-values host: used only where the pictures are not equal: symbol-hierarchical (light)"
     },
     {
       "cell": "style.symbolRenderingMode=palette",
@@ -40404,16 +40510,16 @@
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter symbol-hierarchical",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven symbol-hierarchical (light) with hierarchical, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter symbol-palette",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven symbol-palette (light) with palette, whose picture is equal to the host's"
     },
     {
       "cell": "style.symbolRenderingMode=token",
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter symbol-hierarchical",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven symbol-hierarchical (light) with hierarchical, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter symbol-palette",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven symbol-palette (light) with palette, whose picture is equal to the host's"
     },
     {
       "cell": "style.symbolRenderingMode=unresolved",
@@ -40530,54 +40636,54 @@
     {
       "cell": "style.controlSize=small",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
-      "fixture": "rules/controls/measured/uikit-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter control-size-around",
-      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of control-size-around (light) is equal to the host's, and drawing it without the value changes it"
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter control-size-around",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of control-size-around (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.controlSize=large",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
-      "fixture": "rules/controls/measured/uikit-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter control-size-around",
-      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of control-size-around (light) is equal to the host's, and drawing it without the value changes it"
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter control-size-around",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of control-size-around (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.controlSize=regular",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; iphone-values host: used only where the pictures are not equal: control-size-regular (light); uikit-values host: no visible effect in control-size-regular (light)"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; iphone-values host: no visible effect in control-size-regular (light); uikit-values host: no visible effect in control-size-regular (light)"
     },
     {
       "cell": "style.controlSize=mini",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
-      "fixture": "rules/controls/measured/uikit-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter control-size-mini",
-      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of control-size-mini (light) is equal to the host's, and drawing it without the value changes it"
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter control-size-mini",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of control-size-mini (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.controlSize=extra-large",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; iphone-values host: used only where the pictures are not equal: control-size-extra-large (light); uikit-values host: no visible effect in control-size-extra-large (light)"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; iphone-values host: no visible effect in control-size-extra-large (light); uikit-values host: no visible effect in control-size-extra-large (light)"
     },
     {
       "cell": "style.controlSize=inherit",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
-      "fixture": "rules/controls/measured/uikit-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter control-size-around",
-      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven control-size-around (light) with small, whose picture is equal to the host's"
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter control-size-around",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven control-size-around (light) with small, whose picture is equal to the host's"
     },
     {
       "cell": "style.controlSize=token",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
-      "fixture": "rules/controls/measured/uikit-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter control-size-around",
-      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven control-size-around (light) with small, whose picture is equal to the host's"
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter control-size-around",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven control-size-around (light) with small, whose picture is equal to the host's"
     },
     {
       "cell": "style.controlSize=unresolved",
@@ -41522,24 +41628,24 @@
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter space-ranks",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of space-ranks (light) is equal to the host's, and drawing it without the value changes it"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter space-first",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of space-first (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.spacePriority=inherit",
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter space-ranks",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven space-ranks (light) with number, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter space-first",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven space-first (light) with number, whose picture is equal to the host's"
     },
     {
       "cell": "style.spacePriority=token",
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter space-ranks",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven space-ranks (light) with number, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter space-first",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven space-first (light) with number, whose picture is equal to the host's"
     },
     {
       "cell": "style.spacePriority=unresolved",
@@ -47285,10 +47391,10 @@
     {
       "cell": "style.invisibleCharacterMarks=spaces",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
-      "fixture": "rules/controls/measured/uikit-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter text-marks-invisible",
-      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of text-marks-invisible (light) is equal to the host's, and drawing it without the value changes it"
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-marks-invisible",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of text-marks-invisible (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.invisibleCharacterMarks=tabs",
@@ -47306,23 +47412,23 @@
       "cell": "style.invisibleCharacterMarks=controls",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; gtk-styles host: used only where the pictures are not equal: style-marks_ignorables (dark); iphone-values host: used only where the pictures are not equal: text-marks-control (light); uikit-values host: no visible effect in text-marks-control (light)"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; gtk-styles host: used only where the pictures are not equal: style-marks_ignorables (dark); iphone-values host: no visible effect in text-marks-control (light); uikit-values host: no visible effect in text-marks-control (light)"
     },
     {
       "cell": "style.invisibleCharacterMarks=inherit",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
-      "fixture": "rules/controls/measured/uikit-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter text-marks-invisible",
-      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-marks-invisible (light) with spaces, whose picture is equal to the host's"
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-marks-invisible",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-marks-invisible (light) with spaces, whose picture is equal to the host's"
     },
     {
       "cell": "style.invisibleCharacterMarks=token",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
-      "fixture": "rules/controls/measured/uikit-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter text-marks-invisible",
-      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-marks-invisible (light) with spaces, whose picture is equal to the host's"
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-marks-invisible",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-marks-invisible (light) with spaces, whose picture is equal to the host's"
     },
     {
       "cell": "style.invisibleCharacterMarks=unresolved",
@@ -47851,10 +47957,10 @@
     {
       "cell": "style.textDecorationSkipSpaces=all",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
-      "fixture": "rules/controls/measured/uikit-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter text-underlined-words",
-      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of text-underlined-words (light) is equal to the host's, and drawing it without the value changes it"
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-underlined-words",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of text-underlined-words (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.textDecorationSkipSpaces=start end",
@@ -47865,18 +47971,18 @@
     {
       "cell": "style.textDecorationSkipSpaces=inherit",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
-      "fixture": "rules/controls/measured/uikit-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter text-underlined-words",
-      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-underlined-words (light) with all, whose picture is equal to the host's"
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-underlined-words",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-underlined-words (light) with all, whose picture is equal to the host's"
     },
     {
       "cell": "style.textDecorationSkipSpaces=token",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
-      "fixture": "rules/controls/measured/uikit-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter text-underlined-words",
-      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-underlined-words (light) with all, whose picture is equal to the host's"
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-underlined-words",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-underlined-words (light) with all, whose picture is equal to the host's"
     },
     {
       "cell": "style.textDecorationSkipSpaces=unresolved",
@@ -55310,24 +55416,24 @@
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-style-tight",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-style-tight (light) with -0.9766 dp, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with 0.5859 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=length:rem",
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-style-tight",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-style-tight (light) with -0.9766 dp, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with 0.5859 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=length:em",
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-style-tight",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-style-tight (light) with -0.9766 dp, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with 0.5859 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=length:ch",
@@ -55394,168 +55500,168 @@
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-style-tight",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-style-tight (light) with -0.9766 dp, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with 0.5859 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=length:dp",
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-style-tight",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of text-style-tight (light) is equal to the host's, and drawing it without the value changes it"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of redacted-unmarked (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.fontLeading=length:vw",
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-style-tight",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-style-tight (light) with -0.9766 dp, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with 0.5859 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=length:vh",
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-style-tight",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-style-tight (light) with -0.9766 dp, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with 0.5859 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=length:svw",
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-style-tight",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-style-tight (light) with -0.9766 dp, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with 0.5859 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=length:svh",
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-style-tight",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-style-tight (light) with -0.9766 dp, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with 0.5859 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=length:lvw",
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-style-tight",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-style-tight (light) with -0.9766 dp, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with 0.5859 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=length:lvh",
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-style-tight",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-style-tight (light) with -0.9766 dp, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with 0.5859 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=length:dvw",
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-style-tight",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-style-tight (light) with -0.9766 dp, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with 0.5859 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=length:dvh",
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-style-tight",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-style-tight (light) with -0.9766 dp, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with 0.5859 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=length:vmin",
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-style-tight",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-style-tight (light) with -0.9766 dp, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with 0.5859 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=length:vmax",
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-style-tight",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-style-tight (light) with -0.9766 dp, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with 0.5859 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=length:cqw",
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-style-tight",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-style-tight (light) with -0.9766 dp, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with 0.5859 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=length:cqh",
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-style-tight",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-style-tight (light) with -0.9766 dp, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with 0.5859 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=length:cqi",
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-style-tight",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-style-tight (light) with -0.9766 dp, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with 0.5859 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=length:cqb",
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-style-tight",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-style-tight (light) with -0.9766 dp, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with 0.5859 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=length:cqmin",
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-style-tight",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-style-tight (light) with -0.9766 dp, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with 0.5859 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=length:cqmax",
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-style-tight",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-style-tight (light) with -0.9766 dp, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with 0.5859 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=length:sp",
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-style-tight",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-style-tight (light) with -0.9766 dp, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with 0.5859 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=clamp",
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-style-tight",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-style-tight (light) with -0.9766 dp, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with 0.5859 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=none",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
-      "fixture": "rules/controls/measured/uikit-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter constraint-baseline",
-      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of constraint-baseline (light) is equal to the host's, and drawing it without the value changes it"
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-clipped-last-rtl",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of text-clipped-last-rtl (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.fontLeading=auto",
@@ -55594,16 +55700,16 @@
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-style-tight",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-style-tight (light) with -0.9766 dp, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with 0.5859 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=token",
       "status": "supported",
       "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
       "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-style-tight",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-style-tight (light) with -0.9766 dp, whose picture is equal to the host's"
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with 0.5859 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=unresolved",
@@ -56073,7 +56179,7 @@
       "cell": "style.glyphPlacement=row-under",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; iphone-values host: no visible effect in constraint-edges (light)"
     },
     {
       "cell": "style.glyphPlacement=inherit",
@@ -59536,10 +59642,10 @@
     {
       "cell": "style.textScale=secondary",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the uikit-values host's toolkit draws it",
-      "fixture": "rules/controls/measured/uikit-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values --filter text-scale-secondary",
-      "detail": "Drawn by scripts/platforms/value-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of text-scale-secondary (light) is equal to the host's, and drawing it without the value changes it"
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-scale-secondary",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of text-scale-secondary (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.textScale=inherit",
@@ -61294,7 +61400,7 @@
       "cell": "style.fontMetricsRounding=none",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; gtk-styles host: no visible effect in style-advances_exact (dark)"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; gtk-styles host: no visible effect in style-advances_exact (dark); iphone-values host: no visible effect in constraint-edges (light)"
     },
     {
       "cell": "style.fontMetricsRounding=auto",
@@ -61306,7 +61412,7 @@
       "cell": "style.fontMetricsRounding=line",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; flutter-styles host: no visible effect in part.bar-material3 (dark)"
     },
     {
       "cell": "style.fontMetricsRounding=whole",
@@ -61315,16 +61421,28 @@
       "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; gtk-styles host: no visible effect in style-advances_whole (dark)"
     },
     {
+      "cell": "style.fontMetricsRounding=line-from-bottom",
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --filter style.line_even_above-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: dui's picture of style.line_even_above-material3 (dark) is equal to the host's, and drawing it without the value changes it"
+    },
+    {
       "cell": "style.fontMetricsRounding=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --filter style.line_even_above-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.line_even_above-material3 (dark) with line-from-bottom, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontMetricsRounding=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --filter style.line_even_above-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.line_even_above-material3 (dark) with line-from-bottom, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontMetricsRounding=unresolved",
@@ -61684,9 +61802,11 @@
     },
     {
       "cell": "style.fontAscentOverride=number",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of redacted-unmarked (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.fontAscentOverride=normal",
@@ -61696,15 +61816,19 @@
     },
     {
       "cell": "style.fontAscentOverride=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with number, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontAscentOverride=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with number, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontAscentOverride=unresolved",
@@ -61714,9 +61838,11 @@
     },
     {
       "cell": "style.fontDescentOverride=number",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of redacted-unmarked (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.fontDescentOverride=normal",
@@ -61726,15 +61852,19 @@
     },
     {
       "cell": "style.fontDescentOverride=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with number, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontDescentOverride=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter redacted-unmarked",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven redacted-unmarked (light) with number, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontDescentOverride=unresolved",
@@ -61752,7 +61882,7 @@
       "cell": "style.fontTracking=auto",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; iphone-values host: no visible effect in control-progress-track (light); uikit-values host: no visible effect in control-progress-track (light)"
     },
     {
       "cell": "style.fontTracking=inherit",

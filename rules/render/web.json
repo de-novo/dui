@@ -57709,6 +57709,11 @@
       "reason": "no-official-renderer-proof"
     },
     {
+      "cell": "style.fontMetricsRounding=line-from-bottom",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
       "cell": "style.fontMetricsRounding=inherit",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"

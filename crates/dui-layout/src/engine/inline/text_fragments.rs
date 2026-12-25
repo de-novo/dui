@@ -103,12 +103,16 @@ fn collect_line_runs(
                     });
                 }
                 if !segment.text.is_empty() {
+                    let mut style = glyph_space::segment_style(token, segment_index, entry);
+                    if line.ink_offset != 0.0 && segment.place.group.is_none() {
+                        style.font.glyphs.get_or_insert_default().ink_offset = line.ink_offset;
+                    }
                     runs.push(Run {
                         fragment: TextLineFragment {
                             text: segment.text.clone(),
                             list_marker: segment.list_marker,
                             width: token.segment_width(segment, entry),
-                            style: glyph_space::segment_style(token, segment_index, entry),
+                            style,
                             ..segment_fragment(line_index, line, segment, x)
                         },
                         ends_apart: glyph_space::ends_apart(token, segment_index, entry),
@@ -136,6 +140,11 @@ fn segment_fragment(
     segment: &InlineSegment,
     x: f64,
 ) -> TextLineFragment {
+    let baseline = if segment.text.is_empty() {
+        line.baseline
+    } else {
+        line.ink_baseline()
+    };
     TextLineFragment {
         line: line_index,
         text: String::new(),
@@ -150,7 +159,7 @@ fn segment_fragment(
         y: line.y,
         width: 0.0,
         height: line.line_height,
-        baseline: line.y + inline_align::segment_baseline(line.baseline, &line.groups, segment)
+        baseline: line.y + inline_align::segment_baseline(baseline, &line.groups, segment)
             - segment.place.lift,
         style: (*segment.style).clone(),
     }
