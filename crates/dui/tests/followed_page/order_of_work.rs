@@ -93,3 +93,36 @@ fn two_viewers_of_one_size_leave_the_open_page_to_the_last_selection() {
     }
     assert_eq!(asked(), before, "no page was opened anew");
 }
+
+#[test]
+fn a_deleted_file_that_nothing_names_any_more_stops_no_screen() {
+    let server = Server::default();
+    let naming = |text: &str| format!("import '/gone.js';\n{}", part(text));
+    server.give("/gone.js", Some("export {};".to_owned()));
+    server.give("/part.js", Some(naming("three notes")));
+    let viewer = open(&server);
+    let before = viewer.until_all("the map fills", is_current);
+    server.wait_for_the_open_page();
+
+    // As long as it is named, the screens cannot be drawn without it.
+    server.give("/gone.js", None);
+    server.update("/part.js?t=1", &naming("three notes"));
+    // The open page has it already.
+    wait_until("the others miss the file", || {
+        let cards = viewer.cards();
+        OTHERS.iter().all(|other| {
+            let (now, before) = (
+                &cards[&format!("route:{other}")],
+                &before[&format!("route:{other}")],
+            );
+            now.condition == "failed" && now.picture == before.picture
+        })
+    });
+
+    server.give("/part.js", Some(part("four notes")));
+    server.update("/part.js?t=2", &part("four notes"));
+    let after = viewer.until_all("no screen needs it", is_current);
+    for card in after.values() {
+        assert!(viewer.picture(card).contains("four notes"));
+    }
+}

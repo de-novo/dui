@@ -154,8 +154,9 @@ impl Screen {
         self.inputs.extend(inputs);
     }
 
-    /// The condition when the server answers `now`; nothing when that says nothing new.
-    fn after(&self, now: &ServedInputs) -> Option<Condition> {
+    /// The condition when the server gives these `answers`; nothing when they say nothing new.
+    fn after(&self, answers: &ServedAnswers) -> Option<Condition> {
+        let now = &answers.now;
         let pictured = self.picture.as_ref().map(|_| reach(&self.inputs, now));
         if pictured == Some(Reach::Same) {
             return Some(if self.waiting.is_empty() {
@@ -175,8 +176,15 @@ impl Screen {
         }
         match pictured? {
             Reach::Same | Reach::Changed => Some(Condition::Loading),
+            // Another program may need the refused file no more, which only a load can tell.
+            Reach::Refused(_) if self.is_other_program(answers) => Some(Condition::Loading),
             Reach::Refused(url) => Some(Condition::Failed(refusal(&url))),
         }
+    }
+
+    fn is_other_program(&self, answers: &ServedAnswers) -> bool {
+        let mut inputs = self.inputs.iter();
+        inputs.any(|(input, before)| answers.is_other_program(input, before))
     }
 
     /// Forgets an execution that ended with one of these messages about another file.
@@ -480,7 +488,7 @@ impl Screens {
             } else {
                 screen.accept(answers);
                 screen.forget(&over);
-                let after = screen.after(&answers.now);
+                let after = screen.after(answers);
                 after.map(|condition| self.mistakes.explained(condition, screen, &answers.now))
             };
             if let Some(condition) = condition {

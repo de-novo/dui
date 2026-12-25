@@ -232,6 +232,36 @@ fn an_import_of_something_else_is_a_change() {
     assert!(harmless(&server, &recorded, &answers).is_empty());
 }
 
+#[test]
+fn a_file_that_names_a_refused_one_by_another_address_is_no_other_program() {
+    let server = Server::new(&[
+        ("/main.js", "import \"/app.js\"; start()"),
+        ("/app.js", "import \"/b.js\"; app()"),
+        ("/b.js", "b(1)"),
+    ]);
+    let recorded = server.recorded();
+    let mut changes = ServedChanges::default();
+    let mut others = || {
+        let look = changes.look(&server.origin, &recorded, &[], |_| ());
+        let answers = look.expect("the server answers");
+        ["/main.js", "/app.js", "/b.js"].map(|path| {
+            let input = server.script(path);
+            let mut before = recorded[&input].iter();
+            before.any(|before| answers.is_other_program(&input, before))
+        })
+    };
+    assert_eq!(others(), [false; 3]);
+    server.files.lock().expect("files").remove("/b.js");
+    server.save(&[
+        ("/main.js", "import \"/app.js?t=1\"; start()"),
+        ("/app.js", "import \"/b.js?t=1\"; app()"),
+    ]);
+    assert_eq!(others(), [false; 3]);
+    // It needs the refused one no more.
+    server.save(&[("/app.js", "app()")]);
+    assert_eq!(others(), [false, true, false]);
+}
+
 /// Whether the document `before` needs no loading when the server answers `after` and `files`.
 fn same_document(before: &str, after: &str, files: &[(&str, &str)]) -> bool {
     let server = Server::new(&[

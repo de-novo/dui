@@ -25,6 +25,9 @@ pub(crate) struct ServedAnswers {
     pub(crate) now: ServedInputs,
     /// Digests of an older text that is the same program as the one now.
     same: BTreeSet<(ServedInput, String)>,
+    /// Digests of an older text that differs only in the addresses of files, one of which the
+    /// server refuses.
+    naming_refused: BTreeSet<(ServedInput, String)>,
     /// Digests of an older text that differs in one stylesheet only.
     restyled: BTreeMap<(ServedInput, String), Arc<Restyle>>,
 }
@@ -45,6 +48,20 @@ impl ServedAnswers {
         }
         let restyle = self.restyled.get(&key)?;
         Some(Harmless::Restyled(Arc::clone(restyle)))
+    }
+
+    /// Whether the server gives another program for `input` than the one that had the digest
+    /// `before`. A file that only names a refused one by another address is none.
+    pub(crate) fn is_other_program(&self, input: &ServedInput, before: &Option<String>) -> bool {
+        let Some(now @ Some(_)) = self.now.get(input) else {
+            return false;
+        };
+        let is_known = |before: &String| {
+            let naming_refused = &self.naming_refused;
+            self.harmless(input, before).is_some()
+                || naming_refused.contains(&(input.clone(), before.clone()))
+        };
+        now != before && !before.as_ref().is_some_and(is_known)
     }
 
     #[cfg(test)]
@@ -202,13 +219,16 @@ impl ServedChanges {
         let named = readdressed.iter().flat_map(|(_, pairs)| pairs);
         let named = named.flat_map(|(old, new)| [old.clone(), new.clone()]);
         let named = self.answers(origin, named.collect())?;
-        let same = |(old, new): &Pair| {
-            let answer = |input| named.get(input).and_then(Option::as_ref);
-            answer(old).is_some() && answer(old) == answer(new)
-        };
-        let readdressed = readdressed.into_iter();
-        let same = readdressed.filter(|(_, pairs)| pairs.iter().all(same));
-        answers.same.extend(same.map(|(older, _)| older));
+        let answer = |input: &ServedInput| named.get(input).and_then(Option::as_ref);
+        let is_same = |(old, new): &Pair| answer(old).is_some() && answer(old) == answer(new);
+        let is_refused = |(_, new): &Pair| named.get(new) == Some(&None);
+        for (older, pairs) in readdressed {
+            if pairs.iter().all(is_same) {
+                answers.same.insert(older);
+            } else if pairs.iter().all(|pair| is_same(pair) || is_refused(pair)) {
+                answers.naming_refused.insert(older);
+            }
+        }
         Some(())
     }
 

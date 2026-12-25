@@ -90,6 +90,21 @@ fn a_refused_file_marks_the_picture_old_and_its_repair_needs_no_loading() {
 }
 
 #[test]
+fn a_refused_file_stops_no_screen_whose_program_is_another_one() {
+    let mut screens = screens();
+    let saved = answers(&[("/b", None), ("/shared", Some("2"))]);
+    screens.compare("c", &saved, 5);
+    assert_eq!(condition(&screens, "b"), Condition::Loading);
+    // It needs the refused one all the same, and is not loaded again for that.
+    let mut opened = outcome(Ok(()), &[("/b", None), ("/shared", Some("2"))]);
+    opened.refused = inputs(&[("/b", None)]).into_keys().collect();
+    screens.finish("b", opened, 6);
+    screens.compare("c", &saved, 7);
+    let refused = Condition::Failed("The server refuses /b".to_owned());
+    assert_eq!(condition(&screens, "b"), refused);
+}
+
+#[test]
 fn a_page_that_opens_without_a_script_of_the_picture_takes_no_place() {
     let mut screens = screens();
     let opened = || {
