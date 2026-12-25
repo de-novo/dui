@@ -12,6 +12,7 @@ import {
 } from "../network/live-connections.mts";
 import { serverReturned } from "../network/lost-server.mts";
 import { servedStatistics } from "../network/served-origin.mts";
+import { controlStateRevision, scrollStyleRevision } from "../style/cssom-writes.mjs";
 import { noteStyleInputChange } from "../time/clock.mjs";
 import { settleAgain } from "../time/time-states.mjs";
 import { forgetReload, nextDocument } from "./navigation.mts";
@@ -72,6 +73,8 @@ export async function followServer(progress: object, write: Write) {
     settleAgain();
     noteStyleInputChange();
     changed = false;
+    const style = scrollStyleRevision;
+    const controls = controlStateRevision;
     const events = takeServerEvents();
     if (serverLost()) {
       say({ follow: "lost", events, connections });
@@ -89,7 +92,8 @@ export async function followServer(progress: object, write: Write) {
     };
     const next = nextDocument();
     if (next) return say({ follow: "reload", ...next, ...facts });
-    if (changed) await publish({ follow: "changed", ...facts });
-    else say({ follow: "unchanged", ...facts });
+    if (changed || style !== scrollStyleRevision || controls !== controlStateRevision) {
+      await publish({ follow: "changed", ...facts });
+    } else say({ follow: "unchanged", ...facts });
   }
 }
