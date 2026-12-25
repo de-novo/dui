@@ -1,5 +1,5 @@
 # dui 소스 모델
-> 2026-12-26: 영어판에 GTK에서 남은 텍스트를 줄 끝에 맞추는 `truncationPosition` 값 `start-flush`와 `middle-flush`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-26: 영어판에 GTK에서 남은 텍스트를 줄 끝에 맞추는 `truncationPosition` 값 `start-flush`와 `middle-flush`, GPUI 전경 테두리와 형제 요소의 그리기 순서, 축별 잘림과 겹침 비교 방법이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-26: 영어판에 Flutter의 줄 높이와 기준선을 계산하는 `fontMetricsRounding: line-from-bottom` 규칙과 측정 사례가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-26: 영어판에 `invisibleCharacterMarks`의 `separators`와 `ignorables`, GTK와 TextKit의 측정 결과가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-26: 영어판에 내용 위에 테두리를 그리는 `foregroundLayers: border` 값이 추가되었다. 이 번역은 아직 동기화되지 않았다.
