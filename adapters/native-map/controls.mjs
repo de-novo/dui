@@ -1,11 +1,11 @@
-import { asCall, dressedWidget, iconsInside, ready, tintAt, withThemeColors } from "./themes.mts";
-import { barSlots, windowAt, listContent, layout, contextual, implied, withoutLimit, selectIn } from "./tree.mts";
+import { asCall, dressedWidget, widgetStep, iconsInside, ready, tintAt, withThemeColors } from "./themes.mts";
+import { barSlots, windowAt, listContent, layout, withoutLimit, selectIn } from "./tree.mts";
 // Turns the facts of a platform widget into the `control` of a source-model element. The
 // table rules/controls/bindings.v1.json says which class is which control and what its
 // arguments mean; the look tables next to it say what the control looks like.
 import { bindingFor, changeRules, contentRules, lookOf } from "./content.mts";
 import { withModelNames, withOwnConstraints } from "./auto-layout-tree.mjs";
-import { calendarParts, withDeviceParts } from "./calendar.mts";
+import { calendarParts } from "./calendar.mts";
 import { defaultContent, readContent, withSelected } from "./content-facts.mjs";
 import { withWheelBands } from "./flutter.mts";
 import { speakerAt, withWords } from "./words.mts";
@@ -120,10 +120,12 @@ export function controlScreen(root, convert) {
     const theme = tintAt(parent.platform, item, parent.theme);
     const rules = changeRules(parent.platform);
     const still = withStoppedValues(rules.animations, item);
-    const placed = contextual(parent.platform, { platform: parent.platform, apple: parent.apple, theme, ...still, location }, parent.environment);
-    placed.speaker = speakerAt(placed.environment, screen, rules.words);
-    const whole = withParts(placed.speaker.complete(implied(parent.platform, withDeviceParts(parent.platform, placed), screen)), (one) => styledKind(parent.platform, one));
-    const { node, look: iconLook, texts, kind, prepared } = dressedWidget(parent, whole, theme);
+    const step = widgetStep(parent, { platform: parent.platform, apple: parent.apple, theme, ...still, location }, theme);
+    if (step.language && screen.language?.source !== "default") screen.language = step.language;
+    const speaker = speakerAt(step.environment, screen, rules.words);
+    const { node, look: iconLook, texts, kind, prepared } = step.ready ??
+      dressedWidget(parent, withParts(speaker.complete(step.parts), (one) => styledKind(parent.platform, one)), theme);
+    node.speaker = speaker;
     // What the class itself says about an argument comes first, then the control, then what
     // the argument means on any widget of the platform.
     const named = { ...node, kind, arguments: prepared.arguments };

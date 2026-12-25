@@ -70,16 +70,7 @@ impl Theme {
                 v.at("value"),
                 v.at("args"),
             )),
-            Self::Dressed => {
-                let dressed = tree.dressed(
-                    view.clone(),
-                    v.at("theme"),
-                    v.at("texts").items(),
-                    v.at("icons"),
-                );
-                let (kind, prepared) = catalog.prepare_widget(dressed.at("node"));
-                to_vec(&(dressed, kind, prepared))
-            }
+            Self::Dressed => to_vec(&catalog.dress(view.clone(), v)),
             Self::Icons => to_vec(&tree.icons_inside(
                 view,
                 v.at("around"),

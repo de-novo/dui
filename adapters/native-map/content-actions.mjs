@@ -502,7 +502,7 @@ export const ACTIONS = {
     if (rule.times && number * by === 0) return;
     found.numbers[rule.amount] = number * by + (rule.plus ?? 0);
   },
-  // A date or a time. What it shows depends on the other ones (calendar-values.mjs).
+  // A date or a time. What it shows depends on the other ones (calendar/values.rs).
   calendar(found, value, { rule }) {
     const parts = checkedParts(rule.calendar, value);
     if (!parts) return false;

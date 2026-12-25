@@ -147,9 +147,9 @@ fn elapsed(rule: &F, args: &F) -> Result<String, String> {
 }
 
 impl Tree<'_> {
-    pub fn clock(&self, view: &F, locale: &Locale) -> F {
-        let Some(rule) = self.rules.at("clocks").field(last(name(view))) else {
-            return view.clone();
+    pub(in crate::content::widgets) fn clock(&self, view: F, locale: &Locale) -> F {
+        let Some(rule) = self.rules.at("clocks").field(last(name(&view))) else {
+            return view;
         };
         let args = view.at("arguments");
         let keys = rule
@@ -167,11 +167,11 @@ impl Tree<'_> {
         match shown {
             Ok(value) => {
                 rest.put("text", text(&value));
-                super::super::with_args(view, rest)
+                super::super::with_args(&view, rest)
             }
             Err(reason) => super::super::reported(
-                super::super::with_args(view, rest),
-                format!("The text of {} depends on {reason}", name(view)),
+                super::super::with_args(&view, rest),
+                format!("The text of {} depends on {reason}", name(&view)),
             ),
         }
     }

@@ -1,7 +1,6 @@
 // Node supplies ICU and Date data for the proof tools. Each request holds
 // all the inputs Rust needs, including the instant and time zone.
 import { transfer } from "./inputs.mts";
-import { changeRules } from "./content.mts";
 
 type Data = Record<string, unknown>;
 type Query = [string, string, number | string | number[], Intl.DateTimeFormatOptions | number];
@@ -46,10 +45,11 @@ function answer(key: string) {
       throw new Error("Unknown calendar data request");
   }
 }
-function run(calendar: string, input: object) {
+const run = (calendar: string, input: object) => withLocale({ calendar }, input);
+export function withLocale(action: object | string, input: object) {
   const answers: Data = {};
   for (;;) {
-    const reply = transfer({ op: "widget", action: { calendar } }, { ...input, answers });
+    const reply = transfer({ op: "widget", action }, { ...input, answers });
     if (!reply.requests) return reply;
     for (const key of reply.requests) {
       if (Object.hasOwn(answers, key)) throw new Error("Calendar input was not consumed");
@@ -67,8 +67,3 @@ const date = (millis?: number) => (millis === undefined ? undefined : new Date(m
 export const dateOf = (value: unknown, zone?: string) => date(run("date", { value, zone }).result);
 export const dateIn = (value: string, writer: Intl.DateTimeFormat) =>
   date(run("entered", { value, parts: writer.formatToParts(0) }).result);
-
-export function withDeviceParts(platform: string, view: object) {
-  const { clocks, actionItems, startWindow } = changeRules(platform);
-  return clocks || actionItems || startWindow ? run("device", { platform, view }).result : view;
-}

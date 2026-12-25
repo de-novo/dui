@@ -25,6 +25,8 @@ mod overflow;
 pub mod panes;
 pub mod placement;
 mod routes;
+mod step;
+pub use step::{Step, Widget};
 pub mod selection;
 pub mod theme;
 mod tips;

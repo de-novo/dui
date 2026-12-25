@@ -1,6 +1,8 @@
 // Proof tools supply table data once. Keep the ordered tree in Rust from
 // the first setter through composition, theme inheritance and adaptation.
 import { readFileSync, readdirSync } from "node:fs";
+import { withLocale } from "./calendar.mts";
+import { lengths } from "./tree.mts";
 import { transfer } from "./inputs.mts";
 import { changeRules, tintInputs } from "./content.mts";
 
@@ -42,7 +44,7 @@ export function withThemeColors(control: object, theme?: object) {
   install();
   return read("apply", { control, theme });
 }
-type Node = { arguments?: object; facts?: unknown[] };
+type Node = { arguments?: Record<string, unknown>; facts?: unknown[] };
 export function tintAt(platform: string, view: Node, around?: object) {
   const [args, paths] = tintInputs(platform);
   if (
@@ -57,15 +59,27 @@ export const asCall = (platform: string, value: string, texts?: unknown[]) =>
 type Parent = { platform: string; icons?: object; texts?: object[] };
 export function dressedWidget(parent: Parent, view: Node, theme?: object) {
   const { platform, texts, icons } = parent;
-  const [{ node, look, texts: inside }, kind, prepared] = read("dressed", {
-    platform,
-    view,
-    theme,
-    texts,
-    icons,
-  });
-  prepared.inside = prepared.inside.flatMap((key: string) => node.arguments?.[key]?.facts ?? []);
-  return { node, look, texts: inside, kind: kind ?? undefined, prepared };
+  return unpack(read("dressed", { platform, view, theme, texts, icons }));
+}
+
+// The host supplies grapheme counts and ICU data. Most widgets can go
+// straight from the inherited environment to both argument plans.
+export function widgetStep(parent: Parent & { environment?: object }, view: Node, theme?: object) {
+  const { platform, texts, icons, environment: outer } = parent;
+  const counts = changeRules(platform).fieldCounter ? lengths(view.arguments) : undefined;
+  const reply = withLocale("step", { platform, view, outer, lengths: counts, theme, texts, icons });
+  if (reply.ready) reply.ready = unpack(reply.ready);
+  return reply;
+}
+
+type Dressed = [
+  { node: { arguments?: Record<string, { facts?: object[] }> }; look?: string; texts?: object[] },
+  string | null,
+  { inside: string[] },
+];
+function unpack([{ node, look, texts }, kind, prepared]: Dressed) {
+  const inside = prepared.inside.flatMap((key) => node.arguments?.[key]?.facts ?? []);
+  return { node, look, texts, kind: kind ?? undefined, prepared: { ...prepared, inside } };
 }
 export function iconsInside(
   platform: string,

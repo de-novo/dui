@@ -144,6 +144,23 @@ impl Catalog {
         (kind, self.prepare(&input))
     }
 
+    // These transformations still need the proof tool's table and style callbacks.
+    pub(super) fn needs_parts(&self, platform: &str, class: &str) -> bool {
+        let exact = self.rules(platform, class, None).exact;
+        [
+            "$frame",
+            "$passes",
+            "$gathers",
+            "$rows",
+            "$scroll",
+            "$list",
+            "$titles",
+            "$sections",
+        ]
+        .iter()
+        .any(|key| exact.has(key))
+    }
+
     fn rules(&self, platform: &str, name: &str, kind: Option<&str>) -> Rules<'_> {
         let Some(index) = self.index.get(platform) else {
             return Rules {

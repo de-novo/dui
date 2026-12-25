@@ -2,10 +2,7 @@
 // batch of missing ICU operations instead of invoking the host from Rust.
 use dui_native_map::{
     FactValue as F,
-    content::{
-        Catalog,
-        widgets::calendar::{self, Locale, date, entered, values},
-    },
+    content::widgets::calendar::{self, Locale, date, entered, values},
 };
 use serde::Deserialize;
 use serde_json::{Result, to_vec};
@@ -19,16 +16,13 @@ pub enum Calendar {
     Checked,
     Facts,
     Control,
-    Device,
 }
 
 impl Calendar {
-    pub fn reply(self, catalog: &Catalog, v: &F) -> Result<Vec<u8>> {
-        let view = v.at("view");
+    pub fn reply(self, v: &F) -> Result<Vec<u8>> {
         let given = v.at("given");
         let control = v.at("control");
         let tag = match self {
-            Self::Device => view.at("environment").string("locale"),
             Self::Control => given.string("locale"),
             Self::Facts => control.string("locale"),
             Self::Date | Self::Entered | Self::Parts | Self::Checked => None,
@@ -52,10 +46,6 @@ impl Calendar {
             }
             Self::Facts => calendar::facts(control, values::proof(given, &locale), &locale),
             Self::Control => calendar::facts(control, values::parse(given, &locale), &locale),
-            Self::Device => {
-                let tree = catalog.tree(v.string("platform").unwrap_or_default());
-                Some(tree.device(tree.clock(view, &locale)))
-            }
         };
         to_vec(&locale.finish(out))
     }

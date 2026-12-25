@@ -38,6 +38,10 @@ impl<'a> Locale<'a> {
         &F::Null
     }
 
+    pub(crate) fn requests(self) -> Vec<String> {
+        self.pending.into_inner().into_iter().collect()
+    }
+
     pub fn finish(self, result: Option<F>) -> F {
         let pending = self.pending.into_inner();
         if !pending.is_empty() {
