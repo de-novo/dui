@@ -144,7 +144,7 @@
       "overline": ["overline"],
       "leading": ["leading"],
       "trailing": ["trailing"],
-      "mark": ["mark"],
+      "mark": ["mark", {"name": "checked-box", "looks": ["android-views"]}, {"name": "empty-box", "looks": ["android-views"], "takes": {"contentTintColor": "borderColor"}}],
       "arrow": ["open", "closed"],
       "state-layer": ["hover", "press", "focus"]
     },

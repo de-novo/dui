@@ -24,14 +24,14 @@ export function slider(facts) {
     defaults: { value: 0, maximum: 100 },
     ...look({
       name: "root",
-      style: { height: frame.height, width: "fill", minWidth: 128, paddingX: rail.x },
+      style: { height: frame.height, minHeight: frame.height, width: "fill", minWidth: 128, paddingX: rail.x },
       parts: [
         {
           name: "area",
           style: { grow: 1 },
           parts: [
             { name: "whole", only: ["disabled", whole], style: { ...track, left: 0, right: 0, background: "$controlTrack" } },
-            { name: "track", only: ["!disabled"], style: { ...track, left: 0, right: 0, background: facts.paint("slider", "track", "$controlTrack") } },
+            { name: "track", tintFill: true, only: ["!disabled"], style: { ...track, left: 0, right: 0, background: facts.paint("slider", "track", "$controlTrack") } },
             { name: "before", only: ["disabled", `!${whole}`], style: { ...track, left: 0, width: { times: "value", percent: 100, plus: -gap }, background: "$controlTrack" } },
             { name: "after", only: ["disabled", `!${whole}`], style: { ...track, right: 0, left: { times: "value", percent: 100, plus: gap }, background: "$controlTrack" } },
             { name: "fill", only: ["!disabled"], style: { ...track, left: 0, width: share, background: facts.paint("slider", "fill", "$accent") } },
@@ -64,13 +64,14 @@ export function progressBar(facts) {
     ...look(
       {
         name: "box",
-        style: { alignItems: "center", height, width: "fill" },
+        style: { alignItems: "center", height, minHeight: height, width: "fill" },
         parts: [
           {
             name: "track",
+            tintFill: true,
             style: { height: line.length, grow: 1, borderRadius: line.length / 2, background: "$controlTrack", overflow: "hidden" },
             when: [rule(["indeterminate"], { height: thin, borderRadius: 0, background: "$accentFaint" })],
-            parts: [part("secondary", ["has:secondary"], { times: "secondary", percent: 1 }, "$accentFaint"), part("fill", ["has:value", "!indeterminate"], share, facts.paint("progress-bar", "fill", "$accent")), { name: "moving", only: ["indeterminate"], style: { position: "absolute", top: 0, bottom: 0, left: percent(block[0]), width: percent(block[1]), background: "$accent" } }],
+            parts: [{ ...part("secondary", ["has:secondary"], { times: "secondary", percent: 1 }, "$accentFaint"), tintFill: true }, part("fill", ["has:value", "!indeterminate"], share, facts.paint("progress-bar", "fill", "$accent")), { name: "moving", only: ["indeterminate"], style: { position: "absolute", top: 0, bottom: 0, left: percent(block[0]), width: percent(block[1]), background: "$accent" } }],
           },
         ],
       },

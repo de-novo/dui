@@ -3,6 +3,8 @@
 use super::super::parts::PartNames;
 use super::*;
 
+mod android;
+
 fn app(property: &str, value: Value) -> Value {
     json!({ "property": property, "value": value,
         "from": { "syntax": "inline", "text": "app", "location": location() } })
@@ -391,32 +393,22 @@ fn part_names<'a>(part: &'a Part, found: &mut BTreeMap<&'a str, bool>) {
 }
 
 #[test]
-fn every_kept_fill_names_a_real_fallback_in_that_look() {
-    let names = PartNames::built_in().expect("the table is valid");
-    let looks = Looks::built_in().expect("the looks are valid");
-    let applies = |look: &str, kind: &str, property: &str| {
-        let Some(part) = names.fills.get(property) else {
-            return false;
-        };
-        let Some(control) = looks
-            .tables
-            .get(look)
-            .and_then(|table| table.controls.get(kind))
-        else {
-            return false;
-        };
-        let mut found = BTreeMap::new();
-        part_names(&control.root, &mut found);
-        names
-            .places(look, kind, part)
-            .any(|place| found.contains_key(place.name.as_str()))
-    };
-    for kept in &names.keep_look_fill {
-        assert!(applies(&kept.look, &kept.kind, &kept.property), "{kept:?}");
+fn the_registry_rejects_unknown_kept_fill_targets() {
+    let table = include_str!("../../../../../rules/control-parts.v1.json");
+    PartNames::parse(table).expect("the shipped table is valid");
+    for (key, typo) in [
+        ("look", "uikt"),
+        ("kind", "swtich"),
+        ("property", "controlThumColor"),
+    ] {
+        let mut changed: Value = serde_json::from_str(table).expect("the rule registry");
+        changed["keepLookFill"][0][key] = json!(typo);
+        let error = PartNames::parse(&changed.to_string()).expect_err("unknown target");
+        assert!(
+            error.contains("keepLookFill") && error.contains(typo),
+            "{error}"
+        );
     }
-    assert!(!applies("uikt", "switch", "controlThumbColor"));
-    assert!(!applies("uikit", "swtich", "controlThumbColor"));
-    assert!(!applies("uikit", "switch", "controlThumColor"));
 }
 
 #[test]
