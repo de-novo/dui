@@ -14,6 +14,8 @@ fn a_save_on_the_shown_screen_goes_before_every_first_picture_that_has_not_start
     server.hold(&OTHERS);
     let viewer = open(&server);
     let first = viewer.until("the shown page opens", is_current);
+    // The one that gave the first picture is closed; another one stays open.
+    wait_until("the shown page listens", || server.openings() > 1);
     server.wait_for_the_open_page();
     let started = || OTHERS.map(|other| server.questions(other));
     wait_until("others load for the map", || {
