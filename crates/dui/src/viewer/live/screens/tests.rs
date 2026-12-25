@@ -208,6 +208,13 @@ fn a_failed_screen_waits_for_another_answer() {
 }
 
 #[test]
+fn no_background_page_starts_before_the_first_selection() {
+    let screens = Screens::new(vec!["a".to_owned(), "b".to_owned()], 1);
+    assert_eq!(next(&screens, "", &[]), None);
+    assert_eq!(next(&screens, "a", &[]), Some(("b".to_owned(), true)));
+}
+
+#[test]
 fn the_nearest_waiting_screen_comes_first() {
     let names = ["a", "b", "c", "d", "e"].map(str::to_owned).to_vec();
     let mut screens = Screens::new(names, 1);
