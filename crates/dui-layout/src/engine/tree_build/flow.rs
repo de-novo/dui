@@ -131,25 +131,25 @@ impl<'a> Builder<'a> {
         Some(node)
     }
 
-    pub(in crate::engine) fn build_children_with_anonymous_tables(
+    pub(in crate::engine) async fn build_children_with_anonymous_tables(
         &mut self,
         element: &sm::Element,
         inherited: &ComputedStyle,
         marker: Option<&PreparedListMarker>,
     ) -> Vec<NodeId> {
         let refs: Vec<&sm::Node> = element.visual_children().iter().collect();
-        self.build_flow_children(&refs, inherited, marker)
+        self.build_flow_children(&refs, inherited, marker).await
     }
 
     /// Build an out-of-flow box met in inline content. Its static position comes from the
     /// placeholder its line keeps (see `static_position`) once the lines are laid out.
     /// Returns whether the line needs that placeholder.
-    fn build_out_of_flow(
+    async fn build_out_of_flow(
         &mut self,
         part: &FlowInlineNode<'_>,
         after_inline_content: bool,
     ) -> (Vec<NodeId>, bool) {
-        let nodes = self.build_node(part.node, &part.inherited, None);
+        let nodes = self.build_node(part.node, &part.inherited, None).await;
         let sm::Node::Element(element) = part.node else {
             return (nodes, after_inline_content);
         };
@@ -199,7 +199,7 @@ impl<'a> Builder<'a> {
         }
     }
 
-    fn add_flow_child<'n>(&mut self, flow: &mut Flow<'n>, child: FlowChild<'n>) {
+    async fn add_flow_child<'n>(&mut self, flow: &mut Flow<'n>, child: FlowChild<'n>) {
         match child {
             FlowChild::Inline(part) => {
                 let mut escaping = Vec::new();
@@ -208,14 +208,14 @@ impl<'a> Builder<'a> {
                 after_content |= !escaping.is_empty()
                     && inline_node_has_content(part.node, &part.inherited, self.env);
                 for child in &escaping {
-                    let (nodes, _) = self.build_out_of_flow(child, after_content);
+                    let (nodes, _) = self.build_out_of_flow(child, after_content).await;
                     flow.children.extend(nodes);
                 }
                 flow.inline_run.push(part);
             }
             FlowChild::OutOfFlow(part) => {
                 let after_content = inline_run_has_content(&flow.inline_run, self.env);
-                let (nodes, keeps_place) = self.build_out_of_flow(&part, after_content);
+                let (nodes, keeps_place) = self.build_out_of_flow(&part, after_content).await;
                 flow.children.extend(nodes);
                 // The line keeps a placeholder where the box would have been.
                 if keeps_place {
@@ -224,7 +224,7 @@ impl<'a> Builder<'a> {
                 }
             }
             FlowChild::Hidden(part) => {
-                let nodes = self.build_node(part.node, &part.inherited, None);
+                let nodes = self.build_node(part.node, &part.inherited, None).await;
                 flow.children.extend(nodes);
             }
             FlowChild::Block { node, inherited } => {
@@ -238,14 +238,14 @@ impl<'a> Builder<'a> {
                     flow.children.extend(places);
                 }
                 self.flush_inline_run(flow);
-                let nodes = self.build_node(node, &inherited, None);
+                let nodes = self.build_node(node, &inherited, None).await;
                 flow.has_inflow_child |= !nodes.is_empty();
                 flow.children.extend(nodes);
             }
         }
     }
 
-    pub(in crate::engine) fn build_flow_children(
+    pub(in crate::engine) async fn build_flow_children(
         &mut self,
         nodes: &[&sm::Node],
         inherited: &ComputedStyle,
@@ -270,13 +270,14 @@ impl<'a> Builder<'a> {
                     index += run.len();
                     continue;
                 }
-                let nodes = self.build_node(child, inherited, None);
+                let nodes = self.build_node(child, inherited, None).await;
                 flow.has_inflow_child |= !nodes.is_empty();
                 flow.children.extend(nodes);
                 index += 1;
                 continue;
             }
-            if let Some((table, length)) = self.build_table_around(&nodes[index..], inherited) {
+            if let Some((table, length)) = self.build_table_around(&nodes[index..], inherited).await
+            {
                 self.flush_inline_run(&mut flow);
                 flow.children.extend(table);
                 flow.has_inflow_child = true;
@@ -286,7 +287,7 @@ impl<'a> Builder<'a> {
             let mut pieces = Vec::new();
             split_flow_node(child, inherited, self.env, &mut pieces);
             for piece in pieces {
-                self.add_flow_child(&mut flow, piece);
+                self.add_flow_child(&mut flow, piece).await;
             }
             index += 1;
         }

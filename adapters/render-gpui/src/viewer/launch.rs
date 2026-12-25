@@ -3,7 +3,8 @@
 //! `?run=<key>` / `?project=<key>` choose the active project. `?view=compare` or
 //! `?compare=<beforeKey>` open the first screen on the `Diff` inspector tab. On a
 //! `dui open` server the viewer may fetch the live diff for `compare`; static hosts
-//! keep the manifest's `diff.json`.
+//! keep the manifest's `diff.json`. `?reports=all` makes the report of every drawn screen,
+//! for a check that reads how many issues they have.
 use super::InspectorTab;
 
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
@@ -11,6 +12,8 @@ pub struct LaunchOptions {
     pub project: Option<String>,
     pub compare: Option<String>,
     pub view: Option<String>,
+    /// `?reports=all`: make the report of every drawn screen, not only of the inspected one.
+    pub all_reports: bool,
 }
 
 /// Keys come from the URL. Accept only the shapes dui writes (run hashes and
@@ -36,6 +39,7 @@ impl LaunchOptions {
             project: clean("project").or_else(|| clean("run")),
             compare: clean("compare").filter(|key| is_safe_key(key)),
             view: clean("view"),
+            all_reports: clean("reports").as_deref() == Some("all"),
         }
     }
 
@@ -68,6 +72,12 @@ mod tests {
             .map(|(k, v)| ((*k).to_owned(), (*v).to_owned()))
             .collect();
         LaunchOptions::from_params(|key| map.get(key).cloned())
+    }
+
+    #[test]
+    fn a_check_can_ask_for_every_report() {
+        assert!(options(&[("reports", "all")]).all_reports);
+        assert!(!options(&[("reports", "1")]).all_reports);
     }
 
     #[test]

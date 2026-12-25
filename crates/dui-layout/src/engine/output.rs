@@ -65,7 +65,7 @@ pub struct TextLineFragment {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub right_to_left: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub marker_symbol: Option<ListMarkerSymbol>,
+    pub marker_symbol: Option<Box<ListMarkerSymbol>>,
     /// The quarter turn of text in a vertical line ([`GlyphTurn`]). The rectangle is the
     /// turned one, and `baseline` is then the x of the baseline relative to the box, the
     /// distance across the line from its edge the glyph tops face.
@@ -168,7 +168,7 @@ pub struct BoxNode {
     /// the line is already cut to hold it. Absent when nothing was clamped or the box has
     /// `blockEllipsis: no-ellipsis`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub block_ellipsis: Option<BlockEllipsisAnchor>,
+    pub block_ellipsis: Option<Box<BlockEllipsisAnchor>>,
     /// Inline overflow ellipses placed by layout, one per overflowing line box. Their
     /// coordinates use the same box coordinate space as text fragments (CSS Overflow 3
     /// §text-overflow). The fragments in `textLines` have already been clipped around them.
@@ -226,7 +226,7 @@ pub struct BoxNode {
     /// The classic scroll indicators of a scroll container in the frame a still capture
     /// shows ([`scroll::ScrollIndicators`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub scroll_indicators: Option<ScrollIndicators>,
+    pub scroll_indicators: Option<Box<ScrollIndicators>>,
     /// The lines on the edges its content can still scroll past, in its border box
     /// (`scrollEdgeLine`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -236,11 +236,11 @@ pub struct BoxNode {
     /// depth alignment or the step of a repeated copy. [`crate::transform`] composes it into
     /// [`BoxNode::transform`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub placed_transform: Option<crate::transform::Matrix4>,
+    pub placed_transform: Option<Box<crate::transform::Matrix4>>,
     /// On a box whose particles have depth: the map from its `x`, `y` and distance in front of
     /// its plane to the painted page.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub particle_view: Option<crate::transform::Matrix4>,
+    pub particle_view: Option<Box<crate::transform::Matrix4>>,
     /// On a copy that `repeatedCopies` adds: the factors its colors and opacity are
     /// multiplied by ([`crate::repeated_copies`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -263,10 +263,19 @@ pub struct BoxNode {
     /// The paint transform of a transformed box. Its layout position above stays the
     /// untransformed one (CSS Transforms 1 §2).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub transform: Option<crate::transform::BoxTransform>,
+    pub transform: Option<Box<crate::transform::BoxTransform>>,
 }
 
 impl BoxNode {
+    /// Gives back the memory that the lists of the finished tree do not use.
+    pub(crate) fn drop_spare_room(&mut self) {
+        self.text_lines.shrink_to_fit();
+        self.children.shrink_to_fit();
+        for child in &mut self.children {
+            child.drop_spare_room();
+        }
+    }
+
     /// A box of this size at this place, with nothing else known about it.
     pub(crate) fn at((x, y): (f64, f64), (width, height): (f64, f64)) -> Self {
         Self {
@@ -442,3 +451,18 @@ impl std::error::Error for LayoutError {}
 
 pub trait LayoutMeasurer: TextMeasurer {}
 impl<T: TextMeasurer> LayoutMeasurer for T {}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A viewer keeps the box tree of each screen it shows, a thousand boxes and more. What
+    /// few boxes have lies beside the box.
+    #[test]
+    #[cfg(target_pointer_width = "64")]
+    fn a_box_and_a_line_are_small() {
+        assert!(size_of::<BoxNode>() <= 820, "{}", size_of::<BoxNode>());
+        let line = size_of::<TextLineFragment>();
+        assert!(line <= 540, "{line}");
+    }
+}

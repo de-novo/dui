@@ -256,14 +256,14 @@ fn vector_styles_are_reported_only_where_the_rasterizer_cannot_draw_them() {
             }), json!([]))]))]))}]});
         let mut report = RenderReport::default();
         let root = &model["components"][0]["root"];
-        collect_report_node(
+        dui_layout::turns::finish(collect_report_node(
             false,
             root,
             &BTreeMap::new(),
             &BTreeMap::new(),
             &env(),
             &mut report,
-        );
+        ));
         serde_json::to_string(&report).expect("report")
     };
     let clean = report("scaled");

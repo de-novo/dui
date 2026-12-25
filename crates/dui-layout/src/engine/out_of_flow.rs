@@ -203,7 +203,7 @@ pub(super) fn prepare_inline_out_of_flow(builder: &mut Builder<'_>) -> Result<()
             tree,
             facts,
             transforms,
-        } = layout_impl(
+        } = crate::turns::finish(layout_impl(
             &job.model,
             &job.input,
             &mut *builder.measurer,
@@ -213,7 +213,7 @@ pub(super) fn prepare_inline_out_of_flow(builder: &mut Builder<'_>) -> Result<()
                 outer: Some(units::Outer::of(&job.inherited, job.env)),
                 ..RootSizing::viewport(&job.input)
             },
-        )?;
+        ))?;
         let item = builder
             .records
             .get_mut(job.record_index)
