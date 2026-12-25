@@ -839,8 +839,28 @@ mod tests {
         use sm::StyleProperty as P;
         let plain = css("color:#112233", &mix("color"));
         assert_eq!(hex(value(plain, P::Color)), "#11223380");
-        let twice = css(&format!("{};background:#fff", mix("color")), &mix("color"));
-        assert_eq!(hex(value(twice, P::Color)), "#00000040");
+        let twice = element(
+            "root",
+            "root",
+            vec![element(
+                "middle",
+                "middle",
+                vec![element("target", "in", vec![])],
+            )],
+        );
+        let mixes = format!(
+            ".root{{color:#112233}}.middle,.in{{{}}}.in{{{}}}",
+            mix("color"),
+            mix("background-color")
+        );
+        let twice = settled(twice, &mixes, None);
+        let sm::Node::Element(top) = &twice else {
+            panic!("an element");
+        };
+        assert_eq!(hex(style_of(&twice, P::Color)), "#11223380");
+        let middle = &top.children[0];
+        assert_eq!(hex(style_of(middle, P::Color)), "#11223340");
+        assert_eq!(hex(style_of(middle, P::Background)), "#11223320");
         let own = format!(
             "color:#112233;{};{}",
             mix("background-color"),
@@ -849,8 +869,6 @@ mod tests {
         let own = css("color:#ff0000", &own);
         assert_eq!(hex(value(own.clone(), P::Background)), "#11223380");
         assert_eq!(hex(value(own, P::OutlineColor)), "#11223380");
-        let name = css("color:#112233", "background-color:var(--x-currentcolor)");
-        assert!(unresolved(&value(name, P::Background)));
     }
 
     /// Chrome: with `color` settled to rgb(0, 0, 255), `currentcolor` backgrounds on the

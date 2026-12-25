@@ -124,10 +124,17 @@ fn current_color_value(ctx: ElementCascadeCtx<'_>) -> Option<sm::StyleValue> {
                     return Some(color)
                         .filter(|color| accepts_style_value(sm::StyleProperty::Color, color));
                 }
+                // A color that no rule could read is accepted too, but may be a mix.
+                value
+                    if let Some(mixed) =
+                        mixed_color(&value, ctx.tree.element(index).parent, ctx) =>
+                {
+                    return Some(mixed);
+                }
                 value if accepts_style_value(sm::StyleProperty::Color, &value) => {
                     return Some(value);
                 }
-                value => return mixed_color(&value, ctx.tree.element(index).parent, ctx),
+                _ => return None,
             },
             Decision::Absent => {
                 let record = ctx.tree.element(index);
@@ -355,5 +362,31 @@ pub(super) fn resolve_current_color(
             }
         }
         decision => decision,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_the_word_itself_stands_for_the_color() {
+        let blue = sm::StyleValue::Color {
+            value: "#0000ff".into(),
+            css: None,
+        };
+        let mixed = |text: &str| match mixed_with(text, &blue)? {
+            sm::StyleValue::Color { value, .. } => Some(value),
+            _ => None,
+        };
+        let mix = "color-mix(in srgb, CurrentColor, currentcolor 50%)";
+        assert_eq!(mixed(mix).as_deref(), Some("#0000ff"));
+        for text in [
+            "color-mix(in srgb, red, blue)",
+            "color-mix(in srgb, x-currentcolor, red)",
+            "color-mix(in srgb, currentcolors, red)",
+        ] {
+            assert_eq!(mixed(text), None, "{text}");
+        }
     }
 }
