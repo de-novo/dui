@@ -5,12 +5,11 @@
 //! `display: none` makes no box at all (CSS Display 3 §2.5), so its shadow, border and outline
 //! are left out with it.
 
-use super::style_values::{Values, keyword};
+use super::{style_table::StyleTable, style_values::keyword};
 use dui_layout::BoxNode;
-use std::collections::BTreeMap;
 
 /// Remove every box that its placement or `display: none` hides, with its subtree.
-pub(crate) fn drop_hidden(node: &mut BoxNode, styles: &BTreeMap<String, Values>) {
+pub(crate) fn drop_hidden(node: &mut BoxNode, styles: &StyleTable) {
     let none = |id: &str| {
         styles
             .get(id)
@@ -25,7 +24,7 @@ pub(crate) fn drop_hidden(node: &mut BoxNode, styles: &BTreeMap<String, Values>)
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use super::{super::style_values::Values, *};
 
     fn node(id: &str, hidden: bool, children: Vec<BoxNode>) -> BoxNode {
         let mut value = serde_json::from_value::<BoxNode>(serde_json::json!({
@@ -47,7 +46,7 @@ mod tests {
                 node("hidden", true, vec![node("inside", false, vec![])]),
             ],
         );
-        drop_hidden(&mut root, &BTreeMap::new());
+        drop_hidden(&mut root, &StyleTable::default());
         let ids: Vec<&str> = root
             .children
             .iter()
@@ -60,7 +59,7 @@ mod tests {
     #[test]
     fn a_box_that_is_not_displayed_leaves_the_painted_tree() {
         // Regression: layout keeps an empty box for it, and its shadow was painted as a dot.
-        let styles = BTreeMap::from([
+        let styles = StyleTable::from_iter([
             ("gone".to_owned(), display("none")),
             ("shown".to_owned(), display("block")),
         ]);

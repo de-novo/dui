@@ -210,8 +210,12 @@ fn an_svg_drawing_gets_computed_values() {
         json!([svg]),
     );
     let context = shared_paint_context(&model, &RenderEnv::default()).expect("context");
-    let svg =
-        serialized_inline_svg(&context.nodes["svg"], None, &RenderEnv::default()).expect("drawing");
+    let svg = serialized_inline_svg(
+        &context.whole_drawing("svg", &context.nodes["svg"]),
+        None,
+        &RenderEnv::default(),
+    )
+    .expect("drawing");
     let drawn: Vec<_> = svg.split('<').collect();
     // The drawing takes the fill of the element around it.
     assert!(drawn[1].contains(r##"fill="#0000ffff""##), "{svg}");
@@ -241,8 +245,12 @@ fn an_instance_inherits_from_its_use() {
         "style": [declaration("fillPaint", none)], "props": {}});
     let model = model("div", json!([]), json!([svg]));
     let context = shared_paint_context(&model, &RenderEnv::default()).expect("context");
-    let svg =
-        serialized_inline_svg(&context.nodes["svg"], None, &RenderEnv::default()).expect("drawing");
+    let svg = serialized_inline_svg(
+        &context.whole_drawing("svg", &context.nodes["svg"]),
+        None,
+        &RenderEnv::default(),
+    )
+    .expect("drawing");
     let path = svg.split("<path").nth(1).expect("path");
     assert!(
         !path.split('>').next().unwrap_or_default().contains("fill="),
@@ -354,8 +362,12 @@ fn a_drawing_takes_and_reports_the_vector_styles_of_the_elements_around_it() {
         json!([svg]),
     );
     let context = shared_paint_context(&model, &RenderEnv::default()).expect("context");
-    let svg =
-        serialized_inline_svg(&context.nodes["svg"], None, &RenderEnv::default()).expect("drawing");
+    let svg = serialized_inline_svg(
+        &context.whole_drawing("svg", &context.nodes["svg"]),
+        None,
+        &RenderEnv::default(),
+    )
+    .expect("drawing");
     assert!(svg.contains(r#"fill-rule="evenodd""#), "{svg}");
     // Gradients in the drawing interpolate in linear light, as the page declares.
     assert!(svg.contains(r#"color-interpolation="linearRGB""#), "{svg}");
