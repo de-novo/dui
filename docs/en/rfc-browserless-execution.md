@@ -315,7 +315,7 @@ The maintainer chose **“전환, 정적 먼저 표시 (추천)”**: switch to 
 
 ## 14. The page of a running local server (decided 2026-12-25)
 
-When the developer's own dev server runs on a loopback address, the runtime can open its page instead of built files. It follows web standards only and knows no server by name: documents, scripts, modules, styles and the server's own message connections (WebSocket, EventSource) come from that one origin. Every other request of the application stays pending or is answered from the selected state, as in §2.
+When the developer's own dev server runs on a loopback address, the runtime can open its page instead of built files. It follows web standards only and knows no server by name: documents, scripts, modules and the server's own message connections (WebSocket, EventSource) come from that one origin. Public images loaded by elements (including SVG), icons, fonts and stylesheets may still come from other origins under the existing resource policy. Cross-origin `fetch` and `XMLHttpRequest` calls on a served page stay pending or receive declared or derived mock answers, even when an element loaded the same address.
 
 An update that the server announces often needs one more request, for the change itself. Such a request reaches the server only when all of these hold:
 
