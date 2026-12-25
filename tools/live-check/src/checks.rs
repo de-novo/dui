@@ -66,8 +66,30 @@ pub fn settled(live: &mut Live) -> Result<(), Box<dyn Error>> {
     }
 }
 
+/// Waits for the first picture of every screen. Says which are missing when that takes long.
+pub fn all_drawn(live: &mut Live) -> Result<(), Box<dyn Error>> {
+    const LONG: Duration = Duration::from_secs(60);
+    let since = Instant::now();
+    live.hear()?;
+    while !live.quiet() && since.elapsed() < LONG {
+        live.for_a_while(LOOK)?;
+    }
+    if !live.quiet() {
+        println!("{}", first_pictures(live, since.elapsed()));
+    }
+    settled(live)?;
+    let last = live
+        .screens
+        .values()
+        .filter_map(|screen| screen.heard)
+        .max();
+    let time = last.and_then(|last| last.checked_duration_since(since));
+    println!("{}", first_pictures(live, time.unwrap_or_default()));
+    Ok(())
+}
+
 /// How many screens have a picture, and what the others say.
-pub fn first_pictures(live: &Live, time: Duration) -> String {
+fn first_pictures(live: &Live, time: Duration) -> String {
     let current = |screen: &str| condition(live, screen) == "current";
     let (drawn, others): (Vec<_>, Vec<_>) =
         (live.screens.iter()).partition(|(name, _)| current(name));
@@ -135,6 +157,7 @@ fn quick(plan: &Plan, live: &mut Live) -> Found {
         }
         times.sort();
         let (middle, slow) = (times[SAVES / 2], times[SAVES * 19 / 20]);
+        let slowest = times[SAVES - 1];
         slow_ones |= middle > MIDDLE || slow > SLOW;
         let steps: Vec<_> = steps
             .into_iter()
@@ -145,7 +168,7 @@ fn quick(plan: &Plan, live: &mut Live) -> Found {
             .collect();
         let steps = steps.join(", ");
         found.push(format!(
-            "{name}: p50 {middle:.2?}, p95 {slow:.2?} ({steps})"
+            "{name}: {SAVES} saves, median {middle:.2?}, p95 {slow:.2?}, slowest {slowest:.2?} ({steps})"
         ));
     }
     if slow_ones {

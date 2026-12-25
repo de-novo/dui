@@ -5,8 +5,9 @@
 //! `--dui` and `--app` the plan names servers that run already. The plan also has the changes to
 //! save ([`plan::Plan`]); a line is a number of the maintainer's list of expectations.
 //!
-//! Every check says whether it passes and how long it took, and the last line of the output
-//! counts the lines of the list. A line passes when all its checks do.
+//! Every check says how long it took and whether what the line expects was sent. The last line
+//! of the output counts the lines of the list; one counts when all its checks do. The checks
+//! read what dui sends to its viewer, not what the viewer draws of it.
 
 mod checks;
 mod fresh;
@@ -19,7 +20,13 @@ use live::Live;
 use plan::Plan;
 use start::Started;
 use std::{
-    collections::BTreeMap, env, error::Error, fs, path::Path, process::ExitCode, time::Instant,
+    collections::BTreeMap,
+    env,
+    error::Error,
+    fs,
+    path::Path,
+    process::{Command, ExitCode},
+    time::Instant,
 };
 
 fn main() -> ExitCode {
@@ -54,9 +61,8 @@ fn run() -> Result<bool, Box<dyn Error>> {
         (Some(_), None) | (None, Some(_)) => return Err(USAGE.into()),
     };
     let mut live = Live::new(&plan.viewer, &plan)?;
-    let since = Instant::now();
-    checks::settled(&mut live)?;
-    println!("{}", checks::first_pictures(&live, since.elapsed()));
+    println!("{}", load());
+    checks::all_drawn(&mut live)?;
     let mut passed: BTreeMap<u32, bool> = BTreeMap::new();
     for (line, name, check) in checks::ALL {
         if !lines.is_empty() && !lines.contains(&line) {
@@ -68,10 +74,11 @@ fn run() -> Result<bool, Box<dyn Error>> {
         *passes &= found.is_ok();
         let time = since.elapsed();
         match found {
-            Ok(found) => println!("line {line}: passes: {name}: {found} [{time:.0?}]"),
+            Ok(found) => println!("line {line}: sent: {name}: {found} [{time:.0?}]"),
             Err(error) => println!("line {line}: FAILS: {name}: {error} [{time:.0?}]"),
         }
     }
+    println!("{}", load());
     println!("{}", counted(&passed));
     Ok(passed.values().all(|passes| *passes))
 }
@@ -81,6 +88,16 @@ fn set_up(dui: &str, app: &str, plan: &mut Plan) -> Result<Started, Box<dyn Erro
     let started = Started::new(Path::new(dui), Path::new(app), plan)?;
     println!("app, server, map and dui after {:.1?}", since.elapsed());
     Ok(started)
+}
+
+/// Times mean little without what else the machine did.
+fn load() -> String {
+    let said = Command::new("uptime").output();
+    let said = said.map(|said| String::from_utf8_lossy(&said.stdout).trim().to_owned());
+    format!(
+        "machine: {}",
+        said.unwrap_or_else(|_| "unknown load".into())
+    )
 }
 
 /// `0` is a criterion of our own and no line of the list.
@@ -98,7 +115,7 @@ fn counted(passed: &BTreeMap<u32, bool>) -> String {
     let (good, bad) = (named(true), named(false));
     let count = lines().filter(|(_, passes)| **passes).count();
     let of = lines().count();
-    format!("{count} of {of} checked lines pass (pass: {good}; fail: {bad})")
+    format!("{count} of {of} checked lines are sent as expected (sent: {good}; fail: {bad})")
 }
 
 #[cfg(test)]
@@ -108,7 +125,7 @@ mod tests {
         let passed = [(0, false), (3, true), (7, false)].into_iter().collect();
         assert_eq!(
             super::counted(&passed),
-            "1 of 2 checked lines pass (pass: 3; fail: 7)"
+            "1 of 2 checked lines are sent as expected (sent: 3; fail: 7)"
         );
     }
 }
