@@ -160,7 +160,7 @@ mod tests {
     fn the_fonts_of_every_card_are_read_also_behind_a_card_without_a_model() {
         let card = |name: &str| {
             let text = || name.to_owned();
-            Card::undrawn(text(), text(), text(), text(), text())
+            Card::undrawn(text(), text(), text(), None, text())
         };
         let model = |asset: &str| {
             json!({"documentStyle": {"fontFaces": [{
