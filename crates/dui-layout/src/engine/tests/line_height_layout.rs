@@ -191,7 +191,28 @@ fn six_lines(factor: f64, scale: f64, proportional: bool, rounding: &[&str]) -> 
         root.style
             .push(declaration(P::FontMetricsRounding, keyword(mode)));
     }
-    layout_test_tree_with_measurer(root, &mut RobotoMetrics)
+    // Retain the line marks used for alignment alongside the painted glyphs.
+    let input = LayoutInput {
+        component: "component".to_owned(),
+        width: 500.0,
+        height: 500.0,
+        root_font_size: Some(16.0),
+        font_scale: None,
+        zoom: None,
+        color_scheme: None,
+    };
+    let mut sizing = crate::engine::root_sizing::RootSizing::viewport(&input);
+    sizing.line_marks = true;
+    crate::turns::finish(crate::engine::layout_pass::layout_impl(
+        &test_model(root),
+        &input,
+        &mut RobotoMetrics,
+        &std::collections::BTreeSet::new(),
+        true,
+        sizing,
+    ))
+    .expect("line metrics")
+    .tree
 }
 
 #[test]
@@ -205,12 +226,17 @@ fn whole_lines_keep_the_fractional_descent_after_scaling() {
         for (by_font, first) in [(false, even), (true, proportional)] {
             let tree = six_lines(factor, scale, by_font, &["line-from-bottom"]);
             let root = box_by_id(&tree, "root");
-            assert_eq!(root.text_lines.len(), 6);
+            assert_eq!(root.text_lines.len(), 12);
             assert_eq!(root.height, 6.0 * height);
-            for (i, line) in root.text_lines.iter().enumerate() {
-                let y = i as f64 * height;
+            let alphabetic: f64 = first + (14.0 * scale * factor - height);
+            for line in &root.text_lines {
+                let y = line.line as f64 * height;
                 assert_eq!((line.y, line.height), (y, height));
-                assert!((line.baseline - y - first).abs() < 0.00002, "{line:?}");
+                if crate::engine::atomic_baseline::is_line_mark(line) {
+                    assert!((line.baseline - y - first).abs() < 0.00002, "{line:?}");
+                } else {
+                    assert_eq!(line.baseline, y + alphabetic.round());
+                }
             }
         }
     }
@@ -220,11 +246,37 @@ fn whole_lines_keep_the_fractional_descent_after_scaling() {
 fn fractional_text_and_whole_baselines_keep_their_own_rounding() {
     for modes in [&[][..], &["line-from-bottom", "auto"][..]] {
         let tree = six_lines(1.6, 1.0, false, modes);
-        let last = &box_by_id(&tree, "root").text_lines[5];
+        let last = box_by_id(&tree, "root")
+            .text_lines
+            .iter()
+            .rfind(|line| !line.text.is_empty())
+            .expect("last text");
         assert!(close(last.height, 22.4));
         assert!(close(last.baseline, 5.0 * 22.4 + 15.985156));
     }
     let tree = six_lines(1.6, 1.0, true, &["line-from-bottom", "line"]);
-    let last = &box_by_id(&tree, "root").text_lines[5];
+    let last = box_by_id(&tree, "root")
+        .text_lines
+        .iter()
+        .rfind(|line| !line.text.is_empty())
+        .expect("last text");
     assert_eq!((last.height, last.baseline), (22.0, 128.0));
+}
+
+#[test]
+fn css_line_height_advances_by_the_fractional_height() {
+    use sm::StyleProperty as P;
+    let mut root = sized_text_root("root", "Hg\nHg\nHg\nHg\nHg\nHg", 140.0);
+    root.style.extend([
+        declaration(P::WhiteSpace, keyword("pre-wrap")),
+        declaration(P::FontSize, px(14.0)),
+        declaration(P::LineHeight, sm::StyleValue::Number { value: 1.6 }),
+    ]);
+    let tree = layout_test_tree_with_measurer(root, &mut RobotoMetrics);
+    let lines = &box_by_id(&tree, "root").text_lines;
+    assert_eq!(lines.len(), 6);
+    for (i, line) in lines.iter().enumerate() {
+        assert!(close(line.height, 22.4));
+        assert!(close(line.baseline, 16.0 + i as f64 * 22.4));
+    }
 }

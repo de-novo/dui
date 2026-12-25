@@ -136,6 +136,11 @@ fn segment_fragment(
     segment: &InlineSegment,
     x: f64,
 ) -> TextLineFragment {
+    let baseline = if segment.text.is_empty() {
+        line.baseline
+    } else {
+        line.ink_baseline()
+    };
     TextLineFragment {
         line: line_index,
         text: String::new(),
@@ -150,7 +155,7 @@ fn segment_fragment(
         y: line.y,
         width: 0.0,
         height: line.line_height,
-        baseline: line.y + inline_align::segment_baseline(line.baseline, &line.groups, segment)
+        baseline: line.y + inline_align::segment_baseline(baseline, &line.groups, segment)
             - segment.place.lift,
         style: (*segment.style).clone(),
     }

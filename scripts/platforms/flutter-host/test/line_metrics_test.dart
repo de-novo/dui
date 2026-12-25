@@ -23,13 +23,15 @@ void main() {
         addTearDown(painter.dispose);
         final lines = painter.computeLineMetrics();
         final height = (14 * scale * factor).round();
+        final alphabetic = painter.computeDistanceToActualBaseline(TextBaseline.alphabetic);
         expect(lines, hasLength(6));
+        expect(alphabetic, closeTo(lines.first.ascent, 0.00002));
         expect(painter.height, height * lines.length);
         for (final line in lines) {
           expect(line.height, height);
           expect(line.baseline, closeTo((line.lineNumber + 1) * height - line.descent, 0.00002));
         }
-        print('${leading.name} $factor $scale: height $height, baselines ${lines.map((line) => line.baseline).toList()}');
+        print('${leading.name} $factor $scale: height $height, alphabetic $alphabetic, baselines ${lines.map((line) => line.baseline).toList()}');
       });
     }
   }
