@@ -37622,13 +37622,15 @@
  },
  {
   "input": "GTK/TextTag.show-spaces",
-  "value": "none",
+  "value": [
+   "spaces"
+  ],
   "style": [
    [
     "invisibleCharacterMarks",
     {
      "kind": "keyword",
-     "value": "none"
+     "value": "spaces tabs separators"
     }
    ]
   ],

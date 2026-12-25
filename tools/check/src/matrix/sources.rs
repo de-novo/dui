@@ -19,6 +19,8 @@ struct Gap {
 
 #[derive(Deserialize)]
 struct Binding {
+    #[serde(default, rename = "directAlso")]
+    direct_also: Set<String>,
     input: String,
     #[serde(flatten)]
     single: Write,
@@ -115,6 +117,8 @@ struct Group {
 
 #[derive(Deserialize)]
 struct Alias {
+    #[serde(default, rename = "directAlso")]
+    direct_also: Set<String>,
     #[serde(rename = "as")]
     name: String,
     from: Option<String>,
@@ -212,7 +216,9 @@ impl Catalog {
         let mut definitions = Map::new();
         for entry in registry.entries {
             let properties = entry.properties()?;
-            catalog.binding(&entry.input, &properties, None)?;
+            // A modifier can start a graphics layer while a paint or ripple
+            // alias only shares the conversion of the supplied value.
+            catalog.binding(&entry.input, &properties, &entry.direct_also, None)?;
             definitions.insert(entry.input, properties);
         }
         for gap in registry.unconverted {
@@ -227,7 +233,12 @@ impl Catalog {
                     .get(&id)
                     .ok_or_else(|| format!("unknown defining input {id}"))?;
                 for path in alias.inputs {
-                    catalog.binding(&format!("{platform}/{path}"), names, Some(&id))?;
+                    catalog.binding(
+                        &format!("{platform}/{path}"),
+                        names,
+                        &alias.direct_also,
+                        Some(&id),
+                    )?;
                 }
             }
             for bundle in group.bundles {
@@ -288,20 +299,27 @@ impl Catalog {
         Ok(())
     }
 
-    fn binding(&mut self, id: &str, names: &Set<String>, alias: Option<&str>) -> Result {
+    fn binding(
+        &mut self,
+        id: &str,
+        names: &Set<String>,
+        direct: &Set<String>,
+        alias: Option<&str>,
+    ) -> Result {
         let source = self.register(id)?;
         source.registered += 1;
         source.aliases += usize::from(alias.is_some());
-        source.no_writes += usize::from(names.is_empty());
-        source.linked += usize::from(!names.is_empty());
+        let empty = names.is_empty() && direct.is_empty();
+        source.no_writes += usize::from(empty);
+        source.linked += usize::from(!empty);
         if let Some(home) = alias {
             self.native.aliases.insert(id.into(), home.into());
         }
-        if names.is_empty() {
+        if empty {
             self.native.no_writes.insert(id.into());
         }
         let (platform, _) = id.split_once('/').ok_or("missing platform")?;
-        for name in names {
+        for name in names.union(direct) {
             self.routes
                 .entry(name.clone())
                 .or_default()
@@ -386,6 +404,45 @@ mod tests {
             ],
             "styleGaps":[{"cssProperty":"two"}]
         })
+    }
+
+    #[test]
+    fn each_alias_keeps_only_its_own_layer_writes() -> Result {
+        let registry =
+            serde_json::from_str(include_str!("../../../../rules/input/native.v1.json"))?;
+        let android: File = serde_json::from_str(include_str!(
+            "../../../../rules/input/native-inputs/android.v1.json"
+        ))?;
+        let catalog = Catalog::build(registry, android.platforms)?;
+        let clip = &catalog.routes["clipShape"]["Compose"];
+        for (property, member, other) in [
+            (
+                "opacity",
+                "alpha",
+                "material.ripple.RippleAlpha.pressedAlpha",
+            ),
+            ("opacity", "alpha", "ui.window.DialogProperties.scrimAlpha"),
+            ("opacity", "alpha", "animation.TransformScope.alpha"),
+            ("blendMode", "blendMode", "ui.graphics.Paint.blendMode"),
+            (
+                "blendMode",
+                "blendMode",
+                "ui.graphics.AndroidPaint.blendMode",
+            ),
+        ] {
+            for prefix in [
+                "ui.graphics.GraphicsLayerScope",
+                "ui.graphics.layer.GraphicsLayer",
+            ] {
+                let id = format!("Compose/androidx.compose.{prefix}.{member}");
+                assert!(catalog.routes[property]["Compose"].contains(&id));
+                assert!(clip.contains(&id));
+            }
+            let id = format!("Compose/androidx.compose.{other}");
+            assert!(catalog.routes[property]["Compose"].contains(&id));
+            assert!(!clip.contains(&id));
+        }
+        Ok(())
     }
 
     #[test]

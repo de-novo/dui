@@ -1145,7 +1145,13 @@
     {
      "as": "androidx.compose.ui.graphics.GraphicsLayerScope.alpha",
      "inputs": [
-      "androidx.compose.animation.TransformScope.alpha",
+      "androidx.compose.animation.TransformScope.alpha"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.GraphicsLayerScope.alpha",
+     "directAlso": ["clipShape"],
+     "inputs": [
       "androidx.compose.ui.graphics.layer.GraphicsLayer.alpha"
      ]
     },
@@ -1173,7 +1179,13 @@
      "as": "androidx.compose.ui.graphics.GraphicsLayerScope.blendMode",
      "inputs": [
       "androidx.compose.ui.graphics.AndroidPaint.blendMode",
-      "androidx.compose.ui.graphics.Paint.blendMode",
+      "androidx.compose.ui.graphics.Paint.blendMode"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.GraphicsLayerScope.blendMode",
+     "directAlso": ["clipShape"],
+     "inputs": [
       "androidx.compose.ui.graphics.layer.GraphicsLayer.blendMode"
      ]
     },
