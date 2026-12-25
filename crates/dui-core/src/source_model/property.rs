@@ -541,7 +541,8 @@ pub enum StyleProperty {
     /// fills the content box, so replaced-content fit and position do not apply to it.
     ImageSlice,
     /// Fill layers painted over the content of a box (Android and Compose `foreground`,
-    /// Flutter `foregroundDecoration`): `none` or a fill layer list, laid out like
+    /// Flutter `foregroundDecoration`), or `border` to draw the border over the content
+    /// (GPUI Style). Otherwise `none` or a fill layer list, laid out like
     /// `fillLayers` over the box. They are painted after the box's descendants in tree order,
     /// at the layer of a positioned box without a z-index, so a later positioned box or one
     /// with a positive z-index lies over them.

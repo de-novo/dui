@@ -11,6 +11,10 @@ const REASON: &str = "content on top of a painted box fades part by part, becaus
      that fades as one picture needs an offscreen group, which GPUI does not have";
 
 pub(crate) fn issue(node: &Value, values: &BTreeMap<String, RValue>) -> Option<RenderIssue> {
+    if matches!(values.get("opacityCompositing"), Some(RValue::Keyword(mode)) if mode == "per-draw")
+    {
+        return None;
+    }
     let translucent = matches!(values.get("opacity"),
         Some(RValue::Number(opacity)) if *opacity > 0.0 && *opacity < 1.0);
     // A drawing in place of the element is one picture.
@@ -45,6 +49,20 @@ mod tests {
             json!([{"property": "background", "value": {"kind": "color", "value": "#ff0000"}}]);
         let style = if painted { paint } else { json!([]) };
         json!({"kind": "element", "tag": "div", "style": style, "children": children})
+    }
+
+    #[test]
+    fn per_draw_opacity_needs_no_group_even_with_overlap() {
+        let node = element(true, json!([element(true, json!([]))]));
+        let values = [
+            ("opacity".to_owned(), RValue::Number(0.5)),
+            (
+                "opacityCompositing".to_owned(),
+                RValue::Keyword("per-draw".into()),
+            ),
+        ];
+        assert!(issue(&node, &values.into()).is_none());
+        assert!(faded(0.5, &node));
     }
 
     #[test]

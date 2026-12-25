@@ -274,6 +274,7 @@ impl<'s, S: Styles> Boxes<'s, S> {
             items: lays_out_items(values),
             clips: self.styles.affects_descendants(node),
             foreground: matches!(layers, Some(RValue::FillLayers(_)))
+                || matches!(layers, Some(RValue::Keyword(name)) if name == "border")
                 || self.styles.draws_over(node),
             holds_painted: values.is_some_and(holds_painted),
             top_layer: values.and_then(TopLayer::of),
@@ -781,7 +782,9 @@ mod tests {
             .map(|(name, value)| {
                 let value = match value {
                     Value::Number(number) => RValue::Number(number.as_f64().unwrap()),
-                    _ if name == "foregroundLayers" => RValue::FillLayers(json!({"layers": []})),
+                    Value::String(s) if name == "foregroundLayers" && s == "layers" => {
+                        RValue::FillLayers(json!({"layers": []}))
+                    }
                     other => RValue::Keyword(other.as_str().unwrap().to_owned()),
                 };
                 (name.clone(), value)
@@ -1010,6 +1013,17 @@ mod tests {
                 ["still!", {"zIndex": 9}, []]
             ]])),
             "root under still root:text still:text auto deep up"
+        );
+    }
+
+    #[test]
+    fn a_foreground_border_follows_the_contents() {
+        assert_eq!(
+            order(json!(["root", {}, [
+                ["frame", {"foregroundLayers":"border"}, [["child", {}, []]]],
+                ["plain", {"foregroundLayers":"none"}, []]
+            ]])),
+            "root frame child plain frame:foreground"
         );
     }
 

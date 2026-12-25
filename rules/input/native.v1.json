@@ -16588,10 +16588,35 @@
         {
           "property": "borderStyle",
           "kind": "constant",
-          "field": "top",
           "constant": "solid",
+          "default": true,
+          "always": true
+        },
+        {
+          "property": "borderColor",
+          "kind": "constant",
+          "constant": {
+            "kind": "color",
+            "value": "#00000000"
+          },
+          "always": true,
+          "default": true
+        },
+        {
+          "property": "foregroundLayers",
+          "kind": "constant",
+          "constant": "border",
+          "always": true,
           "default": true
         }
+      ],
+      "required": [
+        [
+          "top",
+          "right",
+          "bottom",
+          "left"
+        ]
       ]
     },
     {
@@ -16644,14 +16669,24 @@
     },
     {
       "input": "GPUI/Style.display",
-      "property": "display",
-      "kind": "keyword",
-      "values": {
-        "Flex": "flex",
-        "Block": "block",
-        "Grid": "grid",
-        "None": "none"
-      }
+      "writes": [
+        {
+          "property": "display",
+          "kind": "keyword",
+          "values": {
+            "Flex": "flex",
+            "Block": "block",
+            "Grid": "grid",
+            "None": "none"
+          }
+        },
+        {
+          "property": "pixelSnapping",
+          "kind": "constant",
+          "constant": "round",
+          "default": true
+        }
+      ]
     },
     {
       "input": "GPUI/Style.flex_basis",
@@ -16677,14 +16712,24 @@
     },
     {
       "input": "GPUI/Style.flex_direction",
-      "property": "direction",
-      "kind": "keyword",
-      "values": {
-        "Row": "row",
-        "Column": "column",
-        "RowReverse": "row-reverse",
-        "ColumnReverse": "column-reverse"
-      }
+      "writes": [
+        {
+          "property": "direction",
+          "kind": "keyword",
+          "values": {
+            "Row": "row",
+            "Column": "column",
+            "RowReverse": "row-reverse",
+            "ColumnReverse": "column-reverse"
+          }
+        },
+        {
+          "property": "display",
+          "kind": "constant",
+          "constant": "block",
+          "default": true
+        }
+      ]
     },
     {
       "input": "GPUI/Style.flex_grow",

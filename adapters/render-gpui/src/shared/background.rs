@@ -68,7 +68,10 @@ fn under_border(
     let hides = |side: &Stroke<'_>| {
         side.width <= px(0.0) || (side.style == "solid" && side.color & 0xff == 0xff)
     };
-    if !node.inline_fragments.is_empty()
+    // With independent draws the antialiased edge of a border covers the fill only
+    // partly. The fill needs its own complete edge underneath, even for opaque ink.
+    if keyword(values, "foregroundLayers") == Some("border")
+        || !node.inline_fragments.is_empty()
         || values.contains_key("borderImage")
         || node.collapsed_borders.is_some()
         || radii == EllipticalRadii::default()
@@ -149,6 +152,7 @@ mod tests {
         assert_eq!((rect.right(), rect.bottom()), (px(37.0), px(30.0)));
         // A border that shows what is under it keeps the whole background.
         for (name, value) in [
+            ("foregroundLayers", RValue::Keyword("border".into())),
             ("borderLeftColor", RValue::Color(0x00000080)),
             ("borderLeftStyle", RValue::Keyword("dashed".into())),
         ] {
