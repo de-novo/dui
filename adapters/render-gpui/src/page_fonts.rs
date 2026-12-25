@@ -47,6 +47,26 @@ impl PageFonts {
         }
     }
 
+    /// A family of the page with a face that did not load.
+    pub(crate) fn lacks(&self) -> Option<String> {
+        if self.missing_mono {
+            return Some("monospace".to_owned());
+        }
+        let families = &self.page.as_ref()?.families;
+        let family = families
+            .iter()
+            .find(|family| family.faces.iter().any(|face| face.file.is_err()))?;
+        Some(family.name.clone())
+    }
+
+    /// The names of the families of `list` inside the page.
+    pub(crate) fn own_names(&self, list: &str) -> String {
+        self.page.as_ref().map_or_else(
+            || list.to_owned(),
+            |page| aliases::list_with_aliases(list, page),
+        )
+    }
+
     /// `model` with the page's family names replaced by their aliases.
     pub fn page_model<'a>(&self, model: &'a Value) -> Cow<'a, Value> {
         finish(self.page_model_in_turns(Cow::Borrowed(model)))

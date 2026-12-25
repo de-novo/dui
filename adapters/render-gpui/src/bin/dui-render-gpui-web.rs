@@ -368,6 +368,15 @@ fn launch_options() -> LaunchOptions {
         .and_then(|page| web_sys::Url::new(&page).ok())
         .map(|url| {
             let query = url.search_params();
+            match query.get("geometry").as_deref() {
+                Some("off") => dui_render_gpui::server_layout::set_mode(
+                    dui_render_gpui::server_layout::Mode::Off,
+                ),
+                Some("check") => dui_render_gpui::server_layout::set_mode(
+                    dui_render_gpui::server_layout::Mode::Check,
+                ),
+                _ => {}
+            }
             LaunchOptions::from_params(|key| query.get(key))
         })
         .unwrap_or_default()

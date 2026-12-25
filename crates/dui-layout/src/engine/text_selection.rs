@@ -45,7 +45,7 @@ use std::collections::BTreeMap;
 
 /// The highlight of the selected part of one drawn line fragment, in the coordinates of the
 /// box that holds the fragment.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct SelectionBox {
     /// The index of the fragment in the box's `text_lines`.
     pub fragment: usize,
@@ -58,7 +58,7 @@ pub struct SelectionBox {
 }
 
 /// One end of a selection, in the coordinates of the box with this id.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct SelectionEnd {
     pub owner: String,
     /// The text node there.
@@ -69,7 +69,7 @@ pub struct SelectionEnd {
 }
 
 /// The highlights of a selection, by the id of the box that holds the text.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct TextSelectionBoxes {
     pub boxes: BTreeMap<String, Vec<SelectionBox>>,
     /// Where the selection starts and ends: the first and the last highlight in document order.

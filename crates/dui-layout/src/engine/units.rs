@@ -22,7 +22,7 @@ use dui_core::source_model as sm;
 use std::collections::BTreeMap;
 
 /// The pixel lengths of the relative units of one element.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct LengthUnits {
     env: LayoutEnvironment,
     font_size: f64,

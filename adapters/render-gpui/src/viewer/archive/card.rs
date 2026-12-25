@@ -51,6 +51,8 @@ pub struct Card {
     pub(in crate::viewer) waits: bool,
     pub(super) variants: BTreeMap<String, Variant>,
     pub(super) component: Rc<Value>,
+    /// The layout that the server made of the picture, and the choices it was made for.
+    pub(super) sent: Option<(String, Rc<dui_layout::FinishedLayout>)>,
     /// Where `metadata` and `component` come from again once they are given up.
     pub(super) kept: Option<Rc<KeptModel>>,
     pub(super) slot_ids: BTreeSet<String>,
@@ -110,6 +112,7 @@ impl Card {
             variants: BTreeMap::new(),
             component: Rc::new(Value::Null),
             kept: None,
+            sent: None,
             slot_ids: BTreeSet::new(),
             slot_names: BTreeMap::new(),
             ends_at: None,
@@ -134,6 +137,7 @@ impl Card {
         self.component = executed.component;
         self.metadata = executed.metadata;
         self.kept = executed.kept;
+        self.sent = executed.sent;
         self.images = executed.images;
         self.item_schemas = executed.item_schemas;
         self.choices = executed.choices;
@@ -500,6 +504,13 @@ impl Card {
         ))
     }
 
+    /// What the reviewer chose, as one text.
+    pub(super) fn chosen(&self) -> String {
+        let choices: Vec<_> = self.choices.iter().map(|choice| &choice.current).collect();
+        let lists: Vec<_> = self.lists.iter().map(|list| list.user_override).collect();
+        format!("{choices:?} {lists:?}")
+    }
+
     /// Begins to lay the screen out with the values that the card has now.
     pub(super) fn begin_layout(
         &mut self,
@@ -510,7 +521,11 @@ impl Card {
         let model = Rc::new(self.project(model, &env));
         let images = self.executed_state().map_or(&self.images, |s| &s.images);
         let (files, text) = (images.assets.clone(), surface.text.clone());
-        Ok(Unfinished::new(model, env, Some(files), text))
+        let is_as_sent = self.executed_state().is_none() && self.active_overlay.is_none();
+        let sent = self.sent.as_ref().filter(|_| is_as_sent);
+        let sent = sent.filter(|(chosen, _)| *chosen == self.chosen());
+        let sent = sent.map(|(_, layout)| layout.clone());
+        Ok(Unfinished::new(model, env, Some(files), text, sent))
     }
 }
 

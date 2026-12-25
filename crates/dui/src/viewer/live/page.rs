@@ -332,6 +332,35 @@ impl Page {
         }
     }
 
+    /// Prototype: the layout of the picture as a viewer makes it, to send it along.
+    fn finished_layout(
+        &self,
+        model: &Value,
+        fonts: std::collections::BTreeMap<String, Vec<u8>>,
+    ) -> Result<dui_layout::FinishedLayout, String> {
+        use serde::Deserialize as _;
+        let source = SourceModel::deserialize(model).map_err(|error| error.to_string())?;
+        let screen = source.components.first().ok_or("no component")?;
+        let input = dui_layout::LayoutInput {
+            component: screen.id.clone(),
+            width: self.work.width,
+            height: self.work.height.ok_or("no height")?,
+            root_font_size: Some(16.0),
+            font_scale: Some(1.0),
+            zoom: None,
+            color_scheme: Some("light".to_owned()),
+        };
+        let mut session = crate::archive_text::FontSession::executing(&self.model_path);
+        session.set_runtime_fonts(fonts);
+        let mut measurer = crate::archive_text::ArchiveText::new(&source, &mut session);
+        dui_layout::turns::finish(dui_layout::FinishedLayout::of(
+            &source,
+            input,
+            &mut measurer,
+        ))
+        .map_err(|error| error.to_string())
+    }
+
     /// The end of a step and the stylesheets of the document; nothing for a step that ends no
     /// execution.
     fn outcome(&self, step: ServedStep<'_>) -> Option<(Outcome, Vec<Arc<str>>)> {
@@ -344,13 +373,28 @@ impl Page {
             None => {
                 let started = Instant::now();
                 leave_rules_out(&mut prepared);
+                let fonts = prepared.runtime_fonts.clone();
                 executed_card(
                     *prepared,
                     &self.model_path,
                     &self.work.asset_root,
                     &self.expand,
                 )
-                .and_then(|card| sent_model(card.model))
+                .and_then(|card| {
+                    let laid_out = Instant::now();
+                    let layout = self.finished_layout(&card.model, fonts);
+                    times["geometryMs"] = json!(laid_out.elapsed().as_secs_f64() * 1000.0);
+                    let mut text = sent_model(card.model)?;
+                    match layout.and_then(|l| serde_json::to_vec(&l).map_err(|e| e.to_string())) {
+                        Ok(layout) => {
+                            times["geometryBytes"] = json!(layout.len());
+                            text.push(b'\n');
+                            text.extend(layout);
+                        }
+                        Err(reason) => times["geometryError"] = json!(reason),
+                    }
+                    Ok(text)
+                })
                 .map(|model| {
                     times["fileMs"] = json!(started.elapsed().as_secs_f64() * 1000.0);
                     times["atMs"] = json!(epoch_ms());

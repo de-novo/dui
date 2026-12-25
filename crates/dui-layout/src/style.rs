@@ -3,7 +3,7 @@ use dui_core::source_model as sm;
 use dui_core::source_model::calculation;
 use std::collections::BTreeMap;
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct LayoutEnvironment {
     pub width: f64,
     pub height: f64,
@@ -29,7 +29,7 @@ impl LayoutEnvironment {
 
 /// The CSS-pixel length of one relative unit for an element: its font metrics after
 /// line-height resolution and its query containers. Absent values are unknown.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct FontUnitMetrics {
     pub ch: Option<f64>,
     pub ex: Option<f64>,
@@ -46,7 +46,7 @@ pub struct FontUnitMetrics {
 }
 
 /// The font units of the root element, for the root-relative units.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct RootFontUnits {
     pub ex: Option<f64>,
     pub ch: Option<f64>,

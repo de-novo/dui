@@ -4,12 +4,11 @@ use super::{
     context::SharedPaintContext, controls::select_is_closed, first_line, measure::GpuiTextMeasurer,
     native_paint, node_styles::settled_paint_context, text_font, text_runs::GlyphCoverage,
 };
-use crate::{LayoutBox, RenderEnv};
+use crate::{LayoutBox, RenderEnv, server_layout};
 use dui_layout::{
-    BoxNode, BoxTree, EdgeSizes, LayoutInput, LengthUnitsById, TextLineFragment, TextMeasurer,
-    TextStyle,
+    BoxNode, BoxTree, EdgeSizes, FinishedLayout, LayoutInput, LengthUnitsById, TextLineFragment,
+    TextMeasurer, TextStyle,
     drawing_text::DrawingTextLayouts,
-    layout_model_with_units,
     turns::{finish, turn},
 };
 use gpui::WindowTextSystem;
@@ -91,25 +90,32 @@ pub fn layout_shared(
         env,
         component,
         text_system,
+        None,
     ))
 }
 
-/// The same for a model that names its own `fonts` already, in turns.
+/// The same for a model that names its own `fonts` already, in turns. `sent` is the layout that
+/// the server made of it.
 pub(crate) async fn layout_page(
     model: &Value,
     fonts: crate::page_fonts::PageFonts,
     env: &RenderEnv,
     component: Option<&str>,
     text_system: Rc<WindowTextSystem>,
+    sent: Option<&FinishedLayout>,
 ) -> Result<SharedLayout, String> {
-    let source = crate::model_in_turns::read(model)
-        .await
-        .map_err(|error| format!("model does not parse as schema v1: {error}"))?;
-    turn().await;
     let component_id = component
-        .map(str::to_owned)
-        .or_else(|| source.components.first().map(|entry| entry.id.clone()))
+        .or_else(|| model.pointer("/components/0/id").and_then(Value::as_str))
         .ok_or_else(|| "model has no components".to_owned())?;
+    let input = LayoutInput {
+        component: component_id.to_owned(),
+        width: env.width as f64,
+        height: env.height as f64,
+        root_font_size: Some(env.root_font_size as f64),
+        font_scale: Some(env.font_scale as f64),
+        zoom: None,
+        color_scheme: Some(env.color_scheme.clone()),
+    };
     let coverage = GlyphCoverage::default();
     let web = text_font::is_web(model);
     let mut measurer = GpuiTextMeasurer::new(text_system, coverage.clone(), web, env.device_scale);
@@ -137,39 +143,56 @@ pub(crate) async fn layout_page(
         missing_by_probe.insert(probe, coverage.missing.get() - before);
     }
     let probe_missing = coverage.missing.get();
+    crate::stages::mark("probes");
     turn().await;
-    let input = LayoutInput {
-        component: component_id,
-        width: env.width as f64,
-        height: env.height as f64,
-        root_font_size: Some(env.root_font_size as f64),
-        font_scale: Some(env.font_scale as f64),
-        zoom: None,
-        color_scheme: Some(env.color_scheme.clone()),
+    let mode = server_layout::mode();
+    let fitting = match sent.filter(|_| mode != server_layout::Mode::Off) {
+        Some(sent) => match server_layout::fitting(sent, &input, &fonts) {
+            Ok(fitting) => Some(fitting),
+            Err(reason) => {
+                server_layout::say(&format!("GEOMETRY refused: {reason}"));
+                None
+            }
+        },
+        None => None,
     };
-    let (tree, units) = layout_model_with_units(&source, &input, &mut measurer)
-        .await
-        .map_err(|error| error.to_string())?;
+    crate::stages::mark("take the sent layout");
+    let checks = mode == server_layout::Mode::Check;
+    let own = match &fitting {
+        Some(_) if !checks => None,
+        _ => {
+            let source = crate::model_in_turns::read(model)
+                .await
+                .map_err(|error| format!("model does not parse as schema v1: {error}"))?;
+            crate::stages::mark("typed read");
+            turn().await;
+            let own = FinishedLayout::of(&source, input, &mut measurer)
+                .await
+                .map_err(|error| error.to_string())?;
+            crate::stages::mark("own layout");
+            Some(own)
+        }
+    };
+    if let (Some(fitting), Some(own)) = (&fitting, &own) {
+        let found = server_layout::differences(fitting, own);
+        server_layout::say(&format!(
+            "GEOMETRY check {component_id} {}: {found}",
+            env.width
+        ));
+    }
+    let layout = fitting.or(own).ok_or("no layout")?;
     turn().await;
-    let drawing_text = source
-        .components
-        .iter()
-        .find(|entry| entry.id == tree.component)
-        .map(|entry| dui_layout::drawing_text::lay_out_drawings(&entry.root, &mut measurer))
-        .unwrap_or_default();
-    turn().await;
-    let selection = dui_layout::text_selection_boxes(&source, &input, &tree, &mut measurer);
     Ok(SharedLayout {
-        selection: Rc::new(selection),
-        tree,
-        units: Rc::new(units),
-        drawing_text: Rc::new(drawing_text),
+        units: Rc::new(layout.units()),
+        selection: Rc::new(layout.selection),
+        tree: layout.tree,
+        drawing_text: Rc::new(layout.drawings),
         coverage,
         probe_missing,
         missing_by_probe,
         fonts,
         web,
-        settles: dui_core::source_model::settles(&source),
+        settles: layout.settles,
     })
 }
 

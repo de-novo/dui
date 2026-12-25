@@ -104,7 +104,7 @@ fn rename_stack(value: &mut Value, page: &Page) {
 }
 
 /// A `font-family` list with the page's families named by their aliases.
-fn list_with_aliases(list: &str, page: &Page) -> String {
+pub(super) fn list_with_aliases(list: &str, page: &Page) -> String {
     families(list)
         .into_iter()
         .map(|(name, quoted)| {

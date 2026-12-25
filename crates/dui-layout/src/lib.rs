@@ -12,6 +12,7 @@ pub mod drawing_text;
 mod edge_cutout;
 mod effects;
 mod engine;
+mod finished;
 pub mod font_matching;
 mod gap_cells;
 mod gaps;
@@ -35,6 +36,7 @@ mod svg_style;
 mod symbols;
 pub use symbols::outline_scale;
 pub mod transform;
+pub use finished::FinishedLayout;
 pub mod turns;
 mod wheel;
 

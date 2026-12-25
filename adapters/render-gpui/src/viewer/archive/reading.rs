@@ -26,6 +26,28 @@ impl Archive {
     }
 
     pub fn read(text: &str) -> Result<Self, String> {
+        crate::stages::work(|| {
+            crate::stages::begin();
+            let (model, layout) = crate::server_layout::parted(text);
+            let layout = layout.and_then(|text| {
+                serde_json::from_str(text)
+                    .map_err(|error| {
+                        crate::server_layout::say(&format!("GEOMETRY unread: {error}"))
+                    })
+                    .ok()
+            });
+            crate::stages::mark("read the sent layout");
+            let mut archive = Self::read_model(model)?;
+            if let (Some(layout), [card]) = (layout, &mut archive.cards[..]) {
+                card.sent = Some((card.chosen(), Rc::new(layout)));
+            }
+            crate::stages::mark("read the model");
+            crate::stages::say("read");
+            Ok(archive)
+        })
+    }
+
+    fn read_model(text: &str) -> Result<Self, String> {
         // What dui wrote with shared styles is the canonical form of the model already.
         let mut shared = shares_styles(text)
             .then(|| serde_json::from_str(text).map_err(|error| error.to_string()))
