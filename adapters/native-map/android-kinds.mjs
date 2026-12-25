@@ -4,9 +4,8 @@
 // not touch the property the write names.
 import { FULL_SIZE, androidDrawable, drawableImage } from "./android-drawables.mjs";
 import { composeMesh } from "./rust.mts";
-import { hasOnly, hex, isColor } from "./inputs.mts";
+import { convertShape, hasOnly, hex, isColor } from "./inputs.mts";
 import { NOTHING, OPEN_ANDROID_KINDS } from "./open-android-kinds.mjs";
-import { byteMatrix } from "./open-property-kinds.mjs";
 import { needsSize, polygonCorners, polygonPoints } from "./drawing.mts";
 
 export { NOTHING };
@@ -617,7 +616,7 @@ function composeTint(value, unit, { aspect }) {
 function composeFilter(value, unit, { tint } = {}) {
   if (unit !== undefined) return;
   if (value === null || (tint && value?.filter === "tint")) return NOTHING;
-  if (value?.filter === "matrix") return byteMatrix(value.values);
+  if (value?.filter === "matrix") return convertShape("byteMatrix", value.values);
   if (!hasOnly(value, ["filter", "multiply", "add"]) || value.filter !== "lighting") return;
   const { multiply, add } = value;
   if (!isColor(multiply) || !isColor(add) || add.slice(0, 3).some(Boolean)) return;

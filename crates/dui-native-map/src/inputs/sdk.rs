@@ -6,12 +6,19 @@ use super::{
 };
 use crate::foundation::{color::hex, number::six_decimals as tidy};
 use serde_json::{Value as V, json};
+mod effects;
 mod fill;
 mod geometry;
 mod layers;
+mod lighting;
+mod outline;
+mod properties;
 mod text;
 
 pub(super) use layers::group;
+pub use outline::gap as outline_gap;
+pub(super) use properties::cells;
+pub use properties::gap as font_gap;
 
 fn dp(n: f64) -> V {
     json!({"value":n,"unit":"dp"})
@@ -136,6 +143,15 @@ pub(super) fn read(kind: &str, v: &V, u: &V, o: &V, element: &ElementInputs) -> 
         "safeAreaIgnore" | "safeAreaRegions" | "extendedEdges" => {
             geometry::safe(kind, v, &o["direction"])?
         }
-        _ => text::read(kind, v, o, tag)?,
+        "underlineStyle" | "underlineLine" | "appleLineHeight" | "lineHeightFactor"
+        | "exponent" | "scriptSteps" | "strokeOnly" | "strokePercent" => {
+            text::read(kind, v, o, tag)?
+        }
+        "lightBlend" | "surfaceLights" | "surfaceReflection" | "surfaceRelief" => {
+            lighting::read(kind, v)?
+        }
+        "shapePath" | "outlineBox" | "outlineClip" => outline::read(kind, v, o)?,
+        "autoresizing" | "layerConstraints" => super::constraints::read(kind, v, o, element)?,
+        _ => properties::read(kind, v, u, o)?,
     })
 }

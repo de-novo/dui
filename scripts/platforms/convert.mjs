@@ -3,14 +3,13 @@ import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import Ajv2020 from "ajv/dist/2020.js";
 import {
-  argumentNames,
   convertNativeStyles,
   inputWrites,
   ruleFor,
   unresolvedValue,
 } from "../../adapters/native-map/style-facts.mjs";
 import { controlScreen } from "../../adapters/native-map/controls.mjs";
-import { definingInput, readElements } from "../../adapters/native-map/inputs.mts";
+import { argumentNames, definingInput, readElements } from "../../adapters/native-map/inputs.mts";
 import { arrangeModifiers } from "../../adapters/native-map/compose-modifiers.mjs";
 import { withSurroundings } from "../../adapters/native-map/surroundings.mjs";
 import { composeModifiers } from "../../adapters/native-map/native-modifiers.mjs";
@@ -306,7 +305,7 @@ function enclosing(facts, on, state) {
 // one argument from another fact, such as the bold weight of the element's own font.
 function prepareFact(fact, facts) {
   const rule = ruleFor(fact.platform + "/" + fact.path);
-  let next = fitArguments(fact, argumentNames(rule));
+  let next = fitArguments(fact, argumentNames(fact.platform + "/" + fact.path));
   if (rule?.inherit) {
     const { field, inputs, member } = rule.inherit;
     const source = facts.findLast((f) => inputs.includes(definingInput(f.platform + "/" + f.path)));
