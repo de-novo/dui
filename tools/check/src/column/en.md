@@ -1,0 +1,20 @@
+> Status: dui 0.4 G3 experimental implementation for the cell-proof column ({all_proven} of {total} cells are proven: dui paints {proven} of their models as Chrome does and {host_proven} as a platform host's toolkit does; {differs} differ from Chrome's pictures; {not_proven} cannot be proven by a picture of Chrome or a host, which says nothing about whether dui draws them; {placeholder} are unresolved values drawn as placeholders) and the shipped GPUI WebAssembly viewer (`dui.sh/demo/`, `dui open`).
+
+The inventory is the one of the web column: **{total} cells**, which [`adapters/render-web/src/cells.ts`](../../adapters/render-web/src/cells.ts) derives from the model validator into [`rules/render/web.json`](../../rules/render/web.json). [`rules/render/gpui.json`](../../rules/render/gpui.json) gives each cell the result of the committed picture verdicts in [`adapters/render-gpui/fixtures/picture-verdicts.json`](../../adapters/render-gpui/fixtures/picture-verdicts.json) ({browser}, `{options}`) and of the platform hosts' proofs in [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json).
+
+| Result | Cells |
+|---|---:|
+| Proven: dui paints the model as Chrome does | {proven} |
+| Proven: Chrome cannot draw the value, and dui paints it as a platform host does | {host_proven} |
+| Different from Chrome's picture (`assertion-failed`) | {differs} |
+| Not proven: Chrome cannot draw the value (`no-official-renderer-proof`) | {chrome} |
+| Not proven: the web renderer does not draw the value yet (`no-official-renderer-proof`) | {web_not_drawn} |
+| Not proven: the web renderer's own picture of the value is not proven (`no-official-renderer-proof`) | {web_unproven} |
+| Unresolved value, drawn as a placeholder (`placeholder-only`) | {placeholder} |
+| **Total** | **{total}** |
+
+A cell is proven when the web column proves the web renderer's picture of its model against Chrome's own drawing and dui paints the same model as Chrome paints it through the web renderer. "Not proven" means that no picture proves the cell; it does not mean that dui draws nothing. A value that Chrome cannot draw is proven instead by a picture of a platform host (`compare-platform-pictures.mjs --proofs`): dui's picture must equal the host's, the model must declare the value, and drawing it without the value must change the picture. The same value in another unit, as `clamp`, as a token or inherited is proven when the proven picture drawn with it is byte for byte the same. The detail of every other such cell says what the hosts found, or that no host picture uses it.
+
+Two pictures are equal when at most 8 pixels differ by more than 24 in a colour channel beyond the range of the neighbouring pixels of the other picture, so antialiasing does not count. The `detail` of each unsupported row says why in plain words, with what dui reports for the model. `npm run check:column` checks every row against the verdicts without drawing.
+
+{differences}

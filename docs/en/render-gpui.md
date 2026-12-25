@@ -156,7 +156,7 @@ The inventory is the one of the web column: **8923 cells**, which [`adapters/ren
 
 A cell is proven when the web column proves the web renderer's picture of its model against Chrome's own drawing and dui paints the same model as Chrome paints it through the web renderer. "Not proven" means that no picture proves the cell; it does not mean that dui draws nothing. A value that Chrome cannot draw is proven instead by a picture of a platform host (`compare-platform-pictures.mjs --proofs`): dui's picture must equal the host's, the model must declare the value, and drawing it without the value must change the picture. The same value in another unit, as `clamp`, as a token or inherited is proven when the proven picture drawn with it is byte for byte the same. The detail of every other such cell says what the hosts found, or that no host picture uses it.
 
-Two pictures are equal when at most 8 pixels differ by more than 24 in a colour channel beyond the range of the neighbouring pixels of the other picture, so antialiasing does not count. The `detail` of each unsupported row says why in plain words, with what dui reports for the model. `check-column.mjs` checks every row against the verdicts without drawing.
+Two pictures are equal when at most 8 pixels differ by more than 24 in a colour channel beyond the range of the neighbouring pixels of the other picture, so antialiasing does not count. The `detail` of each unsupported row says why in plain words, with what dui reports for the model. `npm run check:column` checks every row against the verdicts without drawing.
 
 No cell's picture differs from Chrome's.
 <!-- gpui-column:results:end -->
@@ -257,15 +257,15 @@ Every viewer draws a screen through one library API, [`card.rs`](../../adapters/
 | [`adapters/render-gpui/evidence/map-viewer.md`](../../adapters/render-gpui/evidence/map-viewer.md) | WebAssembly + native interactive map viewer verification, showcase evidence, and measurements (WebGPU & WebGL2 at 1440×920 and 390×844). |
 | [`adapters/render-gpui/src/bin/validate-fixture.rs`](../../adapters/render-gpui/src/bin/validate-fixture.rs) | Canonical fixture validator using `dui-core` parsing and validation. |
 | [`adapters/render-gpui/fixtures/basic.json`](../../adapters/render-gpui/fixtures/basic.json) | Schema v1 smoke fixture used by the capture harness. |
-| [`adapters/render-gpui/scripts/cells.mjs`](../../adapters/render-gpui/scripts/cells.mjs) | The render-cell inventory of the GPUI column: the ids of the web column in `rules/render/web.json`. |
-| [`adapters/render-gpui/scripts/generate-column.mjs`](../../adapters/render-gpui/scripts/generate-column.mjs) | Regenerates `rules/render/gpui.json` from the web column, the picture verdicts and the platform hosts' proofs. |
-| [`adapters/render-gpui/scripts/check-column.mjs`](../../adapters/render-gpui/scripts/check-column.mjs) | Validates the column against `rules/render/schema.json`, checks for missing, duplicate, or extra cells, and recomputes every row from the verdicts without drawing. |
-| [`adapters/render-gpui/scripts/column-cells.mjs`](../../adapters/render-gpui/scripts/column-cells.mjs) | The row of each cell, with its reason in plain words. |
+| [`npm run check:column -- --list`](../../tools/check/src/column/mod.rs) | The render-cell inventory of the GPUI column: the ids of the web column in `rules/render/web.json`. |
+| [`npm run generate:column`](../../tools/check/src/column/mod.rs) | Regenerates `rules/render/gpui.json` from the web column, the picture verdicts and the platform hosts' proofs. |
+| [`npm run check:column`](../../tools/check/src/column/mod.rs) | Validates the column against `rules/render/schema.json`, checks for missing, duplicate, or extra cells, and recomputes every row from the verdicts without drawing. |
+| [`tools/check/src/column/mod.rs`](../../tools/check/src/column/mod.rs) | The row of each cell, with its reason in plain words. |
 | [`adapters/render-gpui/scripts/compare-chrome-pictures.mjs`](../../adapters/render-gpui/scripts/compare-chrome-pictures.mjs) | Draws the cell models with `tools/draw-models` and with Chrome through the web renderer and compares the pictures; `--verdicts` records them. |
 | [`adapters/render-gpui/fixtures/picture-verdicts.json`](../../adapters/render-gpui/fixtures/picture-verdicts.json) | The committed verdict of each cell picture, with the Chrome and the options of the comparison. |
 | [`adapters/render-gpui/scripts/platform-proofs.mjs`](../../adapters/render-gpui/scripts/platform-proofs.mjs) | What the platform hosts' pictures prove of the values Chrome cannot draw (`compare-platform-pictures.mjs --proofs`). |
 | [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json) | The committed proofs of the platform hosts, with each host's version and options. |
-| [`adapters/render-gpui/scripts/update-docs.mjs`](../../adapters/render-gpui/scripts/update-docs.mjs) | Writes the generated parts of these documents between their `gpui-column` markers; `--check` fails when they are stale. |
+| [`npm run docs:column`](../../tools/check/src/column/docs.rs) | Writes the generated parts of these documents between their `gpui-column` markers; `--check` fails when they are stale. |
 | [`adapters/render-gpui/scripts/check-fixtures.mjs`](../../adapters/render-gpui/scripts/check-fixtures.mjs) | Validates source models with `dui-core` and archive metadata with the GPUI viewer parsers. |
 | [`adapters/render-gpui/scripts/capture.mjs`](../../adapters/render-gpui/scripts/capture.mjs) | macOS exact-window capture driver. It requires a built fixture binary and Screen Recording permission. |
 | [`adapters/render-gpui/scripts/window-id.swift`](../../adapters/render-gpui/scripts/window-id.swift) | CoreGraphics window-list probe used to identify the process-owned on-screen GPUI window. |
@@ -292,9 +292,9 @@ node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 -
 node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk --proofs
 
 # Regenerate and validate the GPUI column and these documents.
-node adapters/render-gpui/scripts/generate-column.mjs
-node adapters/render-gpui/scripts/check-column.mjs
-node adapters/render-gpui/scripts/update-docs.mjs --check
+npm run generate:column
+npm run check:column
+npm run docs:column -- --check
 
 # Build the standalone fixture crate and validate the models and viewer metadata.
 cargo build --locked --manifest-path adapters/render-gpui/Cargo.toml
