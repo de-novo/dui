@@ -20,6 +20,7 @@ use gpui::{App, Font, FontId, Pixels, Point, ShapedLine, TextRun, Window};
 /// text. It fills the outlines of larger glyphs like any other shape.
 pub(crate) const LARGEST_GLYPH: f32 = 256.0;
 
+#[derive(Clone, Copy)]
 pub(super) struct GlyphInk<'a> {
     pub line: &'a ShapedLine,
     /// The runs the line was shaped from.
@@ -93,27 +94,57 @@ impl GlyphInk<'_> {
         if stroke_first {
             self.paint_stroke(&outlines, window, cx);
         }
-        if !self.paint_own_fill(&outlines, window, cx) {
-            let height = self.line.ascent + self.line.descent;
-            let ink = with_opacity(hsla(self.fill), self.opacity);
-            crate::transform::line(self.line, self.origin, height, ink, window, cx);
-        }
+        self.paint_fill(&outlines, window, cx);
         if !stroke_first {
             self.paint_stroke(&outlines, window, cx);
         }
     }
 
+    fn paint_fill(&self, outlines: &Outlines, window: &mut Window, cx: &mut App) {
+        if self.paint_own_fill(outlines, window, cx) {
+            return;
+        }
+        let height = self.line.ascent + self.line.descent;
+        let ink = with_opacity(hsla(self.fill), self.opacity);
+        crate::transform::line(self.line, self.origin, height, ink, window, cx);
+    }
+
+    /// Fills each run in its own form, from the coverage of the plain glyphs. A run whose face
+    /// has what the style asks for stays as it is.
+    fn paint_forms(
+        &self,
+        fonts: &[(FontId, Font)],
+        forms: &[Form],
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        let ink = self.packed(self.fill);
+        for (at, form) in forms.iter().enumerate() {
+            let line = glyph_outline::only_run(self.line, at);
+            let part = GlyphInk {
+                line: &line,
+                ..*self
+            };
+            if *form == Form::default()
+                || !glyph_outline::paint_coverage(&line, *form, self.origin, ink, window, cx)
+            {
+                let plain = Outlines {
+                    fonts: fonts.to_vec(),
+                    forms: None,
+                };
+                part.paint_fill(&plain, window, cx);
+            }
+        }
+    }
+
     /// Fills the glyphs when they are not simply those of the font. Returns whether it did.
-    fn paint_own_fill(&self, outlines: &Outlines, window: &mut Window, cx: &App) -> bool {
+    fn paint_own_fill(&self, outlines: &Outlines, window: &mut Window, cx: &mut App) -> bool {
         let ink = self.packed(self.fill);
         if let Some(forms) = &outlines.forms {
-            let form = forms
-                .iter()
-                .find(|form| **form != Form::default())
-                .copied()
-                .unwrap_or_default();
-            return self.paint_outlines(outlines, Ink::Fill, ink, window, cx)
-                || glyph_outline::paint_coverage(self.line, form, self.origin, ink, window, cx);
+            if !self.paint_outlines(outlines, Ink::Fill, ink, window, cx) {
+                self.paint_forms(&outlines.fonts, forms, window, cx);
+            }
+            return true;
         }
         self.report_unknown_face(outlines, cx);
         // The toolkits that fit outlines fill them without the tone of macOS.

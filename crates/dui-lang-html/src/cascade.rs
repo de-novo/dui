@@ -12,7 +12,6 @@ use std::{
     fs,
     path::Path,
 };
-use tree_sitter::Parser;
 
 #[derive(Clone, Debug)]
 pub(super) enum OrderedCssInput {
@@ -208,18 +207,13 @@ impl SharedCascade {
     }
 }
 
-struct OwnedSheet {
-    path: String,
-    src: String,
-}
-
-/// The text of every input that can be read; the others are reported.
+/// The path and text of every input that can be read; the others are reported.
 fn read_sheets(
     inputs: &[OrderedCssInput],
     site_root: &Path,
     doms: &BTreeMap<String, Dom>,
     diagnostics: &mut Vec<m::Diagnostic>,
-) -> Vec<OwnedSheet> {
+) -> Vec<(String, String)> {
     let mut sheets = Vec::new();
     for input in inputs {
         let (path, src) = match input {
@@ -254,10 +248,7 @@ fn read_sheets(
                 mask_except_range(&doms[html_site_path].src, *start, *end),
             ),
         };
-        sheets.push(OwnedSheet {
-            path: path.clone(),
-            src,
-        });
+        sheets.push((path.clone(), src));
     }
     sheets
 }
@@ -273,31 +264,25 @@ pub(super) fn build_shared_cascade(
     if sheets.is_empty() {
         return (!unknown_sheets.is_empty()).then(|| SharedCascade::unknown(unknown_sheets));
     }
-    let sources: Vec<_> = sheets
-        .iter()
-        .enumerate()
-        .map(|(index, sheet)| dui_css::StylesheetSource {
-            path: &sheet.path,
-            src: &sheet.src,
-            order_tied: false,
-            order_group: index as u32,
-        })
-        .collect();
-    let Ok(combined) = dui_css::combine_sources(&sources) else {
-        return Some(SharedCascade::unreadable(
-            "the document's static stylesheets could not be combined",
-        ));
-    };
-    let mut parser = Parser::new();
-    let Ok(file) =
-        dui_css::parse_stylesheet("<dui-static-html-css>.css", combined.src, &mut parser)
+    let Ok(files) = sheets
+        .into_iter()
+        .map(|(path, src)| dui_css::StylesheetFile::parse(path, src))
+        .collect::<Result<Vec<_>, _>>()
     else {
         return Some(SharedCascade::unreadable(
             "the document's static stylesheets could not be parsed",
         ));
     };
-    let mut cascade = dui_css::parse_file(&file);
-    dui_css::finish_concatenated_cascade(&mut cascade, &combined.segments, &combined.line_maps);
+    let inputs: Vec<_> = files
+        .iter()
+        .enumerate()
+        .map(|(index, file)| dui_css::IndependentStylesheet {
+            file,
+            order_tied: false,
+            order_group: index as u32,
+        })
+        .collect();
+    let mut cascade = dui_css::parse_independent_files(&inputs);
     // Parse-time drops are correct per CSS Syntax but never silent.
     diagnostics.extend(cascade.drops.iter().cloned());
     cascade.model.unknown_sheets = unknown_sheets;
