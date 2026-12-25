@@ -273,20 +273,22 @@ impl Viewer {
         .detach();
     }
 
-    /// Goes on with the reports that somebody asked for: of the screen whose element is
-    /// inspected, or of all drawn ones. Whether any is left to make.
+    /// Goes on with the reports that somebody asked for: of the screen that the inspector shows,
+    /// or of all drawn ones. Whether any is left to make.
     fn make_reports(&mut self) -> bool {
-        let inspected = self
-            .selected
-            .filter(|_| self.node.is_some() && self.tab == super::InspectorTab::Inspect);
-        let cards = if self.all_reports {
-            self.visible.clone()
-        } else {
-            inspected.into_iter().collect()
-        };
+        let cards = self.asked_reports();
         let began = web_time::Instant::now();
         self.archive
             .go_on_with_reports(&cards, || began.elapsed() >= FOR_REPORTS)
+    }
+
+    /// Without a selected element the inspector shows the outermost one, which has issues too.
+    fn asked_reports(&self) -> Vec<usize> {
+        if self.all_reports {
+            return self.visible.clone();
+        }
+        let inspects = self.inspecting() && self.tab == super::InspectorTab::Inspect;
+        self.selected.filter(|_| inspects).into_iter().collect()
     }
 
     pub(super) fn paint(&self, window: &mut Window, cx: &mut App) {
