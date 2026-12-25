@@ -17,7 +17,7 @@ use super::{
     content_rows,
     document_scope::document_scope,
     facts::layout_facts,
-    fitting_alternative, flex_shares, flexible_rows,
+    fitting_alternative, flex_lines, flex_shares, flexible_rows,
     float_lines::{float_line_constraints, floats_on_lines, update_float_line_contexts},
     float_shape,
     inline::{items::TransformStyles, truncation_line::prepare_inline_truncations},
@@ -348,6 +348,8 @@ async fn solve_sizes(
         table::apply_heights(builder, root, available)?;
         turn().await;
     }
+    flex_lines::apply(builder, root, available)?;
+    turn().await;
     resolve_container_query_lengths(builder, root, available)?;
     turn().await;
     resolve_percentage_length_expressions(
