@@ -86,26 +86,27 @@ for (const [name, fault] of Object.entries(FAULTS)) {
   });
 }
 
-test("an error that a whole page raises at every opening does not open it again at each save", async (context) => {
-  const { drawn, after, server, page } = await openPage(
-    context,
-    `${shows("drawn")}\n${FAULTS.rejection};`,
-    {
+const HARMLESS = { raises: FAULTS.rejection, logs: "console.error(new Error('no answer'))" };
+for (const [what, fault] of Object.entries(HARMLESS)) {
+  test(`a whole page that ${what} an error at every opening is not opened again at each save`, async (context) => {
+    const script = `${shows("drawn")}\n${fault};`;
+    const { drawn, after, server, page } = await openPage(context, script, {
       "/other.js?t=2": shows("second"),
       "/other.js?t=3": shows("third"),
       [REPAIRED]: shows("repaired"),
-    },
-  );
-  assert.equal(drawn.errors.length, 1);
-  for (const save of ["/other.js", "/other.js?t=2", "/other.js?t=3"]) {
-    server.send(save);
-    const { result, follow } = await page.next();
-    assert.equal(follow, "changed", save);
-    assert.equal(page.result(result).errors.length, 1);
-  }
-  // The file that raises it is another matter: that save opens the page once more.
-  assert.deepEqual((await after(REPAIRED)).errors, []);
-});
+    });
+    const count = (result: Result) => result.errors.length + result.loggedErrors.length;
+    assert.equal(count(drawn), 1);
+    for (const save of ["/other.js", "/other.js?t=2", "/other.js?t=3"]) {
+      server.send(save);
+      const { result, follow } = await page.next();
+      assert.equal(follow, "changed", save);
+      assert.equal(count(page.result(result)), 1);
+    }
+    // The file that it comes from is another matter: that save opens the page once more.
+    assert.equal(count(await after(REPAIRED)), 0);
+  });
+}
 
 test("an error that left the page empty opens it again after any save", async (context) => {
   const nothing = "document.body.replaceChildren(document.createElement('main'));";
