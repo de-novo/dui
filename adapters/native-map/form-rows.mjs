@@ -1,5 +1,5 @@
 // A form in columns: the titles of its fields stand in a column of their own, before the fields.
-import { holds } from "./rule-conditions.mjs";
+import { holds } from "./widgets.mts";
 
 const isTold = (value) => value !== undefined && value !== null;
 

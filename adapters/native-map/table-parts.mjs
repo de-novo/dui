@@ -13,7 +13,7 @@ import { DRESS, dressIn, dressOf, withLineColors } from "./row-dress.mjs";
 import { rowLabel, tintColor } from "./row-labels.mjs";
 import { inColumns } from "./form-rows.mjs";
 import { withCellLines } from "./list-separators.mjs";
-import { holds } from "./rule-conditions.mjs";
+import { holds } from "./widgets.mts";
 import { spaced } from "./section-spacing.mjs";
 import { scrolled } from "./scroll-position.mjs";
 
