@@ -185,10 +185,29 @@ pub(crate) fn raster_stretch(rect: Bounds<Pixels>) -> f32 {
     })
 }
 
+/// A transform that only moves and scales: the factor and the place of the origin.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Moved {
+    pub(crate) scale: f64,
+    pub(crate) x: f64,
+    pub(crate) y: f64,
+}
+
+impl Moved {
+    /// A box and its subtree where this moves them, without the transform.
+    pub(crate) fn boxes(&self, node: &BoxNode) -> BoxNode {
+        let mut moved = node.clone();
+        moved.transform = None;
+        let origin = point(px(self.x as f32), px(self.y as f32));
+        crate::shared::project(&mut moved, origin, self.scale);
+        moved
+    }
+}
+
 /// How a transformed box is painted.
 enum Way {
-    /// The coordinates move and scale: the factor and the place of the origin.
-    Moved(f64, f64, f64),
+    /// The coordinates move and scale.
+    Moved(Moved),
     Warped(Box<Warp>),
     /// Neither the box nor anything inside it shows.
     Hidden,
@@ -222,7 +241,7 @@ fn way(
         && whole(y)
         && (k - 1.0).abs() <= 1e-9
     {
-        return Way::Moved(k, x, y);
+        return Way::Moved(Moved { scale: k, x, y });
     }
     // A plane seen edge-on has no inverse and paints nothing.
     let local_clips = warp_raster::invert(&plane)
@@ -248,8 +267,9 @@ fn way(
     }))
 }
 
-/// Paint a transformed box. `paint` paints the box and its subtree, untransformed, with the
-/// given painter length scale. `own` says whether the box has a transform of its own.
+/// Paint a transformed box. `paint` paints the box and its subtree, untransformed: where it is
+/// told to move them, or else in their own coordinates. `own` says whether the box has a
+/// transform of its own.
 pub(crate) fn paint(
     node: &BoxNode,
     transform: &BoxTransform,
@@ -257,7 +277,7 @@ pub(crate) fn paint(
     scale: f32,
     window: &mut Window,
     cx: &mut App,
-    paint: impl FnOnce(&BoxNode, f32, &mut Window, &mut App),
+    paint: impl FnOnce(Option<Moved>, &mut Window, &mut App),
 ) {
     let screen = mask_rect(window);
     match way(
@@ -269,14 +289,9 @@ pub(crate) fn paint(
         screen,
     ) {
         Way::Hidden => {}
-        Way::Moved(k, x, y) => {
-            let mut moved = node.clone();
-            moved.transform = None;
-            crate::shared::project(&mut moved, point(px(x as f32), px(y as f32)), k);
-            // Descendant transforms conjugate by the new painter scale when they paint.
-            with_warp(None, || paint(&moved, scale * k as f32, window, cx));
-        }
-        Way::Warped(warp) => with_warp(Some(*warp), || paint(node, scale, window, cx)),
+        // Descendant transforms conjugate by the new painter scale when they paint.
+        Way::Moved(to) => with_warp(None, || paint(Some(to), window, cx)),
+        Way::Warped(warp) => with_warp(Some(*warp), || paint(None, window, cx)),
     }
 }
 
@@ -798,7 +813,9 @@ mod tests {
         let back = &card.children[0];
         // The two half turns cancel, so the child paints upright at its own place.
         let transform = back.transform.as_ref().expect("transform");
-        let Way::Moved(k, x, y) = way(Some(&warp), back, transform, true, 1.0, WINDOW) else {
+        let Way::Moved(Moved { scale: k, x, y }) =
+            way(Some(&warp), back, transform, true, 1.0, WINDOW)
+        else {
             panic!("not upright");
         };
         assert!((k - 1.0).abs() < 1e-9 && x.abs() < 1e-9 && y.abs() < 1e-9);
