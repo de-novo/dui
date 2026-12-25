@@ -1,17 +1,24 @@
 //! The page of a running local server, saved as the document an execution starts from.
 
-use crate::{browserless_expand::ExecuteOptions, loopback};
+use crate::{
+    browserless_expand::ExecuteOptions,
+    loopback::{self, Server},
+};
 use std::{fs, path::PathBuf};
 use url::{Position, Url};
 
 /// The origin of `server`, which must be an http server on this computer.
 pub(crate) fn local_origin(server: &str) -> Result<Url, String> {
     let url = Url::parse(server).map_err(|error| error.to_string())?;
-    let local = matches!(url.host_str(), Some("127.0.0.1" | "localhost" | "[::1]"));
-    if url.scheme() != "http" || !local {
+    if url.scheme() != "http" || server_at(&url).is_none() {
         return Err("expected the http origin of a server on this computer".to_owned());
     }
     url.join("/").map_err(|error| error.to_string())
+}
+
+/// The server that `url` names; nothing when it is not on this computer.
+pub(crate) fn server_at(url: &Url) -> Option<Server> {
+    Server::named(url.host_str()?, url.port_or_known_default()?)
 }
 
 /// The folder keeps what the server answers as long as the results that name its files are used.
@@ -29,8 +36,8 @@ impl ServedPage {
             return Err(format!("{route} is not a page of {origin}"));
         }
         let target = &url[Position::BeforePath..Position::AfterQuery];
-        let port = url.port().unwrap_or(80);
-        let page = loopback::get(port, target, "document").map_err(|error| error.to_string())?;
+        let server = server_at(&url).ok_or("no server on this computer")?;
+        let page = loopback::get(server, target, "document").map_err(|error| error.to_string())?;
         let directory = tempfile::tempdir().map_err(|error| error.to_string())?;
         let html = directory.path().join("index.html");
         fs::write(&html, page.body).map_err(|error| error.to_string())?;
@@ -45,6 +52,7 @@ impl ServedPage {
     pub(crate) fn select(&self, options: &mut ExecuteOptions) {
         options.enabled = true;
         options.served = true;
+        options.served_address = server_at(&self.url).and_then(|server| server.address());
         options.artifact_root = Some(self.directory.path().to_owned());
         options.html = Some(self.html.clone());
         options.base_url = Some(self.url.to_string());

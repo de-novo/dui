@@ -7,10 +7,13 @@ use std::{
     fs,
     io::{BufRead as _, BufReader, Read as _, Write as _},
     net::{TcpListener, TcpStream},
-    path::Path,
-    process::{Child, Command, Stdio},
+    path::{Path, PathBuf},
+    process::{Child, Command, ExitStatus, Stdio},
     rc::Rc,
-    sync::{Arc, Condvar, Mutex},
+    sync::{
+        Arc, Condvar, Mutex,
+        atomic::{AtomicBool, Ordering},
+    },
     thread,
     time::{Duration, Instant},
 };
@@ -25,6 +28,8 @@ pub const PATIENCE: Duration = Duration::from_secs(60);
 pub struct Server {
     files: Arc<Mutex<BTreeMap<String, Option<String>>>>,
     streams: Arc<Mutex<Vec<TcpStream>>>,
+    /// Whether it tells all open pages of a file that it refuses, each time it is asked for.
+    pub is_loud: Arc<AtomicBool>,
     /// How often each path was asked for.
     pub asked: Arc<Mutex<BTreeMap<String, usize>>>,
     held: Arc<(Mutex<BTreeSet<String>>, Condvar)>,
@@ -67,7 +72,12 @@ impl Server {
         let file = self.files.lock().expect("files").get(&path).cloned();
         let (status, text) = match file {
             Some(Some(text)) => ("200 OK", text),
-            Some(None) => ("500 Broken", "it does not compile".to_owned()),
+            Some(None) => {
+                if self.is_loud.load(Ordering::SeqCst) {
+                    self.tell(&path);
+                }
+                ("500 Broken", "it does not compile".to_owned())
+            }
             None => ("404 Not Found", String::new()),
         };
         let is_page = text.starts_with("<!doctype html>");
@@ -85,10 +95,20 @@ impl Server {
         self.tell("saved");
     }
 
-    /// Gives `text` as another version of a part, which the open pages take in.
+    /// Gives `text` as another version of a part, which the open pages take in. Tells them until
+    /// one asks for it: on a busy machine nobody sees from outside when a page listens.
     pub fn update(&self, part: &str, text: &str) {
         self.give(part, Some(text.to_owned()));
-        self.tell(part);
+        let before = self.questions(part);
+        let started = Instant::now();
+        while self.questions(part) == before {
+            assert!(started.elapsed() < PATIENCE, "no page is told of {part}");
+            self.tell(part);
+            let told = Instant::now();
+            while self.questions(part) == before && told.elapsed() < Duration::from_secs(1) {
+                thread::sleep(Duration::from_millis(20));
+            }
+        }
     }
 
     pub fn give(&self, path: &str, text: Option<String>) {
@@ -133,7 +153,8 @@ impl Server {
         self.streams.lock().expect("streams").len()
     }
 
-    fn tell(&self, word: &str) {
+    /// Sends `word` to all open pages.
+    pub fn tell(&self, word: &str) {
         for stream in self.streams.lock().expect("streams").iter_mut() {
             let message = format!("data: {word}\n\n");
             stream.write_all(message.as_bytes()).unwrap_or_default();
@@ -156,6 +177,7 @@ pub struct Viewer {
 
 impl Drop for Viewer {
     fn drop(&mut self) {
+        // One that ended already cannot be killed.
         if let Some(process) = &mut self.process {
             process.kill().unwrap_or_default();
             process.wait().map(|_| ()).unwrap_or_default();
@@ -256,6 +278,34 @@ impl Viewer {
         stream.read_to_string(&mut answer).expect("answer");
         let (_, body) = answer.split_once("\r\n\r\n").expect("body");
         serde_json::from_str(body).unwrap_or_else(|error| panic!("{path}: {error}: {answer}"))
+    }
+
+    /// Where dui puts its temporary files.
+    pub fn temporary(&self) -> PathBuf {
+        self.directory.path().join("temporary")
+    }
+
+    /// Asks dui to end, as the computer does when it shuts down, and waits for it.
+    pub fn interrupt(&mut self) -> ExitStatus {
+        let process = self.process.as_mut().expect("the viewer that started dui");
+        let number = process.id().to_string();
+        let asked = Command::new("kill").args(["-TERM", &number]).status();
+        assert!(asked.expect("kill").success());
+        process.wait().expect("the end of dui")
+    }
+
+    /// Ends dui without a chance to do anything.
+    pub fn kill(&mut self) {
+        let process = self.process.as_mut().expect("the viewer that started dui");
+        process.kill().expect("kill");
+        process.wait().expect("the end of dui");
+    }
+
+    /// Runs another dui beside this one, for a moment.
+    pub fn run_another(&self) {
+        let root = self.directory.path();
+        let listed = dui(root).arg("history").stdout(Stdio::null()).status();
+        assert!(listed.expect("dui history").success());
     }
 
     /// Shows `screen` from now on.
@@ -368,8 +418,13 @@ impl Viewer {
 }
 
 fn dui(root: &Path) -> Command {
+    let temporary = root.join("temporary");
+    fs::create_dir_all(&temporary).expect("temporary folder");
     let mut command = Command::new(env!("CARGO_BIN_EXE_dui"));
-    command.env("HOME", root.join("home")).stderr(Stdio::null());
+    command
+        .env("HOME", root.join("home"))
+        .env("TMPDIR", temporary)
+        .stderr(Stdio::null());
     command
 }
 

@@ -4,11 +4,14 @@
 
 use super::{
     super::{
+        backend_requests::{REQUEST_STATES, offered_states},
+        evidence_values::record_evidence,
         page_errors::{has_failed, page_error_first},
         probe::{converted_output, execution_job},
         probe_context::{ProbeContext, ProbeFailure},
         request::{ExecutionPreparation, PrepareModelRequest},
         runtime_fonts,
+        shown_state::{note_empty_page, note_unmounted_page},
     },
     BridgeStop, ExecutedRun, LayoutBridge, PreparedExpansion, document_files,
     first_run::{FirstRun, RecoveredReads},
@@ -19,13 +22,14 @@ use super::{
 };
 use crate::served_inputs::{ServedFacts, ServedInputs, lost, refusal};
 use dui_core::source_model::SourceModel;
+use dui_expand::ExpandedModel;
 use dui_ports::{BrowserlessExecutionOutput, FollowEnd, FollowStep, Renderer as _};
 use serde_json::{Value, json};
 use std::{
     borrow::Cow,
     fs,
     path::{Path, PathBuf},
-    sync::{Arc, Mutex, MutexGuard, PoisonError},
+    sync::{Arc, Mutex, MutexGuard, PoisonError, atomic::AtomicBool},
     time::Instant,
 };
 
@@ -42,13 +46,19 @@ pub enum ServedStep<'a> {
     Opened(Option<Box<ServedFacts>>),
     /// The open page hears the server from now on. What the server said before is lost.
     Listens,
+    /// The page has loaded `inputs`, computes for long already and takes in nothing more until
+    /// `over` is set.
+    Computing {
+        inputs: ServedInputs,
+        over: Arc<AtomicBool>,
+    },
 }
 
 pub(super) type Take<'t> = &'t mut dyn FnMut(ServedStep<'_>) -> bool;
 
 /// Executes the served document and gives what it comes to, also every later state, until `take`
 /// answers false.
-pub fn served_model(
+pub(super) fn follow_page(
     model: &SourceModel,
     request: &PrepareModelRequest<'_>,
     take: Take<'_>,
@@ -56,23 +66,26 @@ pub fn served_model(
     let plan = plan_execution(model, request).map_err(reason_of)?;
     let started = Instant::now();
     // This run also answers the page's own requests: remote styles, fonts and mocked data.
+    let chosen = match opening::open(model, request, &plan) {
+        Ok(chosen) => chosen,
+        Err(failure) => {
+            take(failed(model, request, failure));
+            return Ok(FollowEnd::Closed);
+        }
+    };
+    let state = chosen.state_name(request.state).map(str::to_owned);
     let FirstRun {
         mut active,
         output,
         model: executed,
         recovered,
-    } = match opening::open(model, request, &plan) {
-        Ok(chosen) => chosen.run,
-        Err(failure) => {
-            take(failed(model, failure));
-            return Ok(FollowEnd::Closed);
-        }
-    };
+    } = chosen.run;
     active.known_stylesheets = Some(Arc::default());
     let known = Mutex::default();
     let document = ServedDocument {
         model,
         request,
+        state: state.as_deref(),
         plan: &plan,
         active: &active,
         recovered: &recovered,
@@ -89,6 +102,8 @@ pub fn served_model(
 pub(super) struct ServedDocument<'a> {
     pub(super) model: &'a SourceModel,
     pub(super) request: &'a PrepareModelRequest<'a>,
+    /// The state that the page is in, with a session that was found for it.
+    pub(super) state: Option<&'a str>,
     pub(super) plan: &'a ExecutionPlan,
     pub(super) active: &'a ProbeContext,
     pub(super) recovered: &'a RecoveredReads,
@@ -107,7 +122,6 @@ impl<'a> ServedDocument<'a> {
         let mut refuted = false;
         let end = dui_render_browserless::BrowserlessRenderer::new()
             .follow_browserless(&execution_job(self.active, given), &mut |step| {
-                let opens = std::mem::take(&mut is_opening);
                 let mut settled = |result: BrowserlessExecutionOutput| {
                     // A page that failed takes in the repair only while it stays open. What it
                     // draws until then has other sizes.
@@ -117,7 +131,7 @@ impl<'a> ServedDocument<'a> {
                     goes_on && !refuted
                 };
                 match step {
-                    FollowStep::Settled(result) if opens => {
+                    FollowStep::Settled(result) if std::mem::take(&mut is_opening) => {
                         let is_drawn = drawn.as_ref() == Some(&document_text(&result.output));
                         let facts = ServedFacts::of(&result.output);
                         (is_drawn || settled(result))
@@ -129,7 +143,16 @@ impl<'a> ServedDocument<'a> {
                     FollowStep::Unchanged => take(ServedStep::Unchanged),
                     FollowStep::Broken { reason } => {
                         take(refused(self.model, reason, None, &Value::Null))
-                            && (!opens || take(ServedStep::Opened(None)))
+                            && (!std::mem::take(&mut is_opening) || take(ServedStep::Opened(None)))
+                    }
+                    FollowStep::Computing { output, over } => {
+                        let inputs = ServedFacts::of(&output).inputs;
+                        take(ServedStep::Computing { inputs, over })
+                    }
+                    FollowStep::Stuck { reason, output } => {
+                        let reason =
+                            format!("{reason}; the page did not come to rest after a change");
+                        take(refused(self.model, reason, None, &output))
                     }
                 }
             })
@@ -160,7 +183,7 @@ impl<'a> ServedDocument<'a> {
                 let times = json!({ "worker": worker, "convertMs": milliseconds(received) });
                 self.resumed(output, executed, times)
             }
-            Err(failure) => failed(self.model, failure),
+            Err(failure) => failed(self.model, self.request, failure),
         }
     }
 
@@ -242,6 +265,7 @@ impl<'a> ServedDocument<'a> {
                 return (step, run.output);
             }
         };
+        self.note_requests(&mut run.output, expanded.as_ref());
         // The last execution is the one that the picture shows.
         let served = ServedFacts::of(&run.output);
         let preparation = ExecutionPreparation {
@@ -256,6 +280,17 @@ impl<'a> ServedDocument<'a> {
         let step = ServedStep::Settled(Box::new(preparation), times);
         (step, run.output)
     }
+
+    /// Notes which states the page has beside this one, and whether there is anything to see.
+    fn note_requests(&self, output: &mut Value, expanded: Option<&ExpandedModel>) {
+        let context = &self.plan.context;
+        if let Some(states) = offered_states(self.state, &context.state, output) {
+            record_evidence(output, REQUEST_STATES, states);
+        }
+        if let (Some(expanded), Some(options)) = (expanded, self.request.expand_options) {
+            note_empty_page(output, &expanded.model, options);
+        }
+    }
 }
 
 pub(super) fn milliseconds(since: Instant) -> f64 {
@@ -268,7 +303,12 @@ fn document_text(output: &Value) -> (Value, ServedInputs) {
 }
 
 /// The step of an execution that gave no document.
-pub(super) fn failed<'a>(model: &'a SourceModel, failure: ProbeFailure) -> ServedStep<'a> {
+pub(super) fn failed<'a>(
+    model: &'a SourceModel,
+    request: &PrepareModelRequest<'_>,
+    mut failure: ProbeFailure,
+) -> ServedStep<'a> {
+    note_unmounted_page(&mut failure, request.state);
     let output = failure.output.unwrap_or_default();
     let reason = page_error_first(failure.reason, &output);
     refused(model, reason, failure.evidence, &output)

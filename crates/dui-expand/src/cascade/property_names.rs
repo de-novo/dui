@@ -404,48 +404,56 @@ pub(super) fn cascade_model_properties(
 }
 
 fn cascade_model_properties_uncached(table: &sm::BuiltCssCascade) -> BTreeSet<sm::StyleProperty> {
-    let mut out = BTreeSet::new();
-    for rule in &table.rules {
-        if dui_css::rule_targets_pseudo_element(rule) {
-            continue;
-        }
-        for declaration in &rule.declarations {
-            out.extend(model_properties_for_css_property(&declaration.css_property));
-            for longhand in declaration
-                .longhands
-                .iter()
-                .chain(declaration.omitted_longhand_resets.iter())
-            {
-                out.extend(model_properties_for_css_property(&longhand.css_property));
-                // A logical longhand can set a different physical side in each writing
-                // mode, so every model property it can reach takes part in completion.
-                if let Some(competitors) =
-                    writing_mode::competitors_in_any_mode(&longhand.css_property)
-                {
-                    for competitor in competitors {
-                        out.extend(model_properties_for_css_property(&competitor));
-                    }
-                }
-                // A prefixed axis alone still decides the property its family shares, so
-                // that property takes part in completion and the axis is reported there.
-                if let Some(competitors) = writing_independent_competitors(&longhand.css_property) {
-                    for competitor in competitors.iter() {
-                        out.extend(model_properties_for_css_property(competitor));
-                    }
-                }
-                match longhand.css_property.as_str() {
-                    "grid-column-end" => {
-                        out.insert(sm::StyleProperty::GridColumnSpan);
-                    }
-                    "grid-row-end" => {
-                        out.insert(sm::StyleProperty::GridRowSpan);
-                    }
-                    _ => {}
-                }
-            }
+    let rules = table
+        .rules
+        .iter()
+        .filter(|rule| !dui_css::rule_targets_pseudo_element(rule));
+    let mut declared = BTreeSet::new();
+    let mut longhands = BTreeSet::new();
+    for declaration in rules.flat_map(|rule| &rule.declarations) {
+        declared.insert(declaration.css_property.as_str());
+        let written = declaration.longhands.iter();
+        for longhand in written.chain(&declaration.omitted_longhand_resets) {
+            longhands.insert(longhand.css_property.as_str());
         }
     }
+    let mut out = BTreeSet::new();
+    for css_property in declared {
+        out.extend(model_properties_for_css_property(css_property));
+    }
+    for css_property in longhands {
+        extend_with_reachable_properties(&mut out, css_property);
+    }
     out
+}
+
+/// Every model property that a longhand can decide.
+fn extend_with_reachable_properties(out: &mut BTreeSet<sm::StyleProperty>, css_property: &str) {
+    out.extend(model_properties_for_css_property(css_property));
+    // A logical longhand can set a different physical side in each writing mode, so every model
+    // property it can reach takes part in completion.
+    for competitor in writing_mode::competitors_in_any_mode(css_property)
+        .into_iter()
+        .flatten()
+    {
+        out.extend(model_properties_for_css_property(&competitor));
+    }
+    // A prefixed axis alone still decides the property its family shares, so that property
+    // takes part in completion and the axis is reported there.
+    if let Some(competitors) = writing_independent_competitors(css_property) {
+        for competitor in competitors.iter() {
+            out.extend(model_properties_for_css_property(competitor));
+        }
+    }
+    match css_property {
+        "grid-column-end" => {
+            out.insert(sm::StyleProperty::GridColumnSpan);
+        }
+        "grid-row-end" => {
+            out.insert(sm::StyleProperty::GridRowSpan);
+        }
+        _ => {}
+    }
 }
 
 pub(super) fn cascade_css_property_id(css_property: &str) -> usize {

@@ -6,7 +6,7 @@
 // A particle is the sprite of the atlas in a turned rectangle about its center, multiplied by
 // its color. An emitter has spawned as many as its rate gives in `seconds`, and never more
 // than `maxParticles` are there at once.
-import { rectSegments } from "../../adapters/native-map/drawn-shapes.mjs";
+import { rectSegments } from "../../adapters/native-map/rust.mts";
 
 const WHITE = "#ffffff";
 const DEGREES = Math.PI / 180;

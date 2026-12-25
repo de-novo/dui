@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
+import type { ServedInput } from "./network/served-inputs.mts";
 import { open, serve } from "./test-support/served-page.mts";
 
 test("a server is asked for parts of the page, never for the data the page fetches", async (context) => {
@@ -43,6 +44,17 @@ test("a server is asked for parts of the page, never for the data the page fetch
   assert.deepEqual(pending.sort(), ["/api/plain", "/api/preload", "/api/xhr"]);
 });
 
+test("a page of words alone needs no script", async (context) => {
+  const server = await serve(context, {
+    "/": ["text/html", "<!doctype html><title>Words</title><p>words only</p>"],
+  });
+  const page = open(context, server.origin, false);
+  await page.ended;
+  const result = page.result();
+  assert.equal(result.completedWithoutFatalError, true);
+  assert.match(result.html, /<p>words only<\/p>/);
+});
+
 test("an answer that is no image fires the error of the image", async (context) => {
   const pixel = '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>';
   const image = (name: string) =>
@@ -55,10 +67,19 @@ test("an answer that is no image fires the error of the image", async (context) 
   });
   const page = open(context, server.origin, false);
   await page.ended;
-  const { html } = page.result();
+  const { html, served } = page.result();
   assert.deepEqual(
     [...html.matchAll(/alt="(\w+)"/g)].map((match) => match[1]),
     ["broken", "shown"],
+  );
+  // The page of the app changes with each save, the missing image does not.
+  const images = served.inputs.filter((input: ServedInput) => input.destination === "image");
+  assert.deepEqual(
+    images.map((image: ServedInput) => [new URL(image.url).pathname, image.sha256 !== null]),
+    [
+      ["/page.png", false],
+      ["/a.svg", true],
+    ],
   );
 });
 

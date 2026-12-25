@@ -4,7 +4,7 @@
 //! error shows at once and the repair is not kept waiting.
 
 use super::{
-    super::request::PrepareModelRequest,
+    super::{page_errors::threw, request::PrepareModelRequest},
     cache_file,
     opening::request_key,
     plan::ExecutionPlan,
@@ -46,12 +46,6 @@ fn place(request: &PrepareModelRequest<'_>, plan: &ExecutionPlan) -> Option<Path
     is_followed.then(|| cache_file::place(FOLDER, &request_key(request, plan)?))?
 }
 
-/// Whether an error stopped a part of the page, also one that a library reported in its place.
-fn threw(output: &Value) -> bool {
-    let raised = output["errors"].as_array();
-    output["moduleError"].is_object() || raised.is_some_and(|errors| !errors.is_empty())
-}
-
 /// The areas and keys of the storage that a run asked for, whether something was there or not.
 fn stored_reads(output: &Value) -> Reads {
     let reads = output["storageReads"].as_array().into_iter().flatten();
@@ -63,16 +57,8 @@ fn stored_reads(output: &Value) -> Reads {
 
 #[cfg(test)]
 mod tests {
-    use super::{stored_reads, threw};
+    use super::stored_reads;
     use serde_json::json;
-
-    #[test]
-    fn an_error_of_the_page_is_told_from_a_page_that_is_missing_something() {
-        assert!(threw(&json!({"moduleError": {"message": "a"}})));
-        assert!(threw(&json!({"errors": [{"message": "a"}]})));
-        let silent = json!({"moduleError": null, "errors": [], "loggedErrors": [{"message": "a"}]});
-        assert!(!threw(&silent));
-    }
 
     #[test]
     fn a_page_that_breaks_early_asks_for_less_and_a_new_session_for_more() {

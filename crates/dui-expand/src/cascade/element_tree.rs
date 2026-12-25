@@ -172,12 +172,16 @@ pub(super) struct OpenClassRow {
     pub(super) states: Vec<Option<(Tri, Rc<Vec<String>>)>>,
 }
 
-// Each rule belongs to one bucket. Only a directly required class can
+// Each rule belongs to one bucket. Only a directly required class, attribute or tag can
 // exclude a rule here. Alternatives and negative conditions stay in the matcher.
 pub(super) struct SubjectIndex {
     pub(super) open_rows: [std::cell::OnceCell<OpenClassRow>; 2],
     pub(super) unconditional: Vec<usize>,
     pub(super) by_class: BTreeMap<String, Vec<usize>>,
+    /// Rules without a class, by the first attribute they require.
+    pub(super) by_attribute: BTreeMap<String, Vec<usize>>,
+    /// Rules without a class or an attribute, by the tag they require.
+    pub(super) by_tag: BTreeMap<String, Vec<usize>>,
     /// Rules for each generated box. No other element can match them, and no
     /// other rule can match a generated box.
     pub(super) generated: BTreeMap<&'static str, Vec<usize>>,

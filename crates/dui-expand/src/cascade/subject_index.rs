@@ -17,6 +17,8 @@ impl SubjectIndex {
             open_rows: Default::default(),
             unconditional: Vec::new(),
             by_class: BTreeMap::new(),
+            by_attribute: BTreeMap::new(),
+            by_tag: BTreeMap::new(),
             generated: BTreeMap::new(),
         };
         for (position, rule) in table.rules.iter().enumerate() {
@@ -27,19 +29,18 @@ impl SubjectIndex {
                 index.generated.entry(tag).or_default().push(position);
                 continue;
             }
-            match rule
-                .selector_ast
-                .compounds
-                .last()
-                .and_then(|c| c.classes.first())
-            {
-                Some(class) => index
-                    .by_class
-                    .entry(class.clone())
-                    .or_default()
-                    .push(position),
-                None => index.unconditional.push(position),
-            }
+            let subject = rule.selector_ast.compounds.last();
+            let bucket = if let Some(class) = subject.and_then(|c| c.classes.first()) {
+                index.by_class.entry(class.clone()).or_default()
+            } else if let Some(attribute) = subject.and_then(|c| c.attributes.first()) {
+                let name = attribute.name.to_ascii_lowercase();
+                index.by_attribute.entry(name).or_default()
+            } else if let Some(tag) = subject.and_then(|c| c.tag.as_ref()) {
+                index.by_tag.entry(tag.clone()).or_default()
+            } else {
+                &mut index.unconditional
+            };
+            bucket.push(position);
         }
         index
     }
@@ -96,6 +97,20 @@ impl SubjectIndex {
             if let Some(bucket) = self.by_class.get(class) {
                 indices.extend_from_slice(bucket);
             }
+        }
+        // Attributes that are not known and the element of an unknown component can match any.
+        for (name, bucket) in &self.by_attribute {
+            if record.attrs_open
+                || record.attrs.contains_key(name)
+                || record.unknown_attrs.contains(name)
+            {
+                indices.extend_from_slice(bucket);
+            }
+        }
+        if record.opaque_component {
+            indices.extend(self.by_tag.values().flatten());
+        } else if let Some(bucket) = self.by_tag.get(&record.tag) {
+            indices.extend_from_slice(bucket);
         }
         // State rows are searched by rule index. Keep source order across buckets.
         indices.sort_unstable();

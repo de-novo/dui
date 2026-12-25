@@ -1,25 +1,44 @@
 //! Takes in what the page of the shown screen says while it is opened and stays open.
 
 use super::{
-    Inner, LiveState, Openness, Outcome, kept::Restylable, missed::missed_answers, page::PageStep,
+    Inner, LiveState, Openness, Outcome, ended,
+    kept::Restylable,
+    missed::missed_answers,
+    page::PageStep,
+    repair::{Ended, is_overtaken},
 };
 use crate::{
     served_changes::ServedChanges,
     served_inputs::{ServedInput, ServedInputs, replaced},
 };
 use std::{
-    sync::{Arc, atomic::AtomicBool},
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
     time::Instant,
 };
 
-/// What a page loaded that ended without a picture, and the scripts that broke it.
-pub(super) type Broken = (ServedInputs, Vec<ServedInput>);
+/// What was found out about a page until it ended.
+#[derive(Default)]
+pub(super) struct Found {
+    /// A script of the last picture that the server refused to this page at its start.
+    pub(super) lost: Option<ServedInput>,
+    /// What it came to last.
+    pub(super) last: Option<Ended>,
+    /// A save that the page has not read and will not hear of.
+    pub(super) missed: Option<ServedInputs>,
+    /// The server has a newer version of what the page computes with.
+    pub(super) is_overtaken: bool,
+}
 
 /// One opening of the page of `screen`.
 pub(super) struct Follower<'a> {
     inner: &'a Inner,
     screen: &'a str,
     cancel: &'a AtomicBool,
+    /// Set as soon as the page is open.
+    at_rest: &'a AtomicBool,
     started: Instant,
     /// It said something already.
     has_begun: bool,
@@ -27,26 +46,26 @@ pub(super) struct Follower<'a> {
     loaded: ServedInputs,
     /// Older versions of what it loaded, which its worker goes on naming.
     replaced: ServedInputs,
-    /// A script of the last picture that the server refused to this page at its start.
-    pub(super) lost: Option<ServedInput>,
-    pub(super) broken: Option<Broken>,
-    /// A save that the page has not read and will not hear of.
-    pub(super) missed: Option<ServedInputs>,
+    pub(super) found: Found,
 }
 
 impl<'a> Follower<'a> {
-    pub(super) fn new(inner: &'a Inner, screen: &'a str, cancel: &'a AtomicBool) -> Self {
+    pub(super) fn new(
+        inner: &'a Inner,
+        screen: &'a str,
+        cancel: &'a AtomicBool,
+        at_rest: &'a AtomicBool,
+    ) -> Self {
         Self {
             inner,
             screen,
             cancel,
+            at_rest,
             started: Instant::now(),
             has_begun: false,
             loaded: ServedInputs::new(),
             replaced: ServedInputs::new(),
-            lost: None,
-            broken: None,
-            missed: None,
+            found: Found::default(),
         }
     }
 
@@ -63,8 +82,19 @@ impl<'a> Follower<'a> {
             PageStep::Heard => self.change(LiveState::server_heard),
             PageStep::Unchanged => self.change(LiveState::server_spoke),
             PageStep::Settled(outcome, sheets) => self.settled(outcome, sheets),
+            PageStep::Computing { inputs, over } => {
+                let computes = || !ended(self.cancel) && !ended(&over);
+                self.found.is_overtaken = is_overtaken(self.inner, self.screen, &inputs, &computes);
+                !self.found.is_overtaken
+            }
             PageStep::Opened(facts) => {
+                self.at_rest.store(true, Ordering::SeqCst);
                 let screen = self.screen;
+                if let Some(facts) = &facts {
+                    // The picture that is there already can be of this page.
+                    let last = &mut self.found.last;
+                    last.get_or_insert_with(|| Ended::drawn(facts.inputs.clone()));
+                }
                 let sheets = facts.map(|facts| {
                     self.loaded = facts.inputs;
                     facts.sheets
@@ -81,8 +111,8 @@ impl<'a> Follower<'a> {
                 })
             }
             PageStep::Listens => {
-                self.missed = self.missed_programs(known);
-                self.missed.is_none()
+                self.found.missed = self.missed_programs(known);
+                self.found.missed.is_none()
                     && self.change(|state| {
                         state.page = Openness::Listening;
                         state.last_word = Some(Instant::now());
@@ -109,7 +139,7 @@ impl<'a> Follower<'a> {
     fn settled(&mut self, mut outcome: Outcome, sheets: Vec<Arc<str>>) -> bool {
         // A save can break the page between its first picture and the one that stays.
         let is_broken = outcome.picture.is_err();
-        self.broken = is_broken.then(|| (outcome.inputs.clone(), outcome.failed.clone()));
+        self.found.last = Some(Ended::of(&outcome));
         self.loaded.extend(outcome.inputs.clone());
         self.leave_replaced_out(&mut outcome.inputs);
         // A page that is open already takes in the repair by itself.
@@ -129,8 +159,8 @@ impl<'a> Follower<'a> {
             }
             state.server_spoke();
         });
-        self.lost = lost;
-        goes_on && self.lost.is_none()
+        self.found.lost = lost;
+        goes_on && self.found.lost.is_none()
     }
 
     /// Each save gives a file one more address. Without this, all of them would be asked for after

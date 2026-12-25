@@ -46,6 +46,7 @@ const allowedWorkspaceDeps: Record<string, Set<string>> = {
   "dui-storage": new Set(["dui-core", "dui-ports"]),
   "dui-expand": new Set(["dui-core", "dui-css"]),
   "dui-layout": new Set(["dui-core"]),
+  "dui-native-map": new Set(["dui-core"]),
   "dui-layout-reads": new Set(["dui-core", "dui-css", "dui-layout"]),
   "dui-built-css": new Set(["dui-core", "dui-css"]),
   "dui-loopback": new Set(),
@@ -92,6 +93,7 @@ const pureDirectDeps: Record<string, Set<string>> = {
     "unicode-segmentation",
   ]),
   "dui-layout-reads": new Set(["dui-core", "dui-css", "dui-layout", "serde_json"]),
+  "dui-native-map": new Set(["dui-core", "serde", "serde_json"]),
 };
 
 for (const [pkgName, allowed] of Object.entries(pureDirectDeps)) {
@@ -128,6 +130,7 @@ function rustSources(dir: string): string[] {
 for (const file of [
   ...rustSources(join("crates", "dui-css", "src")),
   ...rustSources(join("crates", "dui-layout", "src")),
+  ...rustSources(join("crates", "dui-native-map", "src")),
   ...rustSources(join("crates", "dui-layout-reads", "src")),
 ]) {
   const source = readFileSync(file, "utf8");

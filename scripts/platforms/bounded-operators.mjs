@@ -7,7 +7,7 @@
 //     covers all there was, so `copy` is `source-over` then;
 //   - the others are painted over the whole drawing in a clip to the shape;
 //   - a picture covers its rectangle, so it is drawn in a clip to that.
-import { rectSegments } from "../../adapters/native-map/drawn-shapes.mjs";
+import { rectSegments } from "../../adapters/native-map/rust.mts";
 
 const BEYOND = new Set(["copy", "clear", "source-in", "source-out", "destination-in", "destination-atop", "modulate"]);
 const DEPTH = { beginLayer: 1, endLayer: -1 };

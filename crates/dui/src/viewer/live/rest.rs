@@ -17,6 +17,10 @@ use std::{
 const LOADERS: usize = 2;
 /// How soon ended work is noticed.
 const CANCELLATION_CHECK: Duration = Duration::from_millis(200);
+/// How long the server is left alone after a look at all screens that found nothing new, at first
+/// and at most. A server can tell each open page that a file does not compile whenever somebody
+/// asks for that file, so the look itself can be what it speaks of.
+const ECHO_PAUSES: [Duration; 2] = [Duration::from_millis(250), Duration::from_secs(1)];
 
 /// The screens that load now. A change that reaches one of them ends its loading.
 type Taken = Mutex<BTreeMap<String, Cancel>>;
@@ -30,8 +34,10 @@ pub(super) fn start(inner: &Arc<Inner>, cancel: &Arc<AtomicBool>) {
     let (inner, cancel) = (Arc::clone(inner), Arc::clone(cancel));
     thread::spawn(move || {
         let mut changes = ServedChanges::with(&inner.texts);
-        while let Some(words) = next_words(&inner, &cancel) {
-            look_at_all(&inner, &cancel, &taken, &mut changes);
+        let mut pause = Duration::ZERO;
+        while let Some(words) = next_words(&inner, &cancel, Instant::now() + pause) {
+            let found_news = look_at_all(&inner, &cancel, &taken, &mut changes);
+            pause = pause_after(pause, found_news);
             inner.change(&cancel, |state| state.turns.look(words));
         }
     });
@@ -63,18 +69,38 @@ fn wait<'a>(
     waited.ok().map(|(state, _)| state)
 }
 
-fn next_words(inner: &Inner, cancel: &AtomicBool) -> Option<u64> {
-    wait_for(inner, cancel, |state| state.turns.asked())
+/// The words that nobody looked at all screens for, not before `earliest`.
+fn next_words(inner: &Inner, cancel: &AtomicBool, earliest: Instant) -> Option<u64> {
+    wait_for(inner, cancel, |state| {
+        let asked = state.turns.asked();
+        asked.filter(|_| Instant::now() >= earliest)
+    })
 }
 
-/// Finds out which screens the server answers differently for by now.
-fn look_at_all(inner: &Inner, cancel: &AtomicBool, taken: &Taken, changes: &mut ServedChanges) {
+/// How long to leave the server alone after a look that `found_news` or not.
+fn pause_after(last: Duration, found_news: bool) -> Duration {
+    let [first, longest] = ECHO_PAUSES;
+    if found_news {
+        Duration::ZERO
+    } else {
+        (last * 2).clamp(first, longest)
+    }
+}
+
+/// Finds out which screens the server answers differently for by now. False when it answers all as
+/// it did at the last look.
+fn look_at_all(
+    inner: &Inner,
+    cancel: &AtomicBool,
+    taken: &Taken,
+    changes: &mut ServedChanges,
+) -> bool {
     let Some((shown, recorded, sheets, before)) = inner.lock().map(|state| {
         let recorded = state.screens.recorded();
         let before = state.answers.clone();
         (state.shown.clone(), recorded, state.sheets.clone(), before)
     }) else {
-        return;
+        return false;
     };
     // What loads now may have read the old answers, and takes the place of what changed: it ends
     // before it is known what the change means.
@@ -88,12 +114,16 @@ fn look_at_all(inner: &Inner, cancel: &AtomicBool, taken: &Taken, changes: &mut 
     let origin = &inner.common.origin;
     let Some(answers) = changes.look(origin, &recorded, &sheets, make_room) else {
         inner.change(cancel, |state| state.screens.server_gone(state.revision));
-        return;
+        // It can come back at any time.
+        return true;
     };
+    let mut found_news = false;
     inner.change(cancel, |state| {
+        found_news = state.answers != answers.now;
         state.screens.compare(&shown, &answers, state.revision);
         state.answers = answers.now;
     });
+    found_news
 }
 
 fn differs(before: &ServedInputs, now: &ServedInputs) -> bool {
@@ -178,5 +208,15 @@ mod tests {
         assert_eq!([1, 2, 3].map(loaders), [LOADERS, 1, 1]);
         // No size is counted while the first one starts.
         assert_eq!(loaders(0), LOADERS);
+    }
+
+    #[test]
+    fn words_that_bring_nothing_new_are_followed_more_and_more_rarely() {
+        let mut pause = Duration::ZERO;
+        let pauses = [false, false, false, false, true, false].map(|found_news| {
+            pause = pause_after(pause, found_news);
+            pause.as_millis()
+        });
+        assert_eq!(pauses, [250, 500, 1000, 1000, 0, 250]);
     }
 }

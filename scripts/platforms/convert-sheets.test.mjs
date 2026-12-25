@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { superellipseSegments } from "../../adapters/native-map/rounded-superellipse.mjs";
+import { superellipseSegments } from "../../adapters/native-map/rust.mts";
 import { convertMotion } from "./convert-motion.mjs";
 import { between, shownAt } from "./play-motion.mjs";
 

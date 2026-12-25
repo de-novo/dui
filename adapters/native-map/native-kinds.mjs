@@ -4,8 +4,6 @@
 // or out of range, so the whole fact stays unresolved instead of converting partly.
 import { hasOnly, hex, isColor } from "./native-shapes.mjs";
 import { typeOf } from "./value-types.mjs";
-import { replicatorStep } from "./repeated-copies.mjs";
-import { unitRect } from "./unit-rect.mjs";
 import { appleLineHeight, lineHeightFactor } from "./line-height.mjs";
 import { popoverRoom, reservedMargin } from "./anchored-boxes.mjs";
 import { extendedEdges, safeAreaIgnore, safeAreaRegions } from "./safe-area.mjs";
@@ -17,8 +15,7 @@ import { composeForeground } from "./foreground-layers.mjs";
 import { OPEN_FLUTTER_KINDS } from "./open-flutter-kinds.mjs";
 import { OPEN_PROPERTY_KINDS } from "./open-property-kinds.mjs";
 import { meshLayers } from "./mesh-gradient.mjs";
-import { imagePaint } from "./image-paint.mjs";
-import { glassUnion, presence } from "./one-word-kinds.mjs";
+import { imagePaint } from "./rust.mts";
 import { isPlacedElsewhere, PLACED_KINDS } from "./placed-frames.mjs";
 
 const finite = (arg) =>
@@ -398,7 +395,6 @@ const KINDS = {
   outlineClip,
   shapePath,
   maskedRadius,
-  replicatorStep,
   safeAreaIgnore,
   safeAreaRegions,
   extendedEdges,
@@ -408,10 +404,7 @@ const KINDS = {
   ...OPEN_PROPERTY_KINDS,
   ...PLACED_KINDS,
   ...OPEN_FLUTTER_KINDS,
-  presence,
-  glassUnion,
   composeForeground,
-  unitRect,
   appleLineHeight,
   lineHeightFactor,
 };

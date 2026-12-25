@@ -3,7 +3,7 @@
 //
 // Facts: painting/notched_shapes.dart and material/bottom_app_bar.dart of the Flutter framework
 // (BSD-3-Clause), https://github.com/flutter/flutter/tree/master/packages/flutter/lib/src
-import { plainFields } from "./fact-fields.mjs";
+import { plainFields } from "./rust.mts";
 import { Missing } from "./missing-fact.mjs";
 import { numberOf } from "./scroll-facts.mjs";
 

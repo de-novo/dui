@@ -13,7 +13,7 @@
 //   there, as far as its own step is long, and straight along its step at the ends.
 // - Smoothed colors, the default, are the model's `smoothLevel`.
 // - `perceptual` mixes in Oklab.
-import { color as hexColor } from "./color-values.mjs";
+import { color as hexColor } from "./rust.mts";
 
 const EPSILON = 1e-6;
 const minus = (a, b) => a.map((value, at) => value - b[at]);

@@ -1,7 +1,7 @@
 // The lengths of the items that a carousel of Material 3 shows while it rests at an item. Large
 // items fill the room, and medium and small ones after them, or on both sides of them, show
 // that more follows. Near an end the smaller ones stand on the side where items are left.
-import { sixDecimals } from "./rounding.mjs";
+import { sixDecimals } from "./rust.mts";
 
 /** A medium item gives or takes at most this share of its length, so that the large ones keep theirs. */
 const GIVES = 0.1;

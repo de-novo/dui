@@ -1,10 +1,10 @@
 //! Indexes, caches and identities agree with an exhaustive evaluation.
 
-use super::support::{animation_table, expansion_model, measured_tree};
+use super::support::{animation_table, expansion_model, location, measured_tree};
 use crate::cascade::animation_override::animation_override_evidence_uncached;
 use crate::cascade::cache::{
-    CANDIDATE_CONTENT_IDS, CONTEXT_INTERNS, ELEMENT_STATE_ROWS, INFERRED_RULE_IDS_CACHE,
-    RULE_STATE_CACHE, SELECTOR_NODE_INTERNS, SIGNATURE_INTERNS, STATE_REASONS, TABLE_CONTENT_IDS,
+    CANDIDATE_CONTENT_IDS, CONTEXT_INTERNS, ELEMENT_STATE_ROWS, RULE_IDS_CACHE, RULE_STATE_CACHE,
+    SELECTOR_NODE_INTERNS, SIGNATURE_INTERNS, STATE_REASONS, TABLE_CONTENT_IDS,
 };
 use crate::cascade::custom_properties::clear_custom_value_cache;
 use crate::cascade::element_ctx::ElementCascadeCtx;
@@ -21,7 +21,7 @@ use crate::cascade::subject_index::{rightmost_positive_definitely_no, subject_mi
 use crate::options::Viewport;
 use dui_core::source_model as sm;
 use serde_json::json;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
 #[test]
@@ -154,7 +154,7 @@ fn open_class_rows_preserve_rule_state_reasons_and_environment() {
         node.classes = ClassEvidence::PartiallyKnown(BTreeSet::new());
     }
     tree.subject_index = Some(SubjectIndex::new(&table));
-    clear_custom_value_cache(tree.table_identity, false, false);
+    clear_custom_value_cache(tree.table_identity, false, None);
     for open in [true, false] {
         for node in &mut tree.elements {
             node.attrs_open = open;
@@ -550,7 +550,7 @@ fn equal_reasons_share_storage_only_within_a_pass() {
     let reversed = shared_reasons(vec!["b".into(), "a".into()]);
     assert!(Rc::ptr_eq(&first, &same));
     assert_ne!(first, reversed);
-    clear_custom_value_cache(0, true, true);
+    clear_custom_value_cache(0, true, Some(0));
     let later = shared_reasons(vec!["a".into(), "b".into()]);
     assert_eq!(first, later);
     assert!(!Rc::ptr_eq(&first, &later));
@@ -582,8 +582,8 @@ fn identity_interns_reset_without_reusing_ids() {
             SELECTOR_NODE_INTERNS.with(|cache| cache.borrow().len()),
             SIGNATURE_INTERNS.with(|cache| cache.borrow().len()),
             CONTEXT_INTERNS.with(|cache| cache.borrow().len()),
+            ELEMENT_STATE_ROWS.with(|cache| cache.borrow().len()),
         );
-        assert!(ELEMENT_STATE_ROWS.with(|cache| cache.borrow().is_empty()));
         assert!(STATE_REASONS.with(|cache| cache.borrow().is_empty()));
         assert_eq!(shape.0, 1, "only the current table may remain interned");
         if let Some(expected) = expected_shape {
@@ -629,7 +629,12 @@ fn screens_with_the_same_sheets_share_the_rule_lists() {
             },
         )
         .expect("expansion");
-        INFERRED_RULE_IDS_CACHE.with(|cache| cache.borrow().clone())
+        let lists = RULE_IDS_CACHE.with(|cache| cache.borrow().clone());
+        let lists = lists.into_iter().flat_map(|(question, lists)| {
+            let lists = lists.into_iter();
+            lists.map(move |(property, list)| ((question, property), list))
+        });
+        lists.collect::<BTreeMap<_, _>>()
     };
     let model = expansion_model(1);
     let mut other_screen = model.clone();
@@ -644,6 +649,50 @@ fn screens_with_the_same_sheets_share_the_rule_lists() {
     }
     let other_sheets = lists(&expansion_model(2));
     assert!(other_sheets.keys().all(|key| !first.contains_key(key)));
+}
+
+/// A save of a text leaves the elements as they are, so the rules that match them stay known.
+#[test]
+fn the_matched_rules_stay_for_the_same_elements_only() {
+    let page = |class: &str, title: &str| {
+        let mut model = expansion_model(1);
+        let sm::Node::Element(root) = &mut model.components[0].root else {
+            panic!("root")
+        };
+        let class = json!({"className":{"kind":"literal","value":class}});
+        root.props = serde_json::from_value(class).expect("class");
+        let text = json!({"kind":"text","id":"t","parts":[{"kind":"literal","value":title}],"location":location()});
+        root.children = vec![serde_json::from_value(text).expect("text")];
+        model
+    };
+    let rules = |model: &sm::SourceModel| {
+        crate::expand_model(
+            model,
+            &crate::options::ExpandOptions {
+                component: "root".into(),
+                values: crate::options::InputValues::default(),
+                viewport: None,
+                root_font_size: None,
+                settled_execution: false,
+                proven_container_inline_sizes: Default::default(),
+            },
+        )
+        .expect("expansion");
+        ELEMENT_STATE_ROWS.with(|cache| cache.borrow().values().cloned().collect::<Vec<_>>())
+    };
+    let first = rules(&page("card", "Before"));
+    assert!(!first.is_empty());
+    let kept = |other: &[_]| {
+        assert_eq!(other.len(), first.len());
+        first
+            .iter()
+            .zip(other)
+            .all(|(row, other)| Rc::ptr_eq(row, other))
+    };
+    let other_text = rules(&page("card", "After"));
+    assert!(kept(&other_text), "the rules were matched again");
+    let other_element = rules(&page("plain", "After"));
+    assert!(!kept(&other_element));
 }
 
 #[test]
