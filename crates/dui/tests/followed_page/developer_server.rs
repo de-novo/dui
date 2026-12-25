@@ -6,7 +6,7 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
     io::{BufRead as _, BufReader, Read as _, Write as _},
-    net::{TcpListener, TcpStream},
+    net::{Shutdown, SocketAddr, TcpListener, TcpStream},
     path::{Path, PathBuf},
     process::{Child, Command, ExitStatus, Stdio},
     rc::Rc,
@@ -24,35 +24,99 @@ const PAGE: &str = r#"<!doctype html><html><head><title>Notes</title></head>
 pub const PATIENCE: Duration = Duration::from_secs(60);
 
 /// The developer's server. It refuses a file without a text.
-#[derive(Clone, Default)]
+#[derive(Default)]
 pub struct Server {
-    files: Arc<Mutex<BTreeMap<String, Option<String>>>>,
+    listeners: Mutex<Vec<(SocketAddr, thread::JoinHandle<()>)>>,
+    shared: Arc<Shared>,
+}
+
+/// Only the test owns the listeners. The workers share the answers and the open connections.
+#[derive(Default)]
+pub struct Shared {
+    files: Mutex<BTreeMap<String, Option<String>>>,
     /// What only the first question for a path gets.
-    firsts: Arc<Mutex<BTreeMap<String, String>>>,
-    streams: Arc<Mutex<Vec<TcpStream>>>,
+    firsts: Mutex<BTreeMap<String, String>>,
+    connections: Mutex<Connections>,
     /// Whether it tells all open pages of a file that it refuses, each time it is asked for.
-    pub is_loud: Arc<AtomicBool>,
+    pub is_loud: AtomicBool,
     /// How often each path was asked for.
-    pub asked: Arc<Mutex<BTreeMap<String, usize>>>,
-    held: Arc<(Mutex<BTreeSet<String>>, Condvar)>,
+    pub asked: Mutex<BTreeMap<String, usize>>,
+    held: (Mutex<BTreeSet<String>>, Condvar),
+}
+
+#[derive(Default)]
+struct Connections {
+    closing: bool,
+    openings: usize,
+    clients: Vec<Arc<TcpStream>>,
+    streams: Vec<Arc<TcpStream>>,
+}
+
+impl std::ops::Deref for Server {
+    type Target = Shared;
+
+    fn deref(&self) -> &Shared {
+        &self.shared
+    }
+}
+
+impl Drop for Server {
+    fn drop(&mut self) {
+        {
+            let mut connections = self.connections.lock().expect("connections");
+            connections.closing = true;
+            for client in &connections.clients {
+                let _ = client.shutdown(Shutdown::Both);
+            }
+        }
+        self.held.0.lock().expect("held files").clear();
+        self.held.1.notify_all();
+        for (address, worker) in self.listeners.get_mut().expect("listeners").drain(..) {
+            // Wake accept even when no page asks again.
+            let _ = TcpStream::connect(address);
+            worker.join().expect("server");
+        }
+    }
 }
 
 impl Server {
     pub fn start(&self) -> String {
         let listener = TcpListener::bind("127.0.0.1:0").expect("server");
         let address = listener.local_addr().expect("address");
-        let server = self.clone();
-        thread::spawn(move || {
-            for stream in listener.incoming().flatten() {
-                let server = server.clone();
-                thread::spawn(move || server.answer(stream));
-            }
+        let server = Arc::clone(&self.shared);
+        let worker = thread::spawn(move || {
+            thread::scope(|scope| {
+                for stream in listener.incoming() {
+                    let stream = Arc::new(stream.expect("connection"));
+                    let mut connections = server.connections.lock().expect("connections");
+                    if connections.closing {
+                        break;
+                    }
+                    connections.clients.push(Arc::clone(&stream));
+                    drop(connections);
+                    let server = &server;
+                    scope.spawn(move || {
+                        server.answer(&stream);
+                        let mut connections = server.connections.lock().expect("connections");
+                        let other = |client: &Arc<TcpStream>| !Arc::ptr_eq(client, &stream);
+                        connections.clients.retain(other);
+                        connections.streams.retain(other);
+                    });
+                }
+            });
         });
+        self.listeners
+            .lock()
+            .expect("listeners")
+            .push((address, worker));
         format!("http://{address}")
     }
+}
 
-    fn answer(&self, mut stream: TcpStream) {
-        let mut lines = BufReader::new(stream.try_clone().expect("stream")).lines();
+impl Shared {
+    fn answer(&self, client: &Arc<TcpStream>) {
+        let mut stream = &**client;
+        let mut lines = BufReader::new(stream).lines();
         let Some(Ok(request)) = lines.next() else {
             return;
         };
@@ -68,9 +132,13 @@ impl Server {
         if path == "/events" {
             let head = "HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\n\r\n: open\n\n";
             // Who reads that the stream is open is told of every save from then on.
-            let mut streams = self.streams.lock().expect("streams");
+            let mut connections = self.connections.lock().expect("connections");
             stream.write_all(head.as_bytes()).unwrap_or_default();
-            streams.push(stream);
+            connections.openings += 1;
+            connections.streams.push(Arc::clone(client));
+            drop(connections);
+            // Keep the count, but release the socket as soon as this page closes.
+            let _ = stream.read(&mut [0]);
             return;
         }
         let first = self.firsts.lock().expect("firsts").remove(&path);
@@ -165,15 +233,51 @@ impl Server {
 
     /// How many pages were opened: each of them listens once.
     pub fn openings(&self) -> usize {
-        self.streams.lock().expect("streams").len()
+        self.connections.lock().expect("connections").openings
     }
 
     /// Sends `word` to all open pages.
     pub fn tell(&self, word: &str) {
-        for stream in self.streams.lock().expect("streams").iter_mut() {
-            let message = format!("data: {word}\n\n");
-            stream.write_all(message.as_bytes()).unwrap_or_default();
+        let message = format!("data: {word}\n\n");
+        for stream in &self.connections.lock().expect("connections").streams {
+            let _ = (&**stream).write_all(message.as_bytes());
         }
+    }
+}
+
+#[test]
+fn dropping_the_server_closes_its_listeners_and_event_streams() {
+    for _ in 0..16 {
+        let server = Server::default();
+        let shared = Arc::downgrade(&server.shared);
+        let connect = || {
+            let origin = server.start();
+            TcpStream::connect(origin.trim_start_matches("http://")).expect("connect")
+        };
+        let mut events = connect();
+        events
+            .write_all(b"GET /events HTTP/1.1\r\n\r\n")
+            .expect("request");
+        let mut lines = BufReader::new(events).lines();
+        assert!(
+            lines
+                .by_ref()
+                .map_while(Result::ok)
+                .any(|line| line == ": open")
+        );
+        assert_eq!(server.openings(), 1);
+        server.hold(&["/waiting"]);
+        let mut held = connect();
+        held.write_all(b"GET /waiting HTTP/1.1\r\n\r\n")
+            .expect("request");
+        super::routes::wait_until("the request waits", || server.questions("/waiting") == 1);
+        drop(server);
+        assert!(shared.upgrade().is_none(), "a worker kept the server alive");
+        assert_eq!(
+            lines.next().transpose().expect("end of event"),
+            Some(String::new())
+        );
+        assert!(lines.next().is_none(), "the stream stays open");
     }
 }
 
