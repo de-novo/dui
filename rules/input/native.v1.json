@@ -16577,9 +16577,9 @@
           "default": true
         },
         {
-          "property": "opacityCompositing",
+          "property": "foregroundLayers",
           "kind": "constant",
-          "constant": "per-draw",
+          "constant": "border",
           "always": true,
           "default": true
         }

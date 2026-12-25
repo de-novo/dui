@@ -53,6 +53,22 @@ The [text shadow model](source-model.md#6-style) uses one `textShadow` property.
 
 Supply related fields once per declaration with the same `from`. The XML reader groups attributes only within one element and records the source range from the first through the last contributing attribute. Duplicate or incomplete groups retain their original sources in `unresolvedStyle`. Provide colors without a unit. The converter uses `dp` for resolved UIKit logical points. The model's `pt` represents a typographic length. The GPUI blur is approximate and does not establish pixel parity with a native toolkit.
 
+### Compare GPUI Style with native GPUI
+
+The opt-in [GPUI Style check](../../adapters/render-gpui/tools/draw-models/examples/gpui-style/main.rs) runs two paths from the [same resolved fields](../../adapters/render-gpui/tools/draw-models/examples/gpui-style/scene.rs). The [reference](../../adapters/render-gpui/tools/draw-models/examples/gpui-style/native.rs) builds GPUI 0.3.0 divs, records their child bounds at prepaint and captures the native headless renderer. It uses neither the source model nor dui layout or painting. The other path sends the fields to `scripts/platforms/convert.mjs`, then runs the normal `draw-models` validation, layout and GPUI paint. The two paths share the toolkit's GPU backend. This comparison checks conversion and drawing decisions above it.
+
+On macOS, after building the native converter as above, run from the repository root with a working headless GPU renderer.
+
+```sh
+cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml \
+  --target-dir adapters/render-gpui/target --bin draw-models --example gpui-style
+adapters/render-gpui/target/debug/examples/gpui-style
+```
+
+Under `target/gpui-style` each viewport has the source facts, models, native and dui pictures, bounds and `scores.tsv`. Each removal must change both pictures. The check fails on an unresolved or refused style, different prepaint bounds, or any RGB channel or alpha differing by more than 2. It also records exact channel differences and fractional layout differences before snapping. A native capture failure stops the run. Neither path is used on startup.
+
+GPUI's default display is block even if a flex direction is specified. A display declaration supplies the inherited device-pixel rounding rule. Border widths alone reserve space with transparent ink. GPUI paints the background and border independently, so the antialiased edge of an opaque round border can still show the background underneath. The `foregroundLayers: border` value preserves that coverage and puts the border above content that reaches into it. The `per-draw` rule applies opacity separately to overlapping draws.
+
 ### Compound inputs
 
 One registry entry may write several properties. Such an entry has `writes` instead of one `property` and `kind`. A call or value object arrives as one fact whose `value` holds each bound argument or member as `{value, unit}` under its documented name, for example `{"horizontal": {"value": 16, "unit": "dp"}}` for Compose `padding(horizontal:)` or `{"left": …, "right": …, "top": …, "bottom": …}` for a Flutter `EdgeInsets`. The producer supplies arguments left at their SDK defaults. A name the entry does not list makes the whole fact unresolved, so a new overload or an unknown member never converts partly.

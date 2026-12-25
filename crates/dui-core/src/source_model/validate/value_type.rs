@@ -260,8 +260,8 @@ impl ValueType {
         match self {
             Self::Scalar(scalar) => scalar.keywords.unwrap_or_default(),
             Self::GridLineStart | Self::GridLineEnd | Self::ScrollbarColor => AUTO,
+            Self::ForegroundLayers => &["none", "border", "inherit"],
             Self::GridAreas
-            | Self::ForegroundLayers
             | Self::ListImage
             | Self::BorderShape
             | Self::OffsetPath

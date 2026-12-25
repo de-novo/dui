@@ -70,7 +70,7 @@ fn under_border(
     };
     // With independent draws the antialiased edge of a border covers the fill only
     // partly. The fill needs its own complete edge underneath, even for opaque ink.
-    if keyword(values, "opacityCompositing") == Some("per-draw")
+    if keyword(values, "foregroundLayers") == Some("border")
         || !node.inline_fragments.is_empty()
         || values.contains_key("borderImage")
         || node.collapsed_borders.is_some()
@@ -152,7 +152,7 @@ mod tests {
         assert_eq!((rect.right(), rect.bottom()), (px(37.0), px(30.0)));
         // A border that shows what is under it keeps the whole background.
         for (name, value) in [
-            ("opacityCompositing", RValue::Keyword("per-draw".into())),
+            ("foregroundLayers", RValue::Keyword("border".into())),
             ("borderLeftColor", RValue::Color(0x00000080)),
             ("borderLeftStyle", RValue::Keyword("dashed".into())),
         ] {

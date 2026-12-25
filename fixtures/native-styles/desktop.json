@@ -431,10 +431,10 @@
      }
     },
     {
-     "property": "opacityCompositing",
+     "property": "foregroundLayers",
      "value": {
       "kind": "keyword",
-      "value": "per-draw"
+      "value": "border"
      }
     },
     {
@@ -527,10 +527,10 @@
      }
     },
     {
-     "property": "opacityCompositing",
+     "property": "foregroundLayers",
      "value": {
       "kind": "keyword",
-      "value": "per-draw"
+      "value": "border"
      }
     },
     {

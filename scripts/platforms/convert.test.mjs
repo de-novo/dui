@@ -100,7 +100,7 @@ test("GPUI direction leaves display at block and widths reserve an unpainted bor
   assert.deepEqual(defaults.unresolvedStyle, []);
   assert.deepEqual(values(defaults), {
     direction: "column-reverse", display: "block", borderLeftWidth: 7,
-    borderStyle: "solid", borderColor: "#00000000", opacityCompositing: "per-draw",
+    borderStyle: "solid", borderColor: "#00000000", foregroundLayers: "border",
   });
   for (const order of [[direction, widths, flex, ink, dashed], [flex, dashed, ink, widths, direction]]) {
     const explicit = convertElement(order);

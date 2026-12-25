@@ -33183,10 +33183,10 @@
     }
    ],
    [
-    "opacityCompositing",
+    "foregroundLayers",
     {
      "kind": "keyword",
-     "value": "per-draw"
+     "value": "border"
     }
    ],
    [
@@ -33224,10 +33224,10 @@
     }
    ],
    [
-    "opacityCompositing",
+    "foregroundLayers",
     {
      "kind": "keyword",
-     "value": "per-draw"
+     "value": "border"
     }
    ],
    [
@@ -33265,10 +33265,10 @@
     }
    ],
    [
-    "opacityCompositing",
+    "foregroundLayers",
     {
      "kind": "keyword",
-     "value": "per-draw"
+     "value": "border"
     }
    ],
    [
@@ -33306,10 +33306,10 @@
     }
    ],
    [
-    "opacityCompositing",
+    "foregroundLayers",
     {
      "kind": "keyword",
-     "value": "per-draw"
+     "value": "border"
     }
    ],
    [

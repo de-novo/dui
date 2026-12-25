@@ -15,7 +15,7 @@ struct Delta {
 fn delta(a: &[u8], b: &[u8]) -> Delta {
     assert_eq!(a.len(), b.len());
     let mut result = Delta::default();
-    for (x, y) in a.chunks_exact(4).zip(b.chunks_exact(4)) {
+    for (x, y) in a.as_chunks::<4>().0.iter().zip(b.as_chunks::<4>().0) {
         let rgb = x[0]
             .abs_diff(y[0])
             .max(x[1].abs_diff(y[1]))
@@ -66,8 +66,10 @@ fn geometry(dir: &Path, name: &str) -> Result<(usize, usize, usize)> {
 }
 
 fn effect(a: &[u8], b: &[u8]) -> usize {
-    a.chunks_exact(4)
-        .zip(b.chunks_exact(4))
+    a.as_chunks::<4>()
+        .0
+        .iter()
+        .zip(b.as_chunks::<4>().0)
         .filter(|(x, y)| x != y)
         .count()
 }
