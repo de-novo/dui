@@ -25,6 +25,7 @@ mod expr_label;
 mod html_content;
 mod html_motion;
 mod inputs;
+mod late_changes;
 mod media_query;
 pub mod motion;
 mod options;
@@ -52,7 +53,7 @@ pub use options::{
 pub use page_styles::select_page_styles;
 
 use dui_core::source_model as sm;
-use expansion::expand_model_inner;
+use expansion::{expand_model_apart, expand_model_inner};
 
 /// Canonical CSS spelling used when a model property is projected back to CSS.
 ///
@@ -126,6 +127,28 @@ pub fn expand_for_layout_feedback(
         true,
         &motion::probe::Marks::default(),
     )
+}
+
+/// A page that a timer or an animation frame changed after time had advanced.
+pub struct LateChangedPage {
+    /// The page as it stood after its last change, without the marks of late changes.
+    pub published: ExpandedModel,
+    /// What [`expand_model`] makes of it: a marked element has no known style, so that its last
+    /// size never answers a script that asked for it earlier. Never publish this one. `None` when
+    /// no element has a mark.
+    pub measured: Option<ExpandedModel>,
+}
+
+/// Expands a page once for both.
+pub fn expand_late_changed(
+    model: &sm::SourceModel,
+    requested_options: &ExpandOptions,
+) -> Result<LateChangedPage, ExpandError> {
+    let (published, measured) = expand_model_apart(model, requested_options)?;
+    Ok(LateChangedPage {
+        published,
+        measured,
+    })
 }
 
 #[cfg(test)]
