@@ -7,6 +7,8 @@ mod importance;
 mod layers;
 mod recovery;
 mod string;
+mod unclosed;
+mod unread_declarations;
 
 pub use content::{ContentQuoteUse, content_quote_use};
 pub(crate) use content::{consume_content_function, consume_content_string};
@@ -23,6 +25,8 @@ pub use layers::{DottedLayer, LayerTree, is_layer_name, parse_dotted_layer_at};
 pub use recovery::{has_structural_error, unrecoverable_errors};
 pub(crate) use string::{decode_string_token, find_subslice, skip_string};
 pub use string::{literal_content, strip_css_comments};
+pub use unclosed::ends_inside_an_open_construct;
+pub(crate) use unread_declarations::{unread_declarations, without_unread_declarations};
 
 #[cfg(test)]
 mod importance_tests {

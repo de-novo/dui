@@ -2,7 +2,8 @@
 //!
 //! `inherit` and `unset` name the value of another element. Where no rule, style attribute or
 //! ancestor of the page sets a property, every element has its initial value, so both keywords
-//! say that value too (CSS Cascade 5 §7.1). `font: inherit` on form controls is the usual case.
+//! say that value too (CSS Cascade 5 §7.1). A property that inherits by itself needs no value
+//! for them: see `dui_css::simple::keeps_the_parents_value`.
 
 use super::composed::longhand_value;
 use dui_core::source_model as sm;

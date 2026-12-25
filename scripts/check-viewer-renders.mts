@@ -1,5 +1,6 @@
 // Verify the GPUI WebAssembly viewer served by `dui open --no-open` renders a 24-page
-// map with dialogs and paints non-blank canvas frames without errors.
+// map with dialogs and a page of deeply nested elements, and paints non-blank canvas frames
+// without errors.
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -438,6 +439,12 @@ async function verifyRendersOnGpui(webDir: string | undefined, output: string) {
   }
 }
 
+function outputOf(run: { stdout: string; stderr: string }): string {
+  const mapped = JSON.parse(run.stdout) as { output?: string };
+  assert.ok(mapped.output, `dui map produced a run: ${run.stderr}`);
+  return mapped.output;
+}
+
 const site = join(stage, "site");
 mkdirSync(site);
 const pages = Array.from({ length: 24 }, (_, i) => i);
@@ -460,9 +467,22 @@ try {
     env: { ...process.env, HOME: home },
   });
   assert.ok(run.status === 0 || run.status === 5, run.stderr);
-  const mapped = JSON.parse(run.stdout) as { output?: string };
-  assert.ok(mapped.output, "dui map produced a run");
-  await verifyRendersOnGpui(gpuiWebDir(), mapped.output);
+  await verifyRendersOnGpui(gpuiWebDir(), outputOf(run));
+
+  // Real pages nest this deep, and the viewer lays them out with one call inside another.
+  const depth = 50;
+  const deep = join(stage, "deep");
+  mkdirSync(deep);
+  writeFileSync(
+    join(deep, "index.html"),
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Deep</title></head><body>
+${'<div style="display:flex">'.repeat(depth)}deep${"</div>".repeat(depth)}</body></html>`,
+  );
+  const nested = spawnSync(binary, ["map", deep], {
+    encoding: "utf8",
+    env: { ...process.env, HOME: home },
+  });
+  await verifyRendersOnGpui(gpuiWebDir(), outputOf(nested));
 } finally {
   rmSync(stage, { recursive: true, force: true });
 }

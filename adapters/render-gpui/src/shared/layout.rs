@@ -59,8 +59,6 @@ impl SharedLayout {
         first_line::locate(&mut context, &self.tree.root);
         native_paint::follow_containers(&self.tree.root, &mut context);
         super::text_selection::prepare(&mut context, model, env, self.selection.clone());
-        context.placeholders =
-            super::placeholder::collect(&context, &crate::collect_tokens(model), env);
         Some(context)
     }
 

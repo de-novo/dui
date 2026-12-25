@@ -122,6 +122,8 @@ fn archive_entry(state: &ViewerState, projects: Option<&Path>, root: PathBuf) ->
         "branch": text("branch"),
         "version": text("id").or(folder).unwrap_or(""),
         "liveAvailable": project_path.is_some(),
+        // This server can read the fonts of the computer (`/api/glyph-fonts`).
+        "glyphFonts": true,
         "responsiveAvailable": can_open_live(state, project_path.as_deref(), &root),
     });
     let mut report_time = None;
