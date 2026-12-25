@@ -1,7 +1,9 @@
 //! Repository checks. Run from the repository root.
 #![deny(clippy::unwrap_used, clippy::wildcard_enum_match_arm)]
+mod catalog;
 mod deps;
 mod independence;
+mod licenses;
 mod version;
 
 use serde::Deserialize;
@@ -28,12 +30,14 @@ fn run() -> Result {
     match args.first().map(String::as_str) {
         Some("version") => version::check(args.iter().any(|s| s == "--published")),
         Some("deps") => deps::check(),
+        Some("catalog") => catalog::check(args.iter().any(|s| s == "--write")),
+        Some("licenses") => licenses::check(),
         Some("style") => {
             version::check(false)?;
             independence::check()
         }
         Some("independence") => independence::check(),
-        _ => Err("usage: dui-check version [--published] | style | deps | independence".into()),
+        _ => Err("usage: dui-check version [--published] | style | deps | independence | catalog [--write] | licenses".into()),
     }
 }
 
