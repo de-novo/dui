@@ -123,6 +123,8 @@ impl Viewer {
             obj.insert("inView".into(), json!(in_view));
             // Screens that do not show their exact picture yet.
             obj.insert("inexact".into(), json!(painted.pace.inexact()));
+            // Those of them that show nothing but their canvas.
+            obj.insert("blank".into(), json!(painted.pace.blank()));
             obj.insert("waiting".into(), json!(painted.waiting));
             obj.insert("reported".into(), json!(painted.reported));
             obj.insert("memory".into(), json!(crate::memory::held()));

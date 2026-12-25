@@ -7,21 +7,34 @@ use dui_render_gpui::viewer::{
 };
 use gpui_kit::{AppContext, HeadlessAppContext, WindowHandle, px, size};
 use serde_json::{Value, json};
-use std::{cell::RefCell, sync::OnceLock, time::Instant};
+use std::{cell::Cell, sync::OnceLock, time::Instant};
 
 /// More than one frame can paint.
 const ROWS: usize = 1500;
 const RED: [u8; 3] = [200, 0, 0];
 const BLUE: [u8; 3] = [0, 0, 200];
 
+/// What the viewer says of itself in a frame.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+struct Said {
+    /// How many pictures are still in the making.
+    inexact: u64,
+    /// How many cards show only their canvas.
+    blank: u64,
+    /// The number of the saved picture that is on the card, complete.
+    painted: Option<u64>,
+}
+
 thread_local! {
-    /// How many pictures each frame left in the making.
-    static INEXACT: RefCell<Vec<u64>> = const { RefCell::new(Vec::new()) };
+    static SAID: Cell<Said> = Cell::default();
 }
 
 fn note(status: Value) {
-    let inexact = status["inexact"].as_u64().expect("a count");
-    INEXACT.with_borrow_mut(|frames| frames.push(inexact));
+    SAID.set(Said {
+        inexact: status["inexact"].as_u64().expect("a count"),
+        blank: status["blank"].as_u64().expect("a count"),
+        painted: status["live"][0]["painted"].as_u64(),
+    });
 }
 
 fn now_ms() -> f64 {
@@ -87,13 +100,13 @@ impl Map {
     }
 
     /// Shows frames until none is asked for, and gives what each of them showed.
-    fn rest(&mut self) -> Vec<Colors> {
-        let mut shown = vec![self.colors()];
+    fn rest(&mut self) -> Vec<(Colors, Said)> {
+        let mut shown = vec![(self.colors(), SAID.get())];
         for _ in 0..1000 {
             if !self.next_frame() {
                 return shown;
             }
-            shown.push(self.colors());
+            shown.push((self.colors(), SAID.get()));
         }
         panic!("the map does not come to rest");
     }
@@ -145,38 +158,57 @@ struct Colors {
     blue: usize,
 }
 
+/// Saves `page` over a card that shows `old` and gives what it shows at the end. Every frame
+/// until then shows one of the two pictures, and the viewer says which.
+fn saved(map: &mut Map, number: u64, page: &str, old: (Colors, Said)) -> (Colors, Said) {
+    map.save(number, page);
+    let shown = map.rest();
+    let new = *shown.last().expect("a frame");
+    assert_ne!(new.0, old.0);
+    assert_eq!((new.1.inexact, new.1.painted), (0, Some(number)));
+    for (frame, (colors, said)) in shown.iter().enumerate() {
+        let expected = if said.painted == Some(number) {
+            new.0
+        } else {
+            assert_eq!(said.painted, old.1.painted, "frame {frame}");
+            old.0
+        };
+        assert_eq!((*colors, said.blank), (expected, 0), "frame {frame}");
+    }
+    // The new picture took more than one frame, so there was something to wait for.
+    assert!(shown.iter().any(|(_, said)| said.inexact > 0));
+    new
+}
+
 #[test]
 fn a_saved_card_shows_the_old_picture_until_the_new_one_is_complete() {
     let mut map = Map::new(&page(RED));
-    let old = *map.rest().last().expect("a frame");
-    assert!(old.red > 1000 && old.blue == 0, "{old:?}");
-    INEXACT.take();
-
-    map.save(1, &page(BLUE));
-    let shown = map.rest();
-    let new = *shown.last().expect("a frame");
-    assert!(new.blue == old.red && new.red == 0, "{new:?}");
-    let other: Vec<_> = (shown.iter().enumerate())
-        .filter(|(_, colors)| **colors != old && **colors != new)
-        .collect();
-    assert!(other.is_empty(), "neither picture: {other:?}");
-    // The new picture took more than one frame, so there was something to wait for.
-    let inexact = INEXACT.take();
-    assert!(inexact.iter().any(|&count| count > 0), "{inexact:?}");
-    assert_eq!(inexact.last(), Some(&0));
+    let red = *map.rest().last().expect("a frame");
+    assert!(red.0.red > 1000 && red.0.blue == 0, "{red:?}");
+    let blue = saved(&mut map, 1, &page(BLUE), red);
+    assert_eq!((blue.0.red, blue.0.blue), (0, red.0.red));
+    let again = saved(&mut map, 2, &page(RED), blue);
+    assert_eq!(again.0, red.0);
 }
 
 #[test]
 fn a_second_save_before_the_first_is_painted_shows_no_empty_card_either() {
     let mut map = Map::new(&page(RED));
-    let old = *map.rest().last().expect("a frame");
+    let (old, _) = *map.rest().last().expect("a frame");
     map.save(1, &page(BLUE));
     map.next_frame();
     map.save(2, &page(BLUE));
-    for colors in map.rest() {
+    let shown = map.rest();
+    for (colors, said) in &shown {
         assert!(
             colors.red == old.red || colors.blue == old.red,
             "{colors:?}"
         );
+        assert_eq!(said.blank, 0);
     }
+    assert_eq!(
+        shown.last().and_then(|(_, said)| said.painted),
+        Some(2),
+        "the first one was never complete, or no longer shows"
+    );
 }
