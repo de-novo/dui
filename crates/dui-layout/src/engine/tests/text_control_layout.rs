@@ -46,6 +46,26 @@ fn closed_select_is_a_leaf_without_option_boxes() {
     );
 }
 
+#[test]
+fn a_closed_select_without_its_look_has_the_line_of_its_style() {
+    let height = |look: &str, line: Option<f64>| {
+        let mut select = select_fixture("s");
+        (select.style).extend([
+            declaration(sm::StyleProperty::Appearance, keyword(look)),
+            declaration(sm::StyleProperty::FontSize, px(16.0)),
+        ]);
+        (select.style)
+            .extend(line.map(|line| declaration(sm::StyleProperty::LineHeight, px(line))));
+        let root = element("root", "div", vec![sm::Node::Element(select)]);
+        box_by_id(&layout_test_tree(root), "s").height
+    };
+    assert_eq!(height("none", Some(24.0)), 24.0);
+    assert_eq!(height("none", Some(10.0)), 10.0);
+    let normal = height("none", None);
+    assert_eq!(height("auto", None), normal + 2.0);
+    assert_eq!(height("auto", Some(24.0)), normal + 2.0);
+}
+
 fn empty_control(tag: &str, sizing: &str) -> sm::Element {
     let mut control = element("control", tag, vec![]);
     control.style.extend([
