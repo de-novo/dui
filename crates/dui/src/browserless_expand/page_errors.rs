@@ -30,7 +30,7 @@ pub(super) fn boundary_failure(output: &Value) -> Option<String> {
         .as_array()?
         .iter()
         .find(|error| error["boundary"] == true)
-        .map(message)
+        .map(|error| format_error(error, "\n"))
 }
 
 /// The notes that a drawn page raised errors, and that it logged some that it caught.
@@ -98,6 +98,11 @@ pub(super) fn page_error_first(reason: String, output: &Value) -> String {
 
 /// The name of an error, its message and its place in the source, when a source map tells it.
 pub(super) fn message(error: &Value) -> String {
+    format_error(error, " ")
+}
+
+// A card shortens each line to fit. Give the mapped location a line of its own there.
+fn format_error(error: &Value, separator: &str) -> String {
     let message = error["message"].as_str().unwrap_or("an unknown error");
     let named = match error["name"].as_str() {
         Some(name) if !name.is_empty() && !message.starts_with(name) => {
@@ -107,7 +112,7 @@ pub(super) fn message(error: &Value) -> String {
     };
     let place = &error["place"];
     match (place["file"].as_str(), place["line"].as_u64()) {
-        (Some(file), Some(line)) => format!("{named} ({file}:{line})"),
+        (Some(file), Some(line)) => format!("{named}{separator}({file}:{line})"),
         _ => named,
     }
 }
@@ -123,14 +128,15 @@ mod tests {
     #[test]
     fn only_a_mounted_boundary_fails_the_card_and_no_place_is_invented() {
         let log = json!({"message":"warning","place":{"file":"src/log.ts","line":7}});
-        let mut output = json!({"loggedErrors":[log]});
+        let output = json!({"loggedErrors":[log]});
         assert_eq!(boundary_failure(&output), None);
-        output["loggedErrors"][1] = json!({"name":"Error","message":"broken","boundary":true});
+        let failure = json!({"name":"Error","message":"broken","boundary":true});
+        let mut output = json!({"loggedErrors":[log, failure]});
         assert_eq!(boundary_failure(&output).as_deref(), Some("Error: broken"));
         output["loggedErrors"][1]["place"] = json!({"file":"src/page.tsx","line":4});
         assert_eq!(
             boundary_failure(&output).as_deref(),
-            Some("Error: broken (src/page.tsx:4)")
+            Some("Error: broken\n(src/page.tsx:4)")
         );
     }
 
