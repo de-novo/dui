@@ -60,41 +60,69 @@ jobs:
       - name: Build dui with the V8 engine
         run: cargo build --locked -p dui --features v8
       - name: Renderer tests in Node
-        run: cargo test --locked -p dui-render-browserless --features v8
+        run: |
+          set -o pipefail
+          cargo test --locked -p dui-render-browserless --features v8 2>&1 | tee renderer-node.log
       - name: Renderer tests in V8
-        id: renderer-v8
-        continue-on-error: true
         env:
           DUI_JS_ENGINE: v8
           DUI_V8_PROGRAM: ${{ github.workspace }}/target/debug/dui
-        run: cargo test --locked -p dui-render-browserless --features v8 --no-fail-fast 2>&1 | tee renderer-v8.log
-      - name: Worker tests in Node and in V8
-        id: worker
-        continue-on-error: true
         run: |
-          bundle=$(find target/debug/build -name browserless-worker-v8.js -printf '%T@ %p\n' | sort -n | tail -1 | cut -d' ' -f2)
+          set -o pipefail
+          # Every test runs; the list of expected failures decides, in the last step.
+          cargo test --locked -p dui-render-browserless --features v8 --no-fail-fast 2>&1 | tee renderer-v8.log || true
+          sed -nE 's/^test (.+) \.\.\. (ok|FAILED)$/\2\t\1/p' renderer-v8.log > renderer-v8.results
+          test -s renderer-v8.results
+      - name: Worker tests in Node
+        run: |
+          set -o pipefail
           tests=$(grep -rlE "runWorker|served-page" adapters/browserless-execute --include='*.test.mjs' --include='*.test.mts' | sort)
           node --test --test-concurrency=2 $tests 2>&1 | tee worker-node.log
-          DUI_JS_ENGINE=v8 DUI_V8_PROGRAM="$PWD/target/debug/dui" DUI_V8_WORKER="$PWD/$bundle" \
-            node --test --test-concurrency=2 $tests 2>&1 | tee worker-v8.log
-      - name: Report
-        if: always()
+      - name: Worker tests in V8
         run: |
-          {
-            echo "## Tests in Node and in V8"
-            echo
-            echo "Renderer tests in V8:"
-            echo '```'
-            grep -E "^test result|FAILED$" renderer-v8.log || true
-            echo '```'
-            for engine in node v8; do
-              echo "Worker tests in $engine:"
-              echo '```'
-              grep -E "^ℹ (tests|pass|fail)" worker-$engine.log || true
-              grep -E "^✖ " worker-$engine.log | sort -u | head -40 || true
-              echo '```'
-            done
-          } >> "$GITHUB_STEP_SUMMARY"
+          set -o pipefail
+          bundle=$(find target/debug/build -name browserless-worker-v8.js -printf '%T@ %p\n' | sort -n | tail -1 | cut -d' ' -f2)
+          tests=$(grep -rlE "runWorker|served-page" adapters/browserless-execute --include='*.test.mjs' --include='*.test.mts' | sort)
+          DUI_JS_ENGINE=v8 DUI_V8_PROGRAM="$PWD/target/debug/dui" DUI_V8_WORKER="$PWD/$bundle" \
+            node --test --test-concurrency=2 --test-reporter=tap $tests 2>&1 | tee worker-v8.log || true
+          # Top-level tests only: a TAP line without indentation, "ok N - name" or "not ok N - name".
+          sed -nE 's/^(not ok|ok) [0-9]+ - (.+)$/\1\t\2/p' worker-v8.log | sed -E 's/^not ok/FAILED/' > worker-v8.results
+          test -s worker-v8.results
+      - name: V8 fails exactly the listed tests
+        run: |
+          set -o pipefail
+          # .github/web-v8-expected-failures.tsv: suite, test name, reason. A failure outside it fails
+          # this job, and so does a listed test that passes: the list only shrinks.
+          status=0
+          for suite in renderer worker; do
+            awk -F'\t' -v suite="$suite" '$1 == suite { print $2 }' .github/web-v8-expected-failures.tsv | sort -u > "$suite.expected"
+            awk -F'\t' '$1 == "FAILED" { print $2 }' "$suite-v8.results" | sort -u > "$suite.failed"
+            awk -F'\t' '$1 == "ok" { print $2 }' "$suite-v8.results" | sort -u > "$suite.passed"
+            comm -13 "$suite.expected" "$suite.failed" > "$suite.unexpected"
+            comm -12 "$suite.expected" "$suite.passed" > "$suite.fixed"
+            comm -23 "$suite.expected" <(sort -u "$suite.failed" "$suite.passed") > "$suite.missing"
+            passed=$(wc -l < "$suite.passed"); total=$(wc -l < "$suite-v8.results")
+            if [ "$suite" = renderer ]; then
+              node_passed=$(grep -cE '^test .+ \.\.\. ok$' renderer-node.log)
+            else
+              node_passed=$(sed -nE 's/^ℹ pass ([0-9]+)$/\1/p' worker-node.log)
+            fi
+            {
+              echo "### $suite tests: $passed of $total pass in V8, $node_passed pass in Node"
+              for kind in unexpected fixed missing; do
+                if [ -s "$suite.$kind" ]; then
+                  case $kind in
+                    unexpected) echo "Failed in V8 but not listed:" ;;
+                    fixed) echo "Listed but passing now (remove from the list):" ;;
+                    missing) echo "Listed but not run:" ;;
+                  esac
+                  sed 's/^/- /' "$suite.$kind"
+                  status=1
+                fi
+              done
+            } >> "$GITHUB_STEP_SUMMARY"
+          done
+          exit $status
 
   build:
     name: dui with V8
