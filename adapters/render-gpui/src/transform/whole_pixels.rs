@@ -1,7 +1,8 @@
 //! Where a browser puts a box before it transforms it.
 
-use super::warp_maths::only_moves;
+use super::{current, warp_maths::only_moves};
 use dui_layout::{BoxNode, transform::BoxTransform};
+use gpui::{Bounds, Pixels, point, px};
 
 /// Whose transform it is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -36,6 +37,26 @@ pub(super) fn onto_pixels(
     })
 }
 
+/// Where a browser puts the corner of a drawing or picture inside a transformed box: on whole
+/// pixels counted from the corner of the box, before the transform. Its size stays. Measured in
+/// Chrome 161 with an inline SVG at three parts of a pixel under four transforms.
+pub(crate) fn inside(rect: Bounds<Pixels>, device: f32) -> Bounds<Pixels> {
+    let Some(warp) = current() else {
+        return rect;
+    };
+    let step = |at: Pixels, corner: f64| {
+        let corner = corner as f32;
+        px(corner + ((f32::from(at) - corner) * device + 0.5).floor() / device)
+    };
+    Bounds {
+        origin: point(
+            step(rect.left(), warp.corner.0),
+            step(rect.top(), warp.corner.1),
+        ),
+        size: rect.size,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::super::{
@@ -46,6 +67,7 @@ mod tests {
     use super::Owner;
     use dui_layout::BoxNode;
     use dui_layout::transform::{self as t, Matrix4};
+    use gpui::{Bounds, point, px};
     use serde_json::json;
 
     #[test]
@@ -95,5 +117,36 @@ mod tests {
         let slid = at(10.4, &t::translation(3.5, 0.0, 0.0), vec![]);
         let slide = of(None, &slid, Owner::WebBox, 1.0);
         near(corner(&slide, &slid), (13.9, 10.4));
+    }
+
+    #[test]
+    fn a_drawing_in_a_turned_box_counts_its_pixels_from_the_box() {
+        let node = boxed(
+            "a",
+            (10.4, 10.4, 40.0, 20.0),
+            &turn(30.0),
+            json!({}),
+            vec![],
+        );
+        let transform = node.transform.clone().expect("transform");
+        let Way::Warped(warp) = way(None, &node, &transform, Owner::WebBox, (1.0, 1.0), WINDOW)
+        else {
+            panic!("not warped");
+        };
+        let at = |x: f32| Bounds {
+            origin: point(px(x), px(x)),
+            size: gpui::size(px(16.4), px(16.4)),
+        };
+        super::super::with_warp(Some(*warp), || {
+            for (from, to) in [(13.7, 13.4), (13.9, 14.4), (14.1, 14.4)] {
+                let found = super::inside(at(from), 1.0);
+                assert!(
+                    (f32::from(found.left()) - to).abs() < 1e-4,
+                    "{from}: {found:?}"
+                );
+                assert_eq!(found.size, at(from).size);
+            }
+        });
+        assert_eq!(super::inside(at(13.7), 1.0), at(13.7));
     }
 }

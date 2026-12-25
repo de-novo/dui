@@ -31,6 +31,7 @@ mod clip_polygons;
 mod cut_edges;
 mod planes;
 mod warp_maths;
+mod warped_drawings;
 mod warped_images;
 mod warped_shadows;
 mod warped_text;
@@ -45,12 +46,13 @@ use warp_maths::{
     accumulate, along_axes, changes_nothing, local_rect, planar, similarity, tangent, turned_away,
 };
 pub(crate) use warp_maths::{flat_plane, similar};
+pub(crate) use warped_drawings::drawing;
 use warped_images::{Key, paint_warped};
 pub(crate) use warped_images::{image, raster_image, tile};
 pub(crate) use warped_shadows::shadow;
 pub(crate) use warped_text::line;
-pub(crate) use whole_pixels::Owner;
 use whole_pixels::onto_pixels;
+pub(crate) use whole_pixels::{Owner, inside as onto_pixels_inside};
 
 /// A convex clip polygon and the plane of the box that made it. A box inside a shared 3D
 /// context lies on another plane, and its own step can be edge-on to its parent, so the

@@ -175,11 +175,34 @@ impl Vector {
         unit: f32,
     ) -> Option<Sheet> {
         let transform = match self.view {
-            Some(_) => self.fitted(whole.0, whole.1),
+            Some(_) => self.fitted((whole.0 as f32, whole.1 as f32)),
             None => Transform::from_scale(unit, unit),
         };
         let transform = transform.post_translate(-(left as f32), -(top as f32));
         self.sheet((columns, rows), transform)
+    }
+
+    /// The pixels of an inline drawing of `size` CSS pixels that `onto` puts on a canvas of
+    /// `columns` by `rows`: a turned or enlarged drawing is drawn there and not resampled.
+    pub(crate) fn through(
+        &self,
+        size: (f32, f32),
+        onto: Transform,
+        (columns, rows): (u32, u32),
+    ) -> Option<Vec<u8>> {
+        let own = match self.view {
+            Some(_) => self.fitted(size),
+            None => Transform::identity(),
+        };
+        self.draw(columns, rows, own.post_concat(onto))
+    }
+
+    /// Whether an inline drawing of `size` CSS pixels, each `scale` pixels long, is drawn in the
+    /// time of a frame.
+    pub(crate) fn is_quick(&self, size: (f32, f32), scale: f32) -> bool {
+        let pixels = size.0 * size.1 * scale * scale;
+        let transform = self.fitted((size.0 * scale, size.1 * scale));
+        pixels <= SMALL && work(self.tree.root(), transform, pixels) <= SMALL
     }
 
     fn sheet(&self, (columns, rows): (u32, u32), transform: Transform) -> Option<Sheet> {
@@ -231,13 +254,12 @@ impl Vector {
 
     /// The image at `columns` by `rows` pixels, as straight-alpha BGRA bytes.
     pub(crate) fn pixels(&self, columns: u32, rows: u32) -> Option<Vec<u8>> {
-        self.draw(columns, rows, self.fitted(columns, rows))
+        self.draw(columns, rows, self.fitted((columns as f32, rows as f32)))
     }
 
-    /// Puts the image on `columns` by `rows` pixels.
-    fn fitted(&self, columns: u32, rows: u32) -> Transform {
+    /// Puts the image on `shown` pixels, across and down.
+    fn fitted(&self, shown: (f32, f32)) -> Transform {
         let own = (self.tree.size().width(), self.tree.size().height());
-        let shown = (columns as f32, rows as f32);
         match self.view {
             // The tree already maps the view box to the file's own size.
             Some(view) => {
@@ -448,6 +470,40 @@ mod tests {
         );
         assert_eq!(size(""), (60.0, 10.0));
         assert!(Vector::read(b"\x89PNG").is_none());
+    }
+
+    #[test]
+    fn a_turned_drawing_has_the_pixels_of_the_upright_one() {
+        let svg = "<svg xmlns='http://www.w3.org/2000/svg' width='8' height='8' \
+                   viewBox='0 0 24 24'><path fill='none' stroke='#000' stroke-width='3' \
+                   d='M4 5h15v7'/></svg>";
+        let vector = Vector::read(svg.as_bytes()).expect("svg");
+        let side = 8;
+        let drawn = |onto| {
+            let pixels = vector.through((8.0, 8.0), onto, (8, 8)).expect("pixels");
+            let alpha = pixels.as_chunks::<4>().0.iter().map(|pixel| pixel[3]);
+            alpha.collect::<Vec<_>>()
+        };
+        let upright = drawn(Transform::identity());
+        assert_eq!(
+            vector
+                .pixels(8, 8)
+                .expect("pixels")
+                .iter()
+                .skip(3)
+                .step_by(4)
+                .copied()
+                .collect::<Vec<_>>(),
+            upright
+        );
+        // A quarter turn puts the point (x, y) at (8 - y, x).
+        let turned = drawn(Transform::from_row(0.0, 1.0, -1.0, 0.0, 8.0, 0.0));
+        for (index, alpha) in upright.iter().enumerate() {
+            let (x, y) = (index % side, index / side);
+            let found = turned[x * side + side - 1 - y];
+            assert!(alpha.abs_diff(found) <= 2, "{x} {y}: {alpha} {found}");
+        }
+        assert!(upright.iter().any(|&alpha| alpha > 200));
     }
 
     #[test]

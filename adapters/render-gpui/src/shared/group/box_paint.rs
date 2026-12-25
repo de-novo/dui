@@ -262,7 +262,7 @@ impl Drawer<'_, '_> {
                 f32::from(area.size.width) / self.painter.scale,
                 f32::from(area.size.height) / self.painter.scale,
             );
-            let place = (area, content, out.scale);
+            let place = (out.snapped(area), content, out.scale);
             for picture in inline_drawing::tiles(self.painter, entry, &values, place, 1.0) {
                 image_into(out, &picture, (area, radii), alpha)?;
             }
@@ -276,6 +276,7 @@ impl Drawer<'_, '_> {
             |_| out.scale,
             |image, _| image,
         )?;
+        let picture = (picture.0, out.snapped(picture.1));
         image_into(out, &picture, (area, radii), alpha)
     }
 
