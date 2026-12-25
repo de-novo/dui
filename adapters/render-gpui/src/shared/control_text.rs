@@ -338,6 +338,8 @@ pub(super) struct Line<'t> {
     pub right_to_left: bool,
     /// The color, unless it is the one of the control.
     pub color: Option<u32>,
+    /// The opacity within the one of the control.
+    pub fade: Option<f32>,
 }
 
 /// What a field shows, one over the other.
@@ -382,6 +384,7 @@ impl SharedPainter<'_> {
             };
             let ink = TextInk {
                 color: line.color,
+                fade: line.fade,
                 backgrounds: &[],
                 pass: Default::default(),
             };
@@ -405,13 +408,13 @@ impl SharedPainter<'_> {
     ) {
         // The cursor keeps the look of the field when a placeholder has one of its own.
         let (cursor, cursor_opacity) = (values, opacity);
-        let (mut values, mut opacity) = (values, opacity);
+        let (mut values, mut fade) = (values, None);
         let (text, color) = match painted(entry, values) {
             Some(Shown::Value(text)) => (text, None),
             Some(Shown::Placeholder(text)) => {
                 let look = self.context.placeholder(&node.id, values);
                 values = look.values;
-                opacity *= look.opacity;
+                fade = Some(look.opacity);
                 (text, Some(look.color))
             }
             // An empty field still shows its cursor.
@@ -489,6 +492,7 @@ impl SharedPainter<'_> {
                     y: top + index as f64 * line_height,
                     right_to_left: rtl,
                     color,
+                    fade,
                 };
                 let caret = (index == 0 && caret::shows(entry)).then(|| {
                     let first = text.chars().next().map(String::from);
