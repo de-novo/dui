@@ -183,3 +183,33 @@ impl Converter {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::scene::leaf;
+
+    #[test]
+    fn removing_absolute_position_retains_insets_with_the_sdk_default() {
+        let mut node = leaf(
+            "pin",
+            vec![
+                Field::Position(gpui::Position::Absolute),
+                Field::Inset([None, Some(-18), Some(14), None]),
+            ],
+        );
+        let mut facts = json!({});
+        let mut text = String::from("[");
+        source(&node, &mut text, &mut facts);
+        text.push(']');
+        assert_eq!(crate::omit(&mut node, "pin", "position"), 1);
+        assert!(matches!(
+            node.fields.as_slice(),
+            [Field::Inset(_), Field::Position(gpui::Position::Relative)]
+        ));
+        let clauses: Value = serde_json::from_str(&text).expect("source clauses");
+        assert_eq!(clauses[0]["value"], "Absolute");
+        assert_eq!(clauses[2]["default"], true);
+        assert_eq!(clauses[2]["value"], node.fields[1].source().1);
+    }
+}
