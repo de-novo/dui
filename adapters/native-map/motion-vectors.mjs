@@ -11,7 +11,7 @@
 // backwards from its end (AnimatedVectorDrawable.reverse).
 import { setStarts } from "./motion-navigation.mjs";
 import { gap, isRecord, own, ruleOf } from "./motion-table.mjs";
-import { parsePathData } from "./path-data.mjs";
+import { parsePathData } from "./rust.mts";
 
 /** What each property of a node is in the model: an input of the motion table or a style input. */
 const INPUTS = {

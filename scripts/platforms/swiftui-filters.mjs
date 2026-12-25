@@ -8,7 +8,7 @@
 // 26 with `ImageRenderer` (docs/en/source-model.md, Drawings): a blur or shadow radius is
 // the standard deviation; the amounts are the matrices of the CSS filter functions with the
 // Rec. 709 luminance for saturation and grayscale; brightness adds its amount.
-import { color as hexColor } from "../../adapters/native-map/color-values.mjs";
+import { color as hexColor } from "../../adapters/native-map/rust.mts";
 import { flat } from "./layer-projection.mjs";
 
 const REC709 = [0.2126, 0.7152, 0.0722];

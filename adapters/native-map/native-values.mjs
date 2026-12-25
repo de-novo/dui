@@ -19,7 +19,7 @@ import { FONT_RECIPES } from "./apple-fonts.mjs";
 import { SYMBOL_RECIPES } from "./symbol-configurations.mjs";
 import { CORNER_RECIPES } from "./corner-insets.mjs";
 import { textTab } from "./tab-stops.mjs";
-import { concat, identity, invert, rotation, scaling, translation } from "./native-matrix.mjs";
+import { concat, identity, invert, rotation, scaling, translation } from "./rust.mts";
 import { gradientOfColor } from "./own-gradient.mjs";
 import { meshLayers, meshPoints } from "./mesh-gradient.mjs";
 

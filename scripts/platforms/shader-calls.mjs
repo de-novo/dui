@@ -13,7 +13,7 @@
 import { readFileSync } from "node:fs";
 import { problemOf } from "../../adapters/native-map/value-types.mjs";
 import { resolveValues } from "../../adapters/native-map/native-values.mjs";
-import { color as hexColor } from "../../adapters/native-map/color-values.mjs";
+import { color as hexColor } from "../../adapters/native-map/rust.mts";
 import { Gap, Program, SHADER_TYPE, bare, callOf, usrOf } from "./swift-ast.mjs";
 
 const rules = JSON.parse(readFileSync(new URL("../../rules/input/shaders.v1.json", import.meta.url), "utf8"));

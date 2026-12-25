@@ -212,10 +212,19 @@ fn answer(origin: &Url, input: &ServedInput) -> Option<Option<Vec<u8>>> {
     }
     let target = &url[Position::BeforePath..Position::AfterQuery];
     match loopback::get(server_at(&url)?, target, &input.destination) {
+        Ok(answer) if is_page_in_place(input, &answer) => Some(None),
         Ok(answer) => Some(Some(answer.body)),
         Err(loopback::Failure::Refused(_)) => Some(None),
         Err(loopback::Failure::Unreachable(_)) => None,
     }
+}
+
+/// The server of a single-page app answers an address that it does not have with the page of the
+/// app. That is no image and no font, whatever the page says.
+fn is_page_in_place(input: &ServedInput, answer: &loopback::Answer) -> bool {
+    matches!(input.destination.as_str(), "image" | "font")
+        && answer.kind == "text/html"
+        && answer.body.trim_ascii_start().starts_with(b"<")
 }
 
 #[cfg(test)]
