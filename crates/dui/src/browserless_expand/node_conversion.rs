@@ -7,6 +7,7 @@ use super::evidence_props::{
     insert_popover_state_props, insert_scroll_state_props, literal, reserved_popover_prop,
     reserved_scroll_prop,
 };
+use dui_expand::is_misspelled_svg_presentation_attribute;
 use serde_json::{Map, Number, Value, json};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -96,6 +97,7 @@ pub(super) struct NodeConverter<'a> {
     canvases: BTreeMap<String, Value>,
     model_files: &'a BTreeSet<&'a str>,
     last_id: u64,
+    in_svg: bool,
 }
 
 impl<'a> NodeConverter<'a> {
@@ -112,6 +114,7 @@ impl<'a> NodeConverter<'a> {
             canvases: execution_canvas_evidence(execution),
             model_files,
             last_id: 0,
+            in_svg: false,
         }
     }
 
@@ -145,6 +148,8 @@ impl<'a> NodeConverter<'a> {
         let id = self.next_id();
         let provenance = node.get("provenance").and_then(Value::as_object);
         let tag = node.get("tag").and_then(Value::as_str);
+        let around = self.in_svg;
+        self.in_svg |= tag.is_some_and(|tag| tag.eq_ignore_ascii_case("svg"));
         let mut props = Map::new();
         let mut drawing = None;
         if let Some(xpath) = node.get("xpath").and_then(Value::as_str) {
@@ -178,6 +183,7 @@ impl<'a> NodeConverter<'a> {
             insert_scroll_state_props(&mut props, scroll);
         }
         insert_provenance_props(&mut props, provenance, self.project);
+        self.in_svg &= !tag.is_some_and(|tag| tag.eq_ignore_ascii_case("foreignObject"));
         let children: Vec<Value> = node
             .get("children")
             .and_then(Value::as_array)
@@ -185,6 +191,7 @@ impl<'a> NodeConverter<'a> {
             .flatten()
             .filter_map(|child| self.convert(child))
             .collect();
+        self.in_svg = around;
         let mut element = json!({
             "kind":"element",
             "id":id,
@@ -210,6 +217,10 @@ impl<'a> NodeConverter<'a> {
         let is_canvas = node.get("tag").and_then(Value::as_str) == Some("canvas");
         for (name, value) in attributes {
             if name == "style" || is_reserved_prop(name, is_canvas) {
+                continue;
+            }
+            // The model reads both spellings, because React sources have the other one.
+            if self.in_svg && is_misspelled_svg_presentation_attribute(name) {
                 continue;
             }
             let value = value.as_str().unwrap_or_default();
@@ -438,6 +449,37 @@ mod tests {
                 .map(|id| format!("runtime-dom@{id}"))
                 .collect::<Vec<_>>()
         );
+    }
+
+    #[test]
+    fn an_svg_attribute_in_the_spelling_of_react_means_nothing_in_a_page() {
+        // Chrome 161 draws `<svg strokeWidth="2">` with lines of 1 px.
+        let attributes = json!({"strokeWidth":"2","stroke-linecap":"round","pathLength":"1",
+            "gradientTransform":"scale(2)","viewBox":"0 0 1 1"});
+        let page = json!({"kind":"element","tag":"div","attributes":attributes,"children":[
+            {"kind":"element","tag":"svg","attributes":attributes,"children":[
+                {"kind":"element","tag":"path","attributes":attributes},
+                {"kind":"element","tag":"foreignObject","attributes":{},"children":[
+                    {"kind":"element","tag":"p","attributes":attributes}]}]}]});
+        let page = convert_node(&page).expect("page");
+        let svg = &page["children"][0];
+        for (element, kept) in [
+            (&page, true),
+            (svg, false),
+            (&svg["children"][0], false),
+            (&svg["children"][1]["children"][0], true),
+        ] {
+            let props = element["props"].as_object().expect("props");
+            assert_eq!(props.contains_key("strokeWidth"), kept, "{element}");
+            for name in [
+                "stroke-linecap",
+                "pathLength",
+                "gradientTransform",
+                "viewBox",
+            ] {
+                assert!(props.contains_key(name), "{name}: {element}");
+            }
+        }
     }
 
     #[test]
