@@ -1,7 +1,7 @@
 //! What a screen loaded from the running local server, and whether the server still answers the
 //! same. This tells which screens a change reaches, without running them.
 
-use crate::loopback;
+use crate::{loopback, served_page::server_at};
 use serde::Deserialize;
 use serde_json::Value;
 use sha2::{Digest as _, Sha256};
@@ -26,6 +26,10 @@ impl ServedInput {
     /// A script or a stylesheet.
     pub(crate) fn is_text(&self) -> bool {
         matches!(self.destination.as_str(), "script" | "style")
+    }
+
+    pub(crate) fn is_document(&self) -> bool {
+        self.destination == "document"
     }
 
     fn is_script(&self) -> bool {
@@ -207,8 +211,7 @@ fn answer(origin: &Url, input: &ServedInput) -> Option<Option<Vec<u8>>> {
         return Some(None);
     }
     let target = &url[Position::BeforePath..Position::AfterQuery];
-    let port = url.port_or_known_default()?;
-    match loopback::get(port, target, &input.destination) {
+    match loopback::get(server_at(&url)?, target, &input.destination) {
         Ok(answer) => Some(Some(answer.body)),
         Err(loopback::Failure::Refused(_)) => Some(None),
         Err(loopback::Failure::Unreachable(_)) => None,

@@ -1,0 +1,323 @@
+//! A small server that stands for the developer's, and the viewer over a run of its page.
+
+use serde_json::Value;
+use std::{
+    collections::BTreeMap,
+    fs,
+    io::{BufRead as _, BufReader, Read as _, Write as _},
+    net::{TcpListener, TcpStream},
+    path::{Path, PathBuf},
+    process::{Child, Command, ExitStatus, Stdio},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
+    },
+    thread,
+    time::{Duration, Instant},
+};
+
+const PAGE: &str = r#"<!doctype html><html><head><title>Notes</title></head>
+<body><main></main><script type="module" src="/main.js"></script></body></html>"#;
+/// How long a slow machine may take for one step.
+pub const PATIENCE: Duration = Duration::from_secs(60);
+
+/// The developer's server. It refuses a file without a text.
+#[derive(Clone, Default)]
+pub struct Server {
+    files: Arc<Mutex<BTreeMap<String, Option<String>>>>,
+    streams: Arc<Mutex<Vec<TcpStream>>>,
+    /// Whether it tells all open pages of a file that it refuses, each time it is asked for.
+    pub is_loud: Arc<AtomicBool>,
+    /// How often each path was asked for.
+    pub asked: Arc<Mutex<BTreeMap<String, usize>>>,
+}
+
+impl Server {
+    fn start(&self) -> String {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("server");
+        let address = listener.local_addr().expect("address");
+        let server = self.clone();
+        thread::spawn(move || {
+            for stream in listener.incoming().flatten() {
+                let server = server.clone();
+                thread::spawn(move || server.answer(stream));
+            }
+        });
+        format!("http://{address}")
+    }
+
+    fn answer(&self, mut stream: TcpStream) {
+        let mut lines = BufReader::new(stream.try_clone().expect("stream")).lines();
+        let Some(Ok(request)) = lines.next() else {
+            return;
+        };
+        while lines
+            .next()
+            .is_some_and(|line| line.is_ok_and(|line| !line.is_empty()))
+        {}
+        let path = request.split(' ').nth(1).unwrap_or("/").to_owned();
+        let mut asked = self.asked.lock().expect("asked");
+        *asked.entry(path.clone()).or_default() += 1;
+        drop(asked);
+        if path == "/events" {
+            let head = "HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\n\r\n: open\n\n";
+            stream.write_all(head.as_bytes()).unwrap_or_default();
+            self.streams.lock().expect("streams").push(stream);
+            return;
+        }
+        let file = self.files.lock().expect("files").get(&path).cloned();
+        let (status, text) = match file {
+            Some(Some(text)) => ("200 OK", text),
+            Some(None) => {
+                if self.is_loud.load(Ordering::SeqCst) {
+                    self.tell(&path);
+                }
+                ("500 Broken", "it does not compile".to_owned())
+            }
+            None => ("404 Not Found", String::new()),
+        };
+        let is_page = text.starts_with("<!doctype html>");
+        let kind = if is_page { "html" } else { "javascript" };
+        let length = text.len();
+        let answer = format!(
+            "HTTP/1.1 {status}\r\ncontent-type: text/{kind}\r\ncontent-length: {length}\r\nconnection: close\r\n\r\n{text}"
+        );
+        stream.write_all(answer.as_bytes()).unwrap_or_default();
+    }
+
+    /// Gives `text` as the script from now on and has the open pages load themselves again.
+    pub fn save(&self, text: Option<String>) {
+        self.give("/main.js", text);
+        self.tell("saved");
+    }
+
+    /// Gives `text` as another version of a part, which the open pages take in.
+    pub fn update(&self, part: &str, text: &str) {
+        self.give(part, Some(text.to_owned()));
+        self.tell(part);
+    }
+
+    pub fn give(&self, path: &str, text: Option<String>) {
+        let mut files = self.files.lock().expect("files");
+        files.insert(path.to_owned(), text);
+    }
+
+    /// Waits until the page that stays open listens: no other one opened for a while.
+    pub fn wait_for_the_open_page(&self) {
+        let mut before = 0;
+        while before != self.openings() {
+            before = self.openings();
+            thread::sleep(Duration::from_secs(1));
+        }
+    }
+
+    /// How many pages were opened: each of them listens once.
+    pub fn openings(&self) -> usize {
+        self.streams.lock().expect("streams").len()
+    }
+
+    /// Sends `word` to all open pages.
+    pub fn tell(&self, word: &str) {
+        for stream in self.streams.lock().expect("streams").iter_mut() {
+            let message = format!("data: {word}\n\n");
+            stream.write_all(message.as_bytes()).unwrap_or_default();
+        }
+    }
+}
+
+/// `dui serve --server` over a run of the page.
+pub struct Viewer {
+    process: Child,
+    address: String,
+    run: String,
+    directory: tempfile::TempDir,
+}
+
+impl Drop for Viewer {
+    fn drop(&mut self) {
+        // One that ended already cannot be killed.
+        self.process.kill().unwrap_or_default();
+        self.process.wait().map(|_| ()).unwrap_or_default();
+    }
+}
+
+/// What the card shows: its condition, the reason and the number of its picture.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Card {
+    pub condition: String,
+    pub reason: String,
+    pub picture: Option<u64>,
+}
+
+impl Viewer {
+    /// Opens the page whose script is `script`.
+    pub fn open(server: &Server, script: &str) -> Self {
+        server.give("/", Some(PAGE.to_owned()));
+        server.save(Some(script.to_owned()));
+        Self::over(
+            server,
+            &[("index.html", PAGE), ("main.js", script), ("main.ts", "")],
+        )
+    }
+
+    /// Follows `server` over a run of a project with these `files`.
+    pub fn over(server: &Server, files: &[(&str, &str)]) -> Self {
+        let directory = tempfile::tempdir().expect("directory");
+        let root = directory.path();
+        let project = root.join("project");
+        for (name, text) in files {
+            let file = project.join(name);
+            fs::create_dir_all(file.parent().expect("folder")).expect("project");
+            fs::write(file, text).expect("source");
+        }
+        let web = root.join("web");
+        fs::create_dir_all(&web).expect("viewer");
+        fs::write(web.join("index.html"), "viewer").expect("viewer");
+        fs::write(web.join("viewer.wasm"), "").expect("viewer");
+        let mapped = dui(root)
+            .arg("map")
+            .arg(&project)
+            .output()
+            .expect("dui map");
+        let mapped: Value = serde_json::from_slice(&mapped.stdout).expect("report of dui map");
+        let run = mapped["output"].as_str().expect("run").to_owned();
+
+        let mut process = dui(root)
+            .env("DUI_GPUI_WEB_DIR", &web)
+            .args(["serve", &run, "--port", "0", "--server", &server.start()])
+            .stdout(Stdio::piped())
+            .spawn()
+            .expect("dui serve");
+        let mut address = String::new();
+        BufReader::new(process.stdout.take().expect("stdout"))
+            .read_line(&mut address)
+            .expect("address");
+        let address = address.trim().trim_start_matches("http://").to_owned();
+        let mut viewer = Self {
+            process,
+            address,
+            run: String::new(),
+            directory,
+        };
+        let runs = viewer.get("/archive/runs.json");
+        viewer.run = runs[0]["key"].as_str().expect("key").to_owned();
+        viewer
+    }
+
+    fn get(&self, path: &str) -> Value {
+        let mut stream = TcpStream::connect(&self.address).expect("viewer");
+        let host = &self.address;
+        let request = format!("GET {path} HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\n\r\n");
+        stream.write_all(request.as_bytes()).expect("request");
+        let mut answer = String::new();
+        stream.read_to_string(&mut answer).expect("answer");
+        let (_, body) = answer.split_once("\r\n\r\n").expect("body");
+        serde_json::from_str(body).unwrap_or_else(|error| panic!("{path}: {error}: {answer}"))
+    }
+
+    /// Where dui puts its temporary files.
+    pub fn temporary(&self) -> PathBuf {
+        self.directory.path().join("temporary")
+    }
+
+    /// Asks dui to end, as the computer does when it shuts down, and waits for it.
+    pub fn interrupt(&mut self) -> ExitStatus {
+        let process = self.process.id().to_string();
+        let asked = Command::new("kill").args(["-TERM", &process]).status();
+        assert!(asked.expect("kill").success());
+        self.process.wait().expect("the end of dui")
+    }
+
+    /// Ends dui without a chance to do anything.
+    pub fn kill(&mut self) {
+        self.process.kill().expect("kill");
+        self.process.wait().expect("the end of dui");
+    }
+
+    /// Runs another dui beside this one, for a moment.
+    pub fn run_another(&self) {
+        let root = self.directory.path();
+        let listed = dui(root).arg("history").stdout(Stdio::null()).status();
+        assert!(listed.expect("dui history").success());
+    }
+
+    /// The card that is shown.
+    pub fn card(&self) -> Card {
+        self.cards().remove("route:/").expect("the first screen")
+    }
+
+    /// All cards, while the first one is shown.
+    pub fn cards(&self) -> BTreeMap<String, Card> {
+        let run = &self.run;
+        let query = format!("/api/live?run={run}&screen=route:/&width=400&height=300");
+        let answer = self.get(&query);
+        let screens = answer["screens"].as_array().expect("screens");
+        let name = |screen: &Value| screen["screen"].as_str().unwrap_or_default().to_owned();
+        let cards = screens.iter().map(|screen| (name(screen), card(screen)));
+        cards.collect()
+    }
+
+    /// The cards, as soon as each of them is what `wanted` describes.
+    pub fn until_all(&self, what: &str, wanted: impl Fn(&Card) -> bool) -> BTreeMap<String, Card> {
+        let started = Instant::now();
+        loop {
+            let cards = self.cards();
+            if cards.values().all(&wanted) {
+                return cards;
+            }
+            assert!(started.elapsed() < PATIENCE, "{what}: {cards:?}");
+            thread::sleep(Duration::from_millis(50));
+        }
+    }
+
+    /// The card, as soon as it is what `wanted` describes.
+    pub fn until(&self, what: &str, wanted: impl Fn(&Card) -> bool) -> Card {
+        let started = Instant::now();
+        loop {
+            let card = self.card();
+            if wanted(&card) {
+                return card;
+            }
+            assert!(started.elapsed() < PATIENCE, "{what}: {card:?}");
+            thread::sleep(Duration::from_millis(50));
+        }
+    }
+
+    /// The model of the picture as text.
+    pub fn picture(&self, card: &Card) -> String {
+        let number = card.picture.expect("a picture");
+        self.get(&format!("/api/live/model?number={number}"))
+            .to_string()
+    }
+}
+
+fn dui(root: &Path) -> Command {
+    let temporary = root.join("temporary");
+    fs::create_dir_all(&temporary).expect("temporary folder");
+    let mut command = Command::new(env!("CARGO_BIN_EXE_dui"));
+    command
+        .env("HOME", root.join("home"))
+        .env("TMPDIR", temporary)
+        .stderr(Stdio::null());
+    command
+}
+
+fn card(screen: &Value) -> Card {
+    let text = |name: &str| screen[name].as_str().unwrap_or_default().to_owned();
+    Card {
+        condition: text("condition"),
+        reason: text("reason"),
+        picture: screen["picture"]["number"].as_u64(),
+    }
+}
+
+/// The next picture after `last`.
+pub fn next(viewer: &Viewer, what: &str, last: &Card) -> Card {
+    viewer.until(what, |card| {
+        is_current(card) && card.picture != last.picture
+    })
+}
+
+pub fn is_current(card: &Card) -> bool {
+    card.condition == "current"
+}

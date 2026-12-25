@@ -2,6 +2,7 @@
 //! in dui's runtime; the other screens that a change reaches are loaded afresh, one after another.
 
 mod page;
+mod repair;
 mod rest;
 mod saves;
 mod screens;
@@ -24,6 +25,8 @@ use url::Url;
 use views::Views;
 
 const LONG_POLL: Duration = Duration::from_secs(8);
+/// How often to look whether a viewer is still there.
+const VIEWER_CHECK: Duration = Duration::from_secs(10);
 
 /// The run and the size that a viewer shows.
 #[derive(Clone, Debug, PartialEq)]
@@ -173,9 +176,29 @@ impl LiveServer {
         }
         let mut drawn = Drawn::new(&self.common, frame.clone(), source);
         drawn.show(screen);
+        let is_first = views.len() == 0;
         views.add(frame, now, drawn);
         self.common.sizes.store(views.len(), Ordering::SeqCst);
+        if is_first {
+            let live = self.clone();
+            thread::spawn(move || live.end_after_the_last_viewer());
+        }
         Ok(())
+    }
+
+    /// Nobody asks any more once the last viewer is closed, and what is drawn must end all the
+    /// same. The next viewer has everything drawn again.
+    fn end_after_the_last_viewer(&self) {
+        loop {
+            thread::sleep(VIEWER_CHECK);
+            let Ok(mut views) = self.views.lock() else {
+                return;
+            };
+            if !views.end_unasked(Instant::now()) {
+                self.common.sizes.store(0, Ordering::SeqCst);
+                return;
+            }
+        }
     }
 
     /// The screens in `frame` that are newer than `since`, as soon as there is one.

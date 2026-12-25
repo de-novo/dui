@@ -18,6 +18,7 @@ use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
     fs,
+    net::IpAddr,
     path::{Path, PathBuf},
     sync::{Arc, atomic::AtomicBool},
     time::Duration,
@@ -232,7 +233,10 @@ pub struct BrowserlessExecutionJob {
     /// The page and its resources come from the running local server at the origin of
     /// `base_url`; `artifact_root` is a scratch folder that keeps what the server answered.
     pub served: bool,
-    /// CPU-time work budget of the worker process tree. The wall clock bounds only a worker
+    /// The address of that server. `base_url` can name it `localhost`, which has two.
+    pub served_address: Option<IpAddr>,
+    /// CPU-time work budget of the worker process tree; for a followed page, of its opening and
+    /// again of what it does after each word of the server. The wall clock bounds only a worker
     /// that stops progressing, at a fixed multiple of this budget, so machine load does not
     /// change whether an execution completes.
     pub timeout: Duration,
@@ -268,6 +272,15 @@ pub enum FollowStep {
     Unchanged,
     /// The server says over the page why it cannot show the source.
     Broken { reason: String },
+    /// The page computed for longer than its work budget and was ended. `output` names what it
+    /// had loaded.
+    Stuck { reason: String, output: Value },
+    /// The page computes for long already after a word of the server and takes in nothing more
+    /// until `over` is set. `output` names what it had loaded.
+    Computing {
+        output: Value,
+        over: Arc<AtomicBool>,
+    },
 }
 
 /// Why a followed document ended.
@@ -281,6 +294,8 @@ pub enum FollowEnd {
     Renewed,
     /// The worker ended by itself.
     Closed,
+    /// The page did not come to rest within its work budget.
+    Stuck,
 }
 
 /// Input contract for one explicit in-process server render of built output. The build
@@ -327,6 +342,7 @@ impl Default for BrowserlessExecutionJob {
             document_scripts: false,
             shell_classic_scripts: false,
             served: false,
+            served_address: None,
             timeout: Duration::from_secs(10),
             wall_backstop: None,
             memory_cap_bytes: 384 * 1024 * 1024,

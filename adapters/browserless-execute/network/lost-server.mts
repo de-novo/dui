@@ -7,14 +7,16 @@ import { servedOrigin } from "./served-origin.mts";
 
 const PAUSE_MS = 500;
 
-/** Whether somebody listens at the address of the server. Nothing is asked. */
-function listens(): Promise<boolean> {
-  const { hostname, port } = new URL(servedOrigin!);
+// A server that is called `localhost` can come back at the other address of this computer. Whoever
+// opens the page afresh decides which one is meant.
+function addresses(hostname: string): string[] {
+  return hostname === "localhost" ? ["127.0.0.1", "::1"] : [hostname.replace(/^\[|\]$/g, "")];
+}
+
+/** Whether somebody listens at `host`. Nothing is asked. */
+function listens(host: string, port: number): Promise<boolean> {
   return new Promise((resolve) => {
-    const socket = net.connect({
-      host: hostname.replace(/^\[|\]$/g, ""),
-      port: Number(port) || 80,
-    });
+    const socket = net.connect({ host, port });
     const answer = (heard: boolean) => {
       socket.destroy();
       resolve(heard);
@@ -27,7 +29,11 @@ function listens(): Promise<boolean> {
 
 /** Resolves when the server can be reached again. It gets a moment first: a restart closes, then listens. */
 export async function serverReturned(): Promise<void> {
+  const { hostname, port } = new URL(servedOrigin!);
+  const at = addresses(hostname);
+  let heard: boolean[];
   do {
     await new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
-  } while (!(await listens()));
+    heard = await Promise.all(at.map((host) => listens(host, Number(port) || 80)));
+  } while (!heard.includes(true));
 }

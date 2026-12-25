@@ -12,6 +12,12 @@ use dui_core::source_model::SourceModel;
 use serde_json::{Map, Value, json};
 use std::{fs, path::Path};
 
+/// Whether a running server gave the document. It answered for the route itself, so its markup is
+/// what the source says now, and not what a build or another request left.
+pub(super) fn is_served(execution: &Value) -> bool {
+    execution["served"].is_object()
+}
+
 pub(super) fn execution_completed_without_fatal_error(execution: &Value) -> bool {
     execution
         .get("completedWithoutFatalError")
@@ -257,11 +263,16 @@ pub(super) fn document_root_proof(
                 provenance.get("label").and_then(Value::as_str) == Some("html-shell")
                     && provenance.get("confidence").and_then(Value::as_str) == Some("high")
             });
+    // The answer of a server is saved under a name of dui's own; the address tells whose it is.
+    let served = is_served(execution);
     if !shell_html_root
-        || !executed_html_matches_document(execution, location, project)
+        || !(served || executed_html_matches_document(execution, location, project))
         || !settled_url_matches_route(execution, base_url)
     {
         return false;
+    }
+    if served {
+        return execution_completed_without_fatal_error(execution);
     }
     let Some(mount) = execution.get("mount").and_then(Value::as_object) else {
         return false;
