@@ -469,7 +469,7 @@ impl Card {
             .executed_state()
             .map_or(&self.images, |s| &s.images)
             .assets;
-        crate::Card::lay_out(&model, env, Some(files), surface.text.clone()).map(Rc::new)
+        crate::Card::lay_out_owned(model, env, Some(files), surface.text.clone()).map(Rc::new)
     }
 }
 

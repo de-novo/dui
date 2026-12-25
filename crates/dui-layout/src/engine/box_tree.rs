@@ -132,7 +132,7 @@ fn adopt_anonymous_lines(out: &mut BoxNode) {
     for anchor in out
         .inline_ellipses
         .iter_mut()
-        .chain(&mut out.block_ellipsis)
+        .chain(out.block_ellipsis.as_deref_mut())
     {
         anchor.x += dx;
         anchor.y += dy;

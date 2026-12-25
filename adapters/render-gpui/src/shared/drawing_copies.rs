@@ -3,6 +3,7 @@
 //! keeps the text. Icons are often repeated: equal drawings are kept once.
 
 use super::context::SharedPaintContext;
+use serde::{Serialize, Serializer};
 use serde_json::Value;
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -29,8 +30,11 @@ impl DrawingCopies {
 
     /// Keeps `drawing` as text. Not one that would read back as another drawing.
     fn keep(&mut self, id: &str, drawing: &Value) -> bool {
-        let text = drawing.to_string();
-        if serde_json::from_str::<Value>(&text).ok().as_ref() != Some(drawing) {
+        let Ok(text) = serde_json::to_string(&Placeless(drawing)) else {
+            return false;
+        };
+        let read = serde_json::from_str::<Value>(&text);
+        if !read.is_ok_and(|read| same_but_places(&read, drawing)) {
             return false;
         }
         let text: Arc<str> = text.into();
@@ -43,6 +47,52 @@ impl DrawingCopies {
         };
         self.texts.insert(id.to_owned(), text);
         true
+    }
+}
+
+/// Where in the source something stands. It takes half of a drawing's text and no drawing
+/// shows it.
+const PLACE: &str = "location";
+
+/// A drawing without the places in the source.
+struct Placeless<'a>(&'a Value);
+
+impl Serialize for Placeless<'_> {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        match self.0 {
+            Value::Object(fields) => serializer.collect_map(
+                fields
+                    .iter()
+                    .filter(|(name, _)| *name != PLACE)
+                    .map(|(name, value)| (name, Placeless(value))),
+            ),
+            Value::Array(items) => serializer.collect_seq(items.iter().map(Placeless)),
+            plain @ (Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_)) => {
+                plain.serialize(serializer)
+            }
+        }
+    }
+}
+
+/// Whether `read` is `drawing` without the places.
+fn same_but_places(read: &Value, drawing: &Value) -> bool {
+    match (read, drawing) {
+        (Value::Object(read), Value::Object(drawing)) => {
+            let mut wanted = drawing.iter().filter(|(name, _)| *name != PLACE);
+            read.len() == wanted.clone().count()
+                && wanted.all(|(name, value)| {
+                    read.get(name)
+                        .is_some_and(|read| same_but_places(read, value))
+                })
+        }
+        (Value::Array(read), Value::Array(drawing)) => {
+            read.len() == drawing.len()
+                && read
+                    .iter()
+                    .zip(drawing)
+                    .all(|(read, drawing)| same_but_places(read, drawing))
+        }
+        (read, drawing) => read == drawing,
     }
 }
 
@@ -61,7 +111,7 @@ impl SharedPaintContext {
         self.nodes.insert(id.to_owned(), entry);
     }
 
-    /// The whole drawing of the node `id`, whose entry among the nodes is `entry`.
+    /// The whole drawing of the node `id` without its places in the source, whose entry among the nodes is `entry`.
     pub(super) fn whole_drawing(&self, id: &str, entry: &Value) -> Value {
         let text = self.drawings.text(id);
         text.and_then(|text| serde_json::from_str(text).ok())
@@ -78,7 +128,7 @@ mod tests {
     fn equal_drawings_share_one_text_and_read_back_whole() {
         let drawing = |id: &str, width: f64| {
             json!({"kind": "element", "id": id, "tag": "svg", "props": {"width": width},
-                "style": [{"property": "color"}],
+                "style": [{"property": "color", "from": {"text": "a", "location": {"line": 1}}}],
                 "children": [{"kind": "element", "id": "p", "tag": "path"}]})
         };
         let mut context = SharedPaintContext::default();
@@ -92,6 +142,8 @@ mod tests {
             json!({"kind": "element", "id": "icon", "tag": "svg", "props": {"width": 0.1 + 0.2}})
         );
         let whole = context.whole_drawing("a", &context.nodes["a"]);
-        assert_eq!(whole, drawing("icon", 0.1 + 0.2));
+        let mut expected = drawing("icon", 0.1 + 0.2);
+        expected["style"][0]["from"] = json!({"text": "a"});
+        assert_eq!(whole, expected);
     }
 }

@@ -84,6 +84,7 @@ impl Layout {
         if let Some(component) = component {
             crate::particle_view::place(&mut self.tree.root, &component.root);
         }
+        self.tree.root.drop_spare_room();
         (self.tree, self.facts)
     }
 }
