@@ -238,6 +238,9 @@ mod tests {
         .to_string()
     }
 
+    /// The number of a picture that never comes.
+    const STUCK: u64 = 7;
+
     /// Gives its answers one after another, an error for `null`, then none.
     #[derive(Clone)]
     struct Script {
@@ -252,6 +255,9 @@ mod tests {
         async fn text(&self, path: &str) -> Result<String, String> {
             if let Some(number) = path.strip_prefix("/api/live/model?number=") {
                 self.loaded.borrow_mut().push(number.to_owned());
+                if number == STUCK.to_string() {
+                    return future::pending().await;
+                }
                 return Ok(model(&format!("picture {number}")));
             }
             self.asked.borrow_mut().push(path.to_owned());
@@ -397,20 +403,54 @@ mod tests {
         assert_eq!(report[0]["reason"], "too many styles");
     }
 
+    fn report(followed: &mut Followed) -> Value {
+        followed
+            .cx
+            .read_entity(&followed.view, |view, _| view.live_report())
+    }
+
+    #[test]
+    fn an_error_is_said_while_the_picture_of_another_screen_loads() {
+        let mut followed = follow([
+            json!({"revision": 1, "screens": [
+                screen("a", "current", STUCK), screen("screen-home", "current", 1),
+            ]}),
+            json!({"revision": 2, "screens": [screen("screen-home", "failed", 1)]}),
+        ]);
+        assert_eq!(*followed.script.loaded.borrow(), ["1", "7"]);
+        let report = report(&mut followed);
+        let home = &report[1];
+        assert_eq!(home["condition"], "failed", "{report}");
+        assert_eq!(home["reason"], "missing bracket");
+        assert_eq!(home["number"], 1);
+    }
+
+    #[test]
+    fn a_picture_is_called_old_from_the_news_of_the_next_one() {
+        let mut followed = follow([
+            json!({"revision": 1, "screens": [screen("screen-home", "current", 1)]}),
+            json!({"revision": STUCK, "screens": [screen("screen-home", "current", STUCK)]}),
+        ]);
+        let report = report(&mut followed);
+        assert_eq!(report[0]["number"], 1, "{report}");
+        assert_eq!(report[0]["condition"], "loading");
+    }
+
     #[test]
     fn the_shown_screen_never_waits_for_the_rest_of_the_map() {
-        let all = |home: u64| {
-            json!({"revision": home, "screens": [
-                screen("a", "current", 1), screen("b", "current", 2),
-                screen("screen-home", "current", home),
-            ]})
-        };
-        // A save arrives while the pictures of the other screens are still to be drawn.
-        let followed = follow([all(3), all(4)]);
-        assert_eq!(*followed.script.loaded.borrow(), ["3", "1", "4", "2"]);
+        // A save arrives while the picture of another screen is on its way.
+        let followed = follow([
+            json!({"revision": STUCK, "screens": [
+                screen("a", "current", STUCK), screen("screen-home", "current", 1),
+            ]}),
+            json!({"revision": 8, "screens": [screen("screen-home", "current", 8)]}),
+        ]);
         let asked = followed.script.asked.borrow().clone();
-        assert!(!asked[1].contains("since"), "{asked:?}");
-        assert!(asked[2].ends_with("&since=4"), "{asked:?}");
+        assert!(asked[1].ends_with("&since=7"), "{asked:?}");
+        assert!(asked[2].ends_with("&since=8"), "{asked:?}");
+        let loaded = followed.script.loaded.borrow().clone();
+        assert!(loaded.contains(&"8".to_owned()), "{loaded:?}");
+        assert_eq!(loaded.last().map(String::as_str), Some("7"), "{loaded:?}");
     }
 
     #[test]
