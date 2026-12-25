@@ -12,6 +12,7 @@ mod launch;
 pub mod live;
 mod load;
 pub mod manifest;
+mod next_frame;
 mod page_font_files;
 mod paint;
 mod rest;
@@ -246,8 +247,7 @@ pub struct Viewer {
     filter: String,
     searching: bool,
     status: fn(Value),
-    /// Whether the last frame left no picture of a screen in the making.
-    pictures_ready: std::cell::Cell<bool>,
+    next_frame: next_frame::NextFrame,
     /// Whether screens in view wait for their layout, as of the last one that was drawn.
     laying_out: bool,
     /// Whether the report of every drawn screen is wanted, not only of the inspected one.
@@ -366,7 +366,7 @@ impl Viewer {
             filter: String::new(),
             searching: false,
             status,
-            pictures_ready: std::cell::Cell::new(true),
+            next_frame: Default::default(),
             laying_out: false,
             all_reports: false,
             paint_failures: Default::default(),
