@@ -346,6 +346,9 @@ fn steps(
                     most.as_secs_f64() * 1e3
                 );
             }
+            for (name, (n, all)) in dui_render_gpui::WIP_PARTS.take() {
+                eprintln!("  part {name}: {n} x, {all:.1} ms");
+            }
             dui_render_gpui::WIP_TEXT.with(|t| {
                 eprintln!(
                     "  text: {} asked, {} shaped in {:.1} ms; fonts: {} in {:.1} ms",

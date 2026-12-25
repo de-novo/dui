@@ -164,3 +164,15 @@ pub(crate) use values::{
 mod test_support;
 pub use dui_layout::turns as wip_turns;
 thread_local! { pub static WIP_TEXT: [std::cell::Cell<f64>; 5] = const { [const { std::cell::Cell::new(0.0) }; 5] }; }
+
+thread_local! { pub static WIP_PARTS: std::cell::RefCell<std::collections::BTreeMap<&'static str, (u32, f64)>> = const { std::cell::RefCell::new(std::collections::BTreeMap::new()) }; }
+pub fn wip_time<T>(name: &'static str, work: impl FnOnce() -> T) -> T {
+    let began = web_time::Instant::now();
+    let out = work();
+    let took = began.elapsed().as_secs_f64() * 1e3;
+    WIP_PARTS.with_borrow_mut(|parts| {
+        let part = parts.entry(name).or_default();
+        *part = (part.0 + 1, part.1 + took);
+    });
+    out
+}

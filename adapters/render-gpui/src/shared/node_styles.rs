@@ -246,13 +246,15 @@ async fn collect_element(
 ) {
     let Document { tokens, env } = document;
     let units = context.units.clone();
-    let mut computed: ComputedStyle = compute_style_in(
-        node,
-        inherited.values,
-        tokens,
-        env,
-        element_units(&units, node),
-    );
+    let mut computed: ComputedStyle = crate::wip_time("compute", || {
+        compute_style_in(
+            node,
+            inherited.values,
+            tokens,
+            env,
+            element_units(&units, node),
+        )
+    });
     apply_ua_defaults(node, &mut computed);
     broken_image::cut_words(node, &mut computed.values);
     if !computed.values.contains_key("visibility")
@@ -271,7 +273,7 @@ async fn collect_element(
         .unwrap_or(1.)
         .clamp(0., 1.) as f32;
     let id = node.get("id").and_then(Value::as_str);
-    let values = style_table::share(computed.values);
+    let values = crate::wip_time("share", || style_table::share(computed.values));
     if let Some(id) = id {
         if !clips.is_empty() {
             context.clips.insert(id.into(), clips);
@@ -288,21 +290,26 @@ async fn collect_element(
         // SVG painting walks the children of the drawing.
         if node["tag"] == "svg" {
             let own_units = |node: &Value| element_units(&units, node);
-            let drawing =
-                vector_values::drawing(node, inherited.values, tokens, env, &own_units, true);
-            context.keep_drawing(id, drawing);
+            let drawing = crate::wip_time("drawing", || {
+                vector_values::drawing(node, inherited.values, tokens, env, &own_units, true)
+            });
+            crate::wip_time("keep_drawing", || context.keep_drawing(id, drawing));
         } else {
-            context.nodes.insert(id.to_owned(), paint_node(node));
+            crate::wip_time("paint_node", || {
+                context.nodes.insert(id.to_owned(), paint_node(node))
+            });
         }
     }
-    let decorations = crate::decoration::propagate(
-        inherited.decorations,
-        id.unwrap_or_default(),
-        &values,
-        node.get("tag")
-            .and_then(Value::as_str)
-            .is_some_and(is_control_tag),
-    );
+    let decorations = crate::wip_time("decor", || {
+        crate::decoration::propagate(
+            inherited.decorations,
+            id.unwrap_or_default(),
+            &values,
+            node.get("tag")
+                .and_then(Value::as_str)
+                .is_some_and(is_control_tag),
+        )
+    });
     let effect = id.filter(|_| crate::effects::glyph_effect(&values, env));
     if let Some(id) = effect {
         context.effect_chain.push(id.to_owned());
