@@ -42,9 +42,20 @@ fn differences(a: &RgbaImage, b: &RgbaImage) -> (usize, usize) {
 
 /// Inspect the winning declaration on each decorating element, independently of ink.
 /// In particular a default-looking underline cannot prove the presence of explicit auto.
-fn check_style(node: &Value, expected: Option<&Value>) -> usize {
-    let own = node["tag"] == "div";
-    if own {
+fn check_style(node: &Value, expected: Option<&Value>, sizes: &mut Vec<f64>) {
+    if node["tag"] == "div" || node["tag"] == "html" {
+        let size = node["style"]
+            .as_array()
+            .expect("element style")
+            .iter()
+            .find(|decl| decl["property"] == "fontSize")
+            .expect("explicit font size");
+        assert_eq!(size["value"]["unit"], "px");
+        let px = size["value"]["value"].as_f64().expect("pixel size");
+        assert_eq!(size["fontSizeEvidence"]["computedPx"].as_f64(), Some(px));
+        sizes.push(px);
+    }
+    if node["tag"] == "div" {
         let mut values = node["style"]
             .as_array()
             .expect("element style")
@@ -54,13 +65,9 @@ fn check_style(node: &Value, expected: Option<&Value>) -> usize {
         assert_eq!(values.next(), expected);
         assert_eq!(values.next(), None);
     }
-    usize::from(own)
-        + node["children"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .map(|child| check_style(child, expected))
-            .sum::<usize>()
+    for child in node["children"].as_array().into_iter().flatten() {
+        check_style(child, expected, sizes);
+    }
 }
 
 fn check_model(dir: &Path, name: &str) -> Result<()> {
@@ -75,10 +82,13 @@ fn check_model(dir: &Path, name: &str) -> Result<()> {
         | "no-line" => Some(serde_json::json!({"kind":"keyword","value":"from-font"})),
         other => return Err(format!("unknown case {other}").into()),
     };
-    assert_eq!(
-        check_style(&model["components"][0]["root"], expected.as_ref()),
-        5
+    let mut sizes = vec![];
+    check_style(
+        &model["components"][0]["root"],
+        expected.as_ref(),
+        &mut sizes,
     );
+    assert_eq!(sizes, [16.0, 48.0, 20.0, 64.0, 48.0, 48.0]);
     Ok(())
 }
 
@@ -97,7 +107,13 @@ fn verify(dir: &Path, size: (u32, u32)) -> Result<()> {
         assert_eq!(dui.dimensions(), size);
         let report: Value =
             serde_json::from_slice(&fs::read(dir.join(format!("dui/{name}.png.json")))?)?;
-        for key in ["unrenderable", "unresolved", "open"] {
+        // --html-dir has no shared root. Verify the diagnostic alongside the proven
+        // local pixel sizes above. No missing face, metric or style can pass this check.
+        let unresolved = report["unresolved"].as_array().ok_or("missing report")?;
+        assert_eq!(unresolved.len(), 1, "{name} {unresolved:?}");
+        assert_eq!(unresolved[0]["property"], "rootFontSize");
+        assert_eq!(unresolved[0]["unrenderable"], false);
+        for key in ["unrenderable", "open"] {
             assert_eq!(report[key], serde_json::json!([]), "{name} {key}");
         }
         assert_eq!(row["equal"], true, "{row}");
