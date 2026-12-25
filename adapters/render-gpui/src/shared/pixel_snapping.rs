@@ -13,12 +13,12 @@
 use super::{
     group::fill_ring,
     radii::EllipticalRadii,
+    style_table::StyleTable,
     style_values::{Rect, Values, keyword, length_px_value},
 };
 use crate::raster::{self, Place, Raster};
 use dui_layout::{BoxNode, PixelSnapping, TextLineFragment};
 use gpui::{Hsla, Rgba, Window};
-use std::collections::BTreeMap;
 
 /// Rounded areas are drawn on this part of a device pixel, far finer than a color can show.
 pub(super) const FINEST: f64 = 1.0 / 4096.0;
@@ -88,7 +88,7 @@ fn smoothed(values: &Values) -> Option<[bool; 4]> {
 /// other ones cover theirs in part. Core Animation draws the pixels whose middle is between
 /// two rough edges. An edge on a middle goes up or left when the layer smooths no edge, and
 /// down or right when it smooths another one (`edges-*` in scripts/platforms/value-cases).
-pub(super) fn settle_edges(node: &mut BoxNode, styles: &BTreeMap<String, Values>, device: f64) {
+pub(super) fn settle_edges(node: &mut BoxNode, styles: &StyleTable, device: f64) {
     if device > 0.0
         && let Some([top, right, bottom, left]) = styles.get(&node.id).and_then(smoothed)
     {
@@ -262,18 +262,13 @@ fn whole_hairline(at: f64, length: f64, device: f64) -> Option<(f64, f64)> {
 
 /// Snap the marked boxes of a projected tree, `device` pixels to a point. `zoomed` when the
 /// card is not drawn at its natural size.
-pub(super) fn apply(
-    node: &mut BoxNode,
-    styles: &BTreeMap<String, Values>,
-    device: f64,
-    zoomed: bool,
-) {
+pub(super) fn apply(node: &mut BoxNode, styles: &StyleTable, device: f64, zoomed: bool) {
     settle(node, styles, (device, zoomed), None);
 }
 
 fn settle(
     node: &mut BoxNode,
-    styles: &BTreeMap<String, Values>,
+    styles: &StyleTable,
     (device, zoomed): (f64, bool),
     around: Option<&Values>,
 ) {
@@ -378,7 +373,7 @@ mod tests {
             {"line": 1, "text": "longer", "x": 1.0, "y": 4.8, "width": 17.4, "height": 4.0, "baseline": 7.9, "style": style},
         ]))
         .expect("lines");
-        apply(&mut centered, &BTreeMap::new(), 1.0, false);
+        apply(&mut centered, &StyleTable::default(), 1.0, false);
         assert_eq!((centered.x, centered.y), (10.3, 20.7));
         let near = |found: f64, wanted: f64| assert!((found - wanted).abs() < 1e-9, "{found}");
         let lines = &centered.text_lines;
@@ -396,7 +391,7 @@ mod tests {
         let mut pixels = node(PixelSnapping::TextPixel);
         pixels.text_lines = centered.text_lines.clone();
         (pixels.x, pixels.y) = (10.9, 21.4);
-        apply(&mut pixels, &BTreeMap::new(), 2.0, false);
+        apply(&mut pixels, &StyleTable::default(), 2.0, false);
         // 11.6 across goes to 11.5 and 21.7 down to 21.5, with two pixels for a point.
         near(pixels.x + pixels.text_lines[1].x, 11.5);
         near(pixels.y + pixels.text_lines[0].y, 21.5);
@@ -426,7 +421,7 @@ mod tests {
     #[test]
     fn marked_edges_go_on_whole_device_pixels() {
         let mut snapped = node(PixelSnapping::Round);
-        apply(&mut snapped, &BTreeMap::new(), 2.0, false);
+        apply(&mut snapped, &StyleTable::default(), 2.0, false);
         assert_eq!(
             (snapped.x, snapped.y, snapped.width, snapped.height),
             (10.5, 20.5, 30.0, 10.0)
@@ -437,7 +432,7 @@ mod tests {
             PixelSnapping::None,
         ] {
             let mut free = node(other);
-            apply(&mut free, &BTreeMap::new(), 2.0, false);
+            apply(&mut free, &StyleTable::default(), 2.0, false);
             assert_eq!((free.x, free.width), (10.3, 30.4));
         }
     }
@@ -447,7 +442,7 @@ mod tests {
         let start = |snapping, x: f64| {
             let mut snapped = node(snapping);
             (snapped.x, snapped.width) = (x, 35.0);
-            apply(&mut snapped, &BTreeMap::new(), 1.0, false);
+            apply(&mut snapped, &StyleTable::default(), 1.0, false);
             (snapped.x, snapped.width)
         };
         // Shares of a row, such as a seventh, bring a half a hair less.
@@ -499,13 +494,13 @@ mod tests {
         for at in [0.0, 10.5, 10.52, 10.9, 178.53] {
             let mut line = node(PixelSnapping::Auto);
             (line.y, line.height) = (at, 0.96);
-            apply(&mut line, &BTreeMap::new(), 1.0, true);
+            apply(&mut line, &StyleTable::default(), 1.0, true);
             let rows = (line.y + line.height).round() - line.y.round();
             assert_eq!(rows, 1.0, "at {at}");
         }
         let mut faint = node(PixelSnapping::Auto);
         faint.height = 0.2;
-        apply(&mut faint, &BTreeMap::new(), 1.0, true);
+        apply(&mut faint, &StyleTable::default(), 1.0, true);
         assert_eq!(faint.height, 0.2);
     }
 
@@ -513,7 +508,7 @@ mod tests {
     fn a_zoomed_card_splits_no_pixels() {
         for (zoomed, expected) in [(false, PixelSnapping::None), (true, PixelSnapping::Auto)] {
             let mut free = node(PixelSnapping::None);
-            apply(&mut free, &BTreeMap::new(), 2.0, zoomed);
+            apply(&mut free, &StyleTable::default(), 2.0, zoomed);
             assert_eq!(free.pixel_snapping, expected);
         }
     }

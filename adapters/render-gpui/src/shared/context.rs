@@ -24,7 +24,7 @@ pub struct SharedPaintContext {
     pub(crate) scroll_x: RefCell<BTreeMap<String, f64>>,
     pub(super) clips: BTreeMap<String, Vec<sm::ClipShapeClip>>,
     pub(super) opacities: BTreeMap<String, f32>,
-    pub(crate) styles: BTreeMap<String, BTreeMap<String, crate::RValue>>,
+    pub(crate) styles: super::style_table::StyleTable,
     /// The element that holds each element and text node.
     pub(super) parents: BTreeMap<String, String>,
     /// The boxes whose decoration lines cross each text node, outermost first.
@@ -32,6 +32,7 @@ pub struct SharedPaintContext {
     /// The model comes from web sources: see [`text_font::is_web`].
     pub(super) web: bool,
     pub(crate) nodes: BTreeMap<String, Value>,
+    pub(super) drawings: super::drawing_copies::DrawingCopies,
     pub(super) units: Rc<LengthUnitsById>,
     /// The text boxes of each element's drawing, as layout broke them into lines.
     pub(crate) drawing_text: Rc<DrawingTextLayouts>,

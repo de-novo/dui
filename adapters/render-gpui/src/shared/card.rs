@@ -414,7 +414,10 @@ mod tests {
             let mut context = SharedPaintContext::default();
             context.styles.insert(
                 "port".into(),
-                BTreeMap::from([("overflowX".into(), crate::RValue::Keyword("auto".into()))]),
+                std::sync::Arc::new(BTreeMap::from([(
+                    "overflowX".into(),
+                    crate::RValue::Keyword("auto".into()),
+                )])),
             );
             context
         };
