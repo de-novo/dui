@@ -75,7 +75,7 @@ export async function followServer(progress: object, write: Write) {
     changed = false;
     const style = scrollStyleRevision;
     const controls = controlStateRevision;
-    const events = takeServerEvents();
+    const events = await takeServerEvents();
     if (serverLost()) {
       say({ follow: "lost", events, connections });
       await serverReturned();

@@ -131,7 +131,6 @@ function answerOf(url: string, destination: string): Answer {
   const key = keyOf(url, destination);
   const known = answers.get(key);
   if (known) return known;
-  if (destination === "script") scriptAddresses.add(url);
   requestServed(url, destination);
   const reply = waitFor(asked.get(key)!);
   asked.delete(key);
