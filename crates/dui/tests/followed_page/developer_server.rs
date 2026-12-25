@@ -1,5 +1,4 @@
-//! What the card of a followed page says when a save breaks the page while it runs, and that the
-//! repair brings the page back. A small server stands for the developer's.
+//! A small server that stands for the developer's, and the viewer over a run of its page.
 
 use serde_json::Value;
 use std::{
@@ -16,30 +15,12 @@ use std::{
 
 const PAGE: &str = r#"<!doctype html><html><head><title>Notes</title></head>
 <body><main></main><script type="module" src="/main.js"></script></body></html>"#;
-/// The third line of the script is line 5, column 3 of `main.ts`.
-const MAP: &str = r#"{"version":3,"sources":["main.ts"],"names":[],"mappings":";;AAIE"}"#;
 /// How long a slow machine may take for one step.
 const PATIENCE: Duration = Duration::from_secs(60);
 
-/// The script of the page as the server gives it: `before` runs on its third line, before
-/// anything is drawn, and `after` at its end.
-fn script(before: &str, after: &str) -> String {
-    let map: String = MAP.bytes().map(|byte| format!("%{byte:02x}")).collect();
-    format!(
-        "new EventSource('/events').onmessage = ({{ data }}) =>
-  data === 'saved' ? location.reload() : import(data);
-{before};
-const note = document.createElement('p');
-note.textContent = 'three notes';
-document.querySelector('main').append(note);
-{after};
-//# sourceMappingURL=data:application/json,{map}"
-    )
-}
-
 /// The developer's server. It refuses a file without a text.
 #[derive(Clone, Default)]
-struct Server {
+pub struct Server {
     files: Arc<Mutex<BTreeMap<String, Option<String>>>>,
     streams: Arc<Mutex<Vec<TcpStream>>>,
 }
@@ -89,24 +70,33 @@ impl Server {
     }
 
     /// Gives `text` as the script from now on and has the open pages load themselves again.
-    fn save(&self, text: Option<String>) {
+    pub fn save(&self, text: Option<String>) {
         self.give("/main.js", text);
         self.tell("saved");
     }
 
     /// Gives `text` as another version of a part, which the open pages take in.
-    fn update(&self, part: &str, text: &str) {
+    pub fn update(&self, part: &str, text: &str) {
         self.give(part, Some(text.to_owned()));
         self.tell(part);
     }
 
-    fn give(&self, path: &str, text: Option<String>) {
+    pub fn give(&self, path: &str, text: Option<String>) {
         let mut files = self.files.lock().expect("files");
         files.insert(path.to_owned(), text);
     }
 
+    /// Waits until the page that stays open listens: no other one opened for a while.
+    pub fn wait_for_the_open_page(&self) {
+        let mut before = 0;
+        while before != self.openings() {
+            before = self.openings();
+            thread::sleep(Duration::from_secs(1));
+        }
+    }
+
     /// How many pages were opened: each of them listens once.
-    fn openings(&self) -> usize {
+    pub fn openings(&self) -> usize {
         self.streams.lock().expect("streams").len()
     }
 
@@ -119,7 +109,7 @@ impl Server {
 }
 
 /// `dui serve --server` over a run of the page.
-struct Viewer {
+pub struct Viewer {
     process: Child,
     address: String,
     run: String,
@@ -135,20 +125,21 @@ impl Drop for Viewer {
 
 /// What the card shows: its condition, the reason and the number of its picture.
 #[derive(Clone, Debug, PartialEq)]
-struct Card {
-    condition: String,
-    reason: String,
-    picture: Option<u64>,
+pub struct Card {
+    pub condition: String,
+    pub reason: String,
+    pub picture: Option<u64>,
 }
 
 impl Viewer {
-    fn open(server: &Server) -> Self {
+    /// Opens the page whose script is `script`.
+    pub fn open(server: &Server, script: &str) -> Self {
         let directory = tempfile::tempdir().expect("directory");
         let root = directory.path();
         let project = root.join("project");
         fs::create_dir_all(&project).expect("project");
         fs::write(project.join("index.html"), PAGE).expect("page");
-        fs::write(project.join("main.js"), script("", "")).expect("script");
+        fs::write(project.join("main.js"), script).expect("script");
         fs::write(project.join("main.ts"), "").expect("source");
         let web = root.join("web");
         fs::create_dir_all(&web).expect("viewer");
@@ -164,7 +155,7 @@ impl Viewer {
 
         let page = ("/".to_owned(), Some(PAGE.to_owned()));
         server.files.lock().expect("files").extend([page]);
-        server.save(Some(script("", "")));
+        server.save(Some(script.to_owned()));
         let mut process = dui(root)
             .env("DUI_GPUI_WEB_DIR", &web)
             .args(["serve", &run, "--port", "0", "--server", &server.start()])
@@ -198,7 +189,7 @@ impl Viewer {
         serde_json::from_str(body).unwrap_or_else(|error| panic!("{path}: {error}: {answer}"))
     }
 
-    fn card(&self) -> Card {
+    pub fn card(&self) -> Card {
         let run = &self.run;
         let query = format!("/api/live?run={run}&screen=route:/&width=400&height=300");
         let screen = &self.get(&query)["screens"][0];
@@ -211,7 +202,7 @@ impl Viewer {
     }
 
     /// The card, as soon as it is what `wanted` describes.
-    fn until(&self, what: &str, wanted: impl Fn(&Card) -> bool) -> Card {
+    pub fn until(&self, what: &str, wanted: impl Fn(&Card) -> bool) -> Card {
         let started = Instant::now();
         loop {
             let card = self.card();
@@ -224,7 +215,7 @@ impl Viewer {
     }
 
     /// The model of the picture as text.
-    fn picture(&self, card: &Card) -> String {
+    pub fn picture(&self, card: &Card) -> String {
         let number = card.picture.expect("a picture");
         self.get(&format!("/api/live/model?number={number}"))
             .to_string()
@@ -238,101 +229,12 @@ fn dui(root: &Path) -> Command {
 }
 
 /// The next picture after `last`.
-fn next(viewer: &Viewer, what: &str, last: &Card) -> Card {
+pub fn next(viewer: &Viewer, what: &str, last: &Card) -> Card {
     viewer.until(what, |card| {
         is_current(card) && card.picture != last.picture
     })
 }
 
-fn is_current(card: &Card) -> bool {
+pub fn is_current(card: &Card) -> bool {
     card.condition == "current"
-}
-
-#[test]
-fn an_error_before_anything_is_drawn_stands_over_the_last_picture_until_the_repair() {
-    let server = Server::default();
-    let viewer = Viewer::open(&server);
-    let good = viewer.until("the page opens", is_current);
-    assert!(viewer.picture(&good).contains("three notes"));
-
-    server.save(Some(script("throw new Error('no notes')", "")));
-    let broken = viewer.until("the error shows", |card| card.condition == "failed");
-    assert!(broken.reason.contains("no notes"), "{broken:?}");
-    assert!(broken.reason.contains("main.ts:5"), "{broken:?}");
-    assert_eq!(broken.picture, good.picture, "the last good picture stays");
-    // Nothing changes while the error lasts, although the page can be tried again.
-    thread::sleep(Duration::from_millis(1500));
-    assert_eq!(viewer.card(), broken);
-
-    // The next save does not compile: the old error is over.
-    server.save(None);
-    let refused = viewer.until("the refusal shows", |card| {
-        card.condition == "failed" && card.reason != broken.reason
-    });
-    assert!(refused.reason.contains("/main.js"), "{refused:?}");
-
-    server.save(Some(script("", "")));
-    let repaired = viewer.until("the repair shows", is_current);
-    assert!(viewer.picture(&repaired).contains("three notes"));
-}
-
-#[test]
-fn a_late_error_leaves_the_page_and_is_listed_until_the_repair() {
-    let server = Server::default();
-    let viewer = Viewer::open(&server);
-    let mut last = viewer.until("the page opens", is_current);
-    for fault in [
-        "Promise.reject(new Error('too late'))",
-        "setTimeout(() => { throw new Error('too late') }, 20)",
-    ] {
-        server.save(Some(script("", fault)));
-        let broken = next(&viewer, "the page with the error shows", &last);
-        let picture = viewer.picture(&broken);
-        assert!(picture.contains("three notes"), "{fault}");
-        assert!(picture.contains("The first: Error: too late"), "{fault}");
-        server.save(Some(script("", "")));
-        last = next(&viewer, "the repair shows", &broken);
-        let picture = viewer.picture(&last);
-        assert!(picture.contains("three notes"), "{fault}");
-        assert!(!picture.contains("too late"), "{fault}");
-    }
-}
-
-/// A part that draws `drawing` in place of the page and asks how high the first element is then.
-fn part(drawing: &str) -> String {
-    format!(
-        "const main = document.querySelector('main');
-main.innerHTML = '{drawing}';
-main.title = main.firstElementChild.getBoundingClientRect().height;"
-    )
-}
-
-#[test]
-fn a_page_that_draws_an_error_itself_stays_open_for_the_repair() {
-    let server = Server::default();
-    let viewer = Viewer::open(&server);
-    let good = part("<p style=\"height:40px\">three notes</p>");
-    server.give("/part.js", Some(good.clone()));
-    let first = viewer.until("the page opens", is_current);
-    server.save(Some(script("", "import('/part.js')")));
-    let drawn = next(&viewer, "the page with its part shows", &first);
-    assert!(viewer.picture(&drawn).contains("three notes"));
-
-    let caught = "console.error(new Error('no notes'));";
-    let sorry = part("<h1 style=\"height:90px\">sorry</h1>");
-    server.update("/part.js?t=1", &format!("{sorry}\n{caught}"));
-    let broken = next(&viewer, "the page with its own error shows", &drawn);
-    let picture = viewer.picture(&broken);
-    assert!(picture.contains("sorry"));
-    assert!(picture.contains("The first: Error: no notes"));
-
-    let openings = server.openings();
-    server.update("/part.js?t=2", &good);
-    let repaired = next(&viewer, "the repair shows", &broken);
-    let picture = viewer.picture(&repaired);
-    assert!(picture.contains("three notes"));
-    assert!(!picture.contains("no notes"));
-    thread::sleep(Duration::from_millis(1500));
-    assert_eq!(server.openings(), openings, "it is the same page");
-    assert_eq!(viewer.card(), repaired);
 }

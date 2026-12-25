@@ -4,7 +4,7 @@
 use super::{
     super::{
         exact_json::parse_exact_json_value, probe::restyled_model, probe_context::ProbeContext,
-        request::PrepareModelRequest,
+        request::PrepareModelRequest, shown_state::label,
     },
     first_run::{FirstRun, RecoveredReads},
     follow::{ServedDocument, ServedStep, failed, milliseconds, reason_of},
@@ -13,7 +13,7 @@ use super::{
     plan::{ExecutionPlan, plan_execution},
 };
 use crate::restyle::SheetSwaps;
-use dui_core::source_model::SourceModel;
+use dui_core::source_model::{ShownState, SourceModel};
 use dui_css::cascade::ElementNames;
 use flate2::{Compression, read::GzDecoder, write::GzEncoder};
 use serde_json::{Value, json};
@@ -32,33 +32,39 @@ pub struct KeptDocument {
     output: Vec<u8>,
     elements: BTreeSet<ElementNames>,
     known: Mutex<KnownGeometry>,
+    state: Option<String>,
+    /// The state that is shown in place of the default, with the reason.
+    shown: Option<ShownState>,
 }
 
 /// Executes the served document once and gives what it comes to.
-pub fn load_served_model<'a>(
+pub(super) fn load_page<'a>(
     model: &'a SourceModel,
     request: &'a PrepareModelRequest<'a>,
     take: impl FnOnce(ServedStep<'_>),
 ) -> Result<Option<KeptDocument>, String> {
     let plan = plan_execution(model, request).map_err(reason_of)?;
     let started = Instant::now();
+    let chosen = match opening::open(model, request, &plan) {
+        Ok(chosen) => chosen,
+        Err(failure) => {
+            take(failed(model, request, failure));
+            return Ok(None);
+        }
+    };
+    let state = chosen.state_name(request.state).map(str::to_owned);
     let FirstRun {
         active,
         output,
         model: executed,
         recovered,
-    } = match opening::open(model, request, &plan) {
-        Ok(chosen) => chosen.run,
-        Err(failure) => {
-            take(failed(model, failure));
-            return Ok(None);
-        }
-    };
+    } = chosen.run;
     let loaded = milliseconds(started);
     let known = Mutex::default();
     let document = ServedDocument {
         model,
         request,
+        state: state.as_deref(),
         plan: &plan,
         active: &active,
         recovered: &recovered,
@@ -73,10 +79,17 @@ pub fn load_served_model<'a>(
         active,
         recovered,
         known,
+        state,
+        shown: None,
     }))
 }
 
 impl KeptDocument {
+    /// The same document, which is that of the state `shown`.
+    pub(super) fn showing(self, shown: Option<ShownState>) -> Self {
+        Self { shown, ..self }
+    }
+
     /// The names that a selector can find in the document.
     pub fn elements(&self) -> &BTreeSet<ElementNames> {
         &self.elements
@@ -104,12 +117,17 @@ impl KeptDocument {
         let document = ServedDocument {
             model,
             request,
+            state: self.state.as_deref(),
             plan: &self.plan,
             active: &self.active,
             recovered: &self.recovered,
             known: &self.known,
         };
-        Ok(document.resumed(output, executed, times))
+        let mut step = document.resumed(output, executed, times);
+        if let (Some(shown), ServedStep::Settled(page, _)) = (&self.shown, &mut step) {
+            label(page, request, shown);
+        }
+        Ok(step)
     }
 }
 

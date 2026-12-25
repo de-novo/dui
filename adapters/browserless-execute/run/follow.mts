@@ -16,7 +16,6 @@ import { failures } from "../report/page-errors.mts";
 import { noteStyleInputChange } from "../time/clock.mjs";
 import { settleAgain } from "../time/time-states.mjs";
 import { forgetReload, nextDocument } from "./navigation.mts";
-import { Recovery } from "./recovery.mts";
 import { needsRenewal } from "./renewal.mts";
 import { settleDocument } from "./settle.mjs";
 import { serverMessage } from "./update-client.mts";
@@ -65,8 +64,9 @@ export async function followServer(progress: object, write: Write) {
     requests: servedStatistics.requests,
     fetchMs: servedStatistics.waitedMs,
   });
-  const recovery = new Recovery();
-  recovery.note();
+  // Such a page can keep what it drew in place of the part that failed, also after the repair. One
+  // that worked first takes in the repair itself, and keeps its state, as an open tab does.
+  const openedBroken = failures().length > 0;
   for (;;) {
     // The caller keeps the picture: the new page shows the same.
     if (await needsRenewal(serverSpoke)) return say({ follow: "reload", because: "memory" });
@@ -101,8 +101,7 @@ export async function followServer(progress: object, write: Write) {
     changed ||= fails.length !== failed.length || fails.some((error, at) => error !== failed[at]);
     if (changed) await publish({ follow: "changed", ...facts });
     else say({ follow: "unchanged", ...facts });
-    const isNewer = failed.length > 0 && servedStatistics.scripts > scripts;
-    if (isNewer && recovery.needsFreshPage()) return say({ follow: "reload", because: "errors" });
-    recovery.note();
+    const isNewer = servedStatistics.scripts > scripts;
+    if (openedBroken && isNewer) return say({ follow: "reload", because: "errors" });
   }
 }
