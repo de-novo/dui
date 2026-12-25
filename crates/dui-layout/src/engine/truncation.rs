@@ -84,7 +84,7 @@ impl Ellipsis<'_> {
             space: false,
             preserved_space: false,
             pretty: false,
-            balance: false,
+            balance: None,
             fit: None,
             exclusion: None,
             overhang: Default::default(),
