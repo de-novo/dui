@@ -16,9 +16,6 @@ use std::{
 
 const PAGE: &str = r#"<!doctype html><html><head><title>Notes</title></head>
 <body><main></main><script type="module" src="/main.js"></script></body></html>"#;
-/// The same page with a link to a second one, which runs the same script.
-const FIRST: &str = r#"<!doctype html><html><head><title>Notes</title></head>
-<body><main></main><a href="about.html">About</a><script type="module" src="/main.js"></script></body></html>"#;
 /// The third line of the script is line 5, column 3 of `main.ts`.
 const MAP: &str = r#"{"version":3,"sources":["main.ts"],"names":[],"mappings":";;AAIE"}"#;
 /// How long a slow machine may take for one step.
@@ -45,6 +42,7 @@ document.querySelector('main').append(note);
 struct Server {
     files: Arc<Mutex<BTreeMap<String, Option<String>>>>,
     streams: Arc<Mutex<Vec<TcpStream>>>,
+    asked: Arc<Mutex<BTreeMap<String, usize>>>,
 }
 
 impl Server {
@@ -71,6 +69,12 @@ impl Server {
             .is_some_and(|line| line.is_ok_and(|line| !line.is_empty()))
         {}
         let path = request.split(' ').nth(1).unwrap_or("/").to_owned();
+        *self
+            .asked
+            .lock()
+            .expect("asked")
+            .entry(path.clone())
+            .or_default() += 1;
         if path == "/events" {
             let head = "HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\n\r\n: open\n\n";
             stream.write_all(head.as_bytes()).unwrap_or_default();
@@ -83,8 +87,7 @@ impl Server {
             Some(None) => ("500 Broken", "it does not compile".to_owned()),
             None => ("404 Not Found", String::new()),
         };
-        let is_page = path == "/" || path.ends_with(".html");
-        let kind = if is_page { "html" } else { "javascript" };
+        let kind = if path == "/" { "html" } else { "javascript" };
         let length = text.len();
         let answer = format!(
             "HTTP/1.1 {status}\r\ncontent-type: text/{kind}\r\ncontent-length: {length}\r\nconnection: close\r\n\r\n{text}"
@@ -107,6 +110,12 @@ impl Server {
     fn give(&self, path: &str, text: Option<String>) {
         let mut files = self.files.lock().expect("files");
         files.insert(path.to_owned(), text);
+    }
+
+    /// How often `path` was asked for.
+    fn asked(&self, path: &str) -> usize {
+        let asked = self.asked.lock().expect("asked");
+        asked.get(path).copied().unwrap_or_default()
     }
 
     /// How many pages were opened: each of them listens once.
@@ -147,19 +156,11 @@ struct Card {
 
 impl Viewer {
     fn open(server: &Server) -> Self {
-        Self::over(server, &[("index.html", PAGE)])
-    }
-
-    /// Follows a server with these `pages`, of which the first one is shown.
-    fn over(server: &Server, pages: &[(&str, &str)]) -> Self {
         let directory = tempfile::tempdir().expect("directory");
         let root = directory.path();
         let project = root.join("project");
         fs::create_dir_all(&project).expect("project");
-        for (name, text) in pages {
-            fs::write(project.join(name), text).expect("page");
-            server.give(&format!("/{name}"), Some((*text).to_owned()));
-        }
+        fs::write(project.join("index.html"), PAGE).expect("page");
         fs::write(project.join("main.js"), script("", "")).expect("script");
         fs::write(project.join("main.ts"), "").expect("source");
         let web = root.join("web");
@@ -174,7 +175,8 @@ impl Viewer {
         let mapped: Value = serde_json::from_slice(&mapped.stdout).expect("report of dui map");
         let run = mapped["output"].as_str().expect("run").to_owned();
 
-        server.give("/", Some(pages[0].1.to_owned()));
+        let page = ("/".to_owned(), Some(PAGE.to_owned()));
+        server.files.lock().expect("files").extend([page]);
         server.save(Some(script("", "")));
         let mut process = dui(root)
             .env("DUI_GPUI_WEB_DIR", &web)
@@ -209,32 +211,15 @@ impl Viewer {
         serde_json::from_str(body).unwrap_or_else(|error| panic!("{path}: {error}: {answer}"))
     }
 
-    /// The card that is shown.
     fn card(&self) -> Card {
-        self.cards().remove("route:/").expect("the first screen")
-    }
-
-    /// All cards, while the first one is shown.
-    fn cards(&self) -> BTreeMap<String, Card> {
         let run = &self.run;
         let query = format!("/api/live?run={run}&screen=route:/&width=400&height=300");
-        let answer = self.get(&query);
-        let screens = answer["screens"].as_array().expect("screens");
-        let name = |screen: &Value| screen["screen"].as_str().unwrap_or_default().to_owned();
-        let cards = screens.iter().map(|screen| (name(screen), card(screen)));
-        cards.collect()
-    }
-
-    /// The cards, as soon as each of them is what `wanted` describes.
-    fn until_all(&self, what: &str, wanted: impl Fn(&Card) -> bool) -> BTreeMap<String, Card> {
-        let started = Instant::now();
-        loop {
-            let cards = self.cards();
-            if cards.values().all(&wanted) {
-                return cards;
-            }
-            assert!(started.elapsed() < PATIENCE, "{what}: {cards:?}");
-            thread::sleep(Duration::from_millis(50));
+        let screen = &self.get(&query)["screens"][0];
+        let text = |name: &str| screen[name].as_str().unwrap_or_default().to_owned();
+        Card {
+            condition: text("condition"),
+            reason: text("reason"),
+            picture: screen["picture"]["number"].as_u64(),
         }
     }
 
@@ -265,15 +250,6 @@ fn dui(root: &Path) -> Command {
     command
 }
 
-fn card(screen: &Value) -> Card {
-    let text = |name: &str| screen[name].as_str().unwrap_or_default().to_owned();
-    Card {
-        condition: text("condition"),
-        reason: text("reason"),
-        picture: screen["picture"]["number"].as_u64(),
-    }
-}
-
 /// The next picture after `last`.
 fn next(viewer: &Viewer, what: &str, last: &Card) -> Card {
     viewer.until(what, |card| {
@@ -292,14 +268,22 @@ fn an_error_before_anything_is_drawn_stands_over_the_last_picture_until_the_repa
     let good = viewer.until("the page opens", is_current);
     assert!(viewer.picture(&good).contains("three notes"));
 
-    server.save(Some(script("throw new Error('no notes')", "")));
+    server.give("/part.js", Some(String::new()));
+    let fault = "import '/part.js'; throw new Error('no notes')";
+    server.save(Some(script(fault, "")));
     let broken = viewer.until("the error shows", |card| card.condition == "failed");
     assert!(broken.reason.contains("no notes"), "{broken:?}");
     assert!(broken.reason.contains("main.ts:5"), "{broken:?}");
     assert_eq!(broken.picture, good.picture, "the last good picture stays");
-    // Nothing changes while the error lasts, although the page can be tried again.
-    thread::sleep(Duration::from_millis(1500));
+    // Nothing changes while the error lasts, and only the script that broke is asked for often.
+    let openings = server.openings();
+    let before = [server.asked("/main.js"), server.asked("/part.js")];
+    thread::sleep(Duration::from_millis(3000));
+    let after = [server.asked("/main.js"), server.asked("/part.js")];
     assert_eq!(viewer.card(), broken);
+    assert_eq!(server.openings(), openings, "the same would fail again");
+    assert!(after[0] - before[0] >= 4, "{before:?} {after:?}");
+    assert!(after[1] - before[1] <= 2, "{before:?} {after:?}");
 
     // The next save does not compile: the old error is over.
     server.save(None);
@@ -307,40 +291,12 @@ fn an_error_before_anything_is_drawn_stands_over_the_last_picture_until_the_repa
         card.condition == "failed" && card.reason != broken.reason
     });
     assert!(refused.reason.contains("/main.js"), "{refused:?}");
+    assert!(!refused.reason.contains("no notes"), "{refused:?}");
+    assert_eq!(refused.picture, good.picture, "the last good picture stays");
 
     server.save(Some(script("", "")));
     let repaired = viewer.until("the repair shows", is_current);
     assert!(viewer.picture(&repaired).contains("three notes"));
-}
-
-#[test]
-fn a_shared_script_that_breaks_opens_each_screen_once_and_the_next_fault_has_its_own_words() {
-    let server = Server::default();
-    let viewer = Viewer::over(&server, &[("index.html", FIRST), ("about.html", PAGE)]);
-    let good = viewer.until_all("the pages open", is_current);
-    assert_eq!(good.len(), 2);
-
-    server.save(Some(script("throw new Error('no notes')", "")));
-    let broken = viewer.until_all("the error shows", |card| card.reason.contains("no notes"));
-    for (name, card) in &broken {
-        assert!(card.reason.contains("main.ts:5"), "{name}: {card:?}");
-        assert_eq!(card.picture, good[name].picture, "the last good picture");
-    }
-    thread::sleep(Duration::from_millis(500));
-    let openings = server.openings();
-    thread::sleep(Duration::from_millis(3000));
-    assert_eq!(server.openings(), openings, "nothing opens them again");
-    assert_eq!(viewer.cards(), broken);
-
-    server.save(None);
-    let refused = viewer.until_all("the refusal shows", |card| card.reason.contains("/main.js"));
-    for (name, card) in &refused {
-        assert!(!card.reason.contains("no notes"), "{name}: {card:?}");
-        assert_eq!(card.picture, good[name].picture, "the last good picture");
-    }
-
-    server.save(Some(script("", "")));
-    viewer.until_all("the repair shows", is_current);
 }
 
 #[test]

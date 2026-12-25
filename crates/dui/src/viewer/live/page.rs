@@ -19,6 +19,7 @@ use dui_expand::ExpandOptions;
 use dui_ports::FollowEnd;
 use serde_json::{Value, json};
 use std::{
+    collections::BTreeSet,
     path::PathBuf,
     sync::{Arc, atomic::AtomicBool},
     thread,
@@ -27,9 +28,11 @@ use std::{
 use url::Url;
 
 const RETRY: Duration = Duration::from_secs(1);
-/// How often a script that the server refuses is asked for.
+/// How often a script that the server refuses is asked for, or one that broke the page.
 const REPAIR_CHECK: Duration = Duration::from_millis(250);
-/// How long. The script that names it may be the one that is repaired.
+/// How often everything that a broken page loaded is asked for, at most.
+const WHOLE_CHECK: Duration = Duration::from_secs(2);
+/// How long to wait for a refused script. The script that names it may be the one that is repaired.
 const REPAIR_WAIT: Duration = Duration::from_secs(10);
 /// How long a page that ended without a word of what it loaded waits, for a change of what is known
 /// of the server. A busy machine can be the reason for such an end.
@@ -47,7 +50,7 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
     while !ended(cancel) {
         let mut opened = false;
         let mut lost = None;
-        // What the page loaded that opened without a picture.
+        // What the page loaded that opened without a picture, and the scripts that broke it.
         let mut failed = None;
         let end = inner.source.work(screen, &inner.frame).and_then(|work| {
             let page = Page::open(origin, work, cancel)?;
@@ -57,7 +60,7 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
                     let end = outcome.as_ref().map(|(end, _)| end);
                     failed = end
                         .filter(|end| end.picture.is_err())
-                        .map(|end| end.inputs.clone());
+                        .map(|end| (end.inputs.clone(), end.failed.clone()));
                 }
                 let goes_on = inner.change(cancel, |state| {
                     let revision = state.revision;
@@ -95,8 +98,8 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
             }
             Ok(FollowEnd::Closed) => match failed {
                 // The card has the reason already.
-                Some(loaded) => {
-                    if has_changed(inner, screen, &loaded, cancel) {
+                Some((loaded, broken)) => {
+                    if has_changed(inner, screen, (&loaded, &broken), cancel) {
                         // What comes next is about the new version, also when that is refused.
                         inner.change(cancel, |state| state.server_spoke());
                         say(Condition::Loading);
@@ -117,6 +120,11 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
     }
 }
 
+/// How long to leave the server alone after everything was asked for, which took it `round`.
+fn pause_after(round: Duration) -> Duration {
+    WHOLE_CHECK.max(round * 4)
+}
+
 /// Waits until the server answers `script`, for a while.
 fn wait_for_repair(origin: &Url, script: &ServedInput, cancel: &AtomicBool) {
     let started = Instant::now();
@@ -130,8 +138,15 @@ fn wait_for_repair(origin: &Url, script: &ServedInput, cancel: &AtomicBool) {
 }
 
 /// Waits until the server has another version of something that the failed page `loaded`: the same
-/// scripts would fail again. False when nothing changed.
-fn has_changed(inner: &Inner, screen: &str, loaded: &ServedInputs, cancel: &AtomicBool) -> bool {
+/// scripts would fail again. The repair is most likely in one of the `broken` ones, so they are asked
+/// for often. A developer's server can have a file for each module, so the others are not. False when
+/// nothing changed in a page that names nothing it loaded.
+fn has_changed(
+    inner: &Inner,
+    screen: &str,
+    (loaded, broken): (&ServedInputs, &[ServedInput]),
+    cancel: &AtomicBool,
+) -> bool {
     let is_named = !loaded.is_empty();
     let known = inner.lock().map(|state| {
         let pictured = state.screens.loaded(screen);
@@ -143,12 +158,25 @@ fn has_changed(inner: &Inner, screen: &str, loaded: &ServedInputs, cancel: &Atom
     });
     let known = known.unwrap_or_default();
     let started = Instant::now();
+    let mut all_at = started + WHOLE_CHECK;
     while !ended(cancel) && (is_named || started.elapsed() < UNNAMED_WAIT) {
         thread::sleep(REPAIR_CHECK);
-        let wanted = known.keys().cloned().collect();
+        let round = Instant::now();
+        let is_whole = round >= all_at;
+        let wanted: BTreeSet<_> = if is_whole {
+            known.keys().cloned().collect()
+        } else {
+            broken.iter().cloned().collect()
+        };
+        if wanted.is_empty() {
+            continue;
+        }
         let now = ask(&inner.common.origin, wanted, |_, body| digest(&body));
         if now.is_some_and(|now| reach(&known, &now) != Reach::Same) {
             return true;
+        }
+        if is_whole {
+            all_at = Instant::now() + pause_after(round.elapsed());
         }
     }
     false
@@ -174,6 +202,7 @@ pub(super) fn load(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) -> Out
             picture: Err(reason),
             inputs: ServedInputs::default(),
             refused: Vec::new(),
+            failed: Vec::new(),
             kept: None,
         },
         |(outcome, _)| outcome,
@@ -287,6 +316,7 @@ impl Page {
             picture,
             inputs: served.inputs,
             refused: served.refused,
+            failed: served.failed,
             kept: None,
         };
         Some((outcome, served.sheets))
@@ -313,4 +343,16 @@ fn epoch_ms() -> f64 {
     SystemTime::now()
         .duration_since(SystemTime::UNIX_EPOCH)
         .map_or(0.0, |time| time.as_secs_f64() * 1000.0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{WHOLE_CHECK, pause_after};
+    use std::time::Duration;
+
+    #[test]
+    fn a_slow_server_is_asked_for_everything_more_rarely() {
+        assert_eq!(pause_after(Duration::from_millis(100)), WHOLE_CHECK);
+        assert_eq!(pause_after(Duration::from_secs(3)), Duration::from_secs(12));
+    }
 }
