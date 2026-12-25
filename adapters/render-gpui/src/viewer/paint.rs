@@ -200,7 +200,7 @@ impl Viewer {
         self.archive.show(in_view);
         let rests = self.map_rests(cx);
         // A layout takes long, so whoever waits sees each screen before the next one is laid out.
-        if rests && self.pictures_ready.get() {
+        if rests && self.next_frame.may_lay_out() {
             self.laying_out = self.archive.draw_next(&self.env, &(&*window).into());
         }
         if rests && !self.laying_out {
@@ -308,11 +308,8 @@ impl Viewer {
                 self.prepare_to_move(&rects, &mut painted.pace, window, cx);
             }
         });
-        // Before this frame no screen was looked for that waits, because the pictures were not
-        // ready. When they are now, another frame looks for it; nobody else may ask for one.
-        let ready = painted.pace.inexact() == 0;
-        let became_ready = ready && !self.pictures_ready.replace(ready);
-        if painted.pace.needs_frame() || became_ready {
+        let pace = &painted.pace;
+        if (self.next_frame).follows(pace.inexact(), pace.needs_frame()) {
             window.request_animation_frame();
         }
         let selected = self.selected.and_then(|i| rects[i]);
