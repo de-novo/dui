@@ -79,12 +79,18 @@ const localResourceInterceptor = requestInterceptor(async (request, { element } 
   return new Response(null, { status: 404 });
 });
 
-// The report lists the exceptions of the page; the console gets what the engine itself cannot do.
+// What the engine itself cannot do goes to the error channel of the worker. What the page logs goes
+// nowhere: the standard output is the channel to the host, and text of a page must not be read as
+// a message of ours. The report lists the errors of the page.
 const ENGINE_ERRORS = ['css-parsing', 'not-implemented', 'resource-loading', 'xml-parsing'];
+const engineMessages = new VirtualConsole();
+engineMessages.on('jsdomError', (error) => {
+  if (ENGINE_ERRORS.includes(error.type)) console.error(error.message);
+});
 
 export const dom = new JSDOM(html, {
   url: baseUrl,
-  virtualConsole: new VirtualConsole().forwardTo(console, { jsdomErrors: ENGINE_ERRORS }),
+  virtualConsole: engineMessages,
   runScripts: 'outside-only',
   includeNodeLocations: Boolean(documentScriptsMode && state._duiDialog),
   pretendToBeVisual: true,

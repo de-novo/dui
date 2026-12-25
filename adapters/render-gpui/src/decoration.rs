@@ -42,6 +42,9 @@ impl Pattern {
 #[derive(Clone, Debug, PartialEq)]
 struct Line {
     top: f32,
+    /// The middle of a stroke that is drawn in marks. It lies on a device pixel of the page,
+    /// so where it is drawn depends on where the text is.
+    middle: Option<f32>,
     /// Where the second stroke of a double line goes.
     second: f32,
     pattern: Pattern,
@@ -291,6 +294,13 @@ fn fitted_gap(width: f32, dash: f32, gap: f32) -> f32 {
     }
 }
 
+/// The top of a dashed or dotted stroke. Its middle lies on a whole device pixel of the page
+/// or, for an odd thickness, on the middle of one.
+fn broken_top(middle: f32, thickness: f32, device: f32) -> f32 {
+    let half = ((thickness * device).round() / 2.0).floor();
+    ((middle * device + 0.01).floor() - half) / device
+}
+
 impl Lines {
     /// The lines of one text fragment, or `None` without a decoration. CSS leaves the
     /// automatic sizes open. These follow what Chrome draws.
@@ -323,19 +333,15 @@ impl Lines {
         let second = thickness + 1.0 / device;
         let mut lines = Vec::new();
         let mut line = |over, top: f32, second, pattern, color| {
-            let top = match pattern {
-                Pattern::Solid | Pattern::Double | Pattern::Wavy => top,
-                Pattern::Dotted | Pattern::Dashed => {
-                    // The middle of a broken stroke lies on a whole device pixel, or for an
-                    // odd thickness on the middle of one.
-                    let middle = (top + exact / 2.0 - frame.baseline) * device;
-                    let half = ((exact * device).round() / 2.0).floor();
-                    frame.baseline + ((middle + 0.01).floor() - half) / device
-                }
+            let middle = match pattern {
+                Pattern::Solid | Pattern::Double | Pattern::Wavy => None,
+                Pattern::Dotted | Pattern::Dashed => Some(top + exact / 2.0),
             };
+            let top = middle.map_or(top, |middle| broken_top(middle, exact, device));
             lines.push(Line {
                 over,
                 top,
+                middle,
                 second,
                 pattern,
                 color,
@@ -505,10 +511,20 @@ impl Lines {
         }
     }
 
-    /// Paint the lines that go below the glyphs (`over` false) or above them.
+    /// The top of a stroke of a text drawn at `y`, `drift` over its own place, on a whole
+    /// device pixel.
+    fn device_top(&self, y: f32, drift: f32, line: &Line) -> f32 {
+        match line.middle {
+            Some(middle) => broken_top(y + drift + middle, self.stroke, self.device),
+            None => ((y + line.top) * self.device).round() / self.device,
+        }
+    }
+
+    /// Paint the lines that go below the glyphs (`over` false) or above them. The text was put
+    /// `drift` over its own place, on a device row. Only strokes in marks do not follow it.
     pub fn paint(
         &self,
-        origin: Point<Pixels>,
+        (origin, drift): (Point<Pixels>, f32),
         over: bool,
         ink: &impl Fn(Option<u32>) -> Hsla,
         window: &mut Window,
@@ -521,8 +537,7 @@ impl Lines {
         };
         for line in self.lines.iter().filter(|line| line.over == over) {
             let color = ink(line.color);
-            let top = f32::from(origin.y) + line.top;
-            let top = (top * self.device).round() / self.device;
+            let top = self.device_top(origin.y.into(), drift, line);
             let at = |top: f32| point(origin.x, px(top));
             let gaps: Vec<_> = line
                 .gaps
@@ -986,6 +1001,43 @@ mod tests {
         };
         assert_eq!(gaps("all"), [[(20.0, 30.0)], [(20.0, 30.0)]]);
         assert_eq!(gaps("none"), [[], []]);
+    }
+
+    /// Chrome 161 at one device pixel per CSS pixel: the first row of the marks under a text
+    /// whose top is at a part of a pixel. Each row is the font size, the baseline under that
+    /// top, the offset and the rows for four parts.
+    #[test]
+    fn marks_lie_on_the_device_pixels_of_the_page() {
+        for (size, baseline, offset, rows) in [
+            (16.0, 27.0, 4.0, [30.0, 31.0, 31.0, 31.0]),
+            (16.0, 27.0, 3.0, [29.0, 30.0, 30.0, 30.0]),
+            (16.0, 27.0, 4.6, [31.0, 32.0, 32.0, 32.0]),
+            (20.0, 29.0, 4.0, [33.0, 33.0, 33.0, 33.0]),
+            (13.0, 26.0, 4.0, [30.0, 30.0, 31.0, 31.0]),
+        ] {
+            let frame = TextFrame {
+                face: Face { size, ..FACE },
+                baseline,
+                device: 1.0,
+                ..FRAME
+            };
+            for style in ["dashed", "dotted"] {
+                let values = values(&[
+                    ("textDecorationLine", word("underline")),
+                    ("textDecorationStyle", word(style)),
+                    ("textUnderlineOffset", pixels(offset)),
+                ]);
+                let drawn = Lines::new(&values, frame).expect("a line");
+                let top = |part: f32| {
+                    drawn.device_top(part.round(), part - part.round(), &drawn.lines[0])
+                };
+                assert_eq!(
+                    [0.0, 0.3, 0.5, 0.7].map(top),
+                    rows,
+                    "{style} {size} {offset}"
+                );
+            }
+        }
     }
 
     #[test]

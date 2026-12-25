@@ -64,8 +64,10 @@ impl Server {
         self.wait_for_release(&path);
         if path == "/events" {
             let head = "HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\n\r\n: open\n\n";
+            // Who reads that the stream is open is told of every save from then on.
+            let mut streams = self.streams.lock().expect("streams");
             stream.write_all(head.as_bytes()).unwrap_or_default();
-            self.streams.lock().expect("streams").push(stream);
+            streams.push(stream);
             return;
         }
         let file = self.files.lock().expect("files").get(&path).cloned();

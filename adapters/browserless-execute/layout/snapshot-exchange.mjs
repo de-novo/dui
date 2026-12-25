@@ -52,6 +52,27 @@ export function rectangleBytes(snapshot) {
   return JSON.stringify({ rectangle: true, targets: [], ...snapshot });
 }
 
+const pause = new Int32Array(new SharedArrayBuffer(4));
+/**
+ * Moves all of `buffer` with `move`, a synchronous read or write that may do a part. A pipe that
+ * does not block refuses a transfer while it is full or empty: the other side needs a moment.
+ */
+function transfer(buffer, move) {
+  for (let offset = 0; offset < buffer.length;) {
+    let count;
+    try {
+      count = move(offset, buffer.length - offset);
+    } catch (error) {
+      if (error.code !== 'EAGAIN') throw error;
+      Atomics.wait(pause, 0, 0, 1);
+      continue;
+    }
+    if (!count) return false;
+    offset += count;
+  }
+  return true;
+}
+
 export function requestLayoutSnapshot(serialized, delivery) {
   const lengthInBytes = Buffer.byteLength(serialized);
   const reject = () => {
@@ -79,18 +100,11 @@ export function requestLayoutSnapshot(serialized, delivery) {
   const frame = Buffer.allocUnsafe(bytes.length + 4);
   frame.writeUInt32BE(bytes.length);
   bytes.copy(frame, 4);
-  for (let offset = 0; offset < frame.length;) {
-    const n = writeSync(1, frame, offset, frame.length - offset);
-    if (!n) return null;
-    offset += n;
-  }
+  if (!transfer(frame, (offset, length) => writeSync(1, frame, offset, length))) return null;
   function receive(length) {
     const buffer = Buffer.allocUnsafe(length);
-    for (let offset = 0; offset < length;) {
-      const n = readSync(0, buffer, offset, length - offset, null);
-      if (!n) throw new Error('Layout measurement unavailable');
-      offset += n;
-    }
+    const complete = transfer(buffer, (offset, rest) => readSync(0, buffer, offset, rest, null));
+    if (!complete) throw new Error('Layout measurement unavailable');
     return buffer;
   }
   const length = receive(4).readUInt32BE();
