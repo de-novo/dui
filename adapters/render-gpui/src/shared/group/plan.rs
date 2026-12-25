@@ -76,7 +76,7 @@ pub(in crate::shared) fn own_effect(
     node: &BoxNode,
 ) -> Option<&'static str> {
     let values = own(painter, node)?;
-    if bounded(values) {
+    if effects::bounded_group(values) {
         return Some("opacityCompositing");
     }
     if mask_border(values).is_some() {
@@ -141,11 +141,6 @@ pub(in crate::shared) fn own_effect(
         .clips
         .contains_key(&node.id)
         .then_some(clip_coverage::PROPERTY)
-}
-
-/// A finite source surface, even if the group itself is fully opaque.
-pub(super) fn bounded(values: &Values) -> bool {
-    keyword(values, "opacityCompositing") == Some("bounded-group")
 }
 
 /// Whether the box is faded as a whole.
@@ -401,7 +396,7 @@ pub(super) fn group_area(painter: &SharedPainter<'_>, node: &BoxNode, steps: &[S
 pub(super) fn extent(painter: &SharedPainter<'_>, node: &BoxNode, steps: &[Step<'_>]) -> Rect {
     // This is the source extent before filters and transforms. A content
     // clip alone would still let the decoration and shadows escape.
-    if own(painter, node).is_some_and(bounded) {
+    if own(painter, node).is_some_and(effects::bounded_group) {
         return frame(node);
     }
     if let Some(area) = painter.groups.extents.borrow().get(&node.id) {

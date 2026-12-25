@@ -38797,7 +38797,7 @@
     "opacityCompositing",
     {
      "kind": "keyword",
-     "value": "group"
+     "value": "bounded-group"
     }
    ]
   ],
@@ -38817,7 +38817,7 @@
     "opacityCompositing",
     {
      "kind": "keyword",
-     "value": "group"
+     "value": "bounded-group"
     }
    ],
    [
@@ -38844,7 +38844,7 @@
     "opacityCompositing",
     {
      "kind": "keyword",
-     "value": "group"
+     "value": "bounded-group"
     }
    ],
    [
@@ -38871,7 +38871,7 @@
     "opacityCompositing",
     {
      "kind": "keyword",
-     "value": "group"
+     "value": "bounded-group"
     }
    ],
    [

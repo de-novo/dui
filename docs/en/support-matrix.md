@@ -29,18 +29,18 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
 | `android` | 211/1623 |
-| `gpui` | 7027/8908 |
+| `gpui` | 7030/8909 |
 | `gtk` | 448/1606 |
 | `ios` | 24/1589 |
 | `macos-appkit` | 570/1589 |
 | `macos-swiftui` | 570/1589 |
-| `web` | 5791/8908 |
+| `web` | 5794/8909 |
 
-Of the supported GPUI style cells, 5789 use Chrome as the primary reference, 1238 use a native host and 0 have no classified reference. Of 565 placeholders, 553 mark `=unresolved` and 12 stand in for concrete values. Another 1316 cells have no official renderer proof and 0 are otherwise unsupported. The legacy `gpuiChromeTestable` total includes native host matches.
+Of the supported GPUI style cells, 5792 use Chrome as the primary reference, 1238 use a native host and 0 have no classified reference. Of 563 placeholders, 553 mark `=unresolved` and 10 stand in for concrete values. Another 1316 cells have no official renderer proof and 0 are otherwise unsupported. The legacy `gpuiChromeTestable` total includes native host matches.
 
 Across 19 host variants, the raw verdicts record 296 direct matches, 1596 equivalent pictures, 108 cases with no visible effect and 12 with only unequal pictures. Counting each cell once across all hosts gives 190 direct matches, 1048 equivalent pictures, 50 with no visible effect and 5 unequal.
 
-Concrete values drawn as placeholders appear in `summary.concretePlaceholderCells` and count toward unsupported values. The recorded cells are `style.backdropBlur=length:percent`, `style.borderBottomWidth=length:percent`, `style.borderLeftWidth=length:percent`, `style.borderRightWidth=length:percent`, `style.borderTopWidth=length:percent`, `style.borderWidth=length:percent`, `style.shadowBlur=length:percent`, `style.shadowSpread=length:percent`, `style.shadowX=length:percent`, `style.shadowY=length:percent`, `style.textDecorationThickness=auto`, `style.textDecorationThickness=from-font`.
+Concrete values drawn as placeholders appear in `summary.concretePlaceholderCells` and count toward unsupported values. The recorded cells are `style.backdropBlur=length:percent`, `style.borderBottomWidth=length:percent`, `style.borderLeftWidth=length:percent`, `style.borderRightWidth=length:percent`, `style.borderTopWidth=length:percent`, `style.borderWidth=length:percent`, `style.shadowBlur=length:percent`, `style.shadowSpread=length:percent`, `style.shadowX=length:percent`, `style.shadowY=length:percent`.
 
 GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
 
@@ -55,12 +55,12 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | `Android` | 519 | 391 | 160 | 120 | 8 | 142 | 163 | 0 | 0 | 3 | 45 | 37 | 265 | 3 | 0 |
 | `Compose` | 1014 | 846 | 563 | 166 | 2 | 467 | 188 | 0 | 0 | 1 | 51 | 31 | 152 | 10 | 0 |
-| `Flutter` | 2824 | 2557 | 2240 | 218 | 49 | 905 | 200 | 0 | 0 | 6 | 60 | 30 | 312 | 10 | 0 |
-| `GPUI` | 48 | 47 | 0 | 1 | 0 | 5 | 78 | 0 | 0 | 0 | 11 | — | — | — | — |
+| `Flutter` | 2824 | 2557 | 2240 | 218 | 49 | 905 | 200 | 0 | 0 | 6 | 59 | 30 | 312 | 10 | 0 |
+| `GPUI` | 48 | 47 | 0 | 1 | 0 | 5 | 78 | 0 | 0 | 0 | 10 | — | — | — | — |
 | `GTK` | 307 | 294 | 92 | 13 | 0 | 377 | 119 | 0 | 0 | 4 | 21 | 15 | 44 | 11 | 3 |
 | `Qt` | 29 | 29 | 0 | 0 | 0 | 24 | 20 | 0 | 0 | 1 | 3 | — | — | — | — |
 | `ReactNative` | 162 | 162 | 5 | 0 | 0 | 1 | 95 | 0 | 0 | 1 | 16 | — | — | — | — |
-| `Web` | 733 | 599 | 0 | 0 | 0 | 134 | 311 | 4 | 0 | 13 | 44 | — | — | — | — |
+| `Web` | 733 | 599 | 0 | 0 | 0 | 134 | 311 | 4 | 0 | 13 | 43 | — | — | — | — |
 | `WinUI` | 25 | 25 | 9 | 0 | 0 | 25 | 11 | 0 | 0 | 1 | 4 | — | — | — | — |
 | `iOS` | 1012 | 909 | 440 | 102 | 1 | 1518 | 241 | 0 | 0 | 17 | 81 | 97 | 465 | 19 | 2 |
 | `macOS` | 473 | 465 | 290 | 6 | 2 | 1162 | 158 | 0 | 0 | 9 | 39 | 5 | 9 | 7 | 0 |
@@ -246,7 +246,7 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `fontVariationAxes` | `font`, `font-optical-sizing`, `font-stretch`, `font-variation-settings` | conservative, font-shaping | yes | yes | 1 | 4 | 9 | — | 5 | — | 1 | 4 | — | 14 | 11 | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 3/4 |
 | `textDecorationColor` | `all`, `text-decoration`, `text-decoration-color` | conservative, paint | no | no | — | — | 165 | 2 | 4 | — | 1 | 3 | — | 4 | 1 | 0/4 | 3/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | 3/4 |
 | `textDecorationStyle` | `all`, `text-decoration`, `text-decoration-style` | conservative, paint | no | no | — | — | 165 | 2 | 6 | — | 1 | 3 | — | 4 | 1 | 0/8 | 7/8 | 0/8 | 0/8 | 0/8 | 0/8 | 7/8 | 7/8 |
-| `textDecorationThickness` | `all`, `text-decoration`, `text-decoration-thickness` | conservative, paint | no | no | — | — | 1 | 2 | — | — | — | 3 | — | — | — | 0/33 | 36/39 | 0/33 | 0/33 | 0/33 | 0/33 | 36/39 | 36/39 |
+| `textDecorationThickness` | `all`, `text-decoration`, `text-decoration-thickness` | conservative, paint | no | no | — | — | 1 | 2 | — | — | — | 3 | — | — | — | 0/33 | 38/39 | 0/33 | 0/33 | 0/33 | 0/33 | 38/39 | 38/39 |
 | `textUnderlineOffset` | `all`, `text-underline-offset` | conservative, paint | no | yes | — | — | — | — | — | — | — | 2 | — | — | — | 0/34 | 37/38 | 0/34 | 0/34 | 0/34 | 0/34 | 37/38 | 37/38 |
 | `textUnderlinePosition` | `all`, `text-underline-position` | conservative, paint | no | yes | — | — | — | — | — | — | — | 2 | — | — | — | 0/8 | 9/10 | 0/8 | 0/8 | 0/8 | 0/8 | 9/10 | 9/10 |
 | `textDecorationSkipInk` | `all`, `text-decoration-skip-ink` | conservative, paint | no | yes | — | — | — | — | 1 | — | — | 2 | — | — | — | 0/6 | 5/6 | 0/6 | 0/6 | 0/6 | 0/6 | 5/6 | 5/6 |
@@ -462,7 +462,7 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `glyphSkewX` | — | — | no | yes | — | 4 | — | — | — | — | — | — | — | 1 | — | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 3/4 |
 | `truncationTightening` | — | — | yes | yes | — | — | — | — | — | — | — | — | — | 6 | 2 | 0/0 | 3/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 3/5 |
 | `subtreeFit` | — | — | yes | no | — | — | 2 | — | — | — | — | — | — | — | — | 0/0 | 10/11 | 0/0 | 0/0 | 0/0 | 0/0 | 10/11 | layout 10/11 |
-| `opacityCompositing` | — | — | no | no | 1 | 3 | — | 1 | — | 2 | — | — | — | 5 | 3 | 0/0 | 5/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | 5/6 |
+| `opacityCompositing` | — | — | no | no | 1 | 3 | — | 1 | — | 2 | — | — | — | 5 | 3 | 0/0 | 6/7 | 0/0 | 0/0 | 0/0 | 0/0 | 6/7 | 6/7 |
 | `scrollEdgeEffect` | — | — | no | no | 1 | — | — | — | — | — | — | — | — | 4 | — | 0/0 | 3/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 3/6 |
 | `scrollEdgeEffectLength` | — | — | no | no | 1 | — | — | — | — | — | — | — | — | — | — | 0/0 | 25/37 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | 25/37 |
 | `symbolRenderingMode` | — | — | no | yes | — | — | — | — | — | — | — | — | — | 13 | 4 | 0/0 | 4/8 | 0/0 | 0/0 | 0/0 | 0/0 | 0/8 | 4/8 |
@@ -806,8 +806,8 @@ These are the non-`style.*` cells present in the renderer matrices. The machine-
 | Cell | android | gpui | gtk | ios | macos-appkit | macos-swiftui | web |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `input.text-decoration=full` | — | supported | — | — | — | — | supported |
-| `input.text-decoration=line-only` | — | unsupported | — | — | — | — | supported |
-| `input.text-decoration=none` | — | unsupported | — | — | — | — | supported |
+| `input.text-decoration=line-only` | — | supported | — | — | — | — | supported |
+| `input.text-decoration=none` | — | supported | — | — | — | — | supported |
 | `motion.easing.cubicBezier` | unsupported | supported | unsupported | unsupported | unsupported | unsupported | supported |
 | `motion.easing.ease` | unsupported | supported | unsupported | unsupported | unsupported | unsupported | supported |
 | `motion.easing.ease-in` | unsupported | supported | unsupported | unsupported | unsupported | unsupported | supported |

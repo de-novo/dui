@@ -41794,12 +41794,12 @@
         "text-decoration-thickness"
       ],
       "gpuiExamples": {
-        "chrome": 36,
-        "concretePlaceholder": 2,
+        "chrome": 38,
+        "concretePlaceholder": 0,
         "nativeHost": 0,
         "noOfficialProof": 0,
         "otherUnsupported": 0,
-        "placeholder": 3,
+        "placeholder": 1,
         "unattributed": 0,
         "unresolved": 1
       },
@@ -41812,7 +41812,7 @@
           "total": 33
         },
         "gpui": {
-          "supported": 36,
+          "supported": 38,
           "total": 39
         },
         "gtk": {
@@ -41832,7 +41832,7 @@
           "total": 33
         },
         "web": {
-          "supported": 36,
+          "supported": 38,
           "total": 39
         }
       },
@@ -65779,7 +65779,7 @@
       "effectDetails": [],
       "effectiveChromeCssInputNames": [],
       "gpuiExamples": {
-        "chrome": 5,
+        "chrome": 6,
         "concretePlaceholder": 0,
         "nativeHost": 0,
         "noOfficialProof": 0,
@@ -65797,8 +65797,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 5,
-          "total": 6
+          "supported": 6,
+          "total": 7
         },
         "gtk": {
           "supported": 0,
@@ -65817,8 +65817,8 @@
           "total": 0
         },
         "web": {
-          "supported": 5,
-          "total": 6
+          "supported": 6,
+          "total": 7
         }
       },
       "sourceInputs": {
@@ -80938,8 +80938,7 @@
       "cell": "input.text-decoration=line-only",
       "renderers": {
         "gpui": {
-          "reason": "no-official-renderer-proof",
-          "status": "unsupported"
+          "status": "supported"
         },
         "web": {
           "status": "supported"
@@ -80950,8 +80949,7 @@
       "cell": "input.text-decoration=none",
       "renderers": {
         "gpui": {
-          "reason": "no-official-renderer-proof",
-          "status": "unsupported"
+          "status": "supported"
         },
         "web": {
           "status": "supported"
@@ -82692,24 +82690,22 @@
       "style.shadowBlur=length:percent",
       "style.shadowSpread=length:percent",
       "style.shadowX=length:percent",
-      "style.shadowY=length:percent",
-      "style.textDecorationThickness=auto",
-      "style.textDecorationThickness=from-font"
+      "style.shadowY=length:percent"
     ],
     "gpuiChromeTestable": {
       "noWebForm": 1265,
-      "placeholder": 565,
+      "placeholder": 563,
       "referenceCannotDraw": 51,
-      "supported": 7027,
-      "total": 7027
+      "supported": 7030,
+      "total": 7030
     },
     "gpuiExamples": {
-      "chrome": 5789,
-      "concretePlaceholder": 12,
+      "chrome": 5792,
+      "concretePlaceholder": 10,
       "nativeHost": 1238,
       "noOfficialProof": 1316,
       "otherUnsupported": 0,
-      "placeholder": 565,
+      "placeholder": 563,
       "unattributed": 0,
       "unresolved": 553
     },
@@ -82775,8 +82771,8 @@
         "total": 1623
       },
       "gpui": {
-        "supported": 7027,
-        "total": 8908
+        "supported": 7030,
+        "total": 8909
       },
       "gtk": {
         "supported": 448,
@@ -82795,8 +82791,8 @@
         "total": 1589
       },
       "web": {
-        "supported": 5791,
-        "total": 8908
+        "supported": 5794,
+        "total": 8909
       }
     },
     "sourcePlatforms": {
@@ -82805,7 +82801,7 @@
         "bundles": 120,
         "dedicatedProperties": 163,
         "gpuiExamples": {
-          "chrome": 2109,
+          "chrome": 2110,
           "concretePlaceholder": 1,
           "nativeHost": 318,
           "noOfficialProof": 251,
@@ -82840,7 +82836,7 @@
         "bundles": 166,
         "dedicatedProperties": 188,
         "gpuiExamples": {
-          "chrome": 2333,
+          "chrome": 2334,
           "concretePlaceholder": 3,
           "nativeHost": 291,
           "noOfficialProof": 280,
@@ -82877,12 +82873,12 @@
         "bundles": 218,
         "dedicatedProperties": 200,
         "gpuiExamples": {
-          "chrome": 2697,
-          "concretePlaceholder": 12,
+          "chrome": 2699,
+          "concretePlaceholder": 10,
           "nativeHost": 391,
           "noOfficialProof": 335,
           "otherUnsupported": 0,
-          "placeholder": 212,
+          "placeholder": 210,
           "unattributed": 0,
           "unresolved": 200
         },
@@ -82891,7 +82887,7 @@
         "noGpuiData": 0,
         "noWrites": 49,
         "noneSupportedGpui": 6,
-        "partialGpui": 60,
+        "partialGpui": 59,
         "registered": 2824,
         "resetOnly": 0,
         "separateRuleInputs": 218,
@@ -82911,12 +82907,12 @@
         "bundles": 1,
         "dedicatedProperties": 78,
         "gpuiExamples": {
-          "chrome": 1468,
-          "concretePlaceholder": 6,
+          "chrome": 1471,
+          "concretePlaceholder": 4,
           "nativeHost": 29,
           "noOfficialProof": 21,
           "otherUnsupported": 0,
-          "placeholder": 84,
+          "placeholder": 82,
           "unattributed": 0,
           "unresolved": 78
         },
@@ -82925,7 +82921,7 @@
         "noGpuiData": 0,
         "noWrites": 0,
         "noneSupportedGpui": 0,
-        "partialGpui": 11,
+        "partialGpui": 10,
         "registered": 48,
         "resetOnly": 0,
         "unconverted": 5,
@@ -82975,7 +82971,7 @@
         "bundles": 0,
         "dedicatedProperties": 20,
         "gpuiExamples": {
-          "chrome": 408,
+          "chrome": 409,
           "concretePlaceholder": 0,
           "nativeHost": 4,
           "noOfficialProof": 15,
@@ -83034,12 +83030,12 @@
         "bundles": 0,
         "dedicatedProperties": 311,
         "gpuiExamples": {
-          "chrome": 4685,
-          "concretePlaceholder": 12,
+          "chrome": 4687,
+          "concretePlaceholder": 10,
           "nativeHost": 9,
           "noOfficialProof": 206,
           "otherUnsupported": 0,
-          "placeholder": 327,
+          "placeholder": 325,
           "unattributed": 0,
           "unresolved": 315
         },
@@ -83048,7 +83044,7 @@
         "noGpuiData": 0,
         "noWrites": 0,
         "noneSupportedGpui": 13,
-        "partialGpui": 44,
+        "partialGpui": 43,
         "registered": 733,
         "resetOnly": 4,
         "unconverted": 134,
@@ -83091,7 +83087,7 @@
         "bundles": 102,
         "dedicatedProperties": 241,
         "gpuiExamples": {
-          "chrome": 2630,
+          "chrome": 2631,
           "concretePlaceholder": 4,
           "nativeHost": 670,
           "noOfficialProof": 470,
@@ -83131,7 +83127,7 @@
         "bundles": 6,
         "dedicatedProperties": 158,
         "gpuiExamples": {
-          "chrome": 1706,
+          "chrome": 1707,
           "concretePlaceholder": 2,
           "nativeHost": 383,
           "noOfficialProof": 257,

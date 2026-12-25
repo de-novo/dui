@@ -41,8 +41,14 @@ impl Frame {
         if !report.unrenderable.is_empty() || !report.open.is_empty() {
             return Err(format!("incomplete drawing in {}", dir.display()).into());
         }
-        for problem in report.unresolved {
-            eprintln!("{} @{}x: {}", dir.display(), scale, problem);
+        if !report.unresolved.is_empty() {
+            return Err(format!(
+                "{} @{}x unresolved: {:?}",
+                dir.display(),
+                scale,
+                report.unresolved
+            )
+            .into());
         }
         let mut rendered = Boxes::new();
         for b in report.boxes {

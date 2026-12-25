@@ -351,7 +351,8 @@ function nativeRows(): Record<string, CellRow> {
           ].flatMap(([css, color]) => (color ? [`${css}: ${faded(color, share)}`] : [])),
         ];
       },
-      mapping: "adapter fades each color the element paints instead of the element as one group",
+      mapping:
+        "per-draw fades each color separately. Group opacity fades the whole box. This scene has no overflow or shadow",
     }),
     // Android `Drawable.isAutoMirrored()`: an image in a right-to-left element is mirrored.
     contentMirroring: row({

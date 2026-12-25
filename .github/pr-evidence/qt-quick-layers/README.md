@@ -89,8 +89,17 @@ For the before measurements the renderer, model and converter were at
 A passing comparison requires both variants to agree within two RGB levels
 and 0.001 logical pixels. Each side must change on omission, and the two
 crossed comparisons must differ. An input must pass every panel testing
-it on the selected backend. The renderer still reports its conservative
-overlapping-opacity advisory. No unsupported report was suppressed.
+it on the selected backend.
+
+The Metal replay on top of `fb15ac9ef` reproduced all 32 PNGs byte for byte.
+At each size and scale the original layers sheet had seven opacity advisories
+with the assignments and five with them omitted. Accounting for explicit
+per-draw opacity left four and zero. The items sheet had one and zero at
+that stage. Reporting bounded groups through the CPU raster's support check
+cleared the remaining advisories. All 16 GPUI reports were then empty of
+unresolved, unrenderable and open entries. The example fails on any such
+entry. A bounded layer with unsupported content still reports a refusal,
+even at full opacity.
 
 Coverage starts at authored facts. These cases exercise rectangular paint
 with the default layer source rectangle. Custom source rectangles, QML
