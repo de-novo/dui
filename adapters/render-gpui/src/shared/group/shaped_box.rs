@@ -100,7 +100,7 @@ impl Drawer<'_, '_> {
         self.keep(&mut layer, &cast, None);
         if deviation > 0.0 {
             let blurred = deviation * layer.scale;
-            crate::effect_group::blur(&mut layer, [blurred; 2]);
+            crate::effect_group::blur_near(&mut layer, blurred, out);
         }
         clip_coverage::cut(&mut layer, &shapes.outer, -self.shift);
         over_into(out, &layer, 1.0);

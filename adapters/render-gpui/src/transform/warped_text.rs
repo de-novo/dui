@@ -12,8 +12,7 @@ use crate::glyph_tone::Tone;
 use crate::raster;
 use crate::warp_raster::{self, Extent, Region, Sampling};
 use gpui::{
-    App, Bounds, Hsla, Pixels, Point, RenderGlyphParams, ShapedLine, TextAlign, Window, point, px,
-    size,
+    App, Bounds, Hsla, Pixels, Point, RenderGlyphParams, ShapedLine, Window, point, px, size,
 };
 use std::{borrow::Cow, fmt::Write, sync::Arc};
 
@@ -118,7 +117,9 @@ pub(crate) fn line(
         // Glyphs stand at quarters of a pixel. Halfway between two of them GPUI takes the left
         // one and Chrome the right one.
         let origin = point(origin.x + px(TIE / device), origin.y);
-        let _ = line.paint(origin, line_height, TextAlign::Left, None, window, cx);
+        let above = (line_height - line.ascent - line.descent) / 2.0;
+        let baseline = point(origin.x, origin.y + (above + line.ascent));
+        crate::pen::line(window, line, baseline, color);
         return;
     };
     let Some(fonts) = crate::text_shadow::platform_fonts(cx) else {
@@ -196,7 +197,7 @@ fn upright_line(
     let down = |value: f64| (moved.y + k * value) as f32;
     let baseline = crate::shared::on_device_row(down(placed.baseline), device);
     let left = across(placed.left);
-    let mut paint = |window: &mut Window| {
+    let paint = |window: &mut Window| {
         let drawn =
             stretch == 1.0 && coverage_line(line, (left, baseline), k as f32, color, window, cx);
         if !drawn {
@@ -215,7 +216,9 @@ fn upright_line(
                 return;
             }
             let height = line.ascent + line.descent;
-            let _ = line.paint(origin, height, TextAlign::Left, None, window, cx);
+            let above = (height - line.ascent - line.descent) / 2.0;
+            let baseline = point(origin.x, origin.y + (above + line.ascent));
+            crate::pen::line(window, &line, baseline, color);
         }
     };
     let Some(clip) = moved.clip else {
@@ -228,7 +231,7 @@ fn upright_line(
         corner(clip.left(), clip.top()),
         corner(clip.right(), clip.bottom()),
     );
-    window.with_content_mask(Some(gpui::ContentMask { bounds }), paint);
+    crate::pen::masked(window, bounds, paint);
 }
 
 /// Paints a line of plain glyphs at `k` times its size from their coverage, with the start of

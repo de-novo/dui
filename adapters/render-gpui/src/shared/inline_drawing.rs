@@ -10,8 +10,11 @@ use super::{
     style_values::{Rect, Values, color_value},
 };
 use crate::{
-    RenderEnv, inline_svg::RootText, raster::MAX_SIDE, serialized_inline_svg_in_box,
-    vector_image::Vector,
+    RenderEnv,
+    inline_svg::RootText,
+    raster::MAX_SIDE,
+    serialized_inline_svg_in_box,
+    vector_image::{Sheet, Vector},
 };
 use gpui::{Bounds, Window, point, px, size};
 use serde_json::Value;
@@ -33,8 +36,62 @@ type Share = [f32; 4];
 /// What a drawing was drawn for: the bits of its sizes, its opacity and the content box it
 /// was laid out in.
 type Drawn = [u32; 6];
-/// Inline SVG drawings by node id, at the last zoom level each was drawn at.
-pub(super) type InlineSvgDrawings = BTreeMap<String, (Drawn, Vec<(Image, Share)>)>;
+/// The inline SVG drawings of a page.
+#[derive(Default)]
+pub(super) struct InlineSvgDrawings {
+    /// By node id, at the last zoom level each was drawn at.
+    ready: BTreeMap<String, (Drawn, Vec<(Image, Share)>)>,
+    /// The one that is not ready yet.
+    begun: Option<(String, Drawn, Begun)>,
+}
+
+/// A drawing in the making. A large one takes longer than a frame has, so a card can wait for
+/// the next frame between two of its elements.
+struct Begun {
+    vector: Vector,
+    grid: Grid,
+    opacity: f32,
+    ready: Vec<(Image, Share)>,
+    /// The next tile so far.
+    sheet: Option<Sheet>,
+}
+
+impl Begun {
+    fn new(vector: Vector, grid: Grid, opacity: f32) -> Self {
+        Self {
+            vector,
+            grid,
+            opacity,
+            ready: Vec::new(),
+            sheet: None,
+        }
+    }
+
+    /// Draws on, one element at least, until all is ready or `late`. Returns whether it is
+    /// ready.
+    fn go_on(&mut self, late: impl Fn() -> bool) -> bool {
+        let grid = self.grid;
+        for tile in grid.tiles().into_iter().skip(self.ready.len()) {
+            let whole = (grid.columns, grid.rows);
+            let begun = self.sheet.take();
+            let Some(mut sheet) = begun.or_else(|| self.vector.begin(whole, tile, grid.unit))
+            else {
+                // Nothing can be drawn at this size.
+                self.ready.clear();
+                return true;
+            };
+            if !self.vector.go_on(&mut sheet, &late) {
+                self.sheet = Some(sheet);
+                return false;
+            }
+            let image = sheet.sprite();
+            let image = image.and_then(|image| crate::image_with_opacity(image, self.opacity));
+            self.ready
+                .extend(image.map(|image| (image, grid.share(tile))));
+        }
+        true
+    }
+}
 
 impl Grid {
     /// The pixels for `area` at `scale` pixels to one of its units. A drawing with more
@@ -109,26 +166,31 @@ impl SharedPaintContext {
             content.0.to_bits(),
             content.1.to_bits(),
         ];
-        if let Some((known, tiles)) = drawings.get(id)
+        if let Some((known, tiles)) = drawings.ready.get(id)
             && *known == drawn
         {
             return Some(tiles.clone());
         }
-        let root_box = Some((f64::from(content.0), f64::from(content.1)));
-        let vector = serialized_inline_svg_in_box(node, color, env, (root_box, text))
-            .ok()
-            .and_then(|svg| Vector::read(svg.as_bytes()));
-        let tiles: Vec<_> = vector
-            .iter()
-            .flat_map(|vector| {
-                grid.tiles().into_iter().filter_map(|tile| {
-                    let image = vector.drawing((grid.columns, grid.rows), tile, grid.unit)?;
-                    let image = crate::image_with_opacity(image, opacity)?;
-                    Some((image, grid.share(tile)))
-                })
-            })
-            .collect();
-        if let Some((_, old)) = drawings.insert(id.into(), (drawn, tiles.clone())) {
+        let begun = drawings
+            .begun
+            .take()
+            .filter(|(of, known, _)| of == id && *known == drawn)
+            .map(|(_, _, begun)| begun);
+        let begun = begun.or_else(|| {
+            let root_box = Some((f64::from(content.0), f64::from(content.1)));
+            let svg = serialized_inline_svg_in_box(node, color, env, (root_box, text)).ok()?;
+            Some(Begun::new(Vector::read(svg.as_bytes())?, grid, opacity))
+        });
+        let mut tiles = Vec::new();
+        if let Some(mut begun) = begun {
+            if !begun.go_on(crate::turns::late) {
+                drawings.begun = Some((id.into(), drawn, begun));
+                crate::turns::again();
+                return None;
+            }
+            tiles = begun.ready;
+        }
+        if let Some((_, old)) = drawings.ready.insert(id.into(), (drawn, tiles.clone())) {
             old.into_iter()
                 .for_each(|(image, _)| crate::raster::discard(image));
         }
@@ -214,12 +276,42 @@ mod tests {
                    viewBox='0 0 2400 10'><rect x='2390' width='10' height='10'/></svg>";
         let vector = Vector::read(svg.as_bytes()).expect("svg");
         let inked = |tile: Tile| {
-            let image = vector.drawing((4800, 20), tile, 2.0).expect("tile");
-            let pixels = image.as_bytes(0).expect("pixels").as_chunks::<4>().0;
+            let pixels = vector.at_once((4800, 20), tile, 2.0);
+            let pixels = pixels.as_chunks::<4>().0;
             pixels.iter().filter(|pixel| pixel[3] == 255).count()
         };
         let counts: Vec<_> = tiles.into_iter().map(inked).collect();
         assert_eq!(counts, [0, 20 * 20]);
+    }
+
+    #[test]
+    fn a_drawing_made_in_parts_is_the_whole_one() {
+        let svg = "<svg xmlns='http://www.w3.org/2000/svg' width='300' height='200' \
+                   viewBox='7 3 300 200'><circle cx='140' cy='99' r='90' fill='#c08'/>\
+                   <g transform='rotate(9) scale(1.1)'><path d='M3 8 C80 190 220 -30 290 187' \
+                   stroke='#07a9' stroke-width='7' fill='none'/><g opacity='.4'>\
+                   <rect x='33.3' y='20' width='90' height='61' rx='9'/></g></g>\
+                   <mask id='m' maskUnits='userSpaceOnUse' x='-90' y='9' width='500' height='150'>\
+                   <circle cx='150' cy='80' r='77' fill='#fff'/></mask><g mask='url(#m)'>\
+                   <path d='M-60 30 L310 60 L90 190 Z' fill='#0a6'/></g>\
+                   <path d='M9 50 H200' fill='red'/>\
+                   <path d='M0 200 L300 0' stroke='black' stroke-width='.3'/></svg>";
+        let read = || Vector::read(svg.as_bytes()).expect("svg");
+        let grid = Grid::of(area(300.0, 200.0), 3.7, 3.7);
+        let tile = grid.tiles()[0];
+        let mut begun = Begun::new(read(), grid, 1.0);
+        let mut runs = 1;
+        while !begun.go_on(|| true) {
+            runs += 1;
+        }
+        assert_eq!(runs, 5, "one for each element");
+        // All at once, as the library draws it.
+        let size = (grid.columns, grid.rows);
+        let whole = read().at_once(size, tile, grid.unit);
+        let made = begun.ready[0].0.as_bytes(0).expect("pixels");
+        let apart = made.iter().zip(&whole).filter(|(a, b)| a != b).count();
+        let most = made.iter().zip(&whole).map(|(a, b)| a.abs_diff(*b)).max();
+        assert_eq!((apart, most), (0, Some(0)), "of {}", whole.len());
     }
 
     #[test]

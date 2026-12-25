@@ -135,6 +135,14 @@ impl RoundStrategy {
     /// The multiple of `step` that stands for `value`. No number when `step` is zero.
     pub fn round(self, value: f64, step: f64) -> f64 {
         let step = step.abs();
+        if step.is_infinite() && value.is_finite() {
+            // §10.3.1: the only multiples are zero and the infinities.
+            return match self {
+                Self::Up if value > 0.0 => f64::INFINITY,
+                Self::Down if value < 0.0 => f64::NEG_INFINITY,
+                Self::Nearest | Self::ToZero | Self::Up | Self::Down => 0.0,
+            };
+        }
         let quotient = value / step;
         let near = quotient.round();
         let whole = if (quotient - near).abs() <= Self::EXACT {
@@ -311,5 +319,10 @@ mod tests {
             assert_eq!(found, wanted, "{value} in steps of {step}");
         }
         assert!(Nearest.round(1.0, 0.0).is_nan());
+        assert!(Nearest.round(f64::INFINITY, f64::INFINITY).is_nan());
+        let endless = [Nearest, Up, Down, ToZero].map(|one| one.round(-5.0, f64::INFINITY));
+        assert_eq!(endless, [0.0, 0.0, f64::NEG_INFINITY, 0.0]);
+        assert_eq!(Up.round(5.0, f64::INFINITY), f64::INFINITY);
+        assert_eq!(Down.round(f64::INFINITY, 5.0), f64::INFINITY);
     }
 }

@@ -1,10 +1,10 @@
 //! What a cached group raster depends on: box geometry, styles and text, quantised so float noise
 //! does not change the key.
 
-use super::plan::box_extent;
+use super::plan::{box_extent, layered, line_area};
 use crate::shared::{painter::SharedPainter, style_values::Rect};
 use dui_layout::BoxNode;
-use gpui::{Pixels, Point};
+use gpui::{Pixels, Point, px};
 use serde_json::Value;
 use std::{
     fmt::Write as _,
@@ -55,6 +55,11 @@ fn style_key(painter: &SharedPainter<'_>, id: &str) -> u64 {
     key
 }
 
+/// What can reach `area`: a pixel more, as the drawer takes (see `Drawer::shown`).
+fn near(area: Rect) -> Rect {
+    area.dilate(px(1.0))
+}
+
 /// Writes everything the drawn raster depends on, relative to `offset`. Boxes that paint
 /// nothing inside `area` are left out.
 pub(super) fn describe(
@@ -64,11 +69,13 @@ pub(super) fn describe(
     area: Option<Rect>,
     out: &mut String,
 ) {
-    if area.is_some_and(|area| !box_extent(painter, node).intersects(&area)) {
+    if area.is_some_and(|area| !box_extent(painter, node).intersects(&near(area))) {
         return;
     }
     let _ = write!(out, "[{}|", node.id);
-    describe_box(painter, node, offset, out);
+    // A filter or a mask of a group can bring paint from outside of the area into it.
+    let area = area.filter(|_| !layered(painter, node));
+    describe_box(painter, node, offset, area, out);
     for child in &node.children {
         describe(painter, child, offset, area, out);
     }
@@ -76,11 +83,12 @@ pub(super) fn describe(
 }
 
 /// [`describe`] for what a box paints by itself, without its name: boxes that look the same
-/// have the same description.
+/// have the same description. The lines of text that do not reach `area` are left out.
 pub(super) fn describe_box(
     painter: &SharedPainter<'_>,
     node: &BoxNode,
     offset: Point<Pixels>,
+    area: Option<Rect>,
     out: &mut String,
 ) {
     let (dx, dy) = (
@@ -109,7 +117,11 @@ pub(super) fn describe_box(
         let _ = write!(out, "|{:?}", glass.moved(offset));
     }
     out.push_str(&painter.light_key(node).unwrap_or_default());
+    let shown = area.map(near);
     for fragment in &node.text_lines {
+        if shown.is_some_and(|shown| !line_area(node, fragment).intersects(&shown)) {
+            continue;
+        }
         let owner = fragment.node_id.as_deref().unwrap_or(&node.id);
         let _ = write!(
             out,

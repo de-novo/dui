@@ -307,11 +307,11 @@ pub(super) fn contours(area: &Area) -> Vec<Vec<Point>> {
 }
 
 /// A filled path of contours, with holes where they overlap an odd number of times.
-fn path(contours: &[Vec<Point>]) -> Option<gpui::Path> {
+fn path(contours: &[Vec<Point>]) -> Option<crate::pen::Path> {
     if let Some(path) = crate::transform::polygons(contours) {
         return path;
     }
-    let mut builder = gpui::PathBuilder::fill();
+    let mut builder = crate::pen::PathBuilder::fill();
     for contour in contours {
         let mut points = contour
             .iter()
@@ -325,7 +325,7 @@ fn path(contours: &[Vec<Point>]) -> Option<gpui::Path> {
         }
         builder.close();
     }
-    builder.build().ok()
+    builder.build()
 }
 
 /// What an inset band leaves of `area`: its edges moved inwards. The edge of a hole moves
@@ -374,7 +374,7 @@ pub(super) fn inside_band(area: &Area, width: gpui::Pixels) -> Area {
 }
 
 /// The band of one width along the inside of an area.
-pub(super) fn band(area: &Area, width: gpui::Pixels) -> Option<gpui::Path> {
+pub(super) fn band(area: &Area, width: gpui::Pixels) -> Option<crate::pen::Path> {
     path(&[contours(area), contours(&inside_band(area, width))].concat())
 }
 
@@ -430,7 +430,7 @@ fn fill_solid(
     if let Some(color) = color
         && let Some(path) = path(&contours(area))
     {
-        window.paint_path(path, with_opacity(crate::hsla(color), opacity));
+        crate::pen::path(window, path, with_opacity(crate::hsla(color), opacity));
     }
     true
 }
@@ -493,7 +493,7 @@ impl SharedPainter<'_> {
         for shadow in shadows.iter().filter(|shadow| shadow.inset) {
             if box_shadow::is_band(shadow) {
                 if let Some(band) = band(&shapes.inner, shadow.spread_radius) {
-                    window.paint_path(band, shadow.color);
+                    crate::pen::path(window, band, shadow.color);
                 }
             } else if let Area::Rounded(rect, radii) = &shapes.inner {
                 let layer = std::slice::from_ref(shadow);
@@ -505,7 +505,7 @@ impl SharedPainter<'_> {
             let ring = [contours(&shapes.outer), contours(&shapes.inner)].concat();
             if let Some(ring) = path(&ring) {
                 let color = with_opacity(crate::hsla(stroke.color), opacity);
-                window.paint_path(ring, color);
+                crate::pen::path(window, ring, color);
             }
         }
         true
