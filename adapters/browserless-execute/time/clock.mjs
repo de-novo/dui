@@ -21,12 +21,3 @@ export function noteStyleInputChange() {
 export function advanceVirtualTime(time) {
   virtualNow = Math.max(virtualNow, time);
 }
-
-// Two changes of the source are seconds apart. A page may count on that: the development build of
-// React, for one, forgets after a second how many places of elements it has kept, and keeps
-// none beyond a number. The date stays the declared one.
-const BETWEEN_CHANGES_MS = 2000;
-/** Lets time pass in a page that waited for its server. Timers that are due run late, not never. */
-export function passTimeBetweenChanges() {
-  virtualNow += BETWEEN_CHANGES_MS;
-}

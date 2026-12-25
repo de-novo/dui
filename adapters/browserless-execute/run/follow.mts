@@ -12,7 +12,7 @@ import {
 } from "../network/live-connections.mts";
 import { serverReturned } from "../network/lost-server.mts";
 import { servedStatistics } from "../network/served-origin.mts";
-import { noteStyleInputChange, passTimeBetweenChanges } from "../time/clock.mjs";
+import { noteStyleInputChange } from "../time/clock.mjs";
 import { allowAnimationsAgain } from "../time/script-animations.mjs";
 import { settleAgain } from "../time/time-states.mjs";
 import { forgetReload, nextDocument } from "./navigation.mts";
@@ -70,7 +70,6 @@ export async function followServer(progress: object, write: Write) {
     await serverSpoke();
     const started = wallClockNow();
     const { waitedMs, requests } = servedStatistics;
-    passTimeBetweenChanges();
     settleAgain();
     allowAnimationsAgain();
     noteStyleInputChange();
