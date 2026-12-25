@@ -8,6 +8,7 @@ publish = false
 [features]
 default = ["source-edit"]
 source-edit = ["dui-app/source-edit"]
+mimalloc = ["dep:mimalloc"]
 
 [dependencies]
 # The same built-in faces and shaping engine as the web viewer's cosmic-text.
@@ -45,6 +46,7 @@ tree-sitter-typescript.workspace = true
 url.workspace = true
 regex.workspace = true
 roxmltree.workspace = true
+mimalloc = { version = "3.7.3", default-features = false, optional = true }
 
 [dev-dependencies]
 rusqlite.workspace = true

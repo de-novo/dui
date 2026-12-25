@@ -24,7 +24,34 @@ const ECHO_PAUSES: [Duration; 2] = [Duration::from_millis(250), Duration::from_s
 /// The screens that load now. A change that reaches one of them ends its loading.
 type Taken = Mutex<BTreeMap<String, Cancel>>;
 
+unsafe extern "C" {
+    fn malloc_zone_pressure_relief(zone: *mut std::ffi::c_void, goal: usize) -> usize;
+}
+
+/// Trial: gives empty regions back once, two seconds after all screens have their picture.
+fn relieve_once(inner: Arc<Inner>, cancel: Arc<AtomicBool>) {
+    let mut rests_since = None;
+    while !ended(&cancel) {
+        thread::sleep(Duration::from_millis(200));
+        let rests = inner
+            .lock()
+            .is_some_and(|state| !state.screens.is_any_loading());
+        if !rests {
+            rests_since = None;
+        } else if rests_since.get_or_insert_with(Instant::now).elapsed() > Duration::from_secs(2) {
+            let started = Instant::now();
+            let bytes = unsafe { malloc_zone_pressure_relief(std::ptr::null_mut(), 0) };
+            eprintln!("RELIEF {} MB in {:?}", bytes >> 20, started.elapsed());
+            return;
+        }
+    }
+}
+
 pub(super) fn start(inner: &Arc<Inner>, cancel: &Arc<AtomicBool>) {
+    if std::env::var_os("DUI_TRIAL_RELIEF").is_some() {
+        let (inner, cancel) = (Arc::clone(inner), Arc::clone(cancel));
+        thread::spawn(move || relieve_once(inner, cancel));
+    }
     let taken = Arc::new(Taken::default());
     for loader in 0..LOADERS {
         let (inner, cancel, taken) = (Arc::clone(inner), Arc::clone(cancel), Arc::clone(&taken));
