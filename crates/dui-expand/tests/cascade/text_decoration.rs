@@ -274,7 +274,7 @@ fn inherited_underline_values_materialize_on_children_and_percentages_stay_relat
 }
 
 #[test]
-fn font_dependent_initial_thickness_stays_unresolved() {
+fn initial_thickness_computes_to_auto() {
     let thickness_rule = rule(
         "r1",
         ".card",
@@ -299,10 +299,25 @@ fn font_dependent_initial_thickness_stays_unresolved() {
     let root = element("root@0", "section", "shell", vec![target_node], vec![]);
     let expanded = expand(&model(root, vec![thickness_rule], vec![]), Some(800.0));
     let target = target(&expanded.model);
-    assert!(
-        matches!(style_value(&target, sm::StyleProperty::TextDecorationThickness), Some(sm::StyleValue::Unresolved { reason, refinement, .. }) if reason.contains("font metrics") && refinement.is_none()),
-        "initial auto thickness must stay unresolved and expansion must not pass its keyword refinement to a renderer: {target:#?}"
+    assert_keyword(&target, sm::StyleProperty::TextDecorationThickness, "auto");
+    assert_eq!(expanded.report.refinement_values_removed, 0);
+}
+
+#[test]
+fn legacy_unresolved_decoration_is_not_reparsed_from_text() {
+    let old = direct_declaration(
+        "textDecorationThickness",
+        json!({"kind":"unresolved", "text":"from-font", "reason":"font metrics unavailable",
+               "refinement":{"kind":"keyword","value":"from-font"}}),
+        "text-decoration-thickness:from-font;",
     );
+    let node = element("target@0", "span", "card", vec![], vec![old]);
+    let root = element("root@0", "section", "shell", vec![node], vec![]);
+    let expanded = expand(&model(root, vec![], vec![]), Some(800.0));
+    assert!(matches!(
+        style_value(&target(&expanded.model), sm::StyleProperty::TextDecorationThickness),
+        Some(sm::StyleValue::Unresolved { refinement: None, text, .. }) if text == "from-font"
+    ));
     assert_eq!(expanded.report.refinement_values_removed, 1);
 }
 

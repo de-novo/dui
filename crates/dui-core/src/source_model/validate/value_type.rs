@@ -409,7 +409,7 @@ impl ValueType {
             P::LineHeight => length_or_number(&["normal"]),
             P::TextDecorationColor => color(&[]),
             P::TextDecorationStyle => keywords(&["solid", "double", "dotted", "dashed", "wavy"]),
-            P::TextDecorationThickness => length(&[]),
+            P::TextDecorationThickness => length(&["auto", "from-font"]),
             P::TextUnderlineOffset => length(&["auto"]),
             P::TextDecorationSkipInk => keywords(&["auto", "none", "all"]),
             P::BorderCollapse => keywords(&["collapse", "separate"]),

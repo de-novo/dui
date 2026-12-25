@@ -107,6 +107,9 @@ function assertions(property: string, cell: Cell): Json[] {
     { type: "regionEqual", target: TARGET_STAGE, reference: REFERENCE_STAGE, tolerance: 2 },
   ];
   if (
+    (property === "textDecorationThickness" &&
+      cell.value?.kind === "keyword" &&
+      ["auto", "from-font"].includes(cell.value.keyword)) ||
     property === "backgroundClip" ||
     property === "overflowWrap" ||
     property === "scrollbarWidth" ||

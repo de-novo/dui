@@ -182,8 +182,7 @@ fn text_decoration_without_a_part_resets_it() {
     );
     assert!(matches!(
         value(&omitted, "text-decoration-thickness"),
-        m::StyleValue::Unresolved { reason, refinement: Some(_), .. }
-            if reason.contains("font metrics")
+        m::StyleValue::Keyword { value } if value == "auto"
     ));
 
     let without_line = expand_declaration(
