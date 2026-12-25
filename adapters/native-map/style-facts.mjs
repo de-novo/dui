@@ -2,18 +2,17 @@
 // modifier order, resource resolution and source locations. Never evaluate text.
 import { rustValue } from "./rust.mts";
 import registry from "../../rules/input/native.v1.json" with { type: "json" };
-import { convertShape, hasOnly, SHAPE_KINDS, SET_GROUPS, namedCalls, namedValues, definingInput, familyInput, nativeAliases, nativeBundles, nativeGaps } from "./inputs.mts";
-import { convertKind, NATIVE_GROUPS, NATIVE_KINDS } from "./native-kinds.mjs";
+import { convertShape, hasOnly, SHAPE_KINDS, inputGroups, namedCalls, namedValues, definingInput, familyInput, nativeAliases, nativeBundles, nativeGaps } from "./inputs.mts";
+import { isPlacedElsewhere, PLACED_KINDS } from "./placed-frames.mjs";
 import { groups as drawingGroups, composeForeground } from "./drawing.mts";
-import { ANCHORED_GROUPS } from "./anchored-boxes.mjs";
-import { OPEN_FLUTTER_GROUPS } from "./open-flutter-kinds.mjs";
 import { AUTO_LAYOUT_GROUPS } from "./auto-layout.mjs";
 import { RELATIVE_GROUPS } from "./relative-layout.mjs";
-import { OPEN_PROPERTY_GROUPS } from "./open-property-kinds.mjs";
+import { OPEN_PROPERTY_GROUPS, OPEN_PROPERTY_KINDS } from "./open-property-kinds.mjs";
 import { ANDROID_GROUPS, ANDROID_KINDS, convertAndroid, modelGap, NOTHING } from "./android-kinds.mjs";
-import { outlineGap } from "./apple-outlines.mjs";
+import { outlineBox, outlineClip, outlineGap, shapePath } from "./apple-outlines.mjs";
 import { convertView, VIEW_KINDS } from "./android-views.mjs";
 
+const remainingKinds = { outlineBox, outlineClip, shapePath, ...OPEN_PROPERTY_KINDS, ...PLACED_KINDS };
 const rules = new Map();
 for (const entry of registry.entries) {
   if (rules.has(entry.input)) throw new Error("Duplicate style binding " + entry.input);
@@ -152,7 +151,7 @@ function convertValue(kind, value, unit, values, options = {}) {
     return { kind: "dashPattern", dashes: value.map((n) => ({ value: n, unit })) };
   }
   if (kind === "composeForeground") return composeForeground(convertAndroid, value, unit);
-  if (NATIVE_KINDS.has(kind)) return convertKind(kind, value, unit, options);
+  if (Object.hasOwn(remainingKinds, kind)) return remainingKinds[kind](value, unit, options);
   if (ANDROID_KINDS.has(kind)) return convertAndroid(kind, value, unit, options);
   if (VIEW_KINDS.has(kind)) return convertView(kind, value, unit, options);
   if (kind === "translate") {
@@ -651,7 +650,7 @@ function groupedAxes(entries, sourceForGroup) {
 }
 
 // Groups whose parts are separate properties and whose combiner returns the styles alone.
-const PROPERTY_GROUPS = { ...NATIVE_GROUPS, ...SET_GROUPS, ...ANDROID_GROUPS, ...ANCHORED_GROUPS, ...OPEN_PROPERTY_GROUPS, ...RELATIVE_GROUPS, ...AUTO_LAYOUT_GROUPS, ...OPEN_FLUTTER_GROUPS, ...drawingGroups((...args) => convertAndroid(...args)) };
+const PROPERTY_GROUPS = { ...inputGroups(isPlacedElsewhere), ...ANDROID_GROUPS, ...OPEN_PROPERTY_GROUPS, ...RELATIVE_GROUPS, ...AUTO_LAYOUT_GROUPS, ...drawingGroups((...args) => convertAndroid(...args)) };
 const GROUPS = {
   fontAxisSet: [groupedAxes, "A font variation axis is invalid"],
   androidShadow: [groupedShadow, "Incomplete, ambiguous or invalid native text shadow"],

@@ -224,7 +224,12 @@ pub fn read(
     if !unit.is_null()
         && !matches!(
             kind,
-            "track"
+            "filterBlur"
+                | "filterShadow"
+                | "turn"
+                | "frameOriginY"
+                | "negativeDp"
+                | "track"
                 | "lengthOrNumber"
                 | "castDepth"
                 | "edgeLine"
@@ -253,6 +258,9 @@ pub fn read(
             transforms::read(kind, v, o)?
         }
         "filters" | "flutterFilter" | "boxShadows" | "fill" | "fills" => paint::read(kind, v, o)?,
+        "reservedMargin" | "popoverRoom" | "quarterTurns" | "offsetPart" | "strokeAlign" => {
+            super::placement::read(kind, v, o, element)?
+        }
         "fontFeatures" | "fontAxes" => settings(kind, input)?,
         "fontAxis" => {
             json!({"kind":"fontVariationAxes","axes":[{"tag":o["axis"],"value":v.as_f64()?,"origin":"font-matching"}]})
@@ -294,7 +302,7 @@ pub fn read(
         }
         "combination" => combination(input, options)?,
         "surfaceTint" => tint(v, &sibling("surface")["value"], sibling("height"))?,
-        _ => return None,
+        _ => super::sdk::read(kind, v, unit, o, element)?,
     })
 }
 

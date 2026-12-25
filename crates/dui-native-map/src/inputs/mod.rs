@@ -10,7 +10,9 @@ mod colors;
 pub mod groups;
 mod named;
 mod paint;
+pub mod placement;
 mod register;
+mod sdk;
 pub mod shapes;
 mod transforms;
 
@@ -250,6 +252,11 @@ fn required<'a>(v: &'a F, k: &str) -> Result<&'a str> {
 #[derive(Default, serde::Deserialize)]
 #[serde(default)]
 pub struct ElementInputs {
+    /// Constructor identity supplied by the SDK reader, independent of the value.
+    #[serde(rename = "sdkType")]
+    pub sdk_type: Option<String>,
+    /// An existing constraint or autoresizing mask owns this frame.
+    pub placed: bool,
     pub direction: Option<String>,
     /// Resolved facts keyed by their role in the rule. A role such as
     /// surface can be supplied by the last of several named inputs.
