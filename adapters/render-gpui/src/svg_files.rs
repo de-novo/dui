@@ -5,6 +5,7 @@ use crate::{
     RenderEnv, condition_applies, eval_expr, inline_svg, literal_prop, shared, text_content,
 };
 use serde_json::Value;
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 
 pub(crate) fn xml_escape(text: &str) -> String {
@@ -103,6 +104,22 @@ fn last_declaration<'a>(node: &'a Value, property: &str) -> Option<&'a Value> {
 /// executed page writes on every element. The declaring element speaks for it.
 pub(crate) fn is_inherited_copy(node: &Value, property: &str) -> bool {
     last_declaration(node, property).is_some_and(|item| item["provenance"] == "inherited")
+}
+
+/// A declaration of an element below the root of a drawing, as the rasterizer has to read it.
+/// The rasterizer inherits by itself, and an element a `use` instantiates takes the styles and
+/// the color of the `use` (SVG 2 §5.6.2): a copy of an inherited value is left out, and a
+/// paint with the element's own color says so.
+pub(crate) fn inside_drawing(declaration: &Value) -> Option<Cow<'_, Value>> {
+    match declaration["provenance"].as_str() {
+        Some("inherited") => None,
+        Some("currentColor") => {
+            let mut own = declaration.clone();
+            own["value"] = serde_json::json!({"kind": "keyword", "value": "currentColor"});
+            Some(Cow::Owned(own))
+        }
+        Some(_) | None => Some(Cow::Borrowed(declaration)),
+    }
 }
 
 /// Whether `property` is the untyped copy of the `d` attribute. The rasterizer reads the
@@ -764,9 +781,20 @@ pub(crate) const LETTERS: &str = "image/x-dui-letters";
 pub(crate) fn svg_options(svg: &str) -> usvg::Options<'static> {
     let mut options = usvg::Options {
         image_href_resolver: usvg::ImageHrefResolver {
-            // Pictures inside a drawing stay out, but for the letters the painter itself puts in.
-            resolve_data: Box::new(|kind, data, _| {
-                (kind == LETTERS).then_some(usvg::ImageKind::PNG(data))
+            // A picture that the drawing holds itself is drawn, one behind an address is not
+            // (SVG Integration §2.5). The letters are the painter's own.
+            resolve_data: Box::new(|kind, data, options| {
+                if kind == LETTERS {
+                    return Some(usvg::ImageKind::PNG(data));
+                }
+                let held = usvg::ImageHrefResolver::default_data_resolver();
+                match std::str::from_utf8(&data) {
+                    // A drawing inside has its own need of fonts.
+                    Ok(text) if text.contains("<text") => {
+                        held(kind, data.clone(), &svg_options(text))
+                    }
+                    Ok(_) | Err(_) => held(kind, data, options),
+                }
             }),
             resolve_string: Box::new(|_, _| None),
         },
