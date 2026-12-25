@@ -85,9 +85,25 @@ if (servedMode) {
 const ACCEPT: Record<string, string> = {
   document: "text/html,application/xhtml+xml",
   style: "text/css,*/*;q=0.1",
+  image: "image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5",
 };
+// A server may answer these otherwise than a script of the same address.
+const ANSWERED_APART = new Set(["document", "style", "image", "font"]);
 function keyOf(url: string, destination: string) {
-  return destination === "document" || destination === "style" ? `${destination} ${url}` : url;
+  return ANSWERED_APART.has(destination) ? `${destination} ${url}` : url;
+}
+// The server of a single-page app answers an address that it does not have with the page of the
+// app. That is no image and no font, whatever the page says.
+function isPageInPlace(destination: string, { type, body }: Reply) {
+  if (destination !== "image" && destination !== "font") return false;
+  const isHtml = type?.split(";")[0].trim().toLowerCase() === "text/html";
+  return (
+    isHtml &&
+    Buffer.from(body ?? [])
+      .toString("latin1")
+      .trimStart()
+      .startsWith("<")
+  );
 }
 /** Asks for a resource that will be needed soon; a later read finds it on its way. */
 export function requestServed(url: string, destination = "script") {
@@ -142,7 +158,11 @@ function answerOf(url: string, destination: string): Answer {
     newestScripts.set(new URL(url).pathname, served.file);
     servedStatistics.scripts += 1;
   }
-  noteServedInput(url, destination, served && reply.body);
+  noteServedInput(
+    url,
+    destination,
+    isPageInPlace(destination, reply) ? null : served && reply.body,
+  );
   const answer = {
     served,
     fetched: false,

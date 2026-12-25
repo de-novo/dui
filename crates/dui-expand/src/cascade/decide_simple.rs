@@ -6,7 +6,7 @@ use super::contribution::{Contribution, Rank, contribution};
 use super::custom_properties::same_substituted_border_style;
 use super::element_ctx::ElementCascadeCtx;
 use super::evidence::unproven;
-use super::evidence::{CascadeRollback, Decision, Tri, unresolved_decision};
+use super::evidence::{CandidateRuleIndices, CascadeRollback, Decision, Tri, unresolved_decision};
 use super::precedence::{rank, rollback_excludes_rule};
 use super::rule_lookup::{cached_candidate_rule_indices, rule_index_by_id};
 use super::rule_state::rule_state;
@@ -20,6 +20,23 @@ struct Match<'a> {
     rank: Rank,
     rule_id: String,
     contribution: Contribution<'a>,
+}
+
+/// Where each candidate rule stands in the table, or why there is no decision when the table
+/// does not hold one.
+fn all_rule_indices(
+    ctx: ElementCascadeCtx<'_>,
+    candidates: Candidates<'_>,
+    cached: Option<&CandidateRuleIndices>,
+) -> Result<Vec<usize>, String> {
+    let of_place = |(place, rule_id): (usize, &str)| {
+        cached
+            .and_then(|indices| indices.by_place.get(place).copied().flatten())
+            .or_else(|| rule_index_by_id(ctx.table, ctx.tree.table_identity, rule_id))
+            .ok_or_else(|| format!("candidate rule {rule_id} is missing from the cascade table"))
+    };
+    let rule_ids = candidates.ordered_rule_ids().enumerate();
+    rule_ids.map(of_place).collect()
 }
 
 /// Every candidate declaration that is not proven to miss the element, or why there
@@ -45,17 +62,17 @@ fn matching_declarations<'a>(
             .get(&(ctx.tree.evaluation_scope, ctx.element))
             .cloned()
     });
+    // An element meets fewer rules than most properties have, so go from those of the element.
+    let rule_indices = match (&cached_rule_indices, &state_row) {
+        (Some(indices), Some(row))
+            if candidates.extra_rule_ids.is_none() && indices.are_all_known() =>
+        {
+            indices.among(row.iter().map(|(rule, ..)| *rule))
+        }
+        _ => all_rule_indices(ctx, candidates, cached_rule_indices.as_deref())?,
+    };
     let mut matches = Vec::new();
-    for (position, rule_id) in candidates.ordered_rule_ids().enumerate() {
-        let rule_index = cached_rule_indices
-            .as_ref()
-            .and_then(|indices| indices.get(position).copied().flatten())
-            .or_else(|| rule_index_by_id(ctx.table, ctx.tree.table_identity, rule_id));
-        let Some(rule_index) = rule_index else {
-            return Err(format!(
-                "candidate rule {rule_id} is missing from the cascade table"
-            ));
-        };
+    for rule_index in rule_indices {
         let rule = &ctx.table.rules[rule_index];
         // Reject impossible selectors before walking declarations. A computed
         // row contains every Yes and Unknown rule in table order, including

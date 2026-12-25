@@ -133,83 +133,68 @@ pub(super) fn shorthand_covers(shorthand: &str, css_property: &str) -> bool {
     }
 }
 
+/// The value a declaration gives one of `css_properties`, or the shorthand they are parts of.
+/// Whether it gives one depends on the names it writes alone.
+pub(super) fn declared_value<'a>(
+    declaration: &'a sm::BuiltCssDeclaration,
+    css_properties: &BTreeSet<String>,
+    shorthand_alias: Option<&str>,
+) -> Option<Cow<'a, sm::StyleValue>> {
+    let written = |name: &str| {
+        let mut longhands = declaration.longhands.iter();
+        longhands.find(|longhand| longhand.css_property == name)
+    };
+    let direct = declaration
+        .longhands
+        .iter()
+        .find(|longhand| css_properties.contains(&longhand.css_property))
+        .or_else(|| shorthand_alias.and_then(written))
+        .or_else(|| {
+            declaration
+                .omitted_longhand_resets
+                .iter()
+                .find(|longhand| css_properties.contains(&longhand.css_property))
+        });
+    if let Some(longhand) = direct {
+        return Some(Cow::Borrowed(&longhand.value));
+    }
+    let own = written(&declaration.css_property);
+    // CSS's background shorthand participates in background-color even when the
+    // shorthand cannot be decomposed locally. The opaque text remains unresolved:
+    // it is evidence that the cascade participant exists, never a guessed color.
+    if declaration.css_property == "background" && css_properties.contains("background-color") {
+        return own
+            .map(|longhand| Cow::Borrowed(&longhand.value))
+            .or_else(|| {
+                Some(Cow::Owned(sm::StyleValue::Unresolved {
+                    text: declaration.from.text.clone(),
+                    reason: "Cannot decompose CSS shorthand locally".into(),
+                    refinement: None,
+                }))
+            });
+    }
+    own.filter(|_| {
+        let mut wanted = css_properties.iter();
+        wanted.any(|property| shorthand_covers(&declaration.css_property, property))
+    })
+    .map(|longhand| Cow::Borrowed(&longhand.value))
+}
+
+/// What the last declaration of `css_properties` in the rule contributes.
 pub(super) fn contribution<'a>(
     rule: &'a sm::BuiltCssRule,
     css_properties: &BTreeSet<String>,
     shorthand_alias: Option<&str>,
 ) -> Option<Contribution<'a>> {
-    let mut best: Option<Contribution<'a>> = None;
-    for (declaration_index, declaration) in rule.declarations.iter().enumerate() {
-        let direct = declaration
-            .longhands
-            .iter()
-            .find(|longhand| css_properties.contains(&longhand.css_property))
-            .or_else(|| {
-                shorthand_alias.and_then(|alias| {
-                    declaration
-                        .longhands
-                        .iter()
-                        .find(|longhand| longhand.css_property == alias)
-                })
-            });
-        let reset = declaration
-            .omitted_longhand_resets
-            .iter()
-            .find(|longhand| css_properties.contains(&longhand.css_property));
-        let selected = match (direct, reset) {
-            (Some(longhand), _) => Some(Cow::Borrowed(&longhand.value)),
-            (None, Some(longhand)) => Some(Cow::Borrowed(&longhand.value)),
-            (None, None) => None,
-        };
-        // CSS's background shorthand participates in background-color even when the
-        // shorthand cannot be decomposed locally. The opaque text remains unresolved:
-        // it is evidence that the cascade participant exists, never a guessed color.
-        let selected = selected.or_else(|| {
-            if declaration.css_property == "background"
-                && css_properties.contains("background-color")
-            {
-                declaration
-                    .longhands
-                    .iter()
-                    .find(|longhand| longhand.css_property == "background")
-                    .map(|longhand| Cow::Borrowed(&longhand.value))
-                    .or(Some(Cow::Owned(sm::StyleValue::Unresolved {
-                        text: declaration.from.text.clone(),
-                        reason: "Cannot decompose CSS shorthand locally".into(),
-                        refinement: None,
-                    })))
-            } else if css_properties
-                .iter()
-                .any(|property| shorthand_covers(&declaration.css_property, property))
-                && declaration
-                    .longhands
-                    .iter()
-                    .any(|longhand| longhand.css_property == declaration.css_property)
-            {
-                declaration
-                    .longhands
-                    .iter()
-                    .find(|longhand| longhand.css_property == declaration.css_property)
-                    .map(|longhand| Cow::Borrowed(&longhand.value))
-            } else {
-                None
-            }
-        });
-        if let Some(value) = selected {
-            let candidate = Contribution {
-                value,
-                from: &declaration.from,
-                declaration_css_property: declaration.css_property.as_str(),
-                declaration_index,
-                important: declaration.important,
-            };
-            if best
-                .as_ref()
-                .is_none_or(|old| candidate.declaration_index >= old.declaration_index)
-            {
-                best = Some(candidate);
-            }
-        }
-    }
-    best
+    let mut declarations = rule.declarations.iter().enumerate().rev();
+    declarations.find_map(|(declaration_index, declaration)| {
+        let value = declared_value(declaration, css_properties, shorthand_alias)?;
+        Some(Contribution {
+            value,
+            from: &declaration.from,
+            declaration_css_property: declaration.css_property.as_str(),
+            declaration_index,
+            important: declaration.important,
+        })
+    })
 }
