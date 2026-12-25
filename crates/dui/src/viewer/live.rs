@@ -171,11 +171,17 @@ pub(super) struct TooManySizes;
 
 impl LiveServer {
     pub(super) fn new(origin: Url) -> Self {
+        Self::nth(origin, 0)
+    }
+
+    /// The server that a run is shown from after `number` others. Its revisions are higher than
+    /// theirs, so that everything of it is news for a viewer that has heard them.
+    pub(super) fn nth(origin: Url, number: u64) -> Self {
         Self {
             views: Arc::default(),
             common: Arc::new(Common {
                 origin,
-                revision: AtomicU64::new(0),
+                revision: AtomicU64::new(number << 32),
                 sizes: AtomicUsize::new(0),
             }),
         }

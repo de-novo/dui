@@ -1,7 +1,11 @@
 //! Owns what the server remembers between requests.
 
 use super::{
-    http::Response, live::LiveServer, opened_archive::OpenedArchive, sessions::HotSessions,
+    http::Response,
+    live::LiveServer,
+    opened_archive::OpenedArchive,
+    server_search::{ServerSearch, Servers},
+    sessions::HotSessions,
 };
 use serde_json::Value;
 use std::{
@@ -32,6 +36,10 @@ pub(super) struct ViewerState {
     pub(super) execution_assets: tempfile::TempDir,
     /// The developer's running server, when `dui open` was given one.
     pub(super) live: Option<LiveServer>,
+    /// The searches for a server that `dui open` was not given, by run. None for a run that its
+    /// project has a newer one of.
+    pub(super) searches: BTreeMap<String, Option<ServerSearch>>,
+    pub(super) servers: Servers,
 }
 
 impl Drop for ViewerState {
@@ -63,5 +71,7 @@ pub(super) fn new_state(
         execution_enabled,
         execution_assets,
         live: None,
+        searches: BTreeMap::new(),
+        servers: Servers::default(),
     }
 }

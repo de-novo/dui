@@ -16,6 +16,9 @@ pub(super) struct ArchiveEntry {
     pub(super) root: PathBuf,
     pub(super) run: Value,
     report_time: Option<u64>,
+    /// The folder of the project, when it is on this computer.
+    project: Option<PathBuf>,
+    saved: Option<u64>,
 }
 
 pub(super) fn sha256_hex(input: &str) -> String {
@@ -126,6 +129,7 @@ fn archive_entry(state: &ViewerState, projects: Option<&Path>, root: PathBuf) ->
         "glyphFonts": true,
         "responsiveAvailable": can_open_live(state, project_path.as_deref(), &root),
     });
+    let saved = meta.as_ref().and_then(|m| m["timestampMs"].as_u64());
     let mut report_time = None;
     if let Some(meta) = meta.filter(|m| m["projectId"].is_string()) {
         run["comments"] = json!(format!("{key}/comments.json"));
@@ -133,13 +137,15 @@ fn archive_entry(state: &ViewerState, projects: Option<&Path>, root: PathBuf) ->
         // only offers comment writes and live polling on this server.
         run["writableComments"] = json!(true);
         if root.join("report.json").is_file() {
-            report_time = meta["timestampMs"].as_u64();
+            report_time = saved;
         }
     }
     ArchiveEntry {
         root,
         run,
         report_time,
+        project: project_path,
+        saved,
     }
 }
 
@@ -175,6 +181,16 @@ pub(super) fn list_archives(state: &ViewerState) -> Vec<ArchiveEntry> {
         }
     }
     entries
+}
+
+/// The project of the run `key`, when no other listed run of that project is newer.
+pub(super) fn project_of_latest(state: &ViewerState, key: &str) -> Option<PathBuf> {
+    let entries = list_archives(state);
+    let entry = entries.iter().find(|entry| entry.run["key"] == key)?;
+    let project = entry.project.as_ref()?;
+    let is_newer =
+        |other: &ArchiveEntry| other.project.as_ref() == Some(project) && other.saved > entry.saved;
+    (!entries.iter().any(is_newer)).then(|| project.clone())
 }
 
 // Keep the requested order, using the preceding saved report in each

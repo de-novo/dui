@@ -1,8 +1,10 @@
 //! The HTTP client for servers on this computer. It asks nobody else: the address is always the
 //! loopback one, and a redirect to another origin is an error.
 
+mod listeners;
 mod server;
 
+pub use listeners::{Listener, listeners};
 pub use server::Server;
 use std::{
     io::{Error, ErrorKind, Read as _, Write as _},
@@ -44,9 +46,19 @@ impl std::error::Error for Failure {}
 
 /// What `server` answers for `path`, loaded as `destination` (Fetch standard).
 pub fn get(server: Server, path: &str, destination: &str) -> Result<Answer, Failure> {
+    get_within(server, path, destination, ANSWER_TIMEOUT)
+}
+
+/// The same, from a server that may be silent no longer than `patience`.
+pub fn get_within(
+    server: Server,
+    path: &str,
+    destination: &str,
+    patience: Duration,
+) -> Result<Answer, Failure> {
     let mut path = path.to_owned();
     for _ in 0..REDIRECTS {
-        let (status, headers, body) = request(server, &path, destination)
+        let (status, headers, body) = request(server, &path, destination, patience)
             .map_err(|error| Failure::Unreachable(error.to_string()))?;
         if (300..400).contains(&status)
             && let Some(location) = header(&headers, "location")
@@ -82,10 +94,11 @@ fn request(
     server: Server,
     path: &str,
     destination: &str,
+    patience: Duration,
 ) -> std::io::Result<(u16, Headers, Vec<u8>)> {
     let mut attempt = 1;
     loop {
-        match request_once(server, path, destination) {
+        match request_once(server, path, destination, patience) {
             Err(error)
                 if attempt < ATTEMPTS
                     && matches!(
@@ -113,9 +126,10 @@ fn request_once(
     server: Server,
     path: &str,
     destination: &str,
+    patience: Duration,
 ) -> std::io::Result<(u16, Headers, Vec<u8>)> {
     let mut stream = server.connect()?;
-    stream.set_read_timeout(Some(ANSWER_TIMEOUT))?;
+    stream.set_read_timeout(Some(patience))?;
     // In one piece: a write for each part of the text would be a packet for each.
     let request = format!(
         "GET {path} HTTP/1.1\r\nHost: {server}\r\nAccept: {}\r\nSec-Fetch-Dest: {destination}\r\nAccept-Encoding: identity\r\nUser-Agent: dui\r\nConnection: close\r\n\r\n",

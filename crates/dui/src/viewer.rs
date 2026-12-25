@@ -17,6 +17,7 @@ mod live;
 mod opened_archive;
 mod run_list;
 mod server;
+mod server_search;
 mod sessions;
 mod snapshots;
 mod state;

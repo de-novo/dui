@@ -3,11 +3,15 @@
 use super::built;
 use crate::viewer::{
     http::{JSON, NO_STORE, Request, Response},
+    json_file::read_optional_json,
     live::{Frame, LiveServer, ScreenSource, Shown, TooManySizes},
-    run_list::find_run,
+    run_list::{find_run, project_of_latest},
+    server_search::ServerSearch,
     sessions::start_hot_session,
     state::{SharedState, lock},
 };
+use serde_json::Value;
+use std::path::Path;
 
 fn require_viewer(request: &Request) -> Result<(), Response> {
     request.require_same_origin()?;
@@ -23,8 +27,22 @@ fn require_viewer(request: &Request) -> Result<(), Response> {
 
 pub(super) fn answer(request: &Request, state: &SharedState) -> Result<Response, Response> {
     require_viewer(request)?;
-    let Some(live) = lock(state)?.live.clone() else {
-        return built::answer(request, state);
+    let given = lock(state)?.live.clone();
+    let live = match given {
+        Some(live) => live,
+        None => {
+            let search = search(request, state)?;
+            let found = || search.as_ref().and_then(ServerSearch::server);
+            if let Some(live) = found() {
+                live
+            } else {
+                let built = built::answer(request, state, || found().is_some())?;
+                match found() {
+                    Some(live) => live,
+                    None => return Ok(built),
+                }
+            }
+        }
     };
     let shown = shown(request)?;
     if !live.show(&shown) {
@@ -40,22 +58,58 @@ pub(super) fn answer(request: &Request, state: &SharedState) -> Result<Response,
 
 /// The model of one numbered picture; a newer picture replaces it.
 pub(super) fn model(request: &Request, state: &SharedState) -> Result<Response, Response> {
-    let live = server(request, state)?;
+    require_viewer(request)?;
+    let servers = servers(state)?;
     request
         .query
         .get("number")
         .and_then(|number| number.parse().ok())
-        .and_then(|number| live.model(number))
+        .and_then(|number| servers.iter().find_map(|live| live.model(number)))
         .map(|bytes| Response::new(200, JSON, NO_STORE, bytes.to_vec()))
         .ok_or_else(|| Response::error(404, "picture-replaced"))
 }
 
-fn server(request: &Request, state: &SharedState) -> Result<LiveServer, Response> {
-    require_viewer(request)?;
-    lock(state)?
+/// The servers that pictures come from.
+fn servers(state: &SharedState) -> Result<Vec<LiveServer>, Response> {
+    let state = lock(state)?;
+    let found = state.searches.values().flatten();
+    let servers: Vec<_> = state
         .live
-        .clone()
-        .ok_or_else(|| Response::error(404, "no-server"))
+        .iter()
+        .cloned()
+        .chain(found.filter_map(ServerSearch::server))
+        .collect();
+    if servers.is_empty() {
+        return Err(Response::error(404, "no-server"));
+    }
+    Ok(servers)
+}
+
+/// The search for the server of the asked run. An older run stays as it was when it was made, to
+/// be compared with; the server has what its project is now.
+fn search(request: &Request, state: &SharedState) -> Result<Option<ServerSearch>, Response> {
+    let mut state = lock(state)?;
+    if !state.execution_enabled {
+        return Ok(None);
+    }
+    let Some((run, archive)) = find_run(&mut state, request.given("run")) else {
+        return Ok(None);
+    };
+    if let Some(known) = state.searches.get(&run) {
+        return Ok(known.clone());
+    }
+    let search = project_of_latest(&state, &run)
+        .map(|project| ServerSearch::new(&project, &routes(&archive), state.servers.clone()));
+    state.searches.insert(run, search.clone());
+    Ok(search)
+}
+
+/// The paths of the screens in the saved model.
+fn routes(archive: &Path) -> Vec<String> {
+    let model = read_optional_json(&archive.join("source-model.json")).unwrap_or_default();
+    let screens = model["screens"].as_array().into_iter().flatten();
+    let route = |screen: &Value| screen["route"].as_str().map(str::to_owned);
+    screens.filter_map(route).collect()
 }
 
 /// What the viewer draws, and the screen it shows. One that does not name itself is the same as

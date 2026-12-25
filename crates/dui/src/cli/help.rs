@@ -9,8 +9,10 @@ A RUN_DIR is a run's output directory (it contains graph.json).
 
 Options:
   --port PORT   Bind a fixed port (default: any free port)
-  --server ORIGIN  Follow the running local server of the project: the shown screen is
-                redrawn after every change the server sends (for example http://localhost:5173)
+  --server ORIGIN  Follow this running local server of the project (for example
+                http://localhost:5173): the shown screen is redrawn after every change it sends.
+                Without it dui finds the server that runs in the project's folder by itself,
+                also when it starts later
   --viewer gpui|canvas  Prefer GPUI when available or force Canvas (default: DUI_VIEWER or gpui)
   --no-browser  Alias for --no-open
   --no-open     Print the URL without launching a browser (the default for dui serve)

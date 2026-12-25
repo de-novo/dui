@@ -19,8 +19,12 @@ use std::{
 const LONG_POLL: Duration = Duration::from_secs(8);
 const LOOK: Duration = Duration::from_secs(1);
 
-/// Answers as soon as it is something else than what the viewer has heard.
-pub(super) fn answer(request: &Request, state: &SharedState) -> Result<Response, Response> {
+/// Answers as soon as it is something else than what the viewer has heard, or `is_over`.
+pub(super) fn answer(
+    request: &Request,
+    state: &SharedState,
+    is_over: impl Fn() -> bool,
+) -> Result<Response, Response> {
     let run = request.given("run");
     let (_, archive) =
         find_run(&mut *lock(state)?, run).ok_or_else(|| Response::error(404, "run-not-found"))?;
@@ -42,7 +46,10 @@ pub(super) fn answer(request: &Request, state: &SharedState) -> Result<Response,
     let deadline = Instant::now() + LONG_POLL;
     let reason = loop {
         let reason = newer_than_pictures(&project, pictured);
-        if since != Some(revision(reason.as_deref())) || Instant::now() + LOOK > deadline {
+        if since != Some(revision(reason.as_deref()))
+            || is_over()
+            || Instant::now() + LOOK > deadline
+        {
             break reason;
         }
         thread::sleep(LOOK);
