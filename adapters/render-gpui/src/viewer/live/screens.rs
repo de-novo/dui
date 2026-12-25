@@ -1,6 +1,6 @@
 //! What the server said last about each screen, and what a viewer says over its picture.
 
-use super::{LiveAnswer, LiveCondition};
+use super::{LiveCondition, LiveNews, LivePicture};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
@@ -9,12 +9,15 @@ const REASON_LINES: usize = 8;
 
 /// The screens that the server said something about.
 #[derive(Default)]
-pub struct LiveScreens(BTreeMap<String, LivePicture>);
+pub struct LiveScreens(BTreeMap<String, LiveScreen>);
 
 /// Which picture of a screen is shown, and whether it is what the server has now.
 #[derive(Default)]
-struct LivePicture {
-    condition: LiveCondition,
+struct LiveScreen {
+    /// What the server said last.
+    said: LiveCondition,
+    /// The server has a picture that is not drawn yet.
+    awaited: bool,
     number: Option<u64>,
     times: Value,
     /// Why the newest picture of the server is not the shown one, until another one comes.
@@ -63,33 +66,32 @@ impl LiveScreens {
         self.0.clear();
     }
 
-    /// Takes an answer in. A new picture goes to `draw`; one that cannot be read or drawn
-    /// leaves the old picture and is the reason why, also when the server names it again.
+    /// Takes in what the server said, before the pictures that go with it are there.
+    pub fn hear(&mut self, news: Vec<LiveNews>) {
+        for news in news {
+            let live = self.0.entry(news.screen).or_default();
+            live.said = news.condition;
+            live.awaited = news.awaited;
+        }
+    }
+
+    /// Takes a picture in, which goes to `draw`; one that cannot be read or drawn leaves the
+    /// old picture and is the reason why, also when the server names it again.
     pub fn take<P>(
         &mut self,
-        answer: LiveAnswer<P>,
+        new: LivePicture<P>,
         now_ms: fn() -> f64,
         draw: impl FnOnce(&str, P) -> Result<(), String>,
     ) {
-        let live = self.0.entry(answer.screen.clone()).or_default();
-        live.condition = answer.condition;
-        if let Some((number, picture, times)) = answer.picture {
-            let started = now_ms();
-            live.refused = picture
-                .and_then(|picture| draw(&answer.screen, picture))
-                .err();
-            if live.refused.is_none() {
-                live.number = Some(number);
-                live.times = times;
-                live.times["layoutMs"] = json!(now_ms() - started);
-            }
-        }
-        let has_picture = match live.condition {
-            LiveCondition::Current | LiveCondition::Silent(_) => true,
-            LiveCondition::Loading | LiveCondition::Failed(_) | LiveCondition::Unbuilt(_) => false,
-        };
-        if has_picture && let Some(reason) = &live.refused {
-            live.condition = LiveCondition::Failed(reason.clone());
+        let started = now_ms();
+        let drawn = new.picture.and_then(|picture| draw(&new.screen, picture));
+        let live = self.0.entry(new.screen).or_default();
+        live.awaited = false;
+        live.refused = drawn.err();
+        if live.refused.is_none() {
+            live.number = Some(new.number);
+            live.times = new.times;
+            live.times["layoutMs"] = json!(now_ms() - started);
         }
     }
 
@@ -102,7 +104,7 @@ impl LiveScreens {
     /// change is on its way.
     pub fn settled(&self, screen: &str) -> Option<(u64, bool)> {
         let live = self.0.get(screen)?;
-        let current = match live.condition {
+        let current = match live.condition() {
             LiveCondition::Loading => return None,
             LiveCondition::Current | LiveCondition::Silent(_) => true,
             LiveCondition::Failed(_) | LiveCondition::Unbuilt(_) => false,
@@ -134,9 +136,26 @@ impl LiveScreens {
     }
 }
 
-impl LivePicture {
+impl LiveScreen {
+    /// The condition of the shown picture.
+    fn condition(&self) -> LiveCondition {
+        match &self.said {
+            LiveCondition::Current | LiveCondition::Silent(_) if self.awaited => {
+                LiveCondition::Loading
+            }
+            LiveCondition::Current | LiveCondition::Silent(_) => {
+                let refused = self.refused.clone().map(LiveCondition::Failed);
+                refused.unwrap_or_else(|| self.said.clone())
+            }
+            LiveCondition::Loading | LiveCondition::Failed(_) | LiveCondition::Unbuilt(_) => {
+                self.said.clone()
+            }
+        }
+    }
+
     fn report(&self, screen: &str) -> Value {
-        let reason = match &self.condition {
+        let condition = self.condition();
+        let reason = match &condition {
             LiveCondition::Failed(reason)
             | LiveCondition::Silent(reason)
             | LiveCondition::Unbuilt(reason) => Some(reason),
@@ -144,7 +163,7 @@ impl LivePicture {
         };
         json!({
             "screen": screen,
-            "condition": self.condition.name(),
+            "condition": condition.name(),
             "reason": reason,
             "number": self.number,
             "times": self.times,
@@ -152,13 +171,15 @@ impl LivePicture {
     }
 
     fn notice(&self) -> Option<LiveNotice> {
-        match (&self.condition, self.number) {
-            (LiveCondition::Current, _) | (LiveCondition::Loading, None) => None,
-            (LiveCondition::Loading, Some(_)) => Some(LiveNotice::Loading),
-            (LiveCondition::Silent(reason), _) => Some(LiveNotice::Silent(lines(reason))),
-            (LiveCondition::Failed(reason), Some(_)) => Some(LiveNotice::Old(lines(reason))),
-            (LiveCondition::Failed(reason), None) => Some(LiveNotice::NotShown(lines(reason))),
-            (LiveCondition::Unbuilt(reason), _) => Some(LiveNotice::Unbuilt(lines(reason))),
+        // While the first picture of the server is on its way, the archived one stands there.
+        let any = self.number.is_some() || self.awaited;
+        match self.condition() {
+            LiveCondition::Current => None,
+            LiveCondition::Loading => self.number.map(|_| LiveNotice::Loading),
+            LiveCondition::Silent(reason) => Some(LiveNotice::Silent(lines(&reason))),
+            LiveCondition::Failed(reason) if any => Some(LiveNotice::Old(lines(&reason))),
+            LiveCondition::Failed(reason) => Some(LiveNotice::NotShown(lines(&reason))),
+            LiveCondition::Unbuilt(reason) => Some(LiveNotice::Unbuilt(lines(&reason))),
         }
     }
 }
@@ -176,11 +197,10 @@ mod tests {
 
     #[test]
     fn a_picture_that_is_not_what_the_source_says_is_labelled_old() {
-        let picture = |condition: LiveCondition, number: Option<u64>| LivePicture {
-            condition,
+        let picture = |said: LiveCondition, number: Option<u64>| LiveScreen {
+            said,
             number,
-            times: Value::Null,
-            refused: None,
+            ..LiveScreen::default()
         };
         let failed = LiveCondition::Failed("a.tsx:3:7\n  ---\nmissing bracket".to_owned());
         let reason = ["a.tsx:3:7", "missing bracket"].map(str::to_owned).to_vec();
@@ -219,13 +239,20 @@ mod tests {
         let mut hear = |condition: &LiveCondition,
                         read: Option<(u64, Result<(), String>)>,
                         drawn: Result<(), String>| {
-            let times = json!({"asked": ["/hot"], "layoutRefutes": "x"});
-            let answer = LiveAnswer {
+            screens.hear(vec![LiveNews {
                 screen: "home".to_owned(),
                 condition: condition.clone(),
-                picture: read.map(|(number, read)| (number, read, times)),
-            };
-            screens.take(answer, || 0.0, |_, ()| drawn);
+                awaited: read.is_some(),
+            }]);
+            if let Some((number, picture)) = read {
+                let picture = LivePicture {
+                    screen: "home".to_owned(),
+                    number,
+                    picture,
+                    times: json!({"asked": ["/hot"], "layoutRefutes": "x"}),
+                };
+                screens.take(picture, || 0.0, |_, ()| drawn);
+            }
             screens.report()[0].clone()
         };
         let old = |reason: &str| (json!("failed"), json!(1), json!(reason));
@@ -255,5 +282,37 @@ mod tests {
         assert!(screens.requests("other").is_empty());
         assert_eq!(screens.refuted_size("home"), Some("x"));
         assert!(screens.notice("home").is_none() && screens.notice("other").is_none());
+    }
+
+    #[test]
+    fn what_the_server_said_stands_before_its_picture_is_drawn() {
+        let mut screens = LiveScreens::default();
+        let mut hear = |condition: LiveCondition, awaited: bool| {
+            screens.hear(vec![LiveNews {
+                screen: "home".to_owned(),
+                condition,
+                awaited,
+            }]);
+            (screens.notice("home"), screens.settled("home"))
+        };
+        let failed = || LiveCondition::Failed("missing bracket".to_owned());
+        let old = Some(LiveNotice::Old(vec!["missing bracket".to_owned()]));
+        // The archived picture stands there until the first one of the server is drawn.
+        assert_eq!(hear(LiveCondition::Current, true), (None, None));
+        assert_eq!(hear(failed(), true), (old.clone(), None));
+        let live = screens.0.get_mut("home").expect("the screen");
+        (live.number, live.awaited) = (Some(1), false);
+        let mut hear = |condition: LiveCondition, awaited: bool| {
+            screens.hear(vec![LiveNews {
+                screen: "home".to_owned(),
+                condition,
+                awaited,
+            }]);
+            (screens.notice("home"), screens.settled("home"))
+        };
+        assert_eq!(hear(LiveCondition::Current, false), (None, Some((1, true))));
+        let loading = (Some(LiveNotice::Loading), None);
+        assert_eq!(hear(LiveCondition::Current, true), loading);
+        assert_eq!(hear(failed(), false), (old, Some((1, false))));
     }
 }

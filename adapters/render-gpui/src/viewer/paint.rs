@@ -14,6 +14,9 @@ use std::time::Duration;
 /// takes longer.
 const BETWEEN_LAYOUTS: Duration = Duration::from_millis(100);
 
+/// How long a layout waits for a moment without other work.
+const PATIENCE: Duration = Duration::from_millis(500);
+
 /// What one pass over the map painted.
 #[derive(Default)]
 pub(super) struct Painted {
@@ -208,8 +211,8 @@ impl Viewer {
         self.camera.frame(rect).intersects(&canvas)
     }
 
-    /// Draws one of the screens that came into view without a picture; another frame draws the
-    /// next one, so that the map stays usable meanwhile. None is drawn while the map moves.
+    /// Sees to the screens that came into view without a picture. None is laid out while the
+    /// map moves.
     pub(super) fn draw_waiting(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let rect_at = self.card_rects();
         let mut in_view: Vec<_> = self
@@ -221,15 +224,38 @@ impl Viewer {
             .collect();
         in_view.sort_by_key(|card| Some(*card) != self.selected);
         self.archive.show(in_view);
-        let rests = self.map_rests(cx);
-        // A layout takes long, so whoever waits sees each screen before the next one is laid out.
-        if rests && self.pictures_ready.get() {
-            self.laying_out = self.archive.draw_next(&self.env, &(&*window).into());
+        if !self.map_rests(cx) {
+            return;
         }
-        if rests && self.laying_out {
+        // A layout takes long, so whoever waits sees each screen before the next one is laid out.
+        if self.pictures_ready.get() {
+            self.laying_out = self.archive.next_to_draw().is_some();
+            self.lay_out_when_idle(window, cx);
+        } else if self.laying_out {
             // What is asked for while a frame is made does not make another one.
             cx.on_next_frame(window, |_, _, cx| cx.notify());
         }
+    }
+
+    /// Lays one waiting screen out when nothing else is to do: what the server says about a save
+    /// passes first. The next frame sees to the screen after it.
+    fn lay_out_when_idle(&mut self, window: &Window, cx: &mut Context<Self>) {
+        if !self.laying_out || self.live_awaited || self.layout_due {
+            return;
+        }
+        self.layout_due = true;
+        let (view, mut cx) = (cx.weak_entity(), window.to_async(cx));
+        let executor = cx.foreground_executor().clone();
+        let work = async move {
+            let _ = view.update_in(&mut cx, |view, window, cx| {
+                view.layout_due = false;
+                if view.rest.rests() && !view.live_awaited {
+                    view.archive.draw_next(&view.env, &(&*window).into());
+                }
+                cx.notify();
+            });
+        };
+        executor.spawn_when_idle(Some(PATIENCE), work).detach();
     }
 
     pub(super) fn paint(&self, window: &mut Window, cx: &mut App) {

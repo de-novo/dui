@@ -242,10 +242,14 @@ pub struct Viewer {
     pictures_ready: std::cell::Cell<bool>,
     /// Whether screens in view wait for their layout, as of the last one that was drawn.
     laying_out: bool,
+    /// Whether one of them is laid out as soon as nothing else is to do.
+    layout_due: bool,
     /// What the renderer could not draw on each card the last time it was painted, by
     /// archive generation and card.
     paint_failures: std::cell::RefCell<BTreeMap<(u64, usize), Vec<crate::raster::Failure>>>,
     live: live::LiveScreens,
+    /// Whether the server's picture of a screen in view is on its way.
+    live_awaited: bool,
 }
 
 impl Viewer {
@@ -356,8 +360,10 @@ impl Viewer {
             status,
             pictures_ready: std::cell::Cell::new(true),
             laying_out: false,
+            layout_due: false,
             paint_failures: Default::default(),
             live: live::LiveScreens::default(),
+            live_awaited: false,
         }
     }
 

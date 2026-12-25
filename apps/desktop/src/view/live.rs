@@ -8,7 +8,7 @@ use crate::{
 };
 use dui_render_gpui::viewer::{
     ProjectEntry,
-    live::{self, LiveAnswer, LiveNotice, LiveQuery, LiveScreens, LiveView},
+    live::{self, LiveNews, LiveNotice, LivePicture, LiveQuery, LiveScreens, LiveView},
 };
 use gpui_kit::{Context, TaskExt, Window};
 use serde_json::Value;
@@ -134,6 +134,18 @@ impl DuiDesktopView {
         live.screens.notice(&name)
     }
 
+    /// What the server showed at the size of the shown screen, which it forgets at another width.
+    fn live_at_its_size(&mut self) -> Option<(&mut Live, (u32, u32))> {
+        let size = self.live_query()?.viewport;
+        let live = self.live.as_mut()?;
+        if live.width != size.0 {
+            live.width = size.0;
+            live.screens.clear();
+            live.pictures.clear();
+        }
+        Some((live, size))
+    }
+
     pub fn error(&self) -> Option<String> {
         self.error_message.clone()
     }
@@ -168,28 +180,33 @@ impl LiveView for DuiDesktopView {
         })
     }
 
+    /// Each screen has its own window here, so only the shown one is seen.
+    fn live_in_view(&self) -> Vec<String> {
+        let shown = self.live_query().map(|query| query.screen);
+        shown.into_iter().collect()
+    }
+
+    fn hear_live(&mut self, news: Vec<LiveNews>, cx: &mut Context<Self>) {
+        if let Some((live, _)) = self.live_at_its_size() {
+            live.screens.hear(news);
+            cx.notify();
+        }
+    }
+
     /// The map, its selection and its place stay as they are.
-    fn apply_live(
+    fn draw_live(
         &mut self,
-        answer: LiveAnswer<RunModel>,
+        picture: LivePicture<RunModel>,
         now_ms: fn() -> f64,
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Some((width, height)) = self.live_query().map(|query| query.viewport) else {
-            return;
-        };
         let (scale, text, lang) = (self.card_scale, self.card_text.clone(), self.lang);
-        let Some(live) = &mut self.live else {
+        let Some((live, (width, height))) = self.live_at_its_size() else {
             return;
         };
-        if live.width != width {
-            live.width = width;
-            live.screens.clear();
-            live.pictures.clear();
-        }
         let pictures = &mut live.pictures;
-        live.screens.take(answer, now_ms, |name, model| {
+        live.screens.take(picture, now_ms, |name, model| {
             let card = model_card::card_for_screen(&model, name, "", (width, height), scale, text);
             if let CardModel::Unrenderable(reason) = &card {
                 return Err(lang.unpainted(reason));
@@ -213,7 +230,13 @@ mod tests {
     };
     use serde_json::json;
     use std::{
-        cell::RefCell, collections::VecDeque, fs, future, path::Path, rc::Rc, time::Duration,
+        cell::RefCell,
+        collections::VecDeque,
+        fs, future,
+        path::Path,
+        rc::Rc,
+        task::{Poll, Waker},
+        time::Duration,
     };
 
     /// A model whose one screen says `words`.
@@ -241,10 +264,11 @@ mod tests {
     /// The number of a picture that never comes.
     const STUCK: u64 = 7;
 
-    /// Gives its answers one after another, an error for `null`, then none.
+    /// Gives its answers one after another, an error for `null`, then waits for more.
     #[derive(Clone)]
     struct Script {
         answers: Rc<RefCell<VecDeque<Value>>>,
+        waits: Rc<RefCell<Option<Waker>>>,
         asked: Rc<RefCell<Vec<String>>>,
         loaded: Rc<RefCell<Vec<String>>>,
     }
@@ -261,11 +285,16 @@ mod tests {
                 return Ok(model(&format!("picture {number}")));
             }
             self.asked.borrow_mut().push(path.to_owned());
-            let next = self.answers.borrow_mut().pop_front();
-            match next {
-                Some(Value::Null) => Err("no server".to_owned()),
-                Some(answer) => Ok(answer.to_string()),
-                None => future::pending().await,
+            let next = future::poll_fn(|cx| match self.answers.borrow_mut().pop_front() {
+                Some(answer) => Poll::Ready(answer),
+                None => {
+                    *self.waits.borrow_mut() = Some(cx.waker().clone());
+                    Poll::Pending
+                }
+            });
+            match next.await {
+                Value::Null => Err("no server".to_owned()),
+                answer => Ok(answer.to_string()),
             }
         }
 
@@ -323,6 +352,7 @@ mod tests {
         let (handle, view) = snapshot::open_offscreen(&mut cx, opts).expect("window");
         let script = Script {
             answers: Rc::new(RefCell::new(answers.into())),
+            waits: Rc::default(),
             asked: Rc::default(),
             loaded: Rc::default(),
         };
@@ -347,6 +377,17 @@ mod tests {
             view,
             script,
             _home: home,
+        }
+    }
+
+    impl Followed {
+        /// The server says one more thing after all that it said before was taken in.
+        fn hear(&mut self, answer: Value) {
+            self.script.answers.borrow_mut().push_back(answer);
+            if let Some(waker) = self.script.waits.borrow_mut().take() {
+                waker.wake();
+            }
+            self.cx.run_until_parked();
         }
     }
 
@@ -393,7 +434,9 @@ mod tests {
     #[test]
     fn a_picture_that_cannot_be_read_is_asked_for_once_and_says_why() {
         let current = |revision: u64, number: u64| json!({"revision": revision, "screens": [screen("screen-home", "current", number)]});
-        let followed = follow([current(1, 1), current(2, 9), current(3, 9)]);
+        let mut followed = follow([current(1, 1)]);
+        followed.hear(current(2, 9));
+        followed.hear(current(3, 9));
         assert_eq!(*followed.script.loaded.borrow(), ["1", "9"]);
         let report = followed
             .cx
@@ -427,10 +470,9 @@ mod tests {
 
     #[test]
     fn a_picture_is_called_old_from_the_news_of_the_next_one() {
-        let mut followed = follow([
-            json!({"revision": 1, "screens": [screen("screen-home", "current", 1)]}),
-            json!({"revision": STUCK, "screens": [screen("screen-home", "current", STUCK)]}),
-        ]);
+        let new = |number: u64| json!({"revision": number, "screens": [screen("screen-home", "current", number)]});
+        let mut followed = follow([new(1)]);
+        followed.hear(new(STUCK));
         let report = report(&mut followed);
         assert_eq!(report[0]["number"], 1, "{report}");
         assert_eq!(report[0]["condition"], "loading");

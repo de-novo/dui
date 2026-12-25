@@ -65,6 +65,11 @@ impl Archive {
         self.frames.in_view = in_view;
     }
 
+    /// The screens in view, the most important one first.
+    pub(in crate::viewer) fn in_view(&self) -> &[usize] {
+        &self.frames.in_view
+    }
+
     /// Holds at most `bytes` before one more screen is drawn.
     pub fn limit_memory(&mut self, bytes: usize) {
         self.frames.limit = bytes;
@@ -128,15 +133,20 @@ impl Archive {
 
     /// Draws the first screen in view that waits and for which there is room; whether it did.
     pub fn draw_next(&mut self, env: &RenderEnv, surface: &Surface) -> bool {
-        let in_view = self.frames.in_view.iter();
-        let next = in_view.copied().find(|&card| {
-            self.cards.get(card).is_some_and(|card| card.waits)
-                && (self.has_room() || self.least_important(card).is_some())
-        });
+        let next = self.next_to_draw();
         if let Some(card) = next {
             self.draw(card, env, surface);
         }
         next.is_some()
+    }
+
+    /// The first screen in view that waits and for which there is room.
+    pub(in crate::viewer) fn next_to_draw(&self) -> Option<usize> {
+        let in_view = self.frames.in_view.iter();
+        in_view.copied().find(|&card| {
+            self.cards.get(card).is_some_and(|card| card.waits)
+                && (self.has_room() || self.least_important(card).is_some())
+        })
     }
 
     /// Draws a screen, unless more important ones leave no room for it.

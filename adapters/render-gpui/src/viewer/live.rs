@@ -21,11 +21,19 @@ pub struct LiveQuery {
 }
 
 /// What the server said about a screen.
-pub struct LiveAnswer<Picture> {
+pub struct LiveNews {
     pub screen: String,
     pub condition: LiveCondition,
-    /// A new picture or why it cannot be read, with its number and how long its steps took.
-    pub picture: Option<(u64, Result<Picture, String>, Value)>,
+    /// The server has a picture that is not drawn yet.
+    pub awaited: bool,
+}
+
+/// A picture of a screen or why it cannot be read, with its number and how long its steps took.
+pub struct LivePicture<Picture> {
+    pub screen: String,
+    pub number: u64,
+    pub picture: Result<Picture, String>,
+    pub times: Value,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -82,10 +90,21 @@ impl LiveView for Viewer {
         })
     }
 
+    fn live_in_view(&self) -> Vec<String> {
+        let in_view = self.archive.in_view().iter();
+        let cards = in_view.filter_map(|&card| self.archive.cards.get(card));
+        cards.map(|card| card.id().to_owned()).collect()
+    }
+
+    fn hear_live(&mut self, news: Vec<LiveNews>, cx: &mut Context<Self>) {
+        self.live.hear(news);
+        cx.notify();
+    }
+
     /// The map, its selection and its place stay as they are.
-    fn apply_live(
+    fn draw_live(
         &mut self,
-        answer: LiveAnswer<Archive>,
+        picture: LivePicture<Archive>,
         now_ms: fn() -> f64,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -93,10 +112,17 @@ impl LiveView for Viewer {
         let Self {
             live, archive, env, ..
         } = self;
-        live.take(answer, now_ms, |screen, picture| {
+        live.take(picture, now_ms, |screen, picture| {
             archive.draw_anew(screen, picture, env, &(&*window).into())
         });
         cx.notify();
+    }
+
+    fn await_live(&mut self, awaited: bool, cx: &mut Context<Self>) {
+        if self.live_awaited != awaited {
+            self.live_awaited = awaited;
+            cx.notify();
+        }
     }
 }
 
