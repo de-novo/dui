@@ -150,11 +150,14 @@ pub(in crate::cascade) fn apply_font_shaping_resolution_node(
         && let Some(element_index) = tree.by_id.get(&element.id).copied()
     {
         let features = compose_font_features(element, states, element_index, child_scalars);
+        let caps = super::caps::compose_font_variant_caps(states, element_index);
         let axes = compose_font_variation_axes(element, states, element_index, child_scalars);
         element.style.retain(|declaration| {
             !matches!(
                 declaration.property,
-                sm::StyleProperty::FontFeatures | sm::StyleProperty::FontVariationAxes
+                sm::StyleProperty::FontFeatures
+                    | sm::StyleProperty::FontVariationAxes
+                    | sm::StyleProperty::FontVariantCaps
             )
         });
         clean_font_shaping_extraction_evidence(element);
@@ -164,6 +167,13 @@ pub(in crate::cascade) fn apply_font_shaping_resolution_node(
         {
             element.style.push(font_style_declaration(
                 sm::StyleProperty::FontFeatures,
+                value,
+                from,
+            ));
+        }
+        if let Some((value, from)) = caps {
+            element.style.push(font_style_declaration(
+                sm::StyleProperty::FontVariantCaps,
                 value,
                 from,
             ));

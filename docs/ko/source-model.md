@@ -22,6 +22,7 @@
 > 2026-12-24: 영어판의 `fontOpticalSize`에 시스템 글꼴의 `opsz` 축에도 적용된다는 설명과 그 범위, 글꼴 파일이 없는 렌더러의 보고 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 글꼴의 위·아래 높이를 글자 크기의 비율로 바꾸는 `fontAscentOverride`와 `fontDescentOverride`, 글꼴 자체의 자간을 빼는 `fontTracking`이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-25: 영어판에 스타일시트를 하나씩 따로 읽는 규칙과, 블록 안에서 선언도 규칙도 아닌 글을 브라우저처럼 세미콜론까지 버리는 규칙(`invalid-css-declaration`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-25: 영어판에 `fontVariantCaps`(CSS `font-variant-caps`가 요청하는 대문자 형태, 글꼴에 없으면 만들어 낸 작은 대문자) 행이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 SVG의 SMIL 애니메이션(`animate`, `set`, `animateTransform`, `animateMotion`)을 `@keyframes` 규칙과 애니메이션으로 바꾸는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판의 `pixelSnapping`에 값 `text-nearest-point`와 `round-half-down`이, `tableLayout: grow`에 남는 너비를 정수 포인트로 나누는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 상자보다 긴 줄의 시작 위치 `overlongLineAlign`과, 말줄임표 없이 마지막 줄이 상자 밖까지 이어지는 `truncationPosition: end-filled`의 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.

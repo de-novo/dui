@@ -46,26 +46,17 @@ impl Faked {
         inherited: &ComputedStyle,
         measurer: &mut dyn TextMeasurer,
     ) -> Option<Self> {
-        let asks = |tag: &str| {
-            style
-                .font
-                .features
-                .iter()
-                .any(|feature| feature.tag == tag && feature.value > 0)
-        };
-        let (which, needed): (_, &[(&str, char)]) = if asks("unic") {
-            (Which::NotLowercase, &[("unic", 'A')])
-        } else if asks("c2sc") {
-            (Which::Everything, &[("smcp", 'a'), ("c2sc", 'A')])
-        } else if asks("c2pc") {
-            (Which::Everything, &[("pcap", 'a'), ("c2pc", 'A')])
-        } else if asks("smcp") {
-            (Which::Lowercase, &[("smcp", 'a')])
-        } else if asks("pcap") {
-            (Which::Lowercase, &[("pcap", 'a')])
-        } else {
-            return None;
-        };
+        // Only `font-variant-caps` asks for small capitals; the same features in
+        // `font-feature-settings` never make them up (CSS Fonts 4 §6.6).
+        let (which, needed): (_, &[(&str, char)]) =
+            match keyword(&inherited.values, sm::StyleProperty::FontVariantCaps) {
+                Some("unicase") => (Which::NotLowercase, &[("unic", 'A')]),
+                Some("all-small-caps") => (Which::Everything, &[("smcp", 'a'), ("c2sc", 'A')]),
+                Some("all-petite-caps") => (Which::Everything, &[("pcap", 'a'), ("c2pc", 'A')]),
+                Some("small-caps") => (Which::Lowercase, &[("smcp", 'a')]),
+                Some("petite-caps") => (Which::Lowercase, &[("pcap", 'a')]),
+                Some(_) | None => return None,
+            };
         if keyword(&inherited.values, sm::StyleProperty::FontSynthesisSmallCaps) == Some("none") {
             return None;
         }

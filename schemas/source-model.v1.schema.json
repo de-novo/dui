@@ -3272,6 +3272,7 @@
         "fontSynthesisWeight",
         "fontSynthesisStyle",
         "fontSynthesisSmallCaps",
+        "fontVariantCaps",
         "fontSynthesisPosition",
         "fontPalette",
         "fontSizeAdjust",
