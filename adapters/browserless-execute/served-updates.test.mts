@@ -151,3 +151,40 @@ test("a style and a script that are loaded again are asked for again", async (co
   assert.equal(shown, "rgb(2, 2, 2)");
   assert.match(JSON.stringify(result.stylesheets), /rgb\(2, 2, 2\)/);
 });
+
+test("a page can animate after every save, but not without end", async (context) => {
+  const page = await follow(
+    context,
+    `
+    const start = () => document.querySelector('p').animate([{ opacity: 0 }, { opacity: 1 }], 100);
+    for (let count = 0; count < Number(data); count += 1) start();
+    show(data);`,
+  );
+  for (const count of ["300", "299", "298"]) assert.equal((await page.send(count)).shown, count);
+  assert.equal((await page.send("600")).shown, "NotSupportedError");
+});
+
+test("a page that was built anew many times still shows what is mounted", async (context) => {
+  const page = await follow(
+    context,
+    `
+    for (let count = 0; count < 100; count += 1) {
+      const root = Object.assign(document.createElement('main'), { textContent: data });
+      document.querySelector('main')?.remove();
+      document.body.append(root);
+      await null;
+    }
+    show(data);`,
+  );
+  for (const save of ["1", "2", "3"]) {
+    const { result } = await page.send(save);
+    const present = result.mount.addedElements.filter(
+      (added: { presentAtSettle: boolean }) => added.presentAtSettle,
+    );
+    assert.deepEqual(
+      present.map((added: { tag: string }) => added.tag),
+      ["main"],
+      `save ${save}`,
+    );
+  }
+});

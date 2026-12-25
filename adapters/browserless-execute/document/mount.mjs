@@ -11,7 +11,10 @@ import {
   shellModuleScripts,
 } from './shell-content.mjs';
 
-const addedBodyElements = [];
+// Those that are gone make room: a page that stays open mounts anew again and again.
+const MAX_ADDED_ELEMENTS = 128;
+let addedBodyElements = [];
+let anyRemoved = false;
 let addedBodyElementCount = 0;
 let bodyCharacterDataMutations = 0;
 // The texts that the application put into an element of the shell.
@@ -19,6 +22,15 @@ const shellTexts = new Set();
 
 const isInShell = (node) =>
   Boolean(node.parentElement) && shellElements.has(node.parentElement) && window.document.body?.contains(node);
+
+/** Whether one more added element can be kept. */
+function hasRoom() {
+  if (addedBodyElements.length === MAX_ADDED_ELEMENTS && anyRemoved) {
+    addedBodyElements = addedBodyElements.filter(({ node }) => node.isConnected);
+    anyRemoved = false;
+  }
+  return addedBodyElements.length < MAX_ADDED_ELEMENTS;
+}
 
 function recordMountMutations(records) {
   for (const record of records) {
@@ -28,6 +40,7 @@ function recordMountMutations(records) {
       continue;
     }
     if (record.type !== 'childList') continue;
+    if (record.removedNodes.length) anyRemoved = true;
     for (const node of record.removedNodes) {
       if (!node) continue;
       if (initialMeaningfulChildSet.has(node)) {
@@ -50,7 +63,7 @@ function recordMountMutations(records) {
       if (node?.nodeType === 3 && isInShell(node)) shellTexts.add(node);
       if (node?.nodeType !== 1 || !window.document.body?.contains(node)) continue;
       addedBodyElementCount += 1;
-      if (addedBodyElements.length < 128) {
+      if (hasRoom()) {
         const parent = node.parentElement;
         addedBodyElements.push({
           node,
