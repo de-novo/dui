@@ -30,6 +30,18 @@ pub(super) struct PartNames {
     /// A style of a whole control that fills one of its parts, such as `controlThumbColor`, for
     /// the looks that do not read it themselves.
     pub fills: BTreeMap<String, String>,
+    #[serde(default)]
+    pub keep_look_fill: Vec<KeptFill>,
+}
+
+/// A look that keeps its own fill despite a tint on the whole control.
+/// An explicit style of the part still applies.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct KeptFill {
+    pub look: String,
+    pub kind: String,
+    pub property: String,
 }
 
 /// One place where a look draws the part.
@@ -150,11 +162,19 @@ impl PartNames {
 fn said(
     control: &Control,
     author: &[StyleDeclaration],
-    look: &Part,
+    look: &str,
+    root: &Part,
 ) -> Result<Vec<ControlPart>, String> {
     let names = PartNames::built_in()?;
     let mut said = Vec::new();
     for (whole, part) in &names.fills {
+        if names
+            .keep_look_fill
+            .iter()
+            .any(|kept| kept.look == look && kept.kind == control.kind && kept.property == *whole)
+        {
+            continue;
+        }
         let whole = property(whole)?;
         let own = author.iter().filter(|one| one.property == whole);
         let fills: Vec<_> = own
@@ -164,7 +184,7 @@ fn said(
                 ..one.clone()
             })
             .collect();
-        if !fills.is_empty() && !reads(look, whole)? {
+        if !fills.is_empty() && !reads(root, whole)? {
             said.push(ControlPart {
                 part: part.clone(),
                 state: Default::default(),
@@ -207,7 +227,7 @@ fn reads(part: &Part, whole: P) -> Result<bool, String> {
 impl Scene<'_> {
     /// Notes what the app says of the parts of the control in the states that it has now.
     pub(super) fn hear(&mut self) -> Result<(), String> {
-        self.said = said(self.control, self.author, &self.look.root)?;
+        self.said = said(self.control, self.author, &self.table.look, &self.look.root)?;
         self.said
             .retain(|one| one.state.is_subset(&self.control.state));
         Ok(())
@@ -384,7 +404,7 @@ pub(super) fn hand_down(
     root: &Part,
     children: &mut [Node],
 ) -> Result<(), String> {
-    let said = said(control, author, root)?;
+    let said = said(control, author, look, root)?;
     if said.is_empty() {
         return Ok(());
     }
