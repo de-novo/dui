@@ -1,5 +1,7 @@
 //! Owns the `open` and `serve` commands.
 
+mod project_run;
+
 use super::{
     help::VIEW_HELP,
     options::{Arguments, Failure},
@@ -22,7 +24,12 @@ enum ViewParse {
 pub(super) fn view_command(command: &OsString, tail: &[OsString]) -> Reply {
     match parse_view_args(command, tail)? {
         ViewParse::Help => Ok(json!({ "__rawStdout": VIEW_HELP })),
-        ViewParse::Run(options) => viewer::serve(options),
+        ViewParse::Run(mut options) => {
+            if options.run_dirs.is_empty() {
+                options.first = project_run::here();
+            }
+            viewer::serve(options)
+        }
     }
 }
 
@@ -97,6 +104,7 @@ fn parse_view_args(cmd: &OsString, tail: &[OsString]) -> Result<ViewParse, Failu
     Ok(ViewParse::Run(viewer::ViewerOptions {
         viewer,
         run_dirs,
+        first: None,
         port,
         open_browser,
         execution_enabled,

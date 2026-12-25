@@ -25,7 +25,8 @@ pub(super) struct ViewerState {
     pub(super) responsive_sessions: BTreeSet<String>,
     pub(super) live_project: Option<PathBuf>,
     pub(super) cli_paths: Vec<PathBuf>,
-    pub(super) extra_saved_paths: BTreeSet<PathBuf>,
+    /// The run that stands before all saved ones.
+    pub(super) first_run: Option<PathBuf>,
     pub(super) diff_overlay_dirs: BTreeMap<String, PathBuf>,
     pub(super) run_roots: BTreeMap<String, PathBuf>,
     pub(super) default_run_key: Option<String>,
@@ -61,7 +62,7 @@ pub(super) fn new_state(
             .ok()
             .and_then(|p| p.canonicalize().ok()),
         cli_paths: run_dirs,
-        extra_saved_paths: BTreeSet::new(),
+        first_run: None,
         diff_overlay_dirs: BTreeMap::new(),
         run_roots: BTreeMap::new(),
         default_run_key: None,

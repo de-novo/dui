@@ -19,6 +19,12 @@ pub(in crate::viewer) fn newer_than_pictures(project: &Path, pictured: u128) -> 
     newer(&scan_sources(&root), &app, pictured)
 }
 
+/// Whether a file of `project` was written after `time`, in nanoseconds since 1970.
+pub(in crate::viewer) fn changed_since(project: &Path, time: u128) -> bool {
+    let scan = scan_sources(&watch_source_root(project));
+    scan.values().any(|(_, written)| *written > time)
+}
+
 /// The same for the files of a scan, with the build output of the folder `app`. It cannot tell
 /// which sources a build read, only that a file is newer.
 fn newer(scan: &SourceScan, app: &str, pictured: u128) -> Option<String> {

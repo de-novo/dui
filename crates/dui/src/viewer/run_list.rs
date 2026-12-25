@@ -1,6 +1,9 @@
 //! Lists saved runs with their labels and default comparisons.
 
-use super::{json_file::read_optional_json, sessions::resolve_project_path, state::ViewerState};
+use super::{
+    hot_reload::changed_since, json_file::read_optional_json, sessions::resolve_project_path,
+    state::ViewerState,
+};
 use crate::{archive, sqlite_store::SqliteStore};
 use dui_core::storage::{RunFilter, RunRepository};
 use serde_json::{Value, json};
@@ -151,7 +154,7 @@ fn archive_entry(state: &ViewerState, projects: Option<&Path>, root: PathBuf) ->
 
 pub(super) fn list_archives(state: &ViewerState) -> Vec<ArchiveEntry> {
     let mut paths: Vec<PathBuf> = state.cli_paths.clone();
-    paths.extend(state.extra_saved_paths.iter().cloned());
+    paths.extend(state.first_run.clone());
     if state.cli_paths.is_empty()
         && let Ok(home) = archive::home_dir()
     {
@@ -181,6 +184,27 @@ pub(super) fn list_archives(state: &ViewerState) -> Vec<ArchiveEntry> {
         }
     }
     entries
+}
+
+/// The newest saved run of a project.
+pub struct NewestRun {
+    pub folder: PathBuf,
+    /// Whether a file of the project is newer.
+    pub is_outdated: bool,
+}
+
+/// The newest run of the project in `project` that is saved under `home`.
+pub fn newest_run_of(home: &Path, project: &Path) -> Option<NewestRun> {
+    let saved = |folder: PathBuf| {
+        let meta = read_optional_json(&folder.join("snapshot.json"))?;
+        let path = resolve_project_path(Some(&meta))?.canonicalize().ok()?;
+        (path == project).then_some((meta["timestampMs"].as_u64()?, folder))
+    };
+    let (time, folder) = saved_run_dirs(home).into_iter().filter_map(saved).max()?;
+    Some(NewestRun {
+        folder,
+        is_outdated: changed_since(project, u128::from(time) * 1_000_000),
+    })
 }
 
 /// The project of the run `key`, when no other listed run of that project is newer.

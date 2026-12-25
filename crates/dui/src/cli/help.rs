@@ -4,7 +4,8 @@ pub(super) const VIEW_HELP: &str = "\
 Usage: dui open [RUN_DIR...] [OPTIONS]
        dui serve [RUN_DIR...] [OPTIONS]
 
-Open the screen-map viewer. Without RUN_DIR it lists every saved run in ~/.dui.
+Open the screen-map viewer. In the folder of a project it shows the screens as the sources are
+now, and reads them first when they changed. Without RUN_DIR it lists every saved run in ~/.dui.
 A RUN_DIR is a run's output directory (it contains graph.json).
 
 Options:

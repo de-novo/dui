@@ -16,7 +16,7 @@ mod timing;
 mod type_overlay;
 mod watcher;
 
-pub(super) use build_age::newer_than_pictures;
+pub(super) use build_age::{changed_since, newer_than_pictures};
 pub(super) use pace::ServedPictures;
 pub(super) use screen_map::ScreenMap;
 

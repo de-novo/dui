@@ -25,5 +25,5 @@ mod state;
 mod test_support;
 
 pub use assets::Preference;
-pub use run_list::saved_run_dirs;
+pub use run_list::{newest_run_of, saved_run_dirs};
 pub use server::{ViewerOptions, follow_beside, serve};

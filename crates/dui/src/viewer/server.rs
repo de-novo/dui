@@ -45,6 +45,8 @@ pub(super) fn handle_connection(mut stream: TcpStream, state: SharedState, asset
 pub struct ViewerOptions {
     pub viewer: Preference,
     pub run_dirs: Vec<PathBuf>,
+    /// The run that stands before all saved ones when no `run_dirs` are given.
+    pub first: Option<PathBuf>,
     pub port: u16,
     pub open_browser: bool,
     pub execution_enabled: bool,
@@ -100,6 +102,10 @@ fn state_for(
 pub fn serve(options: ViewerOptions) -> Reply {
     let assets = ViewerAssets::discover(options.viewer).map_err(|reason| failure(2, &reason))?;
     let viewer = state_for(options.run_dirs, options.execution_enabled, options.server)
+        .map(|mut state| {
+            state.first_run = options.first;
+            state
+        })
         .and_then(|state| Listening::open(assets, options.port, state))
         .map_err(|reason| failure(3, &reason))?;
     let url = viewer.url.clone();
