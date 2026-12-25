@@ -1,0 +1,1487 @@
+[
+  {
+    "suite": "resource",
+    "name": "stylesheet",
+    "valid": true,
+    "edits": [
+      {
+        "set": "/documentStyle",
+        "value": {
+          "externalStylesheets": ["https://example.org/style.css"],
+          "remoteResources": [
+            {
+              "url": "https://example.org/style.css",
+              "finalUrl": "https://example.org/style.css",
+              "kind": "stylesheet",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "bytes": 42,
+              "fetchedAt": "2026-01-01T00:00:00Z",
+              "asset": "remote-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "suite": "resource",
+    "name": "not an array",
+    "valid": false,
+    "edits": [
+      {
+        "set": "/documentStyle",
+        "value": {
+          "externalStylesheets": ["https://example.org/style.css"],
+          "remoteResources": {
+            "url": "https://example.org/style.css",
+            "finalUrl": "https://example.org/style.css",
+            "kind": "stylesheet",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 42,
+            "fetchedAt": "2026-01-01T00:00:00Z",
+            "asset": "remote-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "suite": "resource",
+    "name": "negative bytes",
+    "valid": false,
+    "edits": [
+      {
+        "set": "/documentStyle",
+        "value": {
+          "externalStylesheets": ["https://example.org/style.css"],
+          "remoteResources": [
+            {
+              "url": "https://example.org/style.css",
+              "finalUrl": "https://example.org/style.css",
+              "kind": "stylesheet",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "bytes": -1,
+              "fetchedAt": "2026-01-01T00:00:00Z",
+              "asset": "remote-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "suite": "resource",
+    "name": "local asset",
+    "valid": false,
+    "edits": [
+      {
+        "set": "/documentStyle",
+        "value": {
+          "externalStylesheets": ["https://example.org/style.css"],
+          "remoteResources": [
+            {
+              "url": "https://example.org/style.css",
+              "finalUrl": "https://example.org/style.css",
+              "kind": "stylesheet",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "bytes": 42,
+              "fetchedAt": "2026-01-01T00:00:00Z",
+              "asset": "local.css"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "suite": "resource",
+    "name": "invalid kind",
+    "valid": false,
+    "edits": [
+      {
+        "set": "/documentStyle",
+        "value": {
+          "externalStylesheets": ["https://example.org/style.css"],
+          "remoteResources": [
+            {
+              "url": "https://example.org/style.css",
+              "finalUrl": "https://example.org/style.css",
+              "kind": "script",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "bytes": 42,
+              "fetchedAt": "2026-01-01T00:00:00Z",
+              "asset": "remote-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "suite": "resource",
+    "name": "private path",
+    "valid": false,
+    "edits": [
+      {
+        "set": "/documentStyle",
+        "value": {
+          "externalStylesheets": ["https://example.org/style.css"],
+          "remoteResources": [
+            {
+              "url": "https://example.org/style.css",
+              "finalUrl": "https://example.org/style.css",
+              "kind": "stylesheet",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "bytes": 42,
+              "fetchedAt": "2026-01-01T00:00:00Z",
+              "asset": "remote-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "privatePath": "local"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "suite": "resource",
+    "name": "empty resource",
+    "valid": false,
+    "edits": [
+      {
+        "set": "/documentStyle",
+        "value": {"externalStylesheets": ["https://example.org/style.css"], "remoteResources": [{}]}
+      }
+    ]
+  },
+  {
+    "suite": "page",
+    "name": "inline style",
+    "valid": true,
+    "edits": [
+      {
+        "set": "/documentStyle",
+        "value": {
+          "pageStyles": {
+            "sources": [{"file": "index.html", "css": "p {}", "offset": {"byte": 0, "line": 1, "column": 1}}],
+            "groups": [{"documents": ["index.html"], "order": [0]}]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "suite": "page",
+    "name": "external style",
+    "valid": true,
+    "edits": [
+      {
+        "set": "/documentStyle",
+        "value": {
+          "pageStyles": {
+            "sources": [{"file": "site.css", "css": ""}],
+            "groups": [{"documents": ["index.html"], "order": [0]}]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "suite": "page",
+    "name": "invalid offset",
+    "valid": false,
+    "edits": [
+      {
+        "set": "/documentStyle",
+        "value": {
+          "pageStyles": {
+            "sources": [{"file": "index.html", "css": "p {}", "offset": {"byte": 0, "line": 0, "column": 1}}],
+            "groups": [{"documents": ["index.html"], "order": [0]}]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "suite": "page",
+    "name": "negative page order",
+    "valid": false,
+    "edits": [
+      {
+        "set": "/documentStyle",
+        "value": {
+          "pageStyles": {
+            "sources": [{"file": "index.html", "css": "p {}", "offset": {"byte": 0, "line": 1, "column": 1}}],
+            "groups": [{"documents": ["index.html"], "order": [-1]}]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "suite": "page",
+    "name": "excessive page order",
+    "valid": false,
+    "edits": [
+      {
+        "set": "/documentStyle",
+        "value": {
+          "pageStyles": {
+            "sources": [{"file": "index.html", "css": "p {}", "offset": {"byte": 0, "line": 1, "column": 1}}],
+            "groups": [
+              {
+                "documents": ["index.html"],
+                "order": [
+                  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "suite": "page",
+    "name": "empty page group",
+    "valid": false,
+    "edits": [
+      {
+        "set": "/documentStyle",
+        "value": {
+          "pageStyles": {
+            "sources": [{"file": "index.html", "css": "p {}", "offset": {"byte": 0, "line": 1, "column": 1}}],
+            "groups": [{"documents": [], "order": [0]}]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "suite": "page",
+    "name": "unknown group key",
+    "valid": false,
+    "edits": [
+      {
+        "set": "/documentStyle",
+        "value": {
+          "pageStyles": {
+            "sources": [{"file": "index.html", "css": "p {}", "offset": {"byte": 0, "line": 1, "column": 1}}],
+            "groups": [{"documents": ["index.html"], "order": [0], "unknown": true}]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "suite": "condition",
+    "name": "exclusive width",
+    "valid": true,
+    "condition": {
+      "query": "(width < 7.5rem)",
+      "logic": {"type": "width", "maxWidth": {"value": 7.5, "unit": "rem"}, "maxWidthExclusive": true}
+    }
+  },
+  {
+    "suite": "condition",
+    "name": "nested logic",
+    "valid": true,
+    "condition": {
+      "query": "nested",
+      "logic": {
+        "type": "or",
+        "queries": [
+          {
+            "type": "not",
+            "query": {"type": "width", "maxWidth": {"value": 7.5, "unit": "rem"}, "maxWidthExclusive": true}
+          },
+          {
+            "type": "and",
+            "queries": [
+              {"type": "width", "maxWidth": {"value": 7.5, "unit": "rem"}, "maxWidthExclusive": true},
+              {"type": "unsupported", "reason": "orientation"}
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "suite": "condition",
+    "name": "string width",
+    "valid": false,
+    "condition": {"query": "invalid", "logic": {"type": "width", "maxWidth": "7.5rem", "maxWidthExclusive": true}}
+  },
+  {
+    "suite": "condition",
+    "name": "unexpected query",
+    "valid": false,
+    "condition": {
+      "query": "invalid",
+      "logic": {
+        "type": "width",
+        "maxWidth": {"value": 7.5, "unit": "rem"},
+        "maxWidthExclusive": true,
+        "query": {
+          "type": "not",
+          "query": {"type": "width", "maxWidth": {"value": 7.5, "unit": "rem"}, "maxWidthExclusive": true}
+        }
+      }
+    }
+  },
+  {
+    "suite": "condition",
+    "name": "missing query",
+    "valid": false,
+    "condition": {"query": "invalid", "logic": {"type": "not"}}
+  },
+  {
+    "suite": "condition",
+    "name": "missing reason",
+    "valid": false,
+    "condition": {"query": "invalid", "logic": {"type": "unsupported"}}
+  },
+  {
+    "suite": "condition",
+    "name": "invalid child",
+    "valid": false,
+    "condition": {"query": "invalid", "logic": {"type": "and", "queries": [{"type": "not", "query": {"type": "invalid"}}]}}
+  },
+  {
+    "suite": "condition",
+    "name": "invalid logic",
+    "valid": false,
+    "condition": {
+      "query": "invalid",
+      "logic": {
+        "type": "or",
+        "queries": {"type": "width", "maxWidth": {"value": 7.5, "unit": "rem"}, "maxWidthExclusive": true}
+      }
+    }
+  },
+  {
+    "suite": "rejected",
+    "name": "schema version",
+    "valid": false,
+    "edits": [{"set": "/schemaVersion", "value": 2}]
+  },
+  {
+    "suite": "rejected",
+    "name": "unknown field",
+    "valid": false,
+    "edits": [{"set": "/generatedAt", "value": 0}]
+  },
+  {"suite": "rejected", "name": "missing files", "valid": false, "edits": [{"remove": "/files"}]},
+  {
+    "suite": "rejected",
+    "name": "uppercase color",
+    "valid": false,
+    "edits": [{"set": "/tokens/0/value/value", "value": "#1D4ED8"}]
+  },
+  {
+    "suite": "rejected",
+    "name": "unknown style property",
+    "valid": false,
+    "edits": [{"set": "/components/0/root/style/0/property", "value": "unknownStyleProbe"}]
+  },
+  {
+    "suite": "rejected",
+    "name": "unknown node kind",
+    "valid": false,
+    "edits": [{"set": "/components/0/root/kind", "value": "view"}]
+  },
+  {
+    "suite": "rejected",
+    "name": "absolute path",
+    "valid": false,
+    "edits": [{"set": "/files/0/path", "value": "/src/App.tsx"}]
+  },
+  {
+    "suite": "rejected",
+    "name": "parent path",
+    "valid": false,
+    "edits": [{"set": "/files/0/path", "value": "../App.tsx"}]
+  },
+  {
+    "suite": "rejected",
+    "name": "bad hash",
+    "valid": false,
+    "edits": [{"set": "/files/0/sha256", "value": "abc"}]
+  },
+  {
+    "suite": "rejected",
+    "name": "zero line",
+    "valid": false,
+    "edits": [{"set": "/screens/0/location/line", "value": 0}]
+  },
+  {
+    "suite": "rejected",
+    "name": "empty enum",
+    "valid": false,
+    "edits": [{"set": "/components/0/slots/1/type/values", "value": []}]
+  },
+  {
+    "suite": "rejected",
+    "name": "route without slash",
+    "valid": false,
+    "edits": [{"set": "/screens/1/route", "value": "settings"}]
+  },
+  {
+    "suite": "rejected",
+    "name": "token without location or package",
+    "valid": false,
+    "edits": [{"remove": "/tokens/4/package"}]
+  },
+  {"suite": "readerOnly", "name": "unsorted components", "valid": true, "edits": [{"reverse": "/components"}]},
+  {
+    "suite": "readerOnly",
+    "name": "dangling slot",
+    "valid": true,
+    "edits": [{"set": "/components/0/root/children/2/on/slot", "value": "src/Missing.tsx#X.y"}]
+  },
+  {
+    "suite": "readerOnly",
+    "name": "wrong keyword",
+    "valid": true,
+    "edits": [{"set": "/components/0/root/style/0/value/value", "value": "diagonal"}]
+  },
+  {
+    "suite": "model",
+    "name": "document typography",
+    "valid": true,
+    "edits": [
+      {
+        "set": "/components/0/root/style",
+        "value": [
+          {
+            "property": "width",
+            "value": {
+              "kind": "unresolved",
+              "text": "width: clamp(60px, 12vw, 150px);",
+              "reason": "Viewport or clamp length is only available as a typed refinement",
+              "refinement": {
+                "kind": "clamp",
+                "min": {"value": 60, "unit": "px"},
+                "preferred": {"value": 12, "unit": "vw"},
+                "max": {"value": 150, "unit": "px"}
+              }
+            },
+            "from": {
+              "syntax": "class",
+              "text": "width: clamp(60px, 12vw, 150px);",
+              "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+            }
+          }
+        ]
+      },
+      {
+        "set": "/documentStyle",
+        "value": {
+          "root": {
+            "style": [
+              {
+                "property": "fontSize",
+                "value": {"kind": "length", "value": 62.5, "unit": "percent"},
+                "from": {
+                  "syntax": "class",
+                  "text": "font-size: 62.5%;",
+                  "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+                }
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "suite": "model",
+    "name": "additive shapes",
+    "valid": true,
+    "edits": [
+      {
+        "append": "/components/0/root/style",
+        "value": [
+          {
+            "property": "clipShape",
+            "value": {
+              "kind": "clipShape",
+              "clips": [
+                {
+                  "shape": {
+                    "path": {
+                      "segments": [
+                        {"kind": "move", "x": 0, "y": 10},
+                        {
+                          "kind": "arc",
+                          "rx": 10,
+                          "ry": 10,
+                          "rotation": 0,
+                          "largeArc": true,
+                          "sweep": true,
+                          "x": 20,
+                          "y": 10
+                        },
+                        {"kind": "close"}
+                      ]
+                    }
+                  }
+                }
+              ]
+            },
+            "from": {
+              "syntax": "modifier",
+              "text": "additive fixture",
+              "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+            }
+          },
+          {
+            "property": "backgroundClip",
+            "value": {"kind": "keyword", "value": "padding-box"},
+            "from": {
+              "syntax": "modifier",
+              "text": "additive fixture",
+              "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+            }
+          },
+          {
+            "property": "overflowY",
+            "value": {"kind": "keyword", "value": "scroll"},
+            "from": {
+              "syntax": "modifier",
+              "text": "additive fixture",
+              "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+            }
+          },
+          {
+            "property": "writingDirection",
+            "value": {"kind": "keyword", "value": "rtl"},
+            "from": {
+              "syntax": "modifier",
+              "text": "additive fixture",
+              "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+            }
+          },
+          {
+            "property": "boxSizing",
+            "value": {"kind": "keyword", "value": "border-box"},
+            "from": {
+              "syntax": "modifier",
+              "text": "additive fixture",
+              "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+            }
+          },
+          {
+            "property": "gridAutoFlow",
+            "value": {"kind": "keyword", "value": "column"},
+            "from": {
+              "syntax": "modifier",
+              "text": "additive fixture",
+              "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+            }
+          },
+          {
+            "property": "gridAutoColumns",
+            "value": {"kind": "tracks", "tracks": ["min-content"]},
+            "from": {
+              "syntax": "modifier",
+              "text": "additive fixture",
+              "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+            }
+          },
+          {
+            "property": "gridAutoRows",
+            "value": {"kind": "tracks", "tracks": ["auto", {"value": 24, "unit": "px"}]},
+            "from": {
+              "syntax": "modifier",
+              "text": "additive fixture",
+              "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+            }
+          },
+          {
+            "property": "gridTemplateColumns",
+            "value": {
+              "kind": "tracks",
+              "tracks": [
+                {"value": 120, "unit": "px"},
+                {"fr": 1},
+                "auto",
+                "min-content",
+                "max-content",
+                {"min": {"value": 10, "unit": "sp"}, "max": {"fr": 2}}
+              ]
+            },
+            "from": {
+              "syntax": "modifier",
+              "text": "additive fixture",
+              "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+            }
+          },
+          {
+            "property": "gridTemplateRows",
+            "value": {"kind": "tracks", "tracks": [{"min": "auto", "max": {"fr": 1}}]},
+            "from": {
+              "syntax": "modifier",
+              "text": "additive fixture",
+              "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+            }
+          },
+          {
+            "property": "gridTemplateAreas",
+            "value": {"kind": "gridAreas", "rows": [[null, "scrollbar-y"], ["scrollbar-x", null]]},
+            "from": {
+              "syntax": "modifier",
+              "text": "additive fixture",
+              "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+            }
+          },
+          {
+            "property": "gridColumnStart",
+            "value": {"kind": "gridLine", "name": "scrollbar-y"},
+            "from": {
+              "syntax": "modifier",
+              "text": "additive fixture",
+              "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+            }
+          },
+          {
+            "property": "gridColumnEnd",
+            "value": {"kind": "gridLine", "name": "scrollbar-y", "index": -1},
+            "from": {
+              "syntax": "modifier",
+              "text": "additive fixture",
+              "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+            }
+          },
+          {
+            "property": "gridColumnSpan",
+            "value": {"kind": "number", "value": 2},
+            "from": {
+              "syntax": "modifier",
+              "text": "additive fixture",
+              "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+            }
+          },
+          {
+            "property": "gridRowStart",
+            "value": {"kind": "gridLine", "name": "scrollbar-y", "span": true, "index": 2},
+            "from": {
+              "syntax": "modifier",
+              "text": "additive fixture",
+              "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+            }
+          },
+          {
+            "property": "gridRowEnd",
+            "value": {"kind": "keyword", "value": "auto"},
+            "from": {
+              "syntax": "modifier",
+              "text": "additive fixture",
+              "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+            }
+          },
+          {
+            "property": "gridRowSpan",
+            "value": {"kind": "number", "value": 1},
+            "from": {
+              "syntax": "modifier",
+              "text": "additive fixture",
+              "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+            }
+          },
+          {
+            "property": "transform",
+            "value": {
+              "kind": "transforms",
+              "operations": [
+                {"translate": {"x": {"value": 2, "unit": "sp"}, "y": {"value": 4, "unit": "px"}}},
+                {"scale": {"x": 1, "y": 1.5}},
+                {"rotate": {"degrees": 15}}
+              ]
+            },
+            "from": {
+              "syntax": "modifier",
+              "text": "additive fixture",
+              "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+            }
+          },
+          {
+            "property": "transformOriginX",
+            "value": {"kind": "length", "value": 50, "unit": "percent"},
+            "from": {
+              "syntax": "modifier",
+              "text": "additive fixture",
+              "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+            }
+          },
+          {
+            "property": "transformOriginY",
+            "value": {"kind": "length", "value": 8, "unit": "sp"},
+            "from": {
+              "syntax": "modifier",
+              "text": "additive fixture",
+              "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+            }
+          },
+          {
+            "property": "isolation",
+            "value": {"kind": "keyword", "value": "isolate"},
+            "from": {
+              "syntax": "modifier",
+              "text": "additive fixture",
+              "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+            }
+          },
+          {
+            "property": "fontOpticalSize",
+            "value": {"kind": "keyword", "value": "auto"},
+            "from": {
+              "syntax": "modifier",
+              "text": "additive fixture",
+              "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+            }
+          },
+          {
+            "property": "fontFeatures",
+            "value": {"kind": "fontFeatures", "settings": [{"tag": "liga", "value": 0}, {"tag": "tnum", "value": 1}]},
+            "from": {
+              "syntax": "modifier",
+              "text": "additive fixture",
+              "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+            }
+          },
+          {
+            "property": "fontVariationAxes",
+            "value": {
+              "kind": "fontVariationAxes",
+              "axes": [
+                {"tag": "opsz", "value": 14, "origin": "optical-sizing"},
+                {"tag": "wght", "value": 650, "origin": "font-matching"}
+              ]
+            },
+            "from": {
+              "syntax": "modifier",
+              "text": "additive fixture",
+              "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+            }
+          },
+          {
+            "property": "lineSpacing",
+            "value": {"kind": "length", "value": 1.5, "unit": "sp"},
+            "from": {
+              "syntax": "modifier",
+              "text": "additive fixture",
+              "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+            }
+          },
+          {
+            "property": "tableLayout",
+            "value": {"kind": "keyword", "value": "fixed"},
+            "from": {
+              "syntax": "modifier",
+              "text": "additive fixture",
+              "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+            }
+          },
+          {
+            "property": "borderSpacing",
+            "value": {
+              "kind": "borderSpacing",
+              "horizontal": {"kind": "dimension", "value": 2, "unit": "px"},
+              "vertical": {"kind": "dimension", "value": 4, "unit": "px"}
+            },
+            "from": {
+              "syntax": "modifier",
+              "text": "additive fixture",
+              "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+            }
+          },
+          {
+            "property": "justifyItems",
+            "value": {"kind": "keyword", "value": "center"},
+            "from": {
+              "syntax": "modifier",
+              "text": "additive fixture",
+              "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+            }
+          },
+          {
+            "property": "justifySelf",
+            "value": {"kind": "keyword", "value": "auto"},
+            "from": {
+              "syntax": "modifier",
+              "text": "additive fixture",
+              "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+            }
+          },
+          {
+            "property": "alignSelf",
+            "value": {"kind": "keyword", "value": "end"},
+            "from": {
+              "syntax": "modifier",
+              "text": "additive fixture",
+              "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+            }
+          },
+          {
+            "property": "alignContent",
+            "value": {"kind": "keyword", "value": "spaceBetween"},
+            "from": {
+              "syntax": "modifier",
+              "text": "additive fixture",
+              "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+            }
+          }
+        ]
+      },
+      {
+        "set": "/components/0/root/children/0/omittedComponentAncestors",
+        "value": [
+          {
+            "id": "boundary-package#Alpha",
+            "tag": "Alpha",
+            "module": "boundary-package",
+            "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+          }
+        ]
+      },
+      {
+        "append": "/components/0/root/children",
+        "value": [
+          {
+            "kind": "layer",
+            "id": "src/Orders.tsx#Orders@0/layer",
+            "style": [
+              {
+                "property": "isolation",
+                "value": {"kind": "keyword", "value": "isolate"},
+                "from": {
+                  "syntax": "modifier",
+                  "text": "additive fixture",
+                  "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+                }
+              }
+            ],
+            "from": {
+              "syntax": "modifier",
+              "text": "padding(8)",
+              "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+            },
+            "children": [
+              {
+                "kind": "element",
+                "id": "src/Orders.tsx#Orders@0/layer/box",
+                "tag": "div",
+                "role": "button",
+                "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+              }
+            ],
+            "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+          }
+        ]
+      },
+      {"set": "/components/0/root/role", "value": "container"},
+      {
+        "set": "/components/0/root/unmodeledStyle",
+        "value": [
+          {
+            "cssProperty": "outline-width",
+            "syntax": "stylesheet",
+            "text": "outline-width: var(--gap)",
+            "affectsPaint": true,
+            "affectsLayout": true,
+            "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+          },
+          {
+            "cssProperty": "outline-width",
+            "syntax": "stylesheet",
+            "text": "outline-width: var(--gap)",
+            "affectsPaint": true,
+            "affectsLayout": true,
+            "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117},
+            "substitutedValue": "2px"
+          }
+        ]
+      },
+      {
+        "set": "/motion",
+        "value": [
+          {
+            "id": "motion-01-gesture",
+            "target": "src/Orders.tsx#Orders@0",
+            "property": "width",
+            "trigger": {"kind": "gesture"},
+            "from": {"kind": "length", "value": 10, "unit": "px"},
+            "to": {"kind": "length", "value": 20, "unit": "sp"},
+            "durationMs": 300,
+            "delayMs": 25,
+            "easing": {"kind": "linear"},
+            "iterations": 2,
+            "reducedMotion": {"kind": "replacement", "value": {"kind": "length", "value": 20, "unit": "px"}},
+            "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+          },
+          {
+            "id": "motion-02-presence",
+            "target": "src/Orders.tsx#Orders@0",
+            "property": "width",
+            "trigger": {"kind": "presence", "phase": "enter"},
+            "from": {"kind": "length", "value": 10, "unit": "px"},
+            "to": {"kind": "length", "value": 20, "unit": "sp"},
+            "durationMs": 300,
+            "delayMs": 25,
+            "easing": {"kind": "ease"},
+            "iterations": 2,
+            "reducedMotion": {"kind": "replacement", "value": {"kind": "length", "value": 20, "unit": "px"}},
+            "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+          },
+          {
+            "id": "motion-03-scroll",
+            "target": "src/Orders.tsx#Orders@0",
+            "property": "width",
+            "trigger": {"kind": "scroll"},
+            "from": {"kind": "length", "value": 10, "unit": "px"},
+            "to": {"kind": "length", "value": 20, "unit": "sp"},
+            "durationMs": 300,
+            "delayMs": 25,
+            "easing": {"kind": "ease-in"},
+            "iterations": 2,
+            "reducedMotion": {"kind": "replacement", "value": {"kind": "length", "value": 20, "unit": "px"}},
+            "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+          },
+          {
+            "id": "motion-04-state",
+            "target": "src/Orders.tsx#Orders@0",
+            "property": "width",
+            "trigger": {
+              "kind": "state",
+              "condition": {"expr": {"kind": "slot", "slot": "src/Orders.tsx#Orders.orders", "path": ["length"]}}
+            },
+            "from": {"kind": "length", "value": 10, "unit": "px"},
+            "to": {"kind": "length", "value": 20, "unit": "sp"},
+            "durationMs": 300,
+            "delayMs": 25,
+            "easing": {"kind": "ease-out"},
+            "iterations": 2,
+            "reducedMotion": {"kind": "replacement", "value": {"kind": "length", "value": 20, "unit": "px"}},
+            "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+          },
+          {
+            "id": "motion-05-curve",
+            "target": "src/Orders.tsx#Orders@0",
+            "property": "width",
+            "trigger": {"kind": "presence", "phase": "exit"},
+            "from": {"kind": "length", "value": 10, "unit": "px"},
+            "to": {"kind": "length", "value": 20, "unit": "sp"},
+            "durationMs": 300,
+            "delayMs": 25,
+            "easing": {"kind": "ease-in-out"},
+            "iterations": 2,
+            "reducedMotion": {"kind": "replacement", "value": {"kind": "length", "value": 20, "unit": "px"}},
+            "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+          },
+          {
+            "id": "motion-06-bezier",
+            "target": "src/Orders.tsx#Orders@0",
+            "property": "width",
+            "trigger": {"kind": "gesture"},
+            "from": {"kind": "length", "value": 10, "unit": "px"},
+            "to": {"kind": "length", "value": 20, "unit": "sp"},
+            "durationMs": 300,
+            "delayMs": 25,
+            "easing": {"kind": "cubicBezier", "points": [0.2, 0, 0, 1]},
+            "iterations": 2,
+            "reducedMotion": {"kind": "replacement", "value": {"kind": "length", "value": 20, "unit": "px"}},
+            "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+          }
+        ]
+      },
+      {
+        "set": "/documentAncestry",
+        "value": [
+          {
+            "identity": "build-element-mapping",
+            "app": ".",
+            "route": "/",
+            "initialState": "default",
+            "output": "dist/index.html",
+            "documentSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+            "build": {
+              "idSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+              "mappingSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+              "inputs": [
+                {
+                  "path": "src/App.tsx",
+                  "sha256": "9a14a5c28b4d9de7b93028f8afaaf7fe23018d746a3859029f253e0d9033939b"
+                }
+              ]
+            },
+            "parent": {"element": "src/Orders.tsx#Orders@0", "document": "/html[1]/body[1]"},
+            "child": {"element": "src/Orders.tsx#Orders@0.0", "document": "/html[1]/body[1]/main[1]"},
+            "sourceInstancePath": ["src/Orders.tsx#Orders@0", "src/Orders.tsx#Orders@0.0"],
+            "documentPath": ["/html[1]/body[1]", "/html[1]/body[1]/main[1]"]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "suite": "model",
+    "name": "role container",
+    "valid": true,
+    "edits": [{"set": "/components/0/root/role", "value": "container"}]
+  },
+  {
+    "suite": "model",
+    "name": "role text",
+    "valid": true,
+    "edits": [{"set": "/components/0/root/role", "value": "text"}]
+  },
+  {
+    "suite": "model",
+    "name": "role image",
+    "valid": true,
+    "edits": [{"set": "/components/0/root/role", "value": "image"}]
+  },
+  {
+    "suite": "model",
+    "name": "role button",
+    "valid": true,
+    "edits": [{"set": "/components/0/root/role", "value": "button"}]
+  },
+  {
+    "suite": "model",
+    "name": "role textField",
+    "valid": true,
+    "edits": [{"set": "/components/0/root/role", "value": "textField"}]
+  },
+  {
+    "suite": "model",
+    "name": "role list",
+    "valid": true,
+    "edits": [{"set": "/components/0/root/role", "value": "list"}]
+  },
+  {
+    "suite": "model",
+    "name": "role listItem",
+    "valid": true,
+    "edits": [{"set": "/components/0/root/role", "value": "listItem"}]
+  },
+  {
+    "suite": "model",
+    "name": "role scroll",
+    "valid": true,
+    "edits": [{"set": "/components/0/root/role", "value": "scroll"}]
+  },
+  {
+    "suite": "model",
+    "name": "role link",
+    "valid": true,
+    "edits": [{"set": "/components/0/root/role", "value": "link"}]
+  },
+  {
+    "suite": "additiveRejected",
+    "name": "invalid spacing substitution",
+    "valid": false,
+    "edits": [
+      {
+        "set": "/components/0/root/unmodeledStyle",
+        "value": [
+          {
+            "cssProperty": "outline-width",
+            "syntax": "stylesheet",
+            "text": "outline-width: var(--gap)",
+            "affectsPaint": true,
+            "affectsLayout": true,
+            "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117},
+            "substitutedValue": 123
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "suite": "additiveRejected",
+    "name": "invalid spacing substitution",
+    "valid": false,
+    "edits": [
+      {
+        "set": "/components/0/root/unmodeledStyle",
+        "value": [
+          {
+            "cssProperty": "outline-width",
+            "syntax": "stylesheet",
+            "text": "outline-width: var(--gap)",
+            "affectsPaint": true,
+            "affectsLayout": true,
+            "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117},
+            "substitutedValue": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "suite": "additiveRejected",
+    "name": "unknown evidence field",
+    "valid": false,
+    "edits": [
+      {
+        "set": "/components/0/root/unmodeledStyle",
+        "value": [
+          {
+            "cssProperty": "outline-width",
+            "syntax": "stylesheet",
+            "text": "outline-width: var(--gap)",
+            "affectsPaint": true,
+            "affectsLayout": true,
+            "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117},
+            "unknown": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "suite": "additiveRejected",
+    "name": "unknown role",
+    "valid": false,
+    "edits": [{"set": "/components/0/root/role", "value": "field"}]
+  },
+  {
+    "suite": "additiveRejected",
+    "name": "layer with two children",
+    "valid": false,
+    "edits": [
+      {
+        "append": "/components/0/root/children",
+        "value": [
+          {
+            "kind": "layer",
+            "id": "x#layer",
+            "from": {
+              "syntax": "modifier",
+              "text": "x",
+              "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+            },
+            "children": [
+              {
+                "kind": "placeholder",
+                "id": "x#a",
+                "reason": "x",
+                "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+              },
+              {
+                "kind": "placeholder",
+                "id": "x#b",
+                "reason": "x",
+                "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+              }
+            ],
+            "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "suite": "additiveRejected",
+    "name": "unknown trigger",
+    "valid": false,
+    "edits": [
+      {
+        "set": "/motion",
+        "value": [
+          {
+            "id": "motion-01-gesture",
+            "target": "src/Orders.tsx#Orders@0",
+            "property": "width",
+            "trigger": {"kind": "hover"},
+            "from": {"kind": "length", "value": 10, "unit": "px"},
+            "to": {"kind": "length", "value": 20, "unit": "sp"},
+            "durationMs": 300,
+            "delayMs": 25,
+            "easing": {"kind": "linear"},
+            "iterations": 2,
+            "reducedMotion": {"kind": "replacement", "value": {"kind": "length", "value": 20, "unit": "px"}},
+            "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "suite": "additiveRejected",
+    "name": "unknown easing",
+    "valid": false,
+    "edits": [
+      {
+        "set": "/motion",
+        "value": [
+          {
+            "id": "motion-01-gesture",
+            "target": "src/Orders.tsx#Orders@0",
+            "property": "width",
+            "trigger": {"kind": "gesture"},
+            "from": {"kind": "length", "value": 10, "unit": "px"},
+            "to": {"kind": "length", "value": 20, "unit": "sp"},
+            "durationMs": 300,
+            "delayMs": 25,
+            "easing": {"kind": "spring"},
+            "iterations": 2,
+            "reducedMotion": {"kind": "replacement", "value": {"kind": "length", "value": 20, "unit": "px"}},
+            "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "suite": "additiveRejected",
+    "name": "stretch past the whole length",
+    "valid": false,
+    "edits": [
+      {"set": "/components/0/root/style/0/property", "value": "filter"},
+      {"set": "/components/0/root/style/0/value/kind", "value": "filters"},
+      {"remove": "/components/0/root/style/0/value/value"},
+      {
+        "set": "/components/0/root/style/0/value/operations",
+        "value": [{"kind": "edgeStretch", "x": 0, "y": 1.5}]
+      },
+      {"set": "/components/0/root/style/0/from/syntax", "value": "modifier"},
+      {"set": "/components/0/root/style/0/from/text", "value": "additive fixture"},
+      {"set": "/components/0/root/style/0/from/location/column", "value": 5},
+      {"set": "/components/0/root/style/0/from/location/start", "value": 284},
+      {"set": "/components/0/root/style/0/from/location/end", "value": 1117}
+    ]
+  },
+  {
+    "suite": "additiveRejected",
+    "name": "empty tracks",
+    "valid": false,
+    "edits": [
+      {"set": "/components/0/root/style/0/property", "value": "gridTemplateColumns"},
+      {"set": "/components/0/root/style/0/value/kind", "value": "tracks"},
+      {"remove": "/components/0/root/style/0/value/value"},
+      {"set": "/components/0/root/style/0/value/tracks", "value": []},
+      {"set": "/components/0/root/style/0/from/syntax", "value": "modifier"},
+      {"set": "/components/0/root/style/0/from/text", "value": "additive fixture"},
+      {"set": "/components/0/root/style/0/from/location/column", "value": 5},
+      {"set": "/components/0/root/style/0/from/location/start", "value": 284},
+      {"set": "/components/0/root/style/0/from/location/end", "value": 1117}
+    ]
+  },
+  {
+    "suite": "additiveRejected",
+    "name": "unknown track keyword",
+    "valid": false,
+    "edits": [
+      {"set": "/components/0/root/style/0/property", "value": "gridTemplateColumns"},
+      {"set": "/components/0/root/style/0/value/kind", "value": "tracks"},
+      {"remove": "/components/0/root/style/0/value/value"},
+      {"set": "/components/0/root/style/0/value/tracks", "value": ["fit-content"]},
+      {"set": "/components/0/root/style/0/from/syntax", "value": "modifier"},
+      {"set": "/components/0/root/style/0/from/text", "value": "additive fixture"},
+      {"set": "/components/0/root/style/0/from/location/column", "value": 5},
+      {"set": "/components/0/root/style/0/from/location/start", "value": 284},
+      {"set": "/components/0/root/style/0/from/location/end", "value": 1117}
+    ]
+  },
+  {
+    "suite": "additiveRejected",
+    "name": "snake-case arc flag",
+    "valid": false,
+    "edits": [
+      {"set": "/components/0/root/style/0/property", "value": "clipShape"},
+      {"set": "/components/0/root/style/0/value/kind", "value": "clipShape"},
+      {"remove": "/components/0/root/style/0/value/value"},
+      {
+        "set": "/components/0/root/style/0/value/clips",
+        "value": [
+          {
+            "shape": {
+              "path": {
+                "segments": [
+                  {"kind": "move", "x": 0, "y": 10},
+                  {
+                    "kind": "arc",
+                    "rx": 10,
+                    "ry": 10,
+                    "rotation": 0,
+                    "large_arc": true,
+                    "sweep": true,
+                    "x": 20,
+                    "y": 10
+                  },
+                  {"kind": "close"}
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {"set": "/components/0/root/style/0/from/syntax", "value": "modifier"},
+      {"set": "/components/0/root/style/0/from/text", "value": "additive fixture"},
+      {"set": "/components/0/root/style/0/from/location/column", "value": 5},
+      {"set": "/components/0/root/style/0/from/location/start", "value": 284},
+      {"set": "/components/0/root/style/0/from/location/end", "value": 1117}
+    ]
+  },
+  {
+    "suite": "additiveRejected",
+    "name": "unknown transform operation",
+    "valid": false,
+    "edits": [
+      {"set": "/components/0/root/style/0/property", "value": "transform"},
+      {"set": "/components/0/root/style/0/value/kind", "value": "transforms"},
+      {"remove": "/components/0/root/style/0/value/value"},
+      {"set": "/components/0/root/style/0/value/operations", "value": [{"fold": {"x": 1, "y": 2}}]},
+      {"set": "/components/0/root/style/0/from/syntax", "value": "modifier"},
+      {"set": "/components/0/root/style/0/from/text", "value": "additive fixture"},
+      {"set": "/components/0/root/style/0/from/location/column", "value": 5},
+      {"set": "/components/0/root/style/0/from/location/start", "value": 284},
+      {"set": "/components/0/root/style/0/from/location/end", "value": 1117}
+    ]
+  },
+  {
+    "suite": "additiveRejected",
+    "name": "empty transforms",
+    "valid": false,
+    "edits": [
+      {"set": "/components/0/root/style/0/property", "value": "transform"},
+      {"set": "/components/0/root/style/0/value/kind", "value": "transforms"},
+      {"remove": "/components/0/root/style/0/value/value"},
+      {"set": "/components/0/root/style/0/value/operations", "value": []},
+      {"set": "/components/0/root/style/0/from/syntax", "value": "modifier"},
+      {"set": "/components/0/root/style/0/from/text", "value": "additive fixture"},
+      {"set": "/components/0/root/style/0/from/location/column", "value": 5},
+      {"set": "/components/0/root/style/0/from/location/start", "value": 284},
+      {"set": "/components/0/root/style/0/from/location/end", "value": 1117}
+    ]
+  },
+  {
+    "suite": "additiveRejected",
+    "name": "unknown document ancestry identity",
+    "valid": false,
+    "edits": [
+      {
+        "set": "/documentAncestry",
+        "value": [
+          {
+            "identity": "tag-shape",
+            "app": ".",
+            "route": "/",
+            "initialState": "default",
+            "output": "dist/index.html",
+            "documentSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+            "build": {
+              "idSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+              "mappingSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+              "inputs": [
+                {
+                  "path": "src/App.tsx",
+                  "sha256": "9a14a5c28b4d9de7b93028f8afaaf7fe23018d746a3859029f253e0d9033939b"
+                }
+              ]
+            },
+            "parent": {"element": "src/Orders.tsx#Orders@0", "document": "/html[1]/body[1]"},
+            "child": {"element": "src/Orders.tsx#Orders@0.0", "document": "/html[1]/body[1]/main[1]"},
+            "sourceInstancePath": ["src/Orders.tsx#Orders@0", "src/Orders.tsx#Orders@0.0"],
+            "documentPath": ["/html[1]/body[1]", "/html[1]/body[1]/main[1]"]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "suite": "additiveRejected",
+    "name": "document ancestry parent path input",
+    "valid": false,
+    "edits": [
+      {
+        "set": "/documentAncestry",
+        "value": [
+          {
+            "identity": "build-element-mapping",
+            "app": ".",
+            "route": "/",
+            "initialState": "default",
+            "output": "dist/index.html",
+            "documentSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+            "build": {
+              "idSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+              "mappingSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+              "inputs": [
+                {
+                  "path": "../src/App.tsx",
+                  "sha256": "9a14a5c28b4d9de7b93028f8afaaf7fe23018d746a3859029f253e0d9033939b"
+                }
+              ]
+            },
+            "parent": {"element": "src/Orders.tsx#Orders@0", "document": "/html[1]/body[1]"},
+            "child": {"element": "src/Orders.tsx#Orders@0.0", "document": "/html[1]/body[1]/main[1]"},
+            "sourceInstancePath": ["src/Orders.tsx#Orders@0", "src/Orders.tsx#Orders@0.0"],
+            "documentPath": ["/html[1]/body[1]", "/html[1]/body[1]/main[1]"]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "suite": "additiveRejected",
+    "name": "document ancestry xpath leading zero",
+    "valid": false,
+    "edits": [
+      {
+        "set": "/documentAncestry",
+        "value": [
+          {
+            "identity": "build-element-mapping",
+            "app": ".",
+            "route": "/",
+            "initialState": "default",
+            "output": "dist/index.html",
+            "documentSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+            "build": {
+              "idSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+              "mappingSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+              "inputs": [
+                {
+                  "path": "src/App.tsx",
+                  "sha256": "9a14a5c28b4d9de7b93028f8afaaf7fe23018d746a3859029f253e0d9033939b"
+                }
+              ]
+            },
+            "parent": {"element": "src/Orders.tsx#Orders@0", "document": "/html[1]/body[1]"},
+            "child": {"element": "src/Orders.tsx#Orders@0.0", "document": "/html[1]/body[01]"},
+            "sourceInstancePath": ["src/Orders.tsx#Orders@0", "src/Orders.tsx#Orders@0.0"],
+            "documentPath": ["/html[1]/body[1]", "/html[1]/body[1]/main[1]"]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "suite": "additiveRejected",
+    "name": "omitted ancestor without module",
+    "valid": false,
+    "edits": [
+      {
+        "set": "/components/0/root/children/0/omittedComponentAncestors",
+        "value": [
+          {
+            "id": "boundary-package#Alpha",
+            "tag": "Alpha",
+            "location": {"file": "src/Orders.tsx", "line": 10, "column": 5, "start": 284, "end": 1117}
+          }
+        ]
+      }
+    ]
+  }
+]

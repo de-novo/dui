@@ -525,6 +525,9 @@ fn write_start_tag(
         for (name, text) in &walk.root_text {
             if !attrs.contains_key(*name) {
                 out.push_str(&format!(" {name}=\"{}\"", xml_escape(text)));
+                if *name == "font-size" && !attrs.contains_key("font-variation-settings") {
+                    out.push_str(&optical_size(text));
+                }
             }
         }
     }
@@ -544,6 +547,11 @@ fn write_start_tag(
         }
     }
     write_attributes(&attrs, out);
+    if let Some(size) = attrs.get("font-size")
+        && !attrs.contains_key("font-variation-settings")
+    {
+        out.push_str(&optical_size(size));
+    }
     if literal_prop(node, "id").is_none()
         && let Some(dom_id) = svg_dom_id(node)
     {
@@ -552,6 +560,16 @@ fn write_start_tag(
         out.push('"');
     }
     Ok(())
+}
+
+/// The optical size that text of the size `text` asks of its font (`font-optical-sizing: auto`).
+/// It stands beside every size, so both are inherited alike and the font can be chosen for it.
+fn optical_size(text: &str) -> String {
+    let size = text.trim().trim_end_matches("px").parse::<f32>();
+    size.map_or_else(
+        |_| String::new(),
+        |size| format!(" font-variation-settings=\"'opsz' {size}\""),
+    )
 }
 
 /// Copies of the elements this drawing uses from others, which only show where it names them.
@@ -724,57 +742,6 @@ pub(crate) fn svg_viewbox(node: &Value) -> Option<(f32, f32, f32, f32)> {
     }
 }
 
-#[cfg(target_family = "wasm")]
-pub(crate) static SVG_FALLBACK: std::sync::OnceLock<Vec<u8>> = std::sync::OnceLock::new();
-
-/// Reuse the viewer's downloaded fallback without embedding another copy in WASM.
-#[cfg(target_family = "wasm")]
-pub fn set_svg_fallback(bytes: &[u8]) {
-    SVG_FALLBACK.get_or_init(|| bytes.to_vec());
-}
-
-/// The fonts that drawings are drawn with: the bundled ones, then the platform's own, with
-/// the generic families named as the box painter's text names them.
-pub(crate) fn svg_fonts() -> std::sync::Arc<usvg::fontdb::Database> {
-    static FONTS: std::sync::OnceLock<std::sync::Arc<usvg::fontdb::Database>> =
-        std::sync::OnceLock::new();
-    FONTS
-        .get_or_init(|| {
-            let mut db = usvg::fontdb::Database::new();
-            db.load_font_data(damascene_fonts_roboto::ROBOTO_REGULAR.to_vec());
-            #[cfg(target_family = "wasm")]
-            if let Some(bytes) = SVG_FALLBACK.get() {
-                db.load_font_source(usvg::fontdb::Source::Binary(std::sync::Arc::new(
-                    bytes.as_slice(),
-                )));
-            }
-            #[cfg(not(target_family = "wasm"))]
-            db.load_font_source(usvg::fontdb::Source::Binary(std::sync::Arc::new(
-                &include_bytes!("../fonts/DroidSansFallback.ttf")[..],
-            )));
-            // The platform's own fonts, which the box painter's text uses too, give
-            // the glyphs of scripts the bundled fonts lack.
-            #[cfg(not(target_family = "wasm"))]
-            db.load_system_fonts();
-            // Generic families name the fonts the box painter's text uses for them.
-            db.set_serif_family(held_family(&db, "serif"));
-            db.set_sans_serif_family(held_family(&db, "sans-serif"));
-            db.set_monospace_family(held_family(&db, "monospace"));
-            std::sync::Arc::new(db)
-        })
-        .clone()
-}
-
-/// The font of a generic family, or the bundled one where the machine does not have it: text
-/// whose last family is missing would not be drawn at all.
-fn held_family(fonts: &usvg::fontdb::Database, generic: &str) -> String {
-    let wanted = shared::generic_family(generic);
-    let held = fonts
-        .faces()
-        .any(|face| face.families.iter().any(|(family, _)| *family == wanted));
-    if held { wanted } else { "Roboto".to_owned() }
-}
-
 /// The media type of glyphs the painter draws into the markup of a drawing, as PNG.
 pub(crate) const LETTERS: &str = "image/x-dui-letters";
 
@@ -801,7 +768,8 @@ pub(crate) fn svg_options(svg: &str) -> usvg::Options<'static> {
         ..Default::default()
     };
     if svg.contains("<text") {
-        options.fontdb = svg_fonts();
+        options.fontdb = crate::svg_fonts::fonts();
+        options.font_resolver = crate::svg_fonts::resolver();
         options.font_family = shared::generic_family("");
     }
     options

@@ -409,6 +409,31 @@ fn relaxed_breaks_keep_brackets_with_their_text() {
 }
 
 #[test]
+fn justification_keeps_a_grapheme_together_for_measurement() {
+    struct Clusters;
+    impl TextMeasurer for Clusters {
+        fn measure(&mut self, text: &str, _: &TextStyle, _: Option<f64>) -> TextMeasure {
+            use unicode_segmentation::UnicodeSegmentation;
+            TextMeasure {
+                width: text.graphemes(true).count() as f64 * 10.,
+                height: 12.,
+                ascent: 9.,
+            }
+        }
+    }
+    for text in ["👋🏼", "✌🏼", "👨‍👩‍👧‍👦", "🇰🇷"] {
+        let root = sized_text_root("root", &format!("a {text}{text}"), 100.);
+        let tree = layout_test_tree_with_measurer(root, &mut Clusters);
+        let width: f64 = box_by_id(&tree, "root")
+            .text_lines
+            .iter()
+            .map(|line| line.width)
+            .sum();
+        assert_eq!(width, 40., "{text}");
+    }
+}
+
+#[test]
 fn anywhere_keeps_an_emoji_zwj_sequence_whole() {
     let family = "\u{1F468}\u{200d}\u{1F469}\u{200d}\u{1F467}";
     let anywhere = [(P::LineBreakStrictness, keyword("anywhere"))];

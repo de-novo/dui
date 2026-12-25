@@ -4,7 +4,8 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { repoRoot } from "./cells.mjs";
+
+const repoRoot = path.resolve(import.meta.dirname, "../../..");
 
 const adapterRoot = path.resolve(repoRoot, "adapters/render-gpui");
 const validator =

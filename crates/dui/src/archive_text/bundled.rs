@@ -151,10 +151,31 @@ fn sans_face(font: &TextFont) -> usize {
         .expect("bundled faces")
 }
 
+// The packaged faces contain no color emoji. Leave a real glyph alone,
+// including a page font (which is resolved before this fallback).
+fn missing_emoji<'a>(
+    text: &'a str,
+    font: &'a TextFont,
+) -> impl Iterator<Item = std::ops::Range<usize>> + 'a {
+    let face = primary(font);
+    shaped_text::emoji_clusters(text).filter(move |range| {
+        text[range.clone()].chars().any(|ch| {
+            face.for_char(font, ch)
+                .font()
+                .face
+                .glyph_index(ch)
+                .is_none()
+        })
+    })
+}
+
 pub(super) fn face_name(text: &str, font: &TextFont) -> &'static str {
     let main = primary(font);
     if text.is_ascii() {
         return main.name();
+    }
+    if missing_emoji(text, font).next().is_some() {
+        return "a missing emoji placeholder";
     }
     let mut chars = text.chars().map(|ch| main.for_char(font, ch));
     let first = chars.next().unwrap_or(main);
@@ -278,7 +299,20 @@ impl Bundled {
         let mut width = 0.;
         let (mut start, mut current) = (0, index);
         if !text.is_ascii() {
+            let mut emoji = missing_emoji(text, font).peekable();
             for (i, ch) in text.char_indices() {
+                if i < start {
+                    continue;
+                }
+                if let Some(range) = emoji.next_if(|r| r.start == i) {
+                    if i > start {
+                        width += self.advance(current, &text[start..i], size, &features);
+                    }
+                    width += shaped_text::emoji_em(size.into()).round() as f32;
+                    start = range.end;
+                    current = index;
+                    continue;
+                }
                 let next = index.for_char(font, ch);
                 if next != index {
                     let (a, b) = next.font().line(style);
@@ -294,7 +328,9 @@ impl Bundled {
                 }
             }
         }
-        width += self.advance(current, &text[start..], size, &features);
+        if start < text.len() {
+            width += self.advance(current, &text[start..], size, &features);
+        }
         let width = shaped_text::tracked_width(
             width.into(),
             text,

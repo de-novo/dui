@@ -151,6 +151,13 @@ impl Raster {
         ]
     }
 
+    /// `area` with its edges snapped, in painted coordinates: where a browser puts a picture.
+    pub(crate) fn snapped(&self, area: Bounds<Pixels>) -> Bounds<Pixels> {
+        let [left, top, right, bottom] = self.edges(area);
+        let (from, to) = (self.painted(left, top), self.painted(right, bottom));
+        Bounds::from_corners(point(px(from.0), px(from.1)), point(px(to.0), px(to.1)))
+    }
+
     /// `area` rounded by `radii`, for the share each pixel has in it.
     pub(crate) fn shape(&self, area: Bounds<Pixels>, radii: EllipticalRadii) -> Shape {
         let edges = self.edges(area);

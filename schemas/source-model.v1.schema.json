@@ -373,7 +373,7 @@
         },
         "servedRoot": {
           "type": "string",
-          "pattern": "^file:///.*/$"
+          "pattern": "^(file:///.*|https?://[^/?#]+)/$"
         },
         "remoteResources": {
           "type": "array",

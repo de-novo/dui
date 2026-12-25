@@ -101,6 +101,7 @@ pub(super) fn shape(
 ) -> ShapedLine {
     let mut line = system.shape_line(text.to_owned().into(), px(size), runs, None);
     position(&mut line, runs, system);
+    super::emoji::reserve(&mut line);
     line
 }
 
@@ -199,8 +200,7 @@ mod tests {
     use gpui::{PlatformTextSystem, TextSystem};
     use std::borrow::Cow;
 
-    #[test]
-    fn dom_pair_advances_move_the_glyph_and_the_rest_of_the_line() {
+    fn web_system() -> WindowTextSystem {
         crate::installed_fonts::WEB_TEST.set(true);
         let platform = Arc::new(
             gpui_renderer_wgpu::CosmicTextSystem::new_without_system_fonts("IBM Plex Sans"),
@@ -208,7 +208,41 @@ mod tests {
         platform
             .add_fonts(crate::web_faces().map(Cow::Borrowed).into())
             .expect("fonts");
-        let system = WindowTextSystem::new(Arc::new(TextSystem::new(platform)));
+        WindowTextSystem::new(Arc::new(TextSystem::new(platform)))
+    }
+
+    #[test]
+    fn a_missing_emoji_is_one_placeholder_at_the_shared_advance() {
+        let system = web_system();
+        let shape_text = |text: &str| {
+            let style = dui_layout::TextStyle::default();
+            let runs = super::super::text_runs::styled_runs(&system, text, &style, true);
+            shape(&system, text, 14., &runs)
+        };
+        for text in ["👋🏼", "✌🏼", "👨‍👩‍👧‍👦", "🇰🇷", "😄"] {
+            let line = shape_text(text);
+            assert_eq!(line.width, px(18.), "{text} {line:?}");
+            assert_eq!(line.runs.iter().flat_map(|r| &r.glyphs).count(), 1);
+            assert_eq!(line.runs[0].glyphs[0].id, gpui::GlyphId(0));
+        }
+        let pair = shape_text("👋🏼✌🏼x");
+        assert_eq!(pair.width, px(36.) + shape_text("x").width);
+        assert_eq!(
+            pair.runs
+                .iter()
+                .flat_map(|r| &r.glyphs)
+                .last()
+                .expect("x")
+                .position
+                .x,
+            px(36.)
+        );
+        crate::installed_fonts::WEB_TEST.set(false);
+    }
+
+    #[test]
+    fn dom_pair_advances_move_the_glyph_and_the_rest_of_the_line() {
+        let system = web_system();
         let shape = |text: &'static str, kern: bool| {
             let mut font = gpui::font(platform_sans());
             if !kern {
