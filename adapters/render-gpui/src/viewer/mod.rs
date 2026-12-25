@@ -12,6 +12,7 @@ mod launch;
 pub mod live;
 mod load;
 pub mod manifest;
+mod next_frame;
 mod page_font_files;
 mod paint;
 mod rest;
@@ -244,8 +245,7 @@ pub struct Viewer {
     filter: String,
     searching: bool,
     status: fn(Value),
-    /// Whether the last frame left no picture of a screen in the making.
-    pictures_ready: std::cell::Cell<bool>,
+    next_frame: next_frame::NextFrame,
     /// Whether screens in view wait for their layout, as of the last one that was drawn.
     laying_out: bool,
     /// What the renderer could not draw on each card the last time it was painted, by
@@ -362,7 +362,7 @@ impl Viewer {
             filter: String::new(),
             searching: false,
             status,
-            pictures_ready: std::cell::Cell::new(true),
+            next_frame: Default::default(),
             laying_out: false,
             paint_failures: Default::default(),
             live: live::LiveScreens::default(),
