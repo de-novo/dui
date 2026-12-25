@@ -26,7 +26,7 @@ fn lines(words: &str, width: f64) -> Vec<String> {
         let words = part.trim_end_matches(['[', ']', '/']);
         if part.ends_with(']') {
             let mut code = element(&id, "code", vec![text(&format!("{id}-text"), words)]);
-            code.style = [P::PaddingLeft, P::PaddingRight]
+            code.style = [P::PaddingStart, P::PaddingEnd]
                 .map(|side| declaration(side, px(4.0)))
                 .to_vec();
             code.style.push(declaration(P::Display, keyword("inline")));
