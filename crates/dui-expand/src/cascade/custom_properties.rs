@@ -1,17 +1,20 @@
 //! Custom properties: the winning value on each element and the substitution of `var()`.
 use super::cache::{
     ANIMATION_OVERRIDE_CACHE, COMPLEX_MATCH_CACHE, COMPOUND_MATCH_CACHE, DECISION_CACHE,
-    ELEMENT_CONTEXT_CACHE, ELEMENT_STATE_ROWS, FILL_LONGHAND_DECISION_CACHE, RULE_STATE_CACHE,
-    STATE_REASONS, USED_COLOR_SCHEMES, WRITING_PROOF_CACHE, forget_rule_lists_of_other_tables,
+    ELEMENT_ANIMATIONS_CACHE, ELEMENT_CONTEXT_CACHE, ELEMENT_STATE_ROWS,
+    FILL_LONGHAND_DECISION_CACHE, RULE_STATE_CACHE, STATE_REASONS, USED_COLOR_SCHEMES,
+    WRITING_PROOF_CACHE, forget_rule_lists_of_other_tables,
 };
 use super::candidates::Candidates;
 use super::contribution::{Contribution, Rank, contribution};
 use super::element_ctx::ElementCascadeCtx;
-use super::evidence::{AnimationLookup, AnimationOverrideEvidence, Decision, Tri};
+use super::evidence::{
+    AnimationLookup, AnimationOverrideEvidence, CandidateRuleIds, Decision, Tri,
+};
 use super::precedence::rank;
 use super::rule_lookup::{exact_rule_ids, rule_index_by_id, singleton};
 use super::rule_state::rule_state;
-use super::substituted_value::parse_substituted_value;
+use super::substituted_value::{clear_shorthand_cache, parse_substituted_value};
 use super::value_text::{
     CustomEnvironmentValue, custom_declaration_raw_text, style_value_css_text,
 };
@@ -208,21 +211,21 @@ struct CustomCandidate<'a> {
 /// The rules that may declare the property on this element, or why they are not all known.
 fn custom_candidates<'a>(
     ctx: ElementCascadeCtx<'a>,
-    set: &sm::BuiltCssCandidateSet,
+    rule_ids: &CandidateRuleIds,
     properties: &BTreeSet<String>,
 ) -> Result<Vec<CustomCandidate<'a>>, String> {
     let mut candidates = Vec::new();
-    for rule_id in &set.rule_ids {
+    for rule_id in rule_ids.iter() {
         let rule_index = rule_index_by_id(ctx.table, ctx.tree.table_identity, rule_id)
             .ok_or_else(|| format!("candidate rule {rule_id} is missing from the cascade table"))?;
         let rule = &ctx.table.rules[rule_index];
-        let Some(contribution) = contribution(rule, properties, None) else {
-            continue;
-        };
         let (state, _) = rule_state(rule, rule_index, ctx);
         if state == Tri::No {
             continue;
         }
+        let Some(contribution) = contribution(rule, properties, None) else {
+            continue;
+        };
         candidates.push(CustomCandidate {
             state,
             rank: rank(ctx.table, rule, &contribution),
@@ -256,12 +259,12 @@ fn is_registered_initial(
 /// initial value for universal syntax), a match/miss pair still has one environment.
 fn decide_custom_local(
     ctx: ElementCascadeCtx<'_>,
-    set: &sm::BuiltCssCandidateSet,
+    rule_ids: &CandidateRuleIds,
     name: &str,
     registration: RegistrationSemantics<'_>,
 ) -> Decision {
     let properties = singleton(name);
-    let candidates = match custom_candidates(ctx, set, &properties) {
+    let candidates = match custom_candidates(ctx, rule_ids, &properties) {
         Ok(candidates) => candidates,
         Err(reason) => {
             return Decision::Unresolved {
@@ -324,13 +327,15 @@ fn decide_custom_local(
             return Decision::Absent;
         }
     }
-    ctx.decide_simple(Candidates::listed(&set.rule_ids, &properties))
+    ctx.decide_simple(Candidates::interned(rule_ids, &properties))
 }
 
+/// The values of an element's custom properties by name, under the evaluation, the table and
+/// the element.
+type CustomValueCache = BTreeMap<(usize, usize, usize), BTreeMap<String, CustomEnvironmentValue>>;
+
 thread_local! {
-    static CUSTOM_VALUE_CACHE: RefCell<
-        BTreeMap<(usize, usize, String, usize), CustomEnvironmentValue>,
-    > = const { RefCell::new(BTreeMap::new()) };
+    static CUSTOM_VALUE_CACHE: RefCell<CustomValueCache> = const { RefCell::new(BTreeMap::new()) };
 }
 
 // CSS custom property names are case-sensitive, but alternate escape
@@ -342,18 +347,51 @@ fn same_custom_property(property: &str, name: &str) -> bool {
             && dui_css::value::css_ident(property) == dui_css::value::css_ident(name))
 }
 
-fn custom_property_value_uncached(
+/// The value on the element, from that of the nearest ancestor that `cache` knows. The values
+/// of all elements in between are kept too: a child starts from its parent's value.
+fn cached_custom_property_value(
+    cache: &'static std::thread::LocalKey<RefCell<CustomValueCache>>,
     ctx: ElementCascadeCtx<'_>,
     name: &str,
     registration: RegistrationSemantics<'_>,
 ) -> CustomEnvironmentValue {
+    let key = |index| (ctx.tree.evaluation_scope, ctx.tree.table_identity, index);
+    let mut inherited = None;
     let mut chain = Vec::new();
     let mut current = Some(ctx.element);
     while let Some(index) = current {
+        inherited = cache.with(|cache| cache.borrow().get(&key(index))?.get(name).cloned());
+        if inherited.is_some() {
+            break;
+        }
         chain.push(index);
         current = ctx.tree.element(index).parent;
     }
+    if chain.is_empty()
+        && let Some(own) = inherited
+    {
+        return own;
+    }
     chain.reverse();
+    let mut keep = |index, value: &CustomEnvironmentValue| {
+        cache.with(|cache| {
+            let mut cache = cache.borrow_mut();
+            let values = cache.entry(key(index)).or_default();
+            values.insert(name.to_owned(), value.clone());
+        });
+    };
+    custom_property_value_along(ctx, name, registration, (&chain, inherited), &mut keep)
+}
+
+/// The value on the last element of `chain`, which starts below an element with the value
+/// `inherited` or at the root. `keep` gets the value of each element.
+fn custom_property_value_along(
+    ctx: ElementCascadeCtx<'_>,
+    name: &str,
+    registration: RegistrationSemantics<'_>,
+    (chain, inherited): (&[usize], Option<CustomEnvironmentValue>),
+    keep: &mut dyn FnMut(usize, &CustomEnvironmentValue),
+) -> CustomEnvironmentValue {
     if matches!(registration, RegistrationSemantics::Unknown) {
         return CustomEnvironmentValue::Unknown;
     }
@@ -363,13 +401,7 @@ fn custom_property_value_uncached(
         RegistrationSemantics::Unknown => unreachable!(),
     };
     let initial = custom_initial_value(registration);
-    let rule_ids: Vec<String> = exact_rule_ids(ctx.table, ctx.tree.table_identity, name)
-        .as_slice()
-        .to_vec();
-    let set = sm::BuiltCssCandidateSet {
-        id: "custom-property-candidates".into(),
-        rule_ids: rule_ids.clone(),
-    };
+    let rule_ids = exact_rule_ids(ctx.table, ctx.tree.table_identity, name);
     // An animation may supply a value even if the static cascade has no
     // declaration. Unknown is distinct from missing: var() must not select
     // its fallback based on a value that can change over time.
@@ -379,9 +411,9 @@ fn custom_property_value_uncached(
             .iter()
             .any(|property| same_custom_property(property, name))
     });
-    let mut state = initial.clone();
-    for index in chain {
-        let local_decision = decide_custom_local(ctx.at(index), &set, name, registration);
+    let mut state = inherited.unwrap_or_else(|| initial.clone());
+    for &index in chain {
+        let local_decision = decide_custom_local(ctx.at(index), &rule_ids, name, registration);
         match local_decision {
             Decision::Absent => {
                 if !inherits {
@@ -419,6 +451,7 @@ fn custom_property_value_uncached(
         if may_be_animated && animation_supplies(ctx.at(index), name) {
             state = CustomEnvironmentValue::Unknown;
         }
+        keep(index, &state);
     }
     state
 }
@@ -464,20 +497,8 @@ fn animation_supplies(ctx: ElementCascadeCtx<'_>, name: &str) -> bool {
 }
 
 fn custom_property_value(ctx: ElementCascadeCtx<'_>, name: &str) -> CustomEnvironmentValue {
-    let key = (
-        ctx.tree.evaluation_scope,
-        ctx.tree.table_identity,
-        name.to_owned(),
-        ctx.element,
-    );
-    if let Some(value) = CUSTOM_VALUE_CACHE.with(|cache| cache.borrow().get(&key).cloned()) {
-        return value;
-    }
-    let value = custom_property_value_uncached(ctx, name, registration_semantics(ctx.table, name));
-    CUSTOM_VALUE_CACHE.with(|cache| {
-        cache.borrow_mut().insert(key, value.clone());
-    });
-    value
+    let registration = registration_semantics(ctx.table, name);
+    cached_custom_property_value(&CUSTOM_VALUE_CACHE, ctx, name, registration)
 }
 
 /// Drop what an earlier pass proved. The rule lists of `table_id` stay: they read nothing but
@@ -489,8 +510,11 @@ pub(super) fn clear_custom_value_cache(
 ) {
     forget_rule_lists_of_other_tables(table_id);
     CUSTOM_VALUE_CACHE.with(|cache| cache.borrow_mut().clear());
+    LENGTH_REGISTERED_VALUE_CACHE.with(|cache| cache.borrow_mut().clear());
+    clear_shorthand_cache();
     RULE_STATE_CACHE.with(|cache| cache.borrow_mut().clear());
     ANIMATION_OVERRIDE_CACHE.with(|cache| cache.borrow_mut().clear());
+    ELEMENT_ANIMATIONS_CACHE.with(|cache| cache.borrow_mut().clear());
     COMPOUND_MATCH_CACHE.with(|cache| cache.borrow_mut().clear());
     COMPLEX_MATCH_CACHE.with(|cache| cache.borrow_mut().clear());
     WRITING_PROOF_CACHE.with(|cache| cache.borrow_mut().clear());
@@ -573,9 +597,8 @@ fn length_registration<'a>(
 }
 
 thread_local! {
-    static LENGTH_REGISTERED_VALUE_CACHE: RefCell<
-        BTreeMap<(usize, usize, String, usize), CustomEnvironmentValue>,
-    > = const { RefCell::new(BTreeMap::new()) };
+    static LENGTH_REGISTERED_VALUE_CACHE: RefCell<CustomValueCache> =
+        const { RefCell::new(BTreeMap::new()) };
 }
 
 /// Custom-property resolution for substitution consumers. A `<length>`-registered
@@ -589,23 +612,8 @@ pub(super) fn custom_property_value_for_substitution(
     let Some(registration) = length_registration(ctx.table, name) else {
         return custom_property_value(ctx, name);
     };
-    let key = (
-        ctx.tree.evaluation_scope,
-        ctx.tree.table_identity,
-        name.to_owned(),
-        ctx.element,
-    );
-    if let Some(value) =
-        LENGTH_REGISTERED_VALUE_CACHE.with(|cache| cache.borrow().get(&key).cloned())
-    {
-        return value;
-    }
-    let value =
-        custom_property_value_uncached(ctx, name, RegistrationSemantics::Valid(registration));
-    LENGTH_REGISTERED_VALUE_CACHE.with(|cache| {
-        cache.borrow_mut().insert(key, value.clone());
-    });
-    value
+    let registration = RegistrationSemantics::Valid(registration);
+    cached_custom_property_value(&LENGTH_REGISTERED_VALUE_CACHE, ctx, name, registration)
 }
 
 /// CSS Values 4 §5 length units: absolute, font-relative, viewport-relative

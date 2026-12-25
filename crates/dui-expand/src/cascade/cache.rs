@@ -1,11 +1,13 @@
 //! Per-pass caches of the cascade.
 
+use super::declaration_shapes::DeclarationShapes;
 use super::evidence::{
-    AnimationLookup, AnimationOverrideEvidence, CandidateRuleIds, Decision,
+    AnimationLookup, AnimationOverrideEvidence, CandidateRuleIds, CandidateRuleIndices, Decision,
     ElementCascadeSignature, ElementStateRows, Tri, WritingProof,
 };
 use super::unmodeled::UnmodeledProperty;
 use dui_core::source_model as sm;
+use dui_css::animation_list::ListedAnimation;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
@@ -58,7 +60,10 @@ pub(super) type RuleStateCache = BTreeMap<(usize, usize, usize), (Tri, Vec<Strin
 pub(super) type AnimationOverrideCache =
     BTreeMap<(usize, usize, usize, usize, AnimationLookup), Rc<AnimationOverrideEvidence>>;
 
-pub(super) type CandidateRuleIndexCache = BTreeMap<(usize, usize), Rc<Vec<Option<usize>>>>;
+pub(super) type ElementAnimationsCache =
+    BTreeMap<(usize, usize, usize, usize), Rc<Option<Vec<ListedAnimation>>>>;
+
+pub(super) type CandidateRuleIndexCache = BTreeMap<(usize, usize), Rc<CandidateRuleIndices>>;
 
 pub(super) type DecisionCache =
     BTreeMap<(usize, usize, sm::StyleProperty, usize, usize, bool), Decision>;
@@ -73,6 +78,8 @@ thread_local! {
     pub(super) static RULE_STATE_CACHE: RefCell<RuleStateCache> = const { RefCell::new(BTreeMap::new()) };
     pub(super) static ANIMATION_OVERRIDE_CACHE: RefCell<AnimationOverrideCache> =
         const { RefCell::new(BTreeMap::new()) };
+    pub(super) static ELEMENT_ANIMATIONS_CACHE: RefCell<ElementAnimationsCache> =
+        const { RefCell::new(BTreeMap::new()) };
     pub(super) static ANIMATION_CANDIDATE_IDS_CACHE: RefCell<BTreeMap<usize, Rc<CandidateRuleIds>>> =
         const { RefCell::new(BTreeMap::new()) };
     pub(super) static COMPOUND_MATCH_CACHE: RefCell<BTreeMap<(usize, usize, usize, usize), Tri>> =
@@ -82,6 +89,10 @@ thread_local! {
     pub(super) static COMPLETION_PROPERTIES_CACHE: RefCell<BTreeMap<usize, Rc<BTreeSet<sm::StyleProperty>>>> =
         const { RefCell::new(BTreeMap::new()) };
     pub(super) static INFERRED_RULE_IDS_CACHE: RefCell<BTreeMap<(usize, String), Rc<CandidateRuleIds>>> =
+        const { RefCell::new(BTreeMap::new()) };
+    pub(super) static DECLARATION_SHAPES_CACHE: RefCell<BTreeMap<usize, Rc<DeclarationShapes>>> =
+        const { RefCell::new(BTreeMap::new()) };
+    pub(super) static KEYFRAME_PROPERTIES_CACHE: RefCell<BTreeMap<usize, BTreeMap<String, bool>>> =
         const { RefCell::new(BTreeMap::new()) };
     pub(super) static UNMODELED_LAYOUT_PROPERTIES_CACHE: RefCell<BTreeMap<usize, Rc<Vec<UnmodeledProperty>>>> =
         const { RefCell::new(BTreeMap::new()) };
@@ -127,12 +138,15 @@ thread_local! {
 /// Drop the rule lists of every table but this one. A list depends on the rules of its table
 /// alone, never on the elements, so the next screen with the same sheets can read it.
 pub(super) fn forget_rule_lists_of_other_tables(table_id: usize) {
+    DECLARATION_SHAPES_CACHE.with(|cache| cache.borrow_mut().retain(|table, _| *table == table_id));
     RULE_INDEX_CACHE.with(|cache| cache.borrow_mut().retain(|table, _| *table == table_id));
     ANIMATION_CANDIDATE_IDS_CACHE
         .with(|cache| cache.borrow_mut().retain(|table, _| *table == table_id));
     COMPLETION_PROPERTIES_CACHE
         .with(|cache| cache.borrow_mut().retain(|table, _| *table == table_id));
     INFERRED_RULE_IDS_CACHE.with(|cache| cache.borrow_mut().retain(|key, _| key.0 == table_id));
+    KEYFRAME_PROPERTIES_CACHE
+        .with(|cache| cache.borrow_mut().retain(|table, _| *table == table_id));
     UNMODELED_LAYOUT_PROPERTIES_CACHE
         .with(|cache| cache.borrow_mut().retain(|table, _| *table == table_id));
     CANDIDATE_RULE_IDS_CACHE.with(|cache| cache.borrow_mut().retain(|key, _| key.0 == table_id));

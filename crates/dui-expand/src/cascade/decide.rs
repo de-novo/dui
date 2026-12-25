@@ -557,7 +557,11 @@ fn settle(
         || settled_execution
             && matches!(decision, Decision::Absent)
             && property != sm::StyleProperty::Transform
-            && settled_animation::keyframes_may_set(ctx.table, css_property);
+            && settled_animation::keyframes_may_set(
+                ctx.table,
+                ctx.tree.table_identity,
+                css_property,
+            );
     // Every mask longhand shapes the composed mask layers, not only `mask-image`.
     let animated = has_base
         && (may_override(css_property)

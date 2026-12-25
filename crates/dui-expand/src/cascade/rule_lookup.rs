@@ -3,8 +3,9 @@
 use super::cache::{
     CANDIDATE_RULE_INDEX_CACHE, INFERRED_RULE_IDS_CACHE, RULE_INDEX_CACHE, uniform_shorthand_parts,
 };
-use super::contribution::{contribution, shorthand_covers};
-use super::evidence::CandidateRuleIds;
+use super::contribution::{declared_value, shorthand_covers};
+use super::declaration_shapes::DeclarationShapes;
+use super::evidence::{CandidateRuleIds, CandidateRuleIndices};
 use super::identity::intern_candidate_rule_ids;
 use super::logical_competitors::logical_competitors;
 use super::property_names::style_css_property;
@@ -48,18 +49,18 @@ pub(super) fn cached_candidate_rule_indices(
     table_id: usize,
     candidate_rule_ids: &[String],
     cache_key: usize,
-) -> Rc<Vec<Option<usize>>> {
+) -> Rc<CandidateRuleIndices> {
     let key = (table_id, cache_key);
     if let Some(cached) = CANDIDATE_RULE_INDEX_CACHE.with(|cache| cache.borrow().get(&key).cloned())
     {
         return cached;
     }
-    let indices: Rc<Vec<Option<usize>>> = Rc::new(
+    let indices = Rc::new(CandidateRuleIndices::new(
         candidate_rule_ids
             .iter()
             .map(|rule_id| rule_index_by_id(table, table_id, rule_id))
             .collect(),
-    );
+    ));
     CANDIDATE_RULE_INDEX_CACHE.with(|cache| {
         cache.borrow_mut().insert(key, indices.clone());
     });
@@ -84,22 +85,22 @@ impl<'a> Iterator for CandidateRuleIdIter<'a> {
 
 pub(super) fn exact_rule_ids_uncached(
     table: &sm::BuiltCssCascade,
+    table_id: usize,
     css_property: &str,
 ) -> BTreeSet<String> {
-    let mut out = BTreeSet::new();
-    for rule in &table.rules {
-        if rule.declarations.iter().any(|declaration| {
-            declaration
-                .longhands
-                .iter()
-                .chain(declaration.omitted_longhand_resets.iter())
-                .any(|longhand| longhand.css_property == css_property)
-                || shorthand_covers(&declaration.css_property, css_property)
-        }) {
-            out.insert(rule.id.clone());
-        }
-    }
-    out
+    let writes = |declaration: &sm::BuiltCssDeclaration| {
+        declaration
+            .longhands
+            .iter()
+            .chain(declaration.omitted_longhand_resets.iter())
+            .any(|longhand| longhand.css_property == css_property)
+            || shorthand_covers(&declaration.css_property, css_property)
+    };
+    DeclarationShapes::of(table, table_id)
+        .rules(table, writes)
+        .into_iter()
+        .map(|index| table.rules[index].id.clone())
+        .collect()
 }
 
 pub(super) fn exact_rule_ids(
@@ -111,7 +112,7 @@ pub(super) fn exact_rule_ids(
     if let Some(cached) = INFERRED_RULE_IDS_CACHE.with(|cache| cache.borrow().get(&key).cloned()) {
         return cached;
     }
-    let ids: Vec<String> = exact_rule_ids_uncached(table, css_property)
+    let ids: Vec<String> = exact_rule_ids_uncached(table, table_id, css_property)
         .into_iter()
         .collect();
     let ids = intern_candidate_rule_ids(table_id, ids);
@@ -162,11 +163,14 @@ fn inferred_candidate_rule_ids_uncached(
             }
         }
     }
-    let ids = table
-        .rules
-        .iter()
+    let writes = |declaration: &sm::BuiltCssDeclaration| {
+        declared_value(declaration, &properties, Some(css_property)).is_some()
+    };
+    let ids = DeclarationShapes::of(table, table_id)
+        .rules(table, writes)
+        .into_iter()
+        .map(|index| &table.rules[index])
         .filter(|rule| !dui_css::rule_targets_pseudo_element(rule))
-        .filter(|rule| contribution(rule, &properties, Some(css_property)).is_some())
         .map(|rule| rule.id.clone())
         .collect::<BTreeSet<_>>();
     let ids = ids.into_iter().collect();
