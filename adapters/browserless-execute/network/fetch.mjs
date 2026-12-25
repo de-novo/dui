@@ -120,7 +120,7 @@ function answerFetch(absolute, fact, input, init) {
     network.failed.push({ url: absolute, type: 'fetch', source: 'remote-resource', reason });
     throw networkError();
   }
-  const remote = remoteResourceEntry(absolute);
+  const remote = servedMode ? undefined : remoteResourceEntry(absolute);
   if (remote) {
     const decision = corsDecision(remote, absolute, {
       initiator: 'fetch',
@@ -142,7 +142,7 @@ function answerFetch(absolute, fact, input, init) {
     }
     return unanswered(decision.reason);
   }
-  // The shell reads a public address after this run and executes again with what it found.
+  // Only built pages can replay a public response for a script request.
   return waiting('no recorded remote response');
 }
 async function controlledFetch(input, init = {}) {
