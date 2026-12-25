@@ -5,6 +5,7 @@
 // script it loaded. Any other request of the page is the application's own and never gets here.
 import { window } from "../host/sandbox.mjs";
 import { hostTaskBoundary, hostWork } from "../host/task-boundary.mjs";
+import { signInAttempt } from "./sign-in-attempt.mts";
 import { scriptAddresses, servedOrigin, servedStatistics } from "./served-origin.mts";
 
 let takingMessage = false;
@@ -38,6 +39,7 @@ export function updateAnswer(
   facts: Facts,
   headers: HeadersInit | undefined,
 ): Promise<Response> | null {
+  if (signInAttempt.running) return null;
   if (!takingMessage || !servedOrigin || facts.method !== "GET" || facts.hasBody) return null;
   const target = new URL(url);
   if (target.origin !== servedOrigin || !belongsToDocument(target)) return null;
