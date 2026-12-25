@@ -102,11 +102,6 @@ fn observe_boot_routing_mode(context: &ProbeContext) -> Option<String> {
         .output
         .get("moduleError")
         .is_some_and(|value| !value.is_null())
-        || execution
-            .output
-            .get("uncaughtErrors")
-            .and_then(Value::as_array)
-            .is_some_and(|errors| !errors.is_empty())
         || !execution_completed_without_fatal_error(&execution.output);
     if boot_failed {
         return None;

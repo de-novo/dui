@@ -13,7 +13,7 @@ import { sitePrefix } from '../document/shell-content.mjs';
 import { clipboard, secureContext } from '../dom/clipboard.mjs';
 import { fontFaceEvidence } from '../fonts/font-evidence.mjs';
 import { artifactConflict, artifactReads, assetPrefix, state } from '../host/artifacts.mjs';
-import { errors, moduleError, reportedErrors, uncaughtErrors } from '../host/errors.mjs';
+import { errors, moduleError, reportedErrors, runtimeFaults, uncaughtErrors } from '../host/errors.mjs';
 import { memoryCheckpoint, memoryEvidence } from '../host/memory.mjs';
 import {
   baseUrl, documentScriptsMode, fixedNow, height, htmlPath, out, projectRoot, root, seed,
@@ -42,6 +42,7 @@ import { scriptAnimationCount, scriptEffects } from '../time/script-animations.m
 import { SETTLE_QUIET_MS, settleTime } from '../time/time-states.mjs';
 import { virtualTimers } from '../time/virtual-tasks.mjs';
 import { bindReadsToNodes, measurementReport, textProbeReport } from './measurement-report.mjs';
+import { currentErrors } from './page-errors.mts';
 import { probeOutput } from './probe-output.mjs';
 import { selectedTimeSnapshot } from './time-snapshot.mjs';
 import {
@@ -136,7 +137,7 @@ export function executionResult(dialog, progress) {
   const selectionError = timeStateSelectionError(offered.times);
   const snapshot = selectionError === null ? selectedTimeSnapshot : null;
   const report = documentReport(snapshot, final);
-  const fatalError = moduleError ?? uncaughtErrors[0] ?? null;
+  const fatalError = currentErrors([moduleError, ...runtimeFaults].filter(Boolean))[0] ?? null;
   const lookups = snapshot?.boxLookups ?? settledBoxLookups();
   const reads = bindReadsToNodes(snapshot?.measurementReads ?? measurementReads, lookups);
   return {
@@ -152,9 +153,9 @@ export function executionResult(dialog, progress) {
     failure: failureReport(fatalError, report.elementCount),
     moduleError,
     lifecycle: lifecycleEvidence,
-    uncaughtErrors,
-    reportedErrors,
-    errors,
+    uncaughtErrors: currentErrors(uncaughtErrors),
+    reportedErrors: currentErrors(reportedErrors),
+    errors: currentErrors(errors),
     missingBrowserApis,
     network: snapshot?.network ?? network,
     clipboard,

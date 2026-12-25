@@ -4,7 +4,11 @@ import { moduleLoadErrors } from './artifacts.mjs';
 import { window } from './sandbox.mjs';
 
 export const errors = [];
+// What the application threw and nobody handled. A browser keeps the page it has drawn.
 export const uncaughtErrors = [];
+// The same, where the runtime itself or a script that cannot be loaded is the cause: the page is
+// then not what a browser shows.
+export const runtimeFaults = [];
 // What the page handed to `reportError()` itself. It dealt with these and went on, so they end nothing:
 // https://html.spec.whatwg.org/multipage/webappapis.html#dom-reporterror
 export const reportedErrors = [];
@@ -36,6 +40,12 @@ export function recordUncaughtError(type, error) {
   const serialized = serializeError(error, { type });
   errors.push(serialized);
   uncaughtErrors.push(serialized);
+  if (serialized.phase === 'module-load' || !isOfApplication(type, serialized)) runtimeFaults.push(serialized);
+}
+// A stack keeps the frames of the application only. A promise can be rejected by the platform, with
+// none of them, as `fetch` does.
+function isOfApplication(type, { stack }) {
+  return stack === undefined || /unhandled/i.test(type) || /\n {4}at /.test(stack);
 }
 export function installHostErrorHandlers() {
   process.on('uncaughtException', (error) => {
