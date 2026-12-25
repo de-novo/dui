@@ -6,7 +6,7 @@ use crate::expanded::{
 };
 use crate::fixture::{run_execute_with_report, run_expand, write_fixture};
 use crate::runtime_fixture::{overflow_switch_script, runtime_style_script, runtime_target_script};
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::{fs, path::Path};
 
 fn write_time_state_fixture(root: &Path) {
@@ -44,8 +44,39 @@ setInterval(() => {
     );
 }
 
+/// The moment of the default output, the label of the state, and the text of the target.
+fn shown_by_default(script: &str) -> (Value, bool, String) {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(directory.path(), &runtime_target_script(script));
+    let out = directory.path().join("shown.json");
+    let (response, stderr) = run_expand(directory.path(), &out, &["--execute"]);
+    assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+    let model = expanded_model(&out);
+    let labelled = model["diagnostics"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .any(|one| one["code"] == "shown-before-the-end");
+    let text = serde_json::to_string(&model["components"]).expect("components");
+    let time = model["executedDocument"]["time"]["selection"]["id"].clone();
+    (time, labelled, text)
+}
+
 #[test]
-fn default_execution_output_is_the_combined_time_view() {
+fn a_page_is_shown_after_its_last_change_or_as_it_settled() {
+    let steps = "target.textContent = 'step-first';
+setTimeout(() => target.textContent = 'step-last', 3000);";
+    let (time, labelled, text) = shown_by_default(steps);
+    assert_eq!((time, labelled), (json!("t3000"), false));
+    assert!(text.contains("step-last"));
+    let endless = format!("{steps} setInterval(() => target.title += 'x', 2000);");
+    let (time, labelled, text) = shown_by_default(&endless);
+    assert_eq!((time, labelled), (json!("settle"), true));
+    assert!(text.contains("step-first") && !text.contains("step-last"));
+}
+
+#[test]
+fn the_combined_output_is_no_selected_time() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_time_state_fixture(directory.path());
     let out = directory.path().join("time-combined.json");
@@ -54,14 +85,20 @@ fn default_execution_output_is_the_combined_time_view() {
     let (response, stderr) = run_expand(
         directory.path(),
         &out,
-        &["--execute", "--execution-report", &report_arg],
+        &[
+            "--execute",
+            "--execute-time-ms",
+            "combined",
+            "--execution-report",
+            &report_arg,
+        ],
     );
     assert_eq!(response["status"], "ok", "{stderr} {response}");
     let model = expanded_model(&out);
     let time = &model["executedDocument"]["time"];
     assert!(
         time.get("selection").is_none(),
-        "the default combined view is not a selected time state: {model}"
+        "the combined view is not a selected time state: {model}"
     );
     assert_eq!(time["maxStates"], 8, "{model}");
     assert_eq!(time["horizonMs"], 10000, "{model}");
@@ -507,7 +544,11 @@ setTimeout(() => target.textContent = 'later', 800);
     );
     for label in ["fresh", "repeat"] {
         let path = directory.path().join(format!("{label}.json"));
-        let (response, stderr) = run_expand(directory.path(), &path, &["--execute"]);
+        let (response, stderr) = run_expand(
+            directory.path(),
+            &path,
+            &["--execute", "--execute-time-ms", "combined"],
+        );
         let execution = &response["execution"];
         assert_eq!(execution["status"], "executed", "{stderr} {response}");
         assert_eq!(

@@ -20,6 +20,8 @@ export function settleAfterQuiet() {
 }
 const requestedExecutionTime = state.executionTime && typeof state.executionTime === 'object' ? state.executionTime : { selection: 'combined' };
 export const requestedSettleState = requestedExecutionTime.selection === 'settle';
+// The moment `shown-time.mts` chooses, known only when the run has ended.
+export const requestedShownState = requestedExecutionTime.selection === 'shown';
 export const requestedTimeMs = (() => {
   if (requestedExecutionTime.selection !== 'time') return null;
   const value = Number(requestedExecutionTime.timeMs);

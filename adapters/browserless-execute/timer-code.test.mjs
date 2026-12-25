@@ -42,3 +42,20 @@ test('text in the timer of a frame runs in the frame', () => {
     await new Promise((resolve) => setTimeout(resolve, 5));
     return [frame.inFrame, typeof inFrame];`), [true, 'undefined']);
 });
+
+test('a page is shown after its last change, and one that never ends as it settled', () => {
+  const shown = (script) => {
+    const { timeStates, html } = runWorker(`<!doctype html><body><script>${script}</script></body>`, {
+      state: { executionTime: { selection: 'shown' } },
+    });
+    return [timeStates.shown, timeStates.selection?.id, timeStates.selectionError, /data-step="(\w+)"/.exec(html)?.[1]];
+  };
+  const step = (name, ms) => `setTimeout(() => { document.body.dataset.step = '${name}'; }, ${ms});`;
+  assert.deepEqual(shown(step('first', 0)), ['last-change', 'settle', null, 'first']);
+  assert.deepEqual(shown(step('first', 0) + step('second', 2000) + step('last', 4000)), ['last-change', 't4000', null, 'last']);
+  assert.deepEqual(shown(`${step('first', 0)} setInterval(() => { document.body.dataset.step += 'x'; }, 3000);`),
+    ['settled', 'settle', null, 'first']);
+  // Nothing is chosen for a page that never settles: its report has the final document.
+  assert.deepEqual(shown("let n = 0; setInterval(() => { document.body.dataset.step = 'n' + n++; }, 100);").slice(0, 3),
+    [undefined, undefined, null]);
+});

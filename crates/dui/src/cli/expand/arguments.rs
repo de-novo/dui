@@ -168,15 +168,9 @@ fn read_execution_option(
     Ok(true)
 }
 
-/// An offered virtual time, or the word for the state in which the document settled.
 fn execute_time(value: &str) -> Result<ExecuteTimeSelection, Failure> {
-    if value == "settle" {
-        return Ok(ExecuteTimeSelection::Settle);
-    }
-    value
-        .parse()
-        .map(ExecuteTimeSelection::TimeMs)
-        .map_err(|_| failure(2, "expected --execute-time-ms N|settle"))
+    ExecuteTimeSelection::from_text(value)
+        .ok_or_else(|| failure(2, "expected --execute-time-ms N|settle|combined"))
 }
 
 fn resource_availability(value: &str) -> Result<(String, ResourceAvailability), Failure> {

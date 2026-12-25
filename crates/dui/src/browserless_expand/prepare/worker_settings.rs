@@ -77,6 +77,9 @@ pub(super) fn select_environment(
         "forced-colors": media.forced_colors,
     });
     match options.execute_time {
+        ExecuteTimeSelection::Shown => {
+            worker_state["executionTime"] = json!({"selection":"shown"});
+        }
         ExecuteTimeSelection::Combined => {}
         ExecuteTimeSelection::Settle => {
             worker_state["executionTime"] = json!({"selection":"settle"});

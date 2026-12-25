@@ -310,7 +310,8 @@ fn trim_completed(state: &mut ServiceState) {
 
 fn job_key(work: &ExecutionWork) -> String {
     let time = match work.time {
-        browserless_expand::ExecuteTimeSelection::Combined => Value::Null,
+        browserless_expand::ExecuteTimeSelection::Shown => Value::Null,
+        browserless_expand::ExecuteTimeSelection::Combined => json!("combined"),
         browserless_expand::ExecuteTimeSelection::Settle => json!("settle"),
         browserless_expand::ExecuteTimeSelection::TimeMs(time_ms) => json!(time_ms),
     };
@@ -643,7 +644,7 @@ mod tests {
             component: component.to_owned(),
             route: None,
             state: None,
-            time: browserless_expand::ExecuteTimeSelection::Combined,
+            time: browserless_expand::ExecuteTimeSelection::default(),
             width: 390.0,
             height: Some(844.0),
         }

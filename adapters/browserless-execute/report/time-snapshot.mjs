@@ -27,7 +27,8 @@ import { collectStylesheets } from '../style/stylesheets.mjs';
 import { lastMutationTime } from '../time/clock.mjs';
 import { scriptAnimationCount, scriptEffects } from '../time/script-animations.mjs';
 import {
-  executionTimeProvenance, executionTimeStateId, requestedSettleState, requestedTimeMs, settleTime,
+  SETTLE_QUIET_MS, executionTimeProvenance, executionTimeStateId, requestedSettleState,
+  requestedShownState, requestedTimeMs, settleTime,
 } from '../time/time-states.mjs';
 
 export let selectedTimeSnapshot = null;
@@ -91,9 +92,21 @@ function captureExecutionTimeSnapshot(kind, timeMs) {
 }
 export async function captureRequestedTimeSnapshot(kind, timeMs) {
   const selected = kind === 'settle'
-    ? requestedSettleState || requestedTimeMs === timeMs
+    ? requestedSettleState || requestedShownState || requestedTimeMs === timeMs
     : kind === 'time' && timeMs === requestedTimeMs;
   if (!selected) return;
   await hostTaskBoundary();
   captureExecutionTimeSnapshot(kind, timeMs);
+}
+/**
+ * Replaces the settled state by the document after its last change, at `timeMs`. The viewport has
+ * been scrolled through by then, so what appears on scrolling is there. No work is left that
+ * could change the page, so it is as quiet as a settled one.
+ */
+export function captureLastChange(timeMs) {
+  captureExecutionTimeSnapshot(timeMs === settleTime ? 'settle' : 'time', timeMs);
+  selectedTimeSnapshot.quietMs = SETTLE_QUIET_MS;
+  // Scripts may have measured an element before a late change. The marks keep its last size from
+  // answering that read. They are no part of the shown page.
+  selectedTimeSnapshot.tree = serializeDocumentTree();
 }

@@ -281,6 +281,7 @@
 > 也未同步执行器在每个应用程序任务之后观察完整 microtask checkpoint、再选择下一个 virtual timer 的 event-loop 顺序规则。
 > 也未同步执行时间状态规则（`executedDocument.time`、`time:` 来源、最多 8 个状态、settle 后 10000 ms 范围、zero-delay continuation 归属，以及 `--execute-time-ms` 和 viewer `time` 选择）。
 >
+> 2026-12-25：英文版新增规则：默认以一个时刻显示已执行的页面（所有工作结束时为最后一次变化之后，否则为稳定时），并新增诊断 `shown-before-the-end` 与 `--execute-time-ms combined`。本译文尚未同步。
 > 2026-12-25：英文版新增 `--execute-time-ms settle`（无需知道时间即可选择已稳定的状态）。本译文尚未同步。
 > 也未同步 `clipShape` 剪辑形状 union 样式概念（`clip-path` 基本形状与遗留 `clip`）、其值结构说明与各平台映射表（#1566）。
 > 也未同步 `replacedContentFit`/`replacedContentPosition` 替换内容适配与位置 union 样式概念（CSS `object-fit`/`object-position`）、`position` 值结构说明与各平台映射表（#1581）。

@@ -12,6 +12,7 @@ use super::{
     request::{ExecutionPreparation, PrepareModelRequest, PreparedExpansion, reown_preparation},
     routes::{normalize_route_path, route_from_url},
     runtime_fonts,
+    time_diagnostics::forget_late_changes,
 };
 use dui_core::source_model::SourceModel;
 use first_run::{ExecutedRun, document_files, execute_first};
@@ -149,6 +150,7 @@ fn prepare_executed<'a>(
             .map_err(|stop| stopped_bridge(request, stop, &run.output, observed_redirect))?,
         None => None,
     };
+    forget_late_changes(&run.output, &mut run.model);
     attach_run_facts(&mut run.output, resource_rounds, plan.shell_report.as_ref());
     if let Some(report) = observed_redirect {
         attach_observed_redirect_report(&mut run.output, report);
