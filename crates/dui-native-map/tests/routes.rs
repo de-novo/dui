@@ -1,0 +1,245 @@
+//! Compare the declared destinations with writes from the registered converters.
+//! A group's inactive defaults alone cannot prove which input sets its ink.
+use dui_core::source_model::accepts_style_value;
+use dui_native_map::{
+    FactValue,
+    inputs::{ElementInputs, INPUTS, groups},
+};
+use serde_json::{Value, json};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    sync::LazyLock,
+};
+
+type Writes = BTreeMap<String, Value>;
+static TABLE: LazyLock<Value> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("../../../rules/input/native.v1.json")).expect("registry")
+});
+
+fn rule(input: &str) -> &'static Value {
+    let name = INPUTS.as_ref().expect("inputs").lookup(input).2;
+    TABLE["entries"]
+        .as_array()
+        .expect("entries")
+        .iter()
+        .find(|row| row["input"] == name)
+        .expect("defining input")
+}
+
+fn routes(input: &str) -> BTreeSet<&'static str> {
+    let row = rule(input);
+    std::iter::once(&row["property"])
+        .chain(row["also"].as_array().into_iter().flatten())
+        .map(|v| v.as_str().expect("property"))
+        .collect()
+}
+
+fn fact(input: &str, value: Value) -> Value {
+    json!({"rule":rule(input), "fact":{"value":value}})
+}
+
+fn convert(entries: &[Value], context: &ElementInputs) -> Option<Writes> {
+    let Some(first) = entries.first() else {
+        return Some(Writes::new());
+    };
+    let kind = first["rule"]["kind"].as_str().expect("group kind");
+    let facts: Vec<FactValue> = serde_json::from_value(json!(entries)).expect("group facts");
+    let mut result = Writes::new();
+    for write in groups::combine(kind, &facts, context)? {
+        let name = write["property"].as_str().expect("write");
+        let value = write["value"].clone();
+        assert!(
+            accepts_style_value(
+                serde_json::from_value(json!(name)).expect("model property"),
+                &serde_json::from_value(value.clone()).expect("typed value")
+            ),
+            "{write}"
+        );
+        assert!(result.insert(name.to_owned(), value).is_none());
+    }
+    Some(result)
+}
+
+fn writes(entries: &[Value]) -> Writes {
+    convert(entries, &ElementInputs::default()).expect("valid group")
+}
+
+// Compare with the same element minus its final assignment, retaining the other facts.
+fn changed(entries: &[Value]) -> Writes {
+    let before = writes(&entries[..entries.len() - 1]);
+    let mut after = writes(entries);
+    after.retain(|key, value| before.get(key) != Some(value));
+    after
+}
+
+#[test]
+fn a_tag_color_needs_its_line_and_does_not_turn_it_on() {
+    let strike = fact("GTK/CellRendererText.strikethrough", json!(true));
+    let underline = fact("GTK/CellRendererText.underline", json!("single"));
+    assert_eq!(
+        rule("GTK/CellRendererText.underline"),
+        rule("GTK/TextTag.underline")
+    );
+    for (part, line) in [
+        ("underline", underline.clone()),
+        ("overline", fact("GTK/TextTag.overline", json!("single"))),
+        ("strikethrough", strike.clone()),
+    ] {
+        let id = format!("GTK/TextTag.{part}-rgba");
+        let color = fact(&id, json!([15, 90, 200, 255]));
+        let ink = json!({"kind":"color","value":"#0f5ac8ff"});
+        assert_eq!(
+            routes(&id),
+            BTreeSet::from(["textDecorationColor", "lineThroughColor"])
+        );
+        assert_eq!(
+            writes(std::slice::from_ref(&color)),
+            writes(&[fact("GTK/TextTag.underline", json!("none"))])
+        );
+        assert_eq!(
+            changed(&[line.clone(), color.clone()]),
+            Writes::from([("textDecorationColor".into(), ink.clone())])
+        );
+        let mut both = vec![line];
+        if part == "strikethrough" {
+            both.push(underline.clone());
+            both.push(color);
+            assert_eq!(
+                changed(&both),
+                Writes::from([("lineThroughColor".into(), ink)])
+            );
+        } else {
+            both.push(strike.clone());
+            both.push(color);
+            // A separate strike without its own color must not inherit the new ink.
+            assert_eq!(
+                changed(&both),
+                Writes::from([
+                    ("textDecorationColor".into(), ink),
+                    (
+                        "lineThroughColor".into(),
+                        json!({"kind":"keyword","value":"currentcolor"})
+                    )
+                ])
+            );
+        }
+    }
+}
+
+const HORIZONTAL: &str = "iOS/UIKit.UIScrollView.horizontalScrollIndicatorInsets";
+const VERTICAL: &str = "iOS/UIKit.UIScrollView.verticalScrollIndicatorInsets";
+fn dp(n: i32) -> Value {
+    json!({"value":n,"unit":"dp"})
+}
+fn length(n: i32) -> Value {
+    json!({"kind":"length","value":f64::from(n),"unit":"dp"})
+}
+fn bar(input: &str, direction: &str) -> Value {
+    let mut entry = fact(
+        input,
+        json!({"top":dp(1),"left":dp(5),"bottom":dp(3),"right":dp(7)}),
+    );
+    entry["fact"]["direction"] = json!(direction);
+    entry
+}
+
+#[test]
+fn scroll_indicator_routes_follow_the_used_physical_edges() {
+    let mut observed = BTreeSet::new();
+    for (direction, start, end, right) in [
+        ("ltr", 5, 7, "scrollbarInsetEnd"),
+        ("rtl", 7, 5, "scrollbarInsetStart"),
+    ] {
+        let h = bar(HORIZONTAL, direction);
+        let v = bar(VERTICAL, direction);
+        let horizontal = changed(std::slice::from_ref(&h));
+        let vertical = changed(std::slice::from_ref(&v));
+        assert_eq!(
+            horizontal,
+            Writes::from([
+                ("scrollbarInsetStart".into(), length(start)),
+                ("scrollbarInsetEnd".into(), length(end)),
+                ("scrollbarInsetBottom".into(), length(3))
+            ])
+        );
+        assert_eq!(
+            vertical,
+            Writes::from([
+                ("scrollbarInsetTop".into(), length(1)),
+                ("scrollbarInsetBottom".into(), length(3)),
+                (right.into(), length(7))
+            ])
+        );
+        assert_eq!(
+            horizontal
+                .keys()
+                .map(String::as_str)
+                .collect::<BTreeSet<_>>(),
+            routes(HORIZONTAL)
+        );
+        observed.extend(vertical.into_keys());
+        assert_eq!(
+            changed(&[h.clone(), v.clone()]),
+            Writes::from([("scrollbarInsetTop".into(), length(1))])
+        );
+        assert_eq!(
+            changed(&[v.clone(), h.clone()]),
+            Writes::from([(
+                if direction == "ltr" {
+                    "scrollbarInsetStart"
+                } else {
+                    "scrollbarInsetEnd"
+                }
+                .into(),
+                length(5)
+            )])
+        );
+        for side in ["bottom", "right"] {
+            let mut conflict = h.clone();
+            conflict["fact"]["value"][side] = dp(9);
+            assert!(convert(&[v.clone(), conflict], &ElementInputs::default()).is_none());
+        }
+    }
+    assert_eq!(
+        observed.iter().map(String::as_str).collect::<BTreeSet<_>>(),
+        routes(VERTICAL)
+    );
+    let mut h = bar(HORIZONTAL, "ltr");
+    h["fact"].as_object_mut().expect("fact").remove("direction");
+    assert!(convert(std::slice::from_ref(&h), &ElementInputs::default()).is_none());
+    h["fact"]["value"]["left"] = dp(7);
+    assert_eq!(writes(&[h])["scrollbarInsetStart"], length(7));
+}
+
+#[test]
+fn scrollbar_margins_use_three_of_four_routes_at_a_time() {
+    for input in [
+        "Flutter/material.ScrollbarThemeData.crossAxisMargin",
+        "Flutter/widgets.ScrollbarPainter.mainAxisMargin",
+        "Flutter/widgets.RawScrollbar.padding",
+    ] {
+        let mut entry = fact(input, json!(4));
+        if input.ends_with("padding") {
+            entry["fact"]["value"] = json!({"left":dp(1),"right":dp(2),"top":dp(3),"bottom":dp(4)});
+        } else {
+            entry["fact"]["unit"] = json!("dp");
+        }
+        let mut observed = BTreeSet::new();
+        for edge in ["top", "bottom", "left", "right"] {
+            let mut context = ElementInputs::default();
+            context
+                .siblings
+                .insert("orientation".into(), json!({"value":edge}));
+            for dir in ["ltr", "rtl"] {
+                context.direction = Some(dir.into());
+                let found = convert(std::slice::from_ref(&entry), &context).expect("oriented bar");
+                assert_eq!(found.len(), 3);
+                observed.extend(found.into_keys());
+            }
+        }
+        assert_eq!(
+            observed.iter().map(String::as_str).collect::<BTreeSet<_>>(),
+            routes(input)
+        );
+    }
+}
