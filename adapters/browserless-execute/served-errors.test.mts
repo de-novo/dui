@@ -58,7 +58,7 @@ async function openPage(context: TestContext, part: string) {
     assert.deepEqual({ follow, because }, { follow: "reload", because: "errors" });
     return result;
   };
-  return { drawn, after };
+  return { drawn, after, server, page };
 }
 
 const text = (result: Result) => /<p[^>]*>(.*?)<\/p>/.exec(result.html)?.[1];
@@ -98,4 +98,14 @@ test("an error that the page caught and logged is listed apart, until the script
   }));
   assert.deepEqual(logged, [{ message: "no part", place }]);
   assert.deepEqual((await after(REPAIRED)).loggedErrors, []);
+});
+
+test("a page that logs words only goes on after an update", async (context) => {
+  const words = "console.error('a warning'); console.error('%s', 'another')";
+  const { drawn, server, page } = await openPage(context, `\n${words};`);
+  assert.deepEqual([drawn.errors, drawn.loggedErrors], [[], []]);
+  server.send(REPAIRED);
+  assert.equal((await page.next()).follow, "changed");
+  server.send("/other.js");
+  assert.equal((await page.next()).follow, "changed", "it is still the same page");
 });

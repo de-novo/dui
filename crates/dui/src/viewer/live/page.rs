@@ -31,9 +31,9 @@ const RETRY: Duration = Duration::from_secs(1);
 const REPAIR_CHECK: Duration = Duration::from_millis(250);
 /// How long. The script that names it may be the one that is repaired.
 const REPAIR_WAIT: Duration = Duration::from_secs(10);
-/// How long a page that failed waits for another version of what it loaded. Something that it did
-/// not load can repair it too.
-const CHANGE_WAIT: Duration = Duration::from_secs(30);
+/// How long a page that ended without a word of what it loaded waits, for a change of what is known
+/// of the server. A busy machine can be the reason for such an end.
+const UNNAMED_WAIT: Duration = Duration::from_secs(30);
 
 /// Follows the page of `screen` until `cancel`, over reloads and restarts of the server.
 pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
@@ -91,7 +91,7 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
             Ok(FollowEnd::Closed) => match failed {
                 // The card has the reason already.
                 Some(loaded) => {
-                    if has_changed(origin, &loaded, cancel) {
+                    if has_changed(inner, screen, &loaded, cancel) {
                         // What comes next is about the new version, also when that is refused.
                         inner.change(cancel, |state| state.server_spoke());
                         say(Condition::Loading);
@@ -122,18 +122,25 @@ fn wait_for_repair(origin: &Url, script: &ServedInput, cancel: &AtomicBool) {
     }
 }
 
-/// Waits until the server has another version of something that a page `loaded`, for a while.
-fn has_changed(origin: &Url, loaded: &ServedInputs, cancel: &AtomicBool) -> bool {
-    if loaded.is_empty() {
-        thread::sleep(RETRY);
-        return false;
-    }
+/// Waits until the server has another version of something that the failed page `loaded`: the same
+/// scripts would fail again. False when nothing changed.
+fn has_changed(inner: &Inner, screen: &str, loaded: &ServedInputs, cancel: &AtomicBool) -> bool {
+    let is_named = !loaded.is_empty();
+    let known = inner.lock().map(|state| {
+        let pictured = state.screens.loaded(screen);
+        let mut known = [loaded, &pictured, &state.answers].into_iter();
+        known
+            .find(|inputs| !inputs.is_empty())
+            .cloned()
+            .unwrap_or_default()
+    });
+    let known = known.unwrap_or_default();
     let started = Instant::now();
-    while !ended(cancel) && started.elapsed() < CHANGE_WAIT {
+    while !ended(cancel) && (is_named || started.elapsed() < UNNAMED_WAIT) {
         thread::sleep(REPAIR_CHECK);
-        let wanted = loaded.keys().cloned().collect();
-        let now = ask(origin, wanted, |_, body| digest(&body));
-        if now.is_some_and(|now| reach(loaded, &now) != Reach::Same) {
+        let wanted = known.keys().cloned().collect();
+        let now = ask(&inner.common.origin, wanted, |_, body| digest(&body));
+        if now.is_some_and(|now| reach(&known, &now) != Reach::Same) {
             return true;
         }
     }
