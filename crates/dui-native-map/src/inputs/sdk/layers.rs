@@ -30,11 +30,18 @@ pub(crate) fn group(kind: &str, entries: &[F], element: &ElementInputs) -> Optio
         }
     }
     match kind {
-        "layerFrame" => frame.writes(element.placed),
+        "layerFrame" => frame.writes(crate::inputs::constraints::placed(element)),
         "paragraphIndent" => indent(&parts),
         "layerGradient" => gradient(&parts),
         "layerShadow" => shadow(&parts, element),
-        _ => None,
+        _ => super::effects::group(
+            kind,
+            &parts,
+            entries
+                .iter()
+                .rev()
+                .find_map(|e| e.at("fact").string("direction")),
+        ),
     }
 }
 

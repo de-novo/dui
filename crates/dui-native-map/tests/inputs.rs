@@ -229,7 +229,23 @@ fn layer_anchor_after_frame_keeps_position_and_moves_the_edges() {
     let normal = run(&ctx);
     assert_eq!(normal[1]["value"]["value"].as_f64(), Some(-10.));
     assert_eq!(normal[2]["value"]["value"].as_f64(), Some(29.));
-    ctx.placed = true;
+    let key = "iOS/UIKit.NSLayoutAnchor.constraint(equalTo:)";
+    ctx.siblings
+        .insert(key.into(), json!({"value":{"isActive":false}}));
+    assert_eq!(run(&ctx), normal);
+    // The view of an unresolved constraint could be this view. Its
+    // frame cannot silently take over the constraint's placement.
+    ctx.siblings.insert(key.into(), json!({"value":{}}));
+    assert_eq!(run(&ctx), &normal[6..]);
+    ctx.siblings.remove(key);
+    ctx.siblings.insert(
+        "mask".into(),
+        json!({"platform":"iOS","container":{"width":100,"height":80},"value":["flexibleWidth"]}),
+    );
+    ctx.siblings.insert(
+        "frame".into(),
+        json!({"value":{"x":5,"y":9,"width":30,"height":40}}),
+    );
     assert_eq!(run(&ctx), &normal[6..]);
 }
 
@@ -289,4 +305,63 @@ fn indent_is_relative_to_the_leading_margin() {
         Some(-6.)
     );
     assert!(run(3).is_none());
+}
+
+#[test]
+fn visual_format_requires_every_metric_before_writing_constraints() {
+    let read = |metrics: V| {
+        let entries = json!([{"rule":{"part":"format"},"fact":{
+            "platform":"iOS","value":{"format":"V:|-gap-[title(20)]",
+            "metrics": metrics,"views":{"title":"self"}}
+        }}]);
+        groups::combine(
+            "viewConstraints",
+            fact(&entries.to_string()).items(),
+            &ElementInputs::default(),
+        )
+    };
+    assert_eq!(read(json!({})), None);
+    let writes = read(json!({"gap":6})).expect("complete metrics");
+    assert_eq!(
+        writes[0]["value"]["value"],
+        r#""top = parent.top + 6, height = 20""#
+    );
+}
+
+#[test]
+fn an_affine_outline_preserves_the_matrix_entries() {
+    let v = fact(
+        r#"{"shape":{"value":{"\u0000sdk":"outline",
+        "of":{"value":{"\u0000sdk":"box","kind":{"value":"rectangle"}}},
+        "step":{"value":"transform"},"matrix":{"value":[1,0.5,0,1,2,3]}}},
+        "rect":{"value":{"x":0,"y":0,"width":100,"height":60}}}"#,
+    );
+    let result = shapes::read(
+        "shapePath",
+        &v,
+        &V::Null,
+        &F::Null,
+        &ElementInputs::default(),
+    )
+    .expect("transformed shape");
+    let path = &result["clips"][0]["shape"]["path"]["segments"];
+    assert_eq!(path[2]["x"].as_f64(), Some(102.));
+    assert_eq!(path[2]["y"].as_f64(), Some(113.));
+}
+
+#[test]
+fn matrix_cell_aliases_keep_source_order() {
+    let read = |source| {
+        let filter = shapes::read(
+            "matrixFields",
+            &fact(source),
+            &V::Null,
+            &F::Null,
+            &ElementInputs::default(),
+        )
+        .expect("matrix");
+        filter["operations"][0]["values"][0].as_f64()
+    };
+    assert_eq!(read(r#"{"r1":0.3,"m11":0.6}"#), Some(0.6));
+    assert_eq!(read(r#"{"m11":0.6,"r1":0.3}"#), Some(0.3));
 }

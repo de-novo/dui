@@ -3,6 +3,7 @@
 import { out } from "../host/options.mjs";
 import { window } from "../host/sandbox.mjs";
 import { wallClockNow } from "../host/wall-clock.mjs";
+import { endOpening, forgetPastReads } from "../layout/past-reads.mts";
 import {
   connections,
   serverLost,
@@ -54,6 +55,7 @@ export async function followServer(progress: object, write: Write) {
     requests: servedStatistics.requests,
     fetchMs: servedStatistics.waitedMs,
   });
+  endOpening();
   // A page that worked first takes in the repair itself, and keeps its state, as an open tab does.
   const isRepaired = repairOfOpening();
   for (;;) {
@@ -99,6 +101,7 @@ export async function followServer(progress: object, write: Write) {
       isRedrawn ||
       fails.length !== failed.length ||
       fails.some((error, at) => error !== failed[at]);
+    forgetPastReads();
     if (isNews) await publish({ follow: "changed", ...facts });
     else say({ follow: "unchanged", ...facts });
     const isNewer = servedStatistics.scripts > scripts;

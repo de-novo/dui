@@ -122,6 +122,12 @@ impl Rules {
         self.rules.get(input)
     }
 
+    pub fn of_kind<'a>(&'a self, kind: &'a str) -> impl Iterator<Item = &'a Rule> {
+        self.rules
+            .values()
+            .filter(move |r| r.kind.as_deref() == Some(kind))
+    }
+
     pub fn unconverted(&self, input: &str) -> Option<&str> {
         self.unconverted.get(input).map(String::as_str)
     }

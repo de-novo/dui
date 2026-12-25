@@ -8,7 +8,7 @@ import {
   countMeasurementRead, finiteMeasurement, measurementReadCount, sampleMeasurementRead,
 } from './reads.mjs';
 import {
-  MAX_BOX_LOOKUPS, advancePriorLookup, boxLookups, boxLookupsAligned, endLookupAlignment,
+  advancePriorLookup, boxLookups, boxLookupsAligned, endLookupAlignment, keepLookup,
   layoutMeasurements, priorLookupIndex, takeLookupIndex, unsafeFallbackPaths,
 } from './replay.mjs';
 import { hasElementScroll, viewportScroll } from './scroll-state.mjs';
@@ -41,7 +41,7 @@ export function measurementBoxFor(element, allowSizeOnly = false, readApi, regis
   const disconnected = readApi && disconnectedHtml(element) ? true : undefined;
   const key = xpath(element);
   const index = takeLookupIndex();
-  if (index < MAX_BOX_LOOKUPS) boxLookups.push({ element, xpath: key, registration, disconnected });
+  keepLookup(index, { element, xpath: key, registration, disconnected });
   let boxKey = key;
   const prior = layoutMeasurements.lookups[priorLookupIndex];
   // Keep the output index separate from the replay cursor. Do not skip any
@@ -52,7 +52,7 @@ export function measurementBoxFor(element, allowSizeOnly = false, readApi, regis
     endLookupAlignment();
   }
   pendingRepeat = undefined;
-  const repeatable = rectApi && boxLookupsAligned && prior && index < MAX_BOX_LOOKUPS &&
+  const repeatable = rectApi && boxLookupsAligned && prior && boxLookups[index] &&
     element.isConnected && !hasElementScroll && !viewportScroll.x && !viewportScroll.y &&
     measurementReadCount > (layoutMeasurements.readTime?.index ?? -1);
   if (boxLookupsAligned && prior && prior.xpath === key && prior.disconnected === disconnected &&
@@ -109,18 +109,20 @@ function rememberRectangle(element, api, found) {
     });
   }
 }
+/** The lookups by their number; nothing for one that is forgotten. */
 export function settledBoxLookups() {
-  return boxLookups.map(({ element, xpath: readXpath, registration, disconnected,
-    deliveryTime, measuredAtRead, metricAtRead, intersection, afterResize, textRun }) => {
-    const settledXpath = element?.isConnected ? xpath(element) : null;
-    return {
-      disconnected, registration, deliveryTime, measuredAtRead, metricAtRead, textRun,
-      // A removed target with no delivered observation cannot have
-      // invalidated its own final box. Do not retry those pending reads.
-      intersection: settledXpath !== readXpath && (intersection || (afterResize && settledXpath !== null)) || undefined,
-      xpath: readXpath, settledXpath,
-    };
-  });
+  return Array.from(boxLookups, row => row ? settledLookup(row) : null);
+}
+function settledLookup({ element, xpath: readXpath, registration, disconnected,
+  deliveryTime, measuredAtRead, metricAtRead, intersection, afterResize, textRun }) {
+  const settledXpath = element?.isConnected ? xpath(element) : null;
+  return {
+    disconnected, registration, deliveryTime, measuredAtRead, metricAtRead, textRun,
+    // A removed target with no delivered observation cannot have
+    // invalidated its own final box. Do not retry those pending reads.
+    intersection: settledXpath !== readXpath && (intersection || (afterResize && settledXpath !== null)) || undefined,
+    xpath: readXpath, settledXpath,
+  };
 }
 
 export function recordMeasurementRead(element, api, found, answer) {

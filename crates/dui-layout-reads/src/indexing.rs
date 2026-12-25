@@ -6,6 +6,7 @@ use super::{
     controls,
     elements::{ElementEntry, MeasurementElements, horizontal_axis, literal_text},
     list_markers::{marker_content_may_override, marker_style_may_affect_geometry},
+    proof::{LocalProof, Taint},
     query_containers::{
         container_rule_may_affect_layout, decided_query_containers, has_container_type_evidence,
         independent_query_containers, proven_inline_size_container_type, size_containment_excluded,
@@ -226,6 +227,41 @@ pub(super) fn quote_content_subtree(
     out
 }
 
+/// The owned part of the measurement context that both container widths and
+/// script reads need. Element and box references are scoped to each borrow of
+/// the page. Scroll verification may refine these proofs only after resuming.
+pub struct LayoutProofs {
+    marker_content_possible: bool,
+    marker_style_may_affect_geometry: bool,
+    placeholder_metrics_unknown: bool,
+    container_query_names: Option<BTreeSet<String>>,
+    size_containment_excluded: bool,
+    local_proofs: BTreeMap<String, LocalProof>,
+    unknowns: BTreeMap<String, (String, Taint)>,
+    independent_grids: BTreeSet<String>,
+    flow_rows: BTreeMap<String, usize>,
+    no_effect_cache: BTreeMap<String, BTreeSet<String>>,
+    quote_content_subtree: BTreeMap<String, bool>,
+}
+
+impl Context<'_> {
+    pub(super) fn into_layout_proofs(self) -> LayoutProofs {
+        LayoutProofs {
+            marker_content_possible: self.marker_content_possible,
+            marker_style_may_affect_geometry: self.marker_style_may_affect_geometry,
+            placeholder_metrics_unknown: self.placeholder_metrics_unknown,
+            container_query_names: self.container_query_names,
+            size_containment_excluded: self.size_containment_excluded,
+            local_proofs: self.local_proofs,
+            unknowns: self.unknowns,
+            independent_grids: self.independent_grids,
+            flow_rows: self.flow_rows,
+            no_effect_cache: self.no_effect_cache,
+            quote_content_subtree: self.quote_content_subtree,
+        }
+    }
+}
+
 pub(super) fn measurement_context<'a>(
     index: MeasurementElements<'a>,
     tree: &'a BoxTree,
@@ -233,23 +269,11 @@ pub(super) fn measurement_context<'a>(
     estimated_advances_only: bool,
     cascade: Option<&sm::BuiltCssCascade>,
 ) -> Context<'a> {
-    let mut ctx = Context {
-        elements: index.elements,
-        children: index.children,
-        ancestry: Default::default(),
-        boxes: BTreeMap::new(),
-        box_parents: BTreeMap::new(),
-        text_fits: Default::default(),
-        facts,
-        estimated_advances_only,
+    let prepared = index.proofs.is_some();
+    let proofs = index.proofs.unwrap_or_else(|| LayoutProofs {
         marker_content_possible: marker_content_may_override(cascade),
         marker_style_may_affect_geometry: marker_style_may_affect_geometry(cascade),
         placeholder_metrics_unknown: controls::placeholder_metrics_unknown(cascade),
-        animation_effects: index.animation_effects,
-        quote_content_elements: index.quote_content_elements,
-        quote_content_unknown: index.quote_content_unknown,
-        quote_content_subtree: BTreeMap::new(),
-        container_query_effects_accounted: index.container_query_effects_accounted,
         container_query_names: cascade.and_then(|table| {
             table.unknown_sheets.is_empty().then(|| {
                 table
@@ -262,19 +286,48 @@ pub(super) fn measurement_context<'a>(
             })
         }),
         size_containment_excluded: size_containment_excluded(cascade),
-        query_containers: index.query_containers,
         local_proofs: BTreeMap::new(),
         unknowns: BTreeMap::new(),
         independent_grids: BTreeSet::new(),
         flow_rows: BTreeMap::new(),
         no_effect_cache: BTreeMap::new(),
+        quote_content_subtree: BTreeMap::new(),
+    });
+    let mut ctx = Context {
+        elements: index.elements,
+        children: index.children,
+        ancestry: Default::default(),
+        boxes: BTreeMap::new(),
+        box_parents: BTreeMap::new(),
+        text_fits: Default::default(),
+        facts,
+        estimated_advances_only,
+        marker_content_possible: proofs.marker_content_possible,
+        marker_style_may_affect_geometry: proofs.marker_style_may_affect_geometry,
+        placeholder_metrics_unknown: proofs.placeholder_metrics_unknown,
+        animation_effects: index.animation_effects,
+        quote_content_elements: index.quote_content_elements,
+        quote_content_unknown: index.quote_content_unknown,
+        quote_content_subtree: proofs.quote_content_subtree,
+        container_query_effects_accounted: index.container_query_effects_accounted,
+        container_query_names: proofs.container_query_names,
+        size_containment_excluded: proofs.size_containment_excluded,
+        query_containers: index.query_containers,
+        local_proofs: proofs.local_proofs,
+        unknowns: proofs.unknowns,
+        independent_grids: proofs.independent_grids,
+        flow_rows: proofs.flow_rows,
+        no_effect_cache: proofs.no_effect_cache,
         proofs: BTreeMap::new(),
     };
+    collect_boxes(&tree.root, None, &mut ctx.boxes, &mut ctx.box_parents);
+    if prepared {
+        return ctx;
+    }
     if !ctx.quote_content_unknown {
         ctx.quote_content_subtree =
             quote_content_subtree(&ctx.elements, &ctx.children, &ctx.quote_content_elements);
     }
-    collect_boxes(&tree.root, None, &mut ctx.boxes, &mut ctx.box_parents);
     ctx.collect_unknowns();
     if !ctx.unknowns.is_empty() {
         ctx.independent_grids = ctx

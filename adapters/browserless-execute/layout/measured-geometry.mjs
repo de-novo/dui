@@ -14,7 +14,7 @@ import {
   rectMeasurementAnswer, roundedMeasurement, setCapturingReadTime, viewportScrollReads,
 } from './reads.mjs';
 import {
-  MAX_BOX_LOOKUPS, boxLookups, boxLookupsAligned, layoutMeasurements, priorLookupIndex,
+  boxLookups, boxLookupsAligned, layoutMeasurements, priorLookupIndex,
 } from './replay.mjs';
 import { elementScrollOffset, hasElementScroll, viewportScroll } from './scroll-state.mjs';
 import { liveDocumentSnapshot, snapshotLimit } from './snapshot-exchange.mjs';
@@ -73,7 +73,7 @@ export const movedMetrics = new Set(layoutMeasurements.movedMetrics ?? []);
 // False means the run cannot be tracked, so the settled box proves nothing for it.
 function noteTextProbe(found, text) {
   // An untracked text run cannot prove which string the settled box sized.
-  if (found.key.length > 512 || found.lookupIndex >= MAX_BOX_LOOKUPS ||
+  if (found.key.length > 512 || !boxLookups[found.lookupIndex] ||
       (seenProbePaths.has(found.key) && repeatedProbePaths.size >= 256 &&
        !repeatedProbePaths.has(found.key) && !scheduledProbePaths.has(found.key))) {
     return false;

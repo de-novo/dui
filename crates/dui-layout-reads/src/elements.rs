@@ -24,9 +24,16 @@ pub struct MeasurementElements<'a> {
     pub(super) quote_content_unknown: bool,
     pub(super) container_query_effects_accounted: bool,
     pub inline_containment: BTreeSet<String>,
+    pub(super) proofs: Option<super::LayoutProofs>,
 }
 
 impl MeasurementElements<'_> {
+    /// Only for the same expanded page, cascade decisions, boxes and text
+    /// measurements that supplied these proofs to the container pass.
+    pub fn resume(&mut self, proofs: super::LayoutProofs) {
+        self.proofs = Some(proofs);
+    }
+
     pub fn transform_animation_elements(
         &self,
         cascade: Option<&sm::BuiltCssCascade>,
