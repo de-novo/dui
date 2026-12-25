@@ -2,7 +2,7 @@
 // its parent or another attribute of the same element. `owner` is the element tag and
 // `container` holds the tag and orientation of the element around it. An owner that no list
 // names leaves the value unresolved.
-import { hex, isColor } from "./native-shapes.mjs";
+import { hex, isColor } from "./inputs.mts";
 import { NOTHING } from "./android-kinds.mjs";
 
 const keyword = (value) => ({ kind: "keyword", value });

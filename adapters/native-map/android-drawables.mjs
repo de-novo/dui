@@ -9,7 +9,7 @@ import {
   strokedRadii,
   unwrapInsets,
 } from "./drawable-outlines.mjs";
-import { hasOnly, hex, isColor } from "./native-shapes.mjs";
+import { hasOnly, hex, isColor } from "./inputs.mts";
 import { NOTHING } from "./open-android-kinds.mjs";
 
 const UNITS = ["dp", "px", "sp"];

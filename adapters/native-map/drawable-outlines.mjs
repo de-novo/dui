@@ -9,7 +9,7 @@
 //   the drawable's level (0 of 10000 unless a view sets it) unless `useLevel` is false: it
 //   starts at three o'clock and runs clockwise. The bounds first lose half the stroke width.
 //   https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/graphics/java/android/graphics/drawable/GradientDrawable.java
-import { hasOnly } from "./native-shapes.mjs";
+import { hasOnly } from "./inputs.mts";
 
 const round = (n) => Number(n.toFixed(6));
 const SIDES = ["Left", "Top", "Right", "Bottom"];

@@ -2,7 +2,7 @@
 // the margins of the view above it, bounds that are turned and the edges of the safe area.
 // Measured on Mac Catalyst and macOS 26.5.
 import { Missing } from "./missing-fact.mjs";
-import { isColor } from "./native-shapes.mjs";
+import { isColor } from "./inputs.mts";
 
 const SIDES = ["top", "left", "bottom", "right"];
 const dp = (value) => ({ value, unit: "dp" });

@@ -36,3 +36,17 @@ pub fn color(value: &FactValue) -> Option<String> {
         | FactValue::Record(_) => None,
     }
 }
+
+/// Unlike a recorded drawing color, each native style channel must already be a byte.
+pub fn rgba_bytes<T>(items: &[T], number: impl Fn(&T) -> Option<f64>) -> Option<[u8; 4]> {
+    let [r, g, b, a] = items else { return None };
+    let byte = |item: &T| {
+        let n = number(item)?;
+        (n.fract() == 0. && (0.0..=255.).contains(&n)).then_some(n as u8)
+    };
+    Some([byte(r)?, byte(g)?, byte(b)?, byte(a)?])
+}
+
+pub fn hex(bytes: [u8; 4]) -> String {
+    format!("#{:08x}", u32::from_be_bytes(bytes))
+}
