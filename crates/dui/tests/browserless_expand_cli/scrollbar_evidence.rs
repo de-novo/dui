@@ -2,8 +2,8 @@
 
 use crate::expanded::{expanded_root, find_element_by_class, find_element_by_tag, report_json};
 use crate::fixture::{
-    clear_fixture_scrollbar_environment, run_execute_with_report,
-    set_fixture_scrollbar_environment, write_fixture,
+    run_execute_with_report, set_fixture_scrollbar_environment,
+    set_fixture_scrollbar_of_unknown_thickness, write_fixture,
 };
 use serde_json::Value;
 
@@ -221,7 +221,7 @@ const rect = probe.getBoundingClientRect();
 probe.setAttribute('data-rect', [rect.x, rect.y, rect.width, rect.height].join(','));
 "#,
     );
-    clear_fixture_scrollbar_environment(directory.path());
+    set_fixture_scrollbar_of_unknown_thickness(directory.path());
     let out = directory.path().join("undecided-visible.json");
     let report = directory.path().join("undecided-visible-report.json");
     let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
@@ -258,7 +258,7 @@ probe.setAttribute('data-rect', [rect.x, rect.y, rect.width, rect.height].join('
     );
 }
 
-/// Regression test: without a proven scroll-indicator environment, a scroll container's
+/// Regression test: without a proven thickness of the scroll bars, a scroll container's
 /// unproven classic-scrollbar space is scoped to the content-box measurements of the
 /// uncertain axis. The container's own outer border box and its siblings never depend
 /// on that space, so they stay proven; `clientWidth`/`clientHeight` stay honestly
@@ -295,7 +295,7 @@ reads.push([...root.querySelectorAll('.sibling')].map((sibling) => {
 root.dataset.reads = reads.join(';');
 "#,
     );
-    clear_fixture_scrollbar_environment(directory.path());
+    set_fixture_scrollbar_of_unknown_thickness(directory.path());
     let out = directory.path().join("scoped-scrollbar.json");
     let report = directory.path().join("scoped-scrollbar-report.json");
     let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);

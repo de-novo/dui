@@ -71,15 +71,10 @@ pub(crate) fn write_document_inputs_with_overlay_scrollbars(root: &Path) -> std:
     path
 }
 
-pub(crate) fn clear_fixture_scrollbar_environment(root: &Path) {
-    let path = root.join("inputs.json");
-    let mut inputs: Value =
-        serde_json::from_slice(&fs::read(&path).expect("inputs")).expect("json");
-    inputs["states"]["default"]["environment"]
-        .as_object_mut()
-        .expect("environment")
-        .remove("scrollbar");
-    fs::write(&path, serde_json::to_vec(&inputs).expect("inputs json")).expect("inputs");
+/// Classic scroll bars whose thickness nobody told: the space they take is not known. Leaving the
+/// whole entry out would let `dui expand` ask the operating system.
+pub(crate) fn set_fixture_scrollbar_of_unknown_thickness(root: &Path) {
+    set_fixture_scrollbar_environment(root, serde_json::json!({"type": "classic"}));
 }
 
 pub(crate) fn write_static_fixture(root: &Path, script: &str, script_tag: &str) {
