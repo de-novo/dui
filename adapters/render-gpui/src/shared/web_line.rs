@@ -236,11 +236,12 @@ mod tests {
             canvas.runs[0].glyphs[1].position.x - px(0.3125)
         );
         assert_eq!(shape(" T", false).1.width, canvas.width);
+        // The first T also kerns with the following space, giving three pairs.
         let (plain, moved) = shape(" T T.", true);
-        assert_eq!(moved.width, plain.width - px(0.625));
+        assert_eq!(moved.width, plain.width - px(0.9375));
         assert_eq!(
             moved.runs[0].glyphs[4].position.x,
-            plain.runs[0].glyphs[4].position.x - px(0.625)
+            plain.runs[0].glyphs[4].position.x - px(0.9375)
         );
         crate::installed_fonts::WEB_TEST.set(false);
     }
