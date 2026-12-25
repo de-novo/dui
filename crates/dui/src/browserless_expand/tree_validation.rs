@@ -93,6 +93,9 @@ pub(super) fn validate_executed_tree(
             end_line,
             project,
         )
+        // The server answered for the route itself, and the page is still there: what it shows is
+        // the screen. A page that shows nothing says why below.
+        || (is_served(execution) && is_bound && settled_at_route && !draws_nothing())
     {
         return Ok(None);
     }
@@ -294,7 +297,10 @@ fn executed_route_evidence(
 
 #[cfg(test)]
 mod tests {
-    use super::{MOUNT_UNPROVEN, ROOT_UNPROVEN, left_nothing};
+    use super::super::test_support::screens_model;
+    use super::{
+        ExecutedTreeValidation, MOUNT_UNPROVEN, ROOT_UNPROVEN, left_nothing, validate_executed_tree,
+    };
     use serde_json::{Value, json};
 
     #[test]
@@ -313,5 +319,59 @@ mod tests {
         assert!(!left_nothing(&page(&[], false), ROOT_UNPROVEN));
         assert!(!left_nothing(&page(&[false], true), ROOT_UNPROVEN));
         assert!(!left_nothing(&page(&[false], false), "execution-failed: a"));
+    }
+
+    #[test]
+    fn a_page_of_the_running_server_is_the_screen_of_its_route() {
+        let mut model = screens_model(&[("/", "home"), ("/other", "other")]);
+        for name in ["home", "other"] {
+            let location =
+                json!({"file": "src/app.ts", "line": 1, "column": 1, "start": 0, "end": 1});
+            let component = serde_json::from_value(json!({
+                "id": name, "name": name, "location": location,
+                "root": {
+                    "kind": "element", "id": name, "tag": "main", "props": {}, "children": [],
+                    "location": location,
+                },
+            }));
+            model.components.push(component.expect("a component"));
+        }
+        // No element of the page says which place of the source it comes from.
+        let page = |settled: &str, served: bool| {
+            let mut page = json!({
+                "completedWithoutFatalError": true,
+                "mount": {"clientMounted": true},
+                "settledUrl": settled,
+                "tree": {"kind": "element", "tag": "html", "children": []},
+            });
+            if served {
+                page["served"] = json!({});
+            }
+            page
+        };
+        let shown = |component: &str, page: &Value, is_empty: bool| {
+            validate_executed_tree(
+                &model,
+                component,
+                page,
+                None,
+                "http://localhost:5173/",
+                ExecutedTreeValidation {
+                    draws_nothing: &|| is_empty,
+                    static_document: false,
+                    allow_static_module_scripts: false,
+                    route_shell: false,
+                },
+            )
+        };
+        let home = page("http://localhost:5173/", true);
+        assert_eq!(shown("home", &home, false), Ok(None));
+        let unproven = Err(ROOT_UNPROVEN.to_owned());
+        assert_eq!(shown("home", &home, true), unproven);
+        assert_eq!(shown("other", &home, false), unproven);
+        let built = page("http://localhost:5173/", false);
+        assert_eq!(shown("home", &built, false), unproven);
+        let elsewhere = page("http://localhost:5173/sign-in", true);
+        assert_eq!(shown("home", &elsewhere, false), unproven);
     }
 }
