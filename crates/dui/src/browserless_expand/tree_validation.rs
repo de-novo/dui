@@ -146,6 +146,19 @@ pub(super) fn validate_page_without_screen(
 /// Starts the reason of a run whose client drew nothing.
 pub(super) const MOUNT_UNPROVEN: &str = "execution-mount-unproven";
 
+/// Whether the client of a run that failed for `reason` left nothing to see: it mounted nothing,
+/// or it took away again all that it had mounted.
+pub(super) fn left_nothing(execution: &Value, reason: &str) -> bool {
+    let mount = &execution["mount"];
+    let took_all_away = || {
+        let added = mount["addedElements"].as_array();
+        added.is_some_and(|added| {
+            !added.is_empty() && added.iter().all(|one| one["presentAtSettle"] == false)
+        }) && mount["shellHasServerMarkup"] != true
+    };
+    reason.starts_with(MOUNT_UNPROVEN) || reason.starts_with(ROOT_UNPROVEN) && took_all_away()
+}
+
 /// Requires proof that the client mounted, or that the server markup it kept has its boot data.
 fn validate_client_mount(
     execution: &Value,
@@ -277,4 +290,28 @@ fn executed_route_evidence(
         "routingEvidence": execution.get("routing").cloned().unwrap_or(Value::Null),
         "pendingRequests": pending_requests,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{MOUNT_UNPROVEN, ROOT_UNPROVEN, left_nothing};
+    use serde_json::{Value, json};
+
+    #[test]
+    fn a_client_that_took_everything_away_left_nothing() {
+        let page = |present: &[bool], server_markup: bool| {
+            let added = present.iter().map(|one| json!({"presentAtSettle": one}));
+            json!({"mount": {
+                "addedElements": added.collect::<Vec<Value>>(),
+                "shellHasServerMarkup": server_markup,
+            }})
+        };
+        assert!(left_nothing(&page(&[], false), MOUNT_UNPROVEN));
+        assert!(left_nothing(&page(&[false, false], false), ROOT_UNPROVEN));
+        // Something is there, but not the screen.
+        assert!(!left_nothing(&page(&[false, true], false), ROOT_UNPROVEN));
+        assert!(!left_nothing(&page(&[], false), ROOT_UNPROVEN));
+        assert!(!left_nothing(&page(&[false], true), ROOT_UNPROVEN));
+        assert!(!left_nothing(&page(&[false], false), "execution-failed: a"));
+    }
 }

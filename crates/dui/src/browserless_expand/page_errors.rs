@@ -18,6 +18,11 @@ pub(super) fn has_failed(output: &Value) -> bool {
         .is_some()
 }
 
+/// Whether an error stopped a part of the page, also one that a library reported in its place.
+pub(super) fn threw(output: &Value) -> bool {
+    output["moduleError"].is_object() || first(output, "errors").is_some()
+}
+
 /// The notes that a drawn page raised errors, and that it logged some that it caught.
 pub(super) fn page_errors_diagnostics(output: &Value) -> impl Iterator<Item = Diagnostic> {
     let note = |list, code: &str, did: &str| {
@@ -82,8 +87,16 @@ pub(super) fn message(error: &Value) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{has_failed, page_error_first, page_errors_diagnostics, with_page_error};
+    use super::{has_failed, page_error_first, page_errors_diagnostics, threw, with_page_error};
     use serde_json::json;
+
+    #[test]
+    fn an_error_of_the_page_is_told_from_a_page_that_is_missing_something() {
+        assert!(threw(&json!({"moduleError": {"message": "a"}})));
+        assert!(threw(&json!({"errors": [{"message": "a"}]})));
+        let silent = json!({"moduleError": null, "errors": [], "loggedErrors": [{"message": "a"}]});
+        assert!(!threw(&silent));
+    }
 
     #[test]
     fn only_a_page_that_raised_an_error_says_so() {
