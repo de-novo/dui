@@ -163,3 +163,28 @@ test("a page can animate after every save, but not without end", async (context)
   for (const count of ["300", "299", "298"]) assert.equal((await page.send(count)).shown, count);
   assert.equal((await page.send("600")).shown, "NotSupportedError");
 });
+
+test("a page that was built anew many times still shows what is mounted", async (context) => {
+  const page = await follow(
+    context,
+    `
+    for (let count = 0; count < 100; count += 1) {
+      const root = Object.assign(document.createElement('main'), { textContent: data });
+      document.querySelector('main')?.remove();
+      document.body.append(root);
+      await null;
+    }
+    show(data);`,
+  );
+  for (const save of ["1", "2", "3"]) {
+    const { result } = await page.send(save);
+    const present = result.mount.addedElements.filter(
+      (added: { presentAtSettle: boolean }) => added.presentAtSettle,
+    );
+    assert.deepEqual(
+      present.map((added: { tag: string }) => added.tag),
+      ["main"],
+      `save ${save}`,
+    );
+  }
+});
