@@ -4,9 +4,17 @@ use crate::FactValue as F;
 use serde::Serialize;
 use std::collections::BTreeMap;
 
+pub mod arguments;
+pub mod bindings;
 mod dates;
+pub mod dialog;
+pub mod environment;
 mod locale;
+pub mod masks;
 mod names;
+pub mod parts;
+pub mod password;
+pub mod sheet;
 mod words;
 pub use locale::language;
 use names::Index;

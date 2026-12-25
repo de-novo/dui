@@ -6,7 +6,7 @@ import { ACTIONS } from "../../adapters/native-map/content-actions.mjs";
 import { readContent } from "../../adapters/native-map/content-facts.mjs";
 import { conceptTables, contentRule, platforms } from "../../adapters/native-map/content.mts";
 import { controlTree } from "../../adapters/native-map/controls.mjs";
-import { isNaming, namedArguments } from "../../adapters/native-map/named-arguments.mjs";
+import { isNaming, prepare } from "../../adapters/native-map/widgets.mts";
 import { iconSymbol } from "../../adapters/native-map/icon-names.mjs";
 import { convertElement } from "./convert.mjs";
 
@@ -25,9 +25,17 @@ const styles = (node) => Object.fromEntries((node.style ?? []).map(({ property, 
 const texts = (node) => (node.kind === "text" ? [node.parts[0].value] : (node.children ?? []).flatMap(texts));
 
 test("a class that says an argument changes nothing keeps it from the rule of every class", () => {
-  const given = (type) => namedArguments({ platform: "gtk", type, arguments: { "icon-name": "go-home" } })["icon-name"];
+  const given = (type) => prepare({ platform: "gtk", type, arguments: { "icon-name": "go-home" } }).arguments["icon-name"];
   assert.deepEqual(given("GtkButton"), { type: "GtkImage", arguments: { "icon-name": "go-home" } });
   assert.equal(given("GtkStackPage"), "go-home");
+});
+
+test("a callback without a result keeps its argument name through the tool boundary", () => {
+  const widget = { platform: "ios", type: "UIKit.UIAlertAction", arguments: { title: undefined } };
+  const prepared = prepare(widget);
+  const content = readContent({ ...widget, arguments: prepared.arguments }, "class", prepared.class);
+  assert.deepEqual(content.uncalled, ["title"]);
+  assert.deepEqual(content.unresolved, ["title"]);
 });
 
 test("an icon name becomes a glyph of the font that has it", () => {
