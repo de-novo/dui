@@ -7,11 +7,13 @@
 > 2026-12-25：英文版改为不再为内容未知的存储键填入虚构文本，而是以 `needsSession` 报告，并新增用示例会话显示登录后画面的 `<state>@session` 状态。本译文尚未同步。
 > 2026-12-25：英文版的 `highlight` 新增了 `placeholder`（CSS `::placeholder`），用于空输入框的占位文字。本译文尚未同步。
 > 2026-12-24：英文版外观表的部件新增 `fills`，按比例把插槽中的图片放进一个框；`times` 可为多个数的列表并取其乘积；`hands` 也传给普通视图内的控件。本译文尚未同步。
+> 2026-12-24：英文版的平台控件一节新增了应用给控件某一部分（如滑块的滑柄、标签片的文字）的样式 `parts`、部分名称表、优先顺序以及外观条件 `part:`。本译文尚未同步。
 > 2026-12-24：英文版的 `fontMetricsRounding` 新增取值 `line`（Flutter）：取整的是加上行距后的行，而不是字体本身。本译文尚未同步。
 > 2026-12-24：英文版 §5 新增 `selectionHandles` 和 `selectionHandleColor`。本译文尚未同步。
 > 2026-12-24：英文版新增了应用绘入的 Compose 位图（`ImageBitmap`、`GraphicsLayer.toImageBitmap`、`decodeToImageBitmap`）转换为图片的规则及其宿主证明。本译文尚未同步。
 > 2026-12-24：英文版的 `fontOpticalSize` 新增说明：该值也作用于系统字体的 `opsz` 轴及其范围，以及没有字体文件的渲染器如何报告。本译文尚未同步。
 > 2026-12-24：英文版新增 `fontAscentOverride` 和 `fontDescentOverride`：以字号的比例替换字体的上升和下降高度；以及去掉字体自带字距的 `fontTracking`。本译文尚未同步。
+> 2026-12-25：英文版新增了逐个单独解析样式表的规则，以及像浏览器一样丢弃块内既非声明也非规则的文本直到分号的规则（`invalid-css-declaration`）。本译文尚未同步。
 > 2026-12-24：英文版新增了SVG 的 SMIL 动画（`animate`、`set`、`animateTransform`、`animateMotion`）转换为 `@keyframes` 规则和动画的规则。本译文尚未同步。
 > 2026-12-24：英文版的 `pixelSnapping` 新增取值 `text-nearest-point` 和 `round-half-down`，`tableLayout: grow` 新增按整点分配剩余宽度的规则。本译文尚未同步。
 > 2026-12-24：英文版新增了比盒子更长的行的起始位置 `overlongLineAlign`，以及没有省略号时末行延伸到盒子之外的 `truncationPosition: end-filled` 规则。本译文尚未同步。
@@ -291,6 +293,7 @@
 > 2026-12-24：英文版更新了 `listMarkerSize` 的位置说明和 `textBackgroundJoin` 对行尾空格的说明。本译文尚未同步。
 > 2026-12-24：英文版新增 `fontMetricsRounding` 和 `glyphAdvanceRounding: whole`，并更新了 `tabStops`、`caretAspectRatio`、`textBackgroundHeight` 的说明。本译文尚未同步。
 > 2026-12-24：英文版新增 `glyphPlacement: free`、`glyphPlacement: row-under` 和 `flexShareRounding`。本译文尚未同步。
+> 2026-12-25：英文版修改了规则：项目中有多个 GraphQL 模式时，只要它们给出相同的响应形状即可接受。本译文尚未同步。
 > 2026-12-25：英文版在 `lengthExpression` 的说明中新增常量 `infinity`、`-infinity`、`NaN`、`pi`、`e` 以及结果的上限。本译文尚未同步。
 > 也未同步执行路径将无 `Content-Type`、空 `Content-Type` 或 `application/x-unknown-content-type` 的远程样式表与远程 `@import` 保持为未知样式表的规则（#993）。
 > 也未同步样式表与内联 `style` declaration list 在 parse time 按 Chromium support baseline 丢弃未知非 custom property 名称的规则（#956）。
@@ -512,6 +515,8 @@ CLI 对该快照应用构建后的样式级联和共享布局引擎。`deliveryT
 在裁剪溢出内容的单行网格中，即使某个项目内部的布局尚未确定，也可能验证另一个项目的矩形。测量桥会检查网格的可用宽度、确定的高度、轨道尺寸、项目最小尺寸和位置。支持在一行内自动放置的项目或明确指定在该行的项目，包括重叠放置。轨道尺寸依赖内容、位置不确定、基线对齐或可能出现滚动条时，保留依赖关系。该验证不会消除网格本身、受影响项目或其内容的不确定性。
 
 默认的 `layout-boxes` 测量器和无浏览器布局反馈按声明的字体族顺序解析受支持的字符。只有适用于当前屏幕的字体通过 Unicode 范围排除了该字符，或其已验证的 Unicode 映射缺少相应字形时，才会使用后续字体族。如果缺少字体族、适用性未知、多个字体重叠或文件不可用，则保留该段文本的估算值。使用同一字体的相邻字符一起整形。TTF、OTF 和 WOFF2 文件必须具有可用的水平度量，且摘要和大小与记录相符。独立测量只读取模型同目录的文件。无浏览器执行也可在写入输出归档前使用已记录的字体字节。对于外部字体，两种路径都要求执行文档中恰好有一条匹配的 HTTPS 字体响应，包括原始和最终 URL、类型以及匿名跨源使用许可。临时测量快照遵循同样的规则来确定当时生效的样式表。此过程有资源上限，处理字距为零的正体可打印 ASCII 和预组合韩文音节。
+
+> 2026-12-25：英文版新增了多文件字体的测量文件选择规则和 WOFF 支持。本译文尚未同步。
 
 在单次展开期间，当资源摘要、字重、可变字重要求和文本相同时，可以复用成功计算的水平前进量。每次布局重新检查屏幕适用性、当前文件内容和字形覆盖范围。失败结果不会跨次复用。`fontAdvances` 统计包括重复调用在内的归档测量和估算次数。`secondaryRuns` 统计使用后续字体族的调用次数。`estimatedByReason` 按原因计数，不含原文。`uniqueShapes` 统计本次布局中去重后的请求，分为 `shapingAttempts` 和 `reusedShapes`。`verifiedAssets` 统计成功验证的字体读取次数。`reusedAssets` 统计验证文件后复用已解码字体数据的次数。每次展开最多缓存 8 个字体及 16 MiB 的解码数据。显式指定外部测量器时保留其原有行为。
 

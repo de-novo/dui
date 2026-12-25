@@ -370,6 +370,8 @@ fn split_longhands_give_every_part_or_none() {
     for (css, raw) in [
         ("font-size-adjust", "-1"),
         ("font-size-adjust", "ex-height"),
+        ("font-size-adjust", "inherit"),
+        ("font-size-adjust", "unset"),
         ("text-fit", "per-line"),
         ("text-fit", "none 50%"),
         ("text-fit", "grow -50%"),

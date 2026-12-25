@@ -158,7 +158,13 @@ impl FeatureScan {
                 &format!("{pointer}/drawing"),
             );
         }
-        if element.control.is_some() {
+        if let Some(control) = &element.control {
+            for (part, said) in control.parts.iter().enumerate() {
+                for (index, declaration) in said.style.iter().enumerate() {
+                    let pointer = format!("{pointer}/control/parts/{part}/style/{index}");
+                    self.declaration(&pointer, declaration);
+                }
+            }
             self.mark(
                 ReaderFeature::PlatformControl,
                 &format!("{pointer}/control"),

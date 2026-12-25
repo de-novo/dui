@@ -35,6 +35,7 @@ pub(super) use frames::{NO_ROOM, WAITING};
 pub use mocked::{DataMark, MockedData};
 pub use source_inputs::{SourceInputTruncation, SourceInputs};
 use std::collections::{BTreeMap, BTreeSet};
+use std::rc::Rc;
 
 type ViewportSize = (u32, u32);
 
@@ -57,6 +58,9 @@ pub struct Archive {
 impl Archive {
     pub async fn load_images(&mut self, mut read: impl AsyncFnMut(&str, usize) -> Option<Vec<u8>>) {
         let mut cache = super::images::Cache::default();
+        // The fonts come first: without its picture an image leaves a gap, and without its
+        // font every line of a page is another one.
+        super::page_font_files::load(&self.font_files(), &mut cache, &mut read).await;
         for card in &mut self.cards {
             card.images
                 .load(&card.component, &mut cache, &mut read)
@@ -67,10 +71,25 @@ impl Archive {
                 .load(&card.component, &mut cache, &mut read)
                 .await;
         }
-        if let Some(card) = self.cards.first() {
-            super::page_font_files::load(&card.metadata, &card.images.base, &mut cache, &mut read)
-                .await;
+    }
+
+    /// The font files that the cards' models and the documents inside their frames name, each
+    /// with the place of its model. Most cards share a model, and one without a model has none.
+    fn font_files(&self) -> BTreeSet<(String, String)> {
+        let own = (self.cards.iter()).map(|card| (&card.metadata, &card.images, &card.component));
+        let others = (self.other_viewports.values().flatten())
+            .map(|card| (&card.metadata, &card.images, &card.component));
+        let mut read = BTreeSet::new();
+        let mut files = BTreeSet::new();
+        for (metadata, images, component) in own.chain(others) {
+            let mut models = super::images::embedded_documents(&component["root"]);
+            if read.insert((Rc::as_ptr(metadata), &images.base)) {
+                models.push(metadata.as_ref());
+            }
+            let names = (models.into_iter()).flat_map(crate::page_fonts::font_assets);
+            files.extend(names.map(|name| (images.base.clone(), name)));
         }
+        files
     }
 
     fn link_declared_overlays(&mut self) {
@@ -131,5 +150,41 @@ impl Archive {
 
     pub fn attach_comments(&mut self, comments: CommentList) {
         self.comments = comments;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn the_fonts_of_every_card_are_read_also_behind_a_card_without_a_model() {
+        let card = |name: &str| {
+            let text = || name.to_owned();
+            Card::undrawn(text(), text(), text(), None, text())
+        };
+        let model = |asset: &str| {
+            json!({"documentStyle": {"fontFaces": [{
+                "family": "Brand",
+                "screenEvidence": {"status": "applies"},
+                "sources": [{"kind": "asset", "asset": asset}],
+            }]}})
+        };
+        let mut inside = model("asset-inside.woff2");
+        inside["components"] = json!([{"root": {"kind": "element", "tag": "p"}}]);
+        let frame = json!({"kind": "element", "tag": "iframe", "embeddedDocument": inside});
+        let mut drawn = card("drawn");
+        drawn.metadata = Rc::new(model("asset-page.woff2"));
+        drawn.component =
+            Rc::new(json!({"root": {"kind": "element", "tag": "div", "children": [frame]}}));
+        let archive = Archive {
+            cards: vec![card("undrawn"), drawn],
+            ..Archive::default()
+        };
+        let names: Vec<String> = (archive.font_files().into_iter())
+            .map(|(_, name)| name)
+            .collect();
+        assert_eq!(names, ["asset-inside.woff2", "asset-page.woff2"]);
     }
 }

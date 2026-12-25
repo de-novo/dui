@@ -1,6 +1,7 @@
 // Bars, tabs, menus and what stands over a page.
 import { withOwnView } from "./menu-actions.mjs";
 import { OWN_VIEW, agrees, extend, part, restyle, rule } from "./shared.mjs";
+import { MARGIN, withInsets } from "./toolbar-insets.mjs";
 
 /// Columns of one width, whatever they hold.
 const COLUMNS = {
@@ -91,13 +92,9 @@ export function tab({ base, facts }) {
 }
 
 export function navigationBar({ base, facts }) {
-  return extend(base["navigation-bar"], ({ root }) => {
+  const bar = extend(base["navigation-bar"], ({ root }) => {
     const title = part(root, "title");
-    const [alone, led] = ["navigation-bar", "navigation-bar-leading"].map(
-      (id) => facts.label(id).frame.x,
-    );
-    const leading = root.style.paddingX + part(root, "leading").style.minWidth;
-    title.when.find((one) => one.if.includes("slot:leading")).style.paddingStart = led - leading;
+    const alone = facts.label("navigation-bar").frame.x;
     const words = {
       ...title,
       name: "titles",
@@ -130,6 +127,11 @@ export function navigationBar({ base, facts }) {
     const menu = facts.view("navigation-bar-actions", "ActionMenuView");
     root.when.push(rule(["slot:actions"], { paddingEnd: facts.size("navigation-bar-actions").width - menu.x - menu.width }));
   });
+  // `Widget.AppCompat.Toolbar.Button.Navigation` is 56dp wide.
+  const button = 56;
+  const title = facts.label("navigation-bar-leading").frame.x;
+  agrees(button + MARGIN, title, "the title stands behind the button");
+  return withInsets(bar, { titles: "titles", property: "paddingStart", lead: bar.root.style.paddingX + part(bar.root, "leading").style.minWidth, button, navigation: 0 });
 }
 
 export function menuItem({ base, facts }) {
