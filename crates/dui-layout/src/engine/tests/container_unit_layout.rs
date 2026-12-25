@@ -296,6 +296,31 @@ fn percentage_query_width_through_stretched_fractional_grid_item() {
             "{property:?}"
         );
     }
+    // Columns that the item asks for change nothing as long as the grid has them.
+    let number = |value| sm::StyleValue::Number { value };
+    for (start, end, expected) in [
+        (keyword("span 2"), keyword("auto"), (true, 300.)),
+        (keyword("auto"), keyword("span 2"), (true, 300.)),
+        (number(1.), number(-1.), (true, 300.)),
+        (number(2.), number(3.), (true, 150.)),
+    ] {
+        let place = vec![
+            declaration(P::GridColumnStart, start),
+            declaration(P::GridColumnEnd, end),
+        ];
+        assert_eq!(case(false, vec![], place, vec![]), expected);
+    }
+    for (start, end) in [
+        (keyword("span 3"), keyword("auto")),
+        (number(1.), number(4.)),
+        (number(3.), number(3.)),
+    ] {
+        let place = vec![
+            declaration(P::GridColumnStart, start),
+            declaration(P::GridColumnEnd, end),
+        ];
+        assert!(!case(false, vec![], place, vec![]).0);
+    }
     // The item is 150 wide whatever it holds, so that a part of it is a definite limit.
     for (property, width) in [(P::MinWidth, 150.), (P::MaxWidth, 75.)] {
         let limit = vec![declaration(property, length(50., sm::LengthUnit::Percent))];
