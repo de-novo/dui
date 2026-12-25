@@ -1,6 +1,6 @@
 //! Derive the GPUI column from web cells, picture comparisons and host evidence.
 mod docs;
-use crate::{Result, output};
+use crate::{Result, gpui_style, output};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{
@@ -19,12 +19,14 @@ struct Verdicts {
     options: Vec<String>,
     pictures: BTreeMap<String, String>,
 }
-#[derive(Deserialize, Default)]
+#[derive(Deserialize, Serialize, Default)]
+#[serde(deny_unknown_fields)]
 struct Proofs {
     hosts: BTreeMap<String, Host>,
     cells: BTreeMap<String, String>,
 }
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize, PartialEq)]
+#[serde(deny_unknown_fields)]
 struct Host {
     host: String,
     source: String,
@@ -56,6 +58,52 @@ fn unsupported<'a>(cell: &'a str, reason: &'static str, detail: impl Into<String
         detail: Some(detail.into()),
     }
 }
+const LEDGER: &str = "adapters/render-gpui/fixtures/platform-verdicts.json";
+
+fn register(proofs: &mut Proofs, write: bool) -> Result {
+    let host = gpui_style::HOST;
+    let row = Host {
+        host: host.into(),
+        source: gpui_style::SOURCE.into(),
+        options: vec![],
+    };
+    let key = format!("{host} {}", gpui_style::CELL);
+    let prefix = format!("{host} ");
+    if proofs
+        .cells
+        .keys()
+        .any(|name| name.starts_with(&prefix) && name != &key)
+        || proofs
+            .hosts
+            .iter()
+            .any(|(name, h)| name != host && h.host == host)
+    {
+        return Err("unverified GPUI Style claim in host ledger".into());
+    }
+    if write {
+        proofs.hosts.insert(host.into(), row);
+        proofs.cells.insert(key, gpui_style::FINDING.into());
+    } else if proofs.hosts.get(host) != Some(&row)
+        || proofs.cells.get(&key).map(String::as_str) != Some(gpui_style::FINDING)
+    {
+        return Err("missing or stale GPUI Style ledger entry".into());
+    }
+    Ok(())
+}
+
+pub(crate) fn style_ledger(write: bool) -> Result {
+    gpui_style::check()?;
+    let mut proofs: Proofs = serde_json::from_slice(&fs::read(LEDGER)?)?;
+    register(&mut proofs, write)?;
+    if write {
+        fs::write(
+            LEDGER,
+            format!("{}\n", serde_json::to_string_pretty(&proofs)?),
+        )?;
+    }
+    Ok(())
+}
+
 fn from_host<'a>(cell: &'a str, proofs: &Proofs) -> Row<'a> {
     let mut notes = vec![];
     for (key, host) in &proofs.hosts {
@@ -84,6 +132,15 @@ fn from_host<'a>(cell: &'a str, proofs: &Proofs) -> Row<'a> {
             }
             continue;
         };
+        if key == gpui_style::HOST {
+            return Row {
+                cell, status:"supported",
+                mapping:Some("GPUI Style paints the frame border above its child and below the later sibling".into()),
+                fixture:Some(gpui_style::FIXTURE.into()),
+                check:Some("cargo run --locked --quiet -p dui-check -- gpui-style".into()),
+                reason:None,detail:Some(detail),
+            };
+        }
         let mut command = vec![
             "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host",
             &host.host,
@@ -301,11 +358,8 @@ pub fn run(write_column: bool, list: bool) -> Result {
         );
         return Ok(());
     }
-    let proofs = match fs::read("adapters/render-gpui/fixtures/platform-verdicts.json") {
-        Ok(bytes) => serde_json::from_slice(&bytes)?,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Proofs::default(),
-        Err(e) => return Err(e.into()),
-    };
+    style_ledger(false)?;
+    let proofs: Proofs = serde_json::from_slice(&fs::read(LEDGER)?)?;
     let verdicts = verdicts()?;
     let mut rows = vec![];
     for (cell, entry) in items {
@@ -418,6 +472,24 @@ mod tests {
                 .detail
                 .is_some_and(|s| s.ends_with("; no host picture uses it"))
         );
+        Ok(())
+    }
+
+    #[test]
+    fn gpui_style_records_only_the_verified_order_cell() -> Result {
+        let mut proofs = Proofs::default();
+        assert!(register(&mut proofs, false).is_err());
+        register(&mut proofs, true)?;
+        register(&mut proofs, false)?;
+        let row = from_host(gpui_style::CELL, &proofs);
+        assert_eq!(row.fixture.as_deref(), Some(gpui_style::FIXTURE));
+        let extra = "style.opacity=number";
+        assert_eq!(from_host(extra, &proofs).status, "unsupported");
+        proofs.cells.insert(
+            format!("{} {extra}", gpui_style::HOST),
+            gpui_style::FINDING.into(),
+        );
+        assert!(register(&mut proofs, false).is_err());
         Ok(())
     }
 }
