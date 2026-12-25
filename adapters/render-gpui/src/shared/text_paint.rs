@@ -187,7 +187,7 @@ impl SharedPainter<'_> {
             crate::transform::paint(
                 &pivot,
                 &transform,
-                true,
+                crate::transform::Owner::Box,
                 scale,
                 window,
                 cx,
