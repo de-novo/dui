@@ -99,9 +99,6 @@ export function withLastLetter(slots: Slots, mask?: string) {
   return answer === null ? slots : { ...slots, text: [answer] };
 }
 
-type Environment = { values?: object };
-export const handedDown = (rule: object, given: object, { values }: Environment = {}) =>
-  widget("handed", { rule, given, values }) ?? undefined;
 export const atPlace = (
   node: Node & { environment?: object; unread?: string[] },
   outer: object,

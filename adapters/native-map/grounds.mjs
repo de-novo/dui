@@ -1,5 +1,5 @@
 // The view that lies behind a widget and fills its place: a view of the app, or its color.
-import { aligned } from "./overlays.mjs";
+import { aligned } from "./tree.mts";
 import { tintColor } from "./row-labels.mjs";
 
 const lastName = (value) => (typeof value === "string" ? value.split(".").at(-1) : value);

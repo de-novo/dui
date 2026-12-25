@@ -3,7 +3,7 @@
 // arrangements. UIKit gives neighbors that show a picture one piece of glass and each text its
 // own; SwiftUI puts all neighbors on one piece until a spacer or a prominent button.
 import { appearancesOf, barGround, stretchedPicture, tabItemNumbers } from "./bar-appearance.mjs";
-import { beside } from "./overlays.mjs";
+import { beside } from "./tree.mts";
 import { searchApart } from "./search-places.mjs";
 
 const ITEM = "UIKit.UIBarButtonItem";

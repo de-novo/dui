@@ -6,7 +6,7 @@ import { tintAt } from "./app-tint.mjs";
 import { withModelNames, withOwnConstraints } from "./auto-layout-tree.mjs";
 import { barSlots } from "./bar-items.mjs";
 import { calendarOf, calendarParts } from "./calendar-values.mjs";
-import { settled } from "./widget-changes.mjs";
+import { settled, besideTarget } from "./tree.mts";
 import { withCurrentTab } from "./current-tab.mjs";
 import { withCounter } from "./field-counter.mjs";
 import { asCall, withContentColors } from "./content-colors.mjs";
@@ -37,7 +37,6 @@ import { atPlace, statesAt, declarations, dialogSlots, offeredRoom, withLastLett
 import { withStoppedValues } from "./stopped-animations.mjs";
 import { withParts } from "./table-parts.mjs";
 import { selectIn } from "./text-selection.mjs";
-import { besideTarget } from "./tooltips.mjs";
 
 export { bindingFor, readControl };
 
@@ -246,13 +245,12 @@ export function controlScreen(root, convert) {
     return element;
   };
   if (!root?.location) throw new Error("A widget tree needs a source location");
-  const kindOf = ({ type }) => bindingFor(root.platform, type)?.kind;
   const compose = (node) => {
     const { platform } = root;
     const inner = factsOfInner(platform, node.type, node.facts);
     return composedArguments({ ...node, platform }, inner);
   };
-  const ready = themed(settled(root, changeRules(root.platform), kindOf), themeRules(root.platform), {
+  const ready = themed(settled(root), themeRules(root.platform), {
     compose,
     nameOf: (type, rules) => nameIn(root.platform, type, rules),
     colors: colorReaders(root.platform),

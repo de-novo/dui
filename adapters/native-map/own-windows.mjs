@@ -2,7 +2,7 @@
 // dialog and a sheet over the screen with a scrim, and a menu next to the view around it.
 // `windows` of rules/input/content says where each stands and which argument or state opens it.
 import { color } from "./rust.mts";
-import { menuPlace, overlay } from "./overlays.mjs";
+import { menuPlace, overlay } from "./tree.mts";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const isNode = (value) => !!value && typeof value === "object" && typeof value.type === "string";
