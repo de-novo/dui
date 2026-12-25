@@ -1,8 +1,11 @@
 //! What the card of a followed page says when a save breaks the page while it runs, and that the
 //! repair brings the page back. A small server stands for the developer's.
 
-use developer_server::{Server, Viewer, is_current, next};
-use std::{thread, time::Duration};
+use developer_server::{PATIENCE, Server, Viewer, is_current, next};
+use std::{
+    thread,
+    time::{Duration, Instant},
+};
 
 mod developer_server;
 
@@ -175,7 +178,7 @@ fn openings_at_rest(server: &Server) -> usize {
 #[test]
 fn a_page_that_logs_the_same_error_at_every_opening_is_opened_again_for_it_once() {
     let server = Server::default();
-    let viewer = Viewer::open(&server);
+    let viewer = Viewer::open(&server, &script("", ""));
     let first = viewer.until("the page opens", is_current);
     let notes = |count: u32| {
         let drawing = part(&format!("<p>{count} notes</p>"));
