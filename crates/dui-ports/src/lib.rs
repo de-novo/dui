@@ -259,6 +259,8 @@ pub struct BrowserlessExecutionOutput {
 /// What a followed document came to after a change of the server.
 #[derive(Clone, Debug)]
 pub enum FollowStep {
+    /// The server said something, which the page takes in now.
+    Heard,
     /// The page took the change and is at rest again.
     Settled(BrowserlessExecutionOutput),
     /// The server said something that changed nothing in the page.

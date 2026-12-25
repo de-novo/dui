@@ -1,6 +1,6 @@
 //! Executes the page that the server has for a screen, once or as long as the screen is shown.
 
-use super::{Condition, Inner, Outcome, ended, screens::Restylable};
+use super::{Condition, Inner, LiveState, Outcome, ended, screens::Restylable};
 use crate::{
     browserless_expand::{
         self, ExecuteOptions, ExecutionPreparation, KeptDocument, PrepareModelRequest,
@@ -53,6 +53,9 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
         let end = inner.source.work(screen, &inner.frame).and_then(|work| {
             let page = Page::open(origin, work, cancel)?;
             browserless_expand::served_model(page.model(), &page.request(), &mut |step| {
+                if matches!(step, ServedStep::Heard) {
+                    return inner.change(cancel, LiveState::server_heard);
+                }
                 let outcome = page.outcome(step);
                 if !opened {
                     let end = outcome.as_ref().map(|(end, _)| end);
@@ -76,6 +79,8 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
                 goes_on && lost.is_none()
             })
         });
+        // A page that ended takes nothing in any more.
+        inner.change(cancel, |state| state.turns.rest());
         if let Some(script) = lost {
             wait_for_repair(origin, &script, cancel);
             continue;
@@ -140,7 +145,7 @@ fn has_changed(inner: &Inner, screen: &str, loaded: &ServedInputs, cancel: &Atom
     let known = known.unwrap_or_default();
     let started = Instant::now();
     while !ended(cancel) && (is_named || started.elapsed() < UNNAMED_WAIT) {
-        thread::sleep(REPAIR_CHECK);
+        thread::sleep(REPAIR_CHECKS[0]);
         let wanted = known.keys().cloned().collect();
         let now = ask(&inner.common.origin, wanted, |_, body| digest(&body));
         if now.is_some_and(|now| reach(&known, &now) != Reach::Same) {

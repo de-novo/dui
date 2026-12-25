@@ -31,6 +31,8 @@ use std::{
 
 /// What a served document came to.
 pub enum ServedStep<'a> {
+    /// The server said something, which the page takes in now.
+    Heard,
     /// A settled document, or why it has none, and how long its steps took.
     Settled(Box<ExecutionPreparation<'a>>, Value),
     /// The server said something that changed nothing in the document.
@@ -99,6 +101,7 @@ pub fn served_model(
                 refuted = document.known().refuted.is_some() && !waits_for_repair;
                 goes_on && !refuted
             }
+            FollowStep::Heard => take(ServedStep::Heard),
             FollowStep::Unchanged => take(ServedStep::Unchanged),
             FollowStep::Broken { reason } => take(refused(model, reason, None, &Value::Null)),
         })

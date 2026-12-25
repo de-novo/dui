@@ -85,7 +85,7 @@ fn an_answer_that_differs_each_time_is_no_change() {
     let paths = ["/steady", "/random", "/gone"];
     let recorded = paths.map(|path| (server.script(path), before())).into();
     let answers = ServedChanges::default()
-        .look(&server.origin, &recorded, &[])
+        .look(&server.origin, &recorded, &[], |_| ())
         .expect("the server answers");
     let steady = Some(digest(b"steady"));
     let expected = [
@@ -113,7 +113,7 @@ fn a_server_that_is_not_there_says_nothing() {
     let recorded = Recorded::from([(script, BTreeSet::from([None]))]);
     assert!(
         ServedChanges::default()
-            .look(&origin, &recorded, &[])
+            .look(&origin, &recorded, &[], |_| ())
             .is_none()
     );
 }
@@ -148,7 +148,7 @@ fn a_changed_file_changes_none_of_the_programs_that_import_it() {
     let recorded = server.recorded();
     let mut changes = ServedChanges::default();
     let look = |changes: &mut ServedChanges, css: &str| {
-        let answers = changes.look(&server.origin, &recorded, &sheets(css));
+        let answers = changes.look(&server.origin, &recorded, &sheets(css), |_| ());
         answers.expect("the server answers")
     };
     look(&mut changes, ".a{color:red}");
@@ -191,11 +191,11 @@ fn an_import_of_something_else_is_a_change() {
     let recorded = server.recorded();
     let mut changes = ServedChanges::default();
     changes
-        .look(&server.origin, &recorded, &[])
+        .look(&server.origin, &recorded, &[], |_| ())
         .expect("answers");
     server.save(&[("/main.js", "import \"/b.js\"")]);
     let answers = changes
-        .look(&server.origin, &recorded, &[])
+        .look(&server.origin, &recorded, &[], |_| ())
         .expect("answers");
     assert!(harmless(&server, &recorded, &answers).is_empty());
 }
@@ -216,7 +216,7 @@ fn same_document(before: &str, after: &str, files: &[(&str, &str)]) -> bool {
         BTreeSet::from([Some(digest(before.as_bytes()))]),
     )]);
     let mut changes = ServedChanges::default();
-    let mut look = || changes.look(&server.origin, &recorded, &[]);
+    let mut look = || changes.look(&server.origin, &recorded, &[], |_| ());
     look().expect("the server answers");
     server.save(&[("/page", after)]);
     server.save(files);

@@ -9,7 +9,7 @@ use std::{
         atomic::{AtomicBool, Ordering},
     },
     thread,
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 /// Each loading page takes up to 0.4 GB, beside the 0.5 GB of the one that stays open. The sizes
@@ -29,11 +29,10 @@ pub(super) fn start(inner: &Arc<Inner>, cancel: &Arc<AtomicBool>) {
     }
     let (inner, cancel) = (Arc::clone(inner), Arc::clone(cancel));
     thread::spawn(move || {
-        let mut heard = 0;
         let mut changes = ServedChanges::default();
-        while let Some(words) = next_word(&inner, &cancel, heard) {
-            heard = words;
+        while let Some(words) = next_words(&inner, &cancel) {
             look_at_all(&inner, &cancel, &taken, &mut changes);
+            inner.change(&cancel, |state| state.turns.look(words));
         }
     });
 }
@@ -64,31 +63,34 @@ fn wait<'a>(
     waited.ok().map(|(state, _)| state)
 }
 
-fn next_word(inner: &Inner, cancel: &AtomicBool, heard: u64) -> Option<u64> {
-    wait_for(inner, cancel, |state| {
-        (state.words > heard).then_some(state.words)
-    })
+fn next_words(inner: &Inner, cancel: &AtomicBool) -> Option<u64> {
+    wait_for(inner, cancel, |state| state.turns.asked())
 }
 
 /// Finds out which screens the server answers differently for by now.
 fn look_at_all(inner: &Inner, cancel: &AtomicBool, taken: &Taken, changes: &mut ServedChanges) {
-    let Some((shown, recorded, sheets)) = inner.lock().map(|state| {
+    let Some((shown, recorded, sheets, before)) = inner.lock().map(|state| {
         let recorded = state.screens.recorded();
-        (state.shown.clone(), recorded, state.sheets.clone())
+        let before = state.answers.clone();
+        (state.shown.clone(), recorded, state.sheets.clone(), before)
     }) else {
         return;
     };
-    let Some(answers) = changes.look(&inner.common.origin, &recorded, &sheets) else {
+    // What loads now may have read the old answers, and takes the place of what changed: it ends
+    // before it is known what the change means.
+    let make_room = |now: &ServedInputs| {
+        if differs(&before, now)
+            && let Ok(mut taken) = taken.lock()
+        {
+            taken.clear();
+        }
+    };
+    let origin = &inner.common.origin;
+    let Some(answers) = changes.look(origin, &recorded, &sheets, make_room) else {
         inner.change(cancel, |state| state.screens.server_gone(state.revision));
         return;
     };
     inner.change(cancel, |state| {
-        if differs(&state.answers, &answers.now)
-            && let Ok(mut taken) = taken.lock()
-        {
-            // What loads now may have read the old answers.
-            taken.clear();
-        }
         state.screens.compare(&shown, &answers, state.revision);
         state.answers = answers.now;
     });
@@ -109,7 +111,8 @@ fn loaders(sizes: usize) -> usize {
 fn load_next(inner: &Inner, loader: usize, cancel: &AtomicBool, taken: &Taken) -> bool {
     let next = wait_for(inner, cancel, |state| {
         let waits = loader >= loaders(inner.common.sizes.load(Ordering::SeqCst));
-        if waits || state.screens.is_loading(&state.shown) {
+        let is_free = state.turns.are_free(Instant::now());
+        if waits || !is_free || state.screens.is_loading(&state.shown) {
             return None;
         }
         let mut taken = taken.lock().ok()?;
@@ -158,7 +161,7 @@ fn load_next(inner: &Inner, loader: usize, cancel: &AtomicBool, taken: &Taken) -
                 // It read something newer than the last look at all screens, or it was the last
                 // one, and the texts that it loaded are not known yet.
                 if newer || !state.screens.is_any_loading() {
-                    state.words += 1;
+                    state.turns.ask();
                 }
             });
         }

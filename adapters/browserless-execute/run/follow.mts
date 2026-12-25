@@ -71,6 +71,8 @@ export async function followServer(progress: object, write: Write) {
     // The caller keeps the picture: the new page shows the same.
     if (await needsRenewal(serverSpoke)) return say({ follow: "reload", because: "memory" });
     await serverSpoke();
+    // The caller makes room before the page takes the change in.
+    say({ follow: "heard" });
     const started = wallClockNow();
     const { waitedMs, requests, scripts } = servedStatistics;
     const failed = failures();

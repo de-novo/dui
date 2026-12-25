@@ -72,15 +72,18 @@ pub(crate) struct ServedChanges {
 impl ServedChanges {
     /// Asks the server for everything in `recorded` again; nothing when it does not answer. The
     /// shown page has the stylesheets `sheets` by now. An address that gets two different answers
-    /// in a row is left out: its text belongs to the request and not to the source.
+    /// in a row is left out: its text belongs to the request and not to the source. `first` gets
+    /// the answers as soon as they are there.
     pub(crate) fn look(
         &mut self,
         origin: &Url,
         recorded: &Recorded,
         sheets: &[Arc<str>],
+        first: impl FnOnce(&ServedInputs),
     ) -> Option<ServedAnswers> {
         self.sheets.note(sheets);
         let mut now = self.answers(origin, recorded.keys().cloned().collect())?;
+        first(&now);
         let changed: BTreeSet<_> = recorded
             .iter()
             .filter(|(input, before)| before.iter().any(|before| now.get(input) != Some(before)))

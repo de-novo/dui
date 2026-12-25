@@ -104,17 +104,26 @@ export function open(
     rmSync(root, { recursive: true, force: true });
   });
   const lines = createInterface({ input: child.stdout! })[Symbol.asyncIterator]();
+  /** The next fact, whatever it says. */
+  const word = async (): Promise<Fact> => {
+    for (;;) {
+      const line = await lines.next();
+      assert.ok(!line.done, "the worker ended");
+      if (line.value.startsWith("{") && line.value.includes('"follow"'))
+        return JSON.parse(line.value);
+    }
+  };
   return {
     ended,
     /** Ends the worker's caller, as far as the worker can see. */
     hangUp: () => child.stdin!.end(),
     result: (file = path.join(root, "out.json")) => JSON.parse(readFileSync(file, "utf8")),
+    word,
+    /** What the page came to: every word but the one that it heard the server. */
     async next(): Promise<Fact> {
       for (;;) {
-        const line = await lines.next();
-        assert.ok(!line.done, "the worker ended");
-        if (line.value.startsWith("{") && line.value.includes('"follow"'))
-          return JSON.parse(line.value);
+        const fact = await word();
+        if (fact.follow !== "heard") return fact;
       }
     },
   };

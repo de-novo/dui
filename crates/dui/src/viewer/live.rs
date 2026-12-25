@@ -5,6 +5,7 @@ mod page;
 mod rest;
 mod saves;
 mod screens;
+mod turns;
 mod views;
 
 pub(super) use screens::ScreenSource;
@@ -20,6 +21,7 @@ use std::{
     thread,
     time::{Duration, Instant},
 };
+use turns::Turns;
 use url::Url;
 use views::Views;
 
@@ -72,8 +74,7 @@ struct LiveState {
     /// The screen whose page stays open.
     shown: String,
     screens: Screens,
-    /// Counts what the server said, and what else asks for a look at all screens.
-    words: u64,
+    turns: Turns,
     /// When the shown page took in something from the server last.
     last_word: Option<Instant>,
     /// The shown screen, and what to say about a saved file that the server is silent about.
@@ -201,7 +202,7 @@ impl Drawn {
             revision,
             shown: String::new(),
             screens: Screens::new(source.names(), revision),
-            words: 0,
+            turns: Turns::default(),
             last_word: None,
             silence: None,
             answers: ServedInputs::default(),
@@ -229,7 +230,8 @@ impl Drawn {
             return;
         }
         state.shown = screen.to_owned();
-        state.words += 1;
+        state.turns.rest();
+        state.turns.ask();
         // The old page ends here; its screen is one of the others now.
         self.page = Cancel::new();
         let cancel = Arc::clone(&self.page.0);
@@ -247,11 +249,20 @@ impl Common {
 }
 
 impl LiveState {
+    /// The shown page heard the server. What that changes is known when it took it in; what it
+    /// means for the other screens can be looked at already.
+    fn server_heard(&mut self) {
+        let now = Instant::now();
+        self.turns.hear(now);
+        self.last_word = Some(now);
+    }
+
     /// A word of the server can mean a change for any screen. What it only says again does not:
     /// each question for a broken file makes it say the same to every open page.
     fn server_spoke(&mut self) {
+        self.turns.rest();
         if !self.screens.take_echo() {
-            self.words += 1;
+            self.turns.ask();
         }
         self.last_word = Some(Instant::now());
     }
