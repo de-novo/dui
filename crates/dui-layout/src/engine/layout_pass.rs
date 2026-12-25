@@ -3,7 +3,8 @@
 use super::{
     after_layout, anchor, atomic_baseline,
     atomic_inline::replay::{
-        replay_inline_atomic_contexts, resolve_inline_atomic_percentage_heights,
+        replay_inline_atomic_contexts, replay_inside_tables,
+        resolve_inline_atomic_percentage_heights,
     },
     baseline_group,
     box_tree::absolute_root_box,
@@ -324,6 +325,7 @@ fn solve_sizes(
     }
     if !builder.table_grids.is_empty() {
         table::apply_widths(builder, root, available)?;
+        replay_inside_tables(builder, root, available)?;
         table::apply_heights(builder, root, available)?;
     }
     resolve_container_query_lengths(builder, root, available)?;
