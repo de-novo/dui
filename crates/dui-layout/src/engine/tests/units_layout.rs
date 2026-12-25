@@ -131,3 +131,113 @@ fn text_and_boxes_use_the_units_of_a_laid_out_query_container() {
     assert_eq!(atomic.text_lines[0].style.font.size, 12.0);
     assert_eq!(box_by_id(&tree, "n").text_lines[0].style.font.size, 20.0);
 }
+
+#[test]
+fn boxes_follow_one_rounded_line_without_rounding_the_inherited_height() {
+    for mode in ["line", "line-from-bottom"] {
+        let square = |id, mut style: Vec<_>| {
+            style.extend([
+                (P::Width, length(1.0, U::Lh)),
+                (P::Height, length(1.0, U::Lh)),
+            ]);
+            styled(id, style, vec![])
+        };
+        let (tree, units) = laid_out(styled(
+            "root",
+            vec![
+                (P::FontMetricsRounding, keyword(mode)),
+                (P::PixelSnapping, keyword("none")),
+                (P::LineHeight, length(20.02, U::Sp)),
+            ],
+            vec![
+                styled("inner", vec![], vec![square("slot", vec![])]),
+                square("reset", vec![(P::FontMetricsRounding, keyword("auto"))]),
+                styled("label", vec![], vec![text("word", "Ab")]),
+            ],
+        ));
+        let slot = box_by_id(&tree, "slot");
+        assert_eq!((slot.width, slot.height), (20.0, 20.0));
+        let unit = |id: &str, unit| units[id].px(&sm::Length { value: 1.0, unit });
+        assert_eq!(unit("slot", U::Lh), Some(20.0));
+        assert_eq!(unit("slot", U::Rlh), Some(20.02));
+        assert_eq!(unit("reset", U::Lh), Some(20.02));
+        let label = box_by_id(&tree, "label");
+        assert_eq!(label.text_lines[0].style.line_height, Some(20.02));
+        assert_eq!(label.height, 20.0);
+    }
+}
+
+#[test]
+fn lh_rounds_the_local_unit_only_after_resolving_the_height() {
+    let (tree, units) = laid_out(styled(
+        "root",
+        vec![
+            (P::LineHeight, px(20.25)),
+            (P::FontMetricsRounding, keyword("line")),
+        ],
+        vec![styled(
+            "child",
+            vec![
+                (P::LineHeight, length(2.0, U::Lh)),
+                (P::Width, length(1.5, U::Lh)),
+                (P::PixelSnapping, keyword("none")),
+            ],
+            vec![text("x", "x")],
+        )],
+    ));
+    let child = box_by_id(&tree, "child");
+    assert_eq!(child.text_lines[0].style.line_height, Some(40.5));
+    assert_eq!(child.width, 61.5);
+    assert_eq!(
+        units["child"].px(&sm::Length {
+            value: 1.0,
+            unit: U::Rlh
+        }),
+        Some(20.25)
+    );
+}
+
+#[test]
+fn fractional_css_line_units_keep_their_computed_sizes() {
+    let (tree, _) = laid_out(styled(
+        "root",
+        vec![(P::LineHeight, px(21.25))],
+        vec![styled(
+            "child",
+            vec![
+                (P::LineHeight, px(15.75)),
+                (P::Width, length(2.0, U::Lh)),
+                (P::Height, length(2.0, U::Rlh)),
+                (P::PixelSnapping, keyword("none")),
+            ],
+            vec![],
+        )],
+    ));
+    let child = box_by_id(&tree, "child");
+    assert_eq!((child.width, child.height), (31.5, 42.5));
+}
+
+#[test]
+fn a_line_factor_follows_the_local_font_and_normal_keeps_its_metrics() {
+    let (_, units) = laid_out(styled(
+        "root",
+        vec![
+            (P::FontSize, px(14.0)),
+            (P::LineHeight, sm::StyleValue::Number { value: 1.43 }),
+            (P::FontMetricsRounding, keyword("line")),
+        ],
+        vec![
+            styled("larger", vec![(P::FontSize, px(18.0))], vec![]),
+            styled("normal", vec![(P::LineHeight, keyword("normal"))], vec![]),
+        ],
+    ));
+    let lh = |id: &str| {
+        units[id].px(&sm::Length {
+            value: 1.0,
+            unit: U::Lh,
+        })
+    };
+    assert_eq!(lh("root"), Some(20.0));
+    assert_eq!(lh("larger"), Some(26.0));
+    assert_eq!(lh("normal"), Some(14.0 * 1.2));
+}
