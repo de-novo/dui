@@ -449,6 +449,8 @@ When the fourth round ends without a fixed point, `layoutBridge.stopReason` is `
 - **Otherwise** it names the first answer that the new layout does not confirm, or says that the page asked for something else, and the usual rounds go on. When these end without a fixed point, the page runs again from the beginning without the kept answers, so that they cannot decide the result.
 - **What is not kept.** Answers of a page that reads nothing, that loads fonts at run time, or that still waits for a rectangle at an earlier time.
 
+**Container sizes after a save (decided 2026-12-25).** Styles that depend on the size of a query container need at least two expansions: one without the size, and one with the size that the first layout gave. dui keeps the sizes of the last picture of a screen, under `~/.dui/cache/container-sizes`, for one request and window size, and the next execution starts with them. They count only when its own layout proves exactly the same size for exactly the same containers; one expansion is then enough (`layoutBridge.rounds[].containerQueryRounds` is 1). Otherwise the rounds begin without any size, so that the kept ones cannot decide the result.
+
 **When a later run is the last one (decided 2026-12-25).** Rounds end at a fixed point: the boxes and the lookups of a run equal the ones it was given. A run is also the last one when another run could read nothing else:
 
 - Its own layout confirms every answer that it used. A box that the page did not ask for may differ.

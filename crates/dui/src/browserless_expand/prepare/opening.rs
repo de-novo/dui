@@ -265,6 +265,15 @@ pub(super) fn request_key(
     }))
 }
 
+/// The same for what holds only for one size of the window and one environment.
+pub(super) fn window_key(request: &PrepareModelRequest<'_>, plan: &ExecutionPlan) -> Option<Value> {
+    let context = &plan.context;
+    let mut key = request_key(request, plan)?;
+    key["window"] = json!([context.width, context.height]);
+    key["given"] = context.state["environment"].clone();
+    Some(key)
+}
+
 #[cfg(test)]
 mod tests {
     use super::{Opening, Shown, keeps_routes_behind_hash};
