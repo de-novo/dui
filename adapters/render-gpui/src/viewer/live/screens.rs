@@ -2,7 +2,7 @@
 
 use super::{LiveCondition, LiveNews, LivePicture};
 use serde_json::{Value, json};
-use std::collections::BTreeMap;
+use std::{cell::Cell, collections::BTreeMap};
 
 /// How many lines of the server's reason are shown over a screen.
 const REASON_LINES: usize = 8;
@@ -20,10 +20,22 @@ struct LiveScreen {
     awaited: bool,
     number: Option<u64>,
     times: Value,
+    /// The clock that `times` was measured with.
+    now_ms: Option<fn() -> f64>,
+    /// The picture that is on the window, complete.
+    painted: Cell<Option<OnWindow>>,
     /// The picture that is being drawn.
     coming: Option<Coming>,
     /// Why the newest picture of the server is not the shown one, until another one comes.
     refused: Option<String>,
+}
+
+/// A picture that somebody sees.
+#[derive(Clone, Copy)]
+struct OnWindow {
+    number: u64,
+    /// When it was complete, in milliseconds since 1970.
+    since: f64,
 }
 
 struct Coming {
@@ -142,6 +154,15 @@ impl LiveScreens {
             live.number = Some(coming.number);
             live.times = coming.times;
             live.times["layoutMs"] = json!(now_ms() - coming.since);
+            live.now_ms = Some(now_ms);
+        }
+    }
+
+    /// Notes what a frame showed of `screen`: whether it was its newest picture as it is on a
+    /// resting map; none when it showed no picture.
+    pub fn painted(&self, screen: &str, complete: Option<bool>) {
+        if let Some(live) = self.0.get(screen) {
+            live.note_painted(complete);
         }
     }
 
@@ -213,6 +234,28 @@ impl LiveScreen {
         }
     }
 
+    /// Whether an older picture stands in for one that is not completely painted yet.
+    fn shows_older(&self) -> bool {
+        let painted = self.painted.get();
+        painted.is_some_and(|painted| Some(painted.number) != self.number)
+    }
+
+    /// Another picture than the newest one, or a moved one, leaves what was complete before.
+    fn note_painted(&self, complete: Option<bool>) {
+        let before = self.painted.get();
+        let now = match (complete, self.number, self.now_ms) {
+            (None, _, _) => None,
+            (Some(true), Some(number), Some(now_ms))
+                if before.is_none_or(|before| before.number != number) =>
+            {
+                let since = now_ms();
+                Some(OnWindow { number, since })
+            }
+            (Some(_), _, _) => before,
+        };
+        self.painted.set(now);
+    }
+
     fn report(&self, screen: &str) -> Value {
         let condition = self.condition();
         let reason = match &condition {
@@ -222,20 +265,25 @@ impl LiveScreen {
             | LiveCondition::Unbuilt(reason) => Some(reason),
             LiveCondition::Loading | LiveCondition::Computing | LiveCondition::Current => None,
         };
-        json!({
+        let mut report = json!({
             "screen": screen,
             "condition": condition.name(),
             "reason": reason,
             "number": self.number,
             "times": self.times,
-        })
+        });
+        if let Some(OnWindow { number, since }) = self.painted.get() {
+            report["painted"] = json!(number);
+            report["paintedAtMs"] = json!(since);
+        }
+        report
     }
 
     fn notice(&self) -> Option<LiveNotice> {
         // While the first picture of the server is on its way, the archived one stands there.
         let any = self.number.is_some() || self.awaited;
         match self.condition() {
-            LiveCondition::Current => None,
+            LiveCondition::Current => self.shows_older().then_some(LiveNotice::Loading),
             LiveCondition::Loading => self.number.map(|_| LiveNotice::Loading),
             LiveCondition::Opening(reason) => Some(LiveNotice::Opening(lines(&reason))),
             LiveCondition::Computing => Some(LiveNotice::Computing),
@@ -401,6 +449,47 @@ mod tests {
         // Nothing is being drawn now.
         screens.end("home", Err("late".to_owned()), || 0.0);
         assert_eq!(shown(&screens), (None, Some((3, true))));
+    }
+
+    #[test]
+    fn a_picture_is_painted_from_when_it_is_complete_until_it_leaves_the_window() {
+        let mut screens = LiveScreens::default();
+        let draw = |screens: &mut LiveScreens, number, now_ms| {
+            screens.hear(vec![LiveNews {
+                screen: "home".to_owned(),
+                condition: LiveCondition::Current,
+                awaited: true,
+            }]);
+            let picture = LivePicture {
+                screen: "home".to_owned(),
+                number,
+                picture: Ok(()),
+                times: json!({}),
+            };
+            screens.take(picture, now_ms, |_, ()| Ok(()));
+        };
+        let frame = |screens: &LiveScreens, complete: Option<bool>| {
+            screens.painted("home", complete);
+            let report = &screens.report()[0];
+            (report["painted"].as_u64(), report["paintedAtMs"].as_f64())
+        };
+        draw(&mut screens, 1, || 10.0);
+        assert_eq!(frame(&screens, None), (None, None));
+        assert_eq!(frame(&screens, Some(false)), (None, None));
+        assert_eq!(frame(&screens, Some(true)), (Some(1), Some(10.0)));
+        // The next one is laid out, and the map moves: the one before is still what shows.
+        draw(&mut screens, 2, || 20.0);
+        assert_eq!(frame(&screens, Some(false)), (Some(1), Some(10.0)));
+        assert_eq!(screens.notice("home"), Some(LiveNotice::Loading));
+        assert_eq!(frame(&screens, Some(true)), (Some(2), Some(20.0)));
+        assert_eq!(screens.notice("home"), None);
+        assert_eq!(frame(&screens, Some(false)), (Some(2), Some(20.0)));
+        assert_eq!(screens.notice("home"), None, "the map moves");
+        // Another frame of the same picture is not a new one.
+        screens.0.get_mut("home").expect("the screen").now_ms = Some(|| 30.0);
+        assert_eq!(frame(&screens, Some(true)), (Some(2), Some(20.0)));
+        assert_eq!(frame(&screens, None), (None, None));
+        assert_eq!(frame(&screens, Some(true)), (Some(2), Some(30.0)));
     }
 
     #[test]
