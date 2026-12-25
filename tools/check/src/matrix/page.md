@@ -24,12 +24,13 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 - Measured Chrome CSS properties: {measured}
 - Measured Chrome CSS properties with no model mapping: {missing}
 - Model properties with zero supported renderer cells anywhere: {unsupported}
-- Native input converter registry entries: {inputs}
+- Top-level input registry files: {inputs}
 
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
 {totals}
-{testable}
+
+{attribution}
 
 GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
 
@@ -38,7 +39,22 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 - Unsupported gpui style cells and no geometry consumption: {unpainted}
 - Recorded by neither source: {unrecorded}
 
+### Source platforms
+
+| Source | Registered | Linked | Aliases | Bundles | No writes | Unconverted | Concepts | No GPUI example | Partial GPUI | Direct | Equivalent | No visible effect | Unequal |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+{sources}
+
+- **Inputs.** Native registrations come from [native.v1.json](../../rules/input/native.v1.json) and [native-inputs](../../rules/input/native-inputs). Registered IDs comprise linked IDs, bundles whose members convert separately, and entries without a property write. Aliases are a subset of registrations and use their defining entry, even across platforms. Unconverted native IDs have a recorded reason and are outside registrations. Web registrations are measured CSS names, including the unconverted names in Table 2. The inventory excludes dynamic family expansions, value constants and unassessed APIs.
+- **Concepts.** Each source counts a mapped property once. No GPUI example means no supported model value for that property. Partial GPUI means at least one supported example and at least one unsupported example beyond placeholders. The same GPUI examples can occur under several sources. A route can be conditional, require other inputs or accept only some values.
+- **Host comparisons.** The last four columns count model value cells independently of input links. [Host verdicts](../../adapters/render-gpui/fixtures/platform-verdicts.json) are grouped by toolkit platform and full cell. A direct match shows a visible change when the value is removed. An equivalent picture reuses a proven comparison. Neither a lack of visible effect nor an unequal picture proves a match. For repeated cells the strongest result wins, with unequal taking precedence over no visible effect. A dash means no host records. Never sum platform columns to obtain global support.
+- **Source proof remains unknown.** Host verdicts identify model cells, without a join to the input ID and value that produced them. Neither a Chrome match, a host match for the same concept nor a converter certifies native input-to-pixel parity.
+
 ## Table 1: model style properties
+
+Each `Input` column counts distinct IDs with a declared route to this property. A dash means no route. The Web column uses effective CSS mappings only. Native routes follow single properties, compound writes, non-null selector cases, explicitly mirrored sides, additional destinations and list forms. Multiple routes from one ID count once per property. Renderer fractions beside these columns count model value examples.
+
+In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProperties` by `sourceInputs` and sort by `gpuiExamples.noOfficialProof` to find gaps. Compare `hostComparisons` separately. Look up aliases, bundle types, entries without writes and unconverted reasons under `inputConverters.native`. Per-source totals are in `summary.sourcePlatforms`.
 
 `CSS input names` is the sorted union of the canonical model-to-CSS spelling and the measured Chrome spellings whose queried effective model-property mapping contains the row. This is a property-level concept mapping, not a value-level proof: writing-direction-sensitive spellings can appear beside both competing model concepts, and the renderer cells still record which value kinds draw. The machine-readable output keeps the direct expansion inverse, the effective inverse, and the canonical spelling separately as `directChromeCssInputNames`, `effectiveChromeCssInputNames`, and `canonicalCssProperty`.
 
