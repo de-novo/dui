@@ -22,6 +22,7 @@ impl ExecutedImages {
         Self(Materializer {
             project: None,
             served_root: None,
+            page: None,
             archive: destination.clone(),
             project_destinations: vec![destination],
             archive_destinations: Vec::new(),
@@ -48,6 +49,8 @@ impl ExecutedImages {
             return;
         };
         self.0.remote = RemoteImages::of(model.executed_document.as_ref());
+        self.0.page = (model.executed_document.as_ref())
+            .and_then(|document| url::Url::parse(&document.url).ok());
         for component in &mut model.components {
             self.visit(&mut component.root, &root, dependencies);
             self.css_images(&mut component.root, &root);

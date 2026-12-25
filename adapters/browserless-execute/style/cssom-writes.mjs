@@ -28,7 +28,25 @@ function sheetOfRule(rule) {
   return current?.parentStyleSheet ?? null;
 }
 
-function patchCssomWrites(prototype, names, sheetOf) {
+// The text a script gave for a rule. The CSSOM keeps only what jsdom understood of it: it
+// drops properties that jsdom does not know and renames others to names no browser reads.
+const ruleSources = new WeakMap();
+function keepRuleSource(sheet, index, text) {
+  const rule = sheet.cssRules?.[index];
+  const source = String(text).trim();
+  // CSS closes an open block at the end of the text, which would swallow the next rule here.
+  const closed = source.endsWith('}') && source.split('{').length === source.split('}').length;
+  if (rule && closed) ruleSources.set(rule, source);
+}
+function forgetRuleSource(rule) {
+  for (let current = rule; current; current = current.parentRule) ruleSources.delete(current);
+}
+// The rule as its script wrote it, or its serialization when it was changed since.
+export function ruleText(rule) {
+  return ruleSources.get(rule) ?? rule.cssText;
+}
+
+function patchCssomWrites(prototype, names, sheetOf, ruleOf) {
   if (!prototype) return;
   for (const name of names) {
     const descriptor = Object.getOwnPropertyDescriptor(prototype, name);
@@ -38,7 +56,9 @@ function patchCssomWrites(prototype, names, sheetOf) {
         ...descriptor,
         value(...args) {
           markCssomModified(sheetOf(this));
+          forgetRuleSource(ruleOf(this));
           const result = original.apply(this, args);
+          if (name === 'insertRule' && !ruleOf(this)) keepRuleSource(this, result, args[0]);
           if (name === 'setProperty') recordDimensionWrite(this, args[0], args[1]);
           return result;
         },
@@ -49,6 +69,7 @@ function patchCssomWrites(prototype, names, sheetOf) {
         ...descriptor,
         set(value) {
           markCssomModified(sheetOf(this));
+          forgetRuleSource(ruleOf(this));
           originalSet.call(this, value);
         },
       });
@@ -56,11 +77,12 @@ function patchCssomWrites(prototype, names, sheetOf) {
   }
 }
 export function installCssomWriteTracking() {
+  const itself = (rule) => rule;
   try {
-    patchCssomWrites(window.CSSStyleSheet?.prototype, ['insertRule', 'deleteRule', 'addRule', 'removeRule', 'replace', 'replaceSync'], (sheet) => sheet);
-    patchCssomWrites(window.CSSStyleRule?.prototype, ['selectorText'], sheetOfRule);
-    patchCssomWrites(window.CSSGroupingRule?.prototype, ['insertRule', 'deleteRule'], sheetOfRule);
-    patchCssomWrites(window.CSSMediaRule?.prototype, ['insertRule', 'deleteRule'], sheetOfRule);
+    patchCssomWrites(window.CSSStyleSheet?.prototype, ['insertRule', 'deleteRule', 'addRule', 'removeRule', 'replace', 'replaceSync'], (sheet) => sheet, () => null);
+    patchCssomWrites(window.CSSStyleRule?.prototype, ['selectorText'], sheetOfRule, itself);
+    patchCssomWrites(window.CSSGroupingRule?.prototype, ['insertRule', 'deleteRule'], sheetOfRule, itself);
+    patchCssomWrites(window.CSSMediaRule?.prototype, ['insertRule', 'deleteRule'], sheetOfRule, itself);
     // A rule's style shares its classes with element inline styles; writes to an inline
     // style have no parent rule and mark nothing.
     const styleSheetOf = (style) => sheetOfRule(style?.parentRule);
@@ -68,7 +90,7 @@ export function installCssomWriteTracking() {
       if (!prototype) continue;
       const setters = Object.getOwnPropertyNames(prototype)
         .filter((name) => typeof Object.getOwnPropertyDescriptor(prototype, name)?.set === 'function');
-      patchCssomWrites(prototype, [...setters, 'setProperty', 'removeProperty'], styleSheetOf);
+      patchCssomWrites(prototype, [...setters, 'setProperty', 'removeProperty'], styleSheetOf, (style) => style?.parentRule);
     }
   } catch (error) {
     missingBrowserApis.push(`CSSOM write tracking: ${error instanceof Error ? error.message : String(error)}`);

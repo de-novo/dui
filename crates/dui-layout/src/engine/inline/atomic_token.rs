@@ -11,9 +11,10 @@ use crate::{
     engine::{
         atomic_baseline,
         atomic_inline::{
+            contribution::Contribution,
             height_basis::AtomicOuterHeightBasis,
             probe::{
-                AtomicInlineProbeInput, apply_resolved_atomic_child_heights,
+                AtomicInlineProbeInput, AtomicLayout, apply_resolved_atomic_child_heights,
                 inline_atomic_subtree_probe,
             },
         },
@@ -134,16 +135,14 @@ fn lay_out_contents(
     index: usize,
     fallback_width: f64,
     measurer: &mut dyn TextMeasurer,
-) {
+) -> Option<Contribution> {
     let display = items[index].display.clone();
     if !atomic_inline_display(&display)
         || replaced_element_tag(items[index].tag.as_deref().unwrap_or_default())
     {
-        return;
+        return None;
     }
-    let Some(subtree) = items[index].subtree.as_ref() else {
-        return;
-    };
+    let subtree = items[index].subtree.as_ref()?;
     let mut element = subtree.element.clone();
     apply_resolved_atomic_child_heights(&mut element, items);
     let (inherited, env) = (subtree.inherited.clone(), subtree.env);
@@ -163,7 +162,12 @@ fn lay_out_contents(
     );
     let item = &mut items[index];
     match laid_out {
-        Ok((root, facts, transforms)) => {
+        Ok(AtomicLayout {
+            root,
+            facts,
+            transforms,
+            widths,
+        }) => {
             if root.width.is_finite() {
                 item.border_box_width = Some(root.width);
             }
@@ -175,6 +179,7 @@ fn lay_out_contents(
                 subtree.facts = facts;
                 subtree.transforms = transforms;
             }
+            return widths.map(|widths| Contribution::of(item, widths));
         }
         Err(_) => {
             let reason = "inline atomic contents: nested layout is not proven".to_owned();
@@ -183,6 +188,7 @@ fn lay_out_contents(
             }
         }
     }
+    None
 }
 
 /// Puts the edges and margins of the box around the segments of its contents.
@@ -249,7 +255,8 @@ pub(super) fn atomic_token(
     let mut token = measured_contents(items, index, chars, measurer);
     if items[index].replaced.is_none() {
         record_content_heights(items, index, &token);
-        lay_out_contents(items, index, token.width.max(0.0), measurer);
+        let width = token.width.max(0.0);
+        token.contribution = lay_out_contents(items, index, width, measurer);
     }
     atomic_baseline::apply(&mut items[index]);
     let item = &items[index];

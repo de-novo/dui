@@ -1,6 +1,10 @@
 //! Proves that the size of a query container does not depend on its contents.
 
-use super::axis::ContainerAxis;
+use super::{
+    axis::ContainerAxis,
+    grid_columns::{columns_beside_contents, stretched_grid_item},
+    stretched_items::column_item_stretches_inline,
+};
 use crate::engine::{
     tree_build::{
         builder::Builder,
@@ -9,12 +13,10 @@ use crate::engine::{
     writing_mode::WritingModeOrientation,
 };
 use dui_core::source_model as sm;
-use std::collections::BTreeMap;
+use std::{cell::OnceCell, collections::BTreeMap};
 use taffy::{
     NodeId,
-    prelude::{
-        Dimension, Display, FlexDirection, FlexWrap, GridAutoFlow, LengthPercentageAuto, Style,
-    },
+    prelude::{Dimension, Display, FlexDirection, LengthPercentageAuto, Style},
 };
 
 /// Unresolved parent properties that decide which flex/grid axis and alignment
@@ -156,7 +158,8 @@ fn container_fill_margins_absolute_or_auto(style: &Style) -> bool {
 /// automatic minimum as zero. Table layout can grow even a fixed preferred width from
 /// contents, so it is outside the proven subset. The automatic minimum of a box whose
 /// contents the containment pass took out of its width does not count them either, nor does
-/// that of an item in grid columns without an automatic minimum (`zero_minimum`).
+/// that of an item in grid columns without an automatic minimum, or that of a flex item
+/// across its line (`zero_minimum`). The limits themselves are proven by the caller.
 fn container_definite_input_proven(
     builder: &Builder<'_>,
     record: &Record,
@@ -168,12 +171,6 @@ fn container_definite_input_proven(
         return false;
     }
     let minimum = container_axis_minimum(style, axis).expand();
-    let maximum = container_axis_maximum(style, axis).expand();
-    if !matches!(minimum, Auto::Length(_) | Auto::Auto)
-        || !matches!(maximum, Auto::Length(_) | Auto::Auto)
-    {
-        return false;
-    }
     let contents_counted =
         !zero_minimum && (axis == ContainerAxis::Block || !builder.detached_inline(record.taffy));
     let sized_by_line = || {
@@ -186,130 +183,12 @@ fn container_definite_input_proven(
     !(matches!(minimum, Auto::Auto) && contents_counted && sized_by_line())
 }
 
-/// On a flex item's main axis, `flex-basis` overrides the preferred size. An absolute
-/// basis is independent of the item's contents. A percentage basis is independent when
-/// the flex container's own main-axis input is proven independent of its contents; it
-/// stays unproven otherwise because an indefinite row can fall back to content sizing.
-/// `auto` falls through to the width or height input and content-based bases stay unproven.
-fn container_flex_basis_override(
-    builder: &Builder<'_>,
-    indices: &BTreeMap<u64, usize>,
-    index: usize,
-    axis: ContainerAxis,
-    depth: usize,
-) -> Option<bool> {
-    let record = builder.records.get(index)?;
-    let parent = record.parent?;
-    let parent_style = builder.tree.style(parent).ok()?;
-    if parent_style.display != Display::Flex {
-        return None;
-    }
-    let main_axis = match parent_style.flex_direction {
+/// The axis along which a flex container lays its items out.
+fn main_axis(flex: &Style) -> ContainerAxis {
+    match flex.flex_direction {
         FlexDirection::Row | FlexDirection::RowReverse => ContainerAxis::Inline,
         FlexDirection::Column | FlexDirection::ColumnReverse => ContainerAxis::Block,
-    };
-    if axis != main_axis {
-        return None;
     }
-    let style = builder.tree.style(record.taffy).ok()?;
-    match style.flex_basis.expand() {
-        taffy::style::ExpandedDimension::Auto => None,
-        taffy::style::ExpandedDimension::Length(_) => Some(true),
-        taffy::style::ExpandedDimension::Percent(_) => {
-            indices.get(&u64::from(parent)).map(|&parent_index| {
-                container_axis_input_independent(builder, indices, parent_index, axis, depth + 1)
-            })
-        }
-        _ => Some(false),
-    }
-}
-
-/// Flexbox §§4.5, 9.4: a single line takes the definite cross size of its
-/// container. Stretch fills that line minus fixed margins, clamped by the
-/// item's limits. The content-based automatic minimum applies only on the
-/// main axis. Never use the measured line itself to prove its input.
-fn column_item_stretches_inline(
-    record: &Record,
-    style: &Style,
-    parent: &Record,
-    flex: &Style,
-) -> bool {
-    use taffy::style::{AlignItemsKeyword, ExpandedLengthPercentageAuto as Auto};
-    matches!(
-        flex.flex_direction,
-        FlexDirection::Column | FlexDirection::ColumnReverse
-    ) && flex.flex_wrap == FlexWrap::NoWrap
-        && matches!(
-            style.align_self.unwrap_or(flex.align_items).keyword(),
-            AlignItemsKeyword::Stretch | AlignItemsKeyword::Normal
-        )
-        && [style.margin.left, style.margin.right]
-            .into_iter()
-            .all(|v| matches!(v.expand(), Auto::Length(_)))
-        && [style.min_size.width, style.max_size.width]
-            .into_iter()
-            .all(|v| matches!(v.expand(), Auto::Auto | Auto::Length(_)))
-        // With no ratio or inline gutter feedback, the item's block limits
-        // cannot change the single line's definite cross size (Flexbox §9.4).
-        // The caller has already rejected inline scrollbar risk.
-        && !record.unresolved.iter().any(|entry| {
-            use sm::StyleProperty as P;
-            match crate::unresolved_entry_property(entry) {
-                Some(P::Height | P::MinHeight | P::MaxHeight) if style.aspect_ratio.is_none() => false,
-                property => property.is_none_or(crate::property_affects_geometry),
-            }
-        })
-        && !record_geometry_unproven(parent)
-        && !atomic_parent_context_unproven(parent)
-        && parent.display.as_deref() == Some("flex")
-        && flex.aspect_ratio.is_none()
-}
-
-/// Grid §§7.2, 8.5, 12.7: auto placement in row order cannot create
-/// implicit columns here. With a definite grid width, fixed gaps and zero
-/// track minima, no item's intrinsic contribution can change its area.
-fn stretched_fractional_grid_item(
-    builder: &Builder<'_>,
-    indices: &BTreeMap<u64, usize>,
-    item: &Record,
-    style: &Style,
-    parent: &Record,
-    grid: &Style,
-) -> bool {
-    use taffy::style::{AlignItemsKeyword, ExpandedLengthPercentageAuto as Auto};
-    grid.grid_auto_flow == GridAutoFlow::Row
-        && grid.grid_template_areas.is_none()
-        && !grid.grid_template_columns.is_empty()
-        && grid
-            .grid_template_columns
-            .iter()
-            .all(|track| *track == taffy::style_helpers::flex(1.))
-        && matches!(
-            grid.gap.width.expand(),
-            taffy::style::ExpandedLengthPercentage::Length(_)
-        )
-        && matches!(
-            style.justify_self.unwrap_or(grid.justify_items).keyword(),
-            AlignItemsKeyword::Stretch | AlignItemsKeyword::Normal
-        )
-        && [style.margin.left, style.margin.right]
-            .into_iter()
-            .all(|v| matches!(v.expand(), Auto::Length(_)))
-        && container_dimension_proven(item, ContainerAxis::Inline)
-        && container_dimension_proven(parent, ContainerAxis::Inline)
-        && !record_geometry_unproven(parent)
-        && !record_geometry_unproven(item)
-        && !atomic_parent_context_unproven(parent)
-        && builder.tree.children(parent.taffy).is_ok_and(|children| {
-            children.into_iter().all(|child| {
-                indices
-                    .get(&u64::from(child))
-                    .is_some_and(|&i| !record_geometry_unproven(&builder.records[i]))
-                    && builder.tree.style(child).is_ok_and(|s| {
-                        s.grid_column == Default::default() && s.grid_row == Default::default()
-                    })
-            })
-        })
 }
 
 /// The proof that the size of one box along an axis does not depend on its contents.
@@ -320,11 +199,69 @@ struct AxisProof<'a, 'b> {
     depth: usize,
     record: &'a Record,
     style: &'a Style,
+    /// Asked for by several rules, and an answer of its own walk up the tree.
+    parent_independent: OnceCell<bool>,
 }
 
 impl AxisProof<'_, '_> {
     fn definite_input(&self) -> bool {
-        container_definite_input_proven(self.builder, self.record, self.style, (self.axis, false))
+        self.definite_with(self.across_the_line())
+    }
+
+    fn definite_with(&self, zero_minimum: bool) -> bool {
+        let minimum = (self.axis, zero_minimum);
+        self.limits_independent()
+            && container_definite_input_proven(self.builder, self.record, self.style, minimum)
+    }
+
+    /// Whether the smallest and the largest size are lengths, or parts of a containing block
+    /// whose own size is independent of its contents.
+    fn limits_independent(&self) -> bool {
+        use taffy::style::ExpandedLengthPercentageAuto as Auto;
+        let limits = [
+            container_axis_minimum(self.style, self.axis),
+            container_axis_maximum(self.style, self.axis),
+        ];
+        limits.into_iter().all(|limit| match limit.expand() {
+            Auto::Length(_) | Auto::Auto => true,
+            Auto::Percent(_) => self.containing_block_independent(),
+            _ => false,
+        })
+    }
+
+    /// Whether the parent is the containing block and its size does not depend on what is in it.
+    fn containing_block_independent(&self) -> bool {
+        if matches!(self.record.position.as_deref(), Some("absolute" | "fixed")) {
+            return false;
+        }
+        let Some(parent) = self.record.parent else {
+            return false;
+        };
+        // The area of a grid item is not the content box of the grid, and an auto or
+        // content-sized track can feed the item's own contents back into it.
+        let in_grid = self
+            .builder
+            .tree
+            .style(parent)
+            .is_ok_and(|parent| parent.display == Display::Grid);
+        !in_grid && self.parent_independent()
+    }
+
+    /// Flexbox §4.5: only on the main axis is the automatic minimum of a flex item one of its
+    /// contents.
+    fn across_the_line(&self) -> bool {
+        let Some(parent) = self.record.parent.and_then(|node| self.record_index(node)) else {
+            return false;
+        };
+        let parent = &self.builder.records[parent];
+        parent.display.as_deref() == Some("flex")
+            && !record_geometry_unproven(parent)
+            && !atomic_parent_context_unproven(parent)
+            && self
+                .builder
+                .tree
+                .style(parent.taffy)
+                .is_ok_and(|flex| flex.display == Display::Flex && main_axis(flex) != self.axis)
     }
 
     fn record_index(&self, node: NodeId) -> Option<usize> {
@@ -333,14 +270,37 @@ impl AxisProof<'_, '_> {
 
     /// The tree walk is acyclic; the depth bound is only a
     /// defense against malformed anonymous-box parent chains.
-    fn parent_independent(&self, parent_index: usize) -> bool {
-        container_axis_input_independent(
-            self.builder,
-            self.indices,
-            parent_index,
-            self.axis,
-            self.depth + 1,
-        )
+    fn parent_independent(&self) -> bool {
+        *self.parent_independent.get_or_init(|| {
+            let parent = self.record.parent.and_then(|node| self.record_index(node));
+            parent.is_some_and(|parent| {
+                container_axis_input_independent(
+                    self.builder,
+                    self.indices,
+                    parent,
+                    self.axis,
+                    self.depth + 1,
+                )
+            })
+        })
+    }
+
+    /// On a flex item's main axis, `flex-basis` overrides the preferred size. An absolute
+    /// basis is independent of the item's contents. A percentage basis is independent when
+    /// the flex container's own main-axis input is proven independent of its contents; it
+    /// stays unproven otherwise because an indefinite row can fall back to content sizing.
+    /// `auto` falls through to the width or height input and content-based bases stay unproven.
+    fn flex_basis_independent(&self) -> Option<bool> {
+        let flex = self.builder.tree.style(self.record.parent?).ok()?;
+        if flex.display != Display::Flex || self.axis != main_axis(flex) {
+            return None;
+        }
+        match self.style.flex_basis.expand() {
+            taffy::style::ExpandedDimension::Auto => None,
+            taffy::style::ExpandedDimension::Length(_) => Some(true),
+            taffy::style::ExpandedDimension::Percent(_) => Some(self.parent_independent()),
+            _ => Some(false),
+        }
     }
 
     /// A length can also be a substituted intrinsic, multicol, or other post-pass
@@ -352,45 +312,12 @@ impl AxisProof<'_, '_> {
         explicit && self.definite_input()
     }
 
+    /// A percentage is definite only when the size of its containing block is independent.
     fn percentage_independent(&self) -> bool {
-        let (record, style) = (self.record, self.style);
-        if matches!(record.position.as_deref(), Some("absolute" | "fixed")) {
-            return false;
-        }
-        let definite = self.definite_input();
-        let Some(parent) = record.parent else {
-            return definite;
-        };
-        let Some(parent_index) = self.record_index(parent) else {
-            return false;
-        };
-        let parent_style = self.builder.tree.style(parent).ok();
-        // Flexbox §4.5 gives auto minima a content-based value only
-        // on the main axis. A stretched column item's percentage width
-        // has a definite basis once the parent width is proven below.
-        let stretched_column_item = || {
-            self.axis == ContainerAxis::Inline
-                && style.aspect_ratio.is_none()
-                && container_display_supports_size_containment(record.display.as_deref())
-                && parent_style.is_some_and(|flex| {
-                    let parent = &self.builder.records[parent_index];
-                    flex.display == Display::Flex
-                        && column_item_stretches_inline(record, style, parent, flex)
-                })
-        };
-        if !definite && !stretched_column_item() {
-            return false;
-        }
-        // Grid item percentages resolve against their grid area, not simply the grid
-        // container's content box. An auto or content-sized track can feed the item's
-        // own contents back into that area, so only a separately proven track sizing
-        // rule could use this input. That proof does not exist yet.
-        if parent_style.is_some_and(|parent_style| parent_style.display == Display::Grid) {
-            return false;
-        }
-        // A percentage input is definite only when the containing block's axis is
-        // itself independent.
-        self.parent_independent(parent_index)
+        self.definite_input()
+            && (self.containing_block_independent()
+                || (self.record.parent.is_none()
+                    && !matches!(self.record.position.as_deref(), Some("absolute" | "fixed"))))
     }
 
     fn in_columns(&self) -> bool {
@@ -452,21 +379,21 @@ impl AxisProof<'_, '_> {
             Display::Flex => column_item_stretches_inline(record, style, parent, parent_style),
             Display::Grid => {
                 // CSS Grid §6.6: an item that spans no column with an `auto` minimum has an
-                // automatic minimum of zero, and these columns all have a minimum of zero.
-                container_definite_input_proven(self.builder, record, style, (self.axis, true))
-                    && stretched_fractional_grid_item(
+                // automatic minimum of zero. In any other column the item has to set a
+                // minimum of its own, or its contents count.
+                columns_beside_contents(parent_style)
+                    .is_some_and(|zero_minimum| self.definite_with(zero_minimum))
+                    && stretched_grid_item(
                         self.builder,
                         self.indices,
-                        record,
-                        style,
-                        parent,
-                        parent_style,
+                        (record, style),
+                        (parent, parent_style),
                     )
                     && parent.display.as_deref() != Some("inline")
             }
             _ => self.definite_input() && parent.display.as_deref() != Some("inline"),
         };
-        filled && self.parent_independent(parent_index)
+        filled && self.parent_independent()
     }
 }
 
@@ -484,6 +411,11 @@ pub(in crate::engine) fn container_axis_input_independent(
     let Some(record) = builder.records.get(index) else {
         return false;
     };
+    // A size, limit or inset that is not decided leaves the size of this box open, and with it
+    // the size of everything that is measured by it.
+    if !container_dimension_proven(record, axis) {
+        return false;
+    }
     let gutter_risk = builder.scrollbar_gutter_risks.get(&record.model_id);
     if gutter_risk.copied().unwrap_or_default().axis(axis) {
         return false;
@@ -507,9 +439,9 @@ pub(in crate::engine) fn container_axis_input_independent(
         depth,
         record,
         style,
+        parent_independent: OnceCell::new(),
     };
-    if let Some(basis_proven) = container_flex_basis_override(builder, indices, index, axis, depth)
-    {
+    if let Some(basis_proven) = proof.flex_basis_independent() {
         return basis_proven && proof.definite_input();
     }
     match container_axis_dimension(style, axis).expand() {

@@ -12,6 +12,16 @@ use std::collections::BTreeSet;
 
 const DOCUMENT_ELEMENT: &str = "/html[1]";
 const SCHEDULE_LIMIT: usize = 256;
+/// The parts of the feedback that `describe` writes.
+const SCHEDULED: [&str; 7] = [
+    "compactFeedback",
+    "readTime",
+    "rectanglePaths",
+    "movedMetrics",
+    "movedIntersections",
+    "probeTexts",
+    "probePaths",
+];
 
 /// One round's reads with the boxes layout answered for them.
 pub(super) struct MeasuredRound<'a> {
@@ -198,6 +208,15 @@ impl MeasurementSchedule {
                             .is_some_and(|index| index > 0)
                     })
                 });
+    }
+
+    /// Whether an execution that got `measurements` already followed this very schedule.
+    pub(super) fn is_described_in(&self, measurements: &Value, compact_documents: bool) -> bool {
+        let mut schedule = json!({});
+        self.describe(&mut schedule, compact_documents);
+        SCHEDULED
+            .iter()
+            .all(|part| schedule[*part] == measurements[*part])
     }
 
     /// Writes the schedule into the feedback the next execution receives.

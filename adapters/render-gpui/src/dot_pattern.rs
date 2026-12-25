@@ -19,13 +19,16 @@ pub(crate) fn nonzero_box_edge(
     !zero_length(values.get(property).or_else(|| values.get(base)))
 }
 
+/// Whether the box has a dot. The size of a tile alone is a `background-size` without an
+/// image, which paints nothing.
+pub(crate) fn has_dots(values: &BTreeMap<String, RValue>) -> bool {
+    values.contains_key("dotRadius") || values.contains_key("dotColor")
+}
+
 pub(crate) fn dot_pattern_spec(
     values: &BTreeMap<String, RValue>,
 ) -> Result<Option<DotPatternSpec>, RenderIssue> {
-    let present = ["dotRadius", "dotColor", "tileWidth", "tileHeight"]
-        .iter()
-        .any(|property| values.contains_key(*property));
-    if !present {
+    if !has_dots(values) {
         return Ok(None);
     }
     let error = || {

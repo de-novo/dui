@@ -14,6 +14,7 @@ import { servedStatistics } from "../network/served-origin.mts";
 import { failures } from "../report/page-errors.mts";
 import { controlStateRevision, scrollStyleRevision } from "../style/cssom-writes.mjs";
 import { noteStyleInputChange } from "../time/clock.mjs";
+import { allowAnimationsAgain } from "../time/script-animations.mjs";
 import { settleAgain } from "../time/time-states.mjs";
 import { forgetReload, nextDocument } from "./navigation.mts";
 import { repairOfOpening } from "./opened-broken.mts";
@@ -63,6 +64,7 @@ export async function followServer(progress: object, write: Write) {
     const { waitedMs, requests, scripts } = servedStatistics;
     const failed = failures();
     settleAgain();
+    allowAnimationsAgain();
     noteStyleInputChange();
     changed = false;
     const style = scrollStyleRevision;

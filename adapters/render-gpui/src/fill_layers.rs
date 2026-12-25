@@ -490,9 +490,7 @@ const DOT_PROPERTIES: [&str; 4] = ["dotRadius", "dotColor", "tileWidth", "tileHe
 /// value left out has the size and color `render-web` gives it. `None` without a pattern,
 /// or when a box also has fill layers, which replace it.
 pub(crate) fn dot_pattern(values: &BTreeMap<String, RValue>) -> Option<Value> {
-    if values.contains_key("fillLayers")
-        || !DOT_PROPERTIES.iter().any(|name| values.contains_key(*name))
-    {
+    if values.contains_key("fillLayers") || !crate::dot_pattern::has_dots(values) {
         return None;
     }
     let length = |name: &str, default: f32| {
@@ -544,7 +542,8 @@ pub(crate) fn support(
     property: &str,
 ) -> Option<Result<(), &'static str>> {
     DOT_PROPERTIES.contains(&property).then(|| {
-        if values.contains_key("fillLayers") || dot_pattern(values).is_some() {
+        let painted = values.contains_key("fillLayers") || dot_pattern(values).is_some();
+        if painted || !crate::dot_pattern::has_dots(values) {
             Ok(())
         } else {
             Err("the dot pattern has a size or a color the painter cannot read")
@@ -625,6 +624,11 @@ mod tests {
         );
         assert_eq!(color(7.5, 4.5)[3], 0.0);
         assert_eq!(support(&values, "tileWidth"), Some(Ok(())));
+        // A `background-size` without an image paints nothing.
+        let tile = BTreeMap::from([("tileWidth".to_owned(), px(4.0))]);
+        assert!(dot_pattern(&tile).is_none());
+        assert_eq!(support(&tile, "tileWidth"), Some(Ok(())));
+        assert_eq!(crate::dot_pattern::dot_pattern_spec(&tile), Ok(None));
         // Fill layers replace the pattern.
         values.insert(
             "fillLayers".into(),
