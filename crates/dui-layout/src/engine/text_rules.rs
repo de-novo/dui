@@ -398,6 +398,7 @@ pub(super) fn glyph_shape(
             Some("whole") => Some(crate::measure::WholeUnit::Whole),
             Some(_) | None => None,
         },
+        ink_offset: 0.0,
         metrics: match keyword(&style.values, sm::StyleProperty::FontMetricsRounding) {
             Some("none") => crate::measure::MetricsRounding::None,
             Some("whole") => crate::measure::MetricsRounding::Whole,
