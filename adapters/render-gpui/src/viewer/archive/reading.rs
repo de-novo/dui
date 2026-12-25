@@ -26,17 +26,24 @@ impl Archive {
     }
 
     pub fn read(text: &str) -> Result<Self, String> {
+        crate::stages::work(|| Self::read_now(text))
+    }
+
+    fn read_now(text: &str) -> Result<Self, String> {
+        crate::stages::begin();
         // What dui wrote with shared styles is the canonical form of the model already.
-        let mut shared = shares_styles(text)
+        let shared = shares_styles(text)
             .then(|| serde_json::from_str(text).map_err(|error| error.to_string()))
-            .transpose()?
-            .map(unshare_styles)
             .transpose()?;
+        crate::stages::mark("parse");
+        let mut shared = shared.map(unshare_styles).transpose()?;
+        crate::stages::mark("unshare");
         let mut model = match &shared {
             Some(document) => SourceModel::from_document(document),
             None => SourceModel::from_json(text),
         }
         .map_err(first_error)?;
+        crate::stages::mark("typed read and check");
         let (edges, present_edges) = screen_links(&model);
         let item_schemas = Rc::new(
             model
@@ -71,6 +78,8 @@ impl Archive {
             ..Self::default()
         };
         archive.link_declared_overlays();
+        crate::stages::mark("cards");
+        crate::stages::say("read");
         Ok(archive)
     }
 }

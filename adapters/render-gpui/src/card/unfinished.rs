@@ -34,6 +34,6 @@ impl Unfinished {
     /// Goes on until the card is finished or, after a step, it is `late`. The card is the same
     /// one, however often the layout rested.
     pub fn go_on(&mut self, late: impl FnMut() -> bool) -> Option<Result<Card, String>> {
-        turns::go_on(self.0.as_mut(), late)
+        crate::stages::work(|| turns::go_on(self.0.as_mut(), late))
     }
 }

@@ -99,12 +99,16 @@ impl Card {
         files: Option<&ArchiveFiles>,
         text: Rc<WindowTextSystem>,
     ) -> Result<Self, String> {
+        crate::stages::begin();
         free_all().await;
+        crate::stages::mark("free old");
         let env = render_env_for_model(&model, env);
         let background = own_canvas_background(&model, &env);
         let fonts = PageFonts::load(&model, &env);
         turn().await;
+        crate::stages::mark("environment and fonts");
         let page = fonts.page_model_in_turns(model).await;
+        crate::stages::mark("page fonts into model");
         turn().await;
         let layout = layout_page(&page, fonts.clone(), &env, None, text.clone()).await?;
         turn().await;
@@ -112,6 +116,7 @@ impl Card {
             .page_context(&page, &env)
             .await
             .ok_or("the laid-out component has no root to paint")?;
+        crate::stages::mark("paint context");
         if let Cow::Owned(page) = page {
             free_later(page);
         }
@@ -131,6 +136,8 @@ impl Card {
             files,
             &text,
         )?;
+        crate::stages::mark("files and frames");
+        crate::stages::say("layout");
         turn().await;
         Ok(Self {
             background,

@@ -106,6 +106,7 @@ pub(crate) async fn layout_page(
         .await
         .map_err(|error| format!("model does not parse as schema v1: {error}"))?;
     turn().await;
+    crate::stages::mark("typed read");
     let component_id = component
         .map(str::to_owned)
         .or_else(|| source.components.first().map(|entry| entry.id.clone()))
@@ -136,6 +137,7 @@ pub(crate) async fn layout_page(
         measurer.measure(probe, &style, None);
         missing_by_probe.insert(probe, coverage.missing.get() - before);
     }
+    crate::stages::mark("probes");
     let probe_missing = coverage.missing.get();
     turn().await;
     let input = LayoutInput {
@@ -151,6 +153,7 @@ pub(crate) async fn layout_page(
         .await
         .map_err(|error| error.to_string())?;
     turn().await;
+    crate::stages::mark("layout and units");
     let drawing_text = source
         .components
         .iter()
@@ -158,7 +161,13 @@ pub(crate) async fn layout_page(
         .map(|entry| dui_layout::drawing_text::lay_out_drawings(&entry.root, &mut measurer))
         .unwrap_or_default();
     turn().await;
+    crate::stages::mark("drawings");
     let selection = dui_layout::text_selection_boxes(&source, &input, &tree, &mut measurer);
+    crate::stages::mark("selection");
+    let settles = dui_core::source_model::settles(&source);
+    crate::stages::mark("settles");
+    drop(source);
+    crate::stages::mark("free typed");
     Ok(SharedLayout {
         selection: Rc::new(selection),
         tree,
@@ -169,7 +178,7 @@ pub(crate) async fn layout_page(
         missing_by_probe,
         fonts,
         web,
-        settles: dui_core::source_model::settles(&source),
+        settles,
     })
 }
 

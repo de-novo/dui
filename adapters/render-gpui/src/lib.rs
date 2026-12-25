@@ -59,6 +59,7 @@ mod text_limits;
 mod text_shadow;
 mod top_layer;
 pub use raster::EffectFailureHandler;
+pub mod stages;
 mod transform;
 mod turns;
 mod vector_image;
