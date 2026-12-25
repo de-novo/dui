@@ -89,31 +89,3 @@ pub(super) fn matching_faces<'c, 'a>(
         .map(|(candidate, _)| candidate)
         .collect())
 }
-
-/// Generic families name whatever the system provides, never an archived face.
-pub(super) fn is_generic_family(name: &str) -> bool {
-    matches!(
-        name.to_ascii_lowercase().as_str(),
-        "sans-serif"
-            | "serif"
-            | "monospace"
-            | "system-ui"
-            | "cursive"
-            | "fantasy"
-            | "math"
-            | "emoji"
-            | "fangsong"
-            | "ui-sans-serif"
-            | "ui-serif"
-            | "ui-monospace"
-            | "ui-rounded"
-    )
-}
-
-pub(super) fn unquoted_family(name: &str) -> &str {
-    if name.starts_with(['"', '\'']) {
-        &name[1..name.len() - 1]
-    } else {
-        name
-    }
-}

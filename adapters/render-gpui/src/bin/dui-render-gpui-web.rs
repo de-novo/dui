@@ -172,6 +172,14 @@ async fn archive_image(base: &web_sys::Url, name: &str, limit: usize) -> Option<
     use wasm_bindgen::{JsCast, JsValue};
     use wasm_bindgen_futures::JsFuture;
     use web_sys::js_sys::{Function, Promise, Reflect, Uint8Array};
+    // The packaged file belongs to this viewer, independently of the
+    // location of the archive. The reader verifies its digest before use.
+    if name == dui_layout::font_matching::WEB_MONO_FILE {
+        return font_file(name)
+            .await
+            .ok()
+            .filter(|bytes| bytes.len() <= limit);
+    }
     let member = resolve_member_url(base, name).ok()?;
     let window = web_sys::window()?;
     if member.origin() != window.location().origin().ok()?

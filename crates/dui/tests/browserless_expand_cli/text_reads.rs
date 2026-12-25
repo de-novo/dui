@@ -428,10 +428,12 @@ fn typography_proofs_respect_cascade_text_and_marker_contents() {
         // CSS Text 4 §7.2: a percentage is of the font size.
         ("main { word-spacing:25% }", "two words", true),
         ("main { hyphens:manual }", "no soft hyphen", true),
+        // A packaged face is shaped. The proof for estimated advances
+        // cannot rule out changes from rendering, synthesis or optical sizing.
         (
             "main { text-rendering:optimizeLegibility; word-spacing:normal }",
             "text run",
-            true,
+            false,
         ),
         (
             "main { word-spacing:normal } span { word-spacing:3px }",
@@ -455,24 +457,26 @@ fn typography_proofs_respect_cascade_text_and_marker_contents() {
         (
             "main { font-optical-sizing:auto; font-synthesis:style }",
             "glyphs",
-            true,
+            false,
         ),
         (
             "main { font-optical-sizing:none; font-synthesis:none }",
             "glyphs",
-            true,
+            false,
         ),
+        // The bundled face supplies the x-height used by font-size-adjust,
+        // including when the child inherits the adjusted font.
         (
             "main { font-optical-sizing:auto; font-size-adjust:0.7 }",
             "glyphs",
-            false,
+            true,
         ),
         // What a base sheet gives every control: the font of the parent, all of it.
         ("span { font:inherit }", "glyphs", true),
         (
             "main { font-size-adjust:0.7 } span { font:inherit }",
             "glyphs",
-            false,
+            true,
         ),
         ("ul { list-style:inside none }", "no marker", true),
         (
