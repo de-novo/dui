@@ -723,6 +723,13 @@ impl TextMeasurer for ArchiveText<'_, '_> {
         }
     }
 
+    fn fallback_field_character_widths(&mut self, style: &TextStyle) -> Option<(f64, f64)> {
+        match self.normal_line_height_state(style) {
+            NormalLineHeight::Deterministic => bundled::field_widths(style),
+            NormalLineHeight::Archived(_) | NormalLineHeight::Unknown(_) => None,
+        }
+    }
+
     fn font_metrics(&mut self, style: &TextStyle) -> FontMetrics {
         if self.families.is_empty() {
             return bundled::metrics(style);

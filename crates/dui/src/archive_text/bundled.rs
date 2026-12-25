@@ -169,6 +169,15 @@ pub(super) fn first(style: &TextStyle) -> (f64, f64) {
     primary(&style.font).font().metrics(style)
 }
 
+pub(super) fn field_widths(style: &TextStyle) -> Option<(f64, f64)> {
+    let font = primary(&style.font).font();
+    let advance = font.advance('x', style.font.size).filter(|x| *x > 0.)?;
+    Some(shaped_text::field_character_widths(
+        advance,
+        font.metrics(style).0,
+    ))
+}
+
 pub(super) fn metrics(style: &TextStyle) -> FontMetrics {
     let font = primary(&style.font).font();
     let size = style.font.size.max(0.);
