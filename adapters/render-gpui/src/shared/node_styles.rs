@@ -6,6 +6,7 @@ use super::{
     controls::is_control_tag,
     first_line, media_controls,
     paint_units::ElementUnits,
+    placeholder,
     style_values::{Values, color_value, number},
     text_font, vector_values,
 };
@@ -258,6 +259,12 @@ fn collect_element(
         record_colors(node, id, &computed, context);
         record_marker_color(node, id, &computed.values, document, context);
         record_boxes(node, id, &computed.values, opacity, context);
+        // The later steps of the context change only corner radii and first-line colours,
+        // which the words of a placeholder do not have.
+        let own = element_units(&units, node);
+        if let Some(style) = placeholder::style(node, &computed.values, tokens, env, own) {
+            context.placeholders.insert(id.to_owned(), style);
+        }
         // SVG painting walks the children of the drawing.
         let entry = if node["tag"] == "svg" {
             let own_units = |node: &Value| element_units(&units, node);

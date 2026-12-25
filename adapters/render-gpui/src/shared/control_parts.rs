@@ -206,6 +206,7 @@ impl SharedPainter<'_> {
                         y: f64::from(f32::from(area.top())),
                         right_to_left,
                         color,
+                        fade: None,
                     };
                     self.paint_control_line(of, setting, &line, window, cx);
                 }
@@ -260,6 +261,7 @@ impl SharedPainter<'_> {
                         y,
                         right_to_left: false,
                         color: None,
+                        fade: None,
                     };
                     self.paint_control_line(of, &setting, &line, window, cx);
                     x += setting.width(text, unit) + 2.0 * around;
@@ -345,6 +347,7 @@ impl SharedPainter<'_> {
             y,
             right_to_left: false,
             color: Some(native_controls::button_text(self.dark(&node.id), disabled)),
+            fade: None,
         };
         self.paint_control_line(of, &setting, &label_line, window, cx);
         let text = "No file chosen";
@@ -355,6 +358,7 @@ impl SharedPainter<'_> {
             y,
             right_to_left: false,
             color: None,
+            fade: None,
         };
         with_clip(
             window,
