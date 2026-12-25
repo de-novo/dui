@@ -6,6 +6,13 @@ use dui_expand::ExpandOptions;
 use dui_layout::{BoxNode, DeterministicTextMeasurer, LayoutInput, layout_model};
 use std::collections::{BTreeMap, BTreeSet};
 
+/// The elements that the style sheet of the HTML standard hides (§15.3.1), and what a page has for
+/// a browser without scripts.
+const NEVER_DRAWN: [&str; 16] = [
+    "area", "base", "basefont", "datalist", "head", "link", "meta", "noembed", "noframes",
+    "noscript", "param", "rp", "script", "style", "template", "title",
+];
+
 /// The component that is the page, and the window it is laid out in.
 pub(super) struct Page<'a> {
     pub(super) component: &'a str,
@@ -100,6 +107,9 @@ impl Seen {
         }
         let mut around = around.clone();
         if let sm::Node::Element(element) = node {
+            if NEVER_DRAWN.contains(&element.tag.as_str()) {
+                return false;
+            }
             let value = |property| element_style_value(Some(element), property);
             if matches!(value(P::Opacity), Some(StyleValue::Number { value }) if *value <= 0.0) {
                 return false;
@@ -228,6 +238,10 @@ mod tests {
             json!([])
         )));
         assert!(is_empty(div(json!([color("#eeeeee")]), json!([]))));
+        for tag in ["noscript", "script", "title"] {
+            let hidden = element("hidden@0", tag, json!([]), json!([text("a")]));
+            assert!(is_empty(json!([hidden])), "{tag}");
+        }
 
         assert!(!is_empty(div(json!([]), json!([text("a")]))));
         assert!(!is_empty(div(json!([color("#eeeeee"), height]), json!([]))));
