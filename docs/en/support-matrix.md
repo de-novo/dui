@@ -36,6 +36,8 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `macos-swiftui` | 570/1589 |
 | `web` | 5791/8894 |
 
+Of the `gpui` style cells, 6964 of 6964 that a picture of Chrome can test are drawn as Chrome draws them. A picture of Chrome cannot test the other 1930: 564 unresolved values drawn as labelled placeholders, 1315 values Chrome has no form of, and 51 values the web reference cannot draw as Chrome draws them. They stay unsupported in the table.
+
 GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
 
 - Consumed by dui-layout: 307
