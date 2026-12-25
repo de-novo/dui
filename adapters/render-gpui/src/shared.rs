@@ -5,6 +5,7 @@
 //! `textLines` fragments exactly at their given viewport coordinates. It performs no
 //! re-layout, re-wrapping or re-alignment of its own.
 
+mod alike;
 mod background;
 mod blur_style;
 mod border_image;
@@ -25,6 +26,7 @@ mod clips;
 pub(crate) mod content_limits;
 mod context;
 mod continuous_corner;
+mod control_lines;
 mod control_parts;
 pub(crate) mod control_text;
 mod control_value;
@@ -81,9 +83,11 @@ pub(crate) mod marker_image;
 mod marker_symbol;
 mod measure;
 mod media_controls;
+mod moved_groups;
 mod native_controls;
 mod native_paint;
 mod node_styles;
+mod node_table;
 mod outline_shadow;
 mod paint_tree;
 pub(crate) mod paint_units;

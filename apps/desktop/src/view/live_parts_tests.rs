@@ -5,14 +5,17 @@ use dui_render_gpui::viewer::{
     ProjectManifest,
     live::{self, Drawing, LiveNews, LivePicture, LiveQuery, LiveSource, LiveView},
 };
-use gpui_kit::{AppContext, Context, IntoElement, Render, Window, WindowOptions, div};
+use gpui_kit::{
+    AppContext, Context, HeadlessAppContext, IntoElement, Render, Window, WindowOptions, div,
+};
 use serde_json::{Value, json};
 use std::{
-    cell::RefCell,
+    cell::{Cell, RefCell},
     collections::VecDeque,
     future,
     rc::Rc,
     task::{Poll, Waker},
+    time::Duration,
 };
 
 const PARTS: usize = 5;
@@ -23,6 +26,8 @@ struct Server {
     answers: Rc<RefCell<VecDeque<Value>>>,
     waits: Rc<RefCell<Option<Waker>>>,
     log: Rc<RefCell<Vec<String>>>,
+    /// How many downloads of a picture fail before one goes through.
+    lost: Rc<Cell<usize>>,
 }
 
 impl Server {
@@ -43,6 +48,11 @@ impl LiveSource for Server {
 
     async fn text(&self, path: &str) -> Result<String, String> {
         if path.starts_with("/api/live/model") {
+            if let Some(left) = self.lost.get().checked_sub(1) {
+                self.lost.set(left);
+                self.note("lost".to_owned());
+                return Err("connection reset".to_owned());
+            }
             return Ok(String::new());
         }
         let next = future::poll_fn(|cx| match self.answers.borrow_mut().pop_front() {
@@ -138,10 +148,17 @@ fn answer(revision: u64, condition: &str, number: u64) -> Value {
 
 /// What a view heard and drew when the server says `later` in the middle of the first picture.
 fn followed(later: Value) -> Vec<String> {
-    let runs = json!([{"key": "k", "version": "run-1", "followsServer": true}]);
-    let mut runs = ProjectManifest::from_value(&runs).expect("runs").projects;
     let server = Server::default();
     server.say(answer(1, "current", 1));
+    let cx = shown(&server, Some(later));
+    cx.run_until_parked();
+    server.log.take()
+}
+
+/// Opens a view that follows `server`.
+fn shown(server: &Server, later: Option<Value>) -> HeadlessAppContext {
+    let runs = json!([{"key": "k", "version": "run-1", "followsServer": true}]);
+    let mut runs = ProjectManifest::from_value(&runs).expect("runs").projects;
     let view = Slow {
         query: LiveQuery {
             entry: runs.remove(0),
@@ -150,7 +167,7 @@ fn followed(later: Value) -> Vec<String> {
         },
         server: server.clone(),
         parts: 0,
-        later: Some(later),
+        later,
     };
     let mut cx = snapshot::undrawn_app();
     let source = server.clone();
@@ -162,8 +179,24 @@ fn followed(later: Value) -> Vec<String> {
             })
         })
     });
-    cx.run_until_parked();
-    server.log.take()
+    cx
+}
+
+#[test]
+fn a_picture_whose_download_failed_is_asked_for_again() {
+    let server = Server::default();
+    server.lost.set(2);
+    server.say(answer(1, "current", 1));
+    let cx = shown(&server, None);
+    // Nothing new is said meanwhile, so nobody else would ask for it.
+    for _ in 0..5 {
+        cx.run_until_parked();
+        cx.advance_clock(Duration::from_secs(5));
+    }
+    assert_eq!(
+        server.log.take(),
+        ["Current", "lost", "lost", "begin 1", "end"]
+    );
 }
 
 #[test]

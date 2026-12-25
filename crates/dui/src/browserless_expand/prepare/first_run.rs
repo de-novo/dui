@@ -34,10 +34,11 @@ impl ExecutedRun {
         }
     }
 
-    pub(super) fn replace(&mut self, output: Value, model: SourceModel) {
+    /// Gives the model of the run before.
+    pub(super) fn replace(&mut self, output: Value, model: SourceModel) -> SourceModel {
         collect_execution_dependency_files(&output, &mut self.files);
         self.output = output;
-        self.model = model;
+        std::mem::replace(&mut self.model, model)
     }
 }
 

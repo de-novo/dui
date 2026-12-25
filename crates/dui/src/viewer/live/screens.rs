@@ -61,6 +61,7 @@ impl ScreenSource {
             revision,
             source_edit_ns,
             host_language: crate::os_language::preferred_language(),
+            host_scrollbar: crate::os_scrollbar::environment(),
             inputs_hash: None,
             archive_root: self.archive_root.clone(),
             model: Arc::clone(&model),

@@ -9,7 +9,7 @@ use base64::{Engine as _, engine::general_purpose::STANDARD};
 use serde_json::{Map, Value};
 
 /// The media type and the bytes of a `data:` URL (RFC 2397, URL Standard §data URLs).
-fn data_url(url: &str) -> Option<(String, Vec<u8>)> {
+pub(super) fn data_url(url: &str) -> Option<(String, Vec<u8>)> {
     let body = url.trim();
     let (scheme, body) = body.split_at_checked(5)?;
     if !scheme.eq_ignore_ascii_case("data:") {

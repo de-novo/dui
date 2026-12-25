@@ -418,6 +418,13 @@ pub(super) struct Table {
     borders: Option<borders::Grid>,
 }
 
+impl Table {
+    /// The node of the solver that holds the whole table.
+    pub(super) fn node(&self) -> NodeId {
+        self.node
+    }
+}
+
 fn role(builder: &Builder<'_>, node: NodeId) -> Option<TableRole> {
     builder.table_roles.get(&u64::from(node)).copied()
 }

@@ -8,7 +8,7 @@ mod pages;
 
 use dui_core::source_model::share_styles;
 use dui_render_gpui::{
-    RenderEnv,
+    RenderEnv, free_left,
     memory::{Counted, held},
     viewer::{Archive, Drawing},
 };
@@ -64,6 +64,8 @@ fn stays_within(elements: usize) {
         if drawn.expect("the screen of the run") {
             archive.go_on_with(&names[screen], &env, &surface, || false);
         }
+        // As the viewer does in its next frames.
+        assert!(!free_left(|| false));
     };
     take(&mut archive, 0);
     let empty = held();
@@ -106,10 +108,15 @@ fn stays_within(elements: usize) {
     assert!(is_full(), "{} of {limit}: {first:?}", held());
     assert!(held() <= bound, "{} of {bound}", held());
     assert_eq!(first, (0..first.len()).collect::<Vec<_>>());
-    for card in &archive.cards {
+    // A screen in view waits for more room, one that is not in view only for its turn.
+    for (number, card) in archive.cards.iter().enumerate() {
         if let Err(reason) = &card.frame {
-            let said = ["Waiting to be drawn", "Not drawn: the screens in view"];
-            assert!(said.iter().any(|said| reason.starts_with(said)), "{reason}");
+            let said = if number < IN_VIEW {
+                "Not drawn: the screens in view"
+            } else {
+                "Waiting to be drawn"
+            };
+            assert!(reason.starts_with(said), "{number}: {reason}");
         }
     }
 
@@ -128,7 +135,9 @@ fn stays_within(elements: usize) {
 
 #[test]
 fn a_hundred_large_screens_stay_within_the_limit() {
-    stays_within(60);
+    // Large enough that the room of the small pictures at the start, which goes to the new ones,
+    // does not hold all in view.
+    stays_within(200);
 }
 
 /// 20 MB each, as the pages of real apps: `cargo test --release -- --ignored`.

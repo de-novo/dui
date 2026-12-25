@@ -140,7 +140,7 @@ pub(super) fn align_block_content(
     for anchor in out
         .inline_ellipses
         .iter_mut()
-        .chain(&mut out.block_ellipsis)
+        .chain(out.block_ellipsis.as_deref_mut())
     {
         anchor.y += shift;
         anchor.baseline += shift;
@@ -335,6 +335,7 @@ pub(super) fn root_origins(tree: &TaffyTree<LeafContext>, root: NodeId) -> Origi
             at
         },
         fixed: at,
+        apart: Default::default(),
     }
 }
 

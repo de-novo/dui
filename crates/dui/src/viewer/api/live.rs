@@ -9,9 +9,20 @@ use crate::viewer::{
     state::{SharedState, lock},
 };
 
-pub(super) fn answer(request: &Request, state: &SharedState) -> Result<Response, Response> {
+fn require_viewer(request: &Request) -> Result<(), Response> {
     request.require_same_origin()?;
-    request.require_get()?;
+    if !request.names_loopback()
+        || request
+            .header("sec-fetch-site")
+            .is_some_and(|site| site.eq_ignore_ascii_case("cross-site"))
+    {
+        return Err(Response::error(403, "forbidden-origin"));
+    }
+    request.require_get()
+}
+
+pub(super) fn answer(request: &Request, state: &SharedState) -> Result<Response, Response> {
+    require_viewer(request)?;
     let Some(live) = lock(state)?.live.clone() else {
         return built::answer(request, state);
     };
@@ -40,8 +51,7 @@ pub(super) fn model(request: &Request, state: &SharedState) -> Result<Response, 
 }
 
 fn server(request: &Request, state: &SharedState) -> Result<LiveServer, Response> {
-    request.require_same_origin()?;
-    request.require_get()?;
+    require_viewer(request)?;
     lock(state)?
         .live
         .clone()
@@ -91,4 +101,36 @@ fn source(frame: &Frame, state: &SharedState) -> Result<ScreenSource, Response> 
         asset_root: lock(state)?.execution_assets.path().to_path_buf(),
         archive_root,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::viewer::{
+        assets::ViewerAssets,
+        test_support::{get_with_headers, state},
+    };
+
+    #[test]
+    fn served_limits_check_both_live_endpoints() {
+        let empty = tempfile::tempdir().expect("empty archive");
+        let state = state(vec![empty.path().to_owned()]);
+        for path in ["/api/live?run=missing", "/api/live/model"] {
+            for (headers, expected) in [
+                ("", 403),
+                ("Host: {addr}\r\nOrigin: http://{addr}\r\n", 404),
+                ("Host: other.example\r\n", 403),
+                ("Host: {addr}\r\nSec-Fetch-Site: cross-site\r\n", 403),
+                ("Host: {addr}\r\nOrigin: http://other.example\r\n", 403),
+                ("Host: {addr}\r\nSec-Fetch-Site: same-origin\r\n", 404),
+                ("Host: {addr}\r\n", 404),
+                ("Host: localhost:{port}\r\n", 404),
+            ] {
+                let response = get_with_headers(&state, &ViewerAssets::EmbeddedGpui, path, headers);
+                assert!(
+                    response.starts_with(&format!("HTTP/1.1 {expected} ")),
+                    "{path} {headers}: {response}"
+                );
+            }
+        }
+    }
 }

@@ -151,3 +151,116 @@ test("a style and a script that are loaded again are asked for again", async (co
   assert.equal(shown, "rgb(2, 2, 2)");
   assert.match(JSON.stringify(result.stylesheets), /rgb\(2, 2, 2\)/);
 });
+
+test("opening a stream does not authorize an update request", async (context) => {
+  const server = await serve(context, {
+    "/": [
+      "text/html",
+      `<!doctype html><p>page</p><script>
+      new EventSource('/events').onopen = () => { fetch('/?opening'); };
+    </script>`,
+    ],
+  });
+  const page = open(context, server.origin, true);
+  assert.equal((await page.next()).follow, "opened");
+  await page.next();
+  assert.ok(!server.asked.includes("/?opening"));
+});
+
+test("a missing script gives no permission to its folder", async (context) => {
+  const page = await follow(
+    context,
+    `
+    await import('/data/missing.js').catch(() => {});
+    fetch('/data/status');
+    show('done');`,
+  );
+  const { asked } = await page.send("go");
+  assert.deepEqual(asked, ["/data/missing.js"]);
+});
+
+test("each update redirect checks its path and the declared answers", async (context) => {
+  const server = await serve(
+    context,
+    {
+      "/": [
+        "text/html",
+        `<!doctype html><p>page</p><script>
+      new EventSource('/events').onmessage = async () => {
+        fetch('/?outside').catch(() => {});
+        const response = await fetch('/?start');
+        document.querySelector('p').textContent = await response.text();
+      };
+    </script>`,
+      ],
+      "/?end": ["text/plain", "real"],
+    },
+    (request, response) => {
+      const to = new Map([
+        ["/?start", "/?middle"],
+        ["/?middle", "/?end"],
+        ["/?outside", "/api/status"],
+      ]).get(request.url ?? "");
+      if (!to) return false;
+      response.writeHead(302, { location: to }).end();
+      return true;
+    },
+  );
+  const page = open(context, server.origin, true, {
+    environment: { resources: { "/?end": { body: "mock" } } },
+  });
+  assert.equal((await page.next()).follow, "opened");
+  await page.next();
+  server.send("save");
+  const fact = await page.next();
+  assert.equal(fact.follow, "changed");
+  assert.deepEqual(
+    server.asked.filter((path) => path.startsWith("/?") || path.startsWith("/api/")).sort(),
+    ["/?middle", "/?outside", "/?start"],
+  );
+  const result = page.result(fact.result);
+  assert.match(result.html, /<p>mock<\/p>/);
+  assert.ok(
+    result.network.answered.some(
+      (entry: { url: string; source: string }) =>
+        entry.url.endsWith("/?end") && entry.source === "declared",
+    ),
+  );
+});
+
+test("a page can animate after every save, but not without end", async (context) => {
+  const page = await follow(
+    context,
+    `
+    const start = () => document.querySelector('p').animate([{ opacity: 0 }, { opacity: 1 }], 100);
+    for (let count = 0; count < Number(data); count += 1) start();
+    show(data);`,
+  );
+  for (const count of ["300", "299", "298"]) assert.equal((await page.send(count)).shown, count);
+  assert.equal((await page.send("600")).shown, "NotSupportedError");
+});
+
+test("a page that was built anew many times still shows what is mounted", async (context) => {
+  const page = await follow(
+    context,
+    `
+    for (let count = 0; count < 100; count += 1) {
+      const root = Object.assign(document.createElement('main'), { textContent: data });
+      document.querySelector('main')?.remove();
+      document.body.append(root);
+      await null;
+    }
+    show(data);`,
+  );
+  for (const save of ["1", "2", "3"]) {
+    const { result } = await page.send(save);
+    const present = result.mount.addedElements.filter(
+      (added: { presentAtSettle: boolean }) => added.presentAtSettle,
+    );
+    assert.deepEqual(
+      present.map((added: { tag: string }) => added.tag),
+      ["main"],
+      `save ${save}`,
+    );
+  }
+});

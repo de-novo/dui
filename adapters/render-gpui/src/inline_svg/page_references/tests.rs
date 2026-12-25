@@ -1,4 +1,4 @@
-use super::PageReferences;
+use super::{Page, PageReferences};
 use serde_json::{Value, json};
 
 fn el(id: &str, tag: &str, props: Value, children: Vec<Value>) -> Value {
@@ -149,4 +149,17 @@ fn many_references_out_of_a_drawing_are_one_reason() {
         .collect();
     assert_eq!(reasons.len(), 2);
     assert_eq!(reasons[0], reasons[1]);
+}
+
+#[test]
+fn a_page_is_searched_for_ids_only_when_a_drawing_names_one() {
+    let square = el("square", "rect", json!({"fill":"red"}), vec![]);
+    let plain = page(vec![svg("a", vec![square])]);
+    let found = Page::of(&plain);
+    assert!(found.used_elsewhere(0).copies.is_empty());
+    assert!(found.first.get().is_none());
+    let naming = page(vec![icon("a"), svg("b", vec![symbol("red")])]);
+    let found = Page::of(&naming);
+    assert_eq!(found.used_elsewhere(0).copies.len(), 1);
+    assert!(found.first.get().is_some());
 }

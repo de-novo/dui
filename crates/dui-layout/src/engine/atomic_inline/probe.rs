@@ -380,14 +380,24 @@ impl Probe<'_> {
             }
     }
 
+    fn percentage_width(&self) -> bool {
+        let style = self.input.style;
+        (style.values.get(&sm::StyleProperty::Width)).is_some_and(length_contains_percentage)
+    }
+
     /// The preferred minimum and the preferred width of the content box.
     ///
     /// Intrinsic probes report the root border box. CSS Sizing 3 §2.3 sizes
     /// fit-content as a content-box size, while the available stretch fit already
     /// excludes the atomic box's margins, border and padding.
     fn intrinsic_widths(&self, measurer: &mut dyn TextMeasurer) -> Option<(f64, f64)> {
-        let max = self.layout(None, RootWidthSpace::MaxContent, measurer).ok();
-        let min = self.layout(None, RootWidthSpace::MinContent, measurer).ok();
+        let auto = || {
+            self.percentage_width().then(|| sm::StyleValue::Keyword {
+                value: "auto".to_owned(),
+            })
+        };
+        let max = (self.layout(auto(), RootWidthSpace::MaxContent, measurer)).ok();
+        let min = (self.layout(auto(), RootWidthSpace::MinContent, measurer)).ok();
         let preferred = (max?.tree.root.width - self.extras).max(0.0);
         let preferred_minimum = (min?.tree.root.width - self.extras).max(0.0);
         (preferred.is_finite() && preferred_minimum.is_finite())
@@ -420,13 +430,22 @@ impl Probe<'_> {
     }
 }
 
+/// The boxes of an atomic inline box, and the smallest and preferred width of its border box
+/// when they are known and may not be its width.
+pub(in crate::engine) struct AtomicLayout {
+    pub(in crate::engine) root: BoxNode,
+    pub(in crate::engine) facts: LayoutFacts,
+    pub(in crate::engine) transforms: TransformStyles,
+    pub(in crate::engine) widths: Option<(f64, f64)>,
+}
+
 pub(in crate::engine) fn inline_atomic_subtree_probe(
     input: AtomicInlineProbeInput<'_>,
     width_basis: Option<f64>,
     fallback_width: Option<f64>,
     outer_height_basis: AtomicOuterHeightBasis,
     measurer: &mut dyn TextMeasurer,
-) -> Result<(BoxNode, LayoutFacts, TransformStyles), LayoutError> {
+) -> Result<AtomicLayout, LayoutError> {
     let AtomicInlineProbeInput {
         element,
         style,
@@ -447,9 +466,14 @@ pub(in crate::engine) fn inline_atomic_subtree_probe(
         extras: start + end,
     };
     let mut intrinsic_width_unproven = false;
-    let width = if !probe.auto_width() {
+    let auto_width = probe.auto_width();
+    // The widths of a box with a percentage width do not follow the basis of a later pass.
+    let widths = (auto_width || (width_basis.is_none() && probe.percentage_width()))
+        .then(|| probe.intrinsic_widths(measurer))
+        .flatten();
+    let width = if !auto_width {
         None
-    } else if let Some(widths) = probe.intrinsic_widths(measurer) {
+    } else if let Some(widths) = widths {
         Some(probe.shrink_to_fit(widths))
     } else {
         intrinsic_width_unproven = true;
@@ -498,5 +522,11 @@ pub(in crate::engine) fn inline_atomic_subtree_probe(
         };
         facts.insert(element.id.clone(), fact);
     }
-    Ok((root, facts, transforms))
+    let edges = probe.extras;
+    Ok(AtomicLayout {
+        root,
+        facts,
+        transforms,
+        widths: widths.map(|(smallest, preferred)| (smallest + edges, preferred + edges)),
+    })
 }

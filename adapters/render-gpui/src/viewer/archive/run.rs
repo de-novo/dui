@@ -1,9 +1,10 @@
 //! Builds the archive of a run from its graph or its published overview.
 
 use super::{
-    Archive,
+    Archive, WAITING,
     card::{Card, location},
     source_inputs::SourceInputs,
+    unread::{Reader, Unread},
 };
 use crate::viewer::{
     evidence::{CommentList, DiffReport},
@@ -33,6 +34,24 @@ impl Archive {
                 || screen["sourceModel"].is_string()
                 || screen["expandedModel"].is_string()))
         .then_some(only)
+    }
+
+    /// The run whose models `reader` reads when their screens are looked at.
+    pub(in crate::viewer) fn unread_run(index: Value, reader: Reader) -> Result<Self, String> {
+        let mut archive = Self::from_run(&index, &BTreeMap::new())?;
+        let run = RunIndex::new(&index);
+        let mut files = BTreeMap::new();
+        for (card, screen) in run.screens()?.enumerate() {
+            let paths = model_paths(&index, screen);
+            if !paths.is_empty() {
+                archive.cards[card].wait(WAITING);
+                files.insert(card, paths);
+            }
+        }
+        let inputs = archive.unread.inputs.take();
+        archive.unread = Unread::new(index, files, reader);
+        archive.unread.inputs = inputs;
+        Ok(archive)
     }
 
     pub fn from_run(
@@ -128,7 +147,7 @@ impl<'a> RunIndex<'a> {
 
     /// The card of the screen's source model, or one that says why there is none. Only validated
     /// source models supply paint data, even for verified captures.
-    fn card(
+    pub(super) fn card(
         &self,
         screen: &Value,
         id: &str,

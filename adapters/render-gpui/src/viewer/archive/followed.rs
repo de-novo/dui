@@ -43,8 +43,9 @@ impl Archive {
                 continue;
             }
             let name = name.unwrap_or(route);
-            let mut card = Card::undrawn(id.into(), name.into(), route.into(), None, String::new());
-            card.wait(WAITING);
+            // Its picture comes from the server: there is no model to read or to draw here.
+            let [id, name, route] = [id, name, route].map(str::to_owned);
+            let card = Card::undrawn(id, name, route, None, WAITING.to_owned());
             self.cards.push(card);
             new.push(self.cards.len() - 1);
         }
@@ -80,7 +81,7 @@ impl Archive {
         if !self.followed.gone.remove(&card) {
             return false;
         }
-        self.cards[card].wait(WAITING);
+        self.cards[card].remove_picture(WAITING);
         // Another one may have its place by now.
         if !self.places().contains(&card) {
             self.give_place(card, selected);

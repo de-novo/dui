@@ -3,6 +3,7 @@
 use super::color::{color, light_dark};
 use super::flex::{flex_flow, flex_wrap};
 use super::length::{export_value, length, needs_refinement};
+use super::size::invalid_svg_size_attribute;
 use super::spacing::gap_shorthand;
 use super::transform::{
     svg_transform_attribute_value, transform_origin, transform_value, translate_value,
@@ -209,6 +210,24 @@ fn oklab_color_mix_preserves_exact_oklch_input_components() {
     );
 }
 
+// Chrome 161 draws these as rgb(212, 212, 212), the same at 0.4 alpha, and rgb(128, 118, 85).
+#[test]
+fn a_missing_color_component_is_drawn_as_zero() {
+    let hex = |raw: &str| match color(raw) {
+        Some(V::Color { value, .. }) => Some(value),
+        _ => None,
+    };
+    assert_eq!(hex("oklch(87% 0 none)").as_deref(), Some("#d4d4d4"));
+    assert_eq!(
+        hex("color-mix(in oklab, oklch(87% 0 none) 40%, transparent)").as_deref(),
+        Some("#d4d4d466")
+    );
+    assert_eq!(hex("lab(50 none 20)").as_deref(), Some("#807655"));
+    // The other color gives the missing component here, which is not modeled.
+    assert_eq!(hex("color-mix(in oklab, oklab(50% none 0.1), red)"), None);
+    assert_eq!(hex("color-mix(in oklch, oklch(87% 0 none), red)"), None);
+}
+
 fn origin_pair(raw: &str) -> (V, V) {
     transform_origin(raw).expect("transform-origin must parse")
 }
@@ -354,6 +373,38 @@ fn planar_translations_keep_an_operation_and_preserve_composition() {
     assert!(translate_value("0 0 1px", numeric_length).is_some());
     assert!(svg_transform_attribute_value("translate3d(1,2,0)").is_none());
     assert!(svg_transform_attribute_value("translateZ(0)").is_none());
+}
+
+#[test]
+fn a_word_or_a_negative_number_is_no_svg_size() {
+    for text in [
+        "NaN",
+        " NaN ",
+        "NaNpx",
+        "NaN%",
+        "undefined",
+        "Infinity",
+        "none",
+        "-1",
+    ] {
+        assert!(invalid_svg_size_attribute(text), "{text}");
+    }
+    for text in [
+        "300",
+        "0",
+        "-0",
+        "50%",
+        "2em",
+        "AUTO",
+        "min-content",
+        "inherit",
+        "calc(1px + 2%)",
+        "-webkit-fill-available",
+        "anchor-size(width)",
+        "",
+    ] {
+        assert!(!invalid_svg_size_attribute(text), "{text}");
+    }
 }
 
 #[test]

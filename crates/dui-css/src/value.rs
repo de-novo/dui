@@ -38,7 +38,7 @@ pub use length::{
     nonnegative_length,
 };
 pub use shorthand::shorthand;
-pub use size::{aspect_ratio, grow_factor, size_property, size_value};
+pub use size::{aspect_ratio, grow_factor, invalid_svg_size_attribute, size_property, size_value};
 pub use spacing::{PADDING, gap_shorthand, spacing, spacing_value, uniform_gap};
 pub use text::{letter_spacing, line_height, word_spacing};
 pub use transform::{

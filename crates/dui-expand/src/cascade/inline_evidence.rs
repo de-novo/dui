@@ -127,6 +127,7 @@ pub(super) struct InlinePossible {
     pub(super) logical_size: bool,
     pub(super) container_type: bool,
     pub(super) container_name: bool,
+    pub(super) font_size: bool,
 }
 
 impl InlinePossible {
@@ -138,6 +139,7 @@ impl InlinePossible {
             logical_size: possible,
             container_type: possible,
             container_name: possible,
+            font_size: possible,
         }
     }
 
@@ -166,6 +168,7 @@ impl InlinePossible {
             ]),
             container_type: declares(&["container", "containertype"]),
             container_name: declares(&["container", "containername"]),
+            font_size: declares(&["all", "font", "fontsize"]),
         }
     }
 
@@ -177,6 +180,7 @@ impl InlinePossible {
             logical_size: self.logical_size || other.logical_size,
             container_type: self.container_type || other.container_type,
             container_name: self.container_name || other.container_name,
+            font_size: self.font_size || other.font_size,
         }
     }
 }
