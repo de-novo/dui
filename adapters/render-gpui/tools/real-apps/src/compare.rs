@@ -71,7 +71,7 @@ pub fn of_field(xpath: &str) -> bool {
         .rsplit('/')
         .next()
         .and_then(|step| step.split('[').next());
-    matches!(tag, Some("input" | "textarea"))
+    matches!(tag, Some("input" | "textarea" | "select"))
 }
 
 fn in_view(rect: [f64; 4], width: f64, height: f64) -> bool {

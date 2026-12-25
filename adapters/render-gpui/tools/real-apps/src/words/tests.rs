@@ -26,11 +26,15 @@ fn text(rect: [f64; 4], xpath: &str) -> Text {
 }
 
 fn found(dui: &Picture, place: [f64; 4], xpath: &str) -> Value {
+    found_as(dui, place, xpath, "L")
+}
+
+fn found_as(dui: &Picture, place: [f64; 4], xpath: &str, words: &str) -> Value {
     let chrome = strokes(&letter(6, 4));
     let mut paths = Paths::default();
     paths.of.insert("t".to_owned(), xpath.to_owned());
     let [x, y, width, height] = place;
-    let report = json!({"texts": [{"node": "t", "text": "L", "x": x, "y": y, "width": width, "height": height}]});
+    let report = json!({"texts": [{"node": "t", "text": words, "x": x, "y": y, "width": width, "height": height}]});
     let texts = [text([5.0, 3.0, 6.0, 7.0], xpath)];
     compare(&texts, &report, &paths, (dui, &chrome))
 }
@@ -65,6 +69,17 @@ fn a_box_that_is_more_than_a_pixel_off_is_named() {
     let verdict = |place| found(&same, place, "/p[1]")["wrong"][0]["box"].clone();
     assert_eq!(verdict([5.0, 3.0, 7.5, 7.0]), "width");
     assert_eq!(verdict([5.0, 4.5, 6.0, 7.0]), "place");
+    assert_eq!(verdict([3.5, 3.0, 6.0, 7.0]), "place");
+    // The box of a line may be higher or lower than that of the font.
+    assert_eq!(verdict([5.0, 1.0, 6.0, 10.0]), Value::Null);
+    assert_eq!(verdict([5.0, 5.0, 6.0, 3.0]), Value::Null);
+}
+
+#[test]
+fn a_line_that_is_cut_off_may_be_narrower_than_its_whole_text() {
+    let same = strokes(&letter(6, 4));
+    let cut = found_as(&same, [5.0, 3.0, 4.0, 7.0], "/p[1]", "L…");
+    assert_eq!(cut["equal"], true, "{cut}");
 }
 
 #[test]

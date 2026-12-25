@@ -18,10 +18,13 @@ use std::collections::BTreeMap;
 const FAR: f64 = 1.0;
 /// How far the letters are looked for around their place, in pixels.
 const REACH: isize = 3;
-/// How much of the ink may differ in the letters of the same font: antialiasing.
-const OTHER: f64 = 0.35;
+/// How much of the ink may differ in the letters of the same font: antialiasing. Of 963 texts of
+/// 58 real screens 903 have less than 0.1; the labels in another font begin at 0.2.
+const OTHER: f64 = 0.15;
 /// A text with less ink than this many full pixels says little.
-const LEAST: f64 = 2.0;
+const LEAST: f64 = 4.0;
+/// How far the text of a field is from its edge, so that the border is not taken for letters.
+const EDGE: f64 = 3.0;
 
 /// How the letters of a text stand in dui's picture.
 struct Letters {
@@ -87,12 +90,24 @@ fn letters(dui: &Picture, chrome: &Picture, rect: [f64; 4]) -> Option<Letters> {
     Some(best)
 }
 
-/// What is wrong with the box that dui gives a text, if anything.
-fn box_verdict(chrome: [f64; 4], dui: [f64; 4]) -> Option<&'static str> {
-    let middle = |rect: [f64; 4]| rect[1] + rect[3] / 2.0;
-    if (chrome[2] - dui[2]).abs() > FAR {
+/// What dui gives the texts of an element: their box, and whether a line of them is cut off.
+struct Own {
+    rect: [f64; 4],
+    cut: bool,
+}
+
+/// What is wrong with the box that dui gives a text, if anything. Chrome's box is as high as the
+/// font and that of dui as the line, so one lies within the other, and the letters tell whether
+/// the height on the page is right. Chrome's box of a line that ends in an ellipsis
+/// is as wide as the whole text.
+fn box_verdict(chrome: [f64; 4], own: &Own) -> Option<&'static str> {
+    let far = |side: usize| (chrome[side] - own.rect[side]).abs() > FAR;
+    let above = chrome[1] - own.rect[1];
+    let below = own.rect[1] + own.rect[3] - chrome[1] - chrome[3];
+    let apart = above.min(below) < -FAR && above.max(below) > FAR;
+    if far(2) && !(own.cut && own.rect[2] < chrome[2]) {
         Some("width")
-    } else if (chrome[0] - dui[0]).abs() > FAR || (middle(chrome) - middle(dui)).abs() > FAR {
+    } else if far(0) || apart {
         Some("place")
     } else {
         None
@@ -118,27 +133,41 @@ pub fn compare(
     (dui, chrome): (&Picture, &Picture),
 ) -> Value {
     let shown = |text: &&Text| text.seen && text.rect[2] > 0.0 && !text.text.trim().is_empty();
-    let own = report["texts"].as_array().into_iter().flatten();
-    let own = by_path(own.filter_map(|line| {
-        let path = paths.of.get(line["node"].as_str()?)?;
-        let blank = line["text"].as_str()?.trim().is_empty();
-        (!blank).then(|| (path.as_str(), rect_of(line)))
-    }));
+    let mut own: BTreeMap<&str, Own> = BTreeMap::new();
+    for line in report["texts"].as_array().into_iter().flatten() {
+        let node = line["node"].as_str().and_then(|node| paths.of.get(node));
+        let words = line["text"].as_str().unwrap_or_default().trim_end();
+        let (Some(path), false) = (node, words.is_empty()) else {
+            continue;
+        };
+        let (rect, cut) = (rect_of(line), words.ends_with('…'));
+        let all = own.entry(path).or_insert(Own { rect, cut });
+        *all = Own {
+            rect: union(all.rect, rect),
+            cut: all.cut || cut,
+        };
+    }
     let listed = texts.iter().filter(shown);
     let listed = listed.filter(|text| !in_drawing(&text.xpath) && !of_field(&text.xpath));
     let page = by_path(listed.map(|text| (text.xpath.as_str(), text.rect)));
     let mut wrong = Vec::new();
     for (path, rect) in &page {
         let place = own.get(path);
-        let verdict = place.map_or(Some("missing"), |place| box_verdict(*rect, *place));
+        let verdict = place.map_or(Some("missing"), |place| box_verdict(*rect, place));
         if let Some(verdict) = verdict {
-            wrong.push(json!({ "box": verdict, "xpath": path, "chrome": round(*rect), "dui": place.map(|place| round(*place)) }));
+            wrong.push(json!({ "box": verdict, "xpath": path, "chrome": round(*rect), "dui": place.map(|place| round(place.rect)) }));
         }
     }
     let boxes = wrong.len();
     let (mut drawn, mut moved, mut other) = (0, 0, 0);
     for text in texts.iter().filter(shown) {
-        let Some(found) = letters(dui, chrome, text.rect) else {
+        let rect = match (of_field(&text.xpath), text.rect) {
+            (true, [x, y, width, height]) => {
+                [x + EDGE, y + EDGE, width - 2.0 * EDGE, height - 2.0 * EDGE]
+            }
+            (false, rect) => rect,
+        };
+        let Some(found) = letters(dui, chrome, rect) else {
             continue;
         };
         drawn += 1;
