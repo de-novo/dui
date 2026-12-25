@@ -20,6 +20,8 @@ mod server;
 mod snapshot;
 mod waiting;
 
+pub use waiting::{Hold, hold};
+
 #[derive(Default)]
 pub struct BrowserlessRenderer {
     node: Option<PathBuf>,

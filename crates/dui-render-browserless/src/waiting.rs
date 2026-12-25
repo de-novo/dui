@@ -8,6 +8,10 @@
 //! cap and the language (its locale). A worker that waits ends when it is replaced, and with dui:
 //! its standard input closes then, and it ends without a page.
 
+mod hold;
+
+pub use hold::Hold;
+
 use crate::budget::tree_usage;
 use crate::client::{job_language, node_command, worker_arguments, write_program};
 use dui_ports::BrowserlessExecutionJob;
@@ -63,6 +67,14 @@ impl Drop for Waiting {
 }
 
 static WAITING: Mutex<Option<Waiting>> = Mutex::new(None);
+static GATED: hold::Gated<Kind> = hold::Gated::new();
+
+/// Keeps a new waiting worker from starting until the hold is dropped, for work that goes first,
+/// such as the shown screen taking in a save. Several may be held at once; taking and dropping one
+/// never waits. A worker wanted meanwhile starts when the last one is dropped.
+pub fn hold() -> Hold {
+    GATED.hold(start_waiting)
+}
 
 /// The waiting worker, when it is of the kind `job` needs and still runs.
 pub(crate) fn take(node: &Path, job: &BrowserlessExecutionJob) -> Option<Waiting> {
@@ -87,8 +99,18 @@ pub(crate) fn prepare(node: &Path, job: &BrowserlessExecutionJob) {
     if !enabled() {
         return;
     }
-    let Ok(mut slot) = WAITING.lock() else { return };
     let kind = Kind::of(node, job);
+    let Ok(now) = GATED.gate.lock().map(|mut gate| gate.want(kind)) else {
+        return;
+    };
+    if let Some(kind) = now {
+        start_waiting(kind);
+    }
+}
+
+/// Starts a worker of `kind` that waits, unless one of that kind waits already.
+fn start_waiting(kind: Kind) {
+    let Ok(mut slot) = WAITING.lock() else { return };
     if slot.as_ref().is_some_and(|waiting| waiting.kind == kind) {
         return;
     }
