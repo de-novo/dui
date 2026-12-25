@@ -1,4 +1,6 @@
-use super::{mistakes::names, *};
+use super::{super::page::TakeStep, mistakes::names, *};
+use crate::browserless_expand::StaysOpen;
+use dui_ports::FollowEnd;
 
 fn inputs(answers: &[(&str, Option<&str>)]) -> ServedInputs {
     let list: Vec<Value> = answers
@@ -239,6 +241,10 @@ impl Restylable for Page {
         self.1
     }
 
+    fn follow(&self, _: StaysOpen, _: bool, _: TakeStep<'_>) -> Result<FollowEnd, String> {
+        unreachable!("the tests open")
+    }
+
     fn restyled(&self, _: &SheetSwaps) -> Result<(Arc<[u8]>, Value), String> {
         unreachable!("the tests draw")
     }
@@ -327,8 +333,10 @@ fn what_cannot_be_drawn_with_the_new_stylesheet_loads() {
 #[test]
 fn a_save_without_a_word_of_the_server_stands_over_the_shown_screen_only() {
     let mut screens = screens();
-    let silence = ("b".to_owned(), "a.css was saved".to_owned());
-    screens.note(Some(&silence), 5);
+    let note = |note: fn(String) -> Note| ("b".to_owned(), note("a.css was saved".to_owned()));
+    screens.note(Some(&note(Note::Opening)), 4);
+    assert_eq!(screens.report(Some(3))[0]["condition"], "opening");
+    screens.note(Some(&note(Note::Silent)), 5);
     let news = screens.report(Some(4));
     assert_eq!(news.len(), 1);
     assert_eq!(news[0]["screen"], "b");
@@ -342,6 +350,34 @@ fn a_save_without_a_word_of_the_server_stands_over_the_shown_screen_only() {
     assert_eq!(screens.report(Some(7))[0]["condition"], "current");
     screens.note(None, 9);
     assert!(screens.report(Some(8)).is_empty(), "nothing new");
+}
+
+#[test]
+fn a_kept_page_opens_again_while_it_is_right() {
+    let is_drawn = |screens: &Screens| screens.kept("b").map(|(_, is_drawn)| is_drawn);
+    let mut screens = styled(false);
+    assert_eq!(is_drawn(&screens), Some(true));
+    assert!(screens.kept("a").is_none(), "nobody kept its page");
+    // The picture has other stylesheets than the page was loaded with.
+    screens.compare("a", &saved("1", "2", ".x{color:red}", ".x{color:blue}"), 6);
+    screens.restyled("b", picture("blue"), 7);
+    assert_eq!(is_drawn(&screens), Some(false));
+    screens.set_condition("b", Condition::Failed("broken".to_owned()), 8);
+    assert_eq!(is_drawn(&screens), None);
+    // The page would be told a size that its picture does not have.
+    assert_eq!(is_drawn(&styled(true)), None);
+}
+
+#[test]
+fn a_page_that_comes_to_the_picture_again_makes_it_current() {
+    let mut screens = screens();
+    screens.set_condition("b", Condition::Loading, 5);
+    screens.confirm("b", 6);
+    assert_eq!(condition(&screens, "b"), Condition::Current);
+    let error = Condition::Failed("broken".to_owned());
+    screens.set_condition("b", error.clone(), 7);
+    screens.confirm("b", 8);
+    assert_eq!(condition(&screens, "b"), error);
 }
 
 const BROKEN: &str = "Unexpected token\n[ app/b:3:1 ]\n/home/app/b";

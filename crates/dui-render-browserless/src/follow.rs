@@ -107,10 +107,11 @@ pub(crate) fn follow(
             Some(Fact::Broken { reason }) => Some(FollowStep::Broken { reason }),
             Some(Fact::Settled { file, fact }) => Some(FollowStep::Settled(settled(&file, fact)?)),
             Some(Fact::Renewed) => return Ok(FollowEnd::Renewed),
-            Some(Fact::Heard) | None => None,
+            Some(Fact::Heard | Fact::Listens) | None => None,
         };
+        let listens = said.listens.then_some(FollowStep::Listens);
         let heard = said.heard.then_some(FollowStep::Heard);
-        for step in last.into_iter().chain(heard) {
+        for step in last.into_iter().chain(listens).chain(heard) {
             if !take(step) {
                 return Ok(FollowEnd::Stopped);
             }
@@ -126,12 +127,18 @@ pub(crate) fn follow(
 #[derive(Default)]
 struct Said {
     last: Option<Fact>,
+    /// The page listens since then. Nothing that comes later makes that old.
+    listens: bool,
     /// The page takes in something that came after it.
     heard: bool,
 }
 
 impl Said {
     fn add(&mut self, fact: Fact) {
+        if matches!(fact, Fact::Listens) {
+            self.listens = true;
+            return;
+        }
         self.heard = matches!(fact, Fact::Heard);
         if !self.heard {
             self.last = Some(match self.last.take() {
@@ -145,6 +152,7 @@ impl Said {
 /// What the worker says on a line of its own.
 enum Fact {
     Heard,
+    Listens,
     Settled { file: PathBuf, fact: Value },
     Broken { reason: String },
     Unchanged,
@@ -163,6 +171,7 @@ impl Fact {
             }
             "reload" => Some(Self::Reload),
             "heard" => Some(Self::Heard),
+            "listens" => Some(Self::Listens),
             "unchanged" => Some(Self::Unchanged),
             // The worker waits until the server is back, and asks for a reload then.
             "lost" => Some(Self::Broken {
@@ -182,7 +191,7 @@ impl Fact {
     /// What counts of this fact and the next one.
     fn or_newer(self, newer: Self) -> Self {
         match (&self, &newer) {
-            (_, Self::Heard | Self::Unchanged) => self,
+            (_, Self::Heard | Self::Listens | Self::Unchanged) => self,
             (
                 Self::Settled { file, .. },
                 Self::Settled { .. } | Self::Broken { .. } | Self::Reload | Self::Renewed,
@@ -192,7 +201,12 @@ impl Fact {
                 newer
             }
             (
-                Self::Heard | Self::Broken { .. } | Self::Unchanged | Self::Reload | Self::Renewed,
+                Self::Heard
+                | Self::Listens
+                | Self::Broken { .. }
+                | Self::Unchanged
+                | Self::Reload
+                | Self::Renewed,
                 _,
             ) => newer,
         }
@@ -247,6 +261,10 @@ mod tests {
         ));
         assert!(matches!(read(r#"{"follow":"heard"}"#), Some(Fact::Heard)));
         assert!(matches!(
+            read(r#"{"follow":"listens"}"#),
+            Some(Fact::Listens)
+        ));
+        assert!(matches!(
             read(r#"{"follow":"unchanged"}"#),
             Some(Fact::Unchanged)
         ));
@@ -269,6 +287,19 @@ mod tests {
         assert_eq!(said(vec![Fact::Heard]), (false, true));
         assert_eq!(said(vec![Fact::Heard, Fact::Unchanged]), (true, false));
         assert_eq!(said(vec![Fact::Unchanged, Fact::Heard]), (true, true));
+    }
+
+    #[test]
+    fn nothing_hides_that_the_page_listens() {
+        let said = |facts: Vec<Fact>| {
+            let mut said = Said::default();
+            facts.into_iter().for_each(|fact| said.add(fact));
+            (said.last.is_some(), said.listens, said.heard)
+        };
+        assert_eq!(said(vec![Fact::Heard]), (false, false, true));
+        assert_eq!(said(vec![Fact::Heard, Fact::Listens]), (false, true, true));
+        let busy = vec![Fact::Unchanged, Fact::Heard, Fact::Listens, Fact::Unchanged];
+        assert_eq!(said(busy), (true, true, false));
     }
 
     #[test]

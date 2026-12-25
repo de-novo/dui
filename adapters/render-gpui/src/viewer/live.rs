@@ -42,6 +42,8 @@ pub enum LiveCondition {
     #[default]
     Loading,
     Current,
+    /// The page of the screen is still being opened, and a file was saved since.
+    Opening(String),
     /// The picture is what the server has, but the server is silent about a saved file.
     Silent(String),
     /// The shown picture is not what the source says, and why.
@@ -56,6 +58,7 @@ impl LiveCondition {
         match answer["condition"].as_str()? {
             "loading" => Some(Self::Loading),
             "current" => Some(Self::Current),
+            "opening" => Some(Self::Opening(reason())),
             "silent" => Some(Self::Silent(reason())),
             "failed" => Some(Self::Failed(reason())),
             "unbuilt" => Some(Self::Unbuilt(reason())),
@@ -67,6 +70,7 @@ impl LiveCondition {
         match self {
             Self::Loading => "loading",
             Self::Current => "current",
+            Self::Opening(_) => "opening",
             Self::Silent(_) => "silent",
             Self::Failed(_) => "failed",
             Self::Unbuilt(_) => "unbuilt",

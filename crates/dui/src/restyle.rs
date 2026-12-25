@@ -36,6 +36,10 @@ impl Restyle {
 pub(crate) struct SheetSwaps(Vec<(Arc<str>, Arc<str>)>);
 
 impl SheetSwaps {
+    pub(crate) fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
     /// What happened to a document since: these swaps, and `restyle` after them.
     pub(crate) fn add(&mut self, restyle: &Restyle) {
         let after = Arc::clone(&restyle.after);

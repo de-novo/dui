@@ -2,7 +2,7 @@
 
 use super::{
     Rect, Viewer,
-    archive::{Card, DataMark, Drawing, Frame, NO_ROOM, WAITING},
+    archive::{Card, Drawing, Frame, NO_ROOM, WAITING},
     caption::{Beside, caption_text, cut},
     edge,
     rest::{a_while, idle},
