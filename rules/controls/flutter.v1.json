@@ -5567,7 +5567,6 @@
               "minHeight": 16,
               "alignItems": "center",
               "justifyContent": "center",
-              "overflow": "hidden",
               "color": "$primary"
             },
             "when": [
@@ -5577,7 +5576,16 @@
               {"if": ["disabled"], "style": {"color": "$onSurface", "opacity": 0.38}}
             ],
             "parts": [
-              {"name": "avatar-content", "slot": "avatar"},
+              {
+                "name": "avatar-content",
+                "slot": "avatar",
+                "style": {
+                  "maxWidth": "100%",
+                  "maxHeight": "100%",
+                  "alignItems": "start",
+                  "justifyContent": "start"
+                }
+              },
               {
                 "name": "scrim",
                 "only": ["selected"],

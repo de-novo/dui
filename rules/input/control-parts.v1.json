@@ -285,13 +285,13 @@
         "chip": {
           "names": {"label": ["label"], "checkmark": ["mark"], "deleteIcon": ["trailing-icon"], "avatar": ["avatar"]},
           "inputs": {
-            "ActionChip.iconTheme": [{"to": ["avatar", "icon"]}, {"to": ["trailing-icon"], "level": -1}],
-            "Chip.iconTheme": [{"to": ["avatar", "icon"]}, {"to": ["trailing-icon"], "level": -1}],
-            "ChoiceChip.iconTheme": [{"to": ["avatar", "icon"]}, {"to": ["trailing-icon"], "level": -1}],
-            "FilterChip.iconTheme": [{"to": ["avatar", "icon"]}, {"to": ["trailing-icon"], "level": -1}],
-            "InputChip.iconTheme": [{"to": ["avatar", "icon"]}, {"to": ["trailing-icon"], "level": -1}],
-            "RawChip.iconTheme": [{"to": ["avatar", "icon"]}, {"to": ["trailing-icon"], "level": -1}],
-            "ChipThemeData.iconTheme": [{"to": ["avatar", "icon"]}, {"to": ["trailing-icon"], "level": -2}]
+            "ActionChip.iconTheme": [{"to": ["icon"]}, {"to": ["trailing-icon"], "level": -1}],
+            "Chip.iconTheme": [{"to": ["icon"]}, {"to": ["trailing-icon"], "level": -1}],
+            "ChoiceChip.iconTheme": [{"to": ["icon"]}, {"to": ["trailing-icon"], "level": -1}],
+            "FilterChip.iconTheme": [{"to": ["icon"]}, {"to": ["trailing-icon"], "level": -1}],
+            "InputChip.iconTheme": [{"to": ["icon"]}, {"to": ["trailing-icon"], "level": -1}],
+            "RawChip.iconTheme": [{"to": ["icon"]}, {"to": ["trailing-icon"], "level": -1}],
+            "ChipThemeData.iconTheme": [{"to": ["icon"]}, {"to": ["trailing-icon"], "level": -2}]
           },
           "open": ["icon", "tapTarget"]
         },

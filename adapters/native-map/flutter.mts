@@ -58,6 +58,15 @@ export function adapted(
   return call({ flutter: "adapt", value: { rules, node, theme } }) ?? node;
 }
 
+export function slotIcons(
+  rule: object,
+  data: string,
+  facts: object[] | undefined,
+  location: object,
+) {
+  return call({ flutter: "icons", value: { rule, data, facts, location } });
+}
+
 export function withWheelBands(control: object, slots: object, bands?: unknown[]) {
   if (!bands) return { control, slots };
   return call({ flutter: "wheels", value: { control, slots, bands } }) ?? undefined;

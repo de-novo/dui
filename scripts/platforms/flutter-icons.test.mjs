@@ -74,3 +74,33 @@ test("the icon theme of the app's theme reaches every loose icon", () => {
   const root = controlTree({ platform: "flutter", ...app(icon), location }, convertElement);
   assert.deepEqual(root.children[0].style.findLast(({ property }) => property === "fontSize").value, { kind: "length", value: 30, unit: "dp" });
 });
+
+test("the chip's avatar icon inherits its own theme independently of the avatar box", () => {
+  const size = (value) => ({ value, unit: "dp" });
+  const theme = (value) => fact("material.Chip.iconTheme", value);
+  const app = fact("material.ChipThemeData.iconTheme", { size: size(15) });
+  const chip = (avatar, ...facts) => controlTree({ platform: "flutter", location, ...widget("material.Chip", { avatar, label: "A" }, { facts }) }, convertElement);
+  const valueOf = (node, property) => node.style.findLast((item) => item.property === property)?.value.value;
+  const glyph = (tree) => tree.children.find((node) => node.symbol);
+  const em = (tree) => valueOf(glyph(tree), "fontSize");
+  assert.equal(em(chip(icon)), 18);
+  assert.equal(em(chip(icon, app)), 15);
+  const colored = theme({ color: { value: [192, 64, 32, 255] } });
+  for (const facts of [[app, colored], [colored, app]]) {
+    const tree = chip(icon, ...facts);
+    assert.equal(em(tree), 18);
+    assert.equal(valueOf(glyph(tree), "color"), "#c04020ff");
+  }
+  const small = theme({ size: size(12) });
+  assert.equal(em(chip(icon, small)), 12);
+  assert.equal(em(chip({ ...icon, facts: [fact("widgets.Icon.size", 24, "dp")] }, small)), 24);
+  const box = fact("material.Chip.avatarBoxConstraints", { minWidth: size(28), maxWidth: size(28), minHeight: size(28), maxHeight: size(28) });
+  const tree = chip(icon, small, box);
+  assert.equal(em(tree), 12);
+  const parts = tree.control.parts.filter(({ part }) => part === "avatar");
+  assert.equal(parts.length, 1);
+  assert.equal(valueOf(parts[0], "minWidth"), 28);
+  assert.equal(valueOf(parts[0], "fontSize"), undefined);
+  assert.equal(chip(undefined, small).control.slots.avatar, undefined);
+  assert.equal(valueOf(controlTree({ platform: "flutter", ...icon, location }, convertElement), "fontSize"), 24);
+});
