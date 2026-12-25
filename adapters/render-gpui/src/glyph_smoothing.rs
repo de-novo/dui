@@ -123,9 +123,11 @@ pub(crate) fn report_in_shared_window(model: &Value, report: &mut crate::RenderR
     }
 }
 
+/// The mode of the document that is reported.
+pub(crate) type Mode = Option<Result<TextRenderingMode, &'static str>>;
+
 thread_local! {
-    static DOCUMENT: Cell<Option<Result<TextRenderingMode, &'static str>>> =
-        const { Cell::new(None) };
+    static DOCUMENT: Cell<Mode> = const { Cell::new(None) };
 }
 
 /// Remember the document's mode while its report is collected.
@@ -133,8 +135,13 @@ pub(crate) fn enter_document(root: Option<&Value>) {
     DOCUMENT.with(|slot| slot.set(root.map(document_mode)));
 }
 
-pub(crate) fn leave_document() {
-    DOCUMENT.with(|slot| slot.set(None));
+/// Leaves the document and gives its mode, to [`return_to`] it.
+pub(crate) fn leave_document() -> Mode {
+    DOCUMENT.take()
+}
+
+pub(crate) fn return_to(document: Mode) {
+    DOCUMENT.set(document);
 }
 
 /// Whether the shared painter draws this element's `glyphSmoothing`, and why not.

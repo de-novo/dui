@@ -179,7 +179,7 @@ fn prepare(node: &mut sm::Node) {
 }
 
 /// A layout with the sizes of this module. Without any it is the ordinary one.
-pub(super) fn layout(
+pub(super) async fn layout(
     model: &sm::SourceModel,
     input: &LayoutInput,
     measurer: &mut dyn TextMeasurer,
@@ -195,18 +195,18 @@ pub(super) fn layout(
         .iter()
         .position(|c| c.id == input.component);
     let root = component.map(|index| &model.components[index].root);
-    let lay_out = |model: &sm::SourceModel, measurer: &mut dyn TextMeasurer| {
-        layout_impl(model, input, measurer, ids, true, sizing)
+    let lay_out = async |model: &sm::SourceModel, measurer: &mut dyn TextMeasurer| {
+        layout_impl(model, input, measurer, ids, true, sizing).await
     };
     let (Some(index), Some(root)) = (component, root) else {
-        return lay_out(model, measurer);
+        return lay_out(model, measurer).await;
     };
     let hugs = any(root, &hugging_text::applies);
     let orders = any(root, &|node| {
         declares(node, &[P::SpacePriority, P::ShrinkOrder])
     });
     if !hugs && !orders {
-        return lay_out(model, measurer);
+        return lay_out(model, measurer).await;
     }
     let mut prepared = model.clone();
     let root = &mut prepared.components[index].root;
@@ -218,7 +218,7 @@ pub(super) fn layout(
     if ordered {
         shrink_order::keep_sizes(root);
     }
-    let mut layout = lay_out(&prepared, measurer)?;
+    let mut layout = lay_out(&prepared, measurer).await?;
     // A box that gives way changes the room of the ones inside it, so each round goes deeper.
     let mut served = BTreeSet::new();
     let mut give_way = |model: &mut sm::SourceModel, laid: &Layout| {
@@ -226,13 +226,13 @@ pub(super) fn layout(
         shrink_order::give_way(root, &laid.tree.root, &mut served)
     };
     while ordered && give_way(&mut prepared, &layout) {
-        layout = lay_out(&prepared, measurer)?;
+        layout = lay_out(&prepared, measurer).await?;
     }
     if hugs {
         let pixel = measurer.device_scale().recip();
         let root = &mut prepared.components[index].root;
         if hugging_text::limit(root, &layout.tree.root, pixel) {
-            layout = lay_out(&prepared, measurer)?;
+            layout = lay_out(&prepared, measurer).await?;
         }
     }
     Ok(layout)

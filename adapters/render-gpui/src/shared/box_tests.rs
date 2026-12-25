@@ -301,11 +301,11 @@ fn units_of_fonts_and_containers_become_pixels_before_painting() {
         zoom: None,
         color_scheme: None,
     };
-    let (_, units) = layout_model_with_units(
+    let (_, units) = dui_layout::turns::finish(layout_model_with_units(
         &source,
         &input,
         &mut dui_layout::DeterministicTextMeasurer::default(),
-    )
+    ))
     .expect("layout");
     let context = paint_context(
         &model,

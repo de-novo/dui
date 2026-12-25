@@ -299,7 +299,7 @@ pub(super) fn lay_out(
         color_scheme: Some(if env.dark { "dark" } else { "light" }.to_owned()),
     };
     let mut pass = |width_space| {
-        layout_impl(
+        crate::turns::finish(layout_impl(
             &model,
             &input,
             &mut *measurer,
@@ -316,7 +316,7 @@ pub(super) fn lay_out(
                 },
                 line_marks: turned,
             },
-        )
+        ))
     };
     if auto_inline {
         let preferred = pass(RootWidthSpace::MaxContent)?;

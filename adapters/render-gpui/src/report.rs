@@ -8,10 +8,11 @@ use crate::{
     resolve_style_value, settled, shared, simple_inherited, style_issues, svg_declaration,
     svg_declarations, svg_files, symbol, text_limits,
 };
+use dui_layout::turns::{finish, turn};
 use serde::Serialize;
 use serde_json::Value;
 use shared::paint_units::ElementUnits;
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, pin::Pin};
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -364,98 +365,123 @@ pub(crate) fn vector_style_handled(
     covered
 }
 
-pub(crate) fn collect_report_node(
+/// The issues of a node and what is in it, in turns.
+pub(crate) fn collect_report_node<'a>(
     in_svg: bool,
+    node: &'a Value,
+    parent_values: &'a BTreeMap<String, RValue>,
+    tokens: &'a BTreeMap<String, Value>,
+    env: &'a RenderEnv,
+    report: &'a mut RenderReport,
+) -> Pin<Box<dyn Future<Output = ()> + 'a>> {
+    Box::pin(async move {
+        rest().await;
+        if matches!(
+            node.get("kind").and_then(Value::as_str),
+            Some("element" | "layer")
+        ) {
+            let around = (in_svg, parent_values);
+            let Some((values, outer)) = report_element(around, node, tokens, env, report) else {
+                return;
+            };
+            let in_svg = in_svg || node["tag"] == "svg";
+            let replaced = shared::replaced_element::replaces(node);
+            for child in drawn_children(node).filter(|_| !replaced) {
+                collect_report_node(in_svg, child, &values, tokens, env, report).await;
+            }
+            shared::leave_transform(outer);
+        } else {
+            let children = node.get("children").and_then(Value::as_array);
+            for child in children.into_iter().flatten() {
+                collect_report_node(in_svg, child, parent_values, tokens, env, report).await;
+            }
+        }
+    })
+}
+
+/// A rest during which other reports can be made: what is around the element and in the
+/// document is put aside.
+async fn rest() {
+    let (document, around) = (glyph_smoothing::leave_document(), shared::leave_placed());
+    turn().await;
+    glyph_smoothing::return_to(document);
+    shared::leave_transform(around);
+}
+
+/// The issues of the element itself. Gives its computed values and what is around the element,
+/// or nothing when its content is not reported.
+fn report_element(
+    (in_svg, parent_values): (bool, &BTreeMap<String, RValue>),
     node: &Value,
-    parent_values: &BTreeMap<String, RValue>,
     tokens: &BTreeMap<String, Value>,
     env: &RenderEnv,
     report: &mut RenderReport,
-) {
-    if matches!(
-        node.get("kind").and_then(Value::as_str),
-        Some("element" | "layer")
-    ) {
-        let start = report.mark();
-        // Layout resolves the units of fonts and query containers.
-        let units = ElementUnits::Nominal;
-        let computed = compute_style_in(node, parent_values, tokens, env, units);
-        if node.get("tag").and_then(Value::as_str)
-            == Some(dui_core::source_model::GENERATED_FIRST_LINE_TAG)
-        {
-            report_first_line(computed, report);
-            return;
-        }
-        if let Some(item) = shared::content_limits::issue(node) {
-            report.push(item);
-        }
-        for (name, reason) in shared::drawing::issues(node) {
-            report.push(issue("drawing", &name, reason, true));
-        }
-        if let Some(item) = symbol::issue(node, &computed.values, env) {
-            report.push(item);
-        }
-        if let Some(item) = group_opacity::issue(node, &computed.values) {
-            report.push(item);
-        }
-        if let Some(item) = shared::box_shadow::issue(&computed.values) {
-            report.push(item);
-        }
-        for item in &computed.issues {
-            if shared::font_values::layout_resolves(node, &item.property)
-                || shared::marker_image::drawn_by_marker(&item.property)
-                || svg_files::is_outline_attribute(node, &item.property)
-            {
-                continue;
-            }
-            report.push(item.clone());
-        }
-        report_list_marker(node, &computed.values, tokens, env, report);
-        // The painter draws some features directly, outside Div's style API.
-        let unrenderable = style_issues::style_issues(&computed.values, env);
-        let in_drawing = in_svg;
-        let in_svg = in_svg || node["tag"] == "svg";
-        if !in_drawing && node["tag"] == "svg" {
-            inline_svg::report(node, env, report);
-        }
-        let vector = in_svg.then(|| {
-            let style =
-                shared::vector_values::style(node, &computed, tokens, env, units, !in_drawing);
-            serde_json::json!({"tag": node["tag"], "style": style})
-        });
-        for item in unrenderable {
-            let place = StylePlace {
-                in_svg,
-                in_drawing,
-                node,
-                vector: vector.as_ref(),
-            };
-            report_style_issue(&place, &computed, item, env, report);
-        }
-        if shared::control_text::is_password(node)
-            && computed.declared.contains("textMask")
-            && matches!(computed.values.get("textMask"), Some(RValue::Keyword(mask)) if mask == "none")
-        {
-            report.push(unsupported("textMask", text_limits::PASSWORD));
-        }
-        // Paint transforms of ancestors reach this element's paint too.
-        let outer = shared::enter_transform(&computed.values, env, report);
-        report.settle_element(start);
-        let replaced = shared::replaced_element::replaces(node);
-        for child in drawn_children(node).filter(|_| !replaced) {
-            collect_report_node(in_svg, child, &computed.values, tokens, env, report);
-        }
-        shared::leave_transform(outer);
-    } else {
-        for child in node
-            .get("children")
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-        {
-            collect_report_node(in_svg, child, parent_values, tokens, env, report);
-        }
+) -> Option<(BTreeMap<String, RValue>, shared::Placed)> {
+    let start = report.mark();
+    // Layout resolves the units of fonts and query containers.
+    let units = ElementUnits::Nominal;
+    let computed = compute_style_in(node, parent_values, tokens, env, units);
+    if node.get("tag").and_then(Value::as_str)
+        == Some(dui_core::source_model::GENERATED_FIRST_LINE_TAG)
+    {
+        report_first_line(computed, report);
+        return None;
     }
+    if let Some(item) = shared::content_limits::issue(node) {
+        report.push(item);
+    }
+    for (name, reason) in shared::drawing::issues(node) {
+        report.push(issue("drawing", &name, reason, true));
+    }
+    if let Some(item) = symbol::issue(node, &computed.values, env) {
+        report.push(item);
+    }
+    if let Some(item) = group_opacity::issue(node, &computed.values) {
+        report.push(item);
+    }
+    if let Some(item) = shared::box_shadow::issue(&computed.values) {
+        report.push(item);
+    }
+    for item in &computed.issues {
+        if shared::font_values::layout_resolves(node, &item.property)
+            || shared::marker_image::drawn_by_marker(&item.property)
+            || svg_files::is_outline_attribute(node, &item.property)
+        {
+            continue;
+        }
+        report.push(item.clone());
+    }
+    report_list_marker(node, &computed.values, tokens, env, report);
+    // The painter draws some features directly, outside Div's style API.
+    let unrenderable = style_issues::style_issues(&computed.values, env);
+    let in_drawing = in_svg;
+    let in_svg = in_svg || node["tag"] == "svg";
+    if !in_drawing && node["tag"] == "svg" {
+        inline_svg::report(node, env, report);
+    }
+    let vector = in_svg.then(|| {
+        let style = shared::vector_values::style(node, &computed, tokens, env, units, !in_drawing);
+        serde_json::json!({"tag": node["tag"], "style": style})
+    });
+    for item in unrenderable {
+        let place = StylePlace {
+            in_svg,
+            in_drawing,
+            node,
+            vector: vector.as_ref(),
+        };
+        report_style_issue(&place, &computed, item, env, report);
+    }
+    if shared::control_text::is_password(node)
+        && computed.declared.contains("textMask")
+        && matches!(computed.values.get("textMask"), Some(RValue::Keyword(mask)) if mask == "none")
+    {
+        report.push(unsupported("textMask", text_limits::PASSWORD));
+    }
+    // Paint transforms of ancestors reach this element's paint too.
+    let outer = shared::enter_transform(&computed.values, env, report);
+    report.settle_element(start);
+    Some((computed.values, outer))
 }
 
 /// CSS Pseudo-Elements 4 §2.2: the first-line style changes only the first line. The
@@ -566,12 +592,13 @@ pub(crate) fn unproven_color_scheme_issue() -> RenderIssue {
 
 /// What the painter cannot draw, or draws only in part, in `model`.
 pub fn analyze_model(model: &Value, env: &RenderEnv) -> RenderReport {
-    let settled = settled::settled(model);
-    analyze_settled(settled.as_ref().unwrap_or(model), env)
+    finish(report_in_turns(model, env, true))
 }
 
-/// The same for a model that is settled already.
-pub(crate) fn analyze_settled(model: &Value, env: &RenderEnv) -> RenderReport {
+/// The same in turns. A model that is settled already does not `settle`.
+pub(crate) async fn report_in_turns(model: &Value, env: &RenderEnv, settles: bool) -> RenderReport {
+    let settled = settles.then(|| settled::settled(model)).flatten();
+    let model = settled.as_ref().unwrap_or(model);
     let mut report = RenderReport::default();
     let effective_env = render_env_for_model(model, env);
     let tokens = collect_tokens(model);
@@ -591,7 +618,8 @@ pub(crate) fn analyze_settled(model: &Value, env: &RenderEnv) -> RenderReport {
             &tokens,
             &effective_env,
             &mut report,
-        );
+        )
+        .await;
         inline_svg::page_references::report(root, &mut report);
     }
     glyph_smoothing::leave_document();

@@ -27,11 +27,11 @@ fn laid_out(root: sm::Node) -> (BoxTree, LengthUnitsById) {
         zoom: None,
         color_scheme: None,
     };
-    layout_model_with_units(
+    crate::turns::finish(layout_model_with_units(
         &test_model(root),
         &input,
         &mut DeterministicTextMeasurer::default(),
-    )
+    ))
     .expect("layout")
 }
 

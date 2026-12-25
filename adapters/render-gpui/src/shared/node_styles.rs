@@ -15,10 +15,15 @@ use crate::{
     resolve_style_value, top_layer::Opacity,
 };
 use dui_core::source_model::{self as sm};
-use dui_layout::{LengthUnitsById, drawing_text::DrawingTextLayouts};
+use dui_layout::{
+    LengthUnitsById,
+    drawing_text::DrawingTextLayouts,
+    turns::{finish, turn},
+};
 use serde_json::{Value, json};
 use std::{
     collections::{BTreeMap, BTreeSet},
+    pin::Pin,
     rc::Rc,
     sync::Arc,
 };
@@ -160,34 +165,38 @@ struct Document<'a> {
     env: &'a RenderEnv,
 }
 
-fn collect_shared_styles(
-    node: &Value,
-    inherited: Inherited<'_>,
-    document: Document<'_>,
-    context: &mut SharedPaintContext,
-) {
-    // The first letter sits inside the element that holds the first text, as layout puts
-    // it, and inherits colour, opacity and decorations from there (CSS Pseudo 4 §2.3).
-    if node.pointer("/generatedBoxes/firstLetter").is_some()
-        && let Some(attached) = attached_first_letter(node)
-    {
-        return collect_shared_styles(&attached, inherited, document, context);
-    }
-    match node.get("kind").and_then(Value::as_str).unwrap_or_default() {
-        "element" | "layer" => collect_element(node, inherited, document, context),
-        "text" | "placeholder" => collect_leaf(node, inherited, context),
-        "fragment" => {
-            for child in node
-                .get("children")
-                .and_then(Value::as_array)
-                .into_iter()
-                .flatten()
-            {
-                collect_shared_styles(child, inherited, document, context);
-            }
+/// Collects a node and what is in it, in turns.
+fn collect_shared_styles<'a>(
+    node: &'a Value,
+    inherited: Inherited<'a>,
+    document: Document<'a>,
+    context: &'a mut SharedPaintContext,
+) -> Pin<Box<dyn Future<Output = ()> + 'a>> {
+    Box::pin(async move {
+        turn().await;
+        // The first letter sits inside the element that holds the first text, as layout puts
+        // it, and inherits colour, opacity and decorations from there (CSS Pseudo 4 §2.3).
+        if node.pointer("/generatedBoxes/firstLetter").is_some()
+            && let Some(attached) = attached_first_letter(node)
+        {
+            return collect_shared_styles(&attached, inherited, document, context).await;
         }
-        _ => {}
-    }
+        match node.get("kind").and_then(Value::as_str).unwrap_or_default() {
+            "element" | "layer" => collect_element(node, inherited, document, context).await,
+            "text" | "placeholder" => collect_leaf(node, inherited, context),
+            "fragment" => {
+                for child in node
+                    .get("children")
+                    .and_then(Value::as_array)
+                    .into_iter()
+                    .flatten()
+                {
+                    collect_shared_styles(child, inherited, document, context).await;
+                }
+            }
+            _ => {}
+        }
+    })
 }
 
 fn collect_leaf(node: &Value, inherited: Inherited<'_>, context: &mut SharedPaintContext) {
@@ -219,7 +228,7 @@ fn element_units<'u>(units: &'u LengthUnitsById, node: &Value) -> ElementUnits<'
         .map_or(ElementUnits::Unknown, ElementUnits::Layout)
 }
 
-fn collect_element(
+async fn collect_element(
     node: &Value,
     inherited: Inherited<'_>,
     document: Document<'_>,
@@ -297,7 +306,7 @@ fn collect_element(
         if let Some(id) = id {
             collect_parents(child, id, context);
         }
-        collect_shared_styles(child, handed_down, document, context);
+        collect_shared_styles(child, handed_down, document, context).await;
     }
     if effect.is_some() {
         context.effect_chain.pop();
@@ -414,11 +423,16 @@ pub(super) fn paint_context(
 ) -> Option<SharedPaintContext> {
     let settled = crate::settled::settled(model);
     let model = settled.as_ref().unwrap_or(model);
-    settled_paint_context(model, env, component, (units, drawing_text))
+    finish(settled_paint_context(
+        model,
+        env,
+        component,
+        (units, drawing_text),
+    ))
 }
 
-/// The same for a model that is settled already.
-pub(super) fn settled_paint_context(
+/// The same for a model that is settled already, in turns.
+pub(super) async fn settled_paint_context(
     model: &Value,
     env: &RenderEnv,
     component: Option<&str>,
@@ -455,7 +469,8 @@ pub(super) fn settled_paint_context(
             env,
         },
         &mut context,
-    );
+    )
+    .await;
     context.styles.settle();
     context.drawings.settle();
     Some(context)
