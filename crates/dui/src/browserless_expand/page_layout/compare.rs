@@ -21,6 +21,56 @@ fn boxes<'a>(node: &'a BoxNode, out: &mut BTreeMap<&'a str, Vec<Rect>>) {
     }
 }
 
+/// Study: every field of every box, by name: how many differ and by how much at most.
+fn fields(
+    path: &str,
+    a: &serde_json::Value,
+    b: &serde_json::Value,
+    out: &mut BTreeMap<String, (usize, f64, String)>,
+) {
+    use serde_json::Value::{Array, Null, Number, Object};
+    match (a, b) {
+        (Object(x), Object(y)) => {
+            for key in x.keys().chain(y.keys().filter(|key| !x.contains_key(*key))) {
+                let path = if key == "children" {
+                    String::new()
+                } else {
+                    format!("{path}.{key}")
+                };
+                fields(
+                    &path,
+                    x.get(key).unwrap_or(&Null),
+                    y.get(key).unwrap_or(&Null),
+                    out,
+                );
+            }
+        }
+        (Array(x), Array(y)) if x.len() == y.len() => {
+            for (x, y) in x.iter().zip(y) {
+                fields(path, x, y, out);
+            }
+        }
+        (Number(x), Number(y)) => {
+            let by = (x.as_f64().unwrap_or(0.) - y.as_f64().unwrap_or(0.)).abs();
+            if by > 1e-9 {
+                let entry = out.entry(path.to_owned()).or_default();
+                entry.0 += 1;
+                if by > entry.1 {
+                    entry.1 = by;
+                    entry.2 = format!("{x} {y}");
+                }
+            }
+        }
+        _ if a == b => {}
+        _ => {
+            let entry = out.entry(path.to_owned()).or_default();
+            entry.0 += 1;
+            entry.1 = f64::INFINITY;
+            entry.2 = format!("{a} {b}").chars().take(160).collect();
+        }
+    }
+}
+
 fn order<'a>(node: &'a Node, ids: &mut Vec<&'a str>) {
     ids.push(node.id());
     for child in node.children() {
@@ -134,6 +184,11 @@ fn compare_layouts() {
         result["width"] = json!(input.width);
         result["serverMedianUs"] = json!(times[repeats / 2]);
         println!("{result}");
+        let mut differing = BTreeMap::new();
+        let trees =
+            [&server.tree.root, &viewer.root].map(|root| serde_json::to_value(root).expect("tree"));
+        fields("", &trees[0], &trees[1], &mut differing);
+        println!("FIELDS {file} {differing:?}");
     }
 }
 
