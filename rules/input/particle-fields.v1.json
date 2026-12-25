@@ -1,0 +1,38 @@
+{
+  "layer": [
+    "emitterCells", "emitterPosition", "emitterZPosition", "emitterSize", "emitterDepth",
+    "emitterShape", "emitterMode", "renderMode", "preservesDepth", "seed", "birthRate",
+    "lifetime", "scale", "velocity", "spin", "yAxis"
+  ],
+  "cell": [
+    "birthRate", "lifetime", "velocity", "spin", "scale", "color", "emitterCells",
+    "isEnabled", "enabled", "name", "contents", "contentsScale", "contentsRect",
+    "magnificationFilter", "minificationFilter", "minificationFilterBias"
+  ],
+  "attributes": {
+    "lifetimeRange": ["lifetimeRange", "number"],
+    "velocityRange": ["speedRange", "number"],
+    "emissionLongitude": ["direction", "radians"],
+    "emissionLatitude": ["elevation", "negativeRadians"],
+    "emissionRange": ["cone", "radians"],
+    "spinRange": ["spinRange", "radians"],
+    "xAcceleration": ["accelerationX", "number"],
+    "yAcceleration": ["accelerationY", "number"],
+    "zAcceleration": ["accelerationZ", "number"],
+    "scaleRange": ["scaleRange", "number"],
+    "scaleSpeed": ["scaleSpeed", "number"]
+  },
+  "modes": {
+    "volume": {},
+    "outline": { "outline": true },
+    "surface": { "on": "sides" },
+    "points": { "on": "corners" }
+  },
+  "orders": {
+    "unordered": {},
+    "oldestFirst": {},
+    "oldestLast": { "order": "newest-first" },
+    "backToFront": { "order": "farthest-first" },
+    "additive": { "additive": true }
+  }
+}

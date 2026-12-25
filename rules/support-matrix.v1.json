@@ -15,6 +15,7 @@
       "rules/input/motion.v1.json",
       "rules/input/native-surroundings.v1.json",
       "rules/input/native.v1.json",
+      "rules/input/particle-fields.v1.json",
       "rules/input/shaders.v1.json",
       "rules/input/theme-colors.v1.json"
     ],
@@ -43219,7 +43220,7 @@
   ],
   "summary": {
     "chromePropertiesMeasured": 733,
-    "inputConverterRegistryEntries": 16,
+    "inputConverterRegistryEntries": 17,
     "modelProperties": 552,
     "modelPropertiesWithoutRendererSupport": 64,
     "renderers": {

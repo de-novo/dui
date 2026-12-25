@@ -7,7 +7,7 @@ import { Missing } from "./missing-fact.mjs";
 import { isColor } from "./native-shapes.mjs";
 import { resolveValues } from "./native-values.mjs";
 import { axisGradient } from "./style-facts.mjs";
-import { pathOutline } from "./vector-outline.mjs";
+import { pathOutline } from "./drawing.mts";
 
 const dp = (value) => ({ value, unit: "dp" });
 const isOpaque = (color) => isColor(color) && color[3] === 255;
