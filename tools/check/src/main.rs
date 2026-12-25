@@ -2,6 +2,7 @@
 #![deny(clippy::unwrap_used, clippy::wildcard_enum_match_arm)]
 mod additive;
 mod catalog;
+mod column;
 mod deps;
 mod independence;
 mod licenses;
@@ -33,6 +34,8 @@ fn run() -> Result {
     match args.first().map(String::as_str) {
         Some("version") => version::check(args.iter().any(|s| s == "--published")),
         Some("deps") => deps::check(),
+        Some("column") => column::run(args.iter().any(|s| s == "--write"), args.iter().any(|s| s == "--list")),
+        Some("column-docs") => column::update(args.iter().any(|s| s == "--check")),
         Some("matrix") => matrix::run(args.iter().any(|s| s == "--check")),
         Some("model") => schema::check(),
         Some("additive") => additive::check(),
@@ -43,7 +46,7 @@ fn run() -> Result {
             independence::check()
         }
         Some("independence") => independence::check(),
-        _ => Err("usage: dui-check version [--published] | style | matrix [--check] | model | additive | deps | independence | catalog [--write] | licenses".into()),
+        _ => Err("usage: dui-check version [--published] | style | matrix [--check] | model | additive | column [--write | --list] | column-docs [--check] | deps | independence | catalog [--write] | licenses".into()),
     }
 }
 

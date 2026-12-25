@@ -64,8 +64,8 @@ jobs:
       - run: npm run support:matrix -- --check
       - name: Check the GPUI column and its documents against the picture verdicts
         run: |
-          node adapters/render-gpui/scripts/check-column.mjs
-          node adapters/render-gpui/scripts/update-docs.mjs --check
+          npm run check:column
+          npm run docs:column -- --check
       - name: Validate the versioned source model
         run: npm run check:source-model
       - name: Run html5lib tokenizer conformance tests
