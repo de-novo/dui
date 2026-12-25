@@ -1,6 +1,6 @@
 // Properties of the model itself, for a rule whose result no input of the platform states. An
 // input of another platform is no stand-in: what it writes can change with that platform.
-import { hex } from "./native-shapes.mjs";
+import { hex } from "./inputs.mts";
 import { sixDecimals } from "./rust.mts";
 
 /** One property for the element, or for the part `on` of it. */

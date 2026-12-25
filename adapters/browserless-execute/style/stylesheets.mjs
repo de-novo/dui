@@ -73,7 +73,7 @@ export function cssomStylesheetText(sheet) {
     const parts = [...rules].map(ruleText);
     // `@import` rules stay in the serialized text; expansion resolves them against the
     // remote stylesheet input or keeps the sheet unknown.
-    return { status: 'readable', cssText: parts.join('\n'), ruleCount: parts.length };
+    return { status: 'readable', cssText: parts.join('\n') };
   } catch (error) {
     return { status: 'unreadable', reason: `cssRules could not be serialized: ${error instanceof Error ? error.message : String(error)}` };
   }
@@ -95,18 +95,11 @@ function styleElementText(node) {
 }
 
 export function styleElementEvidence(node, sheet) {
-  const evidence = cssomStylesheetText(sheet);
   const text = styleElementText(node);
   if (text.status !== 'readable') return text;
-  if (!sheet || !cssomModifiedSheets.has(sheet)) {
-    return {
-      status: 'readable',
-      cssText: text.cssText,
-      ruleCount: evidence.ruleCount,
-      unsupportedReason: evidence.unsupportedReason,
-      source: 'element-text',
-    };
-  }
+  // Writing out the rules of a sheet takes long, and nobody reads them while it is unchanged.
+  if (!sheet || !cssomModifiedSheets.has(sheet)) return { ...text, source: 'element-text' };
+  const evidence = cssomStylesheetText(sheet);
   if (evidence.status === 'readable') return evidence;
   return {
     ...evidence,

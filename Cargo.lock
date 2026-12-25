@@ -280,7 +280,6 @@ dependencies = [
  "regex",
  "roxmltree",
  "rusqlite",
- "rustybuzz",
  "serde",
  "serde_json",
  "sha2",
@@ -289,6 +288,7 @@ dependencies = [
  "tree-sitter",
  "tree-sitter-javascript",
  "tree-sitter-typescript",
+ "ttf-parser",
  "url",
 ]
 
