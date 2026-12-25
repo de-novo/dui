@@ -14,7 +14,7 @@
 #[cfg(test)]
 mod tests;
 
-use dui_core::source_model::SourceModel;
+use dui_core::source_model::{SourceModel, unshared_text};
 use dui_render_gpui::{
     Card, Pace, RenderEnv, begin_frame, card_env, flatten_layout_evidence, know_font_files,
     painted_texts, register_text_system, weight_faces,
@@ -107,9 +107,10 @@ impl Render for Sheet {
     }
 }
 
-/// The model, when `dui-core` accepts it. A model the core rejects is never drawn, so a
-/// picture cannot stand for a model no viewer would show.
+/// The model, when `dui-core` accepts it, also in the form in which `dui open` sends it. A model
+/// the core rejects is never drawn, so a picture cannot stand for a model no viewer would show.
 fn valid_model(text: &str) -> Result<Value, String> {
+    let text = &*unshared_text(text)?;
     if let Err(errors) = SourceModel::from_json(text) {
         let first = errors.first().map_or_else(
             || "validation failed".to_owned(),
