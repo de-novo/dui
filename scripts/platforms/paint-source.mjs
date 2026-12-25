@@ -20,7 +20,7 @@
 // `antialias` and `dither` are the paint's settings of the same names.
 
 import { color } from "../../adapters/native-map/rust.mts";
-import { meshSource } from "../../adapters/native-map/mesh-gradient.mjs";
+import { meshSource } from "../../adapters/native-map/drawing.mts";
 
 const TILES = {
   clamp: "pad",
@@ -172,6 +172,8 @@ function tiledImage(shader, nested) {
   };
 }
 
+export const solidColor = (paint = {}) => paint.shader ? undefined : (paint.color ?? [0, 0, 0, 255]);
+
 /**
  * The paint source of a paint, or the reason there is none. `nested` converts the recorded
  * drawing of a picture and `blends` are the blend modes of the model.
@@ -179,7 +181,7 @@ function tiledImage(shader, nested) {
 export function paintSource(paint, { nested, blends }) {
   const shader = paint.shader;
   if (!shader) {
-    const c = color(paint.color ?? [0, 0, 0, 255]);
+    const c = color(solidColor(paint));
     return c ? { kind: "color", color: c } : "its color is not a recorded color";
   }
   switch (shader.kind) {

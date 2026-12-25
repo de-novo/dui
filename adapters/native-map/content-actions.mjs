@@ -1,4 +1,5 @@
 // What each kind of rule in rules/input/content.v1.json does with the value of an argument.
+import { meshView, partImageActions, particles } from "./drawing.mts";
 import { isDeepStrictEqual } from "node:util";
 import { attachedImageActions } from "./attached-images.mjs";
 import { acceleratorKeys, acceleratorOf, keySigns } from "./accelerators.mjs";
@@ -21,10 +22,7 @@ import { gtkFontsActions } from "./gtk-fonts.mjs";
 import { pagedRowsActions } from "./paged-rows.mjs";
 import { panelListActions } from "./panel-lists.mjs";
 import { pangoMarkup } from "./pango-markup.mjs";
-import { meshView } from "./mesh-gradient.mjs";
 import { pagePictureActions } from "./page-pictures.mjs";
-import { partImageActions } from "./part-images.mjs";
-import { particles } from "./particle-facts.mjs";
 import { plainButtonActions } from "./plain-buttons.mjs";
 import { sharedItems } from "./shared-items.mjs";
 import { card, sharePreview } from "./share-previews.mjs";

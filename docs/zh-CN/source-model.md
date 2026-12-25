@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-25 路径读取和几何运算已移至 `crates/dui-native-map/src/drawing/path.rs` 和 `crates/dui-native-map/src/drawing/geometry.rs`。
 > 2026-12-25 圆角超椭圆的指数表位于 `rules/superellipse.v1.json`。
 > 2026-12-25：英文版新增了规则：执行页面时，框架若指向同一应用的界面，则执行该界面并存入 `embeddedDocument`。本译文尚未同步。
 > 2026-12-25：英文版新增了按各属性实测的关键词和长度判定 `@supports` 条件的规则。本翻译尚未同步。
