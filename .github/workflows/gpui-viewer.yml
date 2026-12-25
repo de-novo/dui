@@ -12,6 +12,7 @@ on:
       - "scripts/verify-gpui-viewer.mts"
       - "scripts/check-viewer.mts"
       - "scripts/check-viewer-renders.mts"
+      - "scripts/check-viewer-at-rest.mts"
       - "scripts/check-diff.mts"
       - "scripts/check-i18n.mts"
       - "scripts/check-comments.mts"
@@ -34,6 +35,7 @@ on:
       - "scripts/verify-gpui-viewer.mts"
       - "scripts/check-viewer.mts"
       - "scripts/check-viewer-renders.mts"
+      - "scripts/check-viewer-at-rest.mts"
       - "scripts/check-diff.mts"
       - "scripts/check-i18n.mts"
       - "scripts/check-comments.mts"
@@ -102,6 +104,7 @@ jobs:
           export DUI_VIEWER=gpui
           npm run check:viewer
           npm run check:viewer-renders
+          node scripts/check-viewer-at-rest.mts
           npm run check:diff
           npm run check:i18n
           npm run check:comments

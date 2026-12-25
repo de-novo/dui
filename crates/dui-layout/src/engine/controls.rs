@@ -106,6 +106,7 @@ pub(super) fn natural(
 ) -> ControlIntrinsic {
     let zoom = positive_zoom(env.zoom);
     let known = |width: f64, height: f64| ControlIntrinsic {
+        fallback_width: None,
         width: Ok(width),
         height: Ok(height),
     };
@@ -141,28 +142,23 @@ pub(super) fn natural(
                 let digits = number_characters(live(element));
                 let spin = if digits.is_some() { SPIN_BUTTON } else { 0.0 };
                 let characters = digits.map_or(20.0, |digits| digits as f64);
-                let width = if sized_by_text(style) {
-                    Ok(control.shown_text() + SPIN_BUTTON)
+                if sized_by_text(style) {
+                    ControlIntrinsic {
+                        width: Ok(control.shown_text() + SPIN_BUTTON),
+                        fallback_width: None,
+                        height: control.line(true),
+                    }
                 } else {
-                    control.characters(characters).map(|width| width + spin)
-                };
-                ControlIntrinsic {
-                    width,
-                    height: control.line(true),
+                    control.characters(Some(characters), spin)
                 }
             }
             Some(InputKind::Text | InputKind::Search) if sized_by_text(style) => ControlIntrinsic {
                 width: Ok(control.shown_text()),
+                fallback_width: None,
                 height: control.line(true),
             },
             Some(InputKind::Text | InputKind::Search) => {
-                let size = positive_integer(element, "size").unwrap_or(Some(20.0));
-                ControlIntrinsic {
-                    width: size
-                        .ok_or_else(|| "input size is not proven".to_owned())
-                        .and_then(|size| control.characters(size)),
-                    height: control.line(true),
-                }
+                control.characters(positive_integer(element, "size").unwrap_or(Some(20.0)), 0.)
             }
             Some(InputKind::Image) => match picture(element) {
                 Some((width, height)) => known(width * zoom, height * zoom),
@@ -257,11 +253,38 @@ impl Control<'_> {
 
     /// HTML §15.5.6: the width of this many characters is the average width of the font for
     /// all but one and its widest character for the last.
-    fn characters(&mut self, count: f64) -> Result<f64, String> {
-        self.measurer
-            .field_character_widths(&self.text)
-            .map(|(average, widest)| (average * count + (widest - average).max(0.0)).ceil())
-            .ok_or_else(|| CONTROL_AVERAGE_CHAR_WIDTH_UNPROVEN.to_owned())
+    fn characters(&mut self, count: Option<f64>, spin: f64) -> ControlIntrinsic {
+        let height = self.line(true);
+        self.field(
+            count.ok_or("input size is not proven"),
+            height,
+            |count, average, widest| (average * count + (widest - average).max(0.0)).ceil() + spin,
+        )
+    }
+
+    fn field(
+        &mut self,
+        count: Result<f64, &str>,
+        height: Result<f64, String>,
+        width_of: impl Fn(f64, f64, f64) -> f64,
+    ) -> ControlIntrinsic {
+        let mut fallback_width = None;
+        let width = count.and_then(|n| {
+            let width = |(average, widest)| width_of(n, average, widest);
+            if let Some(metrics) = self.measurer.field_character_widths(&self.text) {
+                return Ok(width(metrics));
+            }
+            fallback_width = self
+                .measurer
+                .fallback_field_character_widths(&self.text)
+                .map(width);
+            Err(CONTROL_AVERAGE_CHAR_WIDTH_UNPROVEN)
+        });
+        ControlIntrinsic {
+            width: width.map_err(str::to_owned),
+            fallback_width,
+            height,
+        }
     }
 
     fn width(&mut self, text: &str) -> f64 {
@@ -294,27 +317,23 @@ impl Control<'_> {
     fn text_area(&mut self) -> ControlIntrinsic {
         let columns = positive_integer(self.element, "cols").unwrap_or(Some(20.0));
         let rows = positive_integer(self.element, "rows").unwrap_or(Some(2.0));
+        let height = match rows {
+            None => Err("textarea rows count is not proven".to_owned()),
+            Some(rows) => self.line(false).and_then(|line| {
+                let height = rows * line;
+                if height.is_finite() {
+                    Ok(height.max(0.0))
+                } else {
+                    Err("textarea rows height is not finite".to_owned())
+                }
+            }),
+        };
         // Zoom does not enlarge the bars of the system.
-        let bar = AREA_BAR;
-        let average = self.measurer.field_character_widths(&self.text);
-        ControlIntrinsic {
-            width: match (columns, average) {
-                (None, _) => Err("textarea cols count is not proven".to_owned()),
-                (_, None) => Err(CONTROL_AVERAGE_CHAR_WIDTH_UNPROVEN.to_owned()),
-                (Some(columns), Some((average, _))) => Ok((average * columns).ceil() + bar),
-            },
-            height: match rows {
-                None => Err("textarea rows count is not proven".to_owned()),
-                Some(rows) => self.line(false).and_then(|line| {
-                    let height = rows * line;
-                    if height.is_finite() {
-                        Ok(height.max(0.0))
-                    } else {
-                        Err("textarea rows height is not finite".to_owned())
-                    }
-                }),
-            },
-        }
+        self.field(
+            columns.ok_or("textarea cols count is not proven"),
+            height,
+            |columns, average, _| (average * columns).ceil() + AREA_BAR,
+        )
     }
 
     /// The button and 34 digits of the text beside it.
@@ -322,6 +341,7 @@ impl Control<'_> {
         let digit = self.measurer.font_metrics(&self.text).zero_advance;
         let line = self.normal_line();
         ControlIntrinsic {
+            fallback_width: None,
             width: digit
                 .map(|digit| (34.0 * digit).ceil())
                 .ok_or_else(|| "the width of a digit is unknown".to_owned()),
@@ -335,6 +355,7 @@ impl Control<'_> {
         let label = value_of(self.element)
             .unwrap_or_else(|| default_button_label(kind.as_deref()).to_owned());
         ControlIntrinsic {
+            fallback_width: None,
             width: Ok(self.width(&label)),
             height: self.normal_line(),
         }
@@ -358,6 +379,7 @@ impl Control<'_> {
         }
         let icon = date_time_icon(kind, self.text.font.size, self.zoom);
         ControlIntrinsic {
+            fallback_width: None,
             width: Ok(fields.ceil() + icon.start_margin + icon.side + 2.0 * icon.padding),
             height: self
                 .line(true)
@@ -383,6 +405,7 @@ impl Control<'_> {
         }
         let arrow = if self.plain() { 0.0 } else { MENU_ARROW };
         ControlIntrinsic {
+            fallback_width: None,
             width: Ok(widest.ceil() + arrow * self.zoom),
             height: self
                 .option_line()
@@ -402,6 +425,7 @@ impl Control<'_> {
         }
         self.text.font.weight = regular;
         ControlIntrinsic {
+            fallback_width: None,
             width: Ok(widest),
             height: self
                 .option_line()
@@ -523,12 +547,15 @@ pub const CONTROL_AVERAGE_CHAR_WIDTH_UNPROVEN: &str = "control-average-char-widt
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct ControlIntrinsic {
     pub(super) width: Result<f64, String>,
+    /// Substitute geometry for an unproven width. Keep the reason in width.
+    pub(super) fallback_width: Option<f64>,
     pub(super) height: Result<f64, String>,
 }
 
 impl ControlIntrinsic {
     fn unproven(reason: &str) -> Self {
         Self {
+            fallback_width: None,
             width: Err(reason.to_owned()),
             height: Err(reason.to_owned()),
         }

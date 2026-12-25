@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   buildSupportMatrix,
+  chromeTestable,
   effectForCssProperty,
   formatGpuiViewerCell,
   renderSupportMatrixMarkdown,
@@ -321,4 +322,31 @@ test("buildSupportMatrix keeps viewerCssProperty null after the Canvas viewer re
   const markdown = renderSupportMatrixMarkdown(matrix);
   assert.match(markdown, /- Canvas viewer: removed with `apps\/canvas`/);
   assert.doesNotMatch(markdown, /\| Canvas viewer \|/);
+});
+
+test("chromeTestable leaves out only the cells no picture of Chrome can test", () => {
+  const unproven = (cell: string, detail: string) => ({
+    cell,
+    status: "unsupported",
+    reason: "no-official-renderer-proof",
+    detail,
+  });
+  assert.deepEqual(
+    chromeTestable([
+      { cell: "style.a=x", status: "supported" },
+      { cell: "style.a=y", status: "unsupported", reason: "assertion-failed", detail: "differs" },
+      { cell: "style.a=unresolved", status: "unsupported", reason: "placeholder-only" },
+      unproven(
+        "style.b=native",
+        "Chrome cannot draw this value, so no picture of Chrome proves it",
+      ),
+      unproven(
+        "style.b=mode",
+        "the web renderer's picture of this value differs from Chrome's own drawing",
+      ),
+      unproven("style.b=other", "no reason this function knows"),
+      { cell: "node.tag=div", status: "unsupported", reason: "placeholder-only" },
+    ]),
+    { supported: 1, total: 3, placeholder: 1, noWebForm: 1, referenceCannotDraw: 1 },
+  );
 });
