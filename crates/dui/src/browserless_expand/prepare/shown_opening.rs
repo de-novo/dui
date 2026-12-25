@@ -7,7 +7,7 @@ use super::{
         shown_state::{EmptyPage, draws, in_state, label},
     },
     follow::{self, ServedStep, Take},
-    kept::{self, KeptDocument},
+    kept::{self, KeptDocument, StaysOpen},
 };
 use dui_core::source_model::{ShownState, SourceModel};
 use dui_ports::FollowEnd;
@@ -48,6 +48,44 @@ pub fn load_served_model(
         })
     })?;
     Ok(shown.end.map(|document| document.showing(shown.state)))
+}
+
+impl KeptDocument {
+    /// Follows the document as [`served_model`] follows one that it opens. A picture that
+    /// `is_drawn` of it needs no other one while the server has nothing else.
+    pub(crate) fn follow(
+        &self,
+        model: &SourceModel,
+        request: &PrepareModelRequest<'_>,
+        page: StaysOpen,
+        is_drawn: bool,
+        take: Take<'_>,
+    ) -> Result<FollowEnd, String> {
+        let mut is_outdated = false;
+        let end = match self.shown() {
+            Some(state) => {
+                let mut other = OtherState::default();
+                let end = in_state(request, &state.name, |request| {
+                    self.reopen(model, request, page, is_drawn, &mut |step| {
+                        other.goes_on_after(step, request, state, take)
+                    })
+                });
+                is_outdated = other.is_outdated || !other.is_shown;
+                end
+            }
+            None => self.reopen(model, request, page, is_drawn, &mut |step| {
+                if let ServedStep::Settled(own, _) = &step {
+                    is_outdated = request.state.is_none() && EmptyPage::of(own).is_some();
+                }
+                !is_outdated && take(step)
+            }),
+        };
+        // Which state draws now is found out from the default, which has a page of its own.
+        end.map(|end| match is_outdated {
+            true => FollowEnd::Renewed,
+            false => end,
+        })
+    }
 }
 
 /// The end of a page, and which state it was in.

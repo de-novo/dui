@@ -26,7 +26,7 @@ pub use launch::{LaunchOptions, is_safe_key};
 
 use crate::RenderEnv;
 pub use archive::{
-    Archive, ChoiceKind, ListControl, Reader, Reading, SourceInputs, StateRequest, Surface,
+    Archive, ChoiceKind, Drawing, ListControl, Reader, Reading, SourceInputs, StateRequest, Surface,
 };
 use camera::{Camera, Pos, Rect};
 pub use evidence::{CommentList, DiffReport};
@@ -251,12 +251,16 @@ pub struct Viewer {
     next_frame: next_frame::NextFrame,
     /// Whether screens in view wait for their layout, as of the last one that was drawn.
     laying_out: bool,
+    /// Whether one of them is laid out as soon as nothing else is to do.
+    layout_due: bool,
     /// Whether the report of every drawn screen is wanted, not only of the inspected one.
     all_reports: bool,
     /// What the renderer could not draw on each card the last time it was painted, by
     /// archive generation and card.
     paint_failures: std::cell::RefCell<BTreeMap<(u64, usize), Vec<crate::raster::Failure>>>,
     live: live::LiveScreens,
+    /// Whether the server's picture of a screen in view is on its way.
+    live_awaited: bool,
 }
 
 impl Viewer {
@@ -369,9 +373,11 @@ impl Viewer {
             status,
             next_frame: Default::default(),
             laying_out: false,
+            layout_due: false,
             all_reports: false,
             paint_failures: Default::default(),
             live: live::LiveScreens::default(),
+            live_awaited: false,
         }
     }
 

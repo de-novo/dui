@@ -1,7 +1,13 @@
 //! What is known about each screen of the run: its picture, whether that is what the server has
 //! now, and what it was made of.
 
-use super::{Cancel, Condition, Frame, Outcome};
+mod mistakes;
+
+use self::mistakes::Mistakes;
+use super::{
+    Cancel, Condition, Frame, Outcome,
+    kept::{Job, Restylable},
+};
 use crate::{
     restyle::{Restyle, SheetSwaps},
     served_changes::{Harmless, Recorded, ServedAnswers},
@@ -69,24 +75,13 @@ pub(super) struct Picture {
     pub(super) times: Value,
 }
 
-/// A page that was loaded once, to be drawn again with other stylesheets.
-pub(super) trait Restylable: Send + Sync {
-    /// Whether a change can reach an element of the page.
-    fn reached_by(&self, restyle: &Restyle) -> bool;
-
-    /// Whether the last picture has another size of something than the page was told: its
-    /// scripts may do something else.
-    fn is_refuted(&self) -> bool;
-
-    fn restyled(&self, swaps: &SheetSwaps) -> Result<(Arc<[u8]>, Value), String>;
-}
-
-/// How a waiting screen gets its next picture.
-pub(super) enum Job {
-    /// Its page runs afresh.
-    Load,
-    /// Only stylesheets changed since its page was loaded.
-    Restyle(Arc<dyn Restylable>, SheetSwaps),
+/// What to say about a saved file that the page of a screen did not hear of.
+#[derive(Clone, Debug, PartialEq)]
+pub(super) enum Note {
+    /// The page is not open yet.
+    Opening(String),
+    /// The page is open, and the server sent it nothing.
+    Silent(String),
 }
 
 struct Screen {
@@ -94,7 +89,7 @@ struct Screen {
     revision: u64,
     condition: Condition,
     /// What to say about a file that was saved after the picture, without a word of the server.
-    silence: Option<String>,
+    silence: Option<Note>,
     picture: Option<Picture>,
     /// What the picture was made of, or the same program at other addresses.
     inputs: ServedInputs,
@@ -107,6 +102,8 @@ struct Screen {
     waiting: Vec<Arc<Restyle>>,
     /// The scripts of the page may do something else since a size that they read changed.
     unconfirmed: bool,
+    /// Whether it was loaded before. When it waits then, somebody changed something of it.
+    loaded: bool,
 }
 
 impl Screen {
@@ -122,6 +119,7 @@ impl Screen {
             swaps: SheetSwaps::default(),
             waiting: Vec::new(),
             unconfirmed: false,
+            loaded: false,
         }
     }
 
@@ -173,6 +171,16 @@ impl Screen {
         match pictured? {
             Reach::Same | Reach::Changed => Some(Condition::Loading),
             Reach::Refused(url) => Some(Condition::Failed(refusal(&url))),
+        }
+    }
+
+    /// Forgets an execution that ended with one of these messages about another file.
+    fn forget(&mut self, over: &[String]) {
+        if let Condition::Failed(reason) = &self.condition
+            && over.contains(reason)
+        {
+            self.failed = None;
+            self.condition = Condition::Loading;
         }
     }
 
@@ -229,6 +237,8 @@ fn harmless(
 pub(super) struct Screens {
     order: Vec<String>,
     known: BTreeMap<String, Screen>,
+    /// What the server refuses, and what it said about that.
+    mistakes: Mistakes,
 }
 
 impl Screens {
@@ -237,7 +247,11 @@ impl Screens {
             .iter()
             .map(|name| (name.clone(), Screen::new(revision)))
             .collect();
-        Self { order, known }
+        Self {
+            order,
+            known,
+            mistakes: Mistakes::default(),
+        }
     }
 
     /// Everything that changed after `since`.
@@ -250,7 +264,8 @@ impl Screens {
                     // Both say already that the picture is old.
                     (Condition::Loading, _) => ("loading", None),
                     (Condition::Failed(reason), _) => ("failed", Some(reason)),
-                    (Condition::Current, Some(note)) => ("silent", Some(note)),
+                    (Condition::Current, Some(Note::Opening(note))) => ("opening", Some(note)),
+                    (Condition::Current, Some(Note::Silent(note))) => ("silent", Some(note)),
                     (Condition::Current, None) => ("current", None),
                 };
                 json!({
@@ -290,8 +305,30 @@ impl Screens {
             .is_some_and(|screen| screen.condition == Condition::Loading)
     }
 
-    /// Says what the server is silent about over the named screen, and nothing over the others.
-    pub(super) fn note(&mut self, silence: Option<&(String, String)>, revision: u64) {
+    /// The kept page of `name`, unless a page that opens like it can come to something else, and
+    /// whether the picture is what it came to.
+    pub(super) fn kept(&self, name: &str) -> Option<(Arc<dyn Restylable>, bool)> {
+        let screen = self.known.get(name)?;
+        let is_right = screen.picture.is_some()
+            && !screen.unconfirmed
+            && !matches!(screen.condition, Condition::Failed(_));
+        let page = screen.kept.as_ref().filter(|_| is_right)?;
+        let is_drawn = screen.swaps.is_empty();
+        (!page.is_refuted()).then(|| (Arc::clone(page), is_drawn))
+    }
+
+    /// A page that was opened just now came to the picture of `name`.
+    pub(super) fn confirm(&mut self, name: &str, revision: u64) {
+        let screen = self.known.get(name);
+        if screen.is_some_and(|screen| {
+            screen.condition == Condition::Loading && screen.picture.is_some()
+        }) {
+            self.set_condition(name, Condition::Current, revision);
+        }
+    }
+
+    /// Says what the page did not hear of over the named screen, and nothing over the others.
+    pub(super) fn note(&mut self, silence: Option<&(String, Note)>, revision: u64) {
         for (name, screen) in &mut self.known {
             let note = silence.filter(|(about, _)| about == name);
             let note = note.map(|(_, note)| note.clone());
@@ -328,8 +365,20 @@ impl Screens {
         revision: u64,
     ) -> Option<ServedInput> {
         let screen = self.known.get_mut(name)?;
-        screen.revision = revision;
+        screen.loaded = true;
         let lost = lost(&outcome.refused, &screen.inputs).cloned();
+        if let Err(reason) = &outcome.picture {
+            let known = self.mistakes.hear(reason);
+            let stands =
+                matches!(&screen.condition, Condition::Failed(now) if self.mistakes.knows(now));
+            // The server tells every page that is open, also one that has nothing to do with it.
+            let strange =
+                screen.picture.is_some() && self.mistakes.is_strange(reason, &screen.inputs);
+            if known && stands || strange && screen.condition == Condition::Current {
+                return lost;
+            }
+        }
+        screen.revision = revision;
         let picture = match &lost {
             Some(script) => outcome.picture.and(Err(match &screen.condition {
                 // It says what is wrong with the script.
@@ -401,17 +450,29 @@ impl Screens {
         }
     }
 
-    /// Marks what the server's answers mean for each screen but `shown`.
+    /// Whether what ended last was only what the server had said before. Asked once for each end.
+    pub(super) fn take_echo(&mut self) -> bool {
+        std::mem::take(&mut self.mistakes.echo)
+    }
+
+    /// Marks what the server's answers mean for each screen. The shown one tells itself what
+    /// changed, but not whether an error that the server told it concerns it.
     pub(super) fn compare(&mut self, shown: &str, answers: &ServedAnswers, revision: u64) {
+        let over = self.mistakes.compare(&answers.now);
         for (name, screen) in &mut self.known {
-            if name == shown {
-                continue;
-            }
-            screen.accept(answers);
-            if let Some(condition) = screen.after(&answers.now)
-                && condition != screen.condition
-            {
+            let before = screen.condition.clone();
+            let condition = if name == shown {
+                self.mistakes.after(screen, &answers.now)
+            } else {
+                screen.accept(answers);
+                screen.forget(&over);
+                let after = screen.after(&answers.now);
+                after.map(|condition| self.mistakes.explained(condition, screen, &answers.now))
+            };
+            if let Some(condition) = condition {
                 screen.condition = condition;
+            }
+            if screen.condition != before {
                 screen.revision = revision;
             }
         }
@@ -423,8 +484,8 @@ impl Screens {
     }
 
     /// The screen to draw next when the server answers `now`: of those that wait, one that needs
-    /// no loading, otherwise the nearest one to `shown` in the map. When none waits, one whose
-    /// picture is not confirmed by an execution.
+    /// no loading, then one that somebody changed, otherwise the nearest one to `shown` in the
+    /// map. When none waits, one whose picture is not confirmed by an execution.
     pub(super) fn next(
         &self,
         shown: &str,
@@ -442,8 +503,16 @@ impl Screens {
             .filter(|(_, _, screen)| {
                 screen.condition == Condition::Loading || (nothing_waits && screen.unconfirmed)
             })
-            .map(|(index, name, screen)| (index, name, screen.job(now)))
-            .min_by_key(|(index, _, job)| (matches!(job, Job::Load), index.abs_diff(here)))
+            .map(|(index, name, screen)| {
+                let job = screen.job(now);
+                let turn = (
+                    matches!(job, Job::Load),
+                    !screen.loaded,
+                    index.abs_diff(here),
+                );
+                (turn, name, job)
+            })
+            .min_by_key(|(turn, ..)| *turn)
             .map(|(_, name, job)| (name.clone(), job))
     }
 }

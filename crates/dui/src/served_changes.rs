@@ -3,17 +3,21 @@
 
 use crate::{
     restyle::{Restyle, SheetHistory},
+    served_documents,
     served_inputs::{ServedInput, ServedInputs, ask, digest},
     served_texts::{PackedText, ServedTexts},
 };
 use std::{
     collections::{BTreeMap, BTreeSet},
-    sync::Arc,
+    sync::{Arc, Mutex, MutexGuard, PoisonError},
 };
 use url::Url;
 
 /// The digests that the screens recorded for each address.
 pub(crate) type Recorded = BTreeMap<ServedInput, BTreeSet<Option<String>>>;
+
+/// One file by an older and by a newer address.
+type Pair = (ServedInput, ServedInput);
 
 /// What the server answers now, and what is proven about the answers that differ.
 #[derive(Default)]
@@ -61,22 +65,43 @@ impl ServedAnswers {
 /// Remembers what the server served, to tell what a new answer changes.
 #[derive(Default)]
 pub(crate) struct ServedChanges {
-    texts: ServedTexts,
+    texts: SharedTexts,
     sheets: SheetHistory,
 }
 
+/// The texts that several who ask one server know together. Nobody holds them while it asks: a
+/// server can take long for one answer.
+#[derive(Clone, Default)]
+pub(crate) struct SharedTexts(Arc<Mutex<ServedTexts>>);
+
+impl SharedTexts {
+    fn lock(&self) -> MutexGuard<'_, ServedTexts> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
 impl ServedChanges {
+    pub(crate) fn with(texts: &SharedTexts) -> Self {
+        Self {
+            texts: texts.clone(),
+            ..Self::default()
+        }
+    }
+
     /// Asks the server for everything in `recorded` again; nothing when it does not answer. The
     /// shown page has the stylesheets `sheets` by now. An address that gets two different answers
-    /// in a row is left out: its text belongs to the request and not to the source.
+    /// in a row is left out: its text belongs to the request and not to the source. `first` gets
+    /// the answers as soon as they are there.
     pub(crate) fn look(
         &mut self,
         origin: &Url,
         recorded: &Recorded,
         sheets: &[Arc<str>],
+        first: impl FnOnce(&ServedInputs),
     ) -> Option<ServedAnswers> {
         self.sheets.note(sheets);
         let mut now = self.answers(origin, recorded.keys().cloned().collect())?;
+        first(&now);
         let changed: BTreeSet<_> = recorded
             .iter()
             .filter(|(input, before)| before.iter().any(|before| now.get(input) != Some(before)))
@@ -84,7 +109,7 @@ impl ServedChanges {
             .collect();
         let again = self.answers(origin, changed)?;
         now.retain(|input, answer| again.get(input).is_none_or(|again| again == answer));
-        self.texts.retain(|digest| {
+        self.texts.lock().retain(|digest| {
             let known = |answer: &Option<String>| answer.as_deref() == Some(digest);
             now.values().any(known) || recorded.values().flatten().any(known)
         });
@@ -96,20 +121,49 @@ impl ServedChanges {
         Some(answers)
     }
 
+    /// Which of the `changed` answers are another program than the one that the page `loaded`. A
+    /// text that nobody looked at before counts as one.
+    pub(crate) fn new_programs(
+        &mut self,
+        origin: &Url,
+        loaded: &ServedInputs,
+        changed: ServedInputs,
+    ) -> Option<ServedInputs> {
+        let recorded = changed.keys().map(|input| {
+            let before = loaded.get(input).cloned().flatten();
+            (input.clone(), BTreeSet::from([before]))
+        });
+        let recorded = recorded.collect();
+        let again = self.answers(origin, changed.keys().cloned().collect())?;
+        let mut answers = ServedAnswers {
+            now: changed,
+            ..ServedAnswers::default()
+        };
+        self.prove(origin, &recorded, &again, &mut answers)?;
+        let same = std::mem::take(&mut answers.same);
+        let mut changed = answers.now;
+        changed.retain(|input, _| {
+            let before = loaded.get(input).cloned().flatten();
+            !before.is_some_and(|before| same.contains(&(input.clone(), before)))
+        });
+        Some(changed)
+    }
+
     /// The digests of the answers now. Every new text gets kept.
     fn answers(&mut self, origin: &Url, wanted: BTreeSet<ServedInput>) -> Option<ServedInputs> {
         let texts = &self.texts;
         let answers = ask(origin, wanted, |input, body| {
             let digest = digest(&body);
-            let new = input.is_text() && !texts.knows(&digest);
+            let new = input.is_text() && !texts.lock().knows(&digest);
             let text = new.then(|| PackedText::new(&body)).flatten();
             (digest, text)
         })?;
         let mut digests = ServedInputs::new();
+        let mut texts = self.texts.lock();
         for (input, answer) in answers {
             let digest = answer.map(|(digest, text)| {
                 if let Some(text) = text {
-                    self.texts.keep(digest.clone(), text);
+                    texts.keep(digest.clone(), text);
                 }
                 digest
             });
@@ -133,34 +187,54 @@ impl ServedChanges {
             };
             let before = recorded[input].iter().flatten().map(String::as_str);
             let before: BTreeSet<&str> = before.filter(|before| before != now).collect();
-            if let Some(text) = self.texts.text(now) {
+            let text = self.texts.lock().text(now);
+            if let Some(text) = text {
                 for (digest, restyle) in self.sheets.proofs(&text, &before) {
                     answers.restyled.insert((input.clone(), digest), restyle);
                 }
             }
-            if input.destination == "script" {
-                readdressed.extend(before.into_iter().filter_map(|before| {
-                    let pairs = self.texts.readdressed(before, now)?;
-                    let pairs = pairs.iter();
-                    let pairs: Option<Vec<_>> = pairs
-                        .map(|(old, new)| Some((input.import(old)?, input.import(new)?)))
-                        .collect();
-                    Some(((input.clone(), before.to_owned()), pairs?))
-                }));
-            }
+            readdressed.extend(before.into_iter().filter_map(|before| {
+                let pairs = self.readdressed(input, before, now)?;
+                Some(((input.clone(), before.to_owned()), pairs))
+            }));
         }
-        // An import with another address is the same one if the server answers the same for both.
-        let imported = readdressed.iter().flat_map(|(_, pairs)| pairs);
-        let imported = imported.flat_map(|(old, new)| [old.clone(), new.clone()]);
-        let imported = self.answers(origin, imported.collect())?;
-        let same = |(old, new): &(ServedInput, ServedInput)| {
-            let answer = |input| imported.get(input).and_then(Option::as_ref);
+        // A file with another address is the same one if the server answers the same for both.
+        let named = readdressed.iter().flat_map(|(_, pairs)| pairs);
+        let named = named.flat_map(|(old, new)| [old.clone(), new.clone()]);
+        let named = self.answers(origin, named.collect())?;
+        let same = |(old, new): &Pair| {
+            let answer = |input| named.get(input).and_then(Option::as_ref);
             answer(old).is_some() && answer(old) == answer(new)
         };
         let readdressed = readdressed.into_iter();
         let same = readdressed.filter(|(_, pairs)| pairs.iter().all(same));
         answers.same.extend(same.map(|(older, _)| older));
         Some(())
+    }
+
+    /// The files that the text `now` of `input` names by another address than the text `before`,
+    /// by both; nothing when the texts differ in anything else.
+    fn readdressed(&self, input: &ServedInput, before: &str, now: &str) -> Option<Vec<Pair>> {
+        match input.destination.as_str() {
+            "script" => {
+                let pairs = self.texts.lock().readdressed(before, now)?;
+                let pairs = pairs.iter();
+                pairs
+                    .map(|(old, new)| Some((input.import(old)?, input.import(new)?)))
+                    .collect()
+            }
+            "document" => {
+                let texts = self.texts.lock();
+                let (before, now) = (texts.text(before)?, texts.text(now)?);
+                drop(texts);
+                let pairs = served_documents::readdressed(&before, &now)?;
+                let pairs = pairs.iter();
+                pairs
+                    .map(|(old, new)| Some((input.linked(old)?, input.linked(new)?)))
+                    .collect()
+            }
+            _ => None,
+        }
     }
 }
 

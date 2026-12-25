@@ -8,6 +8,8 @@ mod keys;
 #[cfg(test)]
 mod layout_tests;
 mod live;
+#[cfg(test)]
+mod live_parts_tests;
 mod modals;
 mod open;
 mod overview;

@@ -85,6 +85,8 @@ fn a_page_that_broke_before_it_listens_is_repaired_by_what_its_scripts_are() {
     let broken = viewer.until("the error shows", |card| card.condition == "failed");
     assert!(broken.reason.contains("no notes"), "{broken:?}");
     assert_eq!(broken.picture, good.picture, "the last good picture stays");
+    // The look at the other screens after the save ends first.
+    thread::sleep(Duration::from_secs(1));
     // Only the script that broke is asked for often.
     let before = asked(&server);
     thread::sleep(Duration::from_millis(3000));

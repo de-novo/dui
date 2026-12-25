@@ -35,10 +35,17 @@ use std::{
 
 /// What a served document came to.
 pub enum ServedStep<'a> {
+    /// The server said something, which the page takes in now.
+    Heard,
     /// A settled document, or why it has none, and how long its steps took.
     Settled(Box<ExecutionPreparation<'a>>, Value),
     /// The server said something that changed nothing in the document.
     Unchanged,
+    /// The page that stays open is open, and what it loaded, when it says so. What it came to is
+    /// the last settled document.
+    Opened(Option<Box<ServedFacts>>),
+    /// The open page hears the server from now on. What the server said before is lost.
+    Listens,
     /// The page has loaded `inputs`, computes for long already and takes in nothing more until
     /// `over` is set.
     Computing {
@@ -74,6 +81,7 @@ pub(super) fn follow_page(
         recovered,
     } = chosen.run;
     active.known_stylesheets = Some(Arc::default());
+    let known = Mutex::default();
     let document = ServedDocument {
         model,
         request,
@@ -81,51 +89,14 @@ pub(super) fn follow_page(
         plan: &plan,
         active: &active,
         recovered: &recovered,
-        known: &Mutex::default(),
+        known: &known,
     };
     let times = json!({ "loadMs": milliseconds(started) });
     let (first, output) = document.settled(output, executed, times);
     if !take(first) {
         return Ok(FollowEnd::Stopped);
     }
-    let mut opened = Some(document_text(&output));
-    let opened_well = !has_failed(&output);
-    // The page that stays open is told the same sizes as the one that was drawn.
-    let folder = tempfile::tempdir().map_err(|error| error.to_string())?;
-    let given = document.given(folder.path())?;
-    let mut refuted = false;
-    let end = dui_render_browserless::BrowserlessRenderer::new()
-        .follow_browserless(&execution_job(&active, given), &mut |step| match step {
-            // The page that stays open begins as the one that was drawn already.
-            FollowStep::Settled(result)
-                if opened
-                    .take()
-                    .is_some_and(|first| first == document_text(&result.output)) =>
-            {
-                take(ServedStep::Unchanged)
-            }
-            FollowStep::Settled(result) => {
-                // A page that failed takes in the repair only while it stays open. What it draws
-                // until then has other sizes.
-                let waits_for_repair = opened_well && has_failed(&result.output);
-                let goes_on = take(document.changed(result));
-                refuted = document.known().refuted.is_some() && !waits_for_repair;
-                goes_on && !refuted
-            }
-            FollowStep::Unchanged => take(ServedStep::Unchanged),
-            FollowStep::Broken { reason } => take(refused(model, reason, None, &Value::Null)),
-            FollowStep::Computing { output, over } => {
-                let inputs = ServedFacts::of(&output).inputs;
-                take(ServedStep::Computing { inputs, over })
-            }
-            FollowStep::Stuck { reason, output } => {
-                let reason = format!("{reason}; the page did not come to rest after a change");
-                take(refused(model, reason, None, &output))
-            }
-        })
-        .map_err(|error| error.to_string())?;
-    // Only a page that opens afresh asks for its sizes again.
-    Ok(if refuted { FollowEnd::Renewed } else { end })
+    document.follow(Some(output), take)
 }
 
 pub(super) struct ServedDocument<'a> {
@@ -140,6 +111,56 @@ pub(super) struct ServedDocument<'a> {
 }
 
 impl<'a> ServedDocument<'a> {
+    /// Opens the document again and keeps it open. It is told the sizes that are known, and begins
+    /// as the one with the report `drawn`, unless the server has something else by now.
+    pub(super) fn follow(&self, drawn: Option<Value>, take: Take<'_>) -> Result<FollowEnd, String> {
+        let opened_well = drawn.as_ref().is_none_or(|output| !has_failed(output));
+        let drawn = drawn.map(|output| document_text(&output));
+        let folder = tempfile::tempdir().map_err(|error| error.to_string())?;
+        let given = self.given(folder.path())?;
+        let mut is_opening = true;
+        let mut refuted = false;
+        let end = dui_render_browserless::BrowserlessRenderer::new()
+            .follow_browserless(&execution_job(self.active, given), &mut |step| {
+                let mut settled = |result: BrowserlessExecutionOutput| {
+                    // A page that failed takes in the repair only while it stays open. What it
+                    // draws until then has other sizes.
+                    let waits_for_repair = opened_well && has_failed(&result.output);
+                    let goes_on = take(self.changed(result));
+                    refuted = self.known().refuted.is_some() && !waits_for_repair;
+                    goes_on && !refuted
+                };
+                match step {
+                    FollowStep::Settled(result) if std::mem::take(&mut is_opening) => {
+                        let is_drawn = drawn.as_ref() == Some(&document_text(&result.output));
+                        let facts = ServedFacts::of(&result.output);
+                        (is_drawn || settled(result))
+                            && take(ServedStep::Opened(Some(Box::new(facts))))
+                    }
+                    FollowStep::Settled(result) => settled(result),
+                    FollowStep::Heard => take(ServedStep::Heard),
+                    FollowStep::Listens => take(ServedStep::Listens),
+                    FollowStep::Unchanged => take(ServedStep::Unchanged),
+                    FollowStep::Broken { reason } => {
+                        take(refused(self.model, reason, None, &Value::Null))
+                            && (!std::mem::take(&mut is_opening) || take(ServedStep::Opened(None)))
+                    }
+                    FollowStep::Computing { output, over } => {
+                        let inputs = ServedFacts::of(&output).inputs;
+                        take(ServedStep::Computing { inputs, over })
+                    }
+                    FollowStep::Stuck { reason, output } => {
+                        let reason =
+                            format!("{reason}; the page did not come to rest after a change");
+                        take(refused(self.model, reason, None, &output))
+                    }
+                }
+            })
+            .map_err(|error| error.to_string())?;
+        // Only a page that opens afresh asks for its sizes again.
+        Ok(if refuted { FollowEnd::Renewed } else { end })
+    }
+
     fn changed(&self, result: BrowserlessExecutionOutput) -> ServedStep<'a> {
         // Neither is a picture, whatever else the document came to.
         let facts = ServedFacts::of(&result.output);
@@ -229,7 +250,9 @@ impl<'a> ServedDocument<'a> {
                 self.recovered,
             ));
             let expanded = bridge.settle(&mut run, self.recovered);
-            *self.known() = bridge.into_known();
+            let (known, steps) = bridge.into_known();
+            *self.known() = known;
+            times["steps"] = json!(steps);
             expanded
         });
         times["expandMs"] = json!(milliseconds(started));
