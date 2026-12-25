@@ -24,7 +24,13 @@ export function scriptEffectNames(node) {
   const own = [...recordedEffects.values()].filter(({ target }) => target === node);
   return own.length ? own.map(({ effect }) => effect.name) : undefined;
 }
+// How many animations a page may start until it is at rest. One that starts them without end stops here.
 const maxScriptAnimations = 512;
+let startedBefore = 0;
+/** A page that stays open starts its animations again with every update that it applies. */
+export function allowAnimationsAgain() {
+  startedBefore = scriptAnimationCount;
+}
 class ScriptAnimation extends window.EventTarget {
   #task;
   #state = 'running';
@@ -107,7 +113,7 @@ export function installScriptAnimations(target = window) {
       const fill = timing.fill ?? 'auto';
       if ((end !== Infinity && !(end <= TIME_STATE_HORIZON_MS)) ||
           !['none', 'auto', 'forwards', 'backwards', 'both'].includes(fill) || timing.timeline !== undefined ||
-          timing.pseudoElement != null || scriptAnimationCount >= maxScriptAnimations) {
+          timing.pseudoElement != null || scriptAnimationCount - startedBefore >= maxScriptAnimations) {
         throw new window.DOMException('Unsupported script animation timing or budget', 'NotSupportedError');
       }
       const fail = (message) => { throw new window.TypeError(message); };
