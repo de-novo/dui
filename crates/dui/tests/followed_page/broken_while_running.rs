@@ -6,6 +6,8 @@ use std::{thread, time::Duration};
 
 /// The third line of the script is line 5, column 3 of `main.ts`.
 const MAP: &str = r#"{"version":3,"sources":["main.ts"],"names":[],"mappings":";;AAIE"}"#;
+/// The script of the page and one that it imports.
+const PARTS: [&str; 2] = ["/main.js", "/part.js"];
 
 /// The script of the page as the server gives it: `before` runs on its third line, before
 /// anything is drawn, and `after` at its end.
@@ -23,10 +25,10 @@ document.querySelector('main').append(note);
     )
 }
 
-/// How often `path` was asked for.
-fn asked(server: &Server, path: &str) -> usize {
+/// How often each of the parts was asked for.
+fn asked(server: &Server) -> [usize; 2] {
     let asked = server.asked.lock().expect("asked");
-    asked.get(path).copied().unwrap_or_default()
+    PARTS.map(|path| asked.get(path).copied().unwrap_or_default())
 }
 
 #[test]
@@ -43,15 +45,14 @@ fn an_error_before_anything_is_drawn_stands_over_the_last_picture_until_the_repa
     assert!(broken.reason.contains("no notes"), "{broken:?}");
     assert!(broken.reason.contains("main.ts:5"), "{broken:?}");
     assert_eq!(broken.picture, good.picture, "the last good picture stays");
-    // Nothing changes while the error lasts, and only the script that broke is asked for often.
+    // Nothing changes while the error lasts, and the open page hears of the repair by itself.
+    thread::sleep(Duration::from_secs(1));
     let openings = server.openings();
-    let before = ["/main.js", "/part.js"].map(|path| asked(&server, path));
-    thread::sleep(Duration::from_millis(3000));
-    let after = ["/main.js", "/part.js"].map(|path| asked(&server, path));
+    let before = asked(&server);
+    thread::sleep(Duration::from_millis(2500));
     assert_eq!(viewer.card(), broken);
     assert_eq!(server.openings(), openings, "the same would fail again");
-    assert!(after[0] - before[0] >= 4, "{before:?} {after:?}");
-    assert!(after[1] - before[1] <= 2, "{before:?} {after:?}");
+    assert_eq!(asked(&server), before);
 
     // The next save does not compile: the old error is over.
     server.save(None);
@@ -61,6 +62,32 @@ fn an_error_before_anything_is_drawn_stands_over_the_last_picture_until_the_repa
     assert!(refused.reason.contains("/main.js"), "{refused:?}");
     assert!(!refused.reason.contains("no notes"), "{refused:?}");
     assert_eq!(refused.picture, good.picture, "the last good picture stays");
+
+    server.save(Some(script("", "")));
+    let repaired = viewer.until("the repair shows", is_current);
+    assert!(viewer.picture(&repaired).contains("three notes"));
+}
+
+#[test]
+fn a_page_that_broke_before_it_listens_is_repaired_by_what_its_scripts_are() {
+    let server = Server::default();
+    let viewer = Viewer::open(&server, &script("", ""));
+    let good = viewer.until("the page opens", is_current);
+
+    server.give("/part.js", Some(String::new()));
+    server.save(Some(
+        "import '/part.js';\n\nthrow new Error('no notes')".to_owned(),
+    ));
+    let broken = viewer.until("the error shows", |card| card.condition == "failed");
+    assert!(broken.reason.contains("no notes"), "{broken:?}");
+    assert_eq!(broken.picture, good.picture, "the last good picture stays");
+    // Only the script that broke is asked for often.
+    let before = asked(&server);
+    thread::sleep(Duration::from_millis(3000));
+    let after = asked(&server);
+    assert_eq!(viewer.card(), broken);
+    assert!(after[0] - before[0] >= 4, "{before:?} {after:?}");
+    assert!(after[1] - before[1] <= 2, "{before:?} {after:?}");
 
     server.save(Some(script("", "")));
     let repaired = viewer.until("the repair shows", is_current);
