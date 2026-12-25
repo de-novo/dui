@@ -441,7 +441,28 @@ impl Card {
             .executed_state()
             .map_or(&self.images, |s| &s.images)
             .assets;
-        crate::Card::lay_out(&model, env, Some(files), surface.text.clone()).map(Rc::new)
+        let mut by = std::collections::BTreeMap::<String, (u32, f64, f64)>::new();
+        let mut from = String::from("start");
+        let mut unfinished = crate::Unfinished::new(Rc::new(model), env.clone(), Some(files.clone()), surface.text.clone());
+        loop {
+            let start = web_time::Instant::now();
+            let done = unfinished.go_on(|| true);
+            let took = start.elapsed().as_secs_f64() * 1e3;
+            let e = by.entry(std::mem::take(&mut from)).or_default();
+            *e = (e.0 + 1, e.1 + took, e.2.max(took));
+            from = crate::wip_turns::AT.get().map(|at| format!("{}:{}", at.file().rsplit('/').next().unwrap(), at.line())).unwrap_or_default();
+            if let Some(card) = done {
+                let mut by: Vec<_> = by.into_iter().collect();
+                by.sort_by(|a, b| b.1.2.total_cmp(&a.1.2));
+                let total: f64 = by.iter().map(|(_, e)| e.1).sum();
+                let text: String = by.iter().take(9).map(|(at, (n, all, most))| format!(" | {at} {n}x {all:.0} max {most:.1}")).collect();
+                #[cfg(target_family = "wasm")]
+                web_sys::console::log_1(&format!("STEPS {} total {total:.0}{text}", self.name).into());
+                #[cfg(not(target_family = "wasm"))]
+                eprintln!("{total:.0}{text}");
+                return card.map(Rc::new);
+            }
+        }
     }
 }
 
