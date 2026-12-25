@@ -36,9 +36,11 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `macos-swiftui` | 570/1589 |
 | `web` | 5791/8904 |
 
-Of the supported GPUI style cells, 5789 use Chrome as the primary reference, 1175 use a native host and 0 have no classified reference. The remaining cells include 565 unresolved placeholders, 1375 without official renderer proof and 0 other unsupported examples. The legacy `gpuiChromeTestable` total includes native host matches.
+Of the supported GPUI style cells, 5789 use Chrome as the primary reference, 1175 use a native host and 0 have no classified reference. Of 565 placeholders, 553 mark `=unresolved` and 12 stand in for concrete values. Another 1375 cells have no official renderer proof and 0 are otherwise unsupported. The legacy `gpuiChromeTestable` total includes native host matches.
 
 Across 18 host variants, the raw verdicts record 267 direct matches, 1486 equivalent pictures, 84 cases with no visible effect and 16 with only unequal pictures. Counting each cell once across all hosts gives 183 direct matches, 992 equivalent pictures, 42 with no visible effect and 6 unequal.
+
+Concrete values drawn as placeholders appear in `summary.concretePlaceholderCells` and count toward unsupported values. The recorded cells are `style.backdropBlur=length:percent`, `style.borderBottomWidth=length:percent`, `style.borderLeftWidth=length:percent`, `style.borderRightWidth=length:percent`, `style.borderTopWidth=length:percent`, `style.borderWidth=length:percent`, `style.shadowBlur=length:percent`, `style.shadowSpread=length:percent`, `style.shadowX=length:percent`, `style.shadowY=length:percent`, `style.textDecorationThickness=auto`, `style.textDecorationThickness=from-font`.
 
 GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
 
@@ -49,30 +51,54 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 
 ### Source platforms
 
-| Source | Registered | Linked | Aliases | Bundles | No writes | Unconverted | Concepts | No GPUI example | Partial GPUI | Direct | Equivalent | No visible effect | Unequal |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `Android` | 519 | 391 | 160 | 120 | 8 | 142 | 163 | 5 | 41 | 35 | 217 | 3 | 0 |
-| `Compose` | 1014 | 846 | 563 | 166 | 2 | 467 | 188 | 1 | 47 | 31 | 152 | 10 | 0 |
-| `Flutter` | 2824 | 2557 | 2240 | 218 | 49 | 905 | 194 | 8 | 42 | 29 | 310 | 9 | 0 |
-| `GPUI` | 48 | 47 | 0 | 1 | 0 | 5 | 71 | 0 | 4 | — | — | — | — |
-| `GTK` | 307 | 294 | 92 | 13 | 0 | 377 | 117 | 5 | 16 | 14 | 40 | 9 | 2 |
-| `Qt` | 29 | 29 | 0 | 0 | 0 | 24 | 20 | 1 | 3 | — | — | — | — |
-| `ReactNative` | 162 | 162 | 5 | 0 | 0 | 1 | 95 | 1 | 11 | — | — | — | — |
-| `Web` | 733 | 599 | 0 | 0 | 0 | 134 | 315 | 17 | 33 | — | — | — | — |
-| `WinUI` | 25 | 25 | 9 | 0 | 0 | 25 | 11 | 1 | 4 | — | — | — | — |
-| `iOS` | 1012 | 909 | 440 | 102 | 1 | 1518 | 239 | 18 | 74 | 93 | 459 | 11 | 5 |
-| `macOS` | 473 | 465 | 290 | 6 | 2 | 1162 | 158 | 10 | 36 | 5 | 9 | 7 | 0 |
+| Source | Registered | Linked | Aliases | Bundles | No writes | Unconverted | Dedicated concepts | Reset only | No GPUI data | None supported | Partial GPUI | Direct | Equivalent | No visible effect | Unequal |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `Android` | 519 | 391 | 160 | 120 | 8 | 142 | 163 | 0 | 0 | 5 | 42 | 35 | 217 | 3 | 0 |
+| `Compose` | 1014 | 846 | 563 | 166 | 2 | 467 | 188 | 0 | 0 | 1 | 50 | 31 | 152 | 10 | 0 |
+| `Flutter` | 2824 | 2557 | 2240 | 218 | 49 | 905 | 194 | 0 | 0 | 8 | 53 | 29 | 310 | 9 | 0 |
+| `GPUI` | 48 | 47 | 0 | 1 | 0 | 5 | 71 | 0 | 0 | 0 | 8 | — | — | — | — |
+| `GTK` | 307 | 294 | 92 | 13 | 0 | 377 | 117 | 0 | 0 | 5 | 20 | 14 | 40 | 9 | 2 |
+| `Qt` | 29 | 29 | 0 | 0 | 0 | 24 | 20 | 0 | 0 | 1 | 3 | — | — | — | — |
+| `ReactNative` | 162 | 162 | 5 | 0 | 0 | 1 | 95 | 0 | 0 | 1 | 16 | — | — | — | — |
+| `Web` | 733 | 599 | 0 | 0 | 0 | 134 | 311 | 4 | 0 | 13 | 44 | — | — | — | — |
+| `WinUI` | 25 | 25 | 9 | 0 | 0 | 25 | 11 | 0 | 0 | 1 | 4 | — | — | — | — |
+| `iOS` | 1012 | 909 | 440 | 102 | 1 | 1518 | 239 | 0 | 0 | 18 | 78 | 93 | 459 | 11 | 5 |
+| `macOS` | 473 | 465 | 290 | 6 | 2 | 1162 | 158 | 0 | 0 | 10 | 38 | 5 | 9 | 7 | 0 |
 
 - **Inputs.** Native registrations come from [native.v1.json](../../rules/input/native.v1.json) and [native-inputs](../../rules/input/native-inputs). Registered IDs comprise linked IDs, bundles whose members convert separately, and entries without a property write. Aliases are a subset of registrations and use their defining entry, even across platforms. Unconverted native IDs have a recorded reason and are outside registrations. Web registrations are measured CSS names, including the unconverted names in Table 2. The inventory excludes dynamic family expansions, value constants and unassessed APIs.
-- **Concepts.** Each source counts a mapped property once. No GPUI example means no supported model value for that property. Partial GPUI means at least one supported example and at least one unsupported example beyond placeholders. The same GPUI examples can occur under several sources. A route can be conditional, require other inputs or accept only some values.
+- **Concepts.** Each source counts a property once. Dedicated concepts have an input other than the CSS reset `all`. The three GPUI counts cover only dedicated concepts and ignore the `=unresolved` sentinel. No GPUI data means no concrete example is recorded. None supported means every recorded example is unsupported. Partial GPUI means both supported and unsupported examples exist, including concrete placeholders. The same GPUI examples can occur under several sources. A route can be conditional, require other inputs or accept only some values.
 - **Host comparisons.** The last four columns count model value cells independently of input links. [Host verdicts](../../adapters/render-gpui/fixtures/platform-verdicts.json) are grouped by toolkit platform and full cell. A direct match shows a visible change when the value is removed. An equivalent picture reuses a proven comparison. Neither a lack of visible effect nor an unequal picture proves a match. For repeated cells the strongest result wins, with unequal taking precedence over no visible effect. A dash means no host records. Never sum platform columns to obtain global support.
 - **Source proof remains unknown.** Host verdicts identify model cells, without a join to the input ID and value that produced them. Neither a Chrome match, a host match for the same concept nor a converter certifies native input-to-pixel parity.
 
+### Native inputs outside the direct style converter
+
+Each assessed ID has one [registry reason](platform-inventory.md#assessed-gaps). These counts include nonvisual inputs, members supplied through a whole value, and inputs that need context. They do not estimate missing visual features. Zero means no matching ID among the assessments for that platform. A dash means there are no assessments to count.
+
+| Reason | `Android` | `Compose` | `Flutter` | `GPUI` | `GTK` | `Qt` | `ReactNative` | `WinUI` | `iOS` | `macOS` | Total |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `component` | 38 | 143 | 120 | 0 | 59 | 0 | 1 | 7 | 202 | 187 | 757 |
+| `context` | 1 | 17 | 87 | 0 | 21 | 2 | 0 | 0 | 364 | 190 | 682 |
+| `device` | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 3 |
+| `element` | 0 | 0 | 131 | 0 | 6 | 0 | 0 | 0 | 77 | 49 | 263 |
+| `layout-result` | 0 | 60 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 1 | 64 |
+| `measure-code` | 0 | 35 | 0 | 0 | 0 | 0 | 0 | 1 | 2 | 0 | 38 |
+| `no-recipe` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 333 | 344 | 678 |
+| `not-a-style` | 2 | 51 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 53 |
+| `not-visual` | 13 | 54 | 275 | 5 | 149 | 9 | 0 | 13 | 442 | 358 | 1318 |
+| `resource` | 6 | 9 | 1 | 0 | 10 | 0 | 0 | 0 | 69 | 7 | 102 |
+| `runtime-state` | 0 | 2 | 0 | 0 | 2 | 0 | 0 | 3 | 2 | 0 | 9 |
+| `shorthand` | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 1 | 0 | 18 |
+| `surroundings` | 80 | 96 | 291 | 0 | 113 | 13 | 0 | 0 | 22 | 26 | 641 |
+| **Assessed** | 142 | 467 | 905 | 5 | 377 | 24 | 1 | 25 | 1518 | 1162 | 4626 |
+| With separate rules (subset) | 80 | 69 | 218 | — | 113 | 13 | — | — | 35 | 33 | 561 |
+
+The last row counts distinct assessed IDs also named by [surroundings rules and value handlers](../../rules/input/native-surroundings.v1.json) or [drawing operations](../../rules/input/drawing.v1.json). A dash in that row means neither table has operations for the platform or there are no assessments. The generator matches full platform and path exactly. `inputConverters.native.separateRules` lists the operations by ID. A rule may require other facts and does not establish a direct style route or pixel match. An absent match leaves handling elsewhere unknown. The generator does not infer handlers from verdict labels, name fragments or output fields.
+
 ## Table 1: model style properties
 
-Each `Input` column counts distinct IDs with a declared route to this property. A dash means no route. The Web column uses effective CSS mappings only. Native routes follow single properties, compound writes, non-null selector cases, explicitly mirrored sides, additional destinations and list forms. Multiple routes from one ID count once per property. Renderer fractions beside these columns count model value examples.
+Each `Input` column counts distinct IDs with a declared route to this property. A dash means no route. The Web column uses effective CSS mappings only. Reset-only properties are `masonryTolerance`, `hangingPunctuation`, `lineGridSnap`, `avoidLineBreakInside`. The JSON keeps `all` in `sourceInputs.Web` and flags these rows with `webResetOnly`. Web totals for `mappedProperties`, `withoutGpuiExample` and `gpuiExamples` retain those links. Native routes follow single properties, compound writes, non-null selector cases, explicitly mirrored sides, additional destinations and list forms. Multiple routes from one ID count once per property. Renderer fractions beside these columns count model value examples.
 
-In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProperties` by `sourceInputs` and sort by `gpuiExamples.noOfficialProof` to find gaps. Compare `hostComparisons` separately. Look up aliases, bundle types, entries without writes and unconverted reasons under `inputConverters.native`. Per-source totals are in `summary.sourcePlatforms`.
+In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProperties` by `sourceInputs` and sort by `gpuiExamples.noOfficialProof` to find gaps. Compare `hostComparisons` separately. Look up aliases, bundle types, entries without writes and unconverted reasons under `inputConverters.native`. Per-source totals and native `unconvertedByReason` counts are in `summary.sourcePlatforms`.
 
 `CSS input names` is the sorted union of the canonical model-to-CSS spelling and the measured Chrome spellings whose queried effective model-property mapping contains the row. This is a property-level concept mapping, not a value-level proof: writing-direction-sensitive spellings can appear beside both competing model concepts, and the renderer cells still record which value kinds draw. The machine-readable output keeps the direct expansion inverse, the effective inverse, and the canonical spelling separately as `directChromeCssInputNames`, `effectiveChromeCssInputNames`, and `canonicalCssProperty`.
 
@@ -493,13 +519,13 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `wheelOffAxis` | — | — | no | no | — | — | 4 | — | — | — | — | — | — | — | — | 0/0 | 2/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | 2/4 |
 | `wheelCompactness` | — | — | no | no | — | — | 4 | — | — | — | — | — | — | — | — | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | 3/4 |
 | `wheelPerspective` | — | — | no | no | — | — | 3 | — | — | — | — | — | — | — | — | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | 3/4 |
-| `masonryTolerance` | `all`, `fit-tolerance` | conservative | yes | no | — | — | — | — | — | — | — | 1 | — | — | — | 0/0 | 0/39 | 0/0 | 0/0 | 0/0 | 0/0 | 0/39 | layout 0/39 |
+| `masonryTolerance` | `all`, `fit-tolerance` | conservative | yes | no | — | — | — | — | — | — | — | reset only | — | — | — | 0/0 | 0/39 | 0/0 | 0/0 | 0/0 | 0/0 | 0/39 | layout 0/39 |
 | `repeatedCopies` | — | — | no | no | — | — | — | — | — | — | — | — | — | 1 | 1 | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | 3/4 |
 | `lensMagnification` | — | — | no | no | — | — | 10 | — | — | — | — | — | — | — | — | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 3/4 |
 | `writingMode` | `-webkit-writing-mode`, `all`, `writing-mode` | conservative | yes | yes | — | — | — | — | — | — | — | 3 | — | 3 | — | 0/0 | 7/8 | 0/0 | 0/0 | 0/0 | 0/0 | 7/8 | layout 7/8 |
-| `hangingPunctuation` | `all`, `hanging-punctuation` | conservative | yes | yes | — | — | — | — | — | — | — | 1 | — | — | — | 0/0 | 0/8 | 0/0 | 0/0 | 0/0 | 0/0 | 0/8 | layout 0/8 |
-| `lineGridSnap` | `all`, `line-snap` | conservative | yes | yes | — | — | — | — | — | — | — | 1 | — | — | — | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout 0/6 |
-| `avoidLineBreakInside` | `all`, `wrap-inside` | conservative | yes | no | — | — | — | — | — | — | — | 1 | — | — | — | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/5 |
+| `hangingPunctuation` | `all`, `hanging-punctuation` | conservative | yes | yes | — | — | — | — | — | — | — | reset only | — | — | — | 0/0 | 0/8 | 0/0 | 0/0 | 0/0 | 0/0 | 0/8 | layout 0/8 |
+| `lineGridSnap` | `all`, `line-snap` | conservative | yes | yes | — | — | — | — | — | — | — | reset only | — | — | — | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout 0/6 |
+| `avoidLineBreakInside` | `all`, `wrap-inside` | conservative | yes | no | — | — | — | — | — | — | — | reset only | — | — | — | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/5 |
 | `listMarkerGap` | — | — | yes | yes | — | 4 | — | — | — | — | — | — | — | — | — | 0/0 | 3/37 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | layout 3/37 |
 | `listMarkerSize` | — | — | yes | yes | — | 4 | — | — | — | — | — | — | — | — | — | 0/0 | 3/37 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | layout 3/37 |
 | `tabStops` | — | — | yes | yes | — | — | — | — | 5 | — | — | — | — | 3 | — | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 0/4 |
