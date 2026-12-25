@@ -3,7 +3,7 @@
 // the same, as after a request that nobody answers: loading such a page again would help nobody.
 import { loggedErrors, errors as raisedErrors } from "../host/errors.mjs";
 import { window } from "../host/sandbox.mjs";
-import { currentErrors, isOfReplaced } from "../report/page-errors.mts";
+import { isOfReplaced } from "../report/page-errors.mts";
 
 const SAYS_NOTHING = "script, style, template, noscript, link, meta";
 const SHOWS_ITSELF =
@@ -27,9 +27,8 @@ function isEmpty(): boolean {
 
 /** Tells of the page as it is now whether the scripts that it loads later need a fresh one. */
 export function repairOfOpening(): () => boolean {
-  // The page caught these and drew something else.
-  const drewInstead = currentErrors(loggedErrors).length > 0;
-  const raised = [...raisedErrors];
-  if (drewInstead || (raised.length > 0 && isEmpty())) return () => true;
-  return () => raised.some(isOfReplaced);
+  // Also what the page caught and logged: it may have drawn something else then.
+  const failed = [...raisedErrors, ...loggedErrors];
+  if (failed.length > 0 && isEmpty()) return () => true;
+  return () => failed.some(isOfReplaced);
 }
