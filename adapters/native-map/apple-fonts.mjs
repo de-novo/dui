@@ -3,8 +3,7 @@
 // resolves is measured (`scripts/platforms/apple-values.mjs`, `scripts/platforms/apple-fonts.mjs`).
 import measured from "../../rules/input/native-values/apple-measured.v1.json" with { type: "json" };
 import resolved from "../../rules/input/native-values/apple-font-traits.v1.json" with { type: "json" };
-import { gapAt, gapWith, styleGap } from "./text-style-gaps.mjs";
-import { problem, typed, typeOf } from "./inputs.mts";
+import { gapAt, gapWith, styleGap, problem, typed, typeOf } from "./inputs.mts";
 
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const own = (record, name) => (Object.hasOwn(record ?? {}, name) ? record[name] : undefined);

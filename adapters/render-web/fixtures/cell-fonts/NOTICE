@@ -14,6 +14,8 @@ cell-math.ttf     an OpenType MATH table over ASCII boxes 0.6em wide inked from 
                   an ascent of 1.1em and a descent of 0.4em; larger forms and pieces of
                   a root sign, brackets, a sum, an integral, a brace and an arrow
                   (scripts/cell_math_forms.py)
+cell-caps.ttf     the boxes of cell-boxes.ttf and small capitals of its own (0.5em
+                  wide, 0.45em high), put in place of letters by smcp and c2sc
 cell-palette.ttf  a colour font (COLR v0) of ASCII boxes 0.6em wide in two halves of
                   two palette colours; three palettes: plain, marked for a light
                   background and marked for a dark background

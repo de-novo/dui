@@ -11,9 +11,20 @@ mod text;
 pub use text::tab;
 
 pub fn combine(kind: &str, entries: &[F], context: &ElementInputs) -> Option<Vec<V>> {
+    if kind == "viewConstraints" {
+        return super::constraints::group(entries);
+    }
     if matches!(
         kind,
-        "layerFrame" | "layerGradient" | "layerShadow" | "paragraphIndent"
+        "layerEdges"
+            | "monochrome"
+            | "threshold"
+            | "invisibleMarks"
+            | "indicatorInsets"
+            | "layerFrame"
+            | "layerGradient"
+            | "layerShadow"
+            | "paragraphIndent"
     ) {
         return super::sdk::group(kind, entries, context);
     }

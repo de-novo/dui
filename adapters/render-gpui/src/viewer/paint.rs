@@ -214,9 +214,11 @@ impl Viewer {
         if !self.laying_out && !self.live_awaited {
             self.read_next(&rect_at, window, cx);
         }
-        let reports = !self.laying_out && self.make_reports();
+        // The exact pictures come first. The frame after them sees to what can wait.
+        let has_time = !self.laying_out && may_lay_out;
+        let reports = has_time && self.make_reports();
         // Only when nothing else is to be done, so that nobody waits for it.
-        let leaves = !self.laying_out && !reports && self.tidy();
+        let leaves = has_time && !reports && self.tidy();
         // The end of a layout asks for a frame itself.
         if self.laying_out && !may_lay_out || reports || leaves {
             // What is asked for while a frame is made does not make another one.
@@ -345,6 +347,8 @@ impl Viewer {
                     if self.archive.cards[i].frame.is_err() || painted.pace.inexact() > 0 {
                         painted.pending_card.get_or_insert(i);
                     }
+                } else {
+                    self.live.painted(self.archive.cards[i].id(), None);
                 }
             }
             // A screen that waits to be seen needs the memory more.
@@ -419,6 +423,7 @@ impl Viewer {
                 });
             }
             Err(err) => {
+                self.live.painted(card.id(), None);
                 // One that came later waits for the server, and there is nothing here to draw.
                 if card.waits || err == WAITING {
                     painted.waiting += 1;
@@ -488,7 +493,12 @@ impl Viewer {
         }
         window.paint_quad(fill(rect, crate::hsla(frame.background)));
         let zoom = self.camera.zoom;
-        let failures = frame.paint_on_map(rect.origin, zoom, &mut painted.pace, window, cx);
+        let pace = &mut painted.pace;
+        let (inexact, blank) = (pace.inexact(), pace.blank());
+        let failures = frame.paint_on_map(rect.origin, zoom, pace, window, cx);
+        let shows = pace.blank() == blank;
+        let complete = shows.then_some(pace.inexact() == inexact);
+        self.live.painted(self.archive.cards[i].id(), complete);
         // Paint the static report cannot know about, such as an effect
         // group the CPU raster refused, counts for the card too.
         painted.unrenderable += failures.len();

@@ -201,7 +201,9 @@ impl<'a> Collector<'a> {
         };
         rules.unhyphenated = hyphenation.no_patterns;
         let mut places = hyphenation.places.into_iter().peekable();
-        let small_caps = small_caps::Faked::of(&style, inherited, self.measurer);
+        let caps = small_caps::Caps::of(&style, inherited, self.measurer);
+        let style = caps.style.unwrap_or(style);
+        let small_caps = caps.faked;
         let mut smaller = false;
         let one = |ch: char, style: &SharedStyle| InlineChar {
             rules,

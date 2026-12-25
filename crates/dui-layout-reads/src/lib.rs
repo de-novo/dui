@@ -67,7 +67,7 @@ use dui_core::source_model as sm;
 use dui_layout::{BoxTree, LayoutFacts};
 pub use elements::MeasurementElements;
 use indexing::measurement_context;
-pub use indexing::measurement_elements;
+pub use indexing::{LayoutProofs, measurement_elements};
 pub use measurement::{MeasurementInputs, measurement_boxes_with_invariance};
 pub use own_geometry::text_probe_style_proven;
 pub use rects::{VisualMatrix, VisualRect};
@@ -96,8 +96,20 @@ pub fn proven_container_inline_sizes(
     estimated_advances_only: bool,
     cascade: Option<&sm::BuiltCssCascade>,
 ) -> BTreeMap<String, f64> {
-    measurement_context(index, tree, facts, estimated_advances_only, cascade)
-        .proven_container_inline_widths()
+    container_sizes_and_proofs(index, tree, facts, estimated_advances_only, cascade).0
+}
+
+/// Container sizes and the proofs to hand on to reads of this very layout.
+pub fn container_sizes_and_proofs(
+    index: MeasurementElements<'_>,
+    tree: &BoxTree,
+    facts: &LayoutFacts,
+    estimated_advances_only: bool,
+    cascade: Option<&sm::BuiltCssCascade>,
+) -> (BTreeMap<String, f64>, LayoutProofs) {
+    let mut ctx = measurement_context(index, tree, facts, estimated_advances_only, cascade);
+    let sizes = ctx.proven_container_inline_widths();
+    (sizes, ctx.into_layout_proofs())
 }
 
 /// Measurement boxes keyed by settled xpath for every element whose layout answers are

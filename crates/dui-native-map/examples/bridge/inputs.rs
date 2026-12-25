@@ -34,6 +34,12 @@ pub enum Reader {
         element: ElementInputs,
     },
     TextTab,
+    FontGap {
+        action: String,
+    },
+    OutlineGap {
+        size: Option<V>,
+    },
 }
 
 impl Reader {
@@ -50,12 +56,19 @@ impl Reader {
                     .iter()
                     .map(|g| (g.name, g.unresolved))
                     .collect::<Vec<_>>();
-                to_vec(&(db, kinds, sets, inputs::placement::siblings()))
+                to_vec(&(
+                    db,
+                    kinds,
+                    sets,
+                    inputs::placement::siblings(),
+                    inputs::frame_inputs(),
+                ))
             }
             Self::Lookup => {
                 let (candidates, family, defining) = db.lookup(name);
                 let layer = dui_native_map::drawing::layers::is_layer_input(name);
-                to_vec(&(candidates, family, defining, layer))
+                let arguments = db.arguments(&defining);
+                to_vec(&(candidates, family, defining, layer, arguments))
             }
             Self::Resolve { theme } => to_vec(&db.resolve(value.items(), &theme)),
             Self::Expand => to_vec(&db.expand(value.items())),
@@ -84,6 +97,11 @@ impl Reader {
             Self::Group { kind, element } => {
                 to_vec(&groups::combine(&kind, value.items(), &element))
             }
+            Self::FontGap { action } => to_vec(&inputs::font_gap(&action, &value.to_json())),
+            Self::OutlineGap { size } => to_vec(&inputs::outline_gap(
+                &value.to_json(),
+                &size.unwrap_or_default(),
+            )),
             Self::TextTab => to_vec(&groups::tab(&value.to_json())),
         }
     }
