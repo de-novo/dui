@@ -16,6 +16,9 @@ use std::{
 
 const PAGE: &str = r#"<!doctype html><html><head><title>Notes</title></head>
 <body><main></main><script type="module" src="/main.js"></script></body></html>"#;
+/// The same page with a link to a second one, which runs the same script.
+const FIRST: &str = r#"<!doctype html><html><head><title>Notes</title></head>
+<body><main></main><a href="about.html">About</a><script type="module" src="/main.js"></script></body></html>"#;
 /// The third line of the script is line 5, column 3 of `main.ts`.
 const MAP: &str = r#"{"version":3,"sources":["main.ts"],"names":[],"mappings":";;AAIE"}"#;
 /// How long a slow machine may take for one step.
@@ -80,7 +83,8 @@ impl Server {
             Some(None) => ("500 Broken", "it does not compile".to_owned()),
             None => ("404 Not Found", String::new()),
         };
-        let kind = if path == "/" { "html" } else { "javascript" };
+        let is_page = path == "/" || path.ends_with(".html");
+        let kind = if is_page { "html" } else { "javascript" };
         let length = text.len();
         let answer = format!(
             "HTTP/1.1 {status}\r\ncontent-type: text/{kind}\r\ncontent-length: {length}\r\nconnection: close\r\n\r\n{text}"
@@ -143,11 +147,19 @@ struct Card {
 
 impl Viewer {
     fn open(server: &Server) -> Self {
+        Self::over(server, &[("index.html", PAGE)])
+    }
+
+    /// Follows a server with these `pages`, of which the first one is shown.
+    fn over(server: &Server, pages: &[(&str, &str)]) -> Self {
         let directory = tempfile::tempdir().expect("directory");
         let root = directory.path();
         let project = root.join("project");
         fs::create_dir_all(&project).expect("project");
-        fs::write(project.join("index.html"), PAGE).expect("page");
+        for (name, text) in pages {
+            fs::write(project.join(name), text).expect("page");
+            server.give(&format!("/{name}"), Some((*text).to_owned()));
+        }
         fs::write(project.join("main.js"), script("", "")).expect("script");
         fs::write(project.join("main.ts"), "").expect("source");
         let web = root.join("web");
@@ -162,8 +174,7 @@ impl Viewer {
         let mapped: Value = serde_json::from_slice(&mapped.stdout).expect("report of dui map");
         let run = mapped["output"].as_str().expect("run").to_owned();
 
-        let page = ("/".to_owned(), Some(PAGE.to_owned()));
-        server.files.lock().expect("files").extend([page]);
+        server.give("/", Some(pages[0].1.to_owned()));
         server.save(Some(script("", "")));
         let mut process = dui(root)
             .env("DUI_GPUI_WEB_DIR", &web)
@@ -198,15 +209,32 @@ impl Viewer {
         serde_json::from_str(body).unwrap_or_else(|error| panic!("{path}: {error}: {answer}"))
     }
 
+    /// The card that is shown.
     fn card(&self) -> Card {
+        self.cards().remove("route:/").expect("the first screen")
+    }
+
+    /// All cards, while the first one is shown.
+    fn cards(&self) -> BTreeMap<String, Card> {
         let run = &self.run;
         let query = format!("/api/live?run={run}&screen=route:/&width=400&height=300");
-        let screen = &self.get(&query)["screens"][0];
-        let text = |name: &str| screen[name].as_str().unwrap_or_default().to_owned();
-        Card {
-            condition: text("condition"),
-            reason: text("reason"),
-            picture: screen["picture"]["number"].as_u64(),
+        let answer = self.get(&query);
+        let screens = answer["screens"].as_array().expect("screens");
+        let name = |screen: &Value| screen["screen"].as_str().unwrap_or_default().to_owned();
+        let cards = screens.iter().map(|screen| (name(screen), card(screen)));
+        cards.collect()
+    }
+
+    /// The cards, as soon as each of them is what `wanted` describes.
+    fn until_all(&self, what: &str, wanted: impl Fn(&Card) -> bool) -> BTreeMap<String, Card> {
+        let started = Instant::now();
+        loop {
+            let cards = self.cards();
+            if cards.values().all(&wanted) {
+                return cards;
+            }
+            assert!(started.elapsed() < PATIENCE, "{what}: {cards:?}");
+            thread::sleep(Duration::from_millis(50));
         }
     }
 
@@ -235,6 +263,15 @@ fn dui(root: &Path) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_dui"));
     command.env("HOME", root.join("home")).stderr(Stdio::null());
     command
+}
+
+fn card(screen: &Value) -> Card {
+    let text = |name: &str| screen[name].as_str().unwrap_or_default().to_owned();
+    Card {
+        condition: text("condition"),
+        reason: text("reason"),
+        picture: screen["picture"]["number"].as_u64(),
+    }
 }
 
 /// The next picture after `last`.
@@ -274,6 +311,36 @@ fn an_error_before_anything_is_drawn_stands_over_the_last_picture_until_the_repa
     server.save(Some(script("", "")));
     let repaired = viewer.until("the repair shows", is_current);
     assert!(viewer.picture(&repaired).contains("three notes"));
+}
+
+#[test]
+fn a_shared_script_that_breaks_opens_each_screen_once_and_the_next_fault_has_its_own_words() {
+    let server = Server::default();
+    let viewer = Viewer::over(&server, &[("index.html", FIRST), ("about.html", PAGE)]);
+    let good = viewer.until_all("the pages open", is_current);
+    assert_eq!(good.len(), 2);
+
+    server.save(Some(script("throw new Error('no notes')", "")));
+    let broken = viewer.until_all("the error shows", |card| card.reason.contains("no notes"));
+    for (name, card) in &broken {
+        assert!(card.reason.contains("main.ts:5"), "{name}: {card:?}");
+        assert_eq!(card.picture, good[name].picture, "the last good picture");
+    }
+    thread::sleep(Duration::from_millis(500));
+    let openings = server.openings();
+    thread::sleep(Duration::from_millis(3000));
+    assert_eq!(server.openings(), openings, "nothing opens them again");
+    assert_eq!(viewer.cards(), broken);
+
+    server.save(None);
+    let refused = viewer.until_all("the refusal shows", |card| card.reason.contains("/main.js"));
+    for (name, card) in &refused {
+        assert!(!card.reason.contains("no notes"), "{name}: {card:?}");
+        assert_eq!(card.picture, good[name].picture, "the last good picture");
+    }
+
+    server.save(Some(script("", "")));
+    viewer.until_all("the repair shows", is_current);
 }
 
 #[test]

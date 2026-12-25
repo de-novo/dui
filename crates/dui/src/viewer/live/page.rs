@@ -86,8 +86,13 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
                 inner.change(cancel, |state| state.last_word = Some(Instant::now()));
                 say(Condition::Loading);
             }
-            // The picture is right while a fresh page opens.
-            Ok(FollowEnd::Renewed) => {}
+            // The picture is right while a fresh page opens, but not what was wrong before.
+            Ok(FollowEnd::Renewed) => {
+                inner.change(cancel, |state| {
+                    let revision = state.revision;
+                    state.screens.forget_failure(screen, revision);
+                });
+            }
             Ok(FollowEnd::Closed) => match failed {
                 // The card has the reason already.
                 Some(loaded) => {
