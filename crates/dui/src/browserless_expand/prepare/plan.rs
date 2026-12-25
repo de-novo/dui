@@ -11,11 +11,12 @@ use super::{
         selected_state::{
             execution_overlay, selected_state_name, state_input_provenance, worker_state,
         },
-        server_document::{ServerDocumentBudget, server_document_html},
+        server_document::{ServerAnswer, ServerDocumentBudget, server_document_html},
     },
     built_document::{BuiltDocument, DocumentSearch},
     client_entry::{ClientEntry, EntryQuery, classic_scripts_in_document_order},
     route_document::{RouteChoice, RouteShell, apply_route_shell, choose_route},
+    server_forward::plan_where_the_server_sends,
     stop::Stop,
     worker_settings::{add_document_resources, bind_document, select_environment},
 };
@@ -53,10 +54,41 @@ impl ExecutionPlan {
     }
 }
 
+/// Why a screen has no plan of its own.
+pub(super) enum Unplanned {
+    Stopped(Stop),
+    /// The built server sends the request on to this route.
+    SentOn(String),
+}
+
+impl From<Stop> for Unplanned {
+    fn from(stop: Stop) -> Self {
+        Self::Stopped(stop)
+    }
+}
+
 pub(super) fn plan_execution(
     model: &SourceModel,
     request: &PrepareModelRequest<'_>,
 ) -> Result<ExecutionPlan, Stop> {
+    plan_screen(model, request).or_else(|unplanned| match unplanned {
+        Unplanned::Stopped(stop) => Err(stop),
+        Unplanned::SentOn(route)
+            if request.options.archive_navigation && request.state.is_none() =>
+        {
+            plan_where_the_server_sends(model, request, route)
+        }
+        // One screen that is asked for alone, or in a named state, is meant at its own address.
+        Unplanned::SentOn(route) => Err(Stop::fallback(format!(
+            "execution-route-mismatch: the built server sends this address to {route}"
+        ))),
+    })
+}
+
+pub(super) fn plan_screen(
+    model: &SourceModel,
+    request: &PrepareModelRequest<'_>,
+) -> Result<ExecutionPlan, Unplanned> {
     let selected_state = executable_state(request.inputs, request.state)?;
     let routed = RoutedRequest::resolve(model, request)?;
     let mut opened = routed.open_document()?;
@@ -225,7 +257,7 @@ impl<'r> RoutedRequest<'r> {
         })
     }
 
-    fn open_document(&self) -> Result<OpenedDocument, Stop> {
+    fn open_document(&self) -> Result<OpenedDocument, Unplanned> {
         let project = &self.snapshot.project;
         let component = self.request.component;
         let server = self.render_on_server()?;
@@ -281,11 +313,11 @@ impl<'r> RoutedRequest<'r> {
         })
     }
 
-    fn render_on_server(&self) -> Result<Option<ServerDocument>, Stop> {
+    fn render_on_server(&self) -> Result<Option<ServerDocument>, Unplanned> {
         let Some((route, server)) = &self.shell.server else {
             return Ok(None);
         };
-        let (directory, html, output) = server_document_html(
+        let answer = server_document_html(
             &self.snapshot.project,
             route,
             server,
@@ -298,11 +330,18 @@ impl<'r> RoutedRequest<'r> {
             },
         )
         .map_err(Stop::fallback)?;
-        Ok(Some(ServerDocument {
-            directory: Arc::new(directory),
-            html,
-            output: Arc::new(output),
-        }))
+        match answer {
+            ServerAnswer::SentOn(route) => Err(Unplanned::SentOn(route)),
+            ServerAnswer::Document {
+                directory,
+                html,
+                output,
+            } => Ok(Some(ServerDocument {
+                directory: Arc::new(directory),
+                html,
+                output: Arc::new(output),
+            })),
+        }
     }
 
     fn worker_input(&self, opened: &mut OpenedDocument) -> Result<WorkerInput, Stop> {
@@ -429,6 +468,7 @@ impl<'r> RoutedRequest<'r> {
             font_inputs: remote.font_inputs.into(),
             remote_unavailable: remote.unavailable.into(),
             redirect: self.redirect.clone(),
+            forwarded: None,
         })
     }
 }
