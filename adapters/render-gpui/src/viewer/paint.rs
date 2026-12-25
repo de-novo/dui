@@ -5,6 +5,7 @@ use super::{
     archive::{Card, Drawing, Frame, NO_ROOM, REMOVED, WAITING},
     caption::{Beside, caption_text, cut},
     edge,
+    live::Seen,
     rest::{a_while, idle},
     ui::Palette,
 };
@@ -348,7 +349,7 @@ impl Viewer {
                         painted.pending_card.get_or_insert(i);
                     }
                 } else {
-                    self.live.painted(self.archive.cards[i].id(), None);
+                    self.live.painted(self.archive.cards[i].id(), Seen::Nothing);
                 }
             }
             // A screen that waits to be seen needs the memory more.
@@ -423,7 +424,7 @@ impl Viewer {
                 });
             }
             Err(err) => {
-                self.live.painted(card.id(), None);
+                self.live.painted(card.id(), Seen::Nothing);
                 // One that came later waits for the server, and there is nothing here to draw.
                 if card.waits || err == WAITING {
                     painted.waiting += 1;
@@ -497,8 +498,14 @@ impl Viewer {
         let (inexact, blank) = (pace.inexact(), pace.blank());
         let failures = frame.paint_on_map(rect.origin, zoom, pace, window, cx);
         let shows = pace.blank() == blank;
-        let complete = shows.then_some(pace.inexact() == inexact);
-        self.live.painted(self.archive.cards[i].id(), complete);
+        let card = &self.archive.cards[i];
+        let seen = match (shows, card.is_outdated) {
+            (false, _) => Seen::Nothing,
+            (true, true) => Seen::Outdated,
+            (true, false) if pace.inexact() == inexact => Seen::Whole,
+            (true, false) => Seen::Part,
+        };
+        self.live.painted(card.id(), seen);
         // Paint the static report cannot know about, such as an effect
         // group the CPU raster refused, counts for the card too.
         painted.unrenderable += failures.len();
