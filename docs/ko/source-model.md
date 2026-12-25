@@ -334,6 +334,7 @@
 
 > 또한 TypeScript 컴파일러 의미 정보 덧대기의 1024 위치 일괄 처리, one-shot/상주 서비스 수명주기, 1024 MiB 기본 메모리 상한, 상태 검사 폴백, 타입 유도 mock 상태의 기존 리뷰 우선순위는 아직 동기화되지 않았습니다.
 > 2026-12-25: 영어판에 다른 출처에서 읽은 이미지(`data-dui-image-url`)의 바이트를 `remoteResources`에서 찾는 규칙과 중첩된 인라인 크기 격리 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-25: 영어판에 정적 빌드에 없는 이미지의 요청을 실패로 처리하는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 
 > 또한 `--execute`의 settled runtime stylesheet CSSOM/링크 증거, 최종 문서 순서로 재구성하는 author built-CSS cascade, 읽을 수 없는 runtime stylesheet가 cascade winner를 unresolved로 만드는 규칙은 아직 동기화되지 않았습니다.
 > 또한 기본 `@namespace` 선언을 가진 스타일시트의 selector compound `namespace` 필드와, HTML·SVG user-agent 규칙을 각 네임스페이스 요소에만 적용하는 규칙은 아직 동기화되지 않았습니다.

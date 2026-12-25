@@ -1,8 +1,13 @@
 /** What the host selected for this execution. */
 export declare const state: {
   media?: Record<string, string>;
-  environment?: { requests?: "waiting" | "failed" };
+  environment?: { requests?: "waiting" | "failed"; resources?: Record<string, unknown> };
+  resources?: Record<string, unknown>;
+  /** The build has no server of its own: its files are all that answers on its address. */
+  _duiStaticFiles?: boolean;
   [name: string]: unknown;
 };
+/** Where the files of the build are served, when that is not the root of the address. */
+export declare const assetPrefix: string | undefined;
 export declare function readArtifact(file: string): Uint8Array;
 export declare function servedContentType(file: string): string | null | undefined;
