@@ -50,10 +50,10 @@ fn part(style: &Style) -> Option<f64> {
     } else {
         style.flex_basis
     };
-    match asked.expand() {
-        ExpandedDimension::Percent(part) => Some(f64::from(part)),
-        _ => None,
-    }
+    let ExpandedDimension::Percent(part) = asked.expand() else {
+        return None;
+    };
+    Some(f64::from(part))
 }
 
 /// The widths of the items of `row` that are parts of it, if its lines are others with them.
