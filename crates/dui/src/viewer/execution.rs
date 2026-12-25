@@ -389,6 +389,7 @@ fn run_work(
         route: work.route.clone(),
         execute_time: work.time,
         language: expand_options.values.environment.language.clone(),
+        operating_system: expand_options.values.environment.operating_system,
         cancellation: Some(cancel.clone()),
         ..browserless_expand::ExecuteOptions::default()
     };

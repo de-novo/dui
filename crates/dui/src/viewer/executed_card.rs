@@ -57,6 +57,9 @@ pub(super) fn expansion_request(
         );
     }
     environment.scrollbar = environment.scrollbar.or(work.host_scrollbar);
+    // The system of this computer cannot change while the viewer runs.
+    environment.operating_system =
+        (environment.operating_system).or_else(crate::os_platform::current);
     let options = dui_expand::ExpandOptions {
         component: work.component.clone(),
         values,

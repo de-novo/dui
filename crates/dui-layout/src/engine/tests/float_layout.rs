@@ -366,3 +366,46 @@ fn line_boxes_shift_below_floats_when_no_content_fits_beside_them() {
     let first = paragraph.text_lines.first().expect("first line");
     assert_eq!((first.x, first.y), (0.0, 24.0), "{paragraph:#?}");
 }
+
+/// A box of 300px with one line of `content` and then a float 40px wide and 20px high: the
+/// places of the text and the float, and the height of the box, as in Chrome 161.
+fn text_then_float(content: &str, side: &str) -> ([f64; 2], [f64; 2], f64) {
+    let mut header = element(
+        "header",
+        "div",
+        vec![
+            text("title", content),
+            sm::Node::Element(sized_float("link", side, 40.0, 20.0)),
+        ],
+    );
+    header.style.extend([
+        declaration(sm::StyleProperty::Width, px(300.0)),
+        declaration(sm::StyleProperty::FontSize, px(10.0)),
+        declaration(sm::StyleProperty::LineHeight, px(24.0)),
+    ]);
+    let root = element("root", "div", vec![sm::Node::Element(header)]);
+    let tree = layout_test_tree(root);
+    let mut boxes = Vec::new();
+    flatten_boxes(&tree.root, &mut boxes);
+    let (holder, line) = boxes
+        .iter()
+        .find_map(|node| Some((node, node.text_lines.first()?)))
+        .expect("the title");
+    let link = box_by_id(&tree, "link");
+    (
+        [holder.x + line.x, holder.y + line.y],
+        [link.x, link.y],
+        box_by_id(&tree, "header").height,
+    )
+}
+
+#[test]
+fn a_float_after_one_line_of_text_stands_beside_it() {
+    let (title, link, height) = text_then_float("Icons", "right");
+    assert_eq!((title[0], link, height), (0.0, [260.0, 0.0], 24.0));
+    let (title, link, height) = text_then_float("Icons", "left");
+    assert_eq!((title[0], link, height), (40.0, [0.0, 0.0], 24.0));
+    // A line without room for it keeps it below.
+    let (_, link, _) = text_then_float(&"x".repeat(55), "right");
+    assert_eq!(link, [260.0, 24.0]);
+}

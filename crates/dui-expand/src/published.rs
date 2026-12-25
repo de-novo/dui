@@ -185,6 +185,7 @@ pub(crate) fn record_inputs(
         language_source: values.environment.language_source,
         font_minimums: values.environment.font_minimums,
         scrollbar: values.environment.scrollbar,
+        operating_system: values.environment.operating_system,
         safe_area: values.environment.safe_area,
     };
     expander.report.environment = environment.clone();

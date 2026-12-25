@@ -565,6 +565,14 @@
         "scrollbar": {
           "$ref": "#/$defs/scrollbarEnvironment"
         },
+        "operatingSystem": {
+          "description": "The operating system the page was told it runs on.",
+          "enum": [
+            "macos",
+            "windows",
+            "linux"
+          ]
+        },
         "safeArea": {
           "$ref": "#/$defs/safeAreaInsets"
         }

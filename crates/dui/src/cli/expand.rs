@@ -52,6 +52,7 @@ fn expand_command_with_os_language(
         .map_err(|reason| failure(2, &reason))?;
     select_environment(&model, &mut values, &mut arguments, os_language);
     arguments.execute.language = values.environment.language.clone();
+    arguments.execute.operating_system = values.environment.operating_system;
     let page = follow::open_page(&mut arguments)?;
     let options = expand_options(component, values, &arguments);
     let is_executed = arguments.execute.enabled;

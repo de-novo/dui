@@ -21,7 +21,7 @@ use super::aliases;
 use super::hidden;
 use super::palettes;
 use super::registry::{self, FaceFile, PageFace};
-use crate::font_files::{FaceChanges, Palette, Shape};
+use crate::font_files::{FaceChanges, Palette, Shape, tracking::Tracking};
 use dui_layout::{
     TextFont,
     font_matching::{Wanted, matched},
@@ -41,6 +41,8 @@ pub(crate) struct Request {
     pub palette: Option<String>,
     /// Whether the letters keep the spacing that the system font brings for its size.
     pub tracked: bool,
+    /// Whether that spacing keeps the parts of a font unit, as a browser has it.
+    pub spaced_in_parts: bool,
     key: String,
 }
 
@@ -71,6 +73,7 @@ impl Request {
             synthesis: font.synthesis,
             palette: font.palette.clone(),
             tracked,
+            spaced_in_parts: false,
             key,
         }
     }
@@ -78,7 +81,10 @@ impl Request {
     /// What a piece of text asks of the system font, when that is more than Core Text gives it
     /// on its own and the file of the font is at hand.
     pub fn of_system_font(font: &TextFont, web: bool) -> Option<Self> {
-        if super::system_font::varied(font, web).is_none() && !super::system_font::untracked(font) {
+        if super::system_font::varied(font, web).is_none()
+            && !super::system_font::untracked(font)
+            && !super::system_font::browser_weight(font, web)
+        {
             return None;
         }
         let page = hidden::page(super::system_font::NAME)?;
@@ -86,7 +92,10 @@ impl Request {
             return None;
         }
         if web {
-            return Some(Self::of(font));
+            let mut request = Self::of(font);
+            request.spaced_in_parts = true;
+            request.key.push_str("/parts");
+            return Some(request);
         }
         Some(Self::of(&TextFont {
             weight: super::system_font::app_weight(font.weight),
@@ -262,8 +271,12 @@ pub(crate) fn changes(
         palette,
         shape,
         // Core Text spaces the installed system font for its size.
-        tracked_at: (request.tracked && planned.family == super::system_font::NAME)
-            .then_some(request.size),
+        tracked_at: (request.tracked && planned.family == super::system_font::NAME).then_some(
+            Tracking {
+                size: request.size,
+                parts: request.spaced_in_parts,
+            },
+        ),
     }
 }
 

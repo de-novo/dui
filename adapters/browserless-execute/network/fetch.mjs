@@ -8,8 +8,8 @@ import { define, window } from '../host/sandbox.mjs';
 import { isWrittenAnswer } from './declared-answer.mts';
 import { network } from './ledger.mjs';
 import {
-  credentialedRequest, fetchRequestFacts, graphqlEvidenceFor, incompatibleRequestReason, ineligibleRemoteRequestReason,
-  pendingRemoteRequest,
+  credentialedRequest, fetchRequestFacts, graphqlEvidenceFor, ineligibleRemoteRequestReason,
+  pendingRemoteRequest, readsWholeFile,
 } from './request-facts.mjs';
 import {
   answerDeclaredResource, declaredResponse, opaqueResponse, remoteScriptResponse, responseFor,
@@ -33,7 +33,7 @@ const requestSignal = (input, init) => (init?.signal === undefined ? input?.sign
 // is never asked: the page's own request has no destination that says what it loads, and the
 // server may pass it on to a real backend.
 export function localRequestFile(absolute, fact) {
-  if (servedMode || incompatibleRequestReason(fact)) return null;
+  if (servedMode || crossOriginUrl(absolute) || !readsWholeFile(fact)) return null;
   try {
     const file = resolveLocal(absolute);
     return file && statSync(file).isFile() ? file : null;

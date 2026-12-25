@@ -23,25 +23,20 @@ use gpui::{Hsla, Rgba, Window};
 /// Rounded areas are drawn on this part of a device pixel, far finer than a color can show.
 pub(super) const FINEST: f64 = 1.0 / 4096.0;
 
-/// Whether `rect`, an area of `node`, has an edge between two device pixels that it covers in
-/// part.
-fn splits_pixels(node: &BoxNode, rect: Rect, device: f32) -> bool {
+/// Whether `rect` has an edge between two device pixels that it covers in part.
+fn splits_pixels(rect: Rect, device: f32) -> bool {
     /// Less of a pixel than a color of 8 bits can show.
     const LEAST: f32 = 1.0 / 512.0;
     let between = |at: gpui::Pixels| {
         let at = f32::from(at) * device;
         (at - at.round()).abs() > LEAST
     };
-    node.pixel_snapping == PixelSnapping::None
-        && [rect.left(), rect.top(), rect.right(), rect.bottom()]
-            .into_iter()
-            .any(between)
+    [rect.left(), rect.top(), rect.right(), rect.bottom()]
+        .into_iter()
+        .any(between)
 }
 
-/// Fill the rounded `outer` area of `node` outside the rounded `inner` one, each pixel by the
-/// share of it that lies there. GPUI draws its quads on whole pixels, so this is done on the
-/// CPU. `false` when no edge lies between two pixels, so that a quad draws the same, and under
-/// a transform, whose areas are never put on pixels.
+/// [`paint_shares`] for an area of a box that stays between two pixels.
 pub(super) fn paint_split(
     node: &BoxNode,
     outer: (Rect, EllipticalRadii),
@@ -49,8 +44,21 @@ pub(super) fn paint_split(
     ink: Hsla,
     window: &mut Window,
 ) -> bool {
+    node.pixel_snapping == PixelSnapping::None && paint_shares(outer, inner, ink, window)
+}
+
+/// Fill the rounded `outer` area outside the rounded `inner` one, each pixel by the share of
+/// it that lies there. GPUI draws its quads on whole pixels, so this is done on the CPU.
+/// `false` when no edge lies between two pixels, so that a quad draws the same, and under a
+/// transform, whose areas are never put on pixels.
+pub(super) fn paint_shares(
+    outer: (Rect, EllipticalRadii),
+    inner: Option<(Rect, EllipticalRadii)>,
+    ink: Hsla,
+    window: &mut Window,
+) -> bool {
     let device = window.scale_factor();
-    let splits = |area: &(Rect, EllipticalRadii)| splits_pixels(node, area.0, device);
+    let splits = |area: &(Rect, EllipticalRadii)| splits_pixels(area.0, device);
     if crate::transform::active() || !(splits(&outer) || inner.as_ref().is_some_and(splits)) {
         return false;
     }
@@ -522,13 +530,13 @@ mod tests {
     }
 
     #[test]
-    fn only_free_edges_split_a_pixel() {
+    fn a_fractional_edge_splits_only_the_device_pixels_it_crosses() {
         let at = |x: f32| Rect {
             origin: gpui::point(gpui::px(x), gpui::px(2.0)),
             size: gpui::size(gpui::px(4.0), gpui::px(1.0)),
         };
-        assert!(splits_pixels(&node(PixelSnapping::None), at(7.5), 1.0));
-        assert!(!splits_pixels(&node(PixelSnapping::None), at(7.5), 2.0));
-        assert!(!splits_pixels(&node(PixelSnapping::Auto), at(7.5), 1.0));
+        assert!(splits_pixels(at(7.5), 1.0));
+        assert!(!splits_pixels(at(7.5), 2.0));
+        assert!(!splits_pixels(at(8.0), 1.0));
     }
 }

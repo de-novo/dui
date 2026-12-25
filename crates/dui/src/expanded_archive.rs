@@ -28,20 +28,27 @@ pub(crate) fn build(
     model: &sm::SourceModel,
     source_inputs: Option<&Value>,
 ) -> Result<Option<sm::SourceModel>, String> {
-    build_for_viewport(model, source_inputs, None, None, None)
+    build_for_viewport(model, source_inputs, None, Host::default(), None)
+}
+
+/// What the computer or its user says about the browser the screens are shown in.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct Host {
+    pub scrollbar: Option<sm::ScrollbarEnvironment>,
+    pub operating_system: Option<sm::OperatingSystem>,
 }
 
 pub(crate) fn build_for_viewport(
     model: &sm::SourceModel,
     source_inputs: Option<&Value>,
     mut viewport: Option<(dui_expand::Viewport, crate::archive_text::FontSession<'_>)>,
-    scrollbar: Option<sm::ScrollbarEnvironment>,
+    host: Host,
     mut execution: Option<&mut ArchiveExecution>,
 ) -> Result<Option<sm::SourceModel>, String> {
     let mut values = crate::source_inputs::selected_values(source_inputs, None).unwrap_or_default();
-    if let Some(scrollbar) = scrollbar {
-        values.environment.scrollbar = Some(scrollbar);
-    }
+    let environment = &mut values.environment;
+    environment.scrollbar = host.scrollbar.or(environment.scrollbar);
+    environment.operating_system = host.operating_system.or(environment.operating_system);
     let mut combined = CombinedScreens::new(model);
     for component in shown_components(model) {
         let options = dui_expand::ExpandOptions {

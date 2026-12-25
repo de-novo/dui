@@ -398,7 +398,7 @@ impl<'r> RoutedRequest<'r> {
                 &opened.entry.base_url,
             )
         };
-        add_document_resources(&mut state, &remote, self.options.language.as_deref());
+        add_document_resources(&mut state, &remote, &self.options);
         Ok(WorkerInput {
             state,
             provenance,

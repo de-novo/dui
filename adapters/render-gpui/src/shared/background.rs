@@ -2,13 +2,15 @@
 
 use super::{
     border_sides::{Stroke, border_sides},
-    pixel_snapping::paint_split,
-    radii::{EllipticalRadii, circular_radii, elliptical_radii, inset, rounded_rectangle_path},
+    pixel_snapping::{paint_shares, paint_split},
+    radii::{
+        EllipticalRadii, circular_radii, elliptical_radii, inset, rounded_rectangle_path, snap,
+    },
     style_values::{Rect, Values, color_value, edges, frame, keyword, with_opacity},
     warped_fill,
 };
 use crate::{RenderEnv, hsla};
-use dui_layout::BoxNode;
+use dui_layout::{BoxNode, PixelSnapping};
 use gpui::{Bounds, Corners, Edges, Hsla, Pixels, Window, fill, px};
 use std::collections::BTreeMap;
 
@@ -35,12 +37,16 @@ pub(super) fn paint_fill(
     {
         let clip = keyword(values, "backgroundClip").unwrap_or("border-box");
         let mut area = background_area(values, bounds, clip);
-        if clip == "border-box" && opacity >= 1.0 {
-            area = under_border(node, values, area);
-        }
+        let under = (clip == "border-box" && opacity >= 1.0)
+            .then(|| under_border(node, values, on_pixels(node, area, window.scale_factor())))
+            .flatten();
+        area = under.unwrap_or(area);
         let (rect, radii) = warped_fill::color_area(node, values, clip, area);
         let ink = with_opacity(hsla(color), opacity);
-        if paint_split(node, (rect, radii), None, ink, window) {
+        // Half of a border of one pixel ends between two of them.
+        if under.is_some() && paint_shares((rect, radii), None, ink, window)
+            || paint_split(node, (rect, radii), None, ink, window)
+        {
             // Drawn with the shares of its pixels.
         } else if let Some(circular) = circular_radii(rect, radii) {
             crate::transform::fill_rect(window, rect, circular, ink);
@@ -55,28 +61,42 @@ pub(super) fn paint_fill(
     }
 }
 
+/// `area` where its box is drawn: on whole device pixels, unless the box is not put on them.
+fn on_pixels(
+    node: &BoxNode,
+    (rect, radii): (Rect, EllipticalRadii),
+    device: f32,
+) -> (Rect, EllipticalRadii) {
+    if node.pixel_snapping == PixelSnapping::None || crate::transform::active() {
+        (rect, radii)
+    } else {
+        (snap(rect, device), radii)
+    }
+}
+
 /// The border box of a box with round corners, drawn in to the middle of a border that hides
 /// what is under it. Both fills cover a pixel at the edge of a corner partly, and the
 /// background would show between the border and what is around the box. Chrome lets it show
-/// around an inline box, whose parts keep their `inline_fragments`.
+/// around an inline box, whose parts keep their `inline_fragments`. `None` where the background
+/// is to be seen up to its own edge.
 fn under_border(
     node: &BoxNode,
     values: &Values,
     (rect, radii): (Rect, EllipticalRadii),
-) -> (Rect, EllipticalRadii) {
+) -> Option<(Rect, EllipticalRadii)> {
     let widths = edges(node.border);
     let hides = |side: &Stroke<'_>| {
         side.width <= px(0.0) || (side.style == "solid" && side.color & 0xff == 0xff)
     };
     if !node.inline_fragments.is_empty()
-        || values.contains_key("borderImage")
+        || (values.contains_key("borderImage") && keyword(values, "borderImage") != Some("none"))
         || node.collapsed_borders.is_some()
         || radii == EllipticalRadii::default()
         || !border_sides(values, widths).iter().all(hides)
     {
-        return (rect, radii);
+        return None;
     }
-    inset(rect, radii, widths.map(|width| *width / 2.0))
+    Some(inset(rect, radii, widths.map(|width| *width / 2.0)))
 }
 
 /// The part of a box that a background clipped to one of its boxes covers. The inner boxes
@@ -139,7 +159,24 @@ mod tests {
             top_left: round,
             ..EllipticalRadii::default()
         };
-        under_border(&node, &values, (frame(&node), radii)).0
+        let whole = (frame(&node), radii);
+        under_border(&node, &values, on_pixels(&node, whole, 1.0))
+            .unwrap_or(whole)
+            .0
+    }
+
+    #[test]
+    fn only_free_edges_split_a_pixel_before_the_border_inset() {
+        let rect = Bounds::new(gpui::point(px(7.5), px(2.0)), gpui::size(px(4.0), px(1.0)));
+        for (pixel_snapping, left) in [(PixelSnapping::None, 7.5), (PixelSnapping::Auto, 8.0)] {
+            let mut node: BoxNode = serde_json::from_value(json!({
+                "id": "b", "kind": "element", "x": 7.5, "y": 2.0, "width": 4.0, "height": 1.0,
+            }))
+            .expect("box");
+            node.pixel_snapping = pixel_snapping;
+            let (area, _) = on_pixels(&node, (rect, EllipticalRadii::default()), 1.0);
+            assert_eq!(area.left(), px(left));
+        }
     }
 
     #[test]
@@ -147,6 +184,16 @@ mod tests {
         let rect = area(&[], json!({}));
         assert_eq!((rect.left(), rect.top()), (px(3.0), px(2.0)));
         assert_eq!((rect.right(), rect.bottom()), (px(37.0), px(30.0)));
+        // The box is on whole pixels before half of its border is taken off.
+        let moved = area(
+            &[],
+            json!({"x": 0.4, "border": {"left": 1.0, "top": 1.0,
+            "right": 1.0, "bottom": 1.0}}),
+        );
+        assert_eq!((moved.left(), moved.right()), (px(0.5), px(39.5)));
+        // A style sheet that sets every border back says `border-image: none`.
+        let none = [("borderImage", RValue::Keyword("none".into()))];
+        assert_eq!(area(&none, json!({})), rect);
         // A border that shows what is under it keeps the whole background.
         for (name, value) in [
             ("borderLeftColor", RValue::Color(0x00000080)),

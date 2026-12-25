@@ -14,6 +14,15 @@ pub enum LanguageSource {
     Unknown,
 }
 
+/// The operating system whose browser a page is shown in.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum OperatingSystem {
+    Macos,
+    Windows,
+    Linux,
+}
+
 /// Reference-engine font-size minimums, in CSS pixels. Chromium stores these
 /// settings as integer preferences; zero disables the corresponding minimum.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -75,6 +84,9 @@ pub struct ExpansionEnvironment {
     /// width value's thickness is unknown even when the type is classic.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scrollbar: Option<ScrollbarEnvironment>,
+    /// The operating system the page was told it runs on. Absent means it was told none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub operating_system: Option<OperatingSystem>,
     /// The safe-area insets of the screen. Absent means none are known, which readers
     /// take as zero, the insets of a rectangular screen without bars.
     #[serde(default, skip_serializing_if = "Option::is_none")]
