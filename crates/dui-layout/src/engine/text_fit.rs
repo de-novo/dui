@@ -50,9 +50,27 @@ struct Bounds {
     step: f64,
     /// The last step may be shorter, so that the largest size is tried too. With a step of
     /// its own Android tries only sizes that are whole steps over the smallest one.
-    reaches_most: bool,
+    ladder: Option<Ladder>,
     height: Option<f64>,
     lines: Option<usize>,
+}
+
+/// Keep explicit steps in their resolved length units. Adding the ratios of
+/// the minimum and step separately can select a size just below a device pixel.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Ladder {
+    minimum: f64,
+    step: f64,
+    size: f64,
+}
+
+impl Bounds {
+    fn at(self, index: f64) -> f64 {
+        match self.ladder {
+            Some(ladder) => (ladder.minimum + index * ladder.step) / ladder.size,
+            None => self.least + index * self.step,
+        }
+    }
 }
 
 /// What the scale of the text may do.
@@ -133,15 +151,15 @@ fn fixed_height(
     }))
 }
 
-/// One limit of the font size, as a part of `size`.
-fn limit(
+/// One limit of the font size in logical pixels.
+fn limit_px(
     style: &ComputedStyle,
     property: sm::StyleProperty,
     env: LayoutEnvironment,
     size: f64,
 ) -> Option<f64> {
     let px = value_length_px(style.values.get(&property)?, env, size, size)?;
-    (px.is_finite() && px >= 0.0 && size > 0.0).then(|| px / size)
+    (px.is_finite() && px >= 0.0 && size > 0.0).then_some(px)
 }
 
 impl Rule {
@@ -153,10 +171,11 @@ impl Rule {
             "grow" => true,
             "shrink" => false,
             "grow-shrink" if size > 0.0 => {
-                let of = |property| limit(style, property, env, size);
-                let least = of(sm::StyleProperty::TextFitMinimumSize).unwrap_or(0.0);
+                let of = |property| limit_px(style, property, env, size);
+                let minimum = of(sm::StyleProperty::TextFitMinimumSize).unwrap_or(0.0);
+                let least = minimum / size;
                 let most = of(sm::StyleProperty::TextFitMaximumSize)
-                    .unwrap_or(f64::INFINITY)
+                    .map_or(f64::INFINITY, |px| px / size)
                     .max(least);
                 let step = of(sm::StyleProperty::TextFitStep).filter(|step| *step > 0.0);
                 // Without a step the sizes are whole quarters of a pixel, the smallest one too
@@ -173,8 +192,12 @@ impl Rule {
                     bounds: Some(Bounds {
                         least,
                         most,
-                        step: step.unwrap_or(QUARTER / size),
-                        reaches_most: step.is_none(),
+                        step: step.unwrap_or(QUARTER) / size,
+                        ladder: step.map(|step| Ladder {
+                            minimum,
+                            step,
+                            size,
+                        }),
                         height: fixed_height(style, env, size).unwrap_or(None),
                         lines: line_clamp_lines(
                             style,
@@ -196,11 +219,11 @@ impl Rule {
                 _ => Lines::Consistent,
             },
             limit: if grow {
-                limit(style, sm::StyleProperty::TextFitMaximumSize, env, size)
-                    .map_or(f64::INFINITY, |limit| limit.max(1.0))
+                limit_px(style, sm::StyleProperty::TextFitMaximumSize, env, size)
+                    .map_or(f64::INFINITY, |limit| (limit / size).max(1.0))
             } else {
-                limit(style, sm::StyleProperty::TextFitMinimumSize, env, size)
-                    .map_or(0.0, |limit| limit.min(1.0))
+                limit_px(style, sm::StyleProperty::TextFitMinimumSize, env, size)
+                    .map_or(0.0, |limit| (limit / size).min(1.0))
             },
         })
     }
@@ -217,12 +240,12 @@ impl Rule {
         }
         let steps = (bounds.most - bounds.least) / bounds.step;
         let apart = if steps.is_finite() {
-            (steps / MOST_SAMPLES as f64).ceil().max(1.0) * bounds.step
+            (steps / MOST_SAMPLES as f64).ceil().max(1.0)
         } else {
-            bounds.step
+            1.0
         };
         let mut samples: Vec<f64> = (0..MOST_SAMPLES)
-            .map(|index| bounds.least + index as f64 * apart)
+            .map(|index| bounds.at(index as f64 * apart))
             .skip_while(|scale| *scale <= 0.0)
             .take_while(|scale| *scale < bounds.most)
             .collect();
@@ -440,8 +463,8 @@ pub(super) fn in_box(
             most *= 2.0;
         }
     }
-    if !bounds.reaches_most {
-        most = bounds.least + ((most - bounds.least) / bounds.step + 1e-9).floor() * bounds.step;
+    if bounds.ladder.is_some() {
+        most = bounds.at(((most - bounds.least) / bounds.step + 1e-9).floor());
     }
     let lines = at(most);
     if fits(&lines) {
@@ -450,13 +473,13 @@ pub(super) fn in_box(
     let (mut low, mut high) = (0u32, ((most - bounds.least) / bounds.step).ceil() as u32);
     while low + 1 < high {
         let middle = low.midpoint(high);
-        if fits(&at(bounds.least + f64::from(middle) * bounds.step)) {
+        if fits(&at(bounds.at(f64::from(middle)))) {
             low = middle;
         } else {
             high = middle;
         }
     }
-    Some(at(bounds.least + f64::from(low) * bounds.step))
+    Some(at(bounds.at(f64::from(low))))
 }
 
 /// Scale the text of `lines` and size them again. The second value is the content of the

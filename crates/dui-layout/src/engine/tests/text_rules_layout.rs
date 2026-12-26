@@ -2977,3 +2977,40 @@ fn a_box_that_fits_several_texts_exactly_shows_no_ellipsis() {
         }
     }
 }
+
+#[test]
+fn fitting_rounds_the_glyph_extents_at_the_selected_size_only() {
+    let baseline = |size, padding, inline| {
+        let mut root = sized_text_root("root", "09", 100.0);
+        root.style.extend([
+            declaration(P::FontSize, px(14.0)),
+            declaration(P::TextFit, keyword("grow-shrink")),
+            declaration(P::TextFitMinimumSize, px(size)),
+            declaration(P::TextFitMaximumSize, px(size)),
+            declaration(P::TextFitStep, px(0.5)),
+        ]);
+        if padding {
+            root.style
+                .push(declaration(P::FontExtentPadding, keyword("font-extents")));
+        }
+        if inline {
+            root.children = vec![sm::Node::Element(element(
+                "run",
+                "span",
+                vec![text("t", "09")],
+            ))];
+        }
+        let mut measurer = TwoPixels(DeterministicTextMeasurer::default());
+        let tree = layout_test_tree_with_measurer(root, &mut measurer);
+        let node = box_by_id(&tree, "root");
+        assert!(node.unresolved.is_empty());
+        node.text_lines[0].baseline
+    };
+    for inline in [false, true] {
+        for size in [20.5_f64, 24.0] {
+            let over = (1.0562 * size * 2.0).ceil() / 2.0;
+            let actual = baseline(size, true, inline) - baseline(size, false, inline);
+            assert!((actual - (over - 13.0 * (size / 14.0))).abs() < 1e-10);
+        }
+    }
+}

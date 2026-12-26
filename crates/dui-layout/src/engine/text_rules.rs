@@ -1089,7 +1089,7 @@ pub(super) struct BoxTrim {
     /// padding, with that padding.
     pub last_baseline: Option<(f64, f64)>,
     /// Room over the first and under the last line for the tallest glyphs of the font.
-    pub padding: (f64, f64),
+    pub padding: FontPadding,
     /// The lines shown under a line clamp. The last of them is the one trimmed.
     pub limit: Option<usize>,
 }
@@ -1181,7 +1181,7 @@ impl BoxTrim {
         Self {
             start: self.start.map(|over| over * first),
             end: self.end.map(|under| under * last),
-            padding: (self.padding.0 * first, self.padding.1 * last),
+            padding: self.padding.by(first, last),
             ..self
         }
     }
@@ -1217,7 +1217,7 @@ impl BoxTrim {
         if let (Some(under), Some(last)) = (self.end, lines[..end].last_mut()) {
             last.trim_end = last.line_height - (last.baseline + under).max(0.0);
         }
-        let (over, under) = self.padding;
+        let FontPadding(over, under, _) = self.padding;
         for line in lines.iter_mut() {
             line.y += over;
         }
@@ -1236,6 +1236,41 @@ impl BoxTrim {
     }
 }
 
+/// The spare room and, for a fitted face, its unsnapped top and bottom in
+/// device pixels. The strut scales its original rounded ascent and descent.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(super) struct FontPadding(pub f64, f64, Option<Extents>);
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Extents {
+    top: f64,
+    bottom: f64,
+    device: f64,
+}
+
+impl FontPadding {
+    fn by(self, first: f64, last: f64) -> Self {
+        let Some(extents) = self.2 else {
+            return Self(self.0 * first, self.1 * last, None);
+        };
+        // Apply the outward rounding once, after fitting. Keep the strut
+        // contribution separate from the font's full design-space bounds.
+        let side = |extent: f64, padding: f64, scale: f64| {
+            let natural = extent.ceil() / extents.device - padding;
+            (extent * scale).ceil() / extents.device - natural * scale
+        };
+        Self(
+            side(extents.top, self.0, first),
+            side(extents.bottom, self.1, last),
+            Some(Extents {
+                top: extents.top * first,
+                bottom: extents.bottom * last,
+                ..extents
+            }),
+        )
+    }
+}
+
 /// Why the room for the tallest glyphs of a font is not laid out.
 pub(super) const FONT_EXTENTS: &str =
     "fontExtentPadding: the font does not say how far its tallest glyphs reach";
@@ -1248,9 +1283,9 @@ pub(super) fn font_padding(
     style: &ComputedStyle,
     text: &TextStyle,
     measurer: &mut dyn TextMeasurer,
-) -> Result<(f64, f64), &'static str> {
+) -> Result<FontPadding, &'static str> {
     if keyword(&style.values, sm::StyleProperty::FontExtentPadding) != Some("font-extents") {
-        return Ok((0.0, 0.0));
+        return Ok(FontPadding::default());
     }
     let natural = TextStyle {
         line_height: None,
@@ -1267,9 +1302,15 @@ pub(super) fn font_padding(
         .filter(|device| device.is_finite() && *device > 0.0)
         .unwrap_or(1.0);
     let outwards = |extent: f64| (extent * device).ceil() / device;
-    Ok((
+    let fitted = keyword(&style.values, sm::StyleProperty::TextFit) == Some("grow-shrink");
+    Ok(FontPadding(
         outwards(top) - ascent.round(),
         outwards(bottom) - descent.round(),
+        fitted.then_some(Extents {
+            top: top * device,
+            bottom: bottom * device,
+            device,
+        }),
     ))
 }
 

@@ -129,3 +129,25 @@ fn align_content_moves_the_text_of_a_block() {
     // Text that is taller than its box starts at the top.
     assert_eq!(top("center", 10.0), 0.0);
 }
+
+#[test]
+fn a_fit_step_is_added_to_the_minimum_before_scaling() {
+    let fitted = |width, step| {
+        let node = label(
+            "1234567890",
+            width,
+            50.0,
+            &[
+                (P::FontSize, px(14.0)),
+                (P::TextFitMinimumSize, px(10.0)),
+                (P::TextFitMaximumSize, px(60.0)),
+                (P::TextFitStep, px(step)),
+            ],
+        );
+        size(&node)
+    };
+    assert_eq!(fitted(100.0, 1.0), 20.0);
+    assert_eq!(fitted(102.5, 0.5), 20.5);
+    assert_eq!(fitted(102.5, 1.0), 20.0);
+    assert_eq!(fitted(105.0, 7.0), 17.0);
+}
