@@ -5539,7 +5539,12 @@
           {
             "if": ["disabled", "selected"],
             "style": {"background": "$onSurface/0.12", "borderColor": "#00000000"}
-          }
+          },
+          {
+            "if": ["is:no-action=1", "!selected"],
+            "style": {"color": "$onSurfaceVariant/0.38", "borderColor": "$outlineVariant"}
+          },
+          {"if": ["is:no-action=1", "selected"], "style": {"color": "$onSecondaryContainer/0.38"}}
         ],
         "parts": [
           {
@@ -5573,7 +5578,9 @@
               {"if": ["variant:input"], "style": {"color": "$onSurfaceVariant"}},
               {"if": ["selected", "!variant:input"], "style": {"color": "$onSecondaryContainer"}},
               {"if": ["selected", "variant:input"], "style": {"color": "$primary"}},
-              {"if": ["disabled"], "style": {"color": "$onSurface", "opacity": 0.38}}
+              {"if": ["disabled"], "style": {"color": "$onSurface", "opacity": 0.38}},
+              {"if": ["is:no-action=1", "!selected"], "style": {"color": "$onSurfaceVariant"}},
+              {"if": ["is:no-action=1", "selected"], "style": {"color": "$primary"}}
             ],
             "parts": [
               {
@@ -5582,9 +5589,9 @@
                 "slot": "avatar",
                 "style": {
                   "maxWidth": "100%",
-                  "maxHeight": "100%",
-                  "alignItems": "start",
-                  "justifyContent": "start"
+                  "height": "100%",
+                  "alignItems": "center",
+                  "justifyContent": "center"
                 }
               },
               {
