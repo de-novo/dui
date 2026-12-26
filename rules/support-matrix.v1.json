@@ -6190,15 +6190,11 @@
         "Android/R.attr.adjustViewBounds": "surroundings",
         "Android/R.attr.alertDialogTheme": "surroundings",
         "Android/R.attr.alignmentMode": "surroundings",
-        "Android/R.attr.angle": "component",
         "Android/R.attr.autoLink": "surroundings",
         "Android/R.attr.bottom": "component",
         "Android/R.attr.bottomLeftRadius": "component",
         "Android/R.attr.bottomRightRadius": "component",
         "Android/R.attr.candidatesTextStyleSpans": "resource",
-        "Android/R.attr.centerColor": "component",
-        "Android/R.attr.centerX": "component",
-        "Android/R.attr.centerY": "component",
         "Android/R.attr.clickable": "not-visual",
         "Android/R.attr.clipChildren": "surroundings",
         "Android/R.attr.clipOrientation": "surroundings",
@@ -6216,7 +6212,6 @@
         "Android/R.attr.drawable": "component",
         "Android/R.attr.dropDownAnchor": "surroundings",
         "Android/R.attr.end": "component",
-        "Android/R.attr.endColor": "component",
         "Android/R.attr.endX": "resource",
         "Android/R.attr.endY": "resource",
         "Android/R.attr.enforceNavigationBarContrast": "surroundings",
@@ -6232,7 +6227,6 @@
         "Android/R.attr.fontWeight": "surroundings",
         "Android/R.attr.footerDividersEnabled": "surroundings",
         "Android/R.attr.forceDarkAllowed": "not-visual",
-        "Android/R.attr.gradientRadius": "component",
         "Android/R.attr.hapticFeedbackEnabled": "not-visual",
         "Android/R.attr.headerDividersEnabled": "surroundings",
         "Android/R.attr.iconSpaceReserved": "surroundings",
@@ -6278,7 +6272,6 @@
         "Android/R.attr.splashScreenTheme": "surroundings",
         "Android/R.attr.src": "component",
         "Android/R.attr.start": "component",
-        "Android/R.attr.startColor": "component",
         "Android/R.attr.startX": "resource",
         "Android/R.attr.startY": "resource",
         "Android/R.attr.stateListAnimator": "surroundings",
@@ -6299,7 +6292,6 @@
         "Android/R.attr.topLeftRadius": "component",
         "Android/R.attr.topRightRadius": "component",
         "Android/R.attr.ttcIndex": "surroundings",
-        "Android/R.attr.type": "component",
         "Android/R.attr.uiOptions": "surroundings",
         "Android/R.attr.useDefaultMargins": "surroundings",
         "Android/R.attr.useIntrinsicSizeAsMinimum": "surroundings",
@@ -6592,9 +6584,6 @@
         "Compose/androidx.compose.ui.graphics.PathSegment.weight": "not-a-style",
         "Compose/androidx.compose.ui.graphics.PixelMap.height": "resource",
         "Compose/androidx.compose.ui.graphics.PixelMap.width": "resource",
-        "Compose/androidx.compose.ui.graphics.Shadow.blurRadius": "component",
-        "Compose/androidx.compose.ui.graphics.Shadow.color": "component",
-        "Compose/androidx.compose.ui.graphics.Shadow.offset": "component",
         "Compose/androidx.compose.ui.graphics.Shape.createOutline": "surroundings",
         "Compose/androidx.compose.ui.graphics.Vertices.colors": "component",
         "Compose/androidx.compose.ui.graphics.blur.BlurStop.fraction": "component",
@@ -6714,10 +6703,6 @@
         "Compose/androidx.compose.ui.spatial.RelativeLayoutBounds.width": "layout-result",
         "Compose/androidx.compose.ui.text.AnnotatedString.paragraphStyles": "component",
         "Compose/androidx.compose.ui.text.AnnotatedString.spanStyles": "component",
-        "Compose/androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.bottom": "component",
-        "Compose/androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.left": "component",
-        "Compose/androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.right": "component",
-        "Compose/androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.top": "component",
         "Compose/androidx.compose.ui.text.BackgroundAnnotation.alpha": "component",
         "Compose/androidx.compose.ui.text.Bullet.drawStyle": "component",
         "Compose/androidx.compose.ui.text.Bullet.height": "component",
@@ -6753,12 +6738,6 @@
         "Compose/androidx.compose.ui.text.style.BaselineShift.Companion.Subscript": "surroundings",
         "Compose/androidx.compose.ui.text.style.BaselineShift.Companion.Superscript": "surroundings",
         "Compose/androidx.compose.ui.text.style.BaselineShift.multiplier": "surroundings",
-        "Compose/androidx.compose.ui.text.style.LineHeightStyle.Trim.trimsFirstLineTop": "component",
-        "Compose/androidx.compose.ui.text.style.LineHeightStyle.Trim.trimsLastLineBottom": "component",
-        "Compose/androidx.compose.ui.text.style.LineHeightStyle.mode": "component",
-        "Compose/androidx.compose.ui.text.style.TextDecoration.mask": "component",
-        "Compose/androidx.compose.ui.text.style.TextIndent.firstLine": "component",
-        "Compose/androidx.compose.ui.text.style.TextIndent.restLine": "component",
         "Compose/androidx.compose.ui.unit.Constraints.maxHeight": "component",
         "Compose/androidx.compose.ui.unit.Constraints.maxWidth": "component",
         "Compose/androidx.compose.ui.unit.Constraints.minHeight": "component",
@@ -15320,7 +15299,8 @@
           "Compose/androidx.compose.ui.text.AnnotatedString.Builder.addBullet",
           "Compose/androidx.compose.ui.text.AnnotatedString.Builder.withBulletList",
           "Compose/androidx.compose.ui.text.ParagraphStyle.textIndent",
-          "Compose/androidx.compose.ui.text.TextStyle.textIndent"
+          "Compose/androidx.compose.ui.text.TextStyle.textIndent",
+          "Compose/androidx.compose.ui.text.style.TextIndent.restLine"
         ],
         "Flutter": [
           "Flutter/cupertino.CupertinoButton.padding",
@@ -23591,6 +23571,9 @@
         ],
         "Compose": [
           "Compose/androidx.compose.material3.TextKt.Text",
+          "Compose/androidx.compose.ui.graphics.Shadow.blurRadius",
+          "Compose/androidx.compose.ui.graphics.Shadow.color",
+          "Compose/androidx.compose.ui.graphics.Shadow.offset",
           "Compose/androidx.compose.ui.text.SpanStyle.shadow",
           "Compose/androidx.compose.ui.text.TextStyle.shadow"
         ],
@@ -23866,7 +23849,8 @@
         "Compose": [
           "Compose/androidx.compose.material3.TextKt.Text",
           "Compose/androidx.compose.ui.text.SpanStyle.textDecoration",
-          "Compose/androidx.compose.ui.text.TextStyle.textDecoration"
+          "Compose/androidx.compose.ui.text.TextStyle.textDecoration",
+          "Compose/androidx.compose.ui.text.style.TextDecoration.mask"
         ],
         "Flutter": [
           "Flutter/cupertino.CupertinoDialogAction.textStyle",
@@ -38488,6 +38472,7 @@
       },
       "sourceInputs": {
         "Android": [
+          "Android/R.attr.angle",
           "Android/R.attr.background",
           "Android/R.attr.backgroundSplit",
           "Android/R.attr.backgroundStacked",
@@ -38496,8 +38481,11 @@
           "Android/R.attr.bottomMedium",
           "Android/R.attr.button",
           "Android/R.attr.centerBright",
+          "Android/R.attr.centerColor",
           "Android/R.attr.centerDark",
           "Android/R.attr.centerMedium",
+          "Android/R.attr.centerX",
+          "Android/R.attr.centerY",
           "Android/R.attr.checkMark",
           "Android/R.attr.childIndicator",
           "Android/R.attr.closeIcon",
@@ -38511,9 +38499,11 @@
           "Android/R.attr.drawableStart",
           "Android/R.attr.drawableTop",
           "Android/R.attr.dropDownSelector",
+          "Android/R.attr.endColor",
           "Android/R.attr.fullBright",
           "Android/R.attr.fullDark",
           "Android/R.attr.goIcon",
+          "Android/R.attr.gradientRadius",
           "Android/R.attr.groupIndicator",
           "Android/R.attr.hand_hour",
           "Android/R.attr.hand_minute",
@@ -38537,6 +38527,7 @@
           "Android/R.attr.searchIcon",
           "Android/R.attr.selectedDateVerticalBar",
           "Android/R.attr.selectedWeekBackgroundColor",
+          "Android/R.attr.startColor",
           "Android/R.attr.subMenuArrow",
           "Android/R.attr.submitBackground",
           "Android/R.attr.tabStripLeft",
@@ -38549,6 +38540,7 @@
           "Android/R.attr.topBright",
           "Android/R.attr.topDark",
           "Android/R.attr.track",
+          "Android/R.attr.type",
           "Android/R.attr.voiceIcon",
           "Android/R.attr.windowBackground",
           "Android/R.attr.windowBackgroundFallback",
@@ -39883,7 +39875,9 @@
         "Compose": [
           "Compose/androidx.compose.material3.TextKt.Text",
           "Compose/androidx.compose.ui.text.ParagraphStyle.textIndent",
-          "Compose/androidx.compose.ui.text.TextStyle.textIndent"
+          "Compose/androidx.compose.ui.text.TextStyle.textIndent",
+          "Compose/androidx.compose.ui.text.style.TextIndent.firstLine",
+          "Compose/androidx.compose.ui.text.style.TextIndent.restLine"
         ],
         "GTK": [
           "GTK/TextTag.indent",
@@ -61629,6 +61623,8 @@
           "Compose/androidx.compose.material3.TextKt.Text",
           "Compose/androidx.compose.ui.text.ParagraphStyle.lineHeightStyle",
           "Compose/androidx.compose.ui.text.TextStyle.lineHeightStyle",
+          "Compose/androidx.compose.ui.text.style.LineHeightStyle.Trim.trimsFirstLineTop",
+          "Compose/androidx.compose.ui.text.style.LineHeightStyle.Trim.trimsLastLineBottom",
           "Compose/androidx.compose.ui.text.style.LineHeightStyle.trim"
         ],
         "Flutter": [
@@ -61742,6 +61738,8 @@
           "Compose/androidx.compose.material3.TextKt.Text",
           "Compose/androidx.compose.ui.text.ParagraphStyle.lineHeightStyle",
           "Compose/androidx.compose.ui.text.TextStyle.lineHeightStyle",
+          "Compose/androidx.compose.ui.text.style.LineHeightStyle.Trim.trimsFirstLineTop",
+          "Compose/androidx.compose.ui.text.style.LineHeightStyle.Trim.trimsLastLineBottom",
           "Compose/androidx.compose.ui.text.style.LineHeightStyle.trim"
         ],
         "Flutter": [
@@ -78168,6 +78166,7 @@
       },
       "sourceInputs": {
         "Compose": [
+          "Compose/androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.top",
           "Compose/androidx.compose.ui.text.BackgroundAnnotation.spread"
         ]
       },
@@ -78234,6 +78233,7 @@
       },
       "sourceInputs": {
         "Compose": [
+          "Compose/androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.bottom",
           "Compose/androidx.compose.ui.text.BackgroundAnnotation.spread"
         ]
       },
@@ -78300,6 +78300,8 @@
       },
       "sourceInputs": {
         "Compose": [
+          "Compose/androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.left",
+          "Compose/androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.right",
           "Compose/androidx.compose.ui.text.BackgroundAnnotation.spread"
         ]
       },
@@ -78366,6 +78368,8 @@
       },
       "sourceInputs": {
         "Compose": [
+          "Compose/androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.left",
+          "Compose/androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.right",
           "Compose/androidx.compose.ui.text.BackgroundAnnotation.spread"
         ]
       },
@@ -78504,6 +78508,10 @@
       },
       "sourceInputs": {
         "Compose": [
+          "Compose/androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.bottom",
+          "Compose/androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.left",
+          "Compose/androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.right",
+          "Compose/androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.top",
           "Compose/androidx.compose.ui.text.BackgroundAnnotation.mergeLines",
           "Compose/androidx.compose.ui.text.BackgroundAnnotation.spread"
         ],
@@ -80010,7 +80018,8 @@
         "Compose": [
           "Compose/androidx.compose.material3.TextKt.Text",
           "Compose/androidx.compose.ui.text.ParagraphStyle.lineHeightStyle",
-          "Compose/androidx.compose.ui.text.TextStyle.lineHeightStyle"
+          "Compose/androidx.compose.ui.text.TextStyle.lineHeightStyle",
+          "Compose/androidx.compose.ui.text.style.LineHeightStyle.mode"
         ]
       },
       "viewerCssProperty": null,
@@ -83198,18 +83207,18 @@
           "unattributed": 0,
           "unresolved": 163
         },
-        "linked": 391,
+        "linked": 399,
         "mappedProperties": 163,
         "noGpuiData": 0,
         "noWrites": 8,
         "noneSupportedGpui": 3,
         "partialGpui": 30,
-        "registered": 519,
+        "registered": 527,
         "resetOnly": 0,
         "separateRuleInputs": 80,
-        "unconverted": 142,
+        "unconverted": 134,
         "unconvertedByReason": {
-          "component": 38,
+          "component": 30,
           "context": 1,
           "device": 2,
           "not-a-style": 2,
@@ -83233,18 +83242,18 @@
           "unattributed": 0,
           "unresolved": 190
         },
-        "linked": 846,
+        "linked": 859,
         "mappedProperties": 190,
         "noGpuiData": 0,
         "noWrites": 2,
         "noneSupportedGpui": 2,
         "partialGpui": 36,
-        "registered": 1014,
+        "registered": 1027,
         "resetOnly": 0,
         "separateRuleInputs": 69,
-        "unconverted": 467,
+        "unconverted": 454,
         "unconvertedByReason": {
-          "component": 143,
+          "component": 130,
           "context": 17,
           "layout-result": 60,
           "measure-code": 35,
