@@ -1,6 +1,6 @@
 //! Synchronous WebAssembly entry for development tools only. Node copies the
 //! request into a buffer owned by this instance, then reads the reply before
-//! the next call. No host functions, WASI or foreign pointers.
+//! the next call. Two scalar math imports, no WASI or foreign pointers.
 mod bridge;
 #[path = "bridge/inputs.rs"]
 mod inputs;
@@ -53,6 +53,20 @@ fn convert(register: &Register, bytes: &[u8]) -> serde_json::Result<Vec<u8>> {
     reply(register, serde_json::from_slice(bytes)?)
 }
 
+// The offline Node converter and its tests share this ABI. A one-bit
+// change in sine or cosine can change a serialized animation even when
+// all the retained sample times are the same.
+#[cfg(target_arch = "wasm32")]
+fn host_sin_cos(angle: f64) -> (f64, f64) {
+    #[link(wasm_import_module = "math")]
+    unsafe extern "C" {
+        // Both imports are total scalar functions with no pointer arguments.
+        safe fn platform_sin(x: f64) -> f64;
+        safe fn platform_cos(x: f64) -> f64;
+    }
+    (platform_sin(angle), platform_cos(angle))
+}
+
 fn reply(register: &Register, input: Input) -> serde_json::Result<Vec<u8>> {
     if let Some(action) = input.android {
         return action.reply(input.value.as_ref().unwrap_or(&FactValue::Null));
@@ -85,7 +99,12 @@ fn reply(register: &Register, input: Input) -> serde_json::Result<Vec<u8>> {
         return serde_json::to_vec(&input.value.as_ref().and_then(|v| bridge::convert(&name, v)));
     }
     if let Some(action) = input.motion {
-        return serde_json::to_vec(&action.read(input.value.as_ref().unwrap_or(&FactValue::Null)));
+        let value = input.value.as_ref().unwrap_or(&FactValue::Null);
+        #[cfg(target_arch = "wasm32")]
+        if let dui_native_map::motion::Action::Solve(solver) = action {
+            return serde_json::to_vec(&solver.solve(value, host_sin_cos));
+        }
+        return serde_json::to_vec(&action.read(value));
     }
     if let Some(recipe) = input.recipe {
         return serde_json::to_vec(&input.value.as_ref().and_then(|v| recipe.read(v)));

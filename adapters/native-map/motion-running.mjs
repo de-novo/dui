@@ -3,9 +3,7 @@
 // curve goes on from where it has that value, and a spring takes the rest of the way. The laws
 // were measured with scripts/platforms/uikit-motion-host/Running.swift.
 import { curveOf } from "./motion-curves.mjs";
-import { dampedFrequency, springAt } from "./motion-springs.mjs";
-import { gap, isNode, numberOf, own, ruleOf } from "./motion-table.mjs";
-import { thinned } from "./motion-thin.mjs";
+import { gap, isNode, motion, numberOf, own, ruleOf } from "./motion-table.mjs";
 
 const clean = (record) => Object.fromEntries(Object.entries(record).filter(([, value]) => value !== undefined));
 
@@ -31,20 +29,8 @@ export function valueOf(easing = { kind: "linear" }, share, back = false) {
   return along(...wanted, low);
 }
 
-/** What no one sees of a way, and the steps in which a spring is looked at. */
-const SEEN = 0.0005;
-const STEPS = 400;
-
-/** A spring that takes the rest of the way, with its damping ratio, in the time that is left. */
-function springOn({ mass = 1, stiffness, damping }, { shown, seconds, reversed }) {
-  const ratio = damping / (2 * Math.sqrt(stiffness * mass));
-  if (!(ratio > 0) || ratio > 1 + 1e-6) gap("dampedDuration");
-  const speed = dampedFrequency(seconds, Math.min(ratio, 1));
-  const unit = { mass: 1, stiffness: speed ** 2, damping: 2 * Math.min(ratio, 1) * speed };
-  const goal = reversed ? 0 : 1;
-  const rows = Array.from({ length: STEPS + 1 }, (_, step) => [step / STEPS, goal + springAt(unit, shown - goal, 0, (step * seconds) / STEPS).place]);
-  rows[STEPS][1] = goal;
-  return { durationMs: seconds * 1000, easing: { kind: "points", points: thinned(rows, SEEN).map(([input, output]) => ({ input, output })) }, fill: "both" };
+function springOn(spring, { shown, seconds, reversed }) {
+  return motion({ solve: "resume" }, { spring, shown, seconds, reversed });
 }
 
 /** The rest of a way of which the share `shown` is done. A curve takes `whole` seconds from its
