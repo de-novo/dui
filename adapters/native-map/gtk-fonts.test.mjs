@@ -35,3 +35,15 @@ test("each name of the list stands in its own font", () => {
   assert.deepEqual(styles, [[400], [600], [100, "italic"], [1000]]);
   assert.ok(found.children.every(({ declares }) => declares[0][1] === "Adwaita Sans"));
 });
+
+test("NEL belongs to the family while a BOM or nonbreaking space separates words", () => {
+  const fonts = ["Gothic Heavy"];
+  const name = "Gothic\u0085Heavy\u00850";
+  assert.deepEqual(fontOf(name), { family: name, style: "", size: undefined });
+  assert.equal(shown(name, fonts), false);
+  for (const space of ["\ufeff", "\u00a0"]) {
+    const separated = ["", "Gothic", "Heavy", "0", ""].join(space);
+    assert.deepEqual(fontOf(separated), { family: "Gothic", style: "Heavy", size: 0 });
+    assert.deepEqual(shown(separated, fonts), { slots: { size: ["0"] }, numbers: { chosen: 0, "every-font": 1, size: 0 }, children: fonts });
+  }
+});

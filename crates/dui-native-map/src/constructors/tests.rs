@@ -43,3 +43,23 @@ fn style_overload_keeps_problem_members_in_place() {
     let plan=read(Action::Fit,r#"{"known":["style.color"],"root":{"id":0,"record":true,"members":{"style":{"id":1,"problem":true}}}}"#).expect("fit");
     assert_eq!(plan.at("fields").at("style"), &num(1.));
 }
+
+#[test]
+fn gtk_separators_match_the_source_reader() {
+    let name = text("Gothic\u{85}Heavy\u{85}0");
+    let fonts = F::List(vec![text("Gothic Heavy")]);
+    let picker =
+        |name: F| Action::Picker.read(&F::object([("name", name), ("fonts", fonts.clone())]));
+    let font = Action::Description.read(&name).expect("family");
+    assert_eq!(font.at("family"), &name);
+    assert_eq!(font.string("style"), Some(""));
+    assert!(!font.has("size"));
+    assert!(picker(name).is_none());
+    for space in ['\u{feff}', '\u{a0}'] {
+        let name = text(&format!("{space}Gothic{space}Heavy{space}0{space}"));
+        let font = Action::Description.read(&name).expect("description");
+        assert_eq!(font.string("family"), Some("Gothic"));
+        assert_eq!(font.string("style"), Some("Heavy"));
+        assert_eq!(picker(name).expect("matching row").at("size"), &num(0.));
+    }
+}
