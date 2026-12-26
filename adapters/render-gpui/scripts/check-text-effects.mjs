@@ -93,7 +93,7 @@ function check(dir, rows, width, height, scale, suffix) {
     }
     visit(model.components[0].root);
     const line = report.texts.map((item) => item.text).join("");
-    const stats = [id, scale, row.verdict, rgb(actual, official), rgb(official, original), rgb(actual, before), row.pixels, row.text, JSON.stringify(values), line];
+    const stats = [id, scale, row.verdict, rgb(actual, official), rgb(official, original), rgb(actual, before), row.pixels, row.text, JSON.stringify(values), line || "-"];
     assert.deepEqual(row.open, []);
     assert.deepEqual(row.unrenderable, []);
     assert.equal(row.skipped, 0);
@@ -126,6 +126,7 @@ function check(dir, rows, width, height, scale, suffix) {
       assert.equal(rgb(official, reference("end")), 0);
       assert.equal(rgb(actual, image(output("end"))), 0);
     }
+    if (state === base) stats.push("-", "-");
     console.log(stats.join("\t"));
   }
 }
