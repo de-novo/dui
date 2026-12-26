@@ -1,7 +1,7 @@
 // Compare resolved SDK fields with the existing whole Apple declarations.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { convertElement, convertElements } from "../../scripts/platforms/convert.mjs";
+import { convertElements } from "../../scripts/platforms/convert.mjs";
 
 const from = {
   syntax: "inline",
@@ -12,19 +12,22 @@ function fact(input: string, value: unknown, unit?: string) {
   const [platform, path] = input.split("/");
   return { platform, path, value, ...(unit ? { unit } : {}), from };
 }
-type Fact = ReturnType<typeof fact>;
+type Fact = Parameters<typeof convertElements>[0][number];
+const convertElement = (fields: Fact[]) => convertElements([fields])[0];
+const withValue = (fields: Fact[], index: number, value: unknown) =>
+  fields.map((field, i) => (i === index ? { ...field, value } : field));
 
 function parity(fields: Fact[], whole: Fact, count = 1) {
   const expected = convertElement([whole]);
   assert.deepEqual(expected.unresolvedStyle, []);
   assert.equal(expected.style.length, count);
   for (const style of expected.style) assert.deepEqual(style.from, from);
-  assert.deepEqual(convertElement(fields.toReversed()), expected);
+  assert.deepEqual(convertElement([...fields].reverse()), expected);
   const [first, ...rest] = fields;
   const other = { ...from, location: { ...from.location, file: "Other.swift" } };
   const failures = convertElements([
-    ...fields.map((_, i) => fields.toSpliced(i, 1)),
-    ...fields.map((field, i) => fields.with(i, { ...field, value: false })),
+    ...fields.map((_, i) => fields.filter((_, j) => j !== i)),
+    ...fields.map((_, i) => withValue(fields, i, false)),
     [{ ...first, from: other }, ...rest],
     [{ ...first, unit: "px" }, ...rest],
     [...fields, first],
@@ -36,8 +39,11 @@ function parity(fields: Fact[], whole: Fact, count = 1) {
   const split = convertElement([{ ...first, state: "selected" }, ...rest]);
   assert.deepEqual(split.style, []);
   assert.ok(split.unresolvedStyle.length > 0);
+  assert.ok(split.parts?.length);
   assert.deepEqual(split.parts[0].style, []);
-  assert.deepEqual(split.parts[0].unresolvedStyle[0].location, from.location);
+  const [issue] = split.parts[0].unresolvedStyle;
+  assert.ok("location" in issue);
+  assert.deepEqual(issue.location, from.location);
 }
 
 const cells = (name: string, rows: string, values: number[]) =>
@@ -81,8 +87,9 @@ test("ColorMatrix fields include all four biases and the alpha row", () => {
     fields.map(({ path, value }) => [path.split(".").at(-1), value]),
   );
   parity(fields, fact("iOS/SwiftUICore.GraphicsContext.Filter.colorMatrix(_:)", matrix));
-  const changed = fields.with(0, { ...fields[0], value: 0.75 });
-  assert.equal(convertElement(changed).style[0].value.operations[0].values[0], 0.75);
+  const changed = convertElement(withValue(fields, 0, 0.75)).style[0].value;
+  assert.ok("operations" in changed && Array.isArray(changed.operations));
+  assert.equal(changed.operations[0].values[0], 0.75);
 });
 
 test("NSShadow needs the offset, blur and color from one toolkit and declaration", () => {
@@ -100,8 +107,9 @@ test("NSShadow needs the offset, blur and color from one toolkit and declaration
   const app = fields("macOS/AppKit.NSShadow");
   for (const group of [ui, app]) {
     parity(group, fact("iOS/UIKit.NSAttributedString.Key.shadow", shadow, "dp"));
-    const clear = group.with(1, { ...group[1], value: 0 });
-    assert.equal(convertElement(clear).style[0].value.layers[0].blur.value, 0);
+    const clear = convertElement(withValue(group, 1, 0)).style[0].value;
+    assert.ok("layers" in clear && Array.isArray(clear.layers));
+    assert.equal(clear.layers[0].blur.value, 0);
   }
   const mixed = convertElement([ui[0], app[1], app[2]]);
   assert.deepEqual(mixed.style, []);
