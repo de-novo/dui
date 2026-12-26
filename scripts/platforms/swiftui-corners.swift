@@ -80,8 +80,9 @@ struct Sample {
     let samples = [
       Sample(name: "mobile", width: 350, height: 804, radii: [110]),
       Sample(name: "desktop", width: 1400, height: 880, radii: [240]),
-      Sample(name: "uneven", width: 420, height: 340, radii: [116, 88, 68, 100]),
-      Sample(name: "constrained", width: 190, height: 168, radii: [85, 65, 58, 76]),
+      Sample(name: "uneven", width: 840, height: 680, radii: [232, 176, 136, 200]),
+      // Radii fit on every side but their full continuous curves do not.
+      Sample(name: "constrained", width: 380, height: 336, radii: [170, 130, 116, 152]),
     ]
     var cases: Facts = [:]
     for sample in samples {
