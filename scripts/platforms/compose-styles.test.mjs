@@ -35,3 +35,18 @@ test("a background that is merged is one outline", () => {
   assert.equal(valueOf("text_background_merged", "textBackgroundJoin").value, "merged");
   assert.equal(valueOf("text_background_plain", "textBackgroundJoin").value, "separate");
 });
+
+test("the two synthesis permissions are independent for the same regular face", () => {
+  for (const [variant, weight, style] of [
+    ["none", "none", "none"],
+    ["weight", "auto", "none"],
+    ["style", "none", "auto"],
+    ["all", "auto", "auto"],
+  ]) {
+    const name = "font_synthesis_" + variant;
+    assert.equal(valueOf(name, "fontSynthesisWeight").value, weight, name);
+    assert.equal(valueOf(name, "fontSynthesisStyle").value, style, name);
+    assert.equal(valueOf(name, "fontWeight").value, 900, name);
+    assert.equal(valueOf(name, "fontStyle").value, "italic", name);
+  }
+});
