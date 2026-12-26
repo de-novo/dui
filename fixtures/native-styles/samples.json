@@ -63796,6 +63796,41 @@
   "unresolved": 0
  },
  {
+  "input": "macOS/QuartzCore.CATextLayer.truncationMode",
+  "value": "none",
+  "style": [
+   [
+    "inlineTruncation",
+    {
+     "kind": "keyword",
+     "value": "clip"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/QuartzCore.CATextLayer.truncationMode",
+  "value": "start",
+  "style": [
+   [
+    "inlineTruncation",
+    {
+     "kind": "keyword",
+     "value": "ellipsis"
+    }
+   ],
+   [
+    "truncationPosition",
+    {
+     "kind": "keyword",
+     "value": "start"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "macOS/SwiftUI.View.alternatingRowBackgrounds(_:)",
   "value": "enabled",
   "style": [

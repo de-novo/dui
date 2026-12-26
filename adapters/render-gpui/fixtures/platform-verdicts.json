@@ -544,10 +544,10 @@
     "appkit-values-stripes@2x style.rowStripeColor=token": "same picture as the proven 1440-dark-reset (dark) with none",
     "appkit-values-truncation style.truncationPosition=end": "shown in 390-columns-reset (light)",
     "appkit-values-truncation style.truncationPosition=inherit": "same picture as the proven 390-columns-reset (light) with end",
-    "appkit-values-truncation style.truncationPosition=middle": "shown in 390-columns-middle (light)",
+    "appkit-values-truncation style.truncationPosition=middle-balanced": "shown in 390-columns-middle (light)",
     "appkit-values-truncation style.truncationPosition=token": "same picture as the proven 390-columns-reset (light) with end",
     "appkit-values-truncation@2x style.truncationPosition=end": "used only where the pictures are not equal: 1440-columns-end (light)",
-    "appkit-values-truncation@2x style.truncationPosition=middle": "used only where the pictures are not equal: 1440-columns-middle (light)",
+    "appkit-values-truncation@2x style.truncationPosition=middle-balanced": "used only where the pictures are not equal: 1440-columns-middle (light)",
     "appkit@2x style.cornerBottomLeftShape=continuous": "no visible effect in menu (dark-inactive)",
     "appkit@2x style.cornerBottomRightShape=continuous": "no visible effect in menu (dark-inactive)",
     "appkit@2x style.cornerTopLeftShape=continuous": "no visible effect in menu (dark-inactive)",
@@ -2276,15 +2276,15 @@
       "390-reset@1x": "equal",
       "390-reset@2x": "near"
     },
-    "appkit-values-truncation style.truncationPosition=middle": {
+    "appkit-values-truncation style.truncationPosition=middle-balanced": {
       "1440-columns-middle@1x": "near",
       "1440-columns-middle@2x": "near",
-      "1440-middle@1x": "different",
+      "1440-middle@1x": "near",
       "1440-middle@2x": "near",
       "390-columns-middle@1x": "equal",
       "390-columns-middle@2x": "near",
-      "390-middle@1x": "different",
-      "390-middle@2x": "different"
+      "390-middle@1x": "equal",
+      "390-middle@2x": "near"
     },
     "flutter-text-mask style.textMask=text": {
       "1440-hash@1x": "equal",
