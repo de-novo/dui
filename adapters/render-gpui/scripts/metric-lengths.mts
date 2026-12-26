@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { optionPath } from "./option-path.mts";
 import { adapterRoot, drawInDui, option } from "./chrome-models.mjs";
 import { compareBoxes, family, model, read, sizes, wrongFace } from "./metric-lengths/flutter.mts";
 import {
@@ -216,8 +217,8 @@ export async function runMetrics() {
       "unknown metric option " + arg,
     );
   }
-  const source = resolve(option("--host-data", ".github/pr-evidence/flutter-metric-lengths"));
-  const base = resolve(option("--out", "target/metric-checks"));
+  const source = optionPath("--host-data", ".github/pr-evidence/flutter-metric-lengths");
+  const base = optionPath("--out", "target/metric-checks");
   fs.mkdirSync(base, { recursive: true });
   const out = fs.mkdtempSync(join(base, "proof-"));
   console.log("Metric proof directory", out);

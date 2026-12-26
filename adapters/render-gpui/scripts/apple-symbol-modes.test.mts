@@ -2,18 +2,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import {
-  checkRows,
-  recorded,
-  redraw,
-  target,
-  baseline,
-} from "../../../.github/pr-evidence/apple-symbol-modes/records.mts";
-import {
-  report,
-  findings,
-  type Score,
-} from "../../../.github/pr-evidence/apple-symbol-modes/check.mts";
+import { checkRows, recorded, redraw, target, baseline } from "./apple-symbol-modes/records.mts";
+import { report, findings, type Score } from "./apple-symbol-modes/check.mts";
 const rows = recorded();
 const text = (file: string) =>
   readFileSync(

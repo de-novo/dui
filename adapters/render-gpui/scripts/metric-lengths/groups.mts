@@ -3,9 +3,9 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { repoRoot } from "../chrome-models.mjs";
-import { factTree, factEnvironment } from "../style-cases.mjs";
+import { factEnvironment } from "../style-cases.mjs";
 import { readProofs, withoutCell } from "../platform-proofs.mjs";
-import { inputs, read } from "./flutter.mts";
+import { inputs, metricTree, read } from "./flutter.mts";
 import type { Node } from "./proof.mts";
 
 export type Group = {
@@ -88,11 +88,11 @@ export function controlInputs(group: Group, native: string) {
   for (const scene of [given, ...Object.values(controls).flat()]) {
     const input = read(join(native, scene + ".json"));
     assert.deepEqual(factEnvironment(input), environment);
-    trees[scene] = factTree("Flutter")(input);
+    trees[scene] = metricTree(input);
   }
   const { cells } = readProofs();
   const measured = read(join(repoRoot, "rules/controls/measured/flutter-styles.v1.json"));
-  const original = factTree("Flutter")(measured.cases[picture]);
+  const original = metricTree(measured.cases[picture]);
   for (const [property, [zero, other]] of Object.entries(controls)) {
     const cell = "style." + property + "=length:dp";
     assert.equal(cells["flutter-styles " + cell], "shown in " + picture + " (dark)");
