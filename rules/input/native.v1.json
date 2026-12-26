@@ -250,6 +250,13 @@
       "kind": "nonnegativeInteger"
     },
     {
+      "input": "Android/R.attr.bottomLeftRadius",
+      "property": "borderBottomLeftRadius",
+      "kind": "androidDrawable",
+      "part": "bottomLeftRadius",
+      "groupUnresolved": true
+    },
+    {
       "input": "Android/R.attr.bottomOffset",
       "writes": [
         {
@@ -258,6 +265,13 @@
         }
       ],
       "on": "handle"
+    },
+    {
+      "input": "Android/R.attr.bottomRightRadius",
+      "property": "borderBottomRightRadius",
+      "kind": "androidDrawable",
+      "part": "bottomRightRadius",
+      "groupUnresolved": true
     },
     {
       "input": "Android/R.attr.breakStrategy",
@@ -422,6 +436,17 @@
           },
           "partial": true
         }
+      ]
+    },
+    {
+      "input": "Android/R.attr.color",
+      "property": "background",
+      "kind": "androidDrawable",
+      "part": "color",
+      "groupUnresolved": true,
+      "also": [
+        "boxShadow",
+        "borderColor"
       ]
     },
     {
@@ -606,6 +631,18 @@
           "kind": "dividerPadding",
           "axis": "horizontal"
         }
+      ]
+    },
+    {
+      "input": "Android/R.attr.drawable",
+      "property": "background",
+      "kind": "androidDrawable",
+      "part": "drawable",
+      "groupUnresolved": true,
+      "also": [
+        "fillLayers",
+        "boxShape",
+        "boxShadow"
       ]
     },
     {
@@ -1068,6 +1105,20 @@
       "on": "groupIndicator"
     },
     {
+      "input": "Android/R.attr.innerRadius",
+      "property": "boxShape",
+      "kind": "androidDrawable",
+      "part": "innerRadius",
+      "groupUnresolved": true
+    },
+    {
+      "input": "Android/R.attr.innerRadiusRatio",
+      "property": "boxShape",
+      "kind": "androidDrawable",
+      "part": "innerRadiusRatio",
+      "groupUnresolved": true
+    },
+    {
       "input": "Android/R.attr.inputType",
       "writes": [
         {
@@ -1087,6 +1138,56 @@
           "target": "whiteSpace",
           "precedence": -1
         }
+      ]
+    },
+    {
+      "input": "Android/R.attr.inset",
+      "property": "boxShape",
+      "kind": "androidDrawable",
+      "part": "inset",
+      "groupUnresolved": true,
+      "also": [
+        "fillLayers"
+      ]
+    },
+    {
+      "input": "Android/R.attr.insetBottom",
+      "property": "boxShape",
+      "kind": "androidDrawable",
+      "part": "insetBottom",
+      "groupUnresolved": true,
+      "also": [
+        "fillLayers"
+      ]
+    },
+    {
+      "input": "Android/R.attr.insetLeft",
+      "property": "boxShape",
+      "kind": "androidDrawable",
+      "part": "insetLeft",
+      "groupUnresolved": true,
+      "also": [
+        "fillLayers"
+      ]
+    },
+    {
+      "input": "Android/R.attr.insetRight",
+      "property": "boxShape",
+      "kind": "androidDrawable",
+      "part": "insetRight",
+      "groupUnresolved": true,
+      "also": [
+        "fillLayers"
+      ]
+    },
+    {
+      "input": "Android/R.attr.insetTop",
+      "property": "boxShape",
+      "kind": "androidDrawable",
+      "part": "insetTop",
+      "groupUnresolved": true,
+      "also": [
+        "fillLayers"
       ]
     },
     {
@@ -2029,6 +2130,18 @@
       ]
     },
     {
+      "input": "Android/R.attr.radius",
+      "property": "borderTopLeftRadius",
+      "kind": "androidDrawable",
+      "part": "radius",
+      "groupUnresolved": true,
+      "also": [
+        "borderTopRightRadius",
+        "borderBottomRightRadius",
+        "borderBottomLeftRadius"
+      ]
+    },
+    {
       "input": "Android/R.attr.requiresFadingEdge",
       "writes": [
         {
@@ -2281,6 +2394,24 @@
       "property": "textShadow",
       "kind": "androidShadow",
       "part": "blur"
+    },
+    {
+      "input": "Android/R.attr.shape",
+      "property": "borderTopLeftRadius",
+      "kind": "androidDrawable",
+      "part": "shape",
+      "groupUnresolved": true,
+      "also": [
+        "borderTopRightRadius",
+        "borderBottomRightRadius",
+        "borderBottomLeftRadius",
+        "boxShape"
+      ],
+      "values": {
+        "rectangle": "rectangle",
+        "oval": "oval",
+        "ring": "ring"
+      }
     },
     {
       "input": "Android/R.attr.shiftDrawingOffsetForStartOverhang",
@@ -2653,6 +2784,20 @@
       ]
     },
     {
+      "input": "Android/R.attr.thickness",
+      "property": "boxShape",
+      "kind": "androidDrawable",
+      "part": "thickness",
+      "groupUnresolved": true
+    },
+    {
+      "input": "Android/R.attr.thicknessRatio",
+      "property": "boxShape",
+      "kind": "androidDrawable",
+      "part": "thicknessRatio",
+      "groupUnresolved": true
+    },
+    {
       "input": "Android/R.attr.thumbOffset",
       "writes": [
         {
@@ -2707,10 +2852,24 @@
       }
     },
     {
+      "input": "Android/R.attr.topLeftRadius",
+      "property": "borderTopLeftRadius",
+      "kind": "androidDrawable",
+      "part": "topLeftRadius",
+      "groupUnresolved": true
+    },
+    {
       "input": "Android/R.attr.topOffset",
       "property": "top",
       "kind": "signedDimension",
       "on": "handle"
+    },
+    {
+      "input": "Android/R.attr.topRightRadius",
+      "property": "borderTopRightRadius",
+      "kind": "androidDrawable",
+      "part": "topRightRadius",
+      "groupUnresolved": true
     },
     {
       "input": "Android/R.attr.trackTint",
@@ -2816,6 +2975,13 @@
         "true": "ink",
         "false": "advance"
       }
+    },
+    {
+      "input": "Android/R.attr.useLevel",
+      "property": "boxShape",
+      "kind": "androidDrawable",
+      "part": "useLevel",
+      "groupUnresolved": true
     },
     {
       "input": "Android/R.attr.verticalDivider",
