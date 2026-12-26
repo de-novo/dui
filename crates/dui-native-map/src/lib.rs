@@ -13,6 +13,7 @@ pub mod drawing;
 pub mod flutter;
 pub mod foundation;
 pub mod inputs;
+pub mod motion;
 pub mod not_ported;
 pub mod recipes;
 
