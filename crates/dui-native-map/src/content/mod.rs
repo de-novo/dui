@@ -13,6 +13,7 @@ mod names;
 pub mod parts;
 pub mod password;
 pub mod sheet;
+pub mod widgets;
 use names::Index;
 pub use names::{candidates, constructors};
 

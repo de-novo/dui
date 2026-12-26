@@ -4,6 +4,10 @@ import { bindingFor, environmentInputs } from "./content.mts";
 import { transfer } from "./inputs.mts";
 
 type Node = {
+  children?: unknown;
+  facts?: unknown;
+  declares?: unknown;
+  control?: unknown;
   platform: string;
   type?: string;
   kind?: string;
@@ -21,8 +25,15 @@ const input = ({ platform, type, kind, style, arguments: given }: Node) => ({
   style,
   arguments: given,
 });
+function presence(node: Node) {
+  return Object.fromEntries(
+    (["children", "facts", "declares", "control"] as const)
+      .filter((k) => node[k] !== undefined)
+      .map((key) => [key, true]),
+  );
+}
 export function prepare(node: Node) {
-  const result = widget("prepare", input(node));
+  const result = widget("prepare", { ...input(node), ...presence(node) });
   result.inside = result.inside.flatMap((name: string) => node.arguments?.[name]?.facts ?? []);
   return result;
 }
@@ -99,9 +110,6 @@ export function withLastLetter(slots: Slots, mask?: string) {
   return answer === null ? slots : { ...slots, text: [answer] };
 }
 
-type Environment = { values?: object };
-export const handedDown = (rule: object, given: object, { values }: Environment = {}) =>
-  widget("handed", { rule, given, values }) ?? undefined;
 export const atPlace = (
   node: Node & { environment?: object; unread?: string[] },
   outer: object,

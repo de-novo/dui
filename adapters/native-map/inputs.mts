@@ -39,7 +39,8 @@ export function transfer(reader: object, value: unknown, batch = false, keys: st
     function (this: object, key, v) {
       if (widget) {
         if (key === "arguments" && v && typeof v === "object") argumentLists.add(v);
-        if (v === undefined && argumentLists.has(this)) return { "\0undefined": true };
+        if (v === undefined && (key === "result" || argumentLists.has(this)))
+          return { "\0undefined": true };
       }
       if (
         typeof v === "function" ||

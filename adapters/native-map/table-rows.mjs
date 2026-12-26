@@ -6,7 +6,7 @@ import { contentRules } from "./content.mts";
 import { ungrouped } from "./entry-groups.mjs";
 import { pathOf, valueAt } from "./key-paths.mjs";
 import { resizedWidths } from "./resized-columns.mjs";
-import { tintColor } from "./row-labels.mjs";
+import { tintColor } from "./tree.mts";
 import { holds } from "./widgets.mts";
 import { styleOf } from "./swiped-pages.mjs";
 

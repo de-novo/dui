@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "description": "Initial scroll placement and padding for each list direction.",
+  "column": {"offset":"initialScrollOffsetY","edge":"top","across":"left","padding":["paddingTop","scrollPaddingTop"]},
+  "row": {"offset":"initialScrollOffsetX","edge":"left","across":"top","padding":["paddingStart","scrollPaddingLeft"]}
+}
