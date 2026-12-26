@@ -35,7 +35,7 @@ import { edgeActions } from "./edge-rooms.mjs";
 import { sizingActions, maskActions, hiddenTextActions } from "./widgets.mts";
 import { stripActions } from "./strip-items.mjs";
 import { buttons, tabs } from "./tab-pages.mjs";
-import { columns, rows, table } from "./table-rows.mjs";
+import { columns, rows, table } from "./tables.mts";
 import { formatFacts, formatRows, formatWord } from "./text-formats.mjs";
 import { decorations } from "./window-decorations.mjs";
 import { shortcutText } from "./flutter-shortcuts.mjs";

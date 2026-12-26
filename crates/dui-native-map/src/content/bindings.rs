@@ -91,13 +91,21 @@ pub fn entry(rule: &F, parent: &F) -> F {
 
 impl Catalog {
     fn binding(&self, node: &F) -> Option<(&F, &F)> {
-        let index = self.index.get(node.string("platform")?)?;
+        self.binding_for(node.string("platform")?, node)
+    }
+
+    pub(super) fn binding_for(&self, platform: &str, node: &F) -> Option<(&F, &F)> {
+        let index = self.index.get(platform)?;
         let name = index.aliases.get(node.string("type")?)?;
         Some((index.bindings.get(name)?, &index.shared))
     }
 
     pub fn styled_kind(&self, node: &F) -> Option<&str> {
-        let (binding, _) = self.binding(node)?;
+        self.style_for(node.string("platform")?, node)
+    }
+
+    pub(super) fn style_for(&self, platform: &str, node: &F) -> Option<&str> {
+        let (binding, _) = self.binding_for(platform, node)?;
         binding
             .at("arguments")
             .pairs()

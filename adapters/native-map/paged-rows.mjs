@@ -2,7 +2,7 @@
 // places, and the footer with the range of the page, how many rows a page has and the arrows.
 //
 // https://api.flutter.dev/flutter/material/PaginatedDataTable-class.html
-import { rows } from "./table-rows.mjs";
+import { rows } from "./tables.mts";
 
 /** The numbers of rows that the footer offers without others of the application. */
 const USUAL_SIZES = [10, 20, 50, 100];

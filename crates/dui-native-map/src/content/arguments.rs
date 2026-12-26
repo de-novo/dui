@@ -7,7 +7,7 @@ use super::{
 };
 use serde::Serialize;
 
-fn truthy(value: &F) -> bool {
+pub(super) fn truthy(value: &F) -> bool {
     match value {
         F::Bool(b) => *b,
         F::Number(n) => n.value != 0.,
@@ -122,6 +122,10 @@ pub struct Prepared {
 }
 
 impl Catalog {
+    pub(super) fn exact(&self, platform: &str, name: &str) -> &F {
+        self.rules(platform, name, None).exact
+    }
+
     fn rules(&self, platform: &str, name: &str, kind: Option<&str>) -> Rules<'_> {
         let Some(index) = self.index.get(platform) else {
             return Rules {

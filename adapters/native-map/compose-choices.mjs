@@ -2,6 +2,7 @@
 // window, the density of the screen, the elevation of the surfaces above, the font behind a
 // typeface, and the outline that the app's own code draws for a size. chosen-values.mjs says how
 // a value names one of them.
+import { androidValue } from "./android-kinds.mjs";
 import { Missing } from "./missing-fact.mjs";
 import { numberOf } from "./scroll-facts.mjs";
 
@@ -53,11 +54,9 @@ export const composeChoices = {
     if (around(rule.isTinted, "whether surfaces are tinted by their elevation") === false) return surface;
     const height = numberOf(around(rule.above, "the elevation of the surfaces around the element"), rule.above) + lengthOf(args.elevation);
     if (height === 0) return surface;
-    const share = (4.5 * Math.log(height + 1) + 2) / 100;
     const tint = inner(args.surfaceTint);
-    if (!Array.isArray(tint)) return { api: rule.tint, alpha: share, over: surface };
-    if (!Array.isArray(surface)) throw new Missing("The value has the tint of a surface without the color of the surface");
-    return surface.map((part, index) => (index < 3 ? Math.round(tint[index] * share + part * (1 - share)) : part));
+    if (Array.isArray(tint) && !Array.isArray(surface)) throw new Missing("The value has the tint of a surface without the color of the surface");
+    return androidValue("surface", { surface, height, tint, api: rule.tint });
   },
 
   /** A color role of the scheme that the system makes from the wallpaper. */
