@@ -5,6 +5,7 @@ import { anchoredViews } from "../../adapters/native-map/anchored-views.mjs";
 import { controlParts, splitFacts } from "../../adapters/native-map/parts.mts";
 import { bindingFor, readControl } from "../../adapters/native-map/controls.mjs";
 import { siblingFacts } from "../../adapters/native-map/relative-layout.mjs";
+import { textSizeStep } from "./android-sizing.mts";
 import { onRowBaseline } from "./android-baselines.mjs";
 import { isOptical, layOutOptically } from "./android-optical.mjs";
 import { besideDashes, outlined, plain } from "./android-outline.mjs";
@@ -205,7 +206,8 @@ const TEXT_VIEW = [
 // `options.direction` is the text direction of the locale and `options.values` holds the
 // values of the app's theme under names such as `R.attr.colorPrimary`. `options.resources`
 // answers the value of a resource by its reference, such as `@drawable/card` (android-app.mjs).
-export function androidLayout(file, input, { direction, values, theme, resources } = {}) {
+// options.density gives device pixels per logical pixel when the screen is known.
+export function androidLayout(file, input, { direction, values, theme, resources, density } = {}) {
   const script = fileURLToPath(
     new URL("../../adapters/native-map/android_xml.py", import.meta.url),
   );
@@ -248,6 +250,7 @@ export function androidLayout(file, input, { direction, values, theme, resources
     if (Object.keys(numbers).length) drawn.control.numbers = { ...drawn.control.numbers, ...numbers };
     const converted = convert(rest);
     if (drawn.control) styleParts(drawn.control, facts, converted, convert);
+    textSizeStep(converted.style, element.tag, literals, density);
     const constraint = siblings.constraints.get(index) ?? anchored.constraints.get(index);
     if (constraint?.reason)
       converted.unresolvedStyle.push({ ...constraint.from, reason: constraint.reason });
