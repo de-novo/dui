@@ -40,6 +40,7 @@ pub fn numeric_length(s: &str) -> Option<m::Length> {
         ("ic", m::LengthUnit::Ic),
         ("lh", m::LengthUnit::Lh),
         ("px", m::LengthUnit::Px),
+        ("pt", m::LengthUnit::Pt),
         ("%", m::LengthUnit::Percent),
     ] {
         if let Some(value) = s
