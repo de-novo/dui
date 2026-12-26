@@ -46,3 +46,11 @@ test("delays within an alternating repeat preserve their own unsupported reason"
   assert.equal(repeat("RepeatMode.Restart").timing.easing.start, 1 / 6);
   assert.throws(() => repeat("RepeatMode.Reverse"), MotionGap);
 });
+
+test("malformed path data and unpaired surrogates are motion gaps", () => {
+  const path = (pathData) => curveOf("Android", { type: "pathInterpolator", arguments: { pathData } });
+  assert.throws(() => path("📘"), MotionGap);
+  assert.throws(() => path("M0 0L1 1M0 0"), /one contour/);
+  assert.throws(() => curveOf("Compose", "\ud800"), MotionGap);
+  assert.deepEqual(path("M0 0L1 1"), { kind: "points", points: [{ input: 0, output: 0 }, { input: 1, output: 1 }] });
+});
