@@ -85,7 +85,7 @@ fn part(points: &[Point<Pixels>], from: f32, to: f32) -> Vec<Point<Pixels>> {
 }
 
 /// The outline of a stroke `width` wide along `points`, with mitred corners.
-fn stroke(points: &[Point<Pixels>], width: f32) -> Vec<Point<Pixels>> {
+fn stroke(points: &[Point<Pixels>], width: f32, closed: bool) -> Vec<Point<Pixels>> {
     let half = width / 2.0;
     let normals: Vec<(f32, f32)> = points
         .windows(2)
@@ -98,7 +98,6 @@ fn stroke(points: &[Point<Pixels>], width: f32) -> Vec<Point<Pixels>> {
     let (Some(&first), Some(&last)) = (normals.first(), normals.last()) else {
         return Vec::new();
     };
-    let closed = points.first() == points.last();
     let shifts: Vec<(f32, f32)> = (0..points.len())
         .map(|index| {
             let before = index
@@ -123,6 +122,33 @@ fn stroke(points: &[Point<Pixels>], width: f32) -> Vec<Point<Pixels>> {
     side(1.0).chain(back.into_iter().rev()).collect()
 }
 
+/// With touching dashes only a cap exactly on a turn interrupts the
+/// stroke. Cutting every straight segment would leave antialiasing seams.
+fn touching(points: &[Point<Pixels>], width: f32, dash: f32) -> Vec<Vec<Point<Pixels>>> {
+    let mut along = 0.;
+    let mut start = 0;
+    let mut runs = Vec::new();
+    for (index, pair) in points.windows(2).enumerate() {
+        along += distance(pair[0], pair[1]);
+        if index + 2 < points.len() && along % dash == 0. {
+            runs.push(points[start..=index + 1].to_vec());
+            start = index + 1;
+        }
+    }
+    let closed = points.first() == points.last();
+    if runs.is_empty() {
+        return vec![stroke(points, width, closed)];
+    }
+    let mut tail = points[start..].to_vec();
+    if closed {
+        tail.extend_from_slice(&runs[0][1..]);
+        runs[0] = tail;
+    } else {
+        runs.push(tail);
+    }
+    runs.iter().map(|run| stroke(run, width, false)).collect()
+}
+
 /// The dashes along a line, as outlines to fill.
 fn dashes(
     points: &[Point<Pixels>],
@@ -139,8 +165,8 @@ fn dashes(
     // A closed contour has no cap where the path starts. If the last
     // dash continues into the first, stroke them as one run to make a
     // mitre at the seam. Elsewhere even a zero gap separates two caps.
-    if dash >= whole {
-        return vec![stroke(points, width)];
+    if gap == 0. || dash >= whole {
+        return touching(points, width, dash);
     }
     let period = dash + gap;
     let last = (whole / period).ceil() - 1.0;
@@ -160,7 +186,7 @@ fn dashes(
             tail.extend(run.into_iter().skip(1));
             run = tail;
         }
-        let outline = stroke(&run, width);
+        let outline = stroke(&run, width, false);
         if !outline.is_empty() {
             result.push(outline);
         }

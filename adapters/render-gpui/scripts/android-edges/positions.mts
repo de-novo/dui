@@ -1,0 +1,111 @@
+// Exercise the two axes independently. The SDK receives just Android resources.
+// The converter gets those same resources, never SDK pixels or layout answers.
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { repoRoot } from "../chrome-models.mjs";
+import { different } from "../flutter-focus/measure.mts";
+import type { Report } from "../metric-lengths/proof.mts";
+
+const layouts = new Map<string, string>();
+const read = (name: string) =>
+  fs.readFileSync(
+    join(repoRoot, "scripts/platforms/android-host/app/res/layout", name + ".xml"),
+    "utf8",
+  );
+function horizontal(xml: string) {
+  return xml
+    .replaceAll("ScrollView", "HorizontalScrollView")
+    .replaceAll("layout_width", "layout_temp")
+    .replaceAll("layout_height", "layout_width")
+    .replaceAll("layout_temp", "layout_height")
+    .replace(/\s+android:verticalScrollbarPosition="left"/, "")
+    .replaceAll('"vertical"', '"horizontal"')
+    .replaceAll("android:scrollY", "android:scrollX");
+}
+function fixtures() {
+  const left = read("scrollbar_left"),
+    right = left.replace('"left"', '"right"'),
+    fade = read("fading_edge");
+  for (const [key, xml] of [
+    ["left", left],
+    ["right", right],
+    ["fade", fade],
+  ]) {
+    for (const position of [0, 60, 120]) {
+      const moved = xml.replace(
+        "<ScrollView ",
+        '<ScrollView android:scrollY="' + position + 'dp" ',
+      );
+      layouts.set(key + "_" + position, moved);
+      if (key !== "right") layouts.set("horizontal_" + key + "_" + position, horizontal(moved));
+    }
+  }
+  for (const [key, xml] of [
+    ["default", right.replace(/\s+android:scrollbarSize="10dp"/, "")],
+    ["thin", right.replace('"10dp"', '"6dp"')],
+    ["short", right.replace('"200dp"', '"40dp"')],
+    ["none", right.replace('android:scrollbars="vertical"', 'android:scrollbars="none"')],
+    ["black", right.replace("<ScrollView ", '<ScrollView android:background="#000000" ')],
+    ["white", right.replace("<ScrollView ", '<ScrollView android:background="#ffffff" ')],
+    ["fade_short", fade.replace('"200dp"', '"40dp"')],
+    ["fade_clipped", fade.replace('"24dp"', '"60dp"')],
+  ]) {
+    layouts.set(key, xml);
+    layouts.set("horizontal_" + key, horizontal(xml));
+  }
+}
+
+async function compare(dir: string, tools: string) {
+  const load = (folder: string, name: string) => import(pathToFileURL(join(folder, name)).href);
+  const { treeOf } = await load(join(repoRoot, "adapters/render-gpui/scripts"), "style-cases.mjs");
+  const { androidLayout } = await load(join(repoRoot, "scripts/platforms"), "android.mjs");
+  const { appResources } = await load(join(repoRoot, "scripts/platforms"), "android-app.mjs");
+  const { model } = await load(tools, "model.mts");
+  const { draw, image, report } = await load(tools, "draw.mts");
+  const resources = appResources(join(dir, "res"));
+  const inputs = new Map();
+  for (const [name, xml] of layouts) {
+    assert.equal(fs.readFileSync(join(dir, "res/layout", name + ".xml"), "utf8"), xml);
+    const node = treeOf(androidLayout("host", Buffer.from(xml), { direction: "ltr", resources }), {
+      scheme: "light",
+      states: [],
+    });
+    assert.equal(node.id, "layout.0");
+    inputs.set(name, { xml, node });
+  }
+  const rows = [];
+  for (const [w, h] of [
+    [390, 844],
+    [1440, 920],
+  ])
+    for (const z of [1, 2]) {
+      const folder = join(w + "x" + h, String(z)),
+        out = join(dir, "dui", folder);
+      const docs = new Map([...layouts.keys()].map((name) => [name, model(inputs, name, w, h)]));
+      await draw(out, w, h, z, docs);
+      for (const name of layouts.keys()) {
+        const sdk = image(join(dir, "sdk", folder), name),
+          actual = image(out, name);
+        assert.deepEqual([sdk.width, sdk.height], [w * z, h * z]);
+        const { open, unresolved, unrenderable, error }: Report = report(out, name);
+        assert.ok(!error);
+        const delta = different(sdk, actual);
+        rows.push({ w, h, z, name, ...delta, open, unresolved, unrenderable });
+        console.log(folder, name, delta.count, delta.peak);
+      }
+    }
+  fs.writeFileSync(join(dir, "positions.json"), JSON.stringify(rows, null, 2) + "\n");
+}
+fixtures();
+const [mode, folder, tools] = process.argv.slice(2);
+if (mode === "resources") {
+  const out = join(folder, "res/layout");
+  fs.mkdirSync(out, { recursive: true });
+  for (const [name, xml] of layouts)
+    fs.writeFileSync(join(out, name + ".xml"), xml, { flag: "wx" });
+} else {
+  assert.equal(mode, "compare");
+  await compare(resolve(folder), resolve(tools));
+}
