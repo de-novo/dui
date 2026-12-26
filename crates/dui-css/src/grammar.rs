@@ -247,6 +247,35 @@ mod tests {
     }
 
     #[test]
+    fn length_percentage_bounds_survive_alternatives_and_shorthands() {
+        for (property, value) in [
+            ("padding", "-1cm"),
+            ("padding-inline", "1pc -1%"),
+            ("border-radius", "1in / -1Q"),
+            ("font-size", "-1mm"),
+            ("line-height", "-1px"),
+        ] {
+            assert_eq!(
+                verdict(property, value),
+                GrammarVerdict::Invalid,
+                "{property} {value}"
+            );
+        }
+        for (property, value) in [
+            ("padding", "-0cm 0%"),
+            ("padding", "calc(-1cm)"),
+            ("margin", "-1cm -1%"),
+            ("left", "-1Q"),
+        ] {
+            assert_eq!(
+                verdict(property, value),
+                GrammarVerdict::Valid,
+                "{property} {value}"
+            );
+        }
+    }
+
+    #[test]
     fn length_and_color_properties() {
         assert_eq!(verdict("width", "10px"), GrammarVerdict::Valid);
         assert_eq!(verdict("width", "0"), GrammarVerdict::Valid);
