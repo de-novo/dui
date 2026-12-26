@@ -213,6 +213,9 @@ pub(super) fn effect(painter: &SharedPainter<'_>, node: &BoxNode) -> Option<&'st
 /// plain stacking context, is drawn straight into the group around it.
 pub(super) fn layered(painter: &SharedPainter<'_>, node: &BoxNode) -> bool {
     own_effect(painter, node).is_some()
+        // A background-only box normally masks its own paint. Inside a CPU group
+        // that paint goes straight into the enclosing raster unless we isolate it.
+        || own(painter, node).is_some_and(|values| !effects::layers(values, "maskLayers").is_empty())
         || layer(painter, node)
         || isolation::inside(painter, node).0 && isolation::isolates(painter, node)
 }
