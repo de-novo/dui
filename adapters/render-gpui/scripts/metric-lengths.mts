@@ -196,12 +196,6 @@ export function summarize(rows: Score[], selected: Group[] = groups) {
 }
 
 export async function runMetrics() {
-  assert.equal(option("--host", host), host);
-  const filter = option("--filter");
-  const selected = groups.filter((g) => !filter || g.picture === filter);
-  assert.ok(selected.length > 0, "unknown metric picture");
-  const recording = process.argv.includes("--proofs");
-  if (recording) assert.ok(!process.argv.includes("--filter"), "cannot publish a filtered run");
   for (const arg of process.argv.slice(2).filter((x) => x.startsWith("--"))) {
     assert.ok(
       [
@@ -216,6 +210,16 @@ export async function runMetrics() {
       "unknown metric option " + arg,
     );
   }
+  if (option("--host") === "flutter-focus") {
+    const { runFocus } = await import("./flutter-focus.mts");
+    return runFocus();
+  }
+  assert.equal(option("--host", host), host);
+  const filter = option("--filter");
+  const selected = groups.filter((g) => !filter || g.picture === filter);
+  assert.ok(selected.length > 0, "unknown metric picture");
+  const recording = process.argv.includes("--proofs");
+  if (recording) assert.ok(!process.argv.includes("--filter"), "cannot publish a filtered run");
   const source = resolve(option("--host-data", ".github/pr-evidence/flutter-metric-lengths"));
   const base = resolve(option("--out", "target/metric-checks"));
   fs.mkdirSync(base, { recursive: true });
