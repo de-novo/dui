@@ -263,6 +263,7 @@ fn vector_styles_are_reported_only_where_the_rasterizer_cannot_draw_them() {
             &BTreeMap::new(),
             &env(),
             &mut report,
+            &BTreeMap::new(),
         ));
         serde_json::to_string(&report).expect("report")
     };

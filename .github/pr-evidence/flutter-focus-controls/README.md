@@ -15,12 +15,12 @@ The counts below are the number of pixels with any differing RGB channel at 1× 
 
 | Control | Original | Changed | Removed |
 | --- | ---: | ---: | ---: |
-| 7×13 cursor, radius 3 then 1 | 30 / 51 | 18 / 36 | 14 / 28 |
+| 7×13 cursor, radius 3 then 1 | 26 / 51 | 18 / 36 | 14 / 28 |
 | 24×24 cursor, radius 10 then 6 | 70 / 136 | 36 / 81 | 0 / 0 |
 | Cursor width 10 then 6 | 0 / 0 | 0 / 0 | 14 / 56 |
 | RawScrollbar thickness 8 then 16 | 0 / 0 | 0 / 0 | 1722 / 6888 |
 
-The small cursor has partial coverage at its top and bottom even without rounding. Enlarging it isolates the remaining difference at the curved edges. The default cursor width from the SDK is two logical pixels. Removing the explicit width in the model leaves one. Removing scrollbar thickness drops the painted thumb, while Flutter still paints its default thumb. These cases earn no credit. The [previous measurements](../flutter-metric-lengths/README.md) and their failed omissions are retained.
+The small SDK cursor has partial coverage at its top and bottom even without rounding. These captures vary the output scale on the same test view. The [separate device ratio measurements](../flutter-caret/README.md) set the view density as well. The [earlier scores](https://github.com/de-novo/dui/blob/70513f0c0/.github/pr-evidence/flutter-focus-controls/direct.json) predate device row alignment. Enlarging it isolates the remaining difference at the curved edges. The default cursor width from the SDK is two logical pixels. Removing the explicit width in the model leaves one. Removing scrollbar thickness drops the painted thumb, while Flutter still paints its default thumb. These cases earn no credit. The [previous measurements](../flutter-metric-lengths/README.md) and their failed omissions are retained.
 
 ## Replay
 

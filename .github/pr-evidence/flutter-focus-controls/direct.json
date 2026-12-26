@@ -37,24 +37,24 @@
     "height": 844,
     "scale": 1,
     "direct": {
-      "count": 30,
-      "gt2": 28,
-      "peak": 124
+      "count": 26,
+      "gt2": 20,
+      "peak": 46
     },
     "change": {
       "count": 18,
-      "gt2": 18,
-      "peak": 117
+      "gt2": 16,
+      "peak": 43
     },
     "omission": {
       "count": 14,
       "gt2": 14,
-      "peak": 105
+      "peak": 52
     },
     "control": {
       "count": 14,
       "gt2": 14,
-      "peak": 105
+      "peak": 52
     },
     "hostOff": 1,
     "hostChange": 0,
@@ -401,24 +401,24 @@
     "height": 920,
     "scale": 1,
     "direct": {
-      "count": 30,
-      "gt2": 28,
-      "peak": 124
+      "count": 26,
+      "gt2": 20,
+      "peak": 46
     },
     "change": {
       "count": 18,
-      "gt2": 18,
-      "peak": 117
+      "gt2": 16,
+      "peak": 43
     },
     "omission": {
       "count": 14,
       "gt2": 14,
-      "peak": 105
+      "peak": 52
     },
     "control": {
       "count": 14,
       "gt2": 14,
-      "peak": 105
+      "peak": 52
     },
     "hostOff": 1,
     "hostChange": 0,

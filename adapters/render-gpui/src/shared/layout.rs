@@ -9,7 +9,7 @@ use dui_layout::{
     BoxNode, BoxTree, EdgeSizes, LayoutInput, LengthUnitsById, TextLineFragment, TextMeasurer,
     TextStyle,
     drawing_text::DrawingTextLayouts,
-    layout_model_with_units,
+    layout_model_for_paint,
     turns::{finish, turn},
 };
 use gpui::WindowTextSystem;
@@ -19,6 +19,7 @@ use std::{collections::BTreeMap, rc::Rc};
 
 pub struct SharedLayout {
     pub tree: BoxTree,
+    pub(crate) resolved_insets: dui_layout::ResolvedInsets,
     pub coverage: GlyphCoverage,
     pub probe_missing: usize,
     pub missing_by_probe: BTreeMap<&'static str, usize>,
@@ -160,7 +161,7 @@ pub(crate) async fn layout_page(
         zoom: None,
         color_scheme: Some(env.color_scheme.clone()),
     };
-    let (tree, units) = layout_model_with_units(&source, &input, &mut measurer)
+    let (tree, units, resolved_insets) = layout_model_for_paint(&source, &input, &mut measurer)
         .await
         .map_err(|error| error.to_string())?;
     turn().await;
@@ -176,6 +177,7 @@ pub(crate) async fn layout_page(
         selection: Rc::new(selection),
         tree,
         units: Rc::new(units),
+        resolved_insets,
         drawing_text: Rc::new(drawing_text),
         coverage,
         probe_missing,
