@@ -15,9 +15,9 @@ export const groups = {
 export type Group = keyof typeof groups;
 type Font = { familyName: string; pointSize: number };
 type Frame = [number, number, number, number];
-type Alignment = { anchors: Frame; insets: Frame };
+type Alignment = { anchors?: Frame; insets: Frame };
 type Copies = { frame: Frame; tile: Frame; count: number; step: [number, number] };
-export type Inputs = { rootFont: Font; localFont: Font } & (
+export type Inputs = { rootFont: Font; localFont: Font; rtl?: boolean; physical?: Frame } & (
   | { alignment: Alignment }
   | { copies: Copies }
 );
@@ -30,14 +30,14 @@ const font = ({ familyName, pointSize }: Font): Fact => [
 const fill = (value: number[]): Fact => ["QuartzCore.CALayer.backgroundColor", value];
 const frame = (value: Frame): Fact => ["QuartzCore.CALayer.frame", rect(...value)];
 
-export function element(id: string, facts: Fact[], children: Node[] = []) {
+export function element(id: string, facts: Fact[], children: Node[] = [], rtl = false) {
   const { style, unresolvedStyle } = convertElement(
     facts.map(([path, value]) => ({
       platform: "macOS",
       path,
       value,
       from,
-      direction: "ltr",
+      direction: rtl ? "rtl" : "ltr",
       yAxis: "down",
     })),
   );
@@ -45,45 +45,61 @@ export function element(id: string, facts: Fact[], children: Node[] = []) {
   return { kind: "element", tag: "div", location, id, style, children };
 }
 
-function constraints(
-  { anchors, insets: [top, left, bottom, right] }: Alignment,
-  sized: boolean,
-): Fact[] {
-  const facts: Fact[] = ["leadingAnchor", "topAnchor", "trailingAnchor", "bottomAnchor"].map(
-    (own, i) => [
-      "AppKit.NSLayoutAnchor.constraint(equalTo:constant:)",
-      {
-        self: { value: own },
-        anchor: { value: { item: "superview", attribute: i % 2 ? "topAnchor" : "leadingAnchor" } },
-        c: dp(anchors[i]),
-      },
-    ],
-  );
-  if (sized)
-    for (const i of [2, 3])
-      facts[i] = [
+function constraints(anchors: Frame, sized: boolean, rtl: boolean): Fact[] {
+  const start = rtl ? "leftAnchor" : "leadingAnchor";
+  const end = rtl ? "rightAnchor" : "trailingAnchor";
+  return [start, "topAnchor", end, "bottomAnchor"].map((own, i) => {
+    if (sized && i >= 2)
+      return [
         "AppKit.NSLayoutDimension.constraint(equalToConstant:)",
         { self: { value: i === 2 ? "widthAnchor" : "heightAnchor" }, c: dp(anchors[i]) },
       ];
-  return [
-    ...facts,
-    [
-      "AppKit.NSView.alignmentRectInsets",
-      { top: dp(top), left: dp(left), bottom: dp(bottom), right: dp(right) },
-    ],
-  ];
+    return [
+      "AppKit.NSLayoutAnchor.constraint(equalTo:constant:)",
+      {
+        self: { value: own },
+        anchor: { value: { item: "superview", attribute: i % 2 ? "topAnchor" : start } },
+        c: dp(anchors[i]),
+      },
+    ];
+  });
 }
 
 export function tree(inputs: Inputs, width: number, height: number, sized = false) {
+  const { rtl = false, physical } = inputs;
+  const writing: Fact[] = rtl ? [["AppKit.NSControl.baseWritingDirection", "rightToLeft"]] : [];
   const local = font(inputs.localFont);
-  const child =
-    "alignment" in inputs
-      ? element("case.0", [local, ...constraints(inputs.alignment, sized), fill(BLUE)])
-      : copies(inputs.copies, local);
+  let child: Node;
+  if ("alignment" in inputs) {
+    const {
+      anchors,
+      insets: [top, left, bottom, right],
+    } = inputs.alignment;
+    assert.ok(!!anchors !== !!physical);
+    const place: Fact[] = anchors
+      ? constraints(anchors, sized, rtl)
+      : [["AppKit.NSView.frame", rect(...physical!)]];
+    child = element(
+      "case.0",
+      [
+        local,
+        ...writing,
+        ...place,
+        [
+          "AppKit.NSView.alignmentRectInsets",
+          { top: dp(top), left: dp(left), bottom: dp(bottom), right: dp(right) },
+        ],
+        fill(BLUE),
+      ],
+      [],
+      rtl,
+    );
+  } else child = copies(inputs.copies, local);
   return element(
     "case",
-    [frame([0, 0, width, height]), font(inputs.rootFont), fill(WHITE)],
+    [frame([0, 0, width, height]), font(inputs.rootFont), ...writing, fill(WHITE)],
     [child],
+    rtl,
   );
 }
 

@@ -6,7 +6,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { read, sizes } from "../../../adapters/render-gpui/scripts/metric-lengths/flutter.mts";
-import { effect, units } from "../../../adapters/render-gpui/scripts/metric-lengths/proof.mts";
+import {
+  effect,
+  units,
+  samePicture,
+} from "../../../adapters/render-gpui/scripts/metric-lengths/proof.mts";
 import { readPng } from "../../../adapters/render-gpui/scripts/png.mjs";
 import { controls, groups, tree } from "./inputs.mts";
 
@@ -93,4 +97,29 @@ test("a second changed axis or a nonzero omission invalidates the control", () =
   const changed = structuredClone(samples["390x844-1-copies-0-other"].inputs);
   changed.copies.step[1]++;
   assert.throws(() => controls(base, zero, tree(changed, 390, 844), "repeatedCopyOffsetX", 32));
+});
+
+test("the frozen fixed-dimension failure and the corrected frame remain distinguishable", () => {
+  const after = rows("after.tsv");
+  const before = rows("exceptions.tsv");
+  for (const { size, scale } of viewports) {
+    const sdk = readPng(join(dir, "exceptions", size + "-dimensions.png"));
+    const old = readPng(join(dir, "before", size + "-dimensions-before.png"));
+    let unequal = 0;
+    for (let i = 0; i < sdk.pixels.length; i += 4)
+      if (old.pixels.readUInt32LE(i) !== sdk.pixels.readUInt32LE(i)) unequal++;
+    assert.equal(unequal, 1556 * scale * scale);
+    assert.deepEqual(
+      before.find(([v, k]) => v === size && k === "dimensions"),
+      [size, "dimensions", String(unequal), "26,36,110,70", "26,36,96,64"],
+    );
+    assert.deepEqual(
+      after.find(([v, k]) => v === size && k === "dimensions"),
+      [size, "dimensions", "0", "26,36,110,70", "26,36,110,70"],
+    );
+    samePicture(sdk, readPng(join(dir, "sizing", size + "-after.png")));
+    samePicture(sdk, readPng(join(dir, "captures", size + "-alignment.png")));
+  }
+  const rest = (rows: string[][]) => rows.filter(([, k]) => k !== "dimensions");
+  assert.deepEqual(rest(before), rest(after));
 });

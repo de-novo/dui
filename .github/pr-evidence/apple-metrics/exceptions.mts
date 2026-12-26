@@ -1,5 +1,4 @@
-// Keep direct controls that fail before metric substitution separate from
-// the positive series. No similarity threshold can make an unequal pair pass.
+// Revisit the original failures independently. Fixed dimensions must now match exactly.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -106,8 +105,11 @@ for (const [width, height] of sizes)
         bottom = Math.max(bottom, y + 1);
       }
       const expected = [left, top, right - left, bottom - top].map((n) => n / scale);
-      if (isSize) assert.deepEqual(expected, dimensions.boxes["case.0"]);
-      else assert.deepEqual(expected, [20, 20, 48, 32]);
+      if (isSize) {
+        assert.deepEqual(expected, dimensions.boxes["case.0"]);
+        assert.deepEqual(actual, expected);
+        assert.equal(different, 0);
+      } else assert.deepEqual(expected, [20, 20, 48, 32]);
       rows.push([size, key, different, expected, actual].join("\t"));
     }
     console.log(rows.slice(-5).join("\n"));

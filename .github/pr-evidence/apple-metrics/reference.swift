@@ -31,17 +31,20 @@ func rectangle(_ r: CGRect) -> [Int] {
     [r.minX, r.minY, r.width, r.height].map { Int(exactly: $0)! }
 }
 
-func align(_ parent: Control, _ item: Control, _ values: [CGFloat], _ sized: Bool) -> Row {
+func align(_ parent: Control, _ item: Control, _ values: [CGFloat], _ sized: Bool, _ rtl: Bool) -> Row {
     item.edges = NSEdgeInsets(top: values[0], left: values[1], bottom: values[2], right: values[3])
     item.translatesAutoresizingMaskIntoConstraints = false
+    // Use physical anchors for the RTL control. Only the mapping from
+    // physical insets to start/end changes direction.
+    let start = rtl ? parent.leftAnchor : parent.leadingAnchor
     let anchors = [
-        item.leadingAnchor.constraint(equalTo: parent.leadingAnchor, constant: 32),
+        (rtl ? item.leftAnchor : item.leadingAnchor).constraint(equalTo: start, constant: 32),
         item.topAnchor.constraint(equalTo: parent.topAnchor, constant: 40),
     ] + (sized ? [
         item.widthAnchor.constraint(equalToConstant: 96),
         item.heightAnchor.constraint(equalToConstant: 64),
     ] : [
-        item.trailingAnchor.constraint(equalTo: parent.leadingAnchor, constant: 128),
+        (rtl ? item.rightAnchor : item.trailingAnchor).constraint(equalTo: start, constant: 128),
         item.bottomAnchor.constraint(equalTo: parent.topAnchor, constant: 104),
     ])
     NSLayoutConstraint.activate(anchors)
@@ -120,7 +123,24 @@ func capture(_ name: String, _ frame: CGRect, _ scale: Int, _ values: [CGFloat])
     page.frame = parent.frame
     page.backgroundColor = NSColor.white.cgColor
     if values.count == 4 {
-        inputs["alignment"] = align(parent, item, values, name == "dimensions")
+        let rtl = name.hasPrefix("rtl")
+        if rtl {
+            for control in [parent, item] {
+                control.userInterfaceLayoutDirection = .rightToLeft
+                control.baseWritingDirection = .rightToLeft
+                precondition(control.userInterfaceLayoutDirection == .rightToLeft)
+            }
+            inputs["rtl"] = true
+        }
+        if name.contains("frame") {
+            let physical = CGRect(x: 32, y: 40, width: 96, height: 64)
+            item.edges = NSEdgeInsets(top: values[0], left: values[1], bottom: values[2], right: values[3])
+            item.frame = physical
+            inputs["physical"] = rectangle(physical)
+            inputs["alignment"] = ["insets": values]
+        } else {
+            inputs["alignment"] = align(parent, item, values, name.contains("dimensions"), rtl)
+        }
         let layer = CALayer()
         layer.frame = item.frame
         layer.backgroundColor = blue
@@ -145,6 +165,20 @@ let frame = CGRect(x: 0, y: 0, width: size[0], height: size[1])
 let groups: [(String, [CGFloat])] = [("alignment", [4, 6, 2, 8]), ("copies", [32, 6])]
 if CommandLine.arguments.last == "--dimensions" {
     try capture("dimensions", frame, size[2], groups[0].1)
+    exit(0)
+}
+if CommandLine.arguments.contains("--sizing") {
+    let base = groups[0].1
+    for name in CommandLine.arguments.dropFirst(6) {
+        try autoreleasepool { try capture(name, frame, size[2], base) }
+        for i in base.indices {
+            for (variant, amount) in [("zero", CGFloat.zero), ("other", base[i] * 2)] {
+                var values = base
+                values[i] = amount
+                try autoreleasepool { try capture("\(name)-\(i)-\(variant)", frame, size[2], values) }
+            }
+        }
+    }
     exit(0)
 }
 for (name, base) in groups {

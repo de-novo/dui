@@ -91,3 +91,34 @@ test("the recorded model of a tree is the one that the reader gives today", () =
   const { tree, model } = JSON.parse(readFileSync(new URL("../../fixtures/native-constraints/tree.json", import.meta.url), "utf8"));
   assert.deepEqual(JSON.parse(JSON.stringify(controlTree(tree, convertElement))), model);
 });
+
+for (const platform of ["macOS", "iOS"]) {
+  const kit = kitOf(platform);
+  const view = platform === "macOS" ? "NSView" : "UIView";
+  const edges = ["KIT." + view + ".alignmentRectInsets", { top: dp(4), left: dp(6), bottom: dp(2), right: dp(8) }];
+  const size = ["width", "height"].map((side, i) => ["KIT.NSLayoutDimension.constraint(equalToConstant:)", { self: { value: side + "Anchor" }, c: dp(i ? 64 : 96) }]);
+  const declarations = (list) => {
+    const result = convertElement(facts(platform, list));
+    assert.deepEqual(result.unresolvedStyle, []);
+    return Object.fromEntries(result.style.map(({ property, value }) => [property, value.value]));
+  };
+  test(kit + " dimensions constrain the alignment rectangle in both readers", () => {
+    const actual = declarations([...size, edges]);
+    assert.equal(actual.edgeConstraint, '"width = 96, height = 64"');
+    assert.equal(actual.width, undefined);
+    assert.equal(actual.height, undefined);
+    assert.deepEqual(declarations([edges, ...size]), actual);
+    const page = read((make) => make("page", [], [make("bar", [edges, ...size])]), platform);
+    assert.equal(page["page.0"].rules, JSON.parse(actual.edgeConstraint));
+    const rtl = declarations([edges, ...size].map(([path, args]) => [path, args, { direction: "rtl" }]));
+    assert.deepEqual([rtl.opticalInsetStart, rtl.opticalInsetEnd], [8, 6]);
+    assert.equal(rtl.edgeConstraint, actual.edgeConstraint);
+  });
+  test(kit + " physical frame dimensions and unrelated targets stay independent", () => {
+    const frame = ["KIT." + view + ".frame", { x: dp(32), y: dp(40), width: dp(96), height: dp(64) }, { yAxis: "down" }];
+    for (const list of [[frame, edges], size, [...size, [...edges, { on: "icon" }]]]) {
+      const actual = declarations(list);
+      assert.deepEqual([actual.width, actual.height, actual.edgeConstraint], [96, 64, undefined]);
+    }
+  });
+}

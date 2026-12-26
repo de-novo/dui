@@ -35,17 +35,31 @@ root equivalents. It requires exact restoration of both amounts in every
 unit, including boxes, text, font reports and pixels. That gives 60 distinct
 cells, 240 viewport results and 480 restored draws.
 
-## Excluded controls
+## Alignment dimensions
 
-The fresh SDK run also records two failures in `exceptions.tsv`. Each row
-compares every RGBA pixel. It also gives the SDK ink bounds and the model
-frame in points. The regression check pins these observations separately.
-Neither earns metric credit.
+The whole-tree reader already kept a fixed Auto Layout dimension as a
+constraint when the element had alignment insets. The single-element reader
+used to write a physical width and height. Both now use the same decision.
+The [source model](../../../docs/en/source-model.md) already expresses
+alignment sizes as `edgeConstraint` rules. Layout expands that rectangle by
+the optical insets once. A physical `NSView.frame` remains a frame.
 
-* With leading and top anchors plus fixed width and height constraints,
-  AppKit expands the 96×64 alignment rectangle to 110×70. The converted
-  model sets width and height on the frame, which stays 96×64. This differs
-  by 1,556 pixels at 1× and 6,224 at 2× on each viewport.
+The original `exceptions.tsv` and the GPUI captures in `before/` preserve
+the failure at cd183d219. The 96×64 alignment rectangle yielded a 96×64
+frame instead of 110×70, differing by 1,556 pixels at 1× and 6,224 at 2×.
+The same SDK controls must now match exactly in `after.tsv`.
+
+The additional sizing run compares two position anchors plus two dimensions
+to four position anchors, including each zero, omission and doubled inset.
+RTL controls pin physical left and right so the same pixels test the reversed
+start and end mapping. Every matched measurement reuses its verified four-edge
+image. The physical frame controls have their own SDK pictures. The four
+lossless clips show the physical frame, alignment, prior failure, SDK result,
+corrected GPUI result and each pair of inset controls. `frames.tsv` identifies
+every source frame by its decoded RGBA hash.
+
+## Excluded control
+
 * The macOS SwiftUI test uses the dimensions of corners-least with a
   transparent surrounding rounded rectangle. ImageRenderer and GPUI agree
   on the 48×32 tile's location. The original 6 pt minimum differs by 52
