@@ -35,3 +35,4 @@ ln -s "$COMPOSE_CAPTURE" "$work/target/android-host/compose/drawn"
 )
 node "$proof/compare.mjs" "$out"
 node "$proof/check.mjs" "$out"
+node "$proof/contrast.mjs" "$out" > "$out/contrast.tsv"
