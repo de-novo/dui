@@ -32,6 +32,7 @@ pub(crate) fn parse_file(path: &str, src: String, parser: &mut Parser) -> Result
         path: path.into(),
         src,
         tree,
+        columns: Default::default(),
         imports: BTreeSet::new(),
         ordered_imports: Vec::new(),
         bindings: BTreeMap::new(),
