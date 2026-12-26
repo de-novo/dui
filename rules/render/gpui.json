@@ -24620,9 +24620,10 @@
     },
     {
       "cell": "style.columnDividerInsetCapStart=length:percent",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.column.json#style.columnDividerInsetCapStart=length:percent",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.columnDividerInsetCapStart--length@percent.json"
     },
     {
       "cell": "style.columnDividerInsetCapStart=length:pt",
@@ -24884,9 +24885,10 @@
     },
     {
       "cell": "style.columnDividerInsetCapEnd=length:percent",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.column.json#style.columnDividerInsetCapEnd=length:percent",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.columnDividerInsetCapEnd--length@percent.json"
     },
     {
       "cell": "style.columnDividerInsetCapEnd=length:pt",
@@ -25678,9 +25680,10 @@
     },
     {
       "cell": "style.rowDividerInsetCapStart=length:percent",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.row.json#style.rowDividerInsetCapStart=length:percent",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.rowDividerInsetCapStart--length@percent.json"
     },
     {
       "cell": "style.rowDividerInsetCapStart=length:pt",
@@ -25942,9 +25945,10 @@
     },
     {
       "cell": "style.rowDividerInsetCapEnd=length:percent",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.row.json#style.rowDividerInsetCapEnd=length:percent",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.rowDividerInsetCapEnd--length@percent.json"
     },
     {
       "cell": "style.rowDividerInsetCapEnd=length:pt",
