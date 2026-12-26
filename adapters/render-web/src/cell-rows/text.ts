@@ -276,7 +276,7 @@ function emphasisRows(): Record<string, CellRow> {
 
 // One CSS longhand takes two logical edges. A single CSS length would
 // shorten both ends, so the reference spells out the untouched zero edge.
-function insetRow(start: boolean): CellRow {
+function insetRow(): CellRow {
   return row({
     ...SMALL_LENGTHS,
     value: "16px",
@@ -294,15 +294,16 @@ function insetRow(start: boolean): CellRow {
       },
       "Morning",
     ),
-    css(input, view, values) {
+    css(_input, view, values) {
       if (
         values.textDecorationInsetStart?.value === "auto" &&
         values.textDecorationInsetEnd?.value === "auto"
       )
         return ["text-decoration-inset: auto"];
-      const length = scalarCss(input, view);
-      if (!length) return [];
-      return ["text-decoration-inset: " + (start ? length + " 0px" : "0px " + length)];
+      const edge = (v: Json | undefined) => (v ? scalarCss(v, view) : "0px");
+      const start = edge(values.textDecorationInsetStart);
+      const end = edge(values.textDecorationInsetEnd);
+      return start && end ? [`text-decoration-inset: ${start} ${end}`] : [];
     },
     mapping:
       "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
@@ -314,7 +315,7 @@ export function textRows(): Record<string, CellRow> {
     ...spacingRows(),
     ...breakingRows(),
     ...emphasisRows(),
-    textDecorationInsetStart: insetRow(true),
-    textDecorationInsetEnd: insetRow(false),
+    textDecorationInsetStart: insetRow(),
+    textDecorationInsetEnd: insetRow(),
   };
 }
