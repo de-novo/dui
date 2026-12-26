@@ -440,3 +440,69 @@ fn compiled_thickness_keywords_follow_the_winning_declaration() {
         assert_keyword(&elements[i], thickness, "auto");
     }
 }
+
+#[test]
+fn decoration_insets_keep_both_edges_of_the_winning_compiled_declaration() {
+    use sm::StyleProperty::{TextDecorationInsetEnd as End, TextDecorationInsetStart as Start};
+    let elements = crate::support::cases::expand_stylesheet(
+        ".pair { text-decoration-inset: 8px; }
+         .pair { text-decoration-inset: -7px 30%; }
+         .one { text-decoration-inset: 3px; }
+         .automatic { text-decoration-inset: auto; }
+         .bounded { text-decoration-inset: 0px clamp(1px, 3px, 6px); }",
+        &["pair", "one", "automatic", "bounded", "absent"],
+    );
+    let edges = |i: usize| {
+        let find = |property| {
+            let mut matches = elements[i].style.iter().filter(|d| d.property == property);
+            let d = matches.next().expect("missing inset edge");
+            assert!(matches.next().is_none());
+            assert_eq!(d.from.syntax, sm::StyleSyntax::Stylesheet);
+            assert_eq!(d.from.location.file, "styles/app.css");
+            d
+        };
+        let (start, end) = (find(Start), find(End));
+        assert_eq!(start.from, end.from);
+        assert!(
+            !elements[i]
+                .unmodeled_style
+                .iter()
+                .any(|e| e.css_property == "text-decoration-inset")
+        );
+        (&start.value, &end.value)
+    };
+    let (left, right) = edges(0);
+    assert!(matches!(
+        left,
+        sm::StyleValue::Length {
+            value: -7.0,
+            unit: sm::LengthUnit::Px
+        }
+    ));
+    assert!(matches!(
+        right,
+        sm::StyleValue::Length {
+            value: 30.0,
+            unit: sm::LengthUnit::Percent
+        }
+    ));
+    let (a, b) = edges(1);
+    assert_eq!(a, b);
+    assert!(matches!(
+        a,
+        sm::StyleValue::Length {
+            value: 3.0,
+            unit: sm::LengthUnit::Px
+        }
+    ));
+    let (a, b) = edges(2);
+    assert_eq!(a, b);
+    assert!(matches!(a,sm::StyleValue::Keyword{value} if value=="auto"));
+    assert!(matches!(edges(3).1, sm::StyleValue::Clamp { .. }));
+    assert!(
+        !elements[4]
+            .style
+            .iter()
+            .any(|d| matches!(d.property, Start | End))
+    );
+}

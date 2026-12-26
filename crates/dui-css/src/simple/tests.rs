@@ -495,3 +495,31 @@ fn colors_and_opacities_use_the_shared_grammars() {
     assert_eq!(value("stop-opacity", "40%"), V::Number { value: 0.4 });
     assert_eq!(value("stop-opacity", "3"), V::Number { value: 1.0 });
 }
+
+#[test]
+fn decoration_insets_keep_function_arguments_and_reject_partial_pairs() {
+    let parse = |s| split("text-decoration-inset", s);
+    let clamp = crate::value::length("clamp(1px, 2px, 3px)").expect("bounded length");
+    let start = P::TextDecorationInsetStart;
+    let end = P::TextDecorationInsetEnd;
+    assert_eq!(
+        parse("clamp(1px, 2px, 3px) -7px"),
+        Some(vec![(start, clamp.clone()), (end, px(-7.0))])
+    );
+    assert_eq!(
+        parse("clamp(1px, 2px, 3px)"),
+        Some(vec![(start, clamp.clone()), (end, clamp)])
+    );
+    assert_eq!(
+        parse("auto"),
+        Some(vec![(start, keyword("auto")), (end, keyword("auto"))])
+    );
+    for invalid in [
+        "auto 1px",
+        "2px auto",
+        "1px 2px 3px",
+        "1px clamp(2px, 3px, 4px",
+    ] {
+        assert_eq!(parse(invalid), None);
+    }
+}
