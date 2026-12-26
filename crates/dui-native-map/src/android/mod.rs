@@ -17,9 +17,11 @@ mod effects;
 mod layers;
 mod layout;
 mod open;
+pub mod selection;
 #[cfg(test)]
 mod tests;
 mod tonal;
+pub(crate) use tonal::scheme as tonal_scheme;
 mod typography;
 
 macro_rules! kinds {
@@ -45,6 +47,9 @@ kinds! {
 #[serde(rename_all = "camelCase")]
 pub enum Action {
     Names,
+    ViewNames,
+    View(selection::View),
+    Select(selection::Action),
     Value(Kind),
     Gap,
     Group,
@@ -65,6 +70,9 @@ impl Action {
     pub fn reply(self, input: &F) -> serde_json::Result<Vec<u8>> {
         let v = input.at("value");
         let result = match self {
+            Self::ViewNames => return serde_json::to_vec(selection::VIEWS),
+            Self::View(kind) => selection::view(kind, input),
+            Self::Select(action) => action.read(input),
             Self::Names => return serde_json::to_vec(&KINDS),
             Self::Gap => corners::gap(v, input.at("size")).map(text),
             Self::Group => layers::group(input.at("entries")),
