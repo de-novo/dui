@@ -454,3 +454,63 @@ fn literal_points_retain_their_absolute_unit() {
     assert_eq!(numeric_length("15ptx"), None);
     assert_eq!(numeric_length("NaNpt"), None);
 }
+
+#[test]
+fn css_absolute_dimensions_share_the_reference_inch() {
+    for raw in [
+        "1in",
+        "2.54cM",
+        "25.4mm",
+        "101.6Q",
+        "101.6q",
+        "6PC",
+        "96px",
+        "+.96E+2PX",
+    ] {
+        assert_eq!(numeric_length(raw), numeric_length("96px"), "{raw}");
+    }
+    for raw in ["-0", "+.0", "0e3", "-0.0in"] {
+        assert_eq!(numeric_length(raw), numeric_length("0px"), "{raw}");
+    }
+    for raw in ["0.1in", "-0.1in", "1e-1IN"] {
+        let amount = numeric_length(raw).expect("finite decimal");
+        assert!((amount.value.abs() - 9.6).abs() < 1e-12);
+        assert_eq!(amount.value.is_sign_negative(), raw.starts_with('-'));
+    }
+    for raw in ["1.0Rem", "1.0rEM", "1REM"] {
+        assert_eq!(numeric_length(raw), numeric_length("1rem"));
+    }
+    for raw in [
+        "1 in", "3.cm", "1..5pc", "Q", "in", "1i", "1e+in", "1e310mm", "1e308in", "1dp", "1sp",
+        "1ptx", "1px%", "-2", "2cqminx",
+    ] {
+        assert_eq!(numeric_length(raw), None, "{raw}");
+    }
+}
+
+#[test]
+fn fixed_units_in_calculations_and_percentage_expressions() {
+    let px = |s| crate::evaluation::calc_length(s, &std::collections::BTreeMap::new());
+    for raw in [
+        "calc(.25in + 1.5pc)",
+        "calc(18pt + .25in)",
+        "min(.5in, 4pc)",
+        "max(1pc, 12.7mm)",
+        "calc(2.5e-1in * 2)",
+        "clamp(3pc, 6.35mm, 101.6Q)",
+    ] {
+        let result = px(raw).expect("computed length");
+        let factor = if result.unit == m::LengthUnit::Pt {
+            96.0 / 72.0
+        } else {
+            assert_eq!(result.unit, m::LengthUnit::Px);
+            1.0
+        };
+        assert!((result.value * factor - 48.).abs() < 1e-10, "{raw}");
+    }
+    assert_eq!(
+        crate::math::length_expression("calc(50% - 25.4Q)").expect("absolute offset"),
+        crate::math::length_expression("calc(50% - 24px)").expect("pixel offset")
+    );
+    assert!(crate::math::length_expression("calc(50% - 25.4Qx)").is_err());
+}

@@ -18,7 +18,7 @@ export function chosen(write, siblings, parent, target) {
   });
   if (!choice) return;
   if (choice.status === "inert") return null;
-  return { ...write, ...cases[choice.key], by: undefined, ...(choice.component ? { component: sibling } : {}) };
+  return { ...write, ...cases[choice.key], by: undefined, choice: choice.key, ...(choice.component ? { component: sibling } : {}) };
 }
 
 export function optional(rule, value) {

@@ -12,6 +12,7 @@ mod fit;
 mod fonts;
 pub(crate) use fonts::weight;
 mod gtk;
+mod named;
 mod paints;
 mod tables;
 #[cfg(test)]
@@ -21,6 +22,7 @@ mod tests;
 #[serde(rename_all = "camelCase")]
 pub enum Action {
     Entries,
+    Named,
     Bind,
     Defaults,
     Fit,
@@ -32,6 +34,7 @@ pub enum Action {
 impl Action {
     pub fn read(self, v: &F) -> Option<F> {
         match self {
+            Self::Named => named::resolve(v),
             Self::Entries => tables::entries(),
             Self::Bind => binding::bind(v),
             Self::Defaults => binding::defaults(v),

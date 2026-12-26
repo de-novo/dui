@@ -7,7 +7,7 @@ export const VIEW_KINDS = new Set(call({ android: "viewNames" }));
 
 const observed = (value) => typeof value === "number" && !Number.isFinite(value) ? {} : value;
 
-export function convertView(kind, value, unit, options) {
+export function convertView(kind, value, unit, options, binding) {
   const { target, owner, direction, container, axis, along, aspect, flags, edge, siblings } = options;
   const seen = {};
   const input = {
@@ -15,7 +15,7 @@ export function convertView(kind, value, unit, options) {
     options: { target, owner: String(owner ?? ""), direction, container, axis, along, aspect, flags, edge },
   };
   for (;;) {
-    const result = androidValue({ view: kind }, input);
+    const result = androidValue({ view: kind }, input, binding);
     if (result?.error) throw new TypeError(result.error);
     if (!result?.ask || result === NOTHING) return result;
     const name = result.ask;

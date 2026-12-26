@@ -1,4 +1,4 @@
-//! Android motion assembly. Resolve a whole resource or scene before asking
+//! Motion assembly. Resolve a whole resource or scene before asking
 //! the host to animate any endpoints. Source handles stay in the adapter.
 use super::{F, Read, curves, gap, number as n, numbers, overlay, prepare, text};
 use crate::foundation::number::{js_text, six_decimals};
@@ -8,6 +8,8 @@ mod backdrop;
 mod changes;
 mod delays;
 mod drawables;
+mod effects;
+mod facts;
 mod navigation;
 mod reveal;
 mod schedule;
@@ -96,6 +98,13 @@ fn held(property: &str, value: F) -> F {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Action {
+    Widget,
+    Endpoints,
+    Child,
+    Turns,
+    Resize,
+    Stack,
+    Effect,
     Window,
     Length,
     Scene,
@@ -113,6 +122,13 @@ pub enum Action {
 impl Action {
     pub(super) fn read(self, v: &F) -> Read<F> {
         match self {
+            Self::Widget => facts::widget(v),
+            Self::Endpoints => Ok(facts::endpoints(v)),
+            Self::Child => Ok(facts::child(v)),
+            Self::Turns => facts::turns(v),
+            Self::Resize => Ok(facts::resize(v)),
+            Self::Stack => facts::stack(v),
+            Self::Effect => effects::effect(v),
             Self::Window => transitions::window(v, false),
             Self::Length => transitions::window(v, true),
             Self::Scene => changes::scene(v),

@@ -41,7 +41,7 @@
 //   (motion-window-transitions.mjs), and `popupTransition`: an Android popup comes or goes by the
 //   transition of its style (motion-window-transitions.mjs).
 // `given` has the values that the source reads from the running application (motion-given.mjs).
-import { argumentsOf, gap, isRecord, MotionGap, motionTable, numberOf, own, prepare, ruleOf } from "./motion-table.mjs";
+import { widgetPlan, gap, isRecord, MotionGap, motion, motionTable, own, prepare, ruleOf } from "./motion-table.mjs";
 import { bodyMotion } from "./motion-bodies.mjs";
 import { withFadeCuts } from "./drawing.mts";
 import { removedAfter, withGiven } from "./motion-given.mjs";
@@ -49,7 +49,6 @@ import { grouped, madeInput, piledUp } from "./motion-layers.mjs";
 import { smoothFrames } from "./motion-splines.mjs";
 import { levelMotion } from "./motion-level.mjs";
 import { markMotion } from "./motion-marks.mjs";
-import { extendTracks } from "./motion-extend.mjs";
 import { bent, boxChange, changedBox, heldMotion, isShared, raisedMotion, sharedElement } from "./motion-shared.mjs";
 import { bounceMotion } from "./motion-bounce.mjs";
 import { overscrollMotion } from "./motion-overscroll.mjs";
@@ -88,14 +87,17 @@ function held(platform, timing) {
 
 const presence = (phase) => ({ kind: "presence", phase });
 
+const assemble = (action, input) => motion({ assemble: action }, input);
+
 function endpoints(values, frames = []) {
-  const inner = frames.filter(({ offset, value }) => value !== undefined || (offset > 0 && offset < 1));
-  const has = (offset) => inner.some((frame) => frame.offset === offset);
-  const start = frames.find((frame) => frame.offset === 0 && frame.value === undefined);
+  const plan = assemble("endpoints", frames.map(({ offset, value }) => ({
+    offset, defined: value !== undefined,
+  })));
+  const easing = frames[plan.easing]?.easing;
   return [
-    ...(has(0) ? [] : [{ offset: 0, value: values?.from, ...(start?.easing ? { easing: start.easing } : {}) }]),
-    ...inner,
-    ...(has(1) ? [] : [{ offset: 1, value: values?.to }]),
+    ...(plan.start ? [{ offset: 0, value: values?.from, ...(easing ? { easing } : {}) }] : []),
+    ...plan.indices.map((index) => frames[index]),
+    ...(plan.end ? [{ offset: 1, value: values?.to }] : []),
   ];
 }
 
@@ -233,112 +235,100 @@ function phases(fact, rule, values, options) {
 
 /** A null timing says that the box takes its new size at once. So do an argument that is off, and
  * one with the name of a transition that does not run. */
-function takesSizeAtOnce({ timing, when, unless = {} }, values) {
-  const isNamed = ([argument, name]) => String(values[argument]).toLowerCase().endsWith(name);
-  return values[timing] === null || (when !== undefined && values[when] !== true) || Object.entries(unless).some(isNamed);
+function takesSizeAtOnce(rule, values) {
+  const names = Object.fromEntries(Object.keys(rule.unless ?? {}).map((key) => [key, String(values[key])]));
+  return !assemble("resize", {
+    rule, names, disabled: values[rule.timing] === null, enabled: values[rule.when] === true,
+  });
 }
 
-/** When an item among several has its turn, as shares of the whole: the first begins at once,
- * and the last one at `last`. */
-function turns({ place, count, ...phases }, given) {
-  const [index, items] = [place, count].map((name) => given?.[name] ?? gap("A motion value is not known", name));
-  const turn = (phase, { length, last }) => {
-    const begin = items > 1 ? (last * index) / (items - 1) : 0;
-    return { [`${phase}Begin`]: begin, [`${phase}End`]: Math.min(begin + length, 1) };
-  };
-  return Object.assign({}, ...Object.entries(phases).map(([phase, course]) => turn(phase, course)));
+function turns(rule, given) {
+  const read = (name) => given?.[name] == null ? undefined : Number(given[name]);
+  const offsets = assemble("turns", { rule, place: read(rule.place), count: read(rule.count) });
+  // A nonnumeric argument is distinct from a missing one. Its offset
+  // must reach the clock's normal validation when the rule uses it.
+  for (const key of Object.keys(offsets)) offsets[key] ??= NaN;
+  return offsets;
 }
 
 function widget(fact, options) {
   const { platform, type, arguments: given } = fact;
-  const rule = ruleOf(platform, "widgets", type);
-  if (!rule) gap("The widget has no motion rule", type);
-  if (typeof rule.open === "string") gap(rule.open, type);
-  if (rule.animates) {
+  const { rule, handler, values, among } = widgetPlan(fact);
+  if (handler === "animates") {
     const inputs = fact.inputs ?? gap("The arguments the widget animates are not known", type);
     return change({ platform, inputs: inputs.map((name) => `${rule.animates}.${name}`), spec: { type: "ImplicitlyAnimatedWidget", arguments: given } });
   }
-  if (rule.mark) return [holding(platform, markMotion(platform, rule, given, { filled, trigger: fact.trigger, isShown: fact.isShown }))];
-  if (rule.level) return [levelMotion(platform, rule, given, { picture: fact.picture, filled, origin: options.transformOrigin, rtl: isRtl(options) })];
-  if (rule.marquee) return marqueeMotion(platform, rule, given, fact, isRtl(options)).map((animation) => holding(platform, animation));
-  if (rule.glow || rule.stretch) return overscrollMotion(platform, rule, given, fact);
-  if (rule.bounce) return bounceMotion(platform, argumentsOf(rule, given), fact, (zoomScale, to) => timingOf(platform, { type: rule.zooms, arguments: { zoomScale, to } }).timing);
-  if (rule.raises) return raisedMotion(platform, rule, given, fact);
-  if (rule.holds) return heldMotion(platform, rule, given, fact);
-  if (rule.flies) return flyingBarMotion(platform, rule, given, fact, isRtl(options));
-  if (rule.pulled) return pulledBarMotion(platform, rule, given, fact);
-  if (rule.splash) return splashMotion(platform, rule, given, { ...fact, filled }).map((animation) => holding(platform, animation));
-  if (rule.sparkle) return sparkleMotion(platform, rule, given, fact).map((animation) => holding(platform, animation));
-  if (rule.progress) return [progressMotion(platform, rule, argumentsOf(rule, given))];
-  const values = { ...argumentsOf(rule, given), ...(rule.among ? turns(rule.among, given) : {}) };
-  const way = fact.backwards && rule.back ? rule.back : rule;
-  const found = way.stack ? stacked(fact, way.stack, values, phases(fact, way, values, options)) : phases(fact, way, values, options);
-  if (!way.resize || takesSizeAtOnce(way.resize, values)) return found;
-  const spec = values[way.resize.timing] ?? filled(way.resize.timing, values);
-  return [...found, holding(platform, boxChange(platform, way.resize, values, spec, { ...options, rtl: isRtl(options), carrier: fact.carrier }))];
+  if (handler === "mark") return [holding(platform, markMotion(platform, rule, given, { filled, trigger: fact.trigger, isShown: fact.isShown }))];
+  if (handler === "level") return [levelMotion(platform, rule, given, { picture: fact.picture, filled, origin: options.transformOrigin, rtl: isRtl(options) })];
+  if (handler === "marquee") return marqueeMotion(platform, rule, given, fact, isRtl(options)).map((animation) => holding(platform, animation));
+  if (handler === "glow" || handler === "stretch") return overscrollMotion(platform, rule, given, fact);
+  if (handler === "bounce") return bounceMotion(platform, values, fact, (zoomScale, to) => timingOf(platform, { type: rule.zooms, arguments: { zoomScale, to } }).timing);
+  if (handler === "raises") return raisedMotion(platform, rule, given, fact);
+  if (handler === "holds") return heldMotion(platform, rule, given, fact);
+  if (handler === "flies") return flyingBarMotion(platform, rule, given, fact, isRtl(options));
+  if (handler === "pulled") return pulledBarMotion(platform, rule, given, fact);
+  if (handler === "splash") return splashMotion(platform, rule, given, { ...fact, filled }).map((animation) => holding(platform, animation));
+  if (handler === "sparkle") return sparkleMotion(platform, rule, given, fact).map((animation) => holding(platform, animation));
+  if (handler === "progress") return [progressMotion(platform, rule, values)];
+  if (among) Object.assign(values, turns(among, given));
+  const animations = phases(fact, rule, values, options);
+  const found = rule.stack ? stacked(fact, rule.stack, values, animations) : animations;
+  if (!rule.resize || takesSizeAtOnce(rule.resize, values)) return found;
+  const spec = values[rule.resize.timing] ?? filled(rule.resize.timing, values);
+  return [...found, holding(platform, boxChange(platform, rule.resize, values, spec, { ...options, rtl: isRtl(options), carrier: fact.carrier }))];
 }
 
 /** The order of the two contents while both show. The content that comes has the z-index of its
  * transform, and the one that goes keeps the z-index it came with, which the fact gives; with equal
  * ones the content that comes is above (AnimatedContent). */
-function stacked(fact, stack, values, found) {
-  const target = numberOf(fact.platform, values[stack.target], stack.target);
-  const given = fact[stack.initial];
-  if (given === undefined && target !== 0) gap("stackOrder");
-  const initial = given === undefined ? 0 : numberOf(fact.platform, given, stack.initial);
-  if (initial === target) return found;
-  const held = (value) => ({ property: "zIndex", keyframes: [0, 1].map((offset) => ({ offset, value: { kind: "number", value } })) });
-  const first = (phase) => found.findIndex(({ trigger }) => trigger?.phase === phase);
-  const [enter, exit] = [first("enter"), first("exit")];
-  if (enter < 0 || exit < 0) gap("The order of the contents needs both of them to animate", fact.type);
-  return found.map((animation, index) =>
-    index === enter ? { ...animation, tracks: [...animation.tracks, held(target)] } : index === exit ? { ...animation, tracks: [...animation.tracks, held(initial)] } : animation,
-  );
-}
-
-/** A number or percentage of an Android animation resource. */
-function resourceValue(value, what, moves = false) {
-  if (typeof value !== "string") return value;
-  return prepare("resource", { value, what, moves, scalar: Number(value) });
-}
-
-function pivotOf(rule, given) {
-  if (!rule.pivot) return undefined;
-  // Without a pivot the point is the first corner of the view.
-  return rule.pivot.map((name) => {
-    const value = resourceValue(given[name] ?? 0, name);
-    return isRecord(value) && !value.unit ? value.fraction : value === 0 ? 0 : gap("pixelPivot", name);
+function stacked(fact, rule, values, found) {
+  const additions = assemble("stack", {
+    platform: fact.platform, type: fact.type, rule,
+    target: values[rule.target], initial: fact[rule.initial],
+    phases: found.map(({ trigger }) => trigger?.phase),
   });
+  return found.map((animation, i) => additions[i]
+    ? { ...animation, tracks: [...animation.tracks, additions[i]] }
+    : animation);
 }
 
-function effectTracks(platform, name, rule, given, context) {
-  for (const need of rule.needs ?? []) if (given[need] === undefined) gap("A motion value is not known", need);
-  if (rule.extends) return extendTracks({ read: (key) => given[key] === undefined ? undefined : resourceValue(given[key], key), size: context.size });
-  const read = (field) => {
-    const names = rule[field];
-    // A scale that is a share is one of the view's own size: the view is that share as large.
-    const scaled = (value) => (rule.part === "scale" && isRecord(value) && Number.isFinite(value.fraction) ? value.fraction : value);
-    const value = (key) => scaled(resourceValue(given[key] ?? rule.defaults?.[key] ?? rule.rest, key, rule.part === "translate"));
-    return Array.isArray(names) ? names.map(value) : value(names);
-  };
-  const frames = [{ offset: 0, value: read("from") }, { offset: 1, value: read("to") }];
-  const pivot = pivotOf(rule, given);
+// Keep interpolator handles and unrelated SDK arguments off the bridge.
+// Number handles the platform's unsuffixed strings, including hex literals.
+function effectTracks(platform, type, rule, args, context) {
+  const fields = rule.extends
+    ? Object.keys(args).filter((name) => /^(from|to)Extend(Left|Right|Top|Bottom)$/.test(name))
+    : [rule.from, rule.to, ...(rule.pivot ?? [])].flat();
+  const given = Object.fromEntries(fields.map((name) => [name, args[name]]));
+  const scalars = Object.fromEntries(Object.entries(given)
+    .filter(([, value]) => typeof value === "string" || (rule.extends && !isRecord(value)))
+    .map(([key, value]) => [key, Number(value)]));
+  const { frames, pivot, tracks } = assemble("effect", {
+    platform, type, rule, given, scalars, size: { width: context.size?.width, height: context.size?.height },
+  });
+  if (rule.extends) {
+    for (const { value } of tracks[0].keyframes)
+      for (const length of Object.values(value.operations[0]))
+        if (length.value?.nonFinite) length.value = Number(length.value.nonFinite);
+  }
+  if (tracks) return tracks;
   if (rule.part === "scale") return scaleTracks(platform, frames, pivot, context.origin);
   if (rule.part === "rotate") return rotateTracks(platform, frames, pivot, context.origin);
-  if (rule.part) return [partTrack(platform, rule, frames, context.unit)];
-  return [{ property: rule.property, keyframes: frames.map(({ offset, value }) => ({ offset, value: { kind: "number", value: numberOf(platform, value, name) } })) }];
+  return [partTrack(platform, rule, frames, context.unit)];
 }
 
 const TIMES = ["duration", "startOffset", "interpolator", "repeatCount", "repeatMode", "fillAfter", "fillBefore"];
 
 // A set gives its children the duration, the repeat mode and the fill it names, adds its
 // start offset, and shares its interpolator unless told otherwise.
-function childArguments(set, child) {
-  const merged = { ...child };
-  for (const name of ["duration", "repeatMode", "fillAfter", "fillBefore"]) if (set[name] !== undefined) merged[name] = set[name];
-  if (set.startOffset) merged.startOffset = set.startOffset + (child.startOffset ?? 0);
-  if (set.interpolator !== undefined && set.shareInterpolator !== false) merged.interpolator = set.interpolator;
-  return merged;
+function childrenOf(set) {
+  const flags = Object.fromEntries(TIMES.map((key) => [key, set[key] !== undefined]));
+  const plan = assemble("child", { ...flags, startOffset: !!set.startOffset, share: set.shareInterpolator !== false });
+  return (child = {}) => {
+    const merged = { ...child };
+    for (const name of plan.names) merged[name] = set[name];
+    if (plan.offset) merged.startOffset = set.startOffset + (child.startOffset ?? 0);
+    return merged;
+  };
 }
 
 /** A child of a group with a layout animation starts its animation later by its `place`
@@ -353,7 +343,12 @@ function effect(fact, options) {
   const { platform, type, arguments: given = {}, children = [] } = fact;
   const rule = ruleOf(platform, "effects", type) ?? gap("The effect is not known", type);
   if (rule.open) gap(rule.open, type);
-  if (rule.group) return children.flatMap((child) => effect({ ...fact, children: undefined, ...child, arguments: childArguments(given, child.arguments ?? {}) }, options));
+  if (rule.group) {
+    const inherit = childrenOf(given);
+    return children.flatMap((child) => effect({
+      ...fact, children: undefined, ...child, arguments: inherit(child.arguments ?? {}),
+    }, options));
+  }
   const times = Object.fromEntries(TIMES.filter((name) => given[name] !== undefined).map((name) => [name, given[name]]));
   const { timing } = timingOf(platform, { type: "animation", arguments: times });
   return [{ trigger: fact.trigger, timing, tracks: effectTracks(platform, type, rule, given, contextOf(fact, options)) }];

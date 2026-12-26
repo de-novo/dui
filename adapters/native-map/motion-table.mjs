@@ -57,13 +57,17 @@ export function ruleOf(platform, group, name) {
 
 // Callbacks, nodes and explicit undefined overrides retain their identity.
 // The binding plan only needs to distinguish missing values and true switches.
-export function argumentsOf(rule, given = {}) {
+function bound(action, fields, given) {
   const entries = Object.entries(given ?? {});
   const flags = Object.fromEntries(entries.map(([name, value]) => [name, value === undefined ? null : value === true]));
-  const { values, indices } = motion("arguments", { rule, given: flags });
-  for (const [name, index] of Object.entries(indices)) values[name] = entries[index][1];
-  return values;
+  const result = motion(action, { ...fields, given: flags });
+  for (const [name, index] of Object.entries(result.indices ?? {})) result.values[name] = entries[index][1];
+  return result;
 }
+
+export const argumentsOf = (rule, given) => bound("arguments", { rule }, given).values;
+export const widgetPlan = ({ platform, type, backwards, arguments: given }) =>
+  bound({ assemble: "widget" }, { platform, type, backwards: !!backwards }, given);
 
 /** A list the arguments give, or the gap that names it. */
 export const listOf = (values, name) => (Array.isArray(values[name]) ? values[name] : gap("The list is not known", name));
