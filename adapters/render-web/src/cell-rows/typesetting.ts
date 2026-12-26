@@ -98,6 +98,39 @@ function dropCap(style: Style): () => SceneNode {
     ]);
 }
 
+// The two one-face families have the same normal glyphs. Only the caps
+// family has smcp and c2sc. Use the other face to make synthesis observable.
+function capitalsAndSynthesis(): Record<string, CellRow> {
+  const scene = (file: string, family: string, style: Style) => () => ({
+    ...stage([
+      target(div({ fontFamily: family, fontSize: "30px", lineHeight: "40px", ...style }, "Ab 1e")),
+    ]),
+    fonts: [cellFont(file, family)],
+  });
+  const synthesis = (name: string, style: Style) =>
+    simple(name, {
+      value: "none",
+      contrast: "auto",
+      scene: scene("cell-boxes.ttf", "DuiCellBoxes", style),
+    });
+  return {
+    fontVariantCaps: simple("font-variant-caps", {
+      value: "small-caps",
+      contrast: "normal",
+      keywordContrast: {
+        "all-small-caps": "normal",
+        unicase: "normal",
+      },
+      scene: scene("cell-caps.ttf", "DuiCellCaps", {}),
+    }),
+    fontSynthesisSmallCaps: synthesis("font-synthesis-small-caps", {
+      fontVariantCaps: "small-caps",
+    }),
+    fontSynthesisWeight: synthesis("font-synthesis-weight", { fontWeight: 700 }),
+    fontSynthesisStyle: synthesis("font-synthesis-style", { fontStyle: "italic" }),
+  };
+}
+
 export function typesettingRows(): Record<string, CellRow> {
   const annotated = () =>
     stage([
@@ -152,6 +185,7 @@ export function typesettingRows(): Record<string, CellRow> {
   const fitCss = (_input: Json, view: View, values: Record<string, Json>) =>
     textFitCss(values, view);
   return {
+    ...capitalsAndSynthesis(),
     rubyPosition: simple("ruby-position", { value: "under", contrast: "over", scene: annotated }),
     rubyAlign: simple("ruby-align", { value: "start", contrast: "center", scene: annotated }),
     rubyOverhang: simple("ruby-overhang", {
