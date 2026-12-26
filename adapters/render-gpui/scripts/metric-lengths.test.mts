@@ -1,3 +1,7 @@
+import fs from "node:fs";
+import { tmpdir } from "node:os";
+import { key, publish } from "./metric-lengths/ledger.mts";
+import { readProofs } from "./platform-proofs.mjs";
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -111,5 +115,39 @@ test("all four configurations must prove equivalence without claiming a direct f
   assert.throws(() => summarize([...rows, rows[0]]), /duplicate/);
   for (const invalid of [{ omission: 8 }, { difference: 8 }, { finding: "shown in a host" }]) {
     assert.throws(() => summarize([{ ...rows[0], ...invalid }, ...rows.slice(1)]));
+  }
+});
+
+test("the metric host imports only equivalent gaps and preserves unrelated findings", () => {
+  const directory = fs.mkdtempSync(join(tmpdir(), "metric-proof-"));
+  try {
+    const file = join(directory, "verdicts.json");
+    const cells = summarize(read(join(archive, "scores.json")));
+    const existing = readProofs();
+    fs.writeFileSync(file, JSON.stringify(existing));
+    publish(file, cells);
+    const result = readProofs(file);
+    assert.equal(result.hosts[key].host, "flutter-styles");
+    assert.deepEqual(result.hosts[key].options, ["--metric-lengths"]);
+    const others = (data: typeof existing) =>
+      Object.entries(data.cells).filter(([k]) => !k.startsWith(key + " "));
+    assert.deepEqual(others(result), others(existing));
+    assert.deepEqual(
+      Object.keys(result.cells)
+        .filter((k) => k.startsWith(key + " "))
+        .sort(),
+      Object.keys(cells)
+        .map((cell) => key + " " + cell)
+        .sort(),
+    );
+    for (const [cell, finding] of Object.entries(cells))
+      assert.equal(result.cells[key + " " + cell], finding);
+    assert.throws(() =>
+      publish(file, { "style.widthStep=length:ch": "shown in style.size_steps-material3 (dark)" }),
+    );
+    assert.throws(() => publish(file, { "style.width=length:px": Object.values(cells)[0] }));
+    assert.deepEqual(readProofs(file), result);
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
   }
 });

@@ -1,4 +1,4 @@
-// Opt-in, separate evidence. Neither the shared ledger nor a threshold is an output.
+// Full-window Flutter evidence. Only a complete replay may publish equivalent lengths.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { join, resolve } from "node:path";
@@ -26,7 +26,8 @@ import {
   type Report,
 } from "./metric-lengths/proof.mts";
 import { readPng } from "./png.mjs";
-import { valueWords } from "./platform-proofs.mjs";
+import { host, publish } from "./metric-lengths/ledger.mts";
+import { proofsPath, valueWords } from "./platform-proofs.mjs";
 
 type Score = {
   width: number;
@@ -167,7 +168,26 @@ export function summarize(rows: Score[]) {
   return cells;
 }
 
-async function main() {
+export async function runMetrics() {
+  assert.equal(option("--host", host), host);
+  const filter = option("--filter");
+  if (filter) assert.equal(filter, "style.size_steps-material3");
+  const recording = process.argv.includes("--proofs");
+  if (recording) assert.ok(!process.argv.includes("--filter"), "cannot publish a filtered run");
+  for (const arg of process.argv.slice(2).filter((x) => x.startsWith("--"))) {
+    assert.ok(
+      [
+        "--metric-lengths",
+        "--filter",
+        "--host",
+        "--proofs",
+        "--host-data",
+        "--tool",
+        "--out",
+      ].includes(arg),
+      "unknown metric option " + arg,
+    );
+  }
   const source = resolve(option("--host-data", ".github/pr-evidence/flutter-metric-lengths"));
   const base = resolve(option("--out", "target/metric-checks"));
   fs.mkdirSync(base, { recursive: true });
@@ -182,5 +202,9 @@ async function main() {
   const findings = summarize(scores);
   fs.writeFileSync(join(out, "scores.json"), JSON.stringify(scores, null, 2) + "\n");
   fs.writeFileSync(join(out, "equivalences.json"), JSON.stringify(findings, null, 2) + "\n");
+  if (recording) {
+    const file = option("--proofs");
+    publish(file && !file.startsWith("--") ? resolve(file) : proofsPath, findings);
+  }
 }
-if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) await main();
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) await runMetrics();

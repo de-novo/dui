@@ -58,6 +58,13 @@
       "source": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4",
       "options": []
     },
+    "flutter-styles@metrics": {
+      "host": "flutter-styles",
+      "source": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4",
+      "options": [
+        "--metric-lengths"
+      ]
+    },
     "gpui-style": {
       "host": "gpui-style",
       "source": "GPUI 0.3.0 Style on macOS at 1x, 390x844 and 1440x920",
@@ -1021,6 +1028,26 @@
     "flutter-styles style.widthStep=length:vmin": "same picture as the proven style.size_steps-material3 (dark) with 50 dp",
     "flutter-styles style.widthStep=length:vw": "same picture as the proven style.size_steps-material3 (dark) with 50 dp",
     "flutter-styles style.widthStep=token": "same picture as the proven style.size_steps-material3 (dark) with 50 dp",
+    "flutter-styles@metrics style.heightStep=length:cap": "same picture as the proven style.size_steps-material3 (dark) with 40 dp",
+    "flutter-styles@metrics style.heightStep=length:ch": "same picture as the proven style.size_steps-material3 (dark) with 40 dp",
+    "flutter-styles@metrics style.heightStep=length:ex": "same picture as the proven style.size_steps-material3 (dark) with 40 dp",
+    "flutter-styles@metrics style.heightStep=length:ic": "same picture as the proven style.size_steps-material3 (dark) with 40 dp",
+    "flutter-styles@metrics style.heightStep=length:lh": "same picture as the proven style.size_steps-material3 (dark) with 40 dp",
+    "flutter-styles@metrics style.heightStep=length:rcap": "same picture as the proven style.size_steps-material3 (dark) with 40 dp",
+    "flutter-styles@metrics style.heightStep=length:rch": "same picture as the proven style.size_steps-material3 (dark) with 40 dp",
+    "flutter-styles@metrics style.heightStep=length:rex": "same picture as the proven style.size_steps-material3 (dark) with 40 dp",
+    "flutter-styles@metrics style.heightStep=length:ric": "same picture as the proven style.size_steps-material3 (dark) with 40 dp",
+    "flutter-styles@metrics style.heightStep=length:rlh": "same picture as the proven style.size_steps-material3 (dark) with 40 dp",
+    "flutter-styles@metrics style.widthStep=length:cap": "same picture as the proven style.size_steps-material3 (dark) with 50 dp",
+    "flutter-styles@metrics style.widthStep=length:ch": "same picture as the proven style.size_steps-material3 (dark) with 50 dp",
+    "flutter-styles@metrics style.widthStep=length:ex": "same picture as the proven style.size_steps-material3 (dark) with 50 dp",
+    "flutter-styles@metrics style.widthStep=length:ic": "same picture as the proven style.size_steps-material3 (dark) with 50 dp",
+    "flutter-styles@metrics style.widthStep=length:lh": "same picture as the proven style.size_steps-material3 (dark) with 50 dp",
+    "flutter-styles@metrics style.widthStep=length:rcap": "same picture as the proven style.size_steps-material3 (dark) with 50 dp",
+    "flutter-styles@metrics style.widthStep=length:rch": "same picture as the proven style.size_steps-material3 (dark) with 50 dp",
+    "flutter-styles@metrics style.widthStep=length:rex": "same picture as the proven style.size_steps-material3 (dark) with 50 dp",
+    "flutter-styles@metrics style.widthStep=length:ric": "same picture as the proven style.size_steps-material3 (dark) with 50 dp",
+    "flutter-styles@metrics style.widthStep=length:rlh": "same picture as the proven style.size_steps-material3 (dark) with 50 dp",
     "gpui-style style.foregroundLayers=border": "shown in overlap (frame above child, below later sibling)",
     "gtk style.pixelSnapping=auto": "no visible effect in table (dark-inactive)",
     "gtk style.pixelSnapping=half-down": "no visible effect in segmented-control-attention (dark-inactive)",
