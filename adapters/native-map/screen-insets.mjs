@@ -1,7 +1,7 @@
 // The host reads measured edges in source order. Rust selects the winning
 // lengths, including minima on edges that do not follow the safe area.
 import { Missing } from "./missing-fact.mjs";
-import { place } from "./placement.mjs";
+import { measurement, place } from "./placement.mjs";
 
 const EDGES = ["left", "top", "right", "bottom"];
 const lengthOf = (value) => (value === undefined || value === null ? 0 : typeof value === "number" ? value : value.value);
@@ -10,13 +10,6 @@ function edgesOf(value, what) {
   const edges = Object.fromEntries(EDGES.map((edge) => [edge, lengthOf(value?.[edge])]));
   if (!Object.values(edges).every(Number.isFinite)) throw new Missing(`${what} is not four lengths`);
   return edges;
-}
-
-// Preserve the sign of a zero ratio and exceptional inputs across JSON.
-function physical(value) {
-  const number = +value;
-  if (Object.is(number, -0)) return "-0";
-  return Number.isFinite(number) ? number : String(number);
 }
 
 export const insetRules = {
@@ -31,8 +24,8 @@ export const insetRules = {
   },
 
   viewLimits({ rule, read, around, like }) {
-    const ratio = physical(around(rule.ratio, "the pixels of the screen in one point"));
-    const limits = read.map(({ path, value }) => ({ path, value: value === "infinity" ? value : physical(lengthOf(value)) }));
+    const ratio = measurement(around(rule.ratio, "the pixels of the screen in one point"));
+    const limits = read.map(({ path, value }) => ({ path, value: value === "infinity" ? value : measurement(lengthOf(value)) }));
     const sizes = place({ viewport: "viewLimits" }, { ratio, limits });
     for (const size of Object.values(sizes)) if (size.unit && typeof size.value === "string") size.value = Number(size.value);
     return { gives: [like(rule.gives, sizes)] };
