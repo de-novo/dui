@@ -20,6 +20,7 @@ mod open;
 #[cfg(test)]
 mod tests;
 mod tonal;
+pub(crate) use tonal::scheme as tonal_scheme;
 mod typography;
 
 macro_rules! kinds {

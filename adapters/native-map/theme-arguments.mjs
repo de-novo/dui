@@ -2,35 +2,35 @@
 // rules/input/content.v1.json. The nearest theme of the app and the nearest theme of the kind
 // of widget decide, and what the widget says itself is stronger than both.
 import { isDeepStrictEqual } from "node:util";
+import { resolve } from "./style-resolution.mjs";
 import { adapted } from "./flutter.mts";
 import { colorPairs } from "./theme-colors.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const isNode = (value) => !!value && typeof value === "object" && typeof value.type === "string";
-const lastName = (value) => (typeof value === "string" ? value.split(".").at(-1) : value);
 const given = (object, key) => own(object, key) ?? undefined;
 const listed = (value) => (value === undefined ? [] : [value].flat());
 
-/** The arguments with those of `more` that they do not state. `null` is not a statement. */
-const filled = (some, more) => ({ ...more, ...Object.fromEntries(Object.entries(some ?? {}).filter(([, value]) => value !== null && value !== undefined)) });
-
-/** What the platform the app runs on decides, when the theme names that platform. */
-function withDefaults(theme, defaults = {}) {
-  const found = { ...theme };
-  for (const [name, { by, of, same }] of Object.entries(defaults)) {
-    const usual = own(of, lastName(given(theme, by)));
-    if (usual !== undefined && (given(theme, name) === undefined || lastName(theme[name]) === same)) found[name] = usual;
-  }
-  return found;
+// Keep even an explicitly omitted member distinct from a missing key.
+// A reference belongs to this call and never stores a callback in the cache.
+function handles() {
+  const refs = [];
+  const ref = (value) => ({ id: refs.push(value) - 1, absent: value == null, word: typeof value === "string" ? value : undefined });
+  const hold = (args) => Object.fromEntries(Object.entries(args ?? {}).map(([k, v]) => [k, ref(v)]));
+  const restore = (out) => Object.fromEntries(Object.entries(out).map(([k, item]) => [k, item.id === undefined ? item.usual : refs[item.id]]));
+  return { ref, hold, restore };
 }
 
-/** The theme data in an argument, or a copy of the theme around it with some changes. */
-const dataOf = (value, outer) => (value.type.endsWith(".copyWith") ? filled(value.arguments, outer) : (value.arguments ?? {}));
+function dataOf(value, outer, root = {}, defaults) {
+  const { hold, ref, restore } = handles();
+  return restore(resolve("part", {
+    as: root.as, node: ref(value), said: hold(value.arguments), outer: hold(outer), merge: value.type.endsWith(".copyWith"), defaults,
+  }));
+}
 
-/** Which argument of an app is its theme: the dark one only when the app asks for it. */
-function themeArgument({ data, dark, mode }, args) {
-  const isDark = mode !== undefined && lastName(given(args, mode)) === "dark" && isNode(given(args, dark));
-  return isDark ? dark : data;
+function unread(name, theme, read, known, extra = {}) {
+  const facts = Object.fromEntries(Object.keys(theme).map((k) => [k, { usual: extra.usual && own(extra.usual, k) === theme[k] }]));
+  return resolve("unread", { name, theme: facts, read, known, as: extra.as, argument: extra.argument, unread: extra.unread, taken: extra.taken });
 }
 
 const without = (args, names) => Object.fromEntries(Object.entries(args).filter(([name]) => !names.includes(name)));
@@ -41,31 +41,27 @@ const sameFacts = (one, other, names) => isDeepStrictEqual(without(one, names), 
  * with `as` the argument is not a whole theme but that member of one. */
 function appTheme(rules, root, args, scope) {
   if (root.beside) return besideTheme(rules, root, args, scope);
-  const name = themeArgument(root, args);
+  const { name, other: dual } = resolve("root", { root, mode: given(args, root.mode), dark: isNode(given(args, root.dark)) });
   const value = given(args, name) ?? usualData(root);
   if (!isNode(value)) return { args, scope };
   const read = (value, around) => {
-    const theme = root.as ? { ...scope.theme, [root.as]: value } : withDefaults(dataOf(value, scope.theme), rules.defaults);
+    const theme = dataOf(value, scope.theme, root, rules.defaults);
     return { theme, looks: around.map((one) => rules.colors?.of(theme, value.type, one)).filter(Boolean) };
   };
   // A copy of a theme that is there for both schemes changes both of them.
   const { theme, looks } = read(value, scope.looks ?? [undefined]);
   const colorNames = looks[0]?.read ?? [];
-  const unknown = Object.keys(theme).filter((one) => !colorNames.includes(one) && !isKnown(rules, one, theme[one]));
-  // Without a mode the scheme of the system decides between the two.
-  const isDecided = ["light", "dark"].includes(lastName(given(args, root.mode)));
-  const other = !isDecided && isNode(given(args, root.dark)) ? read(args[root.dark], [undefined]) : undefined;
-  const isRead = isDecided || !isNode(given(args, root.dark)) || (other && sameFacts(theme, other.theme, [...colorNames, ...(other.looks[0]?.read ?? [])]));
+  const other = dual ? read(args[root.dark], [undefined]) : undefined;
+  const isRead = !other || sameFacts(theme, other.theme, [...colorNames, ...(other.looks[0]?.read ?? [])]);
   const all = [...looks, ...(other?.looks ?? [])];
   // A theme of the second design that is there already stays.
   const brought = scope.beside ?? rules.colors?.inside(theme, all);
   const rest = without(args, isRead ? [root.data, root.dark, root.mode] : [name]);
-  const unread = unknown.filter((one) => one !== brought?.argument).map((one) => (one === root.as ? name : `${name}.${one}`));
-  return { args: rest, scope: { ...scope, theme, looks: all, isOwn: true, beside: brought }, unknown: [...unread, ...(brought?.unread ?? []).filter((one) => !isTaken(rules, one)).map((one) => `${name}.${brought.argument}.${one}`)] };
+  const unknown = unread(name, theme, colorNames, rules.known, {
+    as: root.as, usual: rules.usual ?? {}, taken: rules.taken, argument: brought?.argument, unread: brought?.unread,
+  });
+  return { args: rest, scope: { ...scope, theme, looks: all, isOwn: true, beside: brought }, unknown };
 }
-
-/** Whether a widget of the second design takes this argument of its theme. */
-const isTaken = ({ types }, name) => Object.values(types).some(({ beside = {} }) => Object.values(beside).includes(name));
 
 const usualData = ({ usual }) => usual && { type: usual, arguments: {} };
 
@@ -76,7 +72,7 @@ function besideTheme(rules, root, args, scope) {
   if (!isNode(value)) return { args, scope };
   const theme = dataOf(value, scope.beside?.theme);
   const { looks, read } = rules.colors.beside(theme, value.type.endsWith(".copyWith") ? scope.beside?.looks : undefined);
-  const unknown = Object.keys(value.arguments ?? {}).filter((one) => !read.includes(one) && !isTaken(rules, one)).map((one) => `${root.data}.${one}`);
+  const unknown = unread(root.data, value.arguments ?? {}, read, rules.taken);
   return { args: without(args, [root.data]), scope: { ...scope, beside: { theme, looks }, ...(scope.isOwn ? {} : { looks: rules.colors.outside(theme, looks) }) }, unknown };
 }
 
@@ -87,8 +83,9 @@ function partTheme(rules, part, args, scope, merges) {
   const names = inside ? [inside] : gives;
   const isData = isNode(given(args, "data"));
   const said = isData ? args.data.arguments : Object.fromEntries(names.filter((name) => Object.hasOwn(args, name)).map((name) => [name, args[name]]));
-  const theme = merges ? filled(said, partOf(scope, part)) : said;
-  return { args: without(args, isData ? ["data"] : names), scope: { ...scope, parts: { ...scope.parts, [part]: theme } }, unknown: unread(rules, part, theme).map((one) => `data.${one}`) };
+  const { hold, restore } = handles();
+  const theme = merges ? restore(resolve("part", { merge: true, said: hold(said), outer: hold(partOf(scope, part)) })) : said;
+  return { args: without(args, isData ? ["data"] : names), scope: { ...scope, parts: { ...scope.parts, [part]: theme } }, unknown: unread("data", factsOf(rules.parts[part], theme), [], gives) };
 }
 
 const MERGE = /\.merge$/;
@@ -100,39 +97,26 @@ function entered(rules, nameOf, args, scope) {
   const part = own(rules.byPart, name.replace(MERGE, ""));
   return part ? partTheme(rules, part, args, scope, MERGE.test(name)) : { args, scope };
 }
-const isKnown = ({ parts, everywhere, usual = {}, defaults = {} }, name, value) =>
-  Object.hasOwn(parts, name) || everywhere.includes(name) || own(usual, name) === value || Object.hasOwn(defaults, name) || Object.values(defaults).some(({ by }) => by === name);
-const unread = ({ parts }, part, theme) => Object.keys(factsOf(parts[part], theme)).filter((name) => !parts[part].gives.includes(name));
-
 /** What a theme of one kind of widget says, which some keep in a style of their own. */
 const factsOf = ({ inside }, theme) => (inside && theme ? (isNode(theme[inside]) ? (theme[inside].arguments ?? {}) : {}) : theme);
 
 /** The theme of one kind of widget at a place: the widget that gives it, or the app's theme. */
 const partOf = (scope, part) => scope.parts[part] ?? given(scope.theme, part)?.arguments;
 
-/** What the themes around a widget say about its arguments. */
-function saidAbove(rules, { part, takes, behind = [], app = [], beside = {} }, scope) {
-  const found = {};
-  const take = (names, from) => {
-    for (const name of names) if (found[name] === undefined && given(from, name) !== undefined) found[name] = from[name];
-  };
-  for (const one of listed(part)) {
-    const [near, far] = [partOf(scope, one), given(scope.theme, one)?.arguments].map((theme) => factsOf(rules.parts[one], theme));
-    take(takes ?? rules.parts[one].gives, near);
-    take(behind, far);
-  }
-  take(app, scope.theme);
-  for (const [name, of] of Object.entries(beside)) if (given(scope.beside?.theme, of) !== undefined) found[name] = scope.beside.theme[of];
-  return found;
-}
-
-/** The arguments of a widget with what its themes say, where the widget keeps such facts. */
 function withThemes(rules, rule, args, scope) {
-  const above = saidAbove(rules, rule, scope);
-  if (!Object.keys(above).length) return args;
+  const { hold, restore } = handles();
+  const parts = listed(rule.part).map((name) => {
+    const part = rules.parts[name];
+    const near = hold(factsOf(part, partOf(scope, name)));
+    const far = hold(factsOf(part, given(scope.theme, name)?.arguments));
+    return { gives: part.gives, near, far };
+  });
   const holder = rule.holds && given(args, rule.holds);
-  if (isNode(holder)) return { ...args, [rule.holds]: { ...holder, arguments: filled(holder.arguments, without(above, Object.keys(filled(args)))) } };
-  return filled(args, above);
+  const plan = resolve("take", {
+    rule, args: hold(args), parts, theme: hold(scope.theme), beside: hold(scope.beside?.theme), holder: isNode(holder) ? hold(holder.arguments) : undefined,
+  });
+  if (!plan) return args;
+  return isNode(holder) ? { ...args, [rule.holds]: { ...holder, arguments: restore(plan) } } : restore(plan);
 }
 
 const mapValue = (value, change) => (Array.isArray(value) ? value.map((item) => mapValue(item, change)) : isNode(value) || value?.control ? change(value) : value);
@@ -159,6 +143,9 @@ function looksAt({ looks = [], beside, theme }, name) {
  * `nameOf` the name of a class in some rules. */
 export function themed(root, { roots = {}, parts = {}, types = {}, everywhere = [], ...more } = {}, { compose, nameOf, colors } = {}) {
   const rules = { roots, parts, types, everywhere, colors, ...more };
+  const defaults = rules.defaults ?? {};
+  rules.known = [...Object.keys(parts), ...everywhere, ...Object.keys(defaults), ...Object.values(defaults).map(({ by }) => by)];
+  rules.taken = Object.values(types).flatMap(({ beside = {} }) => Object.values(beside));
   const byPart = Object.fromEntries(Object.entries(parts).map(([part, { by }]) => [by, part]));
   const visit = (given, outer) => {
     const node = adapted(rules.adaptive, given, outer.theme);
