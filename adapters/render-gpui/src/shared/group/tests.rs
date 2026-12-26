@@ -12,6 +12,7 @@ mod bounded;
 mod colour_glyphs;
 mod fields;
 mod glass;
+mod operators;
 mod pictures;
 mod raised_shadow;
 mod turned;
