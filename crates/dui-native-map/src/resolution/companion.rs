@@ -1,6 +1,6 @@
 //! A companion design can inherit the app's colors, or supply them itself.
 use super::*;
-use colors::{fill, rules, seeded, written};
+use colors::{brightness, fill, rules, seeded, written};
 fn color(v: &F, r: &F, x: &F, s: &str) -> Option<F> {
     if let Some(kind) = x.string("type") {
         let key = r.at("dynamic").at(kind).string(s).unwrap_or("undefined");
@@ -23,29 +23,25 @@ fn color(v: &F, r: &F, x: &F, s: &str) -> Option<F> {
 fn tone(s: &str) -> &'static str {
     if s == "dark" { "dark" } else { "light" }
 }
-fn look<'a>(around: &'a F, s: &str) -> Option<&'a F> {
+fn look<'a>(around: &'a F, s: &F) -> Option<&'a F> {
     around
         .items()
         .iter()
-        .find(|x| x.string("scheme") == Some(s))
+        .find(|x| x.at("scheme") == s)
         .map(|x| x.at("colors"))
 }
 fn styles(v: &F, around: &F) -> Option<F> {
     let r = rules(v)?.at("beside");
     let theme = v.at("theme");
-    let schemes = if let Some(s) = theme
-        .string("brightness")
-        .map(last)
-        .filter(|s| !s.is_empty())
-    {
+    let schemes = if let Some(s) = brightness(theme).filter(|s| s.text() != Some("")) {
         vec![s]
     } else if around.items().is_empty() {
-        vec!["light", "dark"]
+        vec![text("light"), text("dark")]
     } else {
         around
             .items()
             .iter()
-            .filter_map(|x| x.string("scheme"))
+            .map(|x| x.at("scheme").clone())
             .collect()
     };
     let mut read = vec![text("brightness")];
@@ -56,7 +52,7 @@ fn styles(v: &F, around: &F) -> Option<F> {
             if let Some(base) = look(around, s) {
                 merge(&mut colors, base);
             }
-            F::object([("scheme", text(s)), ("colors", colors)])
+            F::object([("scheme", s.clone()), ("colors", colors)])
         })
         .collect();
     for (name, token) in r.at("names").pairs() {
@@ -65,7 +61,7 @@ fn styles(v: &F, around: &F) -> Option<F> {
         };
         let Some(all) = schemes
             .iter()
-            .map(|s| color(v, r, value, s))
+            .map(|s| color(v, r, value, s.text().unwrap_or("undefined")))
             .collect::<Option<Vec<_>>>()
         else {
             continue;
@@ -102,27 +98,28 @@ pub(super) fn inside(v: &F) -> Option<F> {
     let r = platform.at("beside").field("inside")?;
     let mut from = vec![];
     for item in v.at("around").items() {
-        let s = item.string("scheme").unwrap_or("light");
+        let s = item.at("scheme");
         let colors = if item.at("read").items().contains(platform.at("scheme")) {
-            take(v, r, item.at("colors"), s)
+            take(v, r, item.at("colors"), s.text().unwrap_or("light"))
         } else {
             F::object([])
         };
-        from.push(F::object([("scheme", text(s)), ("colors", colors)]));
+        from.push(F::object([("scheme", s.clone()), ("colors", colors)]));
     }
     styles(v, &F::List(from))
 }
 pub(super) fn outside(v: &F) -> Option<F> {
     let platform = rules(v)?;
     let r = platform.at("beside").at("outside");
-    let s = v.string("brightness").map(last).unwrap_or("light");
-    let base = look(v.at("around"), s).unwrap_or(&F::Null);
+    let scheme = brightness(v).unwrap_or_else(|| text("light"));
+    let s = scheme.text().unwrap_or("light");
+    let base = look(v.at("around"), &scheme).unwrap_or(&F::Null);
     let key = r.string("seed")?;
     let seed = given(base, key).unwrap_or_else(|| v.at("defaults").at(tone(s)).at(key));
     let mut colors = seeded(seed, s, None).unwrap_or_else(|| F::object([]));
     merge(&mut colors, &take(v, r, base, s));
     Some(F::List(vec![F::object([
-        ("scheme", text(s)),
+        ("scheme", scheme),
         ("colors", fill(&colors, platform.at("follows"), false)),
     ])]))
 }

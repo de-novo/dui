@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { convertElement } from "../../scripts/platforms/convert.mjs";
 import { themed } from "./theme-arguments.mjs";
-import { themeColors } from "./theme-colors.mjs";
+import { seedColors, themeColors } from "./theme-colors.mjs";
 import { composeModifiers } from "./native-modifiers.mjs";
 
 const node = (type, args) => ({ type, arguments: args });
@@ -58,4 +58,14 @@ test("joined modifiers retain the last source and keep separated operations apar
   assert.equal(joined.style.from, second.style.from);
   assert.deepEqual(joined.style.value.operations.map((op) => op.amount), [1, 2]);
   assert.deepEqual(composeModifiers([first, third]), [first, third]);
+});
+
+test("a failed direct theme seed retains its brightness and does not claim the seed", () => {
+  const theme = { colorSchemeSeed: "unknown" };
+  assert.deepEqual(themeColors("flutter", theme, "material.ThemeData"), { scheme: "light", colors: {}, read: ["brightness"] });
+  assert.throws(() => seedColors("flutter", "unknown"), TypeError);
+  for (const brightness of [false, 0, NaN, { unknown: true }]) {
+    const result = themeColors("flutter", { ...theme, brightness }, "material.ThemeData");
+    assert.equal(result.scheme, brightness);
+  }
 });

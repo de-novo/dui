@@ -64,16 +64,22 @@ pub(super) fn fill(colors: &F, links: &F, recursive: bool) -> F {
     merge(&mut out, colors);
     out
 }
-fn scheme(v: &F, r: &F, brightness: Option<&str>) -> Option<(String, F)> {
+// A non-string scheme is an opaque host observation. Preserve its
+// identity in the reply without treating it as a named dark palette.
+pub(super) fn brightness(v: &F) -> Option<F> {
+    let x = given(v, "brightness")?;
+    Some(x.text().map_or_else(|| x.clone(), |s| text(last(s))))
+}
+fn scheme(v: &F, r: &F, default: Option<&F>) -> Option<(F, F)> {
     let around = v.at("around");
     let Some(kind) = v.string("kind") else {
-        let s = brightness.unwrap_or("light");
+        let s = default.cloned().unwrap_or_else(|| text("light"));
         let colors = if flag(v, "useSeed") {
-            seeded(v.at("seed"), s, None)?
+            seeded(v.at("seed"), s.text().unwrap_or("light"), None)?
         } else {
             F::object([])
         };
-        return Some((s.into(), colors));
+        return Some((s, colors));
     };
     let copy = kind.ends_with(".copy") || kind.ends_with(".copyWith");
     let maker = if copy {
@@ -82,19 +88,23 @@ fn scheme(v: &F, r: &F, brightness: Option<&str>) -> Option<(String, F)> {
         r.at("makes").field(kind)?
     };
     let args = v.at("args");
-    let s = args
-        .string("brightness")
-        .map(last)
-        .or_else(|| maker.string("scheme"))
-        .or(brightness)
-        .or_else(|| if copy { around.string("scheme") } else { None })
-        .unwrap_or("light");
+    let s = brightness(args)
+        .or_else(|| maker.field("scheme").cloned())
+        .or_else(|| default.cloned())
+        .or_else(|| {
+            if copy {
+                given(around, "scheme").cloned()
+            } else {
+                None
+            }
+        })
+        .unwrap_or_else(|| text("light"));
     let field = |key: &str| given(args, maker.string(key)?);
     let mut base = if maker.has("seed") {
         if field("contrast").is_some_and(|n| n.number() != Some(0.)) {
             return None;
         }
-        seeded(field("seed")?, s, field("style"))?
+        seeded(field("seed")?, s.text().unwrap_or("light"), field("style"))?
     } else if copy {
         around.at("colors").clone()
     } else {
@@ -115,7 +125,7 @@ fn scheme(v: &F, r: &F, brightness: Option<&str>) -> Option<(String, F)> {
         base.put(r.at("names").string(key).unwrap_or(key), written(value)?);
     }
     Some((
-        s.into(),
+        s,
         if copy {
             base
         } else {
@@ -125,11 +135,8 @@ fn scheme(v: &F, r: &F, brightness: Option<&str>) -> Option<(String, F)> {
 }
 pub(super) fn palette(v: &F) -> Option<F> {
     let r = rules(v)?;
-    let brightness = v
-        .string("brightness")
-        .map(last)
-        .or_else(|| r.at("themes").string(v.string("type")?));
-    let made = scheme(v, r, brightness);
+    let brightness = brightness(v).or_else(|| r.at("themes").field(v.string("type")?).cloned());
+    let made = scheme(v, r, brightness.as_ref());
     let mut read = vec![];
     let mut colors = F::object([]);
     if let Some((_, base)) = &made {
@@ -143,9 +150,13 @@ pub(super) fn palette(v: &F) -> Option<F> {
             read.push(text(k));
         }
     }
-    let scheme = brightness.or_else(|| made.as_ref().map(|(s, _)| s.as_str()));
+    // A failed top-level seed leaves the theme's default brightness
+    // intact. A failed scheme constructor leaves its own brightness open.
+    let scheme = brightness
+        .or_else(|| made.map(|(s, _)| s))
+        .or_else(|| (!v.has("kind")).then(|| text("light")));
     Some(F::object([
-        ("scheme", scheme.map_or(F::Null, text)),
+        ("scheme", scheme.unwrap_or(F::Null)),
         ("colors", colors),
         ("read", F::List(read)),
     ]))

@@ -80,3 +80,35 @@ fn a_shadow_after_transparency_requires_a_wrapper() {
         Some("Its shadow falls from an already transparent view, which needs a wrapper node")
     );
 }
+
+#[test]
+fn a_missing_selector_can_take_its_default_but_a_null_case_is_inert() {
+    let v = r#"{"missing":true,"by":{"missing":"normal","cases":{"normal":{},"other":null}},"key":"unknown"}"#;
+    assert_eq!(
+        read(Action::Choose, v).expect("default").string("key"),
+        Some("normal")
+    );
+    assert_eq!(
+        read(Action::Choose, &v.replace("true", "false"))
+            .expect("inert")
+            .string("status"),
+        Some("inert")
+    );
+}
+
+#[test]
+fn accepted_alternatives_and_substitutions_use_the_bound_limit() {
+    let v = r#"{"rule":{"required":[["ink","brush"]],"substitute":[{"field":"mode","values":["fade"],"when":{"field":"lines","atLeast":2},"as":"cut"}]},"valid":true,"args":{"ink":{"value":null},"mode":{"value":"fade"},"lines":{"value":2}}}"#;
+    let changed = read(Action::Arguments, v).expect("binding");
+    assert_eq!(
+        changed.at("changed").at("mode").string("value"),
+        Some("cut")
+    );
+    assert!(read(Action::Arguments, &v.replace("\"ink\":", "\"other\":")).is_none());
+    let absent = read(
+        Action::Arguments,
+        &v.replace("\"value\":2", "\"value\":null"),
+    )
+    .expect("binding");
+    assert!(absent.at("changed").pairs().is_empty());
+}
