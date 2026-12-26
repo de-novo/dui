@@ -11,6 +11,24 @@ import { versions, negatives, failingFace } from "../android-lengths/variants.mt
 import { overDefault } from "./overlay.mts";
 import { patterns, strokes } from "./controls.mts";
 
+function rejectUnavailable(dest: string, docs: Map<string, Doc>) {
+  for (const kind of strokes)
+    for (const id of ["root", "layout.0"])
+      for (const [tag, , reason] of negatives) {
+        const name = kind + id + tag,
+          result = report(dest, name);
+        assert.deepEqual(result.fontUnits[id], { unavailable: reason });
+        const doc = docs.get(name);
+        assert.ok(doc);
+        const { property, attribute } = patterns[kind];
+        assert.throws(
+          () =>
+            versions(doc, { property, attribute, layout: "dashed_stroke", alternate: "" }, result),
+          /unverified face or glyphs/,
+        );
+      }
+}
+
 export async function dashes(inputs: Inputs, dir: string, w: number, h: number, z: number) {
   const key = w + "x" + h + "/" + z,
     sdk = join(dir, "sdk", key),
@@ -18,10 +36,15 @@ export async function dashes(inputs: Inputs, dir: string, w: number, h: number, 
     dest = join(dir, "variants", key);
   const docs = new Map<string, Doc>();
   const checks = [];
+  // Treat the original fallback mismatch as a failure, independently of
+  // the off-corner group. Never use it as the basis for a rewrite.
+  for (const name of ["gap_regular", "gap_thin", "dash_regular", "dash_thin"]) {
+    samePicture(image(out, name), image(out, name + "_context"));
+  }
   for (const kind of strokes) {
     const { property, attribute, values } = patterns[kind];
     const group = { property, attribute, layout: "dashed_stroke", alternate: values[1] + "dp" };
-    const source = (phase: string) => kind + "_" + phase;
+    const source = (phase: string) => "turn_" + kind + "_" + phase;
     const fallbackPhase = z === 1 ? "regular" : "thin";
     // These source and control pairs are mandatory for equivalence. Direct
     // comparisons also retain the independent one-dp boundary and wide stroke.
@@ -72,21 +95,7 @@ export async function dashes(inputs: Inputs, dir: string, w: number, h: number, 
     }
   }
   await draw(dest, w, h, z, docs);
-  for (const kind of strokes)
-    for (const id of ["root", "layout.0"])
-      for (const [tag, , reason] of negatives) {
-        const name = kind + id + tag,
-          result = report(dest, name);
-        assert.deepEqual(result.fontUnits[id], { unavailable: reason });
-        const doc = docs.get(name);
-        assert.ok(doc);
-        const { property, attribute } = patterns[kind];
-        assert.throws(
-          () =>
-            versions(doc, { property, attribute, layout: "dashed_stroke", alternate: "" }, result),
-          /unverified face or glyphs/,
-        );
-      }
+  rejectUnavailable(dest, docs);
   return checks.map(({ id, name, regular, omitted, ...data }) => {
     const deleted = id + "_removed";
     const actual = image(dest, id),
@@ -97,11 +106,13 @@ export async function dashes(inputs: Inputs, dir: string, w: number, h: number, 
     const fallback = different(off, image(sdk, regular)).count;
     const omission = different(off, image(sdk, omitted)).count;
     const changed = effect(actual, off);
+    let restoredDefault = null;
     if (data.property === "borderDashGap") {
       restored(report(out, name + "_context"), report(dest, id + "_overlay"));
       restored(report(out, omitted + "_context"), report(dest, id + "_off"));
       samePicture(image(dest, id + "_overlay"), image(sdk, name));
-      samePicture(image(dest, id + "_off"), image(sdk, omitted));
+      restoredDefault = different(image(dest, id + "_off"), image(sdk, omitted)).count;
+      assert.equal(restoredDefault, 0);
     }
     return {
       key,
@@ -110,7 +121,7 @@ export async function dashes(inputs: Inputs, dir: string, w: number, h: number, 
       fallback,
       omission,
       changed,
-      restoredDefault: data.property === "borderDashGap" ? 0 : null,
+      restoredDefault,
     };
   });
 }

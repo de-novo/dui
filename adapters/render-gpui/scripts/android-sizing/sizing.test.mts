@@ -3,7 +3,7 @@ import test from "node:test";
 import { cases, phases, strokes } from "./controls.mts";
 test("each control varies only one declaration", () => {
   const { layouts, drawables } = cases();
-  assert.equal(layouts.size, 85);
+  assert.equal(layouts.size, 99);
   for (const kind of strokes) {
     const set = phases.map((p) => drawables.get(kind + "_" + p));
     assert.equal(new Set(set).size, phases.length);

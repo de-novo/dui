@@ -51,7 +51,7 @@ function direct(row: Direct): Row {
     sdk_vs_omitted: changed,
     dui_vs_omitted: effect,
   };
-  if (/^(wide_)?(gap|dash)_/.test(name)) {
+  if (/^(wide_|turn_)?(gap|dash)_/.test(name)) {
     assert.equal(metrics, "");
     return base;
   }

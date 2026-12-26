@@ -65,7 +65,7 @@ export async function compare(dir: string) {
         if (name.startsWith("invalid_")) continue;
         const doc = model(actual, name, w, h);
         docs.set(name, doc);
-        if (/^(dash|gap)_/.test(name)) docs.set(name + "_context", context(doc));
+        if (/^(?:turn_)?(dash|gap)_/.test(name)) docs.set(name + "_context", context(doc));
         if (JSON.stringify(value) !== JSON.stringify(before.get(name)))
           docs.set(name + "_before", model(before, name, w, h));
       }

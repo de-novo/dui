@@ -5,7 +5,7 @@ import { context, field, model, type Doc, type Inputs } from "../android-lengths
 import { withoutCell } from "../platform-proofs.mjs";
 
 export function overDefault(inputs: Inputs, w: number, h: number, variant: Doc, unit: string) {
-  const control = context(model(inputs, "gap_omitted", w, h));
+  const control = context(model(inputs, "turn_gap_omitted", w, h));
   const original = field(control.components[0].root);
   const gap = original.style.filter((d) => d.property === "borderDashGap");
   assert.equal(gap.length, 1);

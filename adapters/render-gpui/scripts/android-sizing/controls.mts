@@ -106,6 +106,19 @@ export function cases() {
       }
     }
   }
+  // On the original 90×50 box a 7+4 pattern lands exactly on the first
+  // corner (88 dp along the center line). Preserve those trials above.
+  // At 91×68 the three turns are at 89, 155 and 244 dp.
+  for (const stroke of strokes)
+    for (const phase of phases) {
+      const name = stroke + "_" + phase;
+      const original = layouts.get(name);
+      assert.ok(original);
+      layouts.set(
+        "turn_" + name,
+        replace(replace(original, "layout_width", "91dp"), "layout_height", "68dp"),
+      );
+    }
   return { layouts, drawables };
 }
 export function resources(res: string) {
