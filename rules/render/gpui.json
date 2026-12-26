@@ -9070,9 +9070,10 @@
     {
       "cell": "style.top=inherit",
       "status": "supported",
-      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
-      "fixture": "adapters/render-web/fixtures/cells/style.top--inherit.json",
-      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.top--inherit.json"
+      "mapping": "Inherited AppKit alignment, position, size, priority or stacking in detached controls",
+      "fixture": ".github/pr-evidence/apple-proof/forms.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-controls",
+      "detail": "Detached macOS AppKit controls, NSView Auto Layout and frame inputs painted by CARenderer: same picture as the proven detached AppKit top (frame origin) with the child inheriting each setting, whose picture is equal to the host's"
     },
     {
       "cell": "style.top=token",
@@ -9865,9 +9866,10 @@
     {
       "cell": "style.left=inherit",
       "status": "supported",
-      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
-      "fixture": "adapters/render-web/fixtures/cells/style.left--inherit.json",
-      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.left--inherit.json"
+      "mapping": "Inherited AppKit alignment, position, size, priority or stacking in detached controls",
+      "fixture": ".github/pr-evidence/apple-proof/forms.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-controls",
+      "detail": "Detached macOS AppKit controls, NSView Auto Layout and frame inputs painted by CARenderer: same picture as the proven detached AppKit left (frame origin) with the child inheriting each setting, whose picture is equal to the host's"
     },
     {
       "cell": "style.left=token",
@@ -9899,9 +9901,10 @@
     {
       "cell": "style.zIndex=inherit",
       "status": "supported",
-      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
-      "fixture": "adapters/render-web/fixtures/cells/style.zIndex--inherit.json",
-      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.zIndex--inherit.json"
+      "mapping": "Inherited AppKit alignment, position, size, priority or stacking in detached controls",
+      "fixture": ".github/pr-evidence/apple-proof/forms.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-controls",
+      "detail": "Detached macOS AppKit controls, NSView Auto Layout and frame inputs painted by CARenderer: same picture as the proven detached AppKit zIndex (overlapping layers) with the child inheriting each setting, whose picture is equal to the host's"
     },
     {
       "cell": "style.zIndex=token",
@@ -41445,63 +41448,83 @@
     },
     {
       "cell": "style.concentricCornerMinimum=length:ch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "SwiftUI child tile visibility under a concentric clip, excluding continuous edge coverage",
+      "fixture": ".github/pr-evidence/apple-proof/forms.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-controls",
+      "detail": "macOS SwiftUI ImageRenderer, visibility of twelve tiles clipped by ConcentricRectangle at 40 and 88 pt: same picture as the proven SwiftUI concentric tile visibility (light) with 40 and 88 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.concentricCornerMinimum=length:ex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "SwiftUI child tile visibility under a concentric clip, excluding continuous edge coverage",
+      "fixture": ".github/pr-evidence/apple-proof/forms.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-controls",
+      "detail": "macOS SwiftUI ImageRenderer, visibility of twelve tiles clipped by ConcentricRectangle at 40 and 88 pt: same picture as the proven SwiftUI concentric tile visibility (light) with 40 and 88 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.concentricCornerMinimum=length:cap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "SwiftUI child tile visibility under a concentric clip, excluding continuous edge coverage",
+      "fixture": ".github/pr-evidence/apple-proof/forms.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-controls",
+      "detail": "macOS SwiftUI ImageRenderer, visibility of twelve tiles clipped by ConcentricRectangle at 40 and 88 pt: same picture as the proven SwiftUI concentric tile visibility (light) with 40 and 88 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.concentricCornerMinimum=length:ic",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "SwiftUI child tile visibility under a concentric clip, excluding continuous edge coverage",
+      "fixture": ".github/pr-evidence/apple-proof/forms.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-controls",
+      "detail": "macOS SwiftUI ImageRenderer, visibility of twelve tiles clipped by ConcentricRectangle at 40 and 88 pt: same picture as the proven SwiftUI concentric tile visibility (light) with 40 and 88 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.concentricCornerMinimum=length:lh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "SwiftUI child tile visibility under a concentric clip, excluding continuous edge coverage",
+      "fixture": ".github/pr-evidence/apple-proof/forms.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-controls",
+      "detail": "macOS SwiftUI ImageRenderer, visibility of twelve tiles clipped by ConcentricRectangle at 40 and 88 pt: same picture as the proven SwiftUI concentric tile visibility (light) with 40 and 88 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.concentricCornerMinimum=length:rlh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "SwiftUI child tile visibility under a concentric clip, excluding continuous edge coverage",
+      "fixture": ".github/pr-evidence/apple-proof/forms.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-controls",
+      "detail": "macOS SwiftUI ImageRenderer, visibility of twelve tiles clipped by ConcentricRectangle at 40 and 88 pt: same picture as the proven SwiftUI concentric tile visibility (light) with 40 and 88 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.concentricCornerMinimum=length:rex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "SwiftUI child tile visibility under a concentric clip, excluding continuous edge coverage",
+      "fixture": ".github/pr-evidence/apple-proof/forms.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-controls",
+      "detail": "macOS SwiftUI ImageRenderer, visibility of twelve tiles clipped by ConcentricRectangle at 40 and 88 pt: same picture as the proven SwiftUI concentric tile visibility (light) with 40 and 88 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.concentricCornerMinimum=length:rch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "SwiftUI child tile visibility under a concentric clip, excluding continuous edge coverage",
+      "fixture": ".github/pr-evidence/apple-proof/forms.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-controls",
+      "detail": "macOS SwiftUI ImageRenderer, visibility of twelve tiles clipped by ConcentricRectangle at 40 and 88 pt: same picture as the proven SwiftUI concentric tile visibility (light) with 40 and 88 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.concentricCornerMinimum=length:rcap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "SwiftUI child tile visibility under a concentric clip, excluding continuous edge coverage",
+      "fixture": ".github/pr-evidence/apple-proof/forms.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-controls",
+      "detail": "macOS SwiftUI ImageRenderer, visibility of twelve tiles clipped by ConcentricRectangle at 40 and 88 pt: same picture as the proven SwiftUI concentric tile visibility (light) with 40 and 88 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.concentricCornerMinimum=length:ric",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "SwiftUI child tile visibility under a concentric clip, excluding continuous edge coverage",
+      "fixture": ".github/pr-evidence/apple-proof/forms.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-controls",
+      "detail": "macOS SwiftUI ImageRenderer, visibility of twelve tiles clipped by ConcentricRectangle at 40 and 88 pt: same picture as the proven SwiftUI concentric tile visibility (light) with 40 and 88 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.concentricCornerMinimum=length:pt",
@@ -43892,9 +43915,11 @@
     },
     {
       "cell": "style.edgeConstraint=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Inherited AppKit alignment, position, size, priority or stacking in detached controls",
+      "fixture": ".github/pr-evidence/apple-proof/forms.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-controls",
+      "detail": "Detached macOS AppKit controls, NSView Auto Layout and frame inputs painted by CARenderer: same picture as the proven detached AppKit edgeConstraint (absolute position, sibling edges, centers and dimensions) with the child inheriting each setting, whose picture is equal to the host's"
     },
     {
       "cell": "style.edgeConstraint=token",
@@ -45668,9 +45693,11 @@
     },
     {
       "cell": "style.opticalInsetTop=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Inherited AppKit alignment, position, size, priority or stacking in detached controls",
+      "fixture": ".github/pr-evidence/apple-proof/forms.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-controls",
+      "detail": "Detached macOS AppKit controls, NSView Auto Layout and frame inputs painted by CARenderer: same picture as the proven detached AppKit opticalInsetTop (alignment rectangles in both directions) with the child inheriting each setting, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetTop=token",
@@ -46238,9 +46265,11 @@
     },
     {
       "cell": "style.opticalInsetStart=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Inherited AppKit alignment, position, size, priority or stacking in detached controls",
+      "fixture": ".github/pr-evidence/apple-proof/forms.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-controls",
+      "detail": "Detached macOS AppKit controls, NSView Auto Layout and frame inputs painted by CARenderer: same picture as the proven detached AppKit opticalInsetStart (alignment rectangles in both directions) with the child inheriting each setting, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetStart=token",
@@ -61961,9 +61990,11 @@
     },
     {
       "cell": "style.contentHuggingX=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Inherited AppKit alignment, position, size, priority or stacking in detached controls",
+      "fixture": ".github/pr-evidence/apple-proof/forms.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-controls",
+      "detail": "Detached macOS AppKit controls, NSView Auto Layout and frame inputs painted by CARenderer: same picture as the proven detached AppKit contentHuggingX (intrinsic content priorities) with the child inheriting each setting, whose picture is equal to the host's"
     },
     {
       "cell": "style.contentHuggingX=token",
@@ -62031,9 +62062,11 @@
     },
     {
       "cell": "style.contentResistanceX=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Inherited AppKit alignment, position, size, priority or stacking in detached controls",
+      "fixture": ".github/pr-evidence/apple-proof/forms.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-controls",
+      "detail": "Detached macOS AppKit controls, NSView Auto Layout and frame inputs painted by CARenderer: same picture as the proven detached AppKit contentResistanceX (intrinsic content priorities) with the child inheriting each setting, whose picture is equal to the host's"
     },
     {
       "cell": "style.contentResistanceX=token",

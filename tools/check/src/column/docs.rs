@@ -28,6 +28,8 @@ fn counts(cells: &[Value]) -> Result<Counts> {
                         fixture,
                         super::APPLE_METRICS
                             | super::arrows::FIXTURE
+                            | super::apple_controls::FIXTURE
+                            | super::apple_controls::BLENDS
                             | super::CATALYST_METRICS
                             | super::COMPOSE_METRICS
                     ) =>
