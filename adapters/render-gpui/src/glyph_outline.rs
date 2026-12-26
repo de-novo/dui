@@ -182,6 +182,8 @@ impl Line {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum Ink {
     Fill,
+    /// Plain coverage rounded to an unblended edge.
+    Hard,
     /// As the text system of macOS fills glyphs: every pixel by its exact coverage, through the
     /// curve of the color, and a bolder outline grown by a square instead of a line.
     Text,
@@ -226,12 +228,7 @@ impl Placed {
             key.push_str(&format!("|{:?}{form:?}", run.font_id));
             for glyph in &run.glyphs {
                 let x = start + f32::from(glyph.position.x) * device;
-                // Chrome starts a glyph at a quarter of a pixel.
-                let x = if exact {
-                    x
-                } else {
-                    (x * 4.0 + 0.5).floor() / 4.0
-                };
+                let x = column(x, exact);
                 let y = baseline + (f32::from(glyph.position.y) * device).round();
                 key.push_str(&format!(",{}@{x},{y}", glyph.id.0));
                 glyphs.push((found, glyph.id.0, (x, y), form));
@@ -250,7 +247,7 @@ impl Placed {
         let level = resvg::tiny_skia::Transform::identity();
         let grown = match ink {
             Ink::Text => crate::svg_glyphs::grown(self.font_size, level),
-            Ink::Fill | Ink::Stroke(_) => 0.0,
+            Ink::Fill | Ink::Hard | Ink::Stroke(_) => 0.0,
         };
         let mut fitted = faces::FittedFaces::default();
         let outlines: Vec<_> = self
@@ -285,7 +282,7 @@ pub(crate) fn drawn(
         .map(|(path, bold)| {
             // Mitered corners reach out as far as half the width times their limit.
             let (width, reach) = match ink {
-                Ink::Fill | Ink::Text => (0.0, 4.0),
+                Ink::Fill | Ink::Hard | Ink::Text => (0.0, 4.0),
                 Ink::Stroke(line) => (line.width * device, line.miter_limit.max(1.5)),
             };
             let room = (width + bold) * reach / 2.0 + 2.0;
@@ -345,7 +342,7 @@ fn draw_outline(
     paint.anti_alias = false;
     let down = match ink {
         Ink::Text => ACROSS,
-        Ink::Fill | Ink::Stroke(_) => DOWN,
+        Ink::Fill | Ink::Hard | Ink::Stroke(_) => DOWN,
     };
     let mut mask = Pixmap::new((columns.len() * ACROSS) as u32, (rows.len() * down) as u32)?;
     let place = Transform::from_translate(
@@ -365,7 +362,7 @@ fn draw_outline(
                 mask.fill_path(path, &paint, FillRule::Winding, place, None);
             }
         }
-        Ink::Fill => {
+        Ink::Fill | Ink::Hard => {
             mask.fill_path(path, &paint, FillRule::Winding, place, None);
             if bold > 0.0
                 && let Some(line) =
@@ -377,7 +374,7 @@ fn draw_outline(
     }
     let tone = match ink {
         Ink::Stroke(_) => Tone::of_line(color),
-        Ink::Fill | Ink::Text => Tone::of_color(color),
+        Ink::Fill | Ink::Hard | Ink::Text => Tone::of_color(color),
     };
     let color = raster::color_pixel(color);
     for row in rows.clone() {
@@ -387,6 +384,7 @@ fn draw_outline(
             let coverage = match ink {
                 Ink::Stroke(_) => tone.at(covered((&mask, down), (row, column), &SPREAD)),
                 Ink::Fill => covered((&mask, down), (row, column), &[0.25; 2]),
+                Ink::Hard => covered((&mask, down), (row, column), &[0.25; 2]).round(),
                 Ink::Text => tone.at(covered((&mask, down), (row, column), &[0.25; 2])),
             };
             if coverage > 0.0 {
@@ -404,15 +402,30 @@ fn row(exact: f32, free: bool) -> f32 {
     (exact * steps).round() / steps
 }
 
-/// Draw the glyphs of a line in one color, those of [`Ink::Text`] exactly at their places and
-/// all others at the quarters of a pixel. Returns `false`, and draws nothing, when the
+/// The origin along the line is independent of how the ink blends at the edges.
+fn column(x: f32, exact: bool) -> f32 {
+    if exact {
+        x
+    } else {
+        (x * 4.0 + 0.5).floor() / 4.0
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Placement {
+    Normal,
+    Free,
+    Subpixel,
+}
+
+/// Draw the glyphs of a line in one color. Returns `false`, and draws nothing, when the
 /// outlines of a glyph are not known.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn paint(
     line: &ShapedLine,
     fonts: &[(FontId, Font)],
     forms: Option<&[Form]>,
-    (ink, hinting, free): (Ink, Hinting, bool),
+    (ink, hinting, placement): (Ink, Hinting, Placement),
     origin: Point<Pixels>,
     color: u32,
     window: &mut Window,
@@ -421,13 +434,13 @@ pub(crate) fn paint(
     let device = window.scale_factor();
     let start = f32::from(origin.x) * device;
     let exact = (f32::from(origin.y) + f32::from(line.ascent)) * device;
-    let baseline = row(exact, free);
+    let baseline = row(exact, placement == Placement::Free);
     let Some(placed) = Placed::new(
         line,
         fonts,
         forms,
         (start, baseline),
-        (device, ink == Ink::Text, hinting),
+        (device, placement == Placement::Subpixel, hinting),
         cx,
     ) else {
         return false;
@@ -625,6 +638,29 @@ pub(crate) fn paint_coverage(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn fractional_columns_and_plain_or_hard_coverage_are_independent() {
+        use resvg::tiny_skia::{PathBuilder, Rect};
+        let x = 4.0625;
+        assert_eq!(column(x, true), x);
+        assert_eq!(column(x, false), 4.0);
+        let draw = |exact, ink| {
+            let rect = Rect::from_xywh(column(x, exact), 0.0, 2.0, 3.0).expect("rectangle");
+            let path = PathBuilder::from_rect(rect);
+            drawn(&[(path, 0.0)], ink, 0x000000ff, 1.0).expect("outline")
+        };
+        let plain = draw(true, Ink::Fill);
+        let rounded = draw(false, Ink::Fill);
+        let hard = draw(true, Ink::Hard);
+        let partial = |raster: &Raster| raster.pixels.iter().any(|p| p[3] > 0.0 && p[3] < 1.0);
+        assert!(partial(&plain));
+        assert!(!partial(&rounded));
+        assert!(!partial(&hard));
+        for image in [plain, rounded, hard] {
+            assert_eq!(image.pixels.iter().map(|p| p[3]).sum::<f32>(), 6.0);
+        }
+    }
 
     #[test]
     #[cfg(not(target_family = "wasm"))]

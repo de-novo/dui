@@ -8,7 +8,7 @@
 use super::style_values::{Values, color_value, keyword, with_opacity};
 use crate::{
     glyph_hinting::Hinting,
-    glyph_outline::{self, Form, Ink, Line, Synthesis},
+    glyph_outline::{self, Form, Ink, Line, Placement, Synthesis},
     glyph_paint::Edges,
     glyph_tone::thickened_by_gpui,
     hsla,
@@ -155,11 +155,11 @@ impl GlyphInk<'_> {
         {
             return true;
         }
-        // GPUI puts a glyph on the nearest quarter of a pixel, as Core Graphics does while it
-        // quantizes. An outline is drawn where the glyph is, as thick as GPUI's glyphs are.
-        if keyword(self.owner, "glyphPlacement") == Some("subpixel")
-            && !crate::transform::active()
-            && self.paint_outlines(outlines, Ink::Text, ink, window, cx)
+        if let Some(fill) = subpixel_fill(
+            keyword(self.owner, "glyphPlacement"),
+            keyword(self.owner, "glyphSmoothing"),
+        ) && !crate::transform::active()
+            && self.paint_placed(outlines, fill, Placement::Subpixel, ink, window, cx)
         {
             return true;
         }
@@ -231,11 +231,28 @@ impl GlyphInk<'_> {
         window: &mut Window,
         cx: &App,
     ) -> bool {
+        let placement = if self.free() {
+            Placement::Free
+        } else {
+            Placement::Normal
+        };
+        self.paint_placed(outlines, ink, placement, color, window, cx)
+    }
+
+    fn paint_placed(
+        &self,
+        outlines: &Outlines,
+        ink: Ink,
+        placement: Placement,
+        color: u32,
+        window: &mut Window,
+        cx: &App,
+    ) -> bool {
         glyph_outline::paint(
             self.line,
             &outlines.fonts,
             outlines.forms.as_deref(),
-            (ink, self.hinting().unwrap_or_default(), self.free()),
+            (ink, self.hinting().unwrap_or_default(), placement),
             self.origin,
             color,
             window,
@@ -270,5 +287,31 @@ fn synthesis(owner: &Values) -> Synthesis {
             }
             Some(_) | None => true,
         },
+    }
+}
+
+/// An exact horizontal origin does not imply that the glyph should be thickened.
+fn subpixel_fill(placement: Option<&str>, smoothing: Option<&str>) -> Option<Ink> {
+    (placement == Some("subpixel")).then_some(match smoothing {
+        Some("grayscale") => Ink::Fill,
+        Some("none") => Ink::Hard,
+        Some(_) | None => Ink::Text,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn subpixel_placement_respects_the_selected_smoothing() {
+        assert_eq!(subpixel_fill(None, None), None);
+        assert_eq!(subpixel_fill(None, Some("grayscale")), None);
+        assert_eq!(subpixel_fill(Some("free"), Some("grayscale")), None);
+        let exact = Some("subpixel");
+        assert_eq!(subpixel_fill(exact, None), Some(Ink::Text));
+        assert_eq!(subpixel_fill(exact, Some("subpixel")), Some(Ink::Text));
+        assert_eq!(subpixel_fill(exact, Some("grayscale")), Some(Ink::Fill));
+        assert_eq!(subpixel_fill(exact, Some("none")), Some(Ink::Hard));
     }
 }
