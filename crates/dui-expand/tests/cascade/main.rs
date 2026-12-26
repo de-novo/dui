@@ -1,5 +1,6 @@
 //! The built CSS cascade, decided through the public expansion.
 
+mod absolute_lengths;
 mod animation;
 mod background;
 mod border_image;
