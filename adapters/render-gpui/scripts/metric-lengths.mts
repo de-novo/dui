@@ -158,6 +158,10 @@ export async function runMetrics() {
       "unknown metric option " + arg,
     );
   }
+  if (target === "flutter-focus") {
+    const { runFocus } = await import("./flutter-focus.mts");
+    return runFocus();
+  }
   const base = optionPath("--out", "target/metric-checks");
   fs.mkdirSync(base, { recursive: true });
   const out = fs.mkdtempSync(join(base, "proof-"));

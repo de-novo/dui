@@ -18,6 +18,7 @@ test("each Apple equivalence needs two restored amounts and all four distinct vi
   const findings = appleLedger(rows);
   assert.equal(Object.keys(findings).length, 60);
   assert.throws(() => appleLedger(rows.slice(1)), /incomplete/);
+  assert.throws(() => appleLedger(rows.filter((row) => row.scale === 1)), /incomplete/);
   assert.throws(() => appleLedger([...rows, rows[0]]), /duplicate/);
   for (const invalid of [
     { width: 1440 },

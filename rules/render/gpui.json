@@ -48607,27 +48607,35 @@
     },
     {
       "cell": "style.caretHeight=length:ch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-focus host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-focus.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-focus --metric-lengths --filter caret",
+      "detail": "Flutter 3.50.4, RawMagnifier and EditableText, scripts/platforms/flutter-host/test/focus_controls_test.dart: same picture as the proven caret (dark) with 14 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretHeight=length:ex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-focus host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-focus.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-focus --metric-lengths --filter caret",
+      "detail": "Flutter 3.50.4, RawMagnifier and EditableText, scripts/platforms/flutter-host/test/focus_controls_test.dart: same picture as the proven caret (dark) with 14 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretHeight=length:cap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-focus host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-focus.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-focus --metric-lengths --filter caret",
+      "detail": "Flutter 3.50.4, RawMagnifier and EditableText, scripts/platforms/flutter-host/test/focus_controls_test.dart: same picture as the proven caret (dark) with 14 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretHeight=length:ic",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-focus host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-focus.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-focus --metric-lengths --filter caret",
+      "detail": "Flutter 3.50.4, RawMagnifier and EditableText, scripts/platforms/flutter-host/test/focus_controls_test.dart: same picture as the proven caret (dark) with 14 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretHeight=length:lh",
@@ -48639,33 +48647,43 @@
     },
     {
       "cell": "style.caretHeight=length:rlh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-focus host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-focus.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-focus --metric-lengths --filter caret",
+      "detail": "Flutter 3.50.4, RawMagnifier and EditableText, scripts/platforms/flutter-host/test/focus_controls_test.dart: same picture as the proven caret (dark) with 14 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretHeight=length:rex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-focus host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-focus.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-focus --metric-lengths --filter caret",
+      "detail": "Flutter 3.50.4, RawMagnifier and EditableText, scripts/platforms/flutter-host/test/focus_controls_test.dart: same picture as the proven caret (dark) with 14 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretHeight=length:rch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-focus host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-focus.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-focus --metric-lengths --filter caret",
+      "detail": "Flutter 3.50.4, RawMagnifier and EditableText, scripts/platforms/flutter-host/test/focus_controls_test.dart: same picture as the proven caret (dark) with 14 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretHeight=length:rcap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-focus host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-focus.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-focus --metric-lengths --filter caret",
+      "detail": "Flutter 3.50.4, RawMagnifier and EditableText, scripts/platforms/flutter-host/test/focus_controls_test.dart: same picture as the proven caret (dark) with 14 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretHeight=length:ric",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-focus host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-focus.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-focus --metric-lengths --filter caret",
+      "detail": "Flutter 3.50.4, RawMagnifier and EditableText, scripts/platforms/flutter-host/test/focus_controls_test.dart: same picture as the proven caret (dark) with 14 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretHeight=length:pt",
@@ -56480,213 +56498,283 @@
     },
     {
       "cell": "style.lensFocusOffsetX=length:px",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-focus host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-focus.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-focus --metric-lengths --filter focusRight",
+      "detail": "Flutter 3.50.4, RawMagnifier and EditableText, scripts/platforms/flutter-host/test/focus_controls_test.dart: same picture as the proven focusRight (dark) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.lensFocusOffsetX=length:rem",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-focus host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-focus.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-focus --metric-lengths --filter focusRight",
+      "detail": "Flutter 3.50.4, RawMagnifier and EditableText, scripts/platforms/flutter-host/test/focus_controls_test.dart: same picture as the proven focusRight (dark) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.lensFocusOffsetX=length:em",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-focus host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-focus.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-focus --metric-lengths --filter focusRight",
+      "detail": "Flutter 3.50.4, RawMagnifier and EditableText, scripts/platforms/flutter-host/test/focus_controls_test.dart: same picture as the proven focusRight (dark) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.lensFocusOffsetX=length:ch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-focus host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-focus.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-focus --metric-lengths --filter focusRight",
+      "detail": "Flutter 3.50.4, RawMagnifier and EditableText, scripts/platforms/flutter-host/test/focus_controls_test.dart: same picture as the proven focusRight (dark) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.lensFocusOffsetX=length:ex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-focus host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-focus.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-focus --metric-lengths --filter focusRight",
+      "detail": "Flutter 3.50.4, RawMagnifier and EditableText, scripts/platforms/flutter-host/test/focus_controls_test.dart: same picture as the proven focusRight (dark) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.lensFocusOffsetX=length:cap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-focus host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-focus.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-focus --metric-lengths --filter focusRight",
+      "detail": "Flutter 3.50.4, RawMagnifier and EditableText, scripts/platforms/flutter-host/test/focus_controls_test.dart: same picture as the proven focusRight (dark) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.lensFocusOffsetX=length:ic",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-focus host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-focus.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-focus --metric-lengths --filter focusRight",
+      "detail": "Flutter 3.50.4, RawMagnifier and EditableText, scripts/platforms/flutter-host/test/focus_controls_test.dart: same picture as the proven focusRight (dark) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.lensFocusOffsetX=length:lh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-focus host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-focus.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-focus --metric-lengths --filter focusRight",
+      "detail": "Flutter 3.50.4, RawMagnifier and EditableText, scripts/platforms/flutter-host/test/focus_controls_test.dart: same picture as the proven focusRight (dark) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.lensFocusOffsetX=length:rlh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-focus host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-focus.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-focus --metric-lengths --filter focusRight",
+      "detail": "Flutter 3.50.4, RawMagnifier and EditableText, scripts/platforms/flutter-host/test/focus_controls_test.dart: same picture as the proven focusRight (dark) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.lensFocusOffsetX=length:rex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-focus host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-focus.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-focus --metric-lengths --filter focusRight",
+      "detail": "Flutter 3.50.4, RawMagnifier and EditableText, scripts/platforms/flutter-host/test/focus_controls_test.dart: same picture as the proven focusRight (dark) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.lensFocusOffsetX=length:rch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-focus host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-focus.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-focus --metric-lengths --filter focusRight",
+      "detail": "Flutter 3.50.4, RawMagnifier and EditableText, scripts/platforms/flutter-host/test/focus_controls_test.dart: same picture as the proven focusRight (dark) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.lensFocusOffsetX=length:rcap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-focus host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-focus.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-focus --metric-lengths --filter focusRight",
+      "detail": "Flutter 3.50.4, RawMagnifier and EditableText, scripts/platforms/flutter-host/test/focus_controls_test.dart: same picture as the proven focusRight (dark) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.lensFocusOffsetX=length:ric",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-focus host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-focus.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-focus --metric-lengths --filter focusRight",
+      "detail": "Flutter 3.50.4, RawMagnifier and EditableText, scripts/platforms/flutter-host/test/focus_controls_test.dart: same picture as the proven focusRight (dark) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.lensFocusOffsetX=length:pt",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-focus host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-focus.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-focus --metric-lengths --filter focusRight",
+      "detail": "Flutter 3.50.4, RawMagnifier and EditableText, scripts/platforms/flutter-host/test/focus_controls_test.dart: same picture as the proven focusRight (dark) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.lensFocusOffsetX=length:dp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; flutter-styles host: no visible effect in style.lens_focus-material3 (dark)"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-focus host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-focus.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-focus --metric-lengths --filter focusRight",
+      "detail": "Flutter 3.50.4, RawMagnifier and EditableText, scripts/platforms/flutter-host/test/focus_controls_test.dart: dui's picture of focusRight (dark) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.lensFocusOffsetX=length:vw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-focus host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-focus.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-focus --metric-lengths --filter focusRight",
+      "detail": "Flutter 3.50.4, RawMagnifier and EditableText, scripts/platforms/flutter-host/test/focus_controls_test.dart: same picture as the proven focusRight (dark) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.lensFocusOffsetX=length:vh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-focus host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-focus.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-focus --metric-lengths --filter focusRight",
+      "detail": "Flutter 3.50.4, RawMagnifier and EditableText, scripts/platforms/flutter-host/test/focus_controls_test.dart: same picture as the proven focusRight (dark) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.lensFocusOffsetX=length:svw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-focus host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-focus.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-focus --metric-lengths --filter focusRight",
+      "detail": "Flutter 3.50.4, RawMagnifier and EditableText, scripts/platforms/flutter-host/test/focus_controls_test.dart: same picture as the proven focusRight (dark) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.lensFocusOffsetX=length:svh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-focus host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-focus.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-focus --metric-lengths --filter focusRight",
+      "detail": "Flutter 3.50.4, RawMagnifier and EditableText, scripts/platforms/flutter-host/test/focus_controls_test.dart: same picture as the proven focusRight (dark) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.lensFocusOffsetX=length:lvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-focus host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-focus.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-focus --metric-lengths --filter focusRight",
+      "detail": "Flutter 3.50.4, RawMagnifier and EditableText, scripts/platforms/flutter-host/test/focus_controls_test.dart: same picture as the proven focusRight (dark) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.lensFocusOffsetX=length:lvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-focus host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-focus.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-focus --metric-lengths --filter focusRight",
+      "detail": "Flutter 3.50.4, RawMagnifier and EditableText, scripts/platforms/flutter-host/test/focus_controls_test.dart: same picture as the proven focusRight (dark) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.lensFocusOffsetX=length:dvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-focus host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-focus.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-focus --metric-lengths --filter focusRight",
+      "detail": "Flutter 3.50.4, RawMagnifier and EditableText, scripts/platforms/flutter-host/test/focus_controls_test.dart: same picture as the proven focusRight (dark) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.lensFocusOffsetX=length:dvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-focus host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-focus.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-focus --metric-lengths --filter focusRight",
+      "detail": "Flutter 3.50.4, RawMagnifier and EditableText, scripts/platforms/flutter-host/test/focus_controls_test.dart: same picture as the proven focusRight (dark) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.lensFocusOffsetX=length:vmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-focus host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-focus.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-focus --metric-lengths --filter focusRight",
+      "detail": "Flutter 3.50.4, RawMagnifier and EditableText, scripts/platforms/flutter-host/test/focus_controls_test.dart: same picture as the proven focusRight (dark) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.lensFocusOffsetX=length:vmax",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-focus host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-focus.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-focus --metric-lengths --filter focusRight",
+      "detail": "Flutter 3.50.4, RawMagnifier and EditableText, scripts/platforms/flutter-host/test/focus_controls_test.dart: same picture as the proven focusRight (dark) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.lensFocusOffsetX=length:cqw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-focus host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-focus.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-focus --metric-lengths --filter focusRight",
+      "detail": "Flutter 3.50.4, RawMagnifier and EditableText, scripts/platforms/flutter-host/test/focus_controls_test.dart: same picture as the proven focusRight (dark) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.lensFocusOffsetX=length:cqh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-focus host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-focus.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-focus --metric-lengths --filter focusRight",
+      "detail": "Flutter 3.50.4, RawMagnifier and EditableText, scripts/platforms/flutter-host/test/focus_controls_test.dart: same picture as the proven focusRight (dark) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.lensFocusOffsetX=length:cqi",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-focus host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-focus.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-focus --metric-lengths --filter focusRight",
+      "detail": "Flutter 3.50.4, RawMagnifier and EditableText, scripts/platforms/flutter-host/test/focus_controls_test.dart: same picture as the proven focusRight (dark) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.lensFocusOffsetX=length:cqb",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-focus host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-focus.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-focus --metric-lengths --filter focusRight",
+      "detail": "Flutter 3.50.4, RawMagnifier and EditableText, scripts/platforms/flutter-host/test/focus_controls_test.dart: same picture as the proven focusRight (dark) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.lensFocusOffsetX=length:cqmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-focus host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-focus.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-focus --metric-lengths --filter focusRight",
+      "detail": "Flutter 3.50.4, RawMagnifier and EditableText, scripts/platforms/flutter-host/test/focus_controls_test.dart: same picture as the proven focusRight (dark) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.lensFocusOffsetX=length:cqmax",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-focus host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-focus.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-focus --metric-lengths --filter focusRight",
+      "detail": "Flutter 3.50.4, RawMagnifier and EditableText, scripts/platforms/flutter-host/test/focus_controls_test.dart: same picture as the proven focusRight (dark) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.lensFocusOffsetX=length:sp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-focus host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-focus.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-focus --metric-lengths --filter focusRight",
+      "detail": "Flutter 3.50.4, RawMagnifier and EditableText, scripts/platforms/flutter-host/test/focus_controls_test.dart: same picture as the proven focusRight (dark) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.lensFocusOffsetX=clamp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-focus host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-focus.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-focus --metric-lengths --filter focusRight",
+      "detail": "Flutter 3.50.4, RawMagnifier and EditableText, scripts/platforms/flutter-host/test/focus_controls_test.dart: same picture as the proven focusRight (dark) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.lensFocusOffsetX=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-focus host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-focus.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-focus --metric-lengths --filter focusRight",
+      "detail": "Flutter 3.50.4, RawMagnifier and EditableText, scripts/platforms/flutter-host/test/focus_controls_test.dart: same picture as the proven focusRight (dark) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.lensFocusOffsetX=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-focus host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-focus.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-focus --metric-lengths --filter focusRight",
+      "detail": "Flutter 3.50.4, RawMagnifier and EditableText, scripts/platforms/flutter-host/test/focus_controls_test.dart: same picture as the proven focusRight (dark) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.lensFocusOffsetX=unresolved",

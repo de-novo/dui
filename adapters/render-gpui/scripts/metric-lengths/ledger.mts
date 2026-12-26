@@ -75,7 +75,7 @@ export function summarize(
   return cells;
 }
 
-export function eligible(findings: Record<string, string>, selected: { controls: object }[]) {
+export function requireHostGaps(cells: string[]) {
   const web = read(join(repoRoot, "rules/render/web.json"));
   const allowed = new Set(
     web.cells
@@ -85,10 +85,13 @@ export function eligible(findings: Record<string, string>, selected: { controls:
       )
       .map((r: { cell: string }) => r.cell),
   );
-  for (const [cell, finding] of Object.entries(findings)) {
-    assert.ok(allowed.has(cell), "not a host evidence gap: " + cell);
+  for (const cell of cells) assert.ok(allowed.has(cell), "not a host evidence gap: " + cell);
+}
+
+export function eligible(findings: Record<string, string>, selected: { controls: object }[]) {
+  requireHostGaps(Object.keys(findings));
+  for (const finding of Object.values(findings))
     assert.match(finding, /^same picture as the proven /);
-  }
   const required = selected.flatMap(({ controls }) =>
     Object.keys(controls).flatMap((property) =>
       units.map((unit) => "style." + property + "=length:" + unit),

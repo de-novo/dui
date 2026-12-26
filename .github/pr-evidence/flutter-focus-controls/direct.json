@@ -1,0 +1,730 @@
+[
+  {
+    "property": "lensFocusOffsetX",
+    "given": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "direct": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "change": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "omission": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "control": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "hostOff": 996,
+    "hostChange": 1000,
+    "drawnOff": 996,
+    "drawnChange": 1000
+  },
+  {
+    "property": "caretCornerRadius",
+    "given": "caretSmall",
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "direct": {
+      "count": 30,
+      "gt2": 28,
+      "peak": 124
+    },
+    "change": {
+      "count": 18,
+      "gt2": 18,
+      "peak": 117
+    },
+    "omission": {
+      "count": 14,
+      "gt2": 14,
+      "peak": 105
+    },
+    "control": {
+      "count": 14,
+      "gt2": 14,
+      "peak": 105
+    },
+    "hostOff": 1,
+    "hostChange": 0,
+    "drawnOff": 2,
+    "drawnChange": 2
+  },
+  {
+    "property": "caretCornerRadius",
+    "given": "caretRound",
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "direct": {
+      "count": 70,
+      "gt2": 66,
+      "peak": 45
+    },
+    "change": {
+      "count": 36,
+      "gt2": 34,
+      "peak": 27
+    },
+    "omission": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "control": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "hostOff": 92,
+    "hostChange": 38,
+    "drawnOff": 76,
+    "drawnChange": 24
+  },
+  {
+    "property": "caretWidth",
+    "given": "caret",
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "direct": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "change": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "omission": {
+      "count": 14,
+      "gt2": 14,
+      "peak": 156
+    },
+    "control": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "hostOff": 110,
+    "hostChange": 54,
+    "drawnOff": 124,
+    "drawnChange": 54
+  },
+  {
+    "property": "caretHeight",
+    "given": "caret",
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "direct": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "change": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "omission": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "control": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "hostOff": 156,
+    "hostChange": 36,
+    "drawnOff": 156,
+    "drawnChange": 36
+  },
+  {
+    "property": "scrollbarThickness",
+    "given": "left",
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "direct": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "change": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "omission": {
+      "count": 1722,
+      "gt2": 1722,
+      "peak": 176
+    },
+    "control": null,
+    "hostOff": 572,
+    "hostChange": 2294,
+    "drawnOff": 2296,
+    "drawnChange": 2294
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "given": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "direct": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "change": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "omission": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "control": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "hostOff": 3996,
+    "hostChange": 4000,
+    "drawnOff": 3996,
+    "drawnChange": 4000
+  },
+  {
+    "property": "caretCornerRadius",
+    "given": "caretSmall",
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "direct": {
+      "count": 51,
+      "gt2": 50,
+      "peak": 58
+    },
+    "change": {
+      "count": 36,
+      "gt2": 36,
+      "peak": 50
+    },
+    "omission": {
+      "count": 28,
+      "gt2": 28,
+      "peak": 52
+    },
+    "control": {
+      "count": 28,
+      "gt2": 28,
+      "peak": 52
+    },
+    "hostOff": 31,
+    "hostChange": 14,
+    "drawnOff": 30,
+    "drawnChange": 16
+  },
+  {
+    "property": "caretCornerRadius",
+    "given": "caretRound",
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "direct": {
+      "count": 136,
+      "gt2": 119,
+      "peak": 31
+    },
+    "change": {
+      "count": 81,
+      "gt2": 67,
+      "peak": 18
+    },
+    "omission": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "control": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "hostOff": 350,
+    "hostChange": 246,
+    "drawnOff": 348,
+    "drawnChange": 240
+  },
+  {
+    "property": "caretWidth",
+    "given": "caret",
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "direct": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "change": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "omission": {
+      "count": 56,
+      "gt2": 56,
+      "peak": 156
+    },
+    "control": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "hostOff": 446,
+    "hostChange": 222,
+    "drawnOff": 502,
+    "drawnChange": 222
+  },
+  {
+    "property": "caretHeight",
+    "given": "caret",
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "direct": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "change": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "omission": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "control": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "hostOff": 636,
+    "hostChange": 156,
+    "drawnOff": 636,
+    "drawnChange": 156
+  },
+  {
+    "property": "scrollbarThickness",
+    "given": "left",
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "direct": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "change": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "omission": {
+      "count": 6888,
+      "gt2": 6888,
+      "peak": 176
+    },
+    "control": null,
+    "hostOff": 2294,
+    "hostChange": 9182,
+    "drawnOff": 9184,
+    "drawnChange": 9182
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "given": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "direct": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "change": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "omission": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "control": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "hostOff": 996,
+    "hostChange": 1000,
+    "drawnOff": 996,
+    "drawnChange": 1000
+  },
+  {
+    "property": "caretCornerRadius",
+    "given": "caretSmall",
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "direct": {
+      "count": 30,
+      "gt2": 28,
+      "peak": 124
+    },
+    "change": {
+      "count": 18,
+      "gt2": 18,
+      "peak": 117
+    },
+    "omission": {
+      "count": 14,
+      "gt2": 14,
+      "peak": 105
+    },
+    "control": {
+      "count": 14,
+      "gt2": 14,
+      "peak": 105
+    },
+    "hostOff": 1,
+    "hostChange": 0,
+    "drawnOff": 2,
+    "drawnChange": 2
+  },
+  {
+    "property": "caretCornerRadius",
+    "given": "caretRound",
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "direct": {
+      "count": 70,
+      "gt2": 66,
+      "peak": 45
+    },
+    "change": {
+      "count": 36,
+      "gt2": 34,
+      "peak": 27
+    },
+    "omission": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "control": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "hostOff": 92,
+    "hostChange": 38,
+    "drawnOff": 76,
+    "drawnChange": 24
+  },
+  {
+    "property": "caretWidth",
+    "given": "caret",
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "direct": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "change": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "omission": {
+      "count": 14,
+      "gt2": 14,
+      "peak": 156
+    },
+    "control": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "hostOff": 110,
+    "hostChange": 54,
+    "drawnOff": 124,
+    "drawnChange": 54
+  },
+  {
+    "property": "caretHeight",
+    "given": "caret",
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "direct": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "change": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "omission": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "control": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "hostOff": 156,
+    "hostChange": 36,
+    "drawnOff": 156,
+    "drawnChange": 36
+  },
+  {
+    "property": "scrollbarThickness",
+    "given": "left",
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "direct": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "change": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "omission": {
+      "count": 1722,
+      "gt2": 1722,
+      "peak": 176
+    },
+    "control": null,
+    "hostOff": 572,
+    "hostChange": 2294,
+    "drawnOff": 2296,
+    "drawnChange": 2294
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "given": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "direct": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "change": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "omission": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "control": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "hostOff": 3996,
+    "hostChange": 4000,
+    "drawnOff": 3996,
+    "drawnChange": 4000
+  },
+  {
+    "property": "caretCornerRadius",
+    "given": "caretSmall",
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "direct": {
+      "count": 51,
+      "gt2": 50,
+      "peak": 58
+    },
+    "change": {
+      "count": 36,
+      "gt2": 36,
+      "peak": 50
+    },
+    "omission": {
+      "count": 28,
+      "gt2": 28,
+      "peak": 52
+    },
+    "control": {
+      "count": 28,
+      "gt2": 28,
+      "peak": 52
+    },
+    "hostOff": 31,
+    "hostChange": 14,
+    "drawnOff": 30,
+    "drawnChange": 16
+  },
+  {
+    "property": "caretCornerRadius",
+    "given": "caretRound",
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "direct": {
+      "count": 136,
+      "gt2": 119,
+      "peak": 31
+    },
+    "change": {
+      "count": 81,
+      "gt2": 67,
+      "peak": 18
+    },
+    "omission": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "control": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "hostOff": 350,
+    "hostChange": 246,
+    "drawnOff": 348,
+    "drawnChange": 240
+  },
+  {
+    "property": "caretWidth",
+    "given": "caret",
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "direct": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "change": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "omission": {
+      "count": 56,
+      "gt2": 56,
+      "peak": 156
+    },
+    "control": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "hostOff": 446,
+    "hostChange": 222,
+    "drawnOff": 502,
+    "drawnChange": 222
+  },
+  {
+    "property": "caretHeight",
+    "given": "caret",
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "direct": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "change": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "omission": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "control": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "hostOff": 636,
+    "hostChange": 156,
+    "drawnOff": 636,
+    "drawnChange": 156
+  },
+  {
+    "property": "scrollbarThickness",
+    "given": "left",
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "direct": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "change": {
+      "count": 0,
+      "gt2": 0,
+      "peak": 0
+    },
+    "omission": {
+      "count": 6888,
+      "gt2": 6888,
+      "peak": 176
+    },
+    "control": null,
+    "hostOff": 2294,
+    "hostChange": 9182,
+    "drawnOff": 9184,
+    "drawnChange": 9182
+  }
+]
