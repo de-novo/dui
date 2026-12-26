@@ -394,3 +394,47 @@ fn system_face_metrics_use_only_an_exact_runtime_and_size() {
         assert!(measure("iOS", &runtime, &changed, true).is_none());
     }
 }
+
+#[test]
+fn apple_members_respect_the_receiver_and_sdk() {
+    let db = INPUTS.as_ref().expect("input tables");
+    let rules = converter().expect("converter").rules;
+    let resolve = |path: &str| {
+        rules
+            .rule(&db.lookup(path).2)
+            .map(|rule| rule.input.as_str())
+    };
+    for platform in ["iOS/UIKit", "macOS/AppKit"] {
+        for edit in ["addTabStop(_:)", "removeTabStop(_:)"] {
+            let target = format!("iOS/UIKit.NSMutableParagraphStyle.{edit}");
+            assert_eq!(
+                resolve(&format!("{platform}.NSMutableParagraphStyle.{edit}")),
+                Some(target.as_str())
+            );
+            assert_eq!(
+                resolve(&format!("{platform}.NSParagraphStyle.{edit}")),
+                None
+            );
+        }
+        for receiver in ["NSParagraphStyle", "NSMutableParagraphStyle"] {
+            assert_eq!(
+                resolve(&format!("{platform}.{receiver}.tabStops")),
+                Some("iOS/UIKit.NSParagraphStyle.tabStops")
+            );
+        }
+    }
+    let stripes = "macOS/SwiftUI.View.alternatingRowBackgrounds(_:)";
+    assert_eq!(resolve(stripes), Some(stripes));
+    assert_eq!(
+        resolve("macOS/SwiftUI.SwiftUICore.View.alternatingRowBackgrounds(_:)"),
+        Some(stripes)
+    );
+    assert_eq!(
+        resolve("iOS/SwiftUI.View.alternatingRowBackgrounds(_:)"),
+        None
+    );
+    assert_eq!(
+        resolve("macOS/SwiftUI.View.hidden()"),
+        Some("iOS/SwiftUI.View.hidden()")
+    );
+}
