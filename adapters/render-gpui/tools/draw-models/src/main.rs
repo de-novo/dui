@@ -272,7 +272,7 @@ fn show(
                 boxes,
                 snapped,
                 env::var_os("DUI_DRAW_FONT_UNITS")
-                    .map(|_| card.context.font_unit_evidence(&window.text_system())),
+                    .map(|_| card.context.font_unit_evidence(window.text_system())),
             );
             let view = view
                 .downcast::<Sheet>()

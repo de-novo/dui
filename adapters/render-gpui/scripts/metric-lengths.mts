@@ -90,7 +90,10 @@ async function check(out: string, source: string, width: number, height: number,
   // renderer's check, independent of the caller checking the family name.
   for (const name of ["missing", "latin"]) {
     const report = draw.report(name);
-    assert.ok(report.fontUnits["case.0"]?.unavailable, name);
+    assert.equal(
+      report.fontUnits["case.0"]?.unavailable,
+      name === "missing" ? "missing face" : "missing metric glyph",
+    );
     assert.throws(() => alternatives(trees.given, "widthStep", report, family));
   }
   const scores: Score[] = [];
