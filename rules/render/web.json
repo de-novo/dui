@@ -39859,6 +39859,11 @@
       "reason": "no-official-renderer-proof"
     },
     {
+      "cell": "style.truncationPosition=middle-balanced",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
       "cell": "style.truncationPosition=inherit",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"

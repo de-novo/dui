@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-26 英文版新增了 `truncationPosition` 的 `middle-balanced` 值，说明 macOS `CATextLayer` 如何为省略号两侧分配相等的宽度。本译文尚未同步。
 > 2026-12-26：英文版补充了 Flutter 行高支柱的字体名称、字重、倾斜样式及整行取整规则。本译文尚未同步。
 > 2026-12-26：英文版补充了 Flutter 图层的 `blendMode` 与单条绘制命令的 `DrawBlend` 各自的生效时机。本译文尚未同步。
 > 2026-12-26：英文版新增了以边框盒为图层范围的合成方式 `opacityCompositing: bounded-group`。本译文尚未同步。

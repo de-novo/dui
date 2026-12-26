@@ -31,6 +31,8 @@ pub(super) enum Position {
     Start {
         flush: bool,
     },
+    /// Neither retained run borrows the unused part of the other half.
+    MiddleBalanced,
     Middle {
         flush: bool,
     },
@@ -42,6 +44,7 @@ impl Position {
             Some("end-filled") => Self::EndFilled,
             Some("start") => Self::Start { flush: false },
             Some("start-flush") => Self::Start { flush: true },
+            Some("middle-balanced") => Self::MiddleBalanced,
             Some("middle") => Self::Middle { flush: false },
             Some("middle-flush") => Self::Middle { flush: true },
             Some(_) | None => Self::End,
@@ -134,12 +137,13 @@ pub(super) fn truncate(
         // android.googlesource.com): the tail that fits comes first, in half the room for the
         // middle, and the head takes what the tail leaves.
         let tail_room = match position {
-            Position::Middle { .. } => room / 2.0,
+            Position::Middle { .. } | Position::MiddleBalanced => room / 2.0,
             Position::Start { .. } => room,
             Position::EndFilled | Position::End => 0.0,
         };
         let (mut tail, used) = kept(cut.iter().rev(), tail_room, true, measurer);
         let head_room = match position {
+            Position::MiddleBalanced => tail_room,
             Position::Middle { .. } => room - used,
             Position::EndFilled | Position::End => room,
             Position::Start { .. } => 0.0,
