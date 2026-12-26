@@ -102,3 +102,14 @@ test("a pixel match cannot mask layout drift, a placeholder or an invisible cont
   assert.ok(effect(image, other) > 8);
   assert.throws(() => summarize([]), /incomplete proof/);
 });
+
+test("all four configurations must prove equivalence without claiming a direct finding", () => {
+  const rows = read(join(archive, "scores.json"));
+  const cells = summarize(rows);
+  assert.equal(Object.keys(cells).length, 20);
+  assert.throws(() => summarize(rows.slice(1)), /incomplete/);
+  assert.throws(() => summarize([...rows, rows[0]]), /duplicate/);
+  for (const invalid of [{ omission: 8 }, { difference: 8 }, { finding: "shown in a host" }]) {
+    assert.throws(() => summarize([{ ...rows[0], ...invalid }, ...rows.slice(1)]));
+  }
+});
