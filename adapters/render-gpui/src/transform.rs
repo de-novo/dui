@@ -8,8 +8,9 @@
 //!   native, sharp GPUI primitive.
 //! - Any other matrix (rotation, skew, unequal scales, mirroring, 3D and perspective) is
 //!   kept as the current *warp* while the subtree paints in its own coordinates. Filled
-//!   shapes become GPUI paths whose points are mapped through the warp, so their edges
-//!   stay exact vectors. Images, glyph runs and blurred shadows are sprites GPUI cannot
+//!   shapes become mapped GPUI paths. On axis-aligned projected rectangles we can also
+//!   calculate the pixel area at fractional corners and draw it with native quads.
+//!   Images, glyph runs and blurred shadows are sprites GPUI cannot
 //!   turn, so [`crate::warp_raster`] resamples them into a bounded device-resolution image
 //!   of the transformed area. Overflow clips under a warp become convex clip polygons that
 //!   cut filled shapes and rasters exactly.

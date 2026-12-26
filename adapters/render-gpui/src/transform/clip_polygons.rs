@@ -1,6 +1,8 @@
 //! Clip polygons under a warp: convex clipping, the contours that show on the screen, rounded
 //! rectangles as polygons and the local mask.
 
+mod rect_coverage;
+
 use super::{
     Clip, Warp, current, cut_edges::whole_pixels, local_rect, planes::is_cut_plane, with_warp,
 };
@@ -133,20 +135,8 @@ pub(super) fn mapped(warp: &Warp, contours: &[Vec<(f64, f64)>]) -> Vec<Vec<(f64,
         .collect()
 }
 
-/// Contours are filled by the even-odd rule, GPUI's default, so an outer and an inner
-/// contour make a ring. A plane that is painted in parts covers whole pixels of `scale` in one
-/// unit, where that is known.
-fn polygon_path(
-    warp: &Warp,
-    contours: &[Vec<(f64, f64)>],
-    scale: Option<f64>,
-) -> Option<crate::pen::Path> {
-    let mut mapped = mapped(warp, contours);
-    if let ([own], [shown], Some(scale)) = (contours, mapped.as_slice(), scale)
-        && is_cut_plane(own)
-    {
-        mapped = whole_pixels(shown, scale);
-    }
+/// GPUI's even-odd rule fills the space between a ring's outer and inner contours.
+fn polygon_path(mapped: Vec<Vec<(f64, f64)>>) -> Option<crate::pen::Path> {
     if mapped.is_empty() {
         return None;
     }
@@ -167,7 +157,21 @@ pub(super) fn fill_contours(
     contours: &[Vec<(f64, f64)>],
     color: Hsla,
 ) {
-    if let Some(path) = polygon_path(warp, contours, Some(f64::from(window.scale_factor()))) {
+    let mut projected = mapped(warp, contours);
+    if let ([own], [shown]) = (contours, projected.as_slice()) {
+        let scale = f64::from(window.scale_factor());
+        if is_cut_plane(own) {
+            // A plane painted in parts has hard edges, including at the cut.
+            projected = whole_pixels(shown, scale);
+        } else if own.len() == 4
+            && rect_coverage::fill(&warp.plane, shown, scale, color, |bounds, ink| {
+                crate::pen::quad(window, gpui::fill(bounds, ink));
+            })
+        {
+            return;
+        }
+    }
+    if let Some(path) = polygon_path(projected) {
         crate::pen::path(window, path, color);
     }
 }
@@ -296,7 +300,7 @@ pub(super) fn convex_hull(mut points: Vec<(f64, f64)>) -> Vec<(f64, f64)> {
 /// when nothing remains); `None` without a warp, so the caller paints natively.
 pub(crate) fn polygons(contours: &[Vec<(f64, f64)>]) -> Option<Option<crate::pen::Path>> {
     let warp = current()?;
-    Some(polygon_path(&warp, contours, None))
+    Some(polygon_path(mapped(&warp, contours)))
 }
 
 /// Points of a GPUI polygon in local coordinates.
