@@ -11,6 +11,10 @@ import { readPng } from "./png.mjs";
 
 const [runs, host] = process.argv.slice(2);
 const read = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
+// The ledger names the portable fixture. The live host can have a newer OS version.
+const fixture = read(new URL("../../../rules/controls/measured/swiftui-corners.v1.json", import.meta.url));
+const measured = read(path.join(host, "measured.v1.json"));
+assert.deepEqual({ ...measured, source: fixture.source }, fixture);
 const corners = ["TopLeft", "TopRight", "BottomLeft", "BottomRight"];
 const cells = corners.map((corner) => `style.corner${corner}Shape=continuous`);
 const total = (counts) => counts.reduce((sum, count) => sum + count, 0);
