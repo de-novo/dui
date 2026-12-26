@@ -299,7 +299,7 @@ impl Drawer<'_, '_> {
             Step::Foreground(of, _) => self.painter.draw_light(out, self.shift, of.node, alpha),
             Step::Content(of, own, inside) => {
                 let node = of.node;
-                if matches!(self.painter.tag(node), "svg" | "img")
+                if plan::is_picture(self.painter, node)
                     && let Some(entry) = self.painter.context.nodes.get(&node.id)
                 {
                     self.image(out, node, entry, alpha)?;

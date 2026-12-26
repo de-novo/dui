@@ -11,6 +11,8 @@ use std::collections::BTreeMap;
 mod buttons;
 mod controls;
 mod defaults;
+mod icon_theme;
+pub use icon_theme::IconScope;
 mod placement;
 mod typography;
 
