@@ -10,8 +10,9 @@ fn viewport_length_px(
     font_size: f64,
 ) -> Option<f64> {
     match length.unit {
-        sm::LengthUnit::Px | sm::LengthUnit::Pt | sm::LengthUnit::Dp => Some(length.value),
-        sm::LengthUnit::Rem => Some(length.value * initial_font_size),
+        sm::LengthUnit::Px | sm::LengthUnit::Pt | sm::LengthUnit::Dp | sm::LengthUnit::Rem => {
+            dui_css::evaluation::media_length_px(length, initial_font_size)
+        }
         sm::LengthUnit::Em | sm::LengthUnit::Sp => Some(length.value * font_size),
         sm::LengthUnit::Percent => Some(length.value * font_size / 100.0),
         sm::LengthUnit::Vw | sm::LengthUnit::Svw | sm::LengthUnit::Lvw | sm::LengthUnit::Dvw => {

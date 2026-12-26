@@ -209,3 +209,197 @@ fn desktop_media_baseline_decides_height_and_user_device_features() {
     tall.height = Some(481.0);
     assert_eq!(media_state(&condition, Some(tall), None).0, Tri::No);
 }
+
+#[test]
+fn css_point_media_bounds_use_css_pixels_on_both_axes() {
+    for (width, height, limit, equal_width, equal_height) in [
+        (390.0, 844.0, 310, 292.5, 633),
+        (1440.0, 920.0, 1100, 1080.0, 690),
+    ] {
+        let viewport = crate::options::Viewport {
+            width,
+            height: Some(height),
+            initial_font_size: 20.0,
+            color_scheme: None,
+            media: Default::default(),
+        };
+        let check = |query: &str, expected| {
+            let condition = dui_css::cascade::media_condition(query);
+            assert_eq!(
+                media_state(&condition, Some(viewport), None).0,
+                expected,
+                "{query}"
+            );
+            assert_eq!(media_state(&condition, None, None).0, Tri::Maybe, "{query}");
+        };
+        check(&format!("(min-width: {limit}pt)"), Tri::No);
+        check(&format!("(max-width: {limit}pt)"), Tri::Yes);
+        check(&format!("not all and (min-width: {limit}pt)"), Tri::Yes);
+        check(&format!("not (max-width: {limit}pt)"), Tri::No);
+        for (axis, pt) in [("width", equal_width), ("height", f64::from(equal_height))] {
+            for op in ["=", ">=", "<=", ":"] {
+                check(&format!("({axis} {op} {pt}pt)"), Tri::Yes);
+            }
+            for op in [">", "<"] {
+                check(&format!("({axis} {op} {pt}pt)"), Tri::No);
+                check(&format!("not ({axis} {op} {pt}pt)"), Tri::Yes);
+            }
+            check(&format!("(min-{axis}: {}pt)", pt + 0.02), Tri::No);
+            check(&format!("(max-{axis}: {}pt)", pt - 0.02), Tri::No);
+        }
+        let missing = crate::options::Viewport {
+            height: None,
+            ..viewport
+        };
+        for query in [
+            "(height: 633pt)",
+            "not (height > 633pt)",
+            "(min-width: 1ch)",
+            "(min-width: NaNpt)",
+            "not (width > 310 pt)",
+            "not (width > 310pt) and (hover)",
+        ] {
+            let condition = dui_css::cascade::media_condition(query);
+            assert_eq!(
+                media_state(&condition, Some(missing), None).0,
+                Tri::Maybe,
+                "{query}"
+            );
+        }
+    }
+}
+
+#[test]
+fn css_point_range_without_stored_bounds_still_checks_the_viewport() {
+    let mut condition = dui_css::cascade::media_condition("(width >= 310pt)");
+    condition.min_width = None;
+    let viewport = crate::options::Viewport {
+        width: 390.0,
+        height: None,
+        initial_font_size: 16.0,
+        color_scheme: None,
+        media: Default::default(),
+    };
+    assert_eq!(media_state(&condition, Some(viewport), None).0, Tri::No);
+}
+
+// Chrome for Testing 161.0.8219.4, both @media and matchMedia, with each
+// operand order. The probe in transform-em/boundaries.html records the bits.
+#[test]
+fn css_media_precision_keeps_strict_ranges_distinct_from_inclusive_limits() {
+    for (width, height) in [(390.0, 844.0), (1440.0, 920.0)] {
+        let viewport = crate::options::Viewport {
+            width,
+            height: Some(height),
+            initial_font_size: 16.0,
+            color_scheme: None,
+            media: Default::default(),
+        };
+        for (axis, actual) in [("width", width), ("height", height)] {
+            for (delta, bits) in [
+                (-0.015626, "101100000011"),
+                (-0.015625, "111110110111"),
+                (-0.001, "111110110111"),
+                (0.0, "111010110101"),
+                (0.001, "111011111101"),
+                (0.015625, "111011111101"),
+                (0.015626, "010001111000"),
+            ] {
+                let px = actual + delta;
+                for length in [
+                    format!("{}pt", px * 0.75),
+                    format!("{px}px"),
+                    format!("{}em", px / 16.0),
+                ] {
+                    let ops = [">=", ">", "=", "<", "<="];
+                    let queries = [
+                        format!("(min-{axis}:{length})"),
+                        format!("(max-{axis}:{length})"),
+                    ]
+                    .into_iter()
+                    .chain(ops.map(|op| format!("({axis}{op}{length})")))
+                    .chain(ops.map(|op| format!("({length} {op} {axis})")));
+                    for (query, bit) in queries.zip(bits.bytes()) {
+                        let condition = dui_css::cascade::media_condition(&query);
+                        let expected = bit == b'1';
+                        assert!(condition.unsupported.is_empty(), "{query}");
+                        assert_eq!(
+                            media_state(&condition, Some(viewport), None).0,
+                            if expected { Tri::Yes } else { Tri::No },
+                            "{query}"
+                        );
+                        assert_eq!(
+                            crate::media_query::media_query_matches(&query, viewport),
+                            Some(expected),
+                            "{query}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn reversed_media_ranges_handle_both_directions_and_unknowns() {
+    let viewport = crate::options::Viewport {
+        width: 390.0,
+        height: Some(844.0),
+        initial_font_size: 16.0,
+        media: Default::default(),
+        color_scheme: None,
+    };
+    for (query, expected) in [
+        ("(292pt < width <= 292.51pt)", Some(true)),
+        ("(292.51pt >= width > 292pt)", Some(true)),
+        ("(292.5pt > width > 292pt)", Some(false)),
+        ("not all and (292.5pt >= width)", Some(false)),
+        ("not (292.5pt > width)", Some(true)),
+        ("(292pt < width > 310pt)", None),
+        ("(292pt == width)", None),
+        ("(292pt <= unknown)", None),
+    ] {
+        assert_eq!(
+            crate::media_query::media_query_matches(query, viewport),
+            expected,
+            "{query}"
+        );
+    }
+}
+
+#[test]
+fn extracted_media_ranges_keep_every_bound_until_the_viewport_is_known() {
+    let viewport = crate::options::Viewport {
+        width: 390.,
+        height: Some(844.),
+        initial_font_size: 16.,
+        color_scheme: None,
+        media: Default::default(),
+    };
+    for (query, expected) in [
+        ("(292.5pt >= width)", Tri::Yes),
+        ("(291.75pt < width <= 292.50975pt)", Tri::Yes),
+        ("(293.25pt > width > 292.5pt)", Tri::No),
+        ("(633.00975pt = height)", Tri::Yes),
+        ("(-1pt < width <= 293.25pt)", Tri::Yes),
+        ("(min-width:293.25pt) and (min-width:291.75pt)", Tri::No),
+        ("(min-width:291.75pt) and (min-width:293.25pt)", Tri::No),
+        ("(max-height:632.25pt) and (max-height:844px)", Tri::No),
+        ("(min-width:293.25pt) and (min-width:24.375em)", Tri::No),
+        ("(width > 390px) and (min-width:292.50975pt)", Tri::No),
+        ("(min-width:calc(292.5pt + 1px))", Tri::No),
+        ("(calc(1px + 292.5pt) > width)", Tri::Yes),
+        ("(min-width:calc(292.5pt + 1em))", Tri::Maybe),
+        ("(292.5pt < width > 300pt)", Tri::Maybe),
+    ] {
+        let css = format!("main{{color:red}}@media {query}{{main{{color:blue}}}}");
+        let file = dui_css::StylesheetFile::parse("built.css", css).expect("parse");
+        let rules = dui_css::parse_file(&file).model.rules;
+        assert_eq!(rules.len(), 2, "{query}");
+        let condition = &rules[1].when[0];
+        assert_eq!(condition.query, query);
+        let (state, reasons) = media_state(condition, Some(viewport), None);
+        assert_eq!(state, expected, "{query}: {reasons:?}");
+        assert_eq!(media_state(condition, None, None).0, Tri::Maybe, "{query}");
+    }
+}

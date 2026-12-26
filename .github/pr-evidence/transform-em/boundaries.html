@@ -1,0 +1,28 @@
+<!DOCTYPE html><meta charset="utf-8"><body><script>
+const rows = [];
+for (const [width,height] of [[390,844],[1440,920]]) {
+  const frame=document.createElement("iframe");
+  frame.width=width;frame.height=height;document.body.append(frame);
+  const w=frame.contentWindow;
+  for (const axis of ["width","height"]) {
+    const actual=axis==="width"?w.innerWidth:w.innerHeight;
+    for (const unit of ["pt","px","em"]) {
+      for (const d of [-.9,-.5,-.04,-.02,-.016,-.015626,-.015625,-.015624,-.015,-.013333,-.01,-.0078,-.001,0,.001,.0078,.01,.013333,.015,.015624,.015625,.015626,.016,.02,.04,.5,.9]) {
+        const v=actual+d;
+        const bound=(unit==="pt"?v*.75:unit==="px"?v:v/16)+unit;
+        const queries=["min-"+axis+":"+bound,"max-"+axis+":"+bound,...[">=",">","=","<","<="].map(op=>axis+" "+op+" "+bound),...[">=",">","=","<","<="].map(op=>bound+" "+op+" "+axis)];
+        const css=w.document.createElement("style");
+        css.textContent=queries.map((q,i)=>"@media ("+q+") {body{--test"+i+":1}}").join("\n");
+        w.document.head.append(css);
+        const style=w.getComputedStyle(w.document.body);
+        const bits=queries.map(q=>Number(w.matchMedia("("+q+")").matches)).join("");
+        const rules=queries.map((_,i)=>Number(style.getPropertyValue("--test"+i)==="1")).join("");
+        rows.push([axis,actual,unit,d,bound,bits,rules].join("\t"));
+        css.remove();
+      }
+    }
+  }
+  frame.remove();
+}
+document.body.textContent="BEGIN\n"+rows.join("\n")+"\nEND";
+</script>

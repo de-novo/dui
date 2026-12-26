@@ -3,113 +3,8 @@
 use super::evidence::Tri;
 use crate::options::{MediaEnvironment, Viewport};
 use dui_core::source_model as sm;
+use dui_css::evaluation::media_length_px;
 use serde_json::Value;
-
-fn length_px(length: &sm::Length, initial_font_size: f64) -> Option<f64> {
-    match length.unit {
-        sm::LengthUnit::Px | sm::LengthUnit::Pt | sm::LengthUnit::Dp => Some(length.value),
-        sm::LengthUnit::Rem | sm::LengthUnit::Em => Some(length.value * initial_font_size),
-        _ => None,
-    }
-}
-
-fn width_query_state(
-    query: &str,
-    viewport: Option<Viewport>,
-    initial_font_size: f64,
-) -> Option<Tri> {
-    // A negated media type inverts the whole query. Accept a single
-    // parenthesized legacy width feature, never a prefix of a conjunction.
-    if let Some((prefix, feature)) = query.split_once('(')
-        && prefix
-            .split_ascii_whitespace()
-            .map(str::to_ascii_lowercase)
-            .eq(["not", "all", "and"].map(String::from))
-        && let Some((name, value)) = feature.trim_end().strip_suffix(')')?.split_once(':')
-    {
-        let min = match name.trim().to_ascii_lowercase().as_str() {
-            "min-width" => true,
-            "max-width" => false,
-            _ => return None,
-        };
-        let length = dui_css::value::numeric_length(&value.to_ascii_lowercase())?;
-        let px = length_px(&length, initial_font_size).filter(|v| v.is_finite())?;
-        return Some(match viewport {
-            None => Tri::Maybe,
-            Some(v) if (min && v.width < px) || (!min && v.width > px) => Tri::Yes,
-            Some(_) => Tri::No,
-        });
-    }
-    let compact = query
-        .chars()
-        .filter(|character| !character.is_ascii_whitespace())
-        .collect::<String>()
-        .to_ascii_lowercase();
-    let (negated, compact) = if let Some(rest) = compact.strip_prefix("notalland") {
-        (true, rest)
-    } else if let Some(rest) = compact.strip_prefix("alland") {
-        (false, rest)
-    } else {
-        (false, compact.as_str())
-    };
-    let legacy_inner = compact
-        .strip_prefix("not(")
-        .and_then(|rest| rest.strip_suffix(')'));
-    let (negated, compact) = if let Some(inner) = legacy_inner {
-        (!negated, inner)
-    } else {
-        (negated, compact)
-    };
-    let (operator, value_text) = if let Some(inner) = compact
-        .strip_prefix("(width")
-        .and_then(|rest| rest.strip_suffix(')'))
-    {
-        if let Some(rest) = inner.strip_prefix(">=") {
-            (">=", rest)
-        } else if let Some(rest) = inner.strip_prefix("<=") {
-            ("<=", rest)
-        } else if let Some(rest) = inner.strip_prefix('>') {
-            (">", rest)
-        } else {
-            ("<", inner.strip_prefix('<')?)
-        }
-    } else if let Some(rest) = compact.strip_prefix("min-width:") {
-        (">=", rest)
-    } else {
-        ("<=", compact.strip_prefix("max-width:")?)
-    };
-    let unit = if value_text.ends_with("rem") {
-        sm::LengthUnit::Rem
-    } else if value_text.ends_with("em") {
-        sm::LengthUnit::Em
-    } else if value_text.ends_with("px") {
-        sm::LengthUnit::Px
-    } else {
-        return None;
-    };
-    let digits = value_text
-        .trim_end_matches("rem")
-        .trim_end_matches("em")
-        .trim_end_matches("px");
-    let value = digits.parse::<f64>().ok()?;
-    let length = sm::Length { value, unit };
-    let px = length_px(&length, initial_font_size)?;
-    let mut state = if let Some(viewport) = viewport {
-        let matched = match operator {
-            ">=" => viewport.width >= px,
-            "<=" => viewport.width <= px,
-            ">" => viewport.width > px,
-            _ => viewport.width < px,
-        };
-        if matched { Tri::Yes } else { Tri::No }
-    } else {
-        Tri::Maybe
-    };
-    if negated {
-        state = state.not();
-    }
-    Some(state)
-}
 
 /// Evaluate the media-type conjunct of a simple query for the screen medium used by
 /// expansion. Media Queries 4 §3.1 makes every media type except `all` and `screen`
@@ -197,49 +92,36 @@ pub(crate) fn media_state(
 ) -> (Tri, Vec<String>) {
     let logic_evidence = format!("media-logic:{}", condition.query);
     if condition.unsupported == [logic_evidence.as_str()]
-        && let Some(answer) = negated_preference_state(&condition.query, viewport, color_scheme)
+        && let Some(answer) = negated_feature_state(&condition.query, viewport, color_scheme)
             .or_else(|| negated_media_type_state(&condition.query))
             .or_else(|| query_list_state(condition, viewport, color_scheme))
     {
         return answer;
     }
     let initial_font_size = viewport.map_or(16.0, |viewport| viewport.initial_font_size);
-    let parsed_width = width_query_state(&condition.query, viewport, initial_font_size);
     let mut all = Conjunction {
         state: Tri::Yes,
         reasons: Vec::new(),
     };
-    // `not` negates the whole query, not only its media type. When the width parser can
-    // evaluate that negated query, its result already includes the type fact; applying the
-    // conservative type-only answer as another conjunct would erase that proof.
-    let negated = || {
-        let query = condition.query.trim_start().to_ascii_lowercase();
-        query.starts_with("not ")
-    };
-    if parsed_width.is_none() || !negated() {
-        all.and(screen_media_type_state(&condition.query));
-    }
-    match parsed_width {
-        Some(width) => all.and(width),
-        None => {
-            let width = viewport.map(|viewport| viewport.width);
-            for (name, limit) in [
-                ("min-width", &condition.min_width),
-                ("max-width", &condition.max_width),
-            ] {
-                if let Some(limit) = limit {
-                    all.require(within_limit(name, limit, width, initial_font_size));
-                }
-            }
-        }
-    }
+    all.and(screen_media_type_state(&condition.query));
+    let width = viewport.map(|viewport| viewport.width);
     let height = viewport.and_then(|viewport| viewport.height);
-    for (name, limit) in [
-        ("min-height", &condition.min_height),
-        ("max-height", &condition.max_height),
-    ] {
-        if let Some(limit) = limit {
-            all.require(within_limit(name, limit, height, initial_font_size));
+    let limits = dui_css::cascade::media_limits(condition);
+    let dimensions = [
+        ("min-width", width),
+        ("max-width", width),
+        ("min-height", height),
+        ("max-height", height),
+    ];
+    for ((name, actual), bounds) in dimensions.into_iter().zip(limits) {
+        for (limit, strict) in bounds {
+            all.require(within_limit(
+                name,
+                &limit,
+                strict,
+                actual,
+                initial_font_size,
+            ));
         }
     }
     require_media_environment(&mut all, condition, viewport.map(|viewport| viewport.media));
@@ -265,9 +147,6 @@ pub(crate) fn media_state(
     }
     let mut unsupported = Vec::new();
     for item in &condition.unsupported {
-        if parsed_width.is_some() && *item == logic_evidence {
-            continue;
-        }
         match device_feature_matches(item, viewport) {
             Some(true) => {}
             Some(false) => return (Tri::No, Vec::new()),
@@ -286,26 +165,37 @@ pub(crate) fn media_state(
     (all.state, all.reasons)
 }
 
-/// Only negate one complete preference feature. Do not reverse a partial result for compound
-/// or unsupported media logic.
-fn negated_preference_state(
+/// Reuse the positive feature's typed bounds for both forms of negation.
+/// Never invert a partial answer for a conjunction or an unsupported function.
+fn negated_feature_state(
     query: &str,
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
 ) -> Option<(Tri, Vec<String>)> {
-    let (negation, arm) = query.trim().split_once(char::is_whitespace)?;
-    let arm = arm.trim();
-    let feature = arm.strip_prefix('(')?.strip_suffix(')')?;
-    if !negation.eq_ignore_ascii_case("not") || feature.contains(['(', ')', ',']) {
+    let (prefix, rest) = query.split_once('(')?;
+    let mut words = prefix.split_ascii_whitespace();
+    if !words.next()?.eq_ignore_ascii_case("not") {
         return None;
     }
-    let single = dui_css::cascade::media_condition(arm);
+    let simple = words.clone().next().is_none();
+    if !simple && !words.map(str::to_ascii_lowercase).eq(["all", "and"]) {
+        return None;
+    }
+    let feature = rest.trim_end().strip_suffix(')')?;
+    if feature.contains(['(', ')', ',']) {
+        return None;
+    }
+    let single = dui_css::cascade::media_condition(&query[prefix.len()..]);
+    let is_dimension = single.min_width.is_some()
+        || single.max_width.is_some()
+        || single.min_height.is_some()
+        || single.max_height.is_some();
     let is_preference = single.color_scheme.is_some()
         || single.prefers_contrast.is_some()
         || single.forced_colors.is_some()
         || single.boolean_features == ["forced-colors"]
         || single.boolean_features == ["prefers-contrast"];
-    (single.unsupported.is_empty() && is_preference).then(|| {
+    (single.unsupported.is_empty() && (is_dimension || (simple && is_preference))).then(|| {
         let (state, evidence) = media_state(&single, viewport, color_scheme);
         (state.not(), evidence)
     })
@@ -382,18 +272,20 @@ fn query_list_state(
 fn within_limit(
     name: &str,
     limit: &sm::Length,
+    strict: bool,
     actual: Option<f64>,
     initial_font_size: f64,
 ) -> Result<bool, String> {
     let (side, axis) = name.split_at("min-".len());
     let actual = actual.ok_or_else(|| format!("viewport {axis} is not available"))?;
-    let limit = length_px(limit, initial_font_size)
+    let limit = media_length_px(limit, initial_font_size)
         .ok_or_else(|| format!("media {name} unit is not compile-time evidence"))?;
-    Ok(if side == "min-" {
-        actual >= limit
-    } else {
-        actual <= limit
-    })
+    Ok(dui_css::evaluation::media_limit_matches(
+        actual,
+        limit,
+        side == "min-",
+        strict,
+    ))
 }
 
 /// The features of the output device and of the user's preferences.
@@ -513,7 +405,7 @@ pub(super) fn style_condition_state(
         let Some(bound) = bound else {
             continue;
         };
-        let bound_state = match (viewport, length_px(bound, initial_font_size)) {
+        let bound_state = match (viewport, media_length_px(bound, initial_font_size)) {
             (Some(viewport), Some(px)) => {
                 let matched = if is_min {
                     viewport.width >= px
