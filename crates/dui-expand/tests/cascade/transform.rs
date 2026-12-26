@@ -894,3 +894,26 @@ fn transform_em_uses_inline_font_competition_even_when_selectors_match_identical
         );
     }
 }
+
+#[test]
+fn transform_em_stays_unresolved_when_the_owner_font_winner_is_conditional() {
+    let source = keyframe_var_source(
+        "main { font-size: 18px; translate: 1em }
+         @media (min-width: 600px) { main { font-size: 32px } }
+         .panel { font-size: 50px; translate: inherit }",
+    );
+    let unknown = expand(&source, None);
+    let panel = target(&unknown.model);
+    assert!(
+        matches!(transform(&panel), Some(sm::StyleValue::Unresolved { .. })),
+        "{:?}",
+        transform(&panel)
+    );
+    for (width, px) in [(390.0, 18), (1440.0, 32)] {
+        let known = expand(&source, Some(width));
+        assert_eq!(
+            transform(&target(&known.model)).cloned(),
+            compiled_transform(&format!(".panel {{translate: {px}px}}"))
+        );
+    }
+}
