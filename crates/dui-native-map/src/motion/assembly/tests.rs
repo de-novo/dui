@@ -51,3 +51,51 @@ fn views_with_ambiguous_names_match_in_the_next_pass() {
     assert_eq!(list[0].string("phase"), Some("exit"));
     assert!(yes(&list[1], "stays"));
 }
+
+#[test]
+fn endpoints_keep_the_first_missing_easing_and_every_interior_frame() {
+    let plan = read(
+        Action::Endpoints,
+        r#"[{"offset":0},{"offset":0},{"offset":0.4},{"offset":1,"defined":true}]"#,
+    )
+    .expect("frame plan");
+    assert!(yes(&plan, "start"));
+    assert!(no(&plan, "end"));
+    assert_eq!(plan.at("easing"), &n(0.));
+    assert_eq!(plan.at("indices"), &numbers([2., 3.]));
+}
+#[test]
+fn resize_distinguishes_explicit_disable_and_suffix_exclusions() {
+    for (name, disabled, resize) in [
+        ("Slide", false, true),
+        ("Slide", true, false),
+        ("Fade.None", false, false),
+    ] {
+        let result = Action::Resize
+            .read(&obj([
+                ("disabled", F::Bool(disabled)),
+                ("rule", obj([("unless", obj([("move", text("none"))]))])),
+                ("names", obj([("move", text(name))])),
+            ]))
+            .expect("resize");
+        assert_eq!(result, F::Bool(resize));
+    }
+}
+#[test]
+fn stack_order_needs_both_phases_only_when_indices_differ() {
+    let mut v = obj([("target", n(0.)), ("phases", F::List(vec![text("enter")]))]);
+    assert_eq!(Action::Stack.read(&v), Ok(obj([])));
+    v.put("initial", n(3.));
+    assert!(
+        Action::Stack
+            .read(&v)
+            .expect_err("missing exit")
+            .contains("both")
+    );
+    v.put(
+        "phases",
+        F::List(vec![text("enter"), text("enter"), text("exit")]),
+    );
+    let plan = Action::Stack.read(&v).expect("ordered");
+    assert!(plan.has("0") && !plan.has("1") && plan.has("2"));
+}

@@ -72,3 +72,25 @@ fn unknown_modes_and_patterns_have_no_substitute() {
         Some("short")
     );
 }
+
+#[test]
+fn presentation_keeps_selection_width_and_prefers_date_columns() {
+    let plan=read(Action::Display,r#"{"rule":{"texts":{"name":{"isSelected":true,"unset":"empty"}},"wheels":{"columns":{}},"timer":{},"clock":{},"order":[]},"lengths":{"name":5},"localized":true,"hour":true,"seconds":true,"separator":"h"}"#).expect("display");
+    assert_eq!(
+        plan.at("parts").items(),
+        [text("clock"), text("dateWheels"), text("timerWheels")]
+    );
+    assert_eq!(
+        plan.at("header").at("selected").at("ranges").items(),
+        [F::List(vec![num(0.), num(5.)])]
+    );
+    assert_eq!(n(plan.at("header").at("numbers"), "name-unset"), Some(1.));
+    assert_eq!(n(plan.at("marks"), "wide-separator"), Some(1.));
+}
+#[test]
+fn entered_time_failure_takes_precedence_over_selection() {
+    let plan=read(Action::Display,r#"{"rule":{"entered":"time","fails":"invalid","texts":{"name":{"isSelected":true}}},"lengths":{"name":2},"entered":true,"empty":true}"#).expect("display");
+    assert!(yes(&plan, "empty"));
+    assert!(!plan.at("header").has("selected"));
+    assert_eq!(plan.at("states").items(), [text("invalid")]);
+}

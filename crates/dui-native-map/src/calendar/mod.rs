@@ -3,6 +3,7 @@
 use crate::{FactValue as F, foundation::number::js_text};
 use serde::Deserialize;
 
+mod display;
 mod grid;
 mod presentation;
 mod values;
@@ -25,6 +26,7 @@ pub enum Action {
     Wheels,
     Numbers,
     Rule,
+    Display,
     Range,
     Shown,
     Skeleton,
@@ -49,6 +51,7 @@ impl Action {
             Self::Years => grid::years(v),
             Self::Wheels => wheels::columns(v),
             Self::Numbers => wheels::numbers(v),
+            Self::Display => display::plan(v),
             Self::Rule => presentation::rule(v),
             Self::Range => presentation::range(v),
             Self::Shown => presentation::shown(v),

@@ -9,7 +9,19 @@ fn overlay(base: &mut F, patch: &F) {
 }
 
 pub(super) fn rule(v: &F) -> Option<F> {
-    let control = v.field("control")?;
+    static FORMATS: std::sync::LazyLock<serde_json::Result<F>> = std::sync::LazyLock::new(|| {
+        serde_json::from_str(include_str!(
+            "../../../../rules/input/calendar-formats.v1.json"
+        ))
+    });
+    let control = v.field("control").or_else(|| {
+        FORMATS
+            .as_ref()
+            .ok()?
+            .at("controls")
+            .at(v.string("group")?)
+            .field(v.string("kind")?)
+    })?;
     let out = v
         .string("variant")
         .and_then(|s| control.at("variants").field(s))
