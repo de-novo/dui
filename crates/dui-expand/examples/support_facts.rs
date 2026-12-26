@@ -110,10 +110,42 @@ fn collect_effective_model_properties(
     }
 }
 
+// The cascade keeps some winning longhands whole until the final composition
+// pass. They are effective inputs, never direct projected declarations.
+// Work from the actual input name here, before any shorthand reset expansion.
+fn composed_properties(css_property: &str, out: &mut BTreeSet<sm::StyleProperty>) {
+    let name = dui_css::legacy::canonical_property_name(css_property);
+    let targets = dui_css::simple_shorthand::targets(name).unwrap_or_default();
+    for &(longhand, property) in dui_css::simple::SPLIT_CSS {
+        if longhand == name {
+            out.insert(property);
+        }
+    }
+
+    // The motion converter emits a fixed set of fields per longhand. Ask
+    // the converter for that shape using the grammar's own default value.
+    // Only an explicit longhand or its writing shorthand can own the fields.
+    for &longhand in dui_css::motion::CSS_PROPERTIES {
+        if (longhand == name || targets.contains(&longhand))
+            && let Some(facts) = dui_css::property_values::facts(longhand)
+            && let Some(parts) = dui_css::motion::split(longhand, &facts.initial)
+        {
+            out.extend(parts.into_iter().map(|(property, _)| property));
+        }
+    }
+
+    // Only caps requests reach compose_font_variant_caps. A feature
+    // setting such as "smcp" never requests synthetic small capitals.
+    if matches!(name, "font-variant-caps" | "font-variant" | "font") {
+        out.insert(sm::StyleProperty::FontVariantCaps);
+    }
+}
+
 fn effective_model_properties(css_property: &str) -> Vec<sm::StyleProperty> {
     let mut seen = BTreeSet::new();
     let mut out = BTreeSet::new();
     collect_effective_model_properties(css_property, &mut seen, &mut out);
+    composed_properties(css_property, &mut out);
     out.into_iter().collect()
 }
 
@@ -181,4 +213,80 @@ fn run() -> Result<(), Box<dyn Error>> {
 
 fn main() -> Result<(), Box<dyn Error>> {
     run()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use sm::StyleProperty as P;
+
+    #[test]
+    fn composed_winners_are_effective_only() {
+        for &(name, property) in dui_css::simple::SPLIT_CSS {
+            assert_eq!(dui_css::simple::source_css_property(property), Some(name));
+            assert!(
+                effective_model_properties(name).contains(&property),
+                "{property:?}"
+            );
+            assert!(!dui_expand::model_properties_for_css_property(name).contains(&property));
+        }
+        for alias in ["perspective-origin", "-webkit-perspective-origin"] {
+            let properties = effective_model_properties(alias);
+            assert!(properties.contains(&P::PerspectiveOriginX));
+            assert!(properties.contains(&P::PerspectiveOriginY));
+        }
+        for name in ["font", "font-variant", "font-variant-caps"] {
+            assert!(effective_model_properties(name).contains(&P::FontVariantCaps));
+        }
+        for name in [
+            "font-feature-settings",
+            "-webkit-font-feature-settings",
+            "font-kerning",
+            "font-variant-ligatures",
+            "font-optical-sizing",
+        ] {
+            assert!(!effective_model_properties(name).contains(&P::FontVariantCaps));
+        }
+        assert!(!effective_model_properties("font-optical-sizing").contains(&P::FontOpticalSize));
+        assert!(!effective_model_properties("font").contains(&P::FontSizeAdjust));
+    }
+
+    #[test]
+    fn no_new_owners_for_resets_or_unknown_names() {
+        for name in [
+            "all",
+            "",
+            "unknown",
+            "-webkit-perspective-origin-x",
+            "font-variant-other",
+        ] {
+            let mut owners = BTreeSet::new();
+            composed_properties(name, &mut owners);
+            assert!(owners.is_empty(), "{name}: {owners:?}");
+            let mut earlier = BTreeSet::new();
+            collect_effective_model_properties(name, &mut BTreeSet::new(), &mut earlier);
+            assert_eq!(
+                effective_model_properties(name),
+                earlier.into_iter().collect::<Vec<_>>()
+            );
+        }
+    }
+
+    #[test]
+    fn motion_fields_match_non_default_values() {
+        for (name, value) in [
+            ("offset-path", "path('M0 0 L20 20')"),
+            ("offset-rotate", "reverse 20deg"),
+            ("offset-anchor", "10% 35%"),
+            ("offset-position", "5px 6px"),
+        ] {
+            let mut own = BTreeSet::new();
+            composed_properties(name, &mut own);
+            let parts = dui_css::motion::split(name, value).expect("valid motion value");
+            assert_eq!(own, parts.into_iter().map(|(p, _)| p).collect(), "{name}");
+            for property in own {
+                assert!(effective_model_properties("offset").contains(&property));
+            }
+        }
+    }
 }

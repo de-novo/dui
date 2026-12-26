@@ -27,6 +27,7 @@ mod outline;
 mod reflection;
 mod selectors;
 mod shadows;
+mod source_joins;
 mod style_evidence;
 mod substitution;
 mod support;
