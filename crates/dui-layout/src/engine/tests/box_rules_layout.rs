@@ -294,3 +294,44 @@ fn whole_points_put_the_baseline_on_the_rounded_ascents() {
         );
     }
 }
+
+#[test]
+fn explicit_leaf_baselines_align_directly_and_through_a_selected_child() {
+    let marker = |id: &str, distance| {
+        styled(
+            id,
+            &[
+                (P::Width, px(26.0)),
+                (P::Height, px(22.0)),
+                (P::FirstBaselineOffset, px(distance)),
+            ],
+            vec![],
+        )
+    };
+    for (index, expected) in [(0.0, [0.0, 10.0]), (1.0, [14.0, 0.0])] {
+        let column = styled(
+            "column",
+            &[
+                (P::Display, keyword("flex")),
+                (P::Direction, keyword("column")),
+                (P::BaselineChild, number(index)),
+                (P::Height, px(54.0)),
+            ],
+            vec![marker("a", 6.0), marker("b", 8.0)],
+        );
+        let mut root = element("root", "div", vec![marker("side", 16.0), column]);
+        root.style = vec![
+            declaration(P::Display, keyword("flex")),
+            declaration(P::Direction, keyword("row")),
+            declaration(P::AlignItems, keyword("baseline")),
+        ];
+        let tree = layout_test_tree(root);
+        assert_eq!(
+            ["side", "column"].map(|id| box_by_id(&tree, id).y),
+            expected
+        );
+        for id in ["a", "b", "side"] {
+            assert!(box_by_id(&tree, id).unresolved.is_empty());
+        }
+    }
+}
