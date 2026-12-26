@@ -65,8 +65,16 @@ impl Scene {
             [default(screen, "x", 0.)?, default(screen, "y", 0.)?]
         };
         let [aw, ah] = size(aligned.unwrap_or(screen)).ok_or(why)?;
-        let fits = (aw / sw).min(ah / sh);
+        // f64::min and max discard a single NaN, whereas a zero divided
+        // by zero prevents the original rectangle from defining a scale.
         let enter = v.string("phase") == Some("enter");
+        if (aw / sw).is_nan()
+            || (ah / sh).is_nan()
+            || (enter && ((sw / w).is_nan() || (sh / h).is_nan()))
+        {
+            return Err(INVALID.into());
+        }
+        let fits = (aw / sw).min(ah / sh);
         let unit = if enter { 1. / (sw / w).max(sh / h) } else { 1. };
         let small = End {
             center: [x + sw / 2., y + sh / 2.],
@@ -135,6 +143,9 @@ impl Scene {
     fn shrinking(&self, spring: &F, most: f64, seconds: f64, sin_cos: SinCos) -> Read<Vec<Moment>> {
         const FRAME: f64 = 1. / 60.;
         let count = (seconds / FRAME).ceil() as usize;
+        if count == 0 {
+            return Err(INVALID.into());
+        }
         if count > MAX_FRAMES / 8 {
             return Err(LIMIT.into());
         }

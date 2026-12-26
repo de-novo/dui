@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { nativeMotion } from "./motion-facts.mjs";
-import { ruleOf } from "./motion-table.mjs";
+import { ruleOf, widgetPlan } from "./motion-table.mjs";
 import { zoomEffects } from "./motion-zooms.mjs";
 
 const rule = ruleOf("ios", "transitions", "NavigationTransition.zoom");
@@ -74,4 +74,29 @@ test("one bad child rejects its set without losing the next motion", () => {
   assert.equal(animations.length, 1);
   assert.equal(animations[0].location, alpha.from.location);
   assert.deepEqual(unresolved, [{ ...set.from, reason: "A motion value is not known: fromXScale" }]);
+});
+
+test("widget bindings keep opaque handles and distinguish a missing timing from an override", () => {
+  const widget = { platform: "Compose", type: "AnimatedContent" };
+  const plan = (args) => widgetPlan({ ...widget, arguments: args }).values;
+  assert.equal(plan({}).sizeAnimationSpec.type, "AnimatedContentDefaults.SizeAnimationSpec");
+  for (const value of [undefined, null, node, () => 42]) {
+    const values = plan({ sizeAnimationSpec: value });
+    assert.ok(Object.hasOwn(values, "sizeAnimationSpec"));
+    assert.equal(values.sizeAnimationSpec, value);
+  }
+});
+
+test("indeterminate zoom scale fails before shade resolution", () => {
+  const size = { ...context.size, width: 0 };
+  const source = { ...context.source, width: 0 };
+  assert.throws(() => zoomEffects(rule, {}, "enter", { ...context, size, source }), /finite numbers/);
+});
+
+test("an invalid edge fraction and an array length preserve their numeric observations", () => {
+  const extend = effect("extend", { duration: 12, fromExtendBottom: {}, toExtendTop: [1] });
+  const { animations } = nativeMotion([extend], { target: "screen" });
+  const [start, end] = animations[0].tracks[0].keyframes;
+  assert.ok(Number.isNaN(start.value.operations[0].bottom.value));
+  assert.equal(end.value.operations[0].top.value, 1);
 });

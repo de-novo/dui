@@ -133,3 +133,41 @@ pub(super) fn stack(v: &F) -> Read<F> {
     }
     Ok(out)
 }
+
+// Special widgets own their input language. In particular a custom
+// handler can accept arguments which the general phase binder rejects.
+// Select it before binding and select a reverse rule only after binding.
+pub(super) fn widget(v: &F) -> Read<F> {
+    let platform = v.string("platform").unwrap_or_default();
+    let rule = crate::motion::rule(platform, "widgets", name(v))?
+        .ok_or_else(|| gap("The widget has no motion rule", name(v)))?;
+    if let Some(reason) = rule.string("open") {
+        return Err(gap(reason, name(v)));
+    }
+    let handler = [
+        "animates", "mark", "level", "marquee", "glow", "stretch", "bounce", "raises", "holds",
+        "flies", "pulled", "splash", "sparkle", "progress",
+    ]
+    .into_iter()
+    .find(|k| truth(rule.at(k)))
+    .unwrap_or("phases");
+    let mut out = if matches!(handler, "bounce" | "progress" | "phases") {
+        crate::motion::arguments::plan(&obj([
+            ("rule", rule.clone()),
+            ("given", v.at("given").clone()),
+        ]))?
+    } else {
+        obj([])
+    };
+    if handler == "phases" {
+        out.assign("among", rule.field("among"));
+    }
+    let way = if handler == "phases" && yes(v, "backwards") && truth(rule.at("back")) {
+        rule.at("back").clone()
+    } else {
+        rule
+    };
+    out.put("handler", text(handler));
+    out.put("rule", way);
+    Ok(out)
+}

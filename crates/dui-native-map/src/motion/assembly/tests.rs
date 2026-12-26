@@ -99,3 +99,28 @@ fn stack_order_needs_both_phases_only_when_indices_differ() {
     let plan = Action::Stack.read(&v).expect("ordered");
     assert!(plan.has("0") && !plan.has("1") && plan.has("2"));
 }
+
+#[test]
+fn custom_widgets_select_their_reader_before_generic_argument_validation() {
+    let custom = read(
+        Action::Widget,
+        r#"{"platform":"ios","type":"UITextCursorView","given":{"opaque":false}}"#,
+    )
+    .expect("cursor");
+    assert_eq!(custom.string("handler"), Some("mark"));
+    assert!(!custom.has("values"));
+    let general = read(
+        Action::Widget,
+        r#"{"platform":"Compose","type":"AnimatedContent","given":{"opaque":false}}"#,
+    )
+    .expect_err("unknown argument");
+    assert!(general.ends_with(": opaque"));
+    let reverse = read(
+        Action::Widget,
+        r#"{"platform":"Flutter","type":"AnimatedCrossFade","backwards":true,"given":{}}"#,
+    )
+    .expect("reverse");
+    assert_eq!(reverse.string("handler"), Some("phases"));
+    assert!(reverse.at("rule").has("enter"));
+    assert!(!reverse.at("rule").has("back"));
+}

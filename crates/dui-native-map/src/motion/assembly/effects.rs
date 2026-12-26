@@ -74,7 +74,7 @@ impl Resource<'_> {
             let key = format!("{end}Extend{side}");
             let value = self.read(&key, &n(0.), false)?;
             let (amount, unit) = if let Some(unit) = value.string("unit") {
-                (num(&value, "value", 0.), unit)
+                (num(&value, "value", f64::NAN), unit)
             } else if value.is_object() {
                 let dimension = size
                     .at(axis)
@@ -82,27 +82,29 @@ impl Resource<'_> {
                     .ok_or("The size of the window is not known")?;
                 (num(&value, "fraction", f64::NAN) * dimension, "px")
             } else {
-                (coerced(&value), "px")
+                (
+                    value
+                        .number()
+                        .or_else(|| self.scalars.at(&key).number())
+                        .unwrap_or(f64::NAN),
+                    "px",
+                )
             };
             let positive = if amount < 0. { 0. } else { amount };
+            let length = if positive.is_finite() {
+                n(positive)
+            } else {
+                obj([("nonFinite", text(&js_text(positive)))])
+            };
             op.put(
                 &side.to_lowercase(),
-                obj([("value", n(positive)), ("unit", text(unit))]),
+                obj([("value", length), ("unit", text(unit))]),
             );
         }
         Ok(obj([
             ("kind", text("filters")),
             ("operations", F::List(vec![op])),
         ]))
-    }
-}
-fn coerced(value: &F) -> f64 {
-    if value == &F::Bool(true) {
-        1.
-    } else if value == &F::Bool(false) {
-        0.
-    } else {
-        value.number().unwrap_or(f64::NAN)
     }
 }
 pub(super) fn effect(v: &F) -> Read<F> {

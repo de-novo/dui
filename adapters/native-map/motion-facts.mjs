@@ -41,7 +41,7 @@
 //   (motion-window-transitions.mjs), and `popupTransition`: an Android popup comes or goes by the
 //   transition of its style (motion-window-transitions.mjs).
 // `given` has the values that the source reads from the running application (motion-given.mjs).
-import { argumentsOf, gap, isRecord, MotionGap, motion, motionTable, own, prepare, ruleOf } from "./motion-table.mjs";
+import { widgetPlan, gap, isRecord, MotionGap, motion, motionTable, own, prepare, ruleOf } from "./motion-table.mjs";
 import { bodyMotion } from "./motion-bodies.mjs";
 import { withFadeCuts } from "./drawing.mts";
 import { removedAfter, withGiven } from "./motion-given.mjs";
@@ -253,31 +253,29 @@ function turns(rule, given) {
 
 function widget(fact, options) {
   const { platform, type, arguments: given } = fact;
-  const rule = ruleOf(platform, "widgets", type);
-  if (!rule) gap("The widget has no motion rule", type);
-  if (typeof rule.open === "string") gap(rule.open, type);
-  if (rule.animates) {
+  const { rule, handler, values, among } = widgetPlan(fact);
+  if (handler === "animates") {
     const inputs = fact.inputs ?? gap("The arguments the widget animates are not known", type);
     return change({ platform, inputs: inputs.map((name) => `${rule.animates}.${name}`), spec: { type: "ImplicitlyAnimatedWidget", arguments: given } });
   }
-  if (rule.mark) return [holding(platform, markMotion(platform, rule, given, { filled, trigger: fact.trigger, isShown: fact.isShown }))];
-  if (rule.level) return [levelMotion(platform, rule, given, { picture: fact.picture, filled, origin: options.transformOrigin, rtl: isRtl(options) })];
-  if (rule.marquee) return marqueeMotion(platform, rule, given, fact, isRtl(options)).map((animation) => holding(platform, animation));
-  if (rule.glow || rule.stretch) return overscrollMotion(platform, rule, given, fact);
-  if (rule.bounce) return bounceMotion(platform, argumentsOf(rule, given), fact, (zoomScale, to) => timingOf(platform, { type: rule.zooms, arguments: { zoomScale, to } }).timing);
-  if (rule.raises) return raisedMotion(platform, rule, given, fact);
-  if (rule.holds) return heldMotion(platform, rule, given, fact);
-  if (rule.flies) return flyingBarMotion(platform, rule, given, fact, isRtl(options));
-  if (rule.pulled) return pulledBarMotion(platform, rule, given, fact);
-  if (rule.splash) return splashMotion(platform, rule, given, { ...fact, filled }).map((animation) => holding(platform, animation));
-  if (rule.sparkle) return sparkleMotion(platform, rule, given, fact).map((animation) => holding(platform, animation));
-  if (rule.progress) return [progressMotion(platform, rule, argumentsOf(rule, given))];
-  const values = { ...argumentsOf(rule, given), ...(rule.among ? turns(rule.among, given) : {}) };
-  const way = fact.backwards && rule.back ? rule.back : rule;
-  const found = way.stack ? stacked(fact, way.stack, values, phases(fact, way, values, options)) : phases(fact, way, values, options);
-  if (!way.resize || takesSizeAtOnce(way.resize, values)) return found;
-  const spec = values[way.resize.timing] ?? filled(way.resize.timing, values);
-  return [...found, holding(platform, boxChange(platform, way.resize, values, spec, { ...options, rtl: isRtl(options), carrier: fact.carrier }))];
+  if (handler === "mark") return [holding(platform, markMotion(platform, rule, given, { filled, trigger: fact.trigger, isShown: fact.isShown }))];
+  if (handler === "level") return [levelMotion(platform, rule, given, { picture: fact.picture, filled, origin: options.transformOrigin, rtl: isRtl(options) })];
+  if (handler === "marquee") return marqueeMotion(platform, rule, given, fact, isRtl(options)).map((animation) => holding(platform, animation));
+  if (handler === "glow" || handler === "stretch") return overscrollMotion(platform, rule, given, fact);
+  if (handler === "bounce") return bounceMotion(platform, values, fact, (zoomScale, to) => timingOf(platform, { type: rule.zooms, arguments: { zoomScale, to } }).timing);
+  if (handler === "raises") return raisedMotion(platform, rule, given, fact);
+  if (handler === "holds") return heldMotion(platform, rule, given, fact);
+  if (handler === "flies") return flyingBarMotion(platform, rule, given, fact, isRtl(options));
+  if (handler === "pulled") return pulledBarMotion(platform, rule, given, fact);
+  if (handler === "splash") return splashMotion(platform, rule, given, { ...fact, filled }).map((animation) => holding(platform, animation));
+  if (handler === "sparkle") return sparkleMotion(platform, rule, given, fact).map((animation) => holding(platform, animation));
+  if (handler === "progress") return [progressMotion(platform, rule, values)];
+  if (among) Object.assign(values, turns(among, given));
+  const animations = phases(fact, rule, values, options);
+  const found = rule.stack ? stacked(fact, rule.stack, values, animations) : animations;
+  if (!rule.resize || takesSizeAtOnce(rule.resize, values)) return found;
+  const spec = values[rule.resize.timing] ?? filled(rule.resize.timing, values);
+  return [...found, holding(platform, boxChange(platform, rule.resize, values, spec, { ...options, rtl: isRtl(options), carrier: fact.carrier }))];
 }
 
 /** The order of the two contents while both show. The content that comes has the z-index of its
@@ -302,11 +300,16 @@ function effectTracks(platform, type, rule, args, context) {
     : [rule.from, rule.to, ...(rule.pivot ?? [])].flat();
   const given = Object.fromEntries(fields.map((name) => [name, args[name]]));
   const scalars = Object.fromEntries(Object.entries(given)
-    .filter(([, value]) => typeof value === "string")
+    .filter(([, value]) => typeof value === "string" || (rule.extends && !isRecord(value)))
     .map(([key, value]) => [key, Number(value)]));
   const { frames, pivot, tracks } = assemble("effect", {
     platform, type, rule, given, scalars, size: { width: context.size?.width, height: context.size?.height },
   });
+  if (rule.extends) {
+    for (const { value } of tracks[0].keyframes)
+      for (const length of Object.values(value.operations[0]))
+        if (length.value?.nonFinite) length.value = Number(length.value.nonFinite);
+  }
   if (tracks) return tracks;
   if (rule.part === "scale") return scaleTracks(platform, frames, pivot, context.origin);
   if (rule.part === "rotate") return rotateTracks(platform, frames, pivot, context.origin);
@@ -317,13 +320,15 @@ const TIMES = ["duration", "startOffset", "interpolator", "repeatCount", "repeat
 
 // A set gives its children the duration, the repeat mode and the fill it names, adds its
 // start offset, and shares its interpolator unless told otherwise.
-function childArguments(set, child) {
+function childrenOf(set) {
   const flags = Object.fromEntries(TIMES.map((key) => [key, set[key] !== undefined]));
   const plan = assemble("child", { ...flags, startOffset: !!set.startOffset, share: set.shareInterpolator !== false });
-  const merged = { ...child };
-  for (const name of plan.names) merged[name] = set[name];
-  if (plan.offset) merged.startOffset = set.startOffset + (child.startOffset ?? 0);
-  return merged;
+  return (child = {}) => {
+    const merged = { ...child };
+    for (const name of plan.names) merged[name] = set[name];
+    if (plan.offset) merged.startOffset = set.startOffset + (child.startOffset ?? 0);
+    return merged;
+  };
 }
 
 /** A child of a group with a layout animation starts its animation later by its `place`
@@ -338,7 +343,12 @@ function effect(fact, options) {
   const { platform, type, arguments: given = {}, children = [] } = fact;
   const rule = ruleOf(platform, "effects", type) ?? gap("The effect is not known", type);
   if (rule.open) gap(rule.open, type);
-  if (rule.group) return children.flatMap((child) => effect({ ...fact, children: undefined, ...child, arguments: childArguments(given, child.arguments ?? {}) }, options));
+  if (rule.group) {
+    const inherit = childrenOf(given);
+    return children.flatMap((child) => effect({
+      ...fact, children: undefined, ...child, arguments: inherit(child.arguments ?? {}),
+    }, options));
+  }
   const times = Object.fromEntries(TIMES.filter((name) => given[name] !== undefined).map((name) => [name, given[name]]));
   const { timing } = timingOf(platform, { type: "animation", arguments: times });
   return [{ trigger: fact.trigger, timing, tracks: effectTracks(platform, type, rule, given, contextOf(fact, options)) }];
