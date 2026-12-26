@@ -1,0 +1,126 @@
+{
+  "manifest": [
+    {
+      "name": "solo-bold",
+      "css": "@font-face{font-family:Solo;font-weight:400;font-style:normal;src:url(fonts/0.ttf)}@font-face{font-family:Complete;font-weight:400;font-style:normal;src:url(fonts/0.ttf)}@font-face{font-family:Complete;font-weight:700;font-style:normal;src:url(fonts/1.ttf)}@font-face{font-family:Complete;font-weight:400;font-style:italic;src:url(fonts/2.ttf)}@font-face{font-family:Complete;font-weight:700;font-style:italic;src:url(fonts/3.ttf)}@font-face{font-family:Single;font-weight:400;font-style:normal;src:url(fonts/single.ttf)}body{margin:0;padding:16px;color:#15264d;background:white;font:32px/64px Solo;font-weight:700}p{margin:0}.p-omitted{}.p-omitted p{}.p-disabled{}.p-disabled p{font-synthesis:none}.p-auto{}.p-auto p{font-synthesis-weight:auto;font-synthesis-style:auto}.p-inherit-none{font-synthesis:none}.p-inherit-none p{}.p-weight{font-synthesis:none}.p-weight p{font-synthesis-weight:auto}.p-style{font-synthesis:none}.p-style p{font-synthesis-style:auto}.p-initial{font-synthesis:none}.p-initial p{font-synthesis:initial}.p-unset{font-synthesis:none}.p-unset p{font-synthesis:unset}.p-oblique-only{font-synthesis:none}.p-oblique-only p{font-synthesis-style:oblique-only}.p-inherit{font-synthesis:none}.p-inherit p{font-synthesis:inherit}.p-weight-reset{font-synthesis:none}.p-weight-reset p{font-synthesis-weight:initial}.p-style-reset{font-synthesis:none}.p-style-reset p{font-synthesis-style:initial}\n"
+    },
+    {
+      "name": "solo-italic",
+      "css": "@font-face{font-family:Solo;font-weight:400;font-style:normal;src:url(fonts/0.ttf)}@font-face{font-family:Complete;font-weight:400;font-style:normal;src:url(fonts/0.ttf)}@font-face{font-family:Complete;font-weight:700;font-style:normal;src:url(fonts/1.ttf)}@font-face{font-family:Complete;font-weight:400;font-style:italic;src:url(fonts/2.ttf)}@font-face{font-family:Complete;font-weight:700;font-style:italic;src:url(fonts/3.ttf)}@font-face{font-family:Single;font-weight:400;font-style:normal;src:url(fonts/single.ttf)}body{margin:0;padding:16px;color:#15264d;background:white;font:32px/64px Solo;font-style:italic}p{margin:0}.p-omitted{}.p-omitted p{}.p-disabled{}.p-disabled p{font-synthesis:none}.p-auto{}.p-auto p{font-synthesis-weight:auto;font-synthesis-style:auto}.p-inherit-none{font-synthesis:none}.p-inherit-none p{}.p-weight{font-synthesis:none}.p-weight p{font-synthesis-weight:auto}.p-style{font-synthesis:none}.p-style p{font-synthesis-style:auto}.p-initial{font-synthesis:none}.p-initial p{font-synthesis:initial}.p-unset{font-synthesis:none}.p-unset p{font-synthesis:unset}.p-oblique-only{font-synthesis:none}.p-oblique-only p{font-synthesis-style:oblique-only}.p-inherit{font-synthesis:none}.p-inherit p{font-synthesis:inherit}.p-weight-reset{font-synthesis:none}.p-weight-reset p{font-synthesis-weight:initial}.p-style-reset{font-synthesis:none}.p-style-reset p{font-synthesis-style:initial}\n"
+    },
+    {
+      "name": "solo-both",
+      "css": "@font-face{font-family:Solo;font-weight:400;font-style:normal;src:url(fonts/0.ttf)}@font-face{font-family:Complete;font-weight:400;font-style:normal;src:url(fonts/0.ttf)}@font-face{font-family:Complete;font-weight:700;font-style:normal;src:url(fonts/1.ttf)}@font-face{font-family:Complete;font-weight:400;font-style:italic;src:url(fonts/2.ttf)}@font-face{font-family:Complete;font-weight:700;font-style:italic;src:url(fonts/3.ttf)}@font-face{font-family:Single;font-weight:400;font-style:normal;src:url(fonts/single.ttf)}body{margin:0;padding:16px;color:#15264d;background:white;font:32px/64px Solo;font-weight:700;font-style:italic}p{margin:0}.p-omitted{}.p-omitted p{}.p-disabled{}.p-disabled p{font-synthesis:none}.p-auto{}.p-auto p{font-synthesis-weight:auto;font-synthesis-style:auto}.p-inherit-none{font-synthesis:none}.p-inherit-none p{}.p-weight{font-synthesis:none}.p-weight p{font-synthesis-weight:auto}.p-style{font-synthesis:none}.p-style p{font-synthesis-style:auto}.p-initial{font-synthesis:none}.p-initial p{font-synthesis:initial}.p-unset{font-synthesis:none}.p-unset p{font-synthesis:unset}.p-oblique-only{font-synthesis:none}.p-oblique-only p{font-synthesis-style:oblique-only}.p-inherit{font-synthesis:none}.p-inherit p{font-synthesis:inherit}.p-weight-reset{font-synthesis:none}.p-weight-reset p{font-synthesis-weight:initial}.p-style-reset{font-synthesis:none}.p-style-reset p{font-synthesis-style:initial}\n"
+    },
+    {
+      "name": "solo-oblique",
+      "css": "@font-face{font-family:Solo;font-weight:400;font-style:normal;src:url(fonts/0.ttf)}@font-face{font-family:Complete;font-weight:400;font-style:normal;src:url(fonts/0.ttf)}@font-face{font-family:Complete;font-weight:700;font-style:normal;src:url(fonts/1.ttf)}@font-face{font-family:Complete;font-weight:400;font-style:italic;src:url(fonts/2.ttf)}@font-face{font-family:Complete;font-weight:700;font-style:italic;src:url(fonts/3.ttf)}@font-face{font-family:Single;font-weight:400;font-style:normal;src:url(fonts/single.ttf)}body{margin:0;padding:16px;color:#15264d;background:white;font:32px/64px Solo;font-style:oblique}p{margin:0}.p-omitted{}.p-omitted p{}.p-disabled{}.p-disabled p{font-synthesis:none}.p-auto{}.p-auto p{font-synthesis-weight:auto;font-synthesis-style:auto}.p-inherit-none{font-synthesis:none}.p-inherit-none p{}.p-weight{font-synthesis:none}.p-weight p{font-synthesis-weight:auto}.p-style{font-synthesis:none}.p-style p{font-synthesis-style:auto}.p-initial{font-synthesis:none}.p-initial p{font-synthesis:initial}.p-unset{font-synthesis:none}.p-unset p{font-synthesis:unset}.p-oblique-only{font-synthesis:none}.p-oblique-only p{font-synthesis-style:oblique-only}.p-inherit{font-synthesis:none}.p-inherit p{font-synthesis:inherit}.p-weight-reset{font-synthesis:none}.p-weight-reset p{font-synthesis-weight:initial}.p-style-reset{font-synthesis:none}.p-style-reset p{font-synthesis-style:initial}\n"
+    },
+    {
+      "name": "solo-regular",
+      "css": "@font-face{font-family:Solo;font-weight:400;font-style:normal;src:url(fonts/0.ttf)}@font-face{font-family:Complete;font-weight:400;font-style:normal;src:url(fonts/0.ttf)}@font-face{font-family:Complete;font-weight:700;font-style:normal;src:url(fonts/1.ttf)}@font-face{font-family:Complete;font-weight:400;font-style:italic;src:url(fonts/2.ttf)}@font-face{font-family:Complete;font-weight:700;font-style:italic;src:url(fonts/3.ttf)}@font-face{font-family:Single;font-weight:400;font-style:normal;src:url(fonts/single.ttf)}body{margin:0;padding:16px;color:#15264d;background:white;font:32px/64px Solo;font-style:normal}p{margin:0}.p-omitted{}.p-omitted p{}.p-disabled{}.p-disabled p{font-synthesis:none}.p-auto{}.p-auto p{font-synthesis-weight:auto;font-synthesis-style:auto}.p-inherit-none{font-synthesis:none}.p-inherit-none p{}.p-weight{font-synthesis:none}.p-weight p{font-synthesis-weight:auto}.p-style{font-synthesis:none}.p-style p{font-synthesis-style:auto}.p-initial{font-synthesis:none}.p-initial p{font-synthesis:initial}.p-unset{font-synthesis:none}.p-unset p{font-synthesis:unset}.p-oblique-only{font-synthesis:none}.p-oblique-only p{font-synthesis-style:oblique-only}.p-inherit{font-synthesis:none}.p-inherit p{font-synthesis:inherit}.p-weight-reset{font-synthesis:none}.p-weight-reset p{font-synthesis-weight:initial}.p-style-reset{font-synthesis:none}.p-style-reset p{font-synthesis-style:initial}\n"
+    },
+    {
+      "name": "complete-bold",
+      "css": "@font-face{font-family:Solo;font-weight:400;font-style:normal;src:url(fonts/0.ttf)}@font-face{font-family:Complete;font-weight:400;font-style:normal;src:url(fonts/0.ttf)}@font-face{font-family:Complete;font-weight:700;font-style:normal;src:url(fonts/1.ttf)}@font-face{font-family:Complete;font-weight:400;font-style:italic;src:url(fonts/2.ttf)}@font-face{font-family:Complete;font-weight:700;font-style:italic;src:url(fonts/3.ttf)}@font-face{font-family:Single;font-weight:400;font-style:normal;src:url(fonts/single.ttf)}body{margin:0;padding:16px;color:#15264d;background:white;font:32px/64px Complete;font-weight:700}p{margin:0}.p-omitted{}.p-omitted p{}.p-disabled{}.p-disabled p{font-synthesis:none}.p-auto{}.p-auto p{font-synthesis-weight:auto;font-synthesis-style:auto}.p-inherit-none{font-synthesis:none}.p-inherit-none p{}.p-weight{font-synthesis:none}.p-weight p{font-synthesis-weight:auto}.p-style{font-synthesis:none}.p-style p{font-synthesis-style:auto}.p-initial{font-synthesis:none}.p-initial p{font-synthesis:initial}.p-unset{font-synthesis:none}.p-unset p{font-synthesis:unset}.p-oblique-only{font-synthesis:none}.p-oblique-only p{font-synthesis-style:oblique-only}.p-inherit{font-synthesis:none}.p-inherit p{font-synthesis:inherit}.p-weight-reset{font-synthesis:none}.p-weight-reset p{font-synthesis-weight:initial}.p-style-reset{font-synthesis:none}.p-style-reset p{font-synthesis-style:initial}\n"
+    },
+    {
+      "name": "complete-italic",
+      "css": "@font-face{font-family:Solo;font-weight:400;font-style:normal;src:url(fonts/0.ttf)}@font-face{font-family:Complete;font-weight:400;font-style:normal;src:url(fonts/0.ttf)}@font-face{font-family:Complete;font-weight:700;font-style:normal;src:url(fonts/1.ttf)}@font-face{font-family:Complete;font-weight:400;font-style:italic;src:url(fonts/2.ttf)}@font-face{font-family:Complete;font-weight:700;font-style:italic;src:url(fonts/3.ttf)}@font-face{font-family:Single;font-weight:400;font-style:normal;src:url(fonts/single.ttf)}body{margin:0;padding:16px;color:#15264d;background:white;font:32px/64px Complete;font-style:italic}p{margin:0}.p-omitted{}.p-omitted p{}.p-disabled{}.p-disabled p{font-synthesis:none}.p-auto{}.p-auto p{font-synthesis-weight:auto;font-synthesis-style:auto}.p-inherit-none{font-synthesis:none}.p-inherit-none p{}.p-weight{font-synthesis:none}.p-weight p{font-synthesis-weight:auto}.p-style{font-synthesis:none}.p-style p{font-synthesis-style:auto}.p-initial{font-synthesis:none}.p-initial p{font-synthesis:initial}.p-unset{font-synthesis:none}.p-unset p{font-synthesis:unset}.p-oblique-only{font-synthesis:none}.p-oblique-only p{font-synthesis-style:oblique-only}.p-inherit{font-synthesis:none}.p-inherit p{font-synthesis:inherit}.p-weight-reset{font-synthesis:none}.p-weight-reset p{font-synthesis-weight:initial}.p-style-reset{font-synthesis:none}.p-style-reset p{font-synthesis-style:initial}\n"
+    },
+    {
+      "name": "complete-both",
+      "css": "@font-face{font-family:Solo;font-weight:400;font-style:normal;src:url(fonts/0.ttf)}@font-face{font-family:Complete;font-weight:400;font-style:normal;src:url(fonts/0.ttf)}@font-face{font-family:Complete;font-weight:700;font-style:normal;src:url(fonts/1.ttf)}@font-face{font-family:Complete;font-weight:400;font-style:italic;src:url(fonts/2.ttf)}@font-face{font-family:Complete;font-weight:700;font-style:italic;src:url(fonts/3.ttf)}@font-face{font-family:Single;font-weight:400;font-style:normal;src:url(fonts/single.ttf)}body{margin:0;padding:16px;color:#15264d;background:white;font:32px/64px Complete;font-weight:700;font-style:italic}p{margin:0}.p-omitted{}.p-omitted p{}.p-disabled{}.p-disabled p{font-synthesis:none}.p-auto{}.p-auto p{font-synthesis-weight:auto;font-synthesis-style:auto}.p-inherit-none{font-synthesis:none}.p-inherit-none p{}.p-weight{font-synthesis:none}.p-weight p{font-synthesis-weight:auto}.p-style{font-synthesis:none}.p-style p{font-synthesis-style:auto}.p-initial{font-synthesis:none}.p-initial p{font-synthesis:initial}.p-unset{font-synthesis:none}.p-unset p{font-synthesis:unset}.p-oblique-only{font-synthesis:none}.p-oblique-only p{font-synthesis-style:oblique-only}.p-inherit{font-synthesis:none}.p-inherit p{font-synthesis:inherit}.p-weight-reset{font-synthesis:none}.p-weight-reset p{font-synthesis-weight:initial}.p-style-reset{font-synthesis:none}.p-style-reset p{font-synthesis-style:initial}\n"
+    },
+    {
+      "name": "complete-oblique",
+      "css": "@font-face{font-family:Solo;font-weight:400;font-style:normal;src:url(fonts/0.ttf)}@font-face{font-family:Complete;font-weight:400;font-style:normal;src:url(fonts/0.ttf)}@font-face{font-family:Complete;font-weight:700;font-style:normal;src:url(fonts/1.ttf)}@font-face{font-family:Complete;font-weight:400;font-style:italic;src:url(fonts/2.ttf)}@font-face{font-family:Complete;font-weight:700;font-style:italic;src:url(fonts/3.ttf)}@font-face{font-family:Single;font-weight:400;font-style:normal;src:url(fonts/single.ttf)}body{margin:0;padding:16px;color:#15264d;background:white;font:32px/64px Complete;font-style:oblique}p{margin:0}.p-omitted{}.p-omitted p{}.p-disabled{}.p-disabled p{font-synthesis:none}.p-auto{}.p-auto p{font-synthesis-weight:auto;font-synthesis-style:auto}.p-inherit-none{font-synthesis:none}.p-inherit-none p{}.p-weight{font-synthesis:none}.p-weight p{font-synthesis-weight:auto}.p-style{font-synthesis:none}.p-style p{font-synthesis-style:auto}.p-initial{font-synthesis:none}.p-initial p{font-synthesis:initial}.p-unset{font-synthesis:none}.p-unset p{font-synthesis:unset}.p-oblique-only{font-synthesis:none}.p-oblique-only p{font-synthesis-style:oblique-only}.p-inherit{font-synthesis:none}.p-inherit p{font-synthesis:inherit}.p-weight-reset{font-synthesis:none}.p-weight-reset p{font-synthesis-weight:initial}.p-style-reset{font-synthesis:none}.p-style-reset p{font-synthesis-style:initial}\n"
+    },
+    {
+      "name": "complete-regular",
+      "css": "@font-face{font-family:Solo;font-weight:400;font-style:normal;src:url(fonts/0.ttf)}@font-face{font-family:Complete;font-weight:400;font-style:normal;src:url(fonts/0.ttf)}@font-face{font-family:Complete;font-weight:700;font-style:normal;src:url(fonts/1.ttf)}@font-face{font-family:Complete;font-weight:400;font-style:italic;src:url(fonts/2.ttf)}@font-face{font-family:Complete;font-weight:700;font-style:italic;src:url(fonts/3.ttf)}@font-face{font-family:Single;font-weight:400;font-style:normal;src:url(fonts/single.ttf)}body{margin:0;padding:16px;color:#15264d;background:white;font:32px/64px Complete;font-style:normal}p{margin:0}.p-omitted{}.p-omitted p{}.p-disabled{}.p-disabled p{font-synthesis:none}.p-auto{}.p-auto p{font-synthesis-weight:auto;font-synthesis-style:auto}.p-inherit-none{font-synthesis:none}.p-inherit-none p{}.p-weight{font-synthesis:none}.p-weight p{font-synthesis-weight:auto}.p-style{font-synthesis:none}.p-style p{font-synthesis-style:auto}.p-initial{font-synthesis:none}.p-initial p{font-synthesis:initial}.p-unset{font-synthesis:none}.p-unset p{font-synthesis:unset}.p-oblique-only{font-synthesis:none}.p-oblique-only p{font-synthesis-style:oblique-only}.p-inherit{font-synthesis:none}.p-inherit p{font-synthesis:inherit}.p-weight-reset{font-synthesis:none}.p-weight-reset p{font-synthesis-weight:initial}.p-style-reset{font-synthesis:none}.p-style-reset p{font-synthesis-style:initial}\n"
+    },
+    {
+      "name": "single-bold",
+      "css": "@font-face{font-family:Solo;font-weight:400;font-style:normal;src:url(fonts/0.ttf)}@font-face{font-family:Complete;font-weight:400;font-style:normal;src:url(fonts/0.ttf)}@font-face{font-family:Complete;font-weight:700;font-style:normal;src:url(fonts/1.ttf)}@font-face{font-family:Complete;font-weight:400;font-style:italic;src:url(fonts/2.ttf)}@font-face{font-family:Complete;font-weight:700;font-style:italic;src:url(fonts/3.ttf)}@font-face{font-family:Single;font-weight:400;font-style:normal;src:url(fonts/single.ttf)}body{margin:0;padding:16px;color:#15264d;background:white;font:20px/64px Single;font-weight:900}p{margin:0}.p-omitted{}.p-omitted p{}.p-disabled{}.p-disabled p{font-synthesis:none}.p-auto{}.p-auto p{font-synthesis-weight:auto;font-synthesis-style:auto}.p-inherit-none{font-synthesis:none}.p-inherit-none p{}.p-weight{font-synthesis:none}.p-weight p{font-synthesis-weight:auto}.p-style{font-synthesis:none}.p-style p{font-synthesis-style:auto}.p-initial{font-synthesis:none}.p-initial p{font-synthesis:initial}.p-unset{font-synthesis:none}.p-unset p{font-synthesis:unset}.p-oblique-only{font-synthesis:none}.p-oblique-only p{font-synthesis-style:oblique-only}.p-inherit{font-synthesis:none}.p-inherit p{font-synthesis:inherit}.p-weight-reset{font-synthesis:none}.p-weight-reset p{font-synthesis-weight:initial}.p-style-reset{font-synthesis:none}.p-style-reset p{font-synthesis-style:initial}\n"
+    },
+    {
+      "name": "single-italic",
+      "css": "@font-face{font-family:Solo;font-weight:400;font-style:normal;src:url(fonts/0.ttf)}@font-face{font-family:Complete;font-weight:400;font-style:normal;src:url(fonts/0.ttf)}@font-face{font-family:Complete;font-weight:700;font-style:normal;src:url(fonts/1.ttf)}@font-face{font-family:Complete;font-weight:400;font-style:italic;src:url(fonts/2.ttf)}@font-face{font-family:Complete;font-weight:700;font-style:italic;src:url(fonts/3.ttf)}@font-face{font-family:Single;font-weight:400;font-style:normal;src:url(fonts/single.ttf)}body{margin:0;padding:16px;color:#15264d;background:white;font:20px/64px Single;font-style:italic}p{margin:0}.p-omitted{}.p-omitted p{}.p-disabled{}.p-disabled p{font-synthesis:none}.p-auto{}.p-auto p{font-synthesis-weight:auto;font-synthesis-style:auto}.p-inherit-none{font-synthesis:none}.p-inherit-none p{}.p-weight{font-synthesis:none}.p-weight p{font-synthesis-weight:auto}.p-style{font-synthesis:none}.p-style p{font-synthesis-style:auto}.p-initial{font-synthesis:none}.p-initial p{font-synthesis:initial}.p-unset{font-synthesis:none}.p-unset p{font-synthesis:unset}.p-oblique-only{font-synthesis:none}.p-oblique-only p{font-synthesis-style:oblique-only}.p-inherit{font-synthesis:none}.p-inherit p{font-synthesis:inherit}.p-weight-reset{font-synthesis:none}.p-weight-reset p{font-synthesis-weight:initial}.p-style-reset{font-synthesis:none}.p-style-reset p{font-synthesis-style:initial}\n"
+    },
+    {
+      "name": "single-both",
+      "css": "@font-face{font-family:Solo;font-weight:400;font-style:normal;src:url(fonts/0.ttf)}@font-face{font-family:Complete;font-weight:400;font-style:normal;src:url(fonts/0.ttf)}@font-face{font-family:Complete;font-weight:700;font-style:normal;src:url(fonts/1.ttf)}@font-face{font-family:Complete;font-weight:400;font-style:italic;src:url(fonts/2.ttf)}@font-face{font-family:Complete;font-weight:700;font-style:italic;src:url(fonts/3.ttf)}@font-face{font-family:Single;font-weight:400;font-style:normal;src:url(fonts/single.ttf)}body{margin:0;padding:16px;color:#15264d;background:white;font:20px/64px Single;font-weight:900;font-style:italic}p{margin:0}.p-omitted{}.p-omitted p{}.p-disabled{}.p-disabled p{font-synthesis:none}.p-auto{}.p-auto p{font-synthesis-weight:auto;font-synthesis-style:auto}.p-inherit-none{font-synthesis:none}.p-inherit-none p{}.p-weight{font-synthesis:none}.p-weight p{font-synthesis-weight:auto}.p-style{font-synthesis:none}.p-style p{font-synthesis-style:auto}.p-initial{font-synthesis:none}.p-initial p{font-synthesis:initial}.p-unset{font-synthesis:none}.p-unset p{font-synthesis:unset}.p-oblique-only{font-synthesis:none}.p-oblique-only p{font-synthesis-style:oblique-only}.p-inherit{font-synthesis:none}.p-inherit p{font-synthesis:inherit}.p-weight-reset{font-synthesis:none}.p-weight-reset p{font-synthesis-weight:initial}.p-style-reset{font-synthesis:none}.p-style-reset p{font-synthesis-style:initial}\n"
+    },
+    {
+      "name": "single-oblique",
+      "css": "@font-face{font-family:Solo;font-weight:400;font-style:normal;src:url(fonts/0.ttf)}@font-face{font-family:Complete;font-weight:400;font-style:normal;src:url(fonts/0.ttf)}@font-face{font-family:Complete;font-weight:700;font-style:normal;src:url(fonts/1.ttf)}@font-face{font-family:Complete;font-weight:400;font-style:italic;src:url(fonts/2.ttf)}@font-face{font-family:Complete;font-weight:700;font-style:italic;src:url(fonts/3.ttf)}@font-face{font-family:Single;font-weight:400;font-style:normal;src:url(fonts/single.ttf)}body{margin:0;padding:16px;color:#15264d;background:white;font:20px/64px Single;font-style:oblique}p{margin:0}.p-omitted{}.p-omitted p{}.p-disabled{}.p-disabled p{font-synthesis:none}.p-auto{}.p-auto p{font-synthesis-weight:auto;font-synthesis-style:auto}.p-inherit-none{font-synthesis:none}.p-inherit-none p{}.p-weight{font-synthesis:none}.p-weight p{font-synthesis-weight:auto}.p-style{font-synthesis:none}.p-style p{font-synthesis-style:auto}.p-initial{font-synthesis:none}.p-initial p{font-synthesis:initial}.p-unset{font-synthesis:none}.p-unset p{font-synthesis:unset}.p-oblique-only{font-synthesis:none}.p-oblique-only p{font-synthesis-style:oblique-only}.p-inherit{font-synthesis:none}.p-inherit p{font-synthesis:inherit}.p-weight-reset{font-synthesis:none}.p-weight-reset p{font-synthesis-weight:initial}.p-style-reset{font-synthesis:none}.p-style-reset p{font-synthesis-style:initial}\n"
+    },
+    {
+      "name": "single-regular",
+      "css": "@font-face{font-family:Solo;font-weight:400;font-style:normal;src:url(fonts/0.ttf)}@font-face{font-family:Complete;font-weight:400;font-style:normal;src:url(fonts/0.ttf)}@font-face{font-family:Complete;font-weight:700;font-style:normal;src:url(fonts/1.ttf)}@font-face{font-family:Complete;font-weight:400;font-style:italic;src:url(fonts/2.ttf)}@font-face{font-family:Complete;font-weight:700;font-style:italic;src:url(fonts/3.ttf)}@font-face{font-family:Single;font-weight:400;font-style:normal;src:url(fonts/single.ttf)}body{margin:0;padding:16px;color:#15264d;background:white;font:20px/64px Single;font-style:normal}p{margin:0}.p-omitted{}.p-omitted p{}.p-disabled{}.p-disabled p{font-synthesis:none}.p-auto{}.p-auto p{font-synthesis-weight:auto;font-synthesis-style:auto}.p-inherit-none{font-synthesis:none}.p-inherit-none p{}.p-weight{font-synthesis:none}.p-weight p{font-synthesis-weight:auto}.p-style{font-synthesis:none}.p-style p{font-synthesis-style:auto}.p-initial{font-synthesis:none}.p-initial p{font-synthesis:initial}.p-unset{font-synthesis:none}.p-unset p{font-synthesis:unset}.p-oblique-only{font-synthesis:none}.p-oblique-only p{font-synthesis-style:oblique-only}.p-inherit{font-synthesis:none}.p-inherit p{font-synthesis:inherit}.p-weight-reset{font-synthesis:none}.p-weight-reset p{font-synthesis-weight:initial}.p-style-reset{font-synthesis:none}.p-style-reset p{font-synthesis-style:initial}\n"
+    }
+  ],
+  "controls": [
+    [
+      "omitted",
+      "",
+      ""
+    ],
+    [
+      "disabled",
+      "",
+      "font-synthesis:none"
+    ],
+    [
+      "auto",
+      "",
+      "font-synthesis-weight:auto;font-synthesis-style:auto"
+    ],
+    [
+      "inherit-none",
+      "font-synthesis:none",
+      ""
+    ],
+    [
+      "weight",
+      "font-synthesis:none",
+      "font-synthesis-weight:auto"
+    ],
+    [
+      "style",
+      "font-synthesis:none",
+      "font-synthesis-style:auto"
+    ],
+    [
+      "initial",
+      "font-synthesis:none",
+      "font-synthesis:initial"
+    ],
+    [
+      "unset",
+      "font-synthesis:none",
+      "font-synthesis:unset"
+    ],
+    [
+      "oblique-only",
+      "font-synthesis:none",
+      "font-synthesis-style:oblique-only"
+    ],
+    [
+      "inherit",
+      "font-synthesis:none",
+      "font-synthesis:inherit"
+    ],
+    [
+      "weight-reset",
+      "font-synthesis:none",
+      "font-synthesis-weight:initial"
+    ],
+    [
+      "style-reset",
+      "font-synthesis:none",
+      "font-synthesis-style:initial"
+    ]
+  ]
+}

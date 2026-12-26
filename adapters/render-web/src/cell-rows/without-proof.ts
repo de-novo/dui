@@ -219,8 +219,6 @@ export const WITHOUT_PROOF: Group[] = [
     reason:
       "drafts Chrome does not implement: the reference engine ignores the CSS property or parses it without drawing it, so nothing can prove a drawing",
     properties: [
-      "textDecorationInsetStart",
-      "textDecorationInsetEnd",
       "hangingPunctuation",
       "lineGridSnap",
       "avoidLineBreakInside",
