@@ -975,24 +975,28 @@ pub fn compute_style(
             }
             // A font size that is not known leaves the inherited one with its evidence.
             Ok(None) => {
+                if declaration.property.requires_list() {
+                    values.remove(&declaration.property);
+                    unresolved_values.insert(declaration.property, declaration.value.clone());
+                }
                 unresolved.push(format!(
                     "{}: no proven inherited value",
                     declaration.property_name()
                 ));
             }
             Err(reason) => {
-                if matches!(
-                    declaration.property,
-                    sm::StyleProperty::WordBreak
-                        | sm::StyleProperty::GridTemplateAreas
-                        | sm::StyleProperty::GridAutoFlow
-                        | sm::StyleProperty::GridAutoColumns
-                        | sm::StyleProperty::GridAutoRows
-                        | sm::StyleProperty::GridColumnStart
-                        | sm::StyleProperty::GridColumnEnd
-                        | sm::StyleProperty::GridRowStart
-                        | sm::StyleProperty::GridRowEnd
-                ) {
+                if declaration.property.requires_list()
+                    || matches!(
+                        declaration.property,
+                        sm::StyleProperty::WordBreak
+                            | sm::StyleProperty::GridTemplateAreas
+                            | sm::StyleProperty::GridAutoFlow
+                            | sm::StyleProperty::GridColumnStart
+                            | sm::StyleProperty::GridColumnEnd
+                            | sm::StyleProperty::GridRowStart
+                            | sm::StyleProperty::GridRowEnd
+                    )
+                {
                     values.remove(&declaration.property);
                 }
                 unresolved_values.insert(declaration.property, declaration.value.clone());

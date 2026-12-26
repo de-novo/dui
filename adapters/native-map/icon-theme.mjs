@@ -2,6 +2,8 @@
 // text around it but that of the nearest icon theme. A theme of the app sets one, a control may
 // set another for some of its places, and an `IconTheme` gives its own. `icons` of
 // rules/input/content.v1.json says which class does what.
+import { slotIcons } from "./flutter.mts";
+
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const isGiven = (value) => value !== undefined && value !== null;
 const lastName = (name) => name.split(".").at(-1);
@@ -37,7 +39,10 @@ export function iconsInside(rules, node, around, { control, slot, nameOf, locati
   const places = own(rules.classes, nameOf(node.type, rules.classes)) ?? own(rules.controls, control && `${control.look}/${control.kind}`);
   const isOwn = places === true || places?.includes(slot);
   // The control colors its icons itself, and keeps what else the theme around it says.
-  return isOwn ? { facts: around.facts.filter(({ path }) => !["color", "size"].includes(lastName(path))) } : around;
+  if (!isOwn) return around;
+  const rule = own(own(rules.slots, control && `${control.look}/${control.kind}`), slot);
+  const facts = around.facts.filter(({ path }) => !["color", "size"].includes(lastName(path)));
+  return { facts: rule ? [...facts, ...slotIcons(rule, rules.data, node.facts, location)] : facts };
 }
 
 /** An icon with what its icon theme says and it does not say itself, and as `look` the look whose

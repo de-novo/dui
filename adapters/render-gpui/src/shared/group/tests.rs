@@ -12,6 +12,7 @@ mod bounded;
 mod colour_glyphs;
 mod fields;
 mod glass;
+mod nested_masks;
 mod operators;
 mod pictures;
 mod raised_shadow;
@@ -77,7 +78,12 @@ fn model_node(specs: &[Spec<'_>], id: &str) -> Value {
         .and_then(Value::as_str)
         .unwrap_or("div");
     let props = test_key(styles, "#props").cloned().unwrap_or(json!({}));
-    json!({"kind":"element","id":id,"tag":tag,"props":props,"style":style,"children":children})
+    let mut node =
+        json!({"kind":"element","id":id,"tag":tag,"props":props,"style":style,"children":children});
+    if let Some(symbol) = test_key(styles, "#symbol") {
+        node["symbol"] = symbol.clone();
+    }
+    node
 }
 
 fn fragment(owner: Option<&str>, [x, y, width, height]: [f64; 4]) -> Value {

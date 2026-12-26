@@ -48,6 +48,16 @@ pub(super) fn own<'a>(painter: &SharedPainter<'a>, node: &BoxNode) -> Option<&'a
         .flatten()
 }
 
+/// A symbol keeps the toolkit tag of the widget that supplied it.
+pub(super) fn is_picture(painter: &SharedPainter<'_>, node: &BoxNode) -> bool {
+    matches!(painter.tag(node), "svg" | "img")
+        || painter
+            .context
+            .nodes
+            .get(&node.id)
+            .is_some_and(|entry| entry.get("symbol").is_some())
+}
+
 /// Whether the box paints anything besides its own decoration.
 pub(super) fn has_content(painter: &SharedPainter<'_>, node: &BoxNode) -> bool {
     !node.children.is_empty()
@@ -55,7 +65,7 @@ pub(super) fn has_content(painter: &SharedPainter<'_>, node: &BoxNode) -> bool {
         || !node.inline_ellipses.is_empty()
         || !node.inline_fragments.is_empty()
         || !node.formula_lines.is_empty()
-        || matches!(painter.tag(node), "svg" | "img")
+        || is_picture(painter, node)
         || super::canvas::is_drawn(painter, &node.id)
 }
 
@@ -203,6 +213,9 @@ pub(super) fn effect(painter: &SharedPainter<'_>, node: &BoxNode) -> Option<&'st
 /// plain stacking context, is drawn straight into the group around it.
 pub(super) fn layered(painter: &SharedPainter<'_>, node: &BoxNode) -> bool {
     own_effect(painter, node).is_some()
+        // A background-only box normally masks its own paint. Inside a CPU group
+        // that paint goes straight into the enclosing raster unless we isolate it.
+        || own(painter, node).is_some_and(|values| !effects::layers(values, "maskLayers").is_empty())
         || layer(painter, node)
         || isolation::inside(painter, node).0 && isolation::isolates(painter, node)
 }
