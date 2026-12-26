@@ -42528,6 +42528,7 @@
         "macOS": [
           "macOS/AppKit.NSCell.lineBreakMode",
           "macOS/AppKit.NSControl.lineBreakMode",
+          "macOS/QuartzCore.CATextLayer.truncationMode",
           "macOS/SwiftUICore.View.truncationMode(_:)"
         ]
       },
@@ -65071,7 +65072,7 @@
         "chrome": 0,
         "concretePlaceholder": 0,
         "nativeHost": 7,
-        "noOfficialProof": 1,
+        "noOfficialProof": 2,
         "otherUnsupported": 0,
         "placeholder": 1,
         "unattributed": 0,
@@ -65106,7 +65107,7 @@
         },
         "gpui": {
           "supported": 7,
-          "total": 9
+          "total": 10
         },
         "gtk": {
           "supported": 0,
@@ -65126,7 +65127,7 @@
         },
         "web": {
           "supported": 0,
-          "total": 9
+          "total": 10
         }
       },
       "sourceInputs": {
@@ -65157,6 +65158,7 @@
         "macOS": [
           "macOS/AppKit.NSCell.lineBreakMode",
           "macOS/AppKit.NSControl.lineBreakMode",
+          "macOS/QuartzCore.CATextLayer.truncationMode",
           "macOS/SwiftUICore.View.truncationMode(_:)"
         ]
       },
@@ -82542,7 +82544,7 @@
       "style.shadowY=length:percent"
     ],
     "gpuiChromeTestable": {
-      "noWebForm": 1248,
+      "noWebForm": 1249,
       "placeholder": 563,
       "referenceCannotDraw": 47,
       "supported": 7053,
@@ -82552,7 +82554,7 @@
       "chrome": 5804,
       "concretePlaceholder": 10,
       "nativeHost": 1249,
-      "noOfficialProof": 1295,
+      "noOfficialProof": 1296,
       "otherUnsupported": 0,
       "placeholder": 563,
       "unattributed": 0,
@@ -82607,7 +82609,7 @@
         "direct": 214,
         "equivalent": 1048,
         "noVisibleEffect": 44,
-        "unequal": 4
+        "unequal": 5
       },
       "raw": {
         "direct": 334,
@@ -82627,7 +82629,7 @@
       },
       "gpui": {
         "supported": 7053,
-        "total": 8911
+        "total": 8912
       },
       "gtk": {
         "supported": 448,
@@ -82647,7 +82649,7 @@
       },
       "web": {
         "supported": 5806,
-        "total": 8911
+        "total": 8912
       }
     },
     "sourcePlatforms": {
@@ -82659,7 +82661,7 @@
           "chrome": 2119,
           "concretePlaceholder": 1,
           "nativeHost": 324,
-          "noOfficialProof": 238,
+          "noOfficialProof": 239,
           "otherUnsupported": 0,
           "placeholder": 164,
           "unattributed": 0,
@@ -82694,7 +82696,7 @@
           "chrome": 2339,
           "concretePlaceholder": 3,
           "nativeHost": 304,
-          "noOfficialProof": 305,
+          "noOfficialProof": 306,
           "otherUnsupported": 0,
           "placeholder": 193,
           "unattributed": 0,
@@ -82793,7 +82795,7 @@
           "chrome": 1760,
           "concretePlaceholder": 4,
           "nativeHost": 44,
-          "noOfficialProof": 51,
+          "noOfficialProof": 52,
           "otherUnsupported": 0,
           "placeholder": 124,
           "unattributed": 0,
@@ -82945,7 +82947,7 @@
           "chrome": 2639,
           "concretePlaceholder": 4,
           "nativeHost": 676,
-          "noOfficialProof": 453,
+          "noOfficialProof": 454,
           "otherUnsupported": 0,
           "placeholder": 244,
           "unattributed": 0,
@@ -82985,19 +82987,19 @@
           "chrome": 1711,
           "concretePlaceholder": 2,
           "nativeHost": 392,
-          "noOfficialProof": 246,
+          "noOfficialProof": 247,
           "otherUnsupported": 0,
           "placeholder": 160,
           "unattributed": 0,
           "unresolved": 158
         },
-        "linked": 466,
+        "linked": 467,
         "mappedProperties": 158,
         "noGpuiData": 0,
         "noWrites": 2,
         "noneSupportedGpui": 9,
         "partialGpui": 31,
-        "registered": 474,
+        "registered": 475,
         "resetOnly": 0,
         "separateRuleInputs": 33,
         "unconverted": 1162,

@@ -34807,6 +34807,31 @@
       ]
     },
     {
+      "input": "macOS/QuartzCore.CATextLayer.truncationMode",
+      "writes": [
+        {
+          "property": "inlineTruncation",
+          "kind": "keyword",
+          "values": {
+            "none": "clip",
+            "start": "ellipsis",
+            "middle": "ellipsis",
+            "end": "ellipsis"
+          }
+        },
+        {
+          "property": "truncationPosition",
+          "kind": "keyword",
+          "values": {
+            "start": "start",
+            "middle": "middle-balanced",
+            "end": "end"
+          },
+          "partial": true
+        }
+      ]
+    },
+    {
       "input": "macOS/SwiftUI.View.alternatingRowBackgrounds(_:)",
       "property": "rowStripeColor",
       "kind": "keyword",
