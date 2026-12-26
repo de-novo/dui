@@ -23651,13 +23651,17 @@
             "percent"
           ],
           "signed": true
+        },
+        {
+          "property": "transformOriginZ",
+          "kind": "length",
+          "field": "z",
+          "units": [
+            "dp"
+          ],
+          "signed": true
         }
-      ],
-      "accepts": {
-        "z": [
-          0
-        ]
-      }
+      ]
     },
     {
       "input": "ReactNative/ViewStyle.width",

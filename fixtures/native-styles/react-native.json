@@ -165,6 +165,52 @@
     ]}}
    ],
    "unresolved": 0
+  },
+  {
+   "name": "An image takes a three-axis origin with signed depth in logical points",
+   "facts": [{"input": "ReactNative/ImageStyle.transformOrigin", "value": [-12, "25%", -7]}],
+   "style": [
+    {"property": "transformOriginX", "value": {"kind": "length", "value": -12, "unit": "dp"}},
+    {"property": "transformOriginY", "value": {"kind": "length", "value": 25, "unit": "percent"}},
+    {"property": "transformOriginZ", "value": {"kind": "length", "value": -7, "unit": "dp"}}
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "A vertical keyword can precede a horizontal one and positive depth",
+   "facts": [{"input": "ReactNative/ViewStyle.transformOrigin", "value": "top right 5px"}],
+   "style": [
+    {"property": "transformOriginX", "value": {"kind": "length", "value": 100, "unit": "percent"}},
+    {"property": "transformOriginY", "value": {"kind": "length", "value": 0, "unit": "dp"}},
+    {"property": "transformOriginZ", "value": {"kind": "length", "value": 5, "unit": "dp"}}
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "A percentage depth leaves the whole origin unresolved",
+   "facts": [{"input": "ReactNative/ViewStyle.transformOrigin", "value": [0, 0, "5%"]}],
+   "style": [],
+   "unresolved": 1
+  },
+  {
+   "name": "Text applies rotation, skew and translation in reverse list order",
+   "facts": [{"input": "ReactNative/TextStyle.transform", "value": [
+    {"translate": ["-20%", 6]}, {"skewY": "15deg"}, {"rotate": "1.5707963267948966rad"}
+   ]}],
+   "style": [
+    {"property": "transform", "value": {"kind": "transforms", "operations": [
+     {"rotate": {"degrees": 90}},
+     {"skew": {"x": 0, "y": 15}},
+     {"translate": {"x": {"value": -20, "unit": "percent"}, "y": {"value": 6, "unit": "dp"}}}
+    ]}}
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "An angle with no unit invalidates the transform list",
+   "facts": [{"input": "ReactNative/ViewStyle.transform", "value": [{"translateX": 8}, {"rotate": "90"}]}],
+   "style": [],
+   "unresolved": 1
   }
  ]
 }

@@ -42349,6 +42349,26 @@
   "unresolved": 0
  },
  {
+  "input": "ReactNative/ViewStyle.transformOrigin",
+  "value": {
+   "z": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "transformOriginZ",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "ReactNative/ViewStyle.width",
   "value": "auto",
   "style": [
