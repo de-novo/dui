@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 use std::collections::BTreeSet;
 
 fn registry() -> Register {
-    Register::new(&[&AREA], &[]).expect("Android register")
+    Register::new(&[&AREA]).expect("Android register")
 }
 
 fn selected(rules: &Rules, binding: &Value, args: &F) -> Rule {

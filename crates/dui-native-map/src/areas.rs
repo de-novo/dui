@@ -3,7 +3,6 @@
 
 use crate::foundation::convert::{BuildError, Converter};
 use crate::foundation::register::Area;
-use crate::not_ported::NOT_PORTED;
 use crate::{drawing, foundation, inputs};
 
 pub static AREAS: &[&Area] = &[
@@ -14,7 +13,7 @@ pub static AREAS: &[&Area] = &[
     &crate::android::AREA,
 ];
 
-/// The converter of every area, with the kinds not ported yet.
+/// Build all readers and verify coverage of every kind named by the tables.
 pub fn converter() -> Result<Converter, BuildError> {
-    Converter::new(AREAS, NOT_PORTED)
+    Converter::new(AREAS)
 }

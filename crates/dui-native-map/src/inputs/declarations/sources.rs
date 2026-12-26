@@ -116,9 +116,7 @@ pub(super) fn plan(v: &F) -> Option<F> {
                 if let Some(read) = projection::observation(rule) {
                     row.put("observe", text(read));
                 }
-                let separate =
-                    matches!(kind, "androidShadow" | "reactNativeShadow" | "labelShadow")
-                        && !yes(v, "join");
+                let separate = shadows::one_source(kind) && !yes(v, "join");
                 let key = if separate {
                     source.fact.at("source").number()? as usize
                 } else {

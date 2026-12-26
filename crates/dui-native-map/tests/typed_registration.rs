@@ -11,9 +11,9 @@ use std::collections::BTreeSet;
 #[test]
 fn every_reviewed_reader_is_reachable_once_in_both_registers() {
     let native = converter().expect("unique areas and kinds covering the input tables");
-    let bridge = Register::new(AREAS, &[]).expect("unique bridge readers");
+    let bridge = Register::new(AREAS).expect("unique bridge readers");
     let names: BTreeSet<_> = native.rules.kinds().collect();
-    for (area, values, groups) in [(&android::AREA, 76, 4), (&declarations::AREA, 8, 3)] {
+    for (area, values, groups) in [(&android::AREA, 76, 4), (&declarations::AREA, 8, 4)] {
         assert_eq!((area.kinds.len(), area.groups.len()), (values, groups));
         for register in [&native.register, &bridge] {
             for entry in area.kinds {
@@ -36,14 +36,27 @@ fn every_reviewed_reader_is_reachable_once_in_both_registers() {
             }
         }
     }
-    for name in names {
-        if !matches!(name, "owner" | "reactNativeShadow") {
+    let readers: usize = AREAS
+        .iter()
+        .map(|a| a.kinds.len() + a.groups.len() + a.selectors.len())
+        .sum();
+    for register in [&native.register, &bridge] {
+        assert_eq!(register.names().count(), readers);
+        assert!(matches!(
+            register.kind("owner"),
+            Some(Registered::Selector(_))
+        ));
+        assert!(matches!(
+            register.kind("reactNativeShadow"),
+            Some(Registered::Group(_))
+        ));
+        for name in &names {
             assert!(
                 matches!(
-                    bridge.kind(name),
-                    Some(Registered::Value(_) | Registered::Group(_))
+                    register.kind(name),
+                    Some(Registered::Value(_) | Registered::Group(_) | Registered::Selector(_))
                 ),
-                "missing bridge dispatch for {name}"
+                "missing dispatch for {name}"
             );
         }
     }

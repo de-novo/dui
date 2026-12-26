@@ -106,6 +106,7 @@ macro_rules! sets {
 }
 
 pub static AREA: Area = Area {
+    selectors: &[],
     name: "inputs",
     controls: &[],
     kinds: values! {

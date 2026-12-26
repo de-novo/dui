@@ -32,6 +32,7 @@ use dui_core::source_model as sm;
 use serde::de::DeserializeOwned;
 
 pub static AREA: Area = Area {
+    selectors: &[],
     name: "drawing",
     controls: &[],
     groups: groups::GROUPS,

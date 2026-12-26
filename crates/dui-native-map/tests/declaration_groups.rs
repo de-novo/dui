@@ -25,7 +25,7 @@ fn fact(input: &str, value: Value, line: u32) -> NativeFact {
 }
 
 fn typed(kind: &str, facts: &[NativeFact]) -> Option<Value> {
-    let registry = Register::new(&[&AREA], &[]).expect("declarations");
+    let registry = Register::new(&[&AREA]).expect("declarations");
     let Some(Registered::Group(group)) = registry.kind(kind) else {
         panic!("expected registered group {kind}")
     };
@@ -212,4 +212,79 @@ fn source_plan_requests_only_the_observations_needed_for_each_member() {
             assert_eq!(row.string("observe"), Some(read));
         }
     }
+}
+
+#[test]
+fn react_native_requires_all_three_parts_from_one_declaration_in_any_order() {
+    let kind = "reactNativeShadow";
+    let mut parts = [
+        fact("ReactNative/TextStyle.textShadowRadius", json!(0), 4),
+        fact(
+            "ReactNative/TextStyle.textShadowColor",
+            json!([0, 1, 254, 255]),
+            4,
+        ),
+        fact(
+            "ReactNative/TextStyle.textShadowOffset",
+            json!({"width":-2,"height":1}),
+            4,
+        ),
+    ];
+    parts[0].unit = FactUnit::Known(Unit::Dp);
+    parts[2].unit = FactUnit::Known(Unit::Dp);
+    let wanted = json!({"property":"textShadow","value":{"kind":"textShadows","layers":[{
+        "x":{"value":-2,"unit":"dp"},"y":{"value":1,"unit":"dp"},
+        "blur":{"value":0,"unit":"dp"},"color":"#0001feff"
+    }]}});
+    for _ in 0..3 {
+        assert_eq!(typed(kind, &parts).as_ref(), Some(&wanted));
+        assert!(typed(kind, &parts[..2]).is_none());
+        let mut duplicate = parts.to_vec();
+        duplicate.push(parts[0].clone());
+        assert!(typed(kind, &duplicate).is_none());
+        let mut invalid = parts.clone();
+        invalid[0].from.location.line += 1;
+        assert!(typed(kind, &invalid).is_none());
+        invalid[0] = parts[0].clone();
+        invalid[0].unit = FactUnit::Known(Unit::Px);
+        assert!(typed(kind, &invalid).is_none());
+        invalid[0] = parts[0].clone();
+        invalid[0].problem = Some("unavailable".into());
+        assert!(typed(kind, &invalid).is_none());
+        invalid[0].problem = None;
+        for value in [None, Some(F::Null), Some(F::Bool(false))] {
+            invalid[0].value = value;
+            assert!(typed(kind, &invalid).is_none());
+        }
+        parts.rotate_left(1);
+    }
+    parts[0].value = Some(F::numeric(-1.));
+    assert!(typed(kind, &parts).is_none());
+    parts[0].value = Some(F::numeric(2.));
+    parts[1] = fact("iOS/UIKit.UILabel.shadowColor", json!([0, 1, 254, 255]), 4);
+    assert!(typed(kind, &parts).is_none());
+}
+
+#[test]
+fn shadow_projection_rejects_foreign_members_before_a_source_join() {
+    let kind = "reactNativeShadow";
+    let color = "ReactNative/TextStyle.textShadowColor";
+    let offset = "ReactNative/TextStyle.textShadowOffset";
+    let blur = "ReactNative/TextStyle.textShadowRadius";
+    let mut facts = json!([
+        {"input":color,"value":[0,1,254,255]},
+        {"input":offset,"value":{"width":1,"height":0},"unit":"dp"},
+        {"input":blur,"value":2,"unit":"dp"}
+    ]);
+    let result = observed(kind, facts.clone()).expect("complete shadow");
+    assert_eq!(result.at("source").number(), Some(0.));
+    assert_eq!(result.at("style").string("property"), Some("textShadow"));
+    facts[2]["input"] = json!("iOS/UIKit.UILabel.shadowOffset");
+    assert!(observed(kind, facts).is_none());
+    let raw = json!({"kind":kind,"entries":[{"part":"unknown","unit":"dp","value":1}]});
+    assert!(
+        Action::Group
+            .read(&serde_json::from_value(raw).expect("request"))
+            .is_none()
+    );
 }

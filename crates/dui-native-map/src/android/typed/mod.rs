@@ -69,6 +69,7 @@ macro_rules! values {
 }
 
 pub static AREA: Area = Area {
+    selectors: &[],
     name: "android",
     controls: &[],
     groups: groups::GROUPS,

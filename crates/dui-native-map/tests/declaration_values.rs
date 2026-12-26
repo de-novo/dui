@@ -23,7 +23,7 @@ fn read(kind: &str, input: Value) -> Option<Value> {
         unit: &unit,
         platform: "",
     };
-    let register = Register::new(&[&AREA], &[]).expect("declarations");
+    let register = Register::new(&[&AREA]).expect("declarations");
     let actual = match register.convert_value(kind, request.field("value"), &context) {
         Some(Converted::Value(v)) => Some(serde_json::to_value(v).expect("model value")),
         Some(Converted::Unconverted(_)) => None,

@@ -34,10 +34,6 @@ fn selected(v: &F) -> Option<Rule> {
     if let Some(axis) = v.field("yAxis") {
         rule.rest.insert("yAxis".into(), axis.clone());
     }
-    if rule.kind.as_deref() == Some("owner") {
-        rule.constant = Some(rule.rest.get("owners")?.field(v.string("owner")?)?.clone());
-        rule.kind = Some("constant".to_owned());
-    }
     Some(rule)
 }
 
@@ -55,10 +51,10 @@ fn property(rule: &Rule, v: &F) -> Option<F> {
     mirror.field("property").cloned()
 }
 
-// The register returns None only for a reader requiring additional
-// observations. A registered converter's rejection is final.
+// Only an explicit probe for a table constant may fall through to the
+// host for further observations. A reader failure is final.
 fn registered(rule: &Rule, v: &F) -> Option<Converted> {
-    static REGISTER: LazyLock<Option<Register>> = LazyLock::new(|| Register::new(AREAS, &[]).ok());
+    static REGISTER: LazyLock<Option<Register>> = LazyLock::new(|| Register::new(AREAS).ok());
     let unit: FactUnit = serde_json::from_value(v.at("unit").to_json()).ok()?;
     if yes(v, "constantsOnly") {
         return crate::foundation::convert::mapped_constant(
@@ -74,7 +70,7 @@ fn registered(rule: &Rule, v: &F) -> Option<Converted> {
     };
     REGISTER
         .as_ref()?
-        .convert_value(rule.kind.as_deref()?, v.field("value"), &context)
+        .convert_declaration(v.field("value"), v.string("owner"), &context)
 }
 
 fn shape(rule: &Rule, v: &F) -> Option<F> {
@@ -119,11 +115,13 @@ pub(super) fn convert(v: &F) -> Option<F> {
         paint
     } else {
         match registered(&rule, v) {
-            None => return Some(F::object([("delegate", F::Bool(true))])),
+            None if yes(v, "constantsOnly") => {
+                return Some(F::object([("delegate", F::Bool(true))]));
+            }
             Some(Converted::Value(style)) => {
                 serde_json::from_slice::<F>(&serde_json::to_vec(&style).ok()?).ok()?
             }
-            Some(Converted::Nothing | Converted::Unconverted(_) | Converted::Writes(_)) => {
+            None | Some(Converted::Nothing | Converted::Unconverted(_) | Converted::Writes(_)) => {
                 return None;
             }
         }

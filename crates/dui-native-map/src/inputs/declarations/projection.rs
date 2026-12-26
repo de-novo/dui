@@ -28,7 +28,11 @@ pub(super) fn member(
     let mut entry = F::object([("part", text(part))]);
     entry.assign("unit", unit);
     // JSON also writes non-finite numbers as null. Only a real nil clears ink.
-    if part == "color" && explicit_null && value == Some(&F::Null) {
+    if rule.kind.as_deref() == Some("labelShadow")
+        && part == "color"
+        && explicit_null
+        && value == Some(&F::Null)
+    {
         entry.put("clear", F::Bool(true));
     }
     entry.assign("value", value);

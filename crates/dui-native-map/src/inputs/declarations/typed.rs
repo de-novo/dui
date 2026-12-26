@@ -1,5 +1,5 @@
 //! Typed entry points for the same declarations the source readers submit.
-use super::{F, catalog, groups, projection, values};
+use super::{F, catalog, groups, projection, shadows, values};
 use crate::{
     foundation::{
         reason::Reason,
@@ -53,7 +53,7 @@ fn combine(
         }
         // The host can explicitly join sources before calling the group.
         // Without a join, two declarations do not describe one shadow.
-        if kind == "labelShadow" && fact.from != first.fact.from {
+        if shadows::one_source(kind) && fact.from != first.fact.from {
             return None;
         }
         parts.push(projection::member(
@@ -78,12 +78,13 @@ macro_rules! kinds {
 }
 
 macro_rules! groups {
-    ($($kind:literal => $reason:literal),+ $(,)?) => {
+    ($($kind:literal => $reason:expr),+ $(,)?) => {
         &[$(GroupKind { name: $kind, unresolved: $reason, combine: |entries, ctx| combine($kind, entries, ctx) }),+]
     };
 }
 
 pub static AREA: Area = Area {
+    selectors: &[],
     name: "declarations",
     controls: &[],
     kinds: kinds![
@@ -98,7 +99,8 @@ pub static AREA: Area = Area {
     ],
     groups: groups![
         "fontAxisSet" => "A font variation axis is invalid",
-        "labelShadow" => "Incomplete, ambiguous or invalid native text shadow",
+        "labelShadow" => shadows::UNRESOLVED,
+        "reactNativeShadow" => shadows::UNRESOLVED,
         "opacityProduct" => "A native opacity factor is invalid",
     ],
 };

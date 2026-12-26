@@ -37,11 +37,11 @@ export function axisGradient(value, coordinates, { isMask = false } = {}) {
 
 // Keep callback-driven platform readers lazy. Never serialize an opaque
 // SDK argument before a reader has requested its concrete value.
-function convertValue(kind, value, unit, options, selection) {
+function convertValue(kind, value, unit, options, selection, observation) {
   const { direction, swapSides = true, yAxis } = options;
   const binding = { ...selection, direction, swapSides: !!swapSides, yAxis };
   if (SHAPE_KINDS.has(kind)) return shapeDeclaration(kind, value, unit, options, binding);
-  if (kind === "owner") return declaration("write", { ...binding, owner: options.owner }) ?? undefined;
+  if (observation) return declaration("write", { ...binding, ...observation }) ?? undefined;
   if (["composeShadow", "flutterShadows", "cssShadows", "attributedShadow"].includes(kind))
     return declaration("write", { ...binding, value, unit }, shadowField) ?? undefined;
   const android = ANDROID_KINDS.has(kind);
@@ -116,7 +116,7 @@ function convertCompound(rule, fact) {
     const result = convertValue(write.kind, value, unit, {
       ...write, siblings: fact.siblings, direction: fact.direction, swapSides: fact.swapSides,
       size: fact.size, yAxis: fact.yAxis, owner: fact.owner, container: fact.container, parent: fact.parent,
-    }, { input: rule.input, index, choice: write.choice });
+    }, { input: rule.input, index, choice: write.choice }, step.observation);
     if (result?.style) {
       steps.push({ effective: true, property: result.style.property, precedence: result.precedence, default: result.default });
       if (result.default) result.precedence = -Infinity;
@@ -210,15 +210,12 @@ function groupedStyle(entries, sourceForGroup) {
 // Groups whose parts are separate properties and whose combiner returns the styles alone.
 const PROPERTY_GROUPS = { ...inputGroups, ...ANDROID_GROUPS, ...RELATIVE_GROUPS, ...drawingGroups((...args) => convertAndroid(...args)) };
 const GROUPS = {
-  fontAxisSet: [groupedStyle, "A font variation axis is invalid"],
+  ...Object.fromEntries(call({ kind: "$declarationGroups" }).map(([kind, reason]) => [kind, [groupedStyle, reason]])),
   androidShadow: [groupedStyle, "Incomplete, ambiguous or invalid native text shadow"],
-  reactNativeShadow: [groupedStyle, "Incomplete, ambiguous or invalid native text shadow"],
-  labelShadow: [groupedStyle, "Incomplete, ambiguous or invalid native text shadow"],
   viewTransform: [
     groupedStyle,
     "Native transform parts are invalid or compose in an undocumented order",
   ],
-  opacityProduct: [groupedStyle, "A native opacity factor is invalid"],
   ...PROPERTY_GROUPS,
 };
 

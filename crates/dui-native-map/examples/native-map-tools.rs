@@ -17,7 +17,7 @@ use std::cell::RefCell;
 
 thread_local! {
     static BUFFER: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
-    static REGISTER: Result<Register,dui_native_map::foundation::register::RegisterError> = Register::new(AREAS,&[]);
+    static REGISTER: Result<Register,dui_native_map::foundation::register::RegisterError> = Register::new(AREAS);
 }
 
 #[derive(Deserialize)]
@@ -152,12 +152,19 @@ fn reply(register: &Register, input: Input) -> serde_json::Result<Vec<u8>> {
                 Err(reason) => serde_json::to_vec(&reason),
             }
         }
-        "$groups" => serde_json::to_vec(
-            &drawing::groups::GROUPS
-                .iter()
-                .map(|g| (g.name, g.unresolved))
-                .collect::<Vec<_>>(),
-        ),
+        "$groups" | "$declarationGroups" => {
+            let groups = if kind == "$groups" {
+                drawing::groups::GROUPS
+            } else {
+                dui_native_map::inputs::declarations::AREA.groups
+            };
+            serde_json::to_vec(
+                &groups
+                    .iter()
+                    .map(|g| (g.name, g.unresolved))
+                    .collect::<Vec<_>>(),
+            )
+        }
         "$names" => serde_json::to_vec(
             &register
                 .names()
@@ -313,7 +320,7 @@ fn missing_origins_are_omitted_and_uncomputable_ends_are_null() {
 #[test]
 fn batch_matches_single_requests_in_order() {
     use serde_json::{Value as V, json};
-    let register = Register::new(AREAS, &[]).expect("drawing registry");
+    let register = Register::new(AREAS).expect("drawing registry");
     let requests = [
         json!({"shape":{"path":false},"value":{"data":"M3 2h7v9z"}}),
         json!({"shape":"rect","value":{"left":1,"top":0,"right":9,"bottom":4}}),
