@@ -4,13 +4,10 @@
 //
 // Facts: https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/com/android/internal/policy/DecorView.java
 // (Apache-2.0), and https://developer.android.com/reference/android/R.attr.
+import { partFacts } from "./android-parts.mjs";
 import { numberOf } from "./scroll-facts.mjs";
 
 const dp = { unit: "dp" };
-const CLEAR = [0, 0, 0, 0];
-const BLACK = [0, 0, 0, 255];
-/** What the window lays under dark icons on a clear bar: white at 90 percent. */
-const LIGHT_SCRIM = [255, 255, 255, 230];
 const EDGES = ["left", "top", "right", "bottom"];
 const inset = (value, edge) => (value?.[edge] === undefined ? 0 : numberOf(value[edge], edge));
 const screenOf = ({ rule, around }) => {
@@ -26,25 +23,17 @@ const windowOf = ({ rule, like }, { width, height }) => ({
 export const androidWindowRules = {
   /** The background that a window draws behind one of the system bars. */
   barBackground({ rule, given, near, facts, around, like }) {
-    const color = facts.findLast(({ path }) => path === rule.color)?.value ?? CLEAR;
-    const half = () => {
-      const [r, g, b] = around(rule.dark, "the dark neutral color of the system");
-      return [r, g, b, 128];
-    };
-    const back = (value) => ({
-      gives: [like(rule.gives, value, { on: rule.on })],
-      change: (fact) => (fact.path === rule.color ? { ...fact, dropped: true } : fact),
-    });
-    if (given(rule.translucent) === true) return back(half());
-    if ((given("windowDrawsSystemBarBackgrounds") ?? near("windowDrawsSystemBarBackgrounds")) === false) return back(BLACK);
-    if (given(rule.contrast) === true && color[3] === 0) return back(given(rule.light) === (rule.lightWhen ?? true) ? LIGHT_SCRIM : half());
-    return {};
+    const color = facts.findLast(({ path }) => path === rule.color)?.value;
+    const translucent = given(rule.translucent);
+    const draws = translucent === true ? undefined : given("windowDrawsSystemBarBackgrounds") ?? near("windowDrawsSystemBarBackgrounds");
+    const contrast = translucent !== true && draws !== false && given(rule.contrast) === true;
+    const alpha = color == null ? 0 : color[3];
+    const light = contrast && alpha === 0 ? given(rule.light) : undefined;
+    return partFacts("barBackground", { rule, translucent, draws, contrast, alpha, light }, like,
+      () => ({ value: around(rule.dark, "the dark neutral color of the system") }));
   },
 
-  /** A line of one dp on the side of the navigation bar that faces the app. */
-  barDivider: ({ rule, read, like }) => ({
-    gives: [like(rule.gives.color, read.at(-1).value, { on: "navigationBar/divider" }), like(rule.gives.height, 1, { ...dp, on: "navigationBar/divider" })],
-  }),
+  barDivider: ({ rule, read, like }) => partFacts("barDivider", rule.gives, like, () => read.at(-1)),
 
   /** A window that wraps its content has a least width, which depends on how the screen lies. */
   leastWidth({ rule, read, around, like }) {
@@ -62,10 +51,10 @@ export const androidWindowRules = {
 
   /** What lies behind a window: nothing but black, unless the window lets it through. */
   behindWindow({ rule, given, around, like }) {
-    const on = "behindWindow";
-    if (given("windowShowWallpaper") === true) return { gives: [like(rule.gives, around(rule.wallpaper, "the picture of the wallpaper"), { on })] };
-    if (given("windowIsTranslucent") === false) return { gives: [like(rule.gives, BLACK, { on })] };
-    return {};
+    const wallpaper = given("windowShowWallpaper") === true;
+    const translucent = wallpaper ? undefined : given("windowIsTranslucent");
+    return partFacts("behindWindow", { gives: rule.gives, wallpaper, translucent }, like,
+      () => ({ value: around(rule.wallpaper, "the picture of the wallpaper") }));
   },
 
   /** A window whose ratio, or direction, does not fit the display leaves a part of it empty. */
@@ -126,13 +115,13 @@ export const androidWindowRules = {
   /** An action bar on a narrow screen moves its actions into a bar at the bottom. */
   splitBar({ rule, given, around, like }) {
     if (given("uiOptions") !== "splitActionBarWhenNarrow") return {};
-    const isNarrow = around(rule.isNarrow, "whether the screen is narrow") === true;
-    return { gives: [like(rule.gives, isNarrow ? "visible" : "gone", { on: "splitBar" })] };
+    const narrow = around(rule.isNarrow, "whether the screen is narrow");
+    return partFacts("splitBar", { gives: rule.gives, narrow }, like);
   },
 
-  /** An app that says nothing about right to left is always laid out from the left. */
   rightToLeft({ rule, given, around, like }) {
-    const direction = given("supportsRtl") === true ? around(rule.direction, "the direction of the user's language") : "ltr";
-    return { gives: [like(rule.gives, direction, { on: "window" })] };
+    const supported = given("supportsRtl") === true;
+    return partFacts("rightToLeft", { gives: rule.gives, supported }, like,
+      () => ({ value: around(rule.direction, "the direction of the user's language") }));
   },
 };

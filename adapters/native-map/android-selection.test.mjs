@@ -5,6 +5,7 @@ import { NOTHING } from "./android-kinds.mjs";
 import { arrangeModifiers } from "./compose-modifiers.mjs";
 import { androidParentRules } from "./android-parents.mjs";
 import { androidPartRules } from "./android-parts.mjs";
+import { withSurroundings } from "./surroundings.mjs";
 
 const like = (path, value, more) => ({ path, value, ...more });
 const dp = (value) => ({ kind: "length", value, unit: "dp" });
@@ -74,4 +75,145 @@ test("a clipped drawable can expose half an odd pixel at each end", () => {
   const { inset } = gives[0].model.value.clips[0].shape;
   assert.deepEqual(inset.left, { value: 1.25, unit: "px" });
   assert.deepEqual(inset.left, inset.right);
+});
+
+test("theme scope ends at a slash and substitution returns the original SDK value", () => {
+  const paint = { color: [10, 20, 30, 255] };
+  const from = { file: "toolbar.xml" };
+  const theme = Object.assign(Object.create({ inherited: paint }), { ink: paint });
+  const { change } = androidPartRules.themed({
+    rule: { on: "popup" }, read: [{ value: "@style/Menu" }],
+    around: (key) => { assert.equal(key, "R.style.Menu"); return theme; },
+  });
+  const missing = { api: "R.attr.inherited" };
+  const fact = { on: "popup/title", from, value: [{ api: "R.attr.ink" }, missing] };
+  const result = change(fact);
+  assert.equal(result.from, from);
+  assert.equal(result.value[0], paint);
+  assert.equal(result.value[1], missing);
+  const other = { ...fact, on: "popupMenu" };
+  assert.equal(change(other), other);
+});
+
+test("state writes retain opaque values, state identity and duplicate property order", () => {
+  const value = { draw() {} };
+  value.self = value;
+  const state = { enabled: true };
+  const { gives } = androidPartRules.stateAnimator({
+    rule: { properties: { translationZ: "elevation" } }, like, around: assert.fail,
+    given: () => [{ state, sets: { translationZ: 7 } }, { sets: { translationZ: value } }],
+  });
+  assert.deepEqual(gives.map(({ path, unit }) => [path, unit]), [["R.attr.elevation", "dp"], ["R.attr.elevation", undefined]]);
+  assert.equal(gives[0].state, state);
+  assert.equal(gives[1].value, value);
+  assert.equal(gives[1].state, undefined);
+});
+
+test("a missing or malformed divider cannot replace the original list paint", () => {
+  const rule = { gives: "R.attr.divider", on: "header" };
+  const rows = (facts) => androidPartRules.plainRows({ rule, read: [{ value: false }], facts, like });
+  const line = { path: rule.gives, value: { drawable: "shape", size: { height: 5 }, solid: [1, 2, 3, 4] } };
+  for (const facts of [[], [line, { path: rule.gives, value: { drawable: "bitmap" } }]])
+    assert.throws(() => rows(facts), /The facts do not include the divider of the list/);
+  const [result] = rows([line]).gives;
+  assert.equal(result.value.size, line.value.size);
+  assert.deepEqual(result.value.solid, [0, 0, 0, 0]);
+  assert.equal(result.owner, "ListView");
+  assert.equal(result.on, "header");
+  assert.deepEqual(line.value.solid, [1, 2, 3, 4]);
+});
+
+test("a short list and an always visible thumb never need a scrolling signal", () => {
+  const get = (count) => androidPartRules.fastScroll({
+    rule: { gives: "visible", items: "count", shown: "shown", pages: 4 }, like,
+    given: () => true, near: () => true,
+    around: (key) => key === "count" ? count : key === "shown" ? 10 : assert.fail("unexpected scrolling read"),
+  }).gives[0].value;
+  assert.equal(get(39), "gone");
+  assert.equal(get(40), "visible");
+  assert.throws(() => get("40"), /count is not one number/);
+  assert.deepEqual(androidPartRules.fastScrollTrack({ rule: {}, given: () => "inside", around: assert.fail, like }), {});
+  assert.throws(() => androidPartRules.fastScrollTrack({ rule: {}, given: () => "outside", around: assert.fail, like }), /midpoint and inside/);
+});
+
+test("only matching links read the supplied color, once per link and after its underline", () => {
+  const calls = [];
+  const rule = { links: "links", color: "paint", gives: "textColor" };
+  const input = {
+    rule, given: () => "web",
+    around: (key) => { calls.push(key); return key === "links" ? [{ kind: "email" }, { kind: "web" }, { kind: "web" }] : [1, 2, 3, 4]; },
+    like: (path, value, more) => { calls.push([path, more.on]); return like(path, value, more); },
+  };
+  androidPartRules.foundLinks(input);
+  assert.deepEqual(calls, ["links", ["model", "link-1"], "paint", ["textColor", "link-1"], ["model", "link-2"], "paint", ["textColor", "link-2"]]);
+  assert.deepEqual(androidPartRules.foundLinks({ ...input, given: () => "none", around: assert.fail }), {});
+  assert.throws(() => androidPartRules.foundLinks({ ...input, around: () => ({}) }), /links is not a list of links/);
+});
+
+const android = (name, value, extra) => ({ platform: "Android", path: "R.attr." + name, value, ...extra });
+
+test("a replacement uses the original owner and source and drops only shadow paths", () => {
+  const from = { file: "card.xml" };
+  const owner = "Card";
+  const outline = android("outlineProvider", "none", { from, owner });
+  const other = android("alpha", 0.5);
+  const result = withSurroundings([android("elevation", 8), outline, other, android("translationZ", 3)]);
+  assert.equal(result.length, 2);
+  assert.equal(result[0].from, from);
+  assert.equal(result[0].owner, owner);
+  assert.equal(result[0].path, "R.attr.elevation");
+  assert.equal(result[0].value, 0);
+  assert.equal(result[1], other);
+});
+
+test("the neutral is requested only for a dark scrim and a failed lookup keeps the supplied paint", () => {
+  const from = { file: "theme.xml" };
+  const contrast = android("enforceStatusBarContrast", true, { from });
+  const light = android("windowLightStatusBar", true);
+  const color = android("statusBarColor", [0, 0, 0, 0]);
+  const [failed, original] = withSurroundings([contrast, color]);
+  assert.match(failed.problem, /android.R.color.system_neutral2_900$/);
+  assert.equal(failed.from, from);
+  assert.deepEqual(original, color);
+  const result = withSurroundings([contrast, light, color]);
+  assert.equal(result.length, 1);
+  assert.equal(result[0].from, from);
+  assert.equal(result[0].on, "statusBar");
+  assert.deepEqual(result[0].value, [255, 255, 255, 230]);
+  const [dark] = withSurroundings([contrast, color], [{ platform: "Android", path: "android.R.color.system_neutral2_900", value: [28, 30, 35, 255] }]);
+  assert.deepEqual(dark.value, [28, 30, 35, 128]);
+});
+
+test("the last font on an existing file retains its slot and the first declaration's source", () => {
+  const from = { file: "font.xml" };
+  const facts = [
+    android("font", "@font/old", { on: "a", from }),
+    android("font", "@font/other", { on: "b" }),
+    android("ttcIndex", 3, { on: "a" }),
+    android("font", "@font/new", { on: "a" }),
+  ];
+  const [failed] = withSurroundings(facts);
+  assert.match(failed.problem, /font.familyName@@font\/new#3$/);
+  assert.equal(failed.from, from);
+  const [choice] = withSurroundings(facts, [{ platform: "Android", path: "font.familyName", on: "@font/new#3", value: "Chosen" }]);
+  assert.equal(choice.value, "Chosen");
+  assert.equal(choice.from, from);
+  assert.equal(choice.on, undefined);
+});
+
+test("picture and cursor values survive the exceptional-number boundary", () => {
+  const picture = (height) => androidPartRules.ratioOfPicture({
+    rule: { picture: "picture" }, given: () => true, around: () => ({ width: 4, height }), like,
+  }).gives[0].model;
+  assert.equal(picture(-0).value.value, -Infinity);
+  assert.throws(() => picture(undefined), /the height of the picture is not one number/);
+  const cursor = (solid) => androidPartRules.cursorBox({
+    given: () => ({ drawable: "shape", solid, size: { width: { value: 1.2345678, unit: "px" } } }), like,
+  }).gives.map(({ model }) => model);
+  assert.deepEqual(cursor([1, 2, 3, 255]), [
+    { property: "caretColor", value: { kind: "color", value: "#010203ff" } },
+    { property: "caretWidth", value: { kind: "length", value: 1.234568, unit: "px" } },
+  ]);
+  assert.deepEqual(cursor([1, 2, 300, 255])[0].value, { kind: "color", value: undefined });
+  assert.throws(() => cursor("red"), /cursor of one color/);
 });

@@ -1,8 +1,16 @@
 //! Android drawable bounds, visibility and state of individual view parts.
 use super::*;
+mod geometry;
+mod lettering;
+mod surface;
+#[cfg(test)]
+mod tests;
+mod writes;
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Kind {
+    Write(writes::Rule),
     Clip,
     Scale,
     Padding,
@@ -186,6 +194,7 @@ pub(super) fn read(kind: Kind, v: &F) -> Option<F> {
     use self::Kind::*;
     let num = |k: &str| v.at(k).number();
     match kind {
+        Write(rule) => writes::resolve(rule, v),
         Clip => drawable(v, true),
         Scale => drawable(v, false),
         Padding => padding(v, false),
