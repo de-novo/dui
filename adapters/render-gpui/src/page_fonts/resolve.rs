@@ -113,6 +113,21 @@ thread_local! {
     static CHOICES: RefCell<BTreeMap<(String, String, char), Choice>> = const { RefCell::new(BTreeMap::new()) };
 }
 
+/// The painter keeps these characters with the previous run, without
+/// asking for a separate face for the mark.
+pub(crate) fn joins_neighboring_glyphs(character: char) -> bool {
+    matches!(
+        character,
+        '\u{0300}'..='\u{036f}'
+            | '\u{1ab0}'..='\u{1aff}'
+            | '\u{1dc0}'..='\u{1dff}'
+            | '\u{20d0}'..='\u{20ff}'
+            | '\u{fe00}'..='\u{fe0f}'
+            | '\u{200c}'
+            | '\u{200d}'
+    )
+}
+
 /// A prepared page face already has the requested palette in its CPAL table.
 /// An installed fallback or a missing shaping decision is not proof. Only
 /// consult the first family, since a later family may have lost to another.
@@ -124,9 +139,19 @@ pub(crate) fn prepared_for_text(alias: &str, font: &TextFont, text: &str) -> boo
     let mut key = (alias.to_owned(), request.key, ' ');
     CHOICES.with(|choices| {
         let choices = choices.borrow();
+        let mut previous = None;
         text.chars().all(|ch| {
             key.2 = ch;
-            matches!(choices.get(&key), Some(Choice::Face { .. }))
+            let Some(Choice::Face { family, .. }) = choices.get(&key) else {
+                return false;
+            };
+            // A choice cached for a standalone mark in a different face
+            // says nothing about the run that actually paints this cluster.
+            if joins_neighboring_glyphs(ch) && previous.is_some_and(|face| face != family) {
+                return false;
+            }
+            previous = Some(family);
+            true
         })
     })
 }

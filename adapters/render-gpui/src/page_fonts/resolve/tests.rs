@@ -169,3 +169,36 @@ fn prepared_for_text_requires_the_same_palette_and_every_character() {
     assert!(!prepared_for_text(&alias, &font, "A"));
     forget();
 }
+
+#[test]
+fn a_standalone_mark_in_another_face_does_not_prove_the_joined_run() {
+    let alias = aliases::alias("segmented", 0);
+    let font = TextFont {
+        palette: Some("dark".into()),
+        ..Default::default()
+    };
+    let key = Request::of(&font).key;
+    let record = |ch, family: &str| {
+        CHOICES.with(|choices| {
+            choices.borrow_mut().insert(
+                (alias.clone(), key.clone(), ch),
+                Choice::Face {
+                    family: family.into(),
+                    features: vec![],
+                },
+            );
+        });
+    };
+    record('A', "base");
+    record('B', "second");
+    assert!(prepared_for_text(&alias, &font, "AB"));
+    for mark in ['\u{301}', '\u{fe0f}', '\u{200d}'] {
+        let joined = format!("A{mark}B");
+        assert!(!prepared_for_text(&alias, &font, &joined));
+        record(mark, "second");
+        assert!(!prepared_for_text(&alias, &font, &joined));
+        record(mark, "base");
+        assert!(prepared_for_text(&alias, &font, &joined));
+    }
+    forget();
+}

@@ -13,19 +13,6 @@ use gpui::{Font, FontFeatures, GlyphId, Pixels, TextRun, WindowTextSystem, px};
 use std::{cell::Cell, rc::Rc, sync::Arc};
 use unicode_segmentation::UnicodeSegmentation;
 
-fn joins_neighboring_glyphs(character: char) -> bool {
-    matches!(
-        character,
-        '\u{0300}'..='\u{036f}'
-            | '\u{1ab0}'..='\u{1aff}'
-            | '\u{1dc0}'..='\u{1dff}'
-            | '\u{20d0}'..='\u{20ff}'
-            | '\u{fe00}'..='\u{fe0f}'
-            | '\u{200c}'
-            | '\u{200d}'
-    )
-}
-
 /// The font that draws one character: an installed family, or a prepared page face with the
 /// `font-feature-settings` of its rule.
 #[derive(Clone, Debug, PartialEq)]
@@ -114,13 +101,14 @@ fn fallback_text_runs(
     let mut current: Option<Drawn> = None;
     let mut current_text = String::new();
     for character in text.chars() {
-        let selected = if joins_neighboring_glyphs(character) && current.is_some() {
-            current.clone()
-        } else {
-            available_families.iter().find_map(|family| {
-                drawn_by(text_system, family, request_of(family), font, character)
-            })
-        };
+        let selected =
+            if crate::page_fonts::joins_neighboring_glyphs(character) && current.is_some() {
+                current.clone()
+            } else {
+                available_families.iter().find_map(|family| {
+                    drawn_by(text_system, family, request_of(family), font, character)
+                })
+            };
         if selected != current && !current_text.is_empty() {
             pieces.push((
                 current.clone().unwrap_or_else(|| default.clone()),
