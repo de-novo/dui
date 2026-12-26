@@ -81,28 +81,7 @@ impl Action {
             Self::Scheme => tonal::scheme(input),
             // An omitted input is unresolved. An explicit null, on the other
             // hand, can remove a drawable or leave a Compose property alone.
-            Self::Value(kind) if !input.has("value") && kind != Kind::ComposeShareBasis => None,
-            Self::Value(kind) => {
-                if kind == Kind::ComposePainter
-                    && let Some(layer) = crate::drawing::compose_mesh(v.at("painter").at("value"))
-                {
-                    #[derive(Serialize)]
-                    struct Mesh {
-                        kind: &'static str,
-                        layers: [dui_core::source_model::FillLayer; 1],
-                    }
-                    return serde_json::to_vec(&Reply::Value(Mesh {
-                        kind: "fillLayers",
-                        layers: [layer],
-                    }));
-                }
-                let unit = if input.has("unit") {
-                    Some(input.string("unit").unwrap_or_default())
-                } else {
-                    None
-                };
-                kind.read(v, unit, input.at("options"), input.at("extra"))
-            }
+            Self::Value(kind) => kind.value(input),
         };
         serde_json::to_vec(&match result {
             None => Reply::Unknown,
@@ -112,7 +91,35 @@ impl Action {
     }
 }
 
+// Choose the Android converter from the selected registry declaration.
+// Sibling requests return to the caller before any property is emitted.
+pub(crate) fn declaration(kind: &str, input: &F) -> Option<F> {
+    let name = serde_json::Value::String(kind.into());
+    if let Ok(value) = serde_json::from_value::<Kind>(name.clone()) {
+        return value.value(input);
+    }
+    selection::view(serde_json::from_value(name).ok()?, input)
+}
+
 impl Kind {
+    fn value(self, input: &F) -> Option<F> {
+        if !input.has("value") && self != Self::ComposeShareBasis {
+            return None;
+        }
+        let v = input.at("value");
+        if self == Self::ComposePainter
+            && let Some(layer) = crate::drawing::compose_mesh(v.at("painter").at("value"))
+        {
+            let layer = serde_json::from_slice(&serde_json::to_vec(&layer).ok()?).ok()?;
+            return Some(F::object([
+                ("kind", text("fillLayers")),
+                ("layers", F::List(vec![layer])),
+            ]));
+        }
+        let unit = input.field("unit").map(|u| u.text().unwrap_or_default());
+        self.read(v, unit, input.at("options"), input.at("extra"))
+    }
+
     fn read(self, v: &F, u: Option<&str>, o: &F, extra: &F) -> Option<F> {
         use Kind::*;
         match self {
