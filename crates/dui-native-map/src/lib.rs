@@ -19,6 +19,7 @@ pub mod motion;
 pub mod not_ported;
 pub mod preparation;
 pub mod recipes;
+pub mod resolution;
 
 pub use areas::{AREAS, converter};
 pub use foundation::convert::{BuildError, Converter};

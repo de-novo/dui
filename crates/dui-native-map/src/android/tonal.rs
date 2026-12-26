@@ -194,7 +194,7 @@ fn hue(base: f64, palette: &F) -> Option<f64> {
     Some((base + turn).rem_euclid(360.))
 }
 
-pub(super) fn scheme(input: &F) -> Option<F> {
+pub(crate) fn scheme(input: &F) -> Option<F> {
     let facts = input.at("facts");
     let style = facts
         .at("styles")
