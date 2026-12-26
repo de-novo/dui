@@ -12,6 +12,15 @@ on:
       - "scripts/verify-gpui-viewer.mts"
       - "scripts/check-viewer.mts"
       - "scripts/check-viewer-renders.mts"
+      - "scripts/png-ink.mts"
+      - "scripts/gpui-fixture.mts"
+      - "scripts/check-astro-hot-reload.mts"
+      - "scripts/check-factory-defaults.mts"
+      - "scripts/check-field-shape.mts"
+      - "scripts/check-jsx-locals.mts"
+      - "scripts/check-shadow-host-boundaries.mts"
+      - "scripts/check-state-attributes.mts"
+      - "scripts/check-svg-card-geometry.mts"
       - "scripts/check-viewer-at-rest.mts"
       - "scripts/check-diff.mts"
       - "scripts/check-i18n.mts"
@@ -36,6 +45,15 @@ on:
       - "scripts/verify-gpui-viewer.mts"
       - "scripts/check-viewer.mts"
       - "scripts/check-viewer-renders.mts"
+      - "scripts/png-ink.mts"
+      - "scripts/gpui-fixture.mts"
+      - "scripts/check-astro-hot-reload.mts"
+      - "scripts/check-factory-defaults.mts"
+      - "scripts/check-field-shape.mts"
+      - "scripts/check-jsx-locals.mts"
+      - "scripts/check-shadow-host-boundaries.mts"
+      - "scripts/check-state-attributes.mts"
+      - "scripts/check-svg-card-geometry.mts"
       - "scripts/check-viewer-at-rest.mts"
       - "scripts/check-diff.mts"
       - "scripts/check-i18n.mts"
@@ -105,6 +123,13 @@ jobs:
           cargo build --locked
           node scripts/check-viewer.mts
           node scripts/check-viewer-renders.mts
+          node scripts/check-astro-hot-reload.mts
+          node scripts/check-factory-defaults.mts
+          node scripts/check-field-shape.mts
+          node scripts/check-jsx-locals.mts
+          node scripts/check-shadow-host-boundaries.mts
+          node scripts/check-state-attributes.mts
+          node scripts/check-svg-card-geometry.mts
           node scripts/check-viewer-at-rest.mts
           node scripts/check-diff.mts
           node scripts/check-i18n.mts

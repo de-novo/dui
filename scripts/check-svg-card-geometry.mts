@@ -1,9 +1,5 @@
-// Public vector-icon fixture: HTML-to-v1 source model, native Chrome, and the card.
-// Node counts come from the live viewer shadow. Exact pixel counts are remounted
-// markup: that shadow innerHTML is copied into paintCard(#card-host) on about:blank
-// after the live viewer screenshot. They are not a production mounted score.
-// Production mounted scores use the #521 geometry method on the original viewer host.
-// Heading-save timings are a separate observation and are not part of the pixel score.
+// Compare the vector icon in the expanded model and shared layout with native Chrome.
+// The GPUI screenshot includes viewer controls, so it is not a native pixel diff.
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -11,12 +7,15 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { pathToFileURL } from "node:url";
-import { findChrome, withChromiumPage, type ChromiumPage } from "./chromium-page.mts";
+import { pngHasInk } from "./png-ink.mts";
+import { findChrome, type ChromiumPage } from "./chromium-page.mts";
+import { withGpuiChromium, gpuiViewports } from "./verify-gpui-viewer.mts";
+import { openFixture, nodes, attr, text, layoutBoxes, type ModelNode } from "./gpui-fixture.mts";
 
 const root = resolve(import.meta.dirname, "..");
 const binary = resolve(process.env.DUI_BIN ?? join(root, "target/debug/dui"));
 const evidence = process.env.EVIDENCE_DIR;
-const phase = process.env.SVG_CARD_PHASE === "before" ? "before" : "after";
+
 const widths = [
   [1440, 920, "desktop-1440"],
   [390, 844, "mobile-390"],
@@ -36,15 +35,9 @@ type Geometry = {
   d: string | null;
   stroke: string | null;
   strokeWidth: string | null;
-  href: string | null;
   bbox: { x: number; y: number; width: number; height: number } | null;
   rect: { x: number; y: number; width: number; height: number } | null;
-  heading: string;
-  resources: string[];
-  markupProbe: { url: boolean; http: boolean; script: boolean; foreignObject: boolean };
 };
-
-type Pixels = { width: number; height: number; above2: number; above20: number };
 
 const stage = mkdtempSync(join(tmpdir(), "dui-svg-card-"));
 const project = join(stage, "project");
@@ -88,19 +81,14 @@ async function evaluate<T>(page: ChromiumPage, expression: string): Promise<T> {
   return result.result?.value as T;
 }
 
-function geometryExpression(rootExpr: string) {
+function nativeGeometry() {
   return `(() => {
-    const root = ${rootExpr};
-    if (!root) return null;
+    const root = document;
     const svg = root.querySelector("svg");
     const circle = root.querySelector("circle");
     const path = root.querySelector("path");
     const box = circle && circle.getBBox ? circle.getBBox() : null;
     const rect = svg ? svg.getBoundingClientRect() : null;
-    const markup = "innerHTML" in root ? root.innerHTML : "";
-    const fetchedMarkup = markup
-      .replaceAll('xmlns="http://www.w3.org/2000/svg"', "")
-      .replaceAll("xmlns='http://www.w3.org/2000/svg'", "");
     return {
       svg: root.querySelectorAll("svg").length,
       g: root.querySelectorAll("g").length,
@@ -115,17 +103,8 @@ function geometryExpression(rootExpr: string) {
       d: path ? path.getAttribute("d") : null,
       stroke: path ? path.getAttribute("stroke") : null,
       strokeWidth: path ? path.getAttribute("stroke-width") : null,
-      href: svg ? svg.getAttribute("href") : null,
       bbox: box ? { x: box.x, y: box.y, width: box.width, height: box.height } : null,
       rect: rect ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height } : null,
-      heading: (root.querySelector("h1")?.textContent || "").trim(),
-      resources: performance.getEntriesByType("resource").map((entry) => entry.name),
-      markupProbe: {
-        url: /url\\s*\\(/i.test(fetchedMarkup),
-        http: /https?:/i.test(fetchedMarkup),
-        script: /<script/i.test(fetchedMarkup),
-        foreignObject: /foreignObject/i.test(fetchedMarkup)
-      }
     };
   })()`;
 }
@@ -161,37 +140,6 @@ async function setViewport(page: ChromiumPage, width: number, height: number) {
     deviceScaleFactor: 1,
     mobile: width < 600,
   });
-}
-
-async function openViewer(
-  page: ChromiumPage,
-  url: string,
-  screen: string,
-  width: number,
-  height: number,
-) {
-  const target = new URL(url);
-  target.searchParams.set("view", "overview");
-  target.searchParams.set("screen", screen);
-  target.searchParams.set("width", String(width));
-  target.searchParams.set("height", String(height));
-  await setViewport(page, width, height);
-  await page.call("Page.navigate", { url: String(target) });
-}
-
-async function waitHeading(page: ChromiumPage, heading: string, timeout: number) {
-  const start = performance.now();
-  for (;;) {
-    const card = await evaluate<Geometry | null>(
-      page,
-      geometryExpression("document.querySelector('.approximate-model-content')?.shadowRoot"),
-    );
-    if (card && card.heading === heading) return card;
-    if (performance.now() - start > timeout) {
-      throw new Error(`mounted card did not show ${heading}; last=${JSON.stringify(card)}`);
-    }
-    await new Promise((resolve) => setTimeout(resolve, 5));
-  }
 }
 
 function record(page: ChromiumPage) {
@@ -253,83 +201,36 @@ function encodeVideo(frames: Buffer[], file: string) {
   }
 }
 
-function diffExpression(nativeB64: string, cardB64: string, rect: Geometry["rect"]) {
-  const clip = rect
-    ? `{ x: ${rect.x}, y: ${rect.y}, width: ${rect.width}, height: ${rect.height} }`
-    : "null";
-  return `new Promise((resolve) => {
-    const load = (data) => new Promise((done) => {
-      const image = new Image();
-      image.onload = () => done(image);
-      image.src = "data:image/png;base64," + data;
-    });
-    Promise.all([load(${JSON.stringify(nativeB64)}), load(${JSON.stringify(cardB64)})]).then(([native, card]) => {
-      const count = (image, crop) => {
-        const canvas = document.createElement("canvas");
-        const width = crop ? Math.max(1, Math.round(crop.width)) : image.width;
-        const height = crop ? Math.max(1, Math.round(crop.height)) : image.height;
-        canvas.width = width;
-        canvas.height = height;
-        const context = canvas.getContext("2d");
-        if (crop) context.drawImage(image, crop.x, crop.y, crop.width, crop.height, 0, 0, width, height);
-        else context.drawImage(image, 0, 0);
-        return context.getImageData(0, 0, width, height).data;
-      };
-      const crop = ${clip};
-      const a = count(native, null);
-      const b = count(card, null);
-      const iconA = crop ? count(native, crop) : null;
-      const iconB = crop ? count(card, crop) : null;
-      const tally = (left, right) => {
-        let above2 = 0;
-        let above20 = 0;
-        const length = Math.min(left.length, right.length);
-        for (let i = 0; i < length; i += 4) {
-          const delta = Math.max(
-            Math.abs(left[i] - right[i]),
-            Math.abs(left[i + 1] - right[i + 1]),
-            Math.abs(left[i + 2] - right[i + 2]),
-            Math.abs(left[i + 3] - right[i + 3])
-          );
-          if (delta > 2) above2 += 1;
-          if (delta > 20) above20 += 1;
-        }
-        return { above2, above20 };
-      };
-      const full = tally(a, b);
-      const icon = iconA && iconB ? tally(iconA, iconB) : null;
-      resolve({
-        width: native.width,
-        height: native.height,
-        cardWidth: card.width,
-        cardHeight: card.height,
-        full,
-        icon
-      });
-    });
-  })`;
-}
-
-// Copies production shadow markup onto a blank document. The screenshot of this
-// host is the remounted pixel sample, not the original viewer host.
-async function paintCard(page: ChromiumPage, markup: string) {
-  await page.call("Page.navigate", { url: "about:blank" });
-  await evaluate(
-    page,
-    `(() => {
-      document.documentElement.style.margin = "0";
-      document.body.style.margin = "0";
-      document.body.style.background = "#ffffff";
-      const host = document.createElement("div");
-      host.id = "card-host";
-      host.style.width = "100%";
-      host.style.minHeight = "100vh";
-      document.body.append(host);
-      const shadow = host.attachShadow({ mode: "open" });
-      shadow.innerHTML = ${JSON.stringify(markup)};
-      return true;
-    })()`,
-  );
+function checkIcon(root: ModelNode, native: Geometry, heading: string) {
+  const icon = nodes(root, "svg")[0];
+  assert.ok(icon);
+  assert.equal(text(nodes(root, "h1")[0]).trim(), heading);
+  for (const tag of ["svg", "g", "circle", "path", "foreignObject"] as const) {
+    assert.equal(nodes(root, tag).length, native[tag], tag);
+  }
+  assert.equal(attr(icon, "viewBox"), native.viewBox);
+  assert.equal(attr(icon, "href"), null);
+  const group = nodes(icon, "g")[0];
+  const circle = nodes(group, "circle")[0];
+  const path = nodes(group, "path")[0];
+  assert.equal(attr(circle, "cx"), native.cx);
+  assert.equal(attr(circle, "r"), native.r);
+  assert.equal(attr(circle, "fill"), native.circleFill);
+  assert.equal(attr(path, "d"), native.d);
+  assert.equal(attr(path, "stroke"), native.stroke);
+  assert.equal(attr(path, "stroke-width"), native.strokeWidth);
+  const cx = Number(attr(circle, "cx"));
+  const cy = Number(attr(circle, "cy"));
+  const r = Number(attr(circle, "r"));
+  assert.deepEqual({ x: cx - r, y: cy - r, width: 2 * r, height: 2 * r }, native.bbox);
+  assert.equal(nodes(icon, "script").length, 0);
+  for (const node of nodes(icon)) {
+    for (const [name, prop] of Object.entries(node.props ?? {})) {
+      assert.doesNotMatch(name, /^(?:xlink:)?href$|^on/i);
+      assert.doesNotMatch(String(prop.value), /url\s*\(|https?:/i);
+    }
+  }
+  return icon;
 }
 
 try {
@@ -378,13 +279,13 @@ try {
   });
 
   const runs: Record<string, unknown>[] = [];
-  await withChromiumPage(async (page) => {
+  await withGpuiChromium(gpuiViewports[0], async (page) => {
     for (const [width, height, name] of widths) {
       writeFileSync(sourcePath, original);
       await setViewport(page, width, height);
       await page.call("Page.navigate", { url: nativeUrl });
       await evaluate(page, "document.fonts.ready");
-      const native = await evaluate<Geometry | null>(page, geometryExpression("document"));
+      const native = await evaluate<Geometry | null>(page, nativeGeometry());
       assert.ok(native, "native page has no document");
       assert.equal(native.svg, sourceNodes.svg);
       assert.equal(native.viewBox, "0 0 24 24");
@@ -403,90 +304,34 @@ try {
       const nativeSize = pngSize(nativePng);
       assert.deepEqual(nativeSize, { width, height });
 
-      await openViewer(page, url, screen, width, height);
-      const card = await waitHeading(page, "Vector icon", 20_000);
-      assert.equal(card.foreignObject, 0);
-      assert.equal(card.href, null);
-      assert.equal(card.markupProbe.url, false);
-      assert.equal(card.markupProbe.http, false);
-      assert.equal(card.markupProbe.script, false);
-      assert.equal(card.markupProbe.foreignObject, false);
-      const replayResources = card.resources.filter(
-        (entry) =>
-          !entry.startsWith(url) &&
-          !entry.startsWith("chrome-extension:") &&
-          !entry.startsWith("data:") &&
-          !entry.startsWith("blob:"),
-      );
-      assert.deepEqual(replayResources, []);
-      if (phase === "before") {
-        assert.equal(card.svg, 0, "before renderer unexpectedly painted an svg");
-      } else {
-        assert.equal(card.svg, native.svg);
-        assert.equal(card.g, native.g);
-        assert.equal(card.circle, native.circle);
-        assert.equal(card.path, native.path);
-        assert.equal(card.namespace, native.namespace);
-        assert.equal(card.viewBox, native.viewBox);
-        assert.equal(card.cx, native.cx);
-        assert.equal(card.r, native.r);
-        assert.equal(card.circleFill, native.circleFill);
-        assert.equal(card.d, native.d);
-        assert.equal(card.stroke, native.stroke);
-        assert.equal(card.strokeWidth, native.strokeWidth);
-        assert.ok(card.bbox && native.bbox);
-        for (const key of ["x", "y", "width", "height"] as const) {
-          assert.ok(Math.abs(card.bbox![key] - native.bbox![key]) < 0.01, key);
-        }
+      const read = await openFixture(page, url, screen, width, height);
+      const { root, model: expanded } = await read("Vector icon");
+      const icon = checkIcon(root, native, "Vector icon");
+      const box = layoutBoxes(binary, stage, expanded, width, height).find((b) => b.id === icon.id);
+      assert.ok(box?.visible);
+      assert.ok(native.rect);
+      for (const key of ["x", "y", "width", "height"] as const) {
+        assert.ok(Math.abs(box[key] - native.rect[key]) < 0.01, key);
       }
-
-      const markup = await evaluate<string | null>(
+      const resources = await evaluate<string[]>(
         page,
-        `document.querySelector(".approximate-model-content")?.shadowRoot?.innerHTML ?? null`,
+        'performance.getEntriesByType("resource").map(entry=>entry.name)',
       );
-      assert.ok(markup, "mounted card has no shadow markup");
-      if (evidence) await screenshot(page, join(evidence, `${name}-viewer.png`));
-      await setViewport(page, width, height);
-      await paintCard(page, markup);
-      const painted = await evaluate<Geometry | null>(
-        page,
-        geometryExpression("document.querySelector('#card-host')?.shadowRoot"),
+      assert.deepEqual(
+        resources.filter(
+          (entry) => !entry.startsWith(url + "/") && !/^(data|blob|chrome-extension):/.test(entry),
+        ),
+        [],
       );
-      assert.ok(painted, "exact card host did not paint");
-      assert.deepEqual(painted.resources, []);
-      const cardPng = evidence
-        ? await screenshot(page, join(evidence, `${name}-card.png`))
+      const viewerPng = evidence
+        ? await screenshot(page, join(evidence, `${name}-viewer.png`))
         : Buffer.from(
-            String(
-              ((await page.call("Page.captureScreenshot", { format: "png" })) as { data?: string })
-                .data,
-            ),
+            String((await page.call("Page.captureScreenshot", { format: "png" })).data),
             "base64",
           );
-      const cardSize = pngSize(cardPng);
-      assert.deepEqual(cardSize, { width, height });
-      const pixels = await evaluate<{
-        width: number;
-        height: number;
-        cardWidth: number;
-        cardHeight: number;
-        full: Pixels;
-        icon: Pixels | null;
-      }>(
-        page,
-        diffExpression(nativePng.toString("base64"), cardPng.toString("base64"), native.rect),
-      );
-      console.log(
-        JSON.stringify({
-          name,
-          remountedMarkup: pixels,
-          native: { svg: native.svg, viewBox: native.viewBox },
-          viewer: { svg: card.svg, viewBox: card.viewBox, namespace: card.namespace },
-        }),
-      );
-
-      await openViewer(page, url, screen, width, height);
-      await waitHeading(page, "Vector icon", 20_000);
+      assert.ok(pngHasInk(viewerPng), "blank GPUI viewer");
+      const viewerSize = pngSize(viewerPng);
+      assert.deepEqual(viewerSize, { width, height });
       const video = evidence ? record(page) : undefined;
       await video?.start(width, height);
       const samples: number[] = [];
@@ -494,15 +339,9 @@ try {
         const marker = `Vector icon ${String(index).padStart(2, "0")}`;
         const started = performance.now();
         writeFileSync(sourcePath, original.replace(">Vector icon</h1>", `>${marker}</h1>`));
-        const hot = await waitHeading(page, marker, 6_000);
-        await evaluate(
-          page,
-          "new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))",
-        );
+        const hot = await read(marker, 6000);
         samples.push(performance.now() - started);
-        if (phase === "after") assert.equal(hot.svg, native.svg);
-        else assert.equal(hot.svg, 0);
-        assert.equal(hot.foreignObject, 0);
+        checkIcon(hot.root, native, marker);
       }
       await video?.stop();
       if (evidence && video) {
@@ -514,7 +353,6 @@ try {
         name,
         width,
         height,
-        phase,
         sourceNodes,
         native: {
           svg: native.svg,
@@ -524,28 +362,16 @@ try {
           viewBox: native.viewBox,
           namespace: native.namespace,
         },
-        viewer: {
-          svg: card.svg,
-          g: card.g,
-          circle: card.circle,
-          path: card.path,
-          viewBox: card.viewBox,
-          namespace: card.namespace,
-        },
-        png: { native: nativeSize, remountedMarkup: cardSize },
-        remountedMarkup: pixels,
+        viewer: { ...modelCounts(expanded), viewBox: attr(icon, "viewBox"), box },
+        png: { native: nativeSize, viewer: viewerSize },
         saves,
         within66: saves.samplesMs.filter((sample) => sample <= 66).length,
       });
       if (evidence)
-        writeFileSync(
-          join(evidence, "results.json"),
-          JSON.stringify({ ok: false, phase, runs }, null, 2),
-        );
+        writeFileSync(join(evidence, "results.json"), JSON.stringify({ ok: false, runs }, null, 2));
       console.log(
         JSON.stringify({
           name,
-          remountedMarkup: pixels,
           saves,
           within66: saves.samplesMs.filter((sample) => sample <= 66).length,
         }),
@@ -556,11 +382,8 @@ try {
 
   const report = {
     ok: true,
-    phase,
     fixture: "fixtures/vector-icon",
-    pixelProvenance: "remounted-markup",
-    productionMountedScore:
-      "Use pull request 521 geometry on the original viewer host. This script does not score that crop.",
+    measurement: "Source write to expanded model response, excluding GPUI repaint",
     chrome: execFileSync(findChrome(), ["--version"], { encoding: "utf8" }).trim(),
     platform: process.platform,
     sourceNodes,

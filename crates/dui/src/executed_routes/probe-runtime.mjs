@@ -97,9 +97,16 @@ function joinRoutePath(parent, child) {
   const base = normalizeRoutePath(parent || '/');
   return normalizeRoutePath(base === '/' ? `/${child}` : `${base}/${child}`);
 }
-function childList(value, out = []) {
+const MAX_ROUTE_DEPTH = 40;
+const NESTING_LIMIT = 'route element nesting exceeded the deterministic enumeration bound';
+function childList(value, base, out = [], depth = 0) {
   if (Array.isArray(value)) {
-    for (const item of value) childList(item, out);
+    // Arrays group siblings and do not consume the route element budget.
+    if (depth >= MAX_ROUTE_DEPTH) {
+      unsupported(base, NESTING_LIMIT);
+      return out;
+    }
+    for (const item of value) childList(item, base, out, depth + 1);
   } else if (isElement(value)) {
     out.push(value);
   }
@@ -118,12 +125,12 @@ function isRouteElement(value) {
   return Object.prototype.hasOwnProperty.call(props, 'path') || props.index === true;
 }
 function declarativeRoutes(children, base, depth = 0) {
-  if (depth > 40) {
-    unsupported(base, 'route element nesting exceeded the deterministic enumeration bound');
+  if (depth > MAX_ROUTE_DEPTH) {
+    unsupported(base, NESTING_LIMIT);
     return [];
   }
   const out = [];
-  for (const child of childList(children)) {
+  for (const child of childList(children, base)) {
     const props = child.props ?? {};
     if (!isRouteElement(child)) {
       out.push(...declarativeRoutes(props.children, base, depth + 1));
@@ -187,39 +194,9 @@ export function selectNestedRouteBase(routes, location, fallback = '/') {
   matches.sort((a, b) => b.length - a.length || a.localeCompare(b));
   return matches[0] || normalizeRoutePath(fallback || '/');
 }
-function scanParentBases(routes, location, out) {
-  for (const route of routes) {
-    if (typeof route.path === 'string' && route.path.endsWith('/*') && routePatternMatches(route.path, location)) {
-      const normalized = normalizeRoutePath(route.path);
-      out.push(normalizeRoutePath(normalized.slice(0, -2)));
-    }
-    if (Array.isArray(route.children)) scanParentBases(route.children, location, out);
-  }
-}
-function inferParentBase(location, excludeSignature, depth) {
-  const matches = [];
-  for (const capture of internal.captures) {
-    if (capture.childSignature === excludeSignature) continue;
-    if ((capture.depth ?? 0) >= depth) continue;
-    if (Array.isArray(capture.routes)) scanParentBases(capture.routes, location, matches);
-  }
-  matches.sort((a, b) => b.length - a.length || a.localeCompare(b));
-  return matches[0] || null;
-}
-function childSignature(value, out = []) {
-  if (Array.isArray(value)) {
-    for (const item of value) childSignature(item, out);
-  } else if (isElement(value)) {
-    const props = value.props ?? {};
-    out.push(typeof props.path === 'string' ? props.path : props.index === true ? '(index)' : '(layout)');
-    childSignature(props.children, out);
-  }
-  return out;
-}
 export function captureRoutes(children, context, stack, parent = { depth: 0, base: null }) {
   const contextBase = normalizeRoutePath(parent?.base || context?.pathnameBase || '/');
   const location = normalizeRoutePath(context?.location || globalThis.window?.location?.pathname || '/');
-  const signature = childSignature(children).join('\0');
   const routes = declarativeRoutes(children, contextBase);
   const info = {
     routes,
@@ -236,7 +213,7 @@ export function captureRoutes(children, context, stack, parent = { depth: 0, bas
   const key = `${contextBase}\0${routePathSignature(routes).join('\0')}`;
   if (internal.declarativeKeys.has(key)) return info;
   internal.declarativeKeys.add(key);
-  const capture = { factory: 'runtime-router', routes, stack, base: contextBase, location, childSignature: signature, depth: info.depth };
+  const capture = { factory: 'runtime-router', routes, stack, base: contextBase, location, depth: info.depth };
   internal.declarativeCaptures.push(capture);
   internal.captures.push(capture);
   return info;
