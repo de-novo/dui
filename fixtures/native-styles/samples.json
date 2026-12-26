@@ -21171,19 +21171,11 @@
     "lensMagnification",
     {
      "kind": "number",
-     "value": 1
-    }
-   ],
-   [
-    "lensMagnification",
-    {
-     "kind": "unresolved",
-     "text": "sample",
-     "reason": "Not converted here: The wheel magnifies its center row only with useMagnifier"
+     "value": 1.5
     }
    ]
   ],
-  "unresolved": 1
+  "unresolved": 0
  },
  {
   "input": "Flutter/cupertino.CupertinoPicker.offAxisFraction",
@@ -26698,17 +26690,23 @@
  },
  {
   "input": "Flutter/rendering.RenderListWheelViewport.perspective",
-  "value": 1.5,
+  "value": 0.003,
   "style": [
    [
     "wheelPerspective",
     {
      "kind": "number",
-     "value": 1.5
+     "value": 0.003
     }
    ]
   ],
   "unresolved": 0
+ },
+ {
+  "input": "Flutter/rendering.RenderListWheelViewport.perspective",
+  "value": 1.5,
+  "style": [],
+  "unresolved": 1
  },
  {
   "input": "Flutter/rendering.RenderListWheelViewport.renderChildrenOutsideViewport",
@@ -29487,17 +29485,23 @@
  },
  {
   "input": "Flutter/widgets.ListWheelScrollView.perspective",
-  "value": 1.5,
+  "value": 0.003,
   "style": [
    [
     "wheelPerspective",
     {
      "kind": "number",
-     "value": 1.5
+     "value": 0.003
     }
    ]
   ],
   "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.ListWheelScrollView.perspective",
+  "value": 1.5,
+  "style": [],
+  "unresolved": 1
  },
  {
   "input": "Flutter/widgets.ListWheelScrollView.renderChildrenOutsideViewport",
@@ -29617,17 +29621,23 @@
  },
  {
   "input": "Flutter/widgets.ListWheelViewport.perspective",
-  "value": 1.5,
+  "value": 0.003,
   "style": [
    [
     "wheelPerspective",
     {
      "kind": "number",
-     "value": 1.5
+     "value": 0.003
     }
    ]
   ],
   "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.ListWheelViewport.perspective",
+  "value": 1.5,
+  "style": [],
+  "unresolved": 1
  },
  {
   "input": "Flutter/widgets.ListWheelViewport.renderChildrenOutsideViewport",

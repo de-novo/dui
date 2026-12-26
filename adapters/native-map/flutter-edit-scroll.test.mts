@@ -120,8 +120,13 @@ test("dimming paints the wheel center through the magnifier even with the switch
 test("wheel bounds reject impossible geometry without discarding signed offsets", () => {
   for (const type of wheels) {
     const view = (x: number) => convert([type + ".perspective", x]);
-    assert.equal(value(view(0.01), "wheelPerspective"), 0.01);
-    for (const bad of [0, -1, 0.010001]) assert.ok(unresolved(view(bad)));
+    for (const n of [0.000001, 0.003, 0.01])
+      assert.deepEqual(view(n), [{ style: [["wheelPerspective", { kind: "number", value: n }]] }]);
+    for (const bad of [0, -1, 0.010001, 1.5]) {
+      const parts = view(bad);
+      assert.ok(unresolved(parts));
+      assert.equal(value(parts, "wheelPerspective"), undefined);
+    }
   }
   for (const type of [...wheels, "cupertino.CupertinoPicker"]) {
     const extent = (v: number) => convert([type + ".itemExtent", v, { unit: "dp" }], [type + ".offAxisFraction", -0.3]);
@@ -145,5 +150,26 @@ test("the orientation of the actual scrollbar selects both thumb axes", () => {
       assert.equal(value(parts, vertical ? "minHeight" : "minWidth", "thumb"), 22);
       assert.equal(unresolved(parts), false);
     }
+  }
+});
+
+test("scrollbar aliases keep their thumb, state and axis when the painter supplies the side", () => {
+  for (const [name, property, state] of [
+    ["widgets.ScrollbarPainter.minLength", "minWidth"],
+    ["material.ScrollbarThemeData.minThumbLength", "minWidth"],
+    ["material.ScrollbarThemeData.thickness", "height"],
+    ["widgets.ScrollbarPainter.minOverscrollLength", "minWidth", "overscrolled"],
+    ["widgets.RawScrollbar.minOverscrollLength", "minWidth", "overscrolled"],
+    ["cupertino.CupertinoScrollbar.thicknessWhileDragging", "height", "dragged"],
+  ]) {
+    const size: Fact = [name, 8, { unit: "dp" }];
+    const side: Fact = ["widgets.ScrollbarPainter.scrollbarOrientation", "top"];
+    const expected = [
+      { style: [["scrollbarPlacement", { kind: "keyword", value: "top" }]] },
+      { on: "thumb", ...(state ? { state } : {}), style: [[property, { kind: "length", value: 8, unit: "dp" }]] },
+    ];
+    assert.deepEqual(convert(side, size), expected, name);
+    assert.deepEqual(convert(size, side), expected, name);
+    assert.ok(unresolved(convert(size)), name);
   }
 });
