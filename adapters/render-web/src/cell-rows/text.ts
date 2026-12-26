@@ -3,7 +3,18 @@
 // the fonts every capture machine has.
 import type { Json } from "../cells.js";
 import { scalarCss } from "../fixturelib.js";
-import { div, el, row, simple, span, stage, target, type CellRow, type Style } from "./kit.js";
+import {
+  div,
+  el,
+  row,
+  SMALL_LENGTHS,
+  simple,
+  span,
+  stage,
+  target,
+  type CellRow,
+  type Style,
+} from "./kit.js";
 
 const px = (amount: number): Json => ({ value: amount, unit: "px" });
 
@@ -263,6 +274,47 @@ function emphasisRows(): Record<string, CellRow> {
   };
 }
 
+// One CSS longhand takes two logical edges. A single CSS length would
+// shorten both ends, so the reference spells out the untouched zero edge.
+function insetRow(start: boolean): CellRow {
+  return row({
+    ...SMALL_LENGTHS,
+    value: "16px",
+    contrast: "0px",
+    scene: words(
+      {
+        fontSize: "24px",
+        lineHeight: "48px",
+        whiteSpace: "nowrap",
+        textDecorationLine: "underline",
+        textDecorationColor: "#bd1427",
+        textDecorationThickness: "4px",
+        textDecorationSkipInk: "none",
+        textUnderlineOffset: "6px",
+      },
+      "Morning",
+    ),
+    css(input, view, values) {
+      if (
+        values.textDecorationInsetStart?.value === "auto" &&
+        values.textDecorationInsetEnd?.value === "auto"
+      )
+        return ["text-decoration-inset: auto"];
+      const length = scalarCss(input, view);
+      if (!length) return [];
+      return ["text-decoration-inset: " + (start ? length + " 0px" : "0px " + length)];
+    },
+    mapping:
+      "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+  });
+}
+
 export function textRows(): Record<string, CellRow> {
-  return { ...spacingRows(), ...breakingRows(), ...emphasisRows() };
+  return {
+    ...spacingRows(),
+    ...breakingRows(),
+    ...emphasisRows(),
+    textDecorationInsetStart: insetRow(true),
+    textDecorationInsetEnd: insetRow(false),
+  };
 }
