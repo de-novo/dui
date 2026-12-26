@@ -25,6 +25,7 @@ pub mod placement;
 pub mod selection;
 pub mod tables;
 mod tips;
+pub mod values;
 mod windows;
 
 fn reported(mut view: F, message: String) -> F {
