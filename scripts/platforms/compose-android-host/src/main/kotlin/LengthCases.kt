@@ -1,0 +1,55 @@
+// Opt-in Compose controls for independently varying the lengths in TextCases.kt.
+package dui.host
+
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import java.io.File
+
+internal enum class ControlFace {
+    Device, Fixture;
+
+    val extra: Piece get() = when (this) {
+        Device -> emptyMap()
+        Fixture -> mapOf("family" to "Droid Sans Fallback")
+    }
+
+    fun facts(size: Int, line: Int) = styled(size, line).drop(if (this == Fixture) 1 else 0)
+
+    fun text(size: Int, line: Int) = when (this) {
+        Device -> style(size, line)
+        Fixture -> style(size, line).copy(fontFamily = fixture)
+    }
+
+    companion object {
+        private val fixture by lazy { FontFamily(Font(File(System.getProperty("dui.controlFont")))) }
+    }
+}
+
+private fun lengths(face: ControlFace): List<StyleCase> {
+    val tag = if (face == ControlFace.Device) "" else "fixture_"
+    val base = Spread(3, 2, 3, 2)
+    fun box(key: String, spread: Spread) = behind(tag + key, spread, corner = 4, border = 2, face = face)
+    return buildList {
+        add(bullets(tag + "default", 0.25, 0.25, face))
+        add(bullets(tag + "gap", 0.25, 0.5, face))
+        add(bullets(tag + "size", 0.5, 0.25, face))
+        add(bullets(tag + "zero_gap", 0.25, 0.0, face))
+        add(bullets(tag + "zero_size", 0.0, 0.25, face))
+        add(box("border", base))
+        for ((variant, value) in listOf("zero" to 0, "more" to 7)) {
+            add(box(variant + "_start", base.copy(left = value)))
+            add(box(variant + "_top", base.copy(top = value)))
+            add(box(variant + "_end", base.copy(right = value)))
+            add(box(variant + "_bottom", base.copy(bottom = value)))
+        }
+    }
+}
+
+object LengthCases {
+    @JvmStatic
+    fun all(): List<Any> = ControlFace.entries.flatMap(::lengths).map { case ->
+        Spec("style", case.source) { context, _ -> composed(context, case.build) }
+            .variant(case.name)
+            .tree(case.tree)
+    }
+}

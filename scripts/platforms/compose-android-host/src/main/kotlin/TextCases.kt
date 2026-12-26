@@ -16,12 +16,12 @@ import androidx.compose.ui.unit.sp
 
 private fun em(value: Number) = mapOf("value" to value, "unit" to "em")
 
-private fun bullets(name: String, size: Double, gap: Double) = StyleCase(
+internal fun bullets(name: String, size: Double, gap: Double, face: ControlFace = ControlFace.Device) = StyleCase(
     "bullets_$name",
     "withBulletList(bullet = Bullet(RoundedCornerShape(50), width = $size.em, height = $size.em, padding = $gap.em))",
     element(
         "Text",
-        styled(20, 26),
+        face.facts(20, 26),
         listOf("First", "Second").map { text ->
             element(
                 "Paragraph",
@@ -37,6 +37,7 @@ private fun bullets(name: String, size: Double, gap: Double) = StyleCase(
                 text = text,
             )
         },
+        more = face.extra,
     ),
 ) {
     val bullet = Bullet(RoundedCornerShape(50), size.em, size.em, gap.em)
@@ -47,27 +48,28 @@ private fun bullets(name: String, size: Double, gap: Double) = StyleCase(
                 withBulletListItem { append("Second") }
             }
         },
-        style = style(20, 26),
+        style = face.text(20, 26),
     )
 }
 
 private const val BEFORE = "The "
 private const val MARKED = "marked words go on to another line"
 
-private class Spread(val left: Int, val top: Int, val right: Int, val bottom: Int)
+internal data class Spread(val left: Int, val top: Int, val right: Int, val bottom: Int)
 
 /** Words with a box behind them that spreads, joins its lines or has round corners and a border. */
-private fun behind(name: String, spread: Spread, merged: Boolean = false, corner: Int = 0, border: Int = 0) = StyleCase(
+internal fun behind(name: String, spread: Spread, merged: Boolean = false, corner: Int = 0, border: Int = 0, face: ControlFace = ControlFace.Device) = StyleCase(
     "text_background_$name",
     "BackgroundAnnotation(spread = SpreadValues(${spread.left}.dp, ${spread.top}.dp, ${spread.right}.dp, ${spread.bottom}.dp), mergeLines = $merged, cornerRadius = $corner.dp)",
     roomy(
         element(
             "Text",
-            styled(16, 28) + width(150),
+            face.facts(16, 28) + width(150),
             listOf(
                 element("Span", emptyList(), text = BEFORE),
                 element("Span", annotation(spread, merged, corner, border), text = MARKED),
             ),
+            more = face.extra,
         ),
     ),
 ) {
@@ -85,7 +87,7 @@ private fun behind(name: String, spread: Spread, merged: Boolean = false, corner
             addDrawAnnotation(annotation, BEFORE.length, BEFORE.length + MARKED.length)
         },
         Modifier.padding(ROOM.dp).width(150.dp),
-        style(16, 28),
+        face.text(16, 28),
     )
 }
 
