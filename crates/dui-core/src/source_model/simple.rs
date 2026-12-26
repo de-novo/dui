@@ -591,7 +591,7 @@ simple_styles! {
     FontExtentPadding, "fontExtentPadding", true, true, SimpleInitial::Keyword("none"),
         SimpleValue::Keywords(&["none", "font-extents"]);
     TruncationPosition, "truncationPosition", false, true, SimpleInitial::Keyword("end"),
-        SimpleValue::Keywords(&["end", "end-filled", "start", "middle", "start-flush", "middle-flush"]);
+        SimpleValue::Keywords(&["end", "end-filled", "start", "middle", "start-flush", "middle-flush", "middle-balanced"]);
     OverlongLineAlign, "overlongLineAlign", true, true, SimpleInitial::Keyword("start"),
         SimpleValue::Keywords(&["start", "left", "aligned"]);
     TextWidthBasis, "textWidthBasis", true, true, SimpleInitial::Keyword("available"),

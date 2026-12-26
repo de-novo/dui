@@ -36,10 +36,22 @@ test("the CATextLayer end reset has an effect only with an earlier mode", () => 
     const result = valueModel("appkit", 0, () => "#ffffff")("sample", cases.sample, "light", 220, 52);
     return result.components[0].root.children[0].children[0];
   };
+  assert.deepEqual(keywords(model("middle"), position), ["middle-balanced"]);
   const reset = model("middle", "end");
   const cell = "style.truncationPosition=end";
-  assert.deepEqual(keywords(reset, position), ["middle", "end"]);
-  assert.deepEqual(keywords(withoutCell(reset, cell), position), ["middle"]);
+  assert.deepEqual(keywords(reset, position), ["middle-balanced", "end"]);
+  assert.deepEqual(keywords(withoutCell(reset, cell), position), ["middle-balanced"]);
   assert.deepEqual(keywords(withoutCell(model("end"), cell), position), []);
   assert.deepEqual(keywords(withoutCell(reset, cell), "inlineTruncation"), ["ellipsis", "ellipsis"]);
+});
+
+test("only the measured macOS layer fits a balanced middle", () => {
+  const positions = (platform, path) => {
+    const tree = factTree(platform)({ tree: { tag: "div", facts: [{ path, value: "middle" }] } }, "light");
+    return keywords(tree, "truncationPosition");
+  };
+  const mode = "QuartzCore.CATextLayer.truncationMode";
+  assert.deepEqual(positions("macOS", mode), ["middle-balanced"]);
+  assert.deepEqual(positions("iOS", mode), ["middle"]);
+  assert.deepEqual(positions("Android", "R.attr.ellipsize"), ["middle"]);
 });
