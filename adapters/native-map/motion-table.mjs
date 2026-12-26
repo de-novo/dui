@@ -13,14 +13,28 @@ export function gap(key, detail) {
   throw new MotionGap((own(gaps, key) ?? key) + (detail ? ": " + detail : ""));
 }
 
+// JSON normally drops explicit undefined, which would restore a declaration
+// default. Pass those keys separately, including on nested source calls.
+function observed(_, value) {
+  if (["bigint", "function", "symbol"].includes(typeof value)) return null;
+  if (!isNode(value)) return value;
+  const args = isRecord(value.arguments) ? value.arguments : {};
+  const unset = Object.keys(args).filter((name) => args[name] === undefined);
+  if (!unset.length && !Object.hasOwn(value, "unset")) return value;
+  return { ...value, unset };
+}
+
 // One bad JS string or an excessively deep argument must not abort the
 // other facts in the batch. Do not catch unrelated converter failures.
 export function motion(action, value) {
   let result;
   try {
-    result = call({ motion: action, value });
+    const encode = ["curve", "time", "number"].includes(action) ? observed : undefined;
+    result = call({ motion: action, value }, encode);
   } catch (error) {
-    if (error instanceof Error && error.message === "Invalid native-map tool request")
+    if ((error instanceof Error && error.message === "Invalid native-map tool request") ||
+        (error instanceof TypeError && error.message.startsWith("Converting circular structure to JSON")) ||
+        (error instanceof RangeError && error.message === "Maximum call stack size exceeded"))
       throw new MotionGap("Unreadable motion input");
     throw error;
   }

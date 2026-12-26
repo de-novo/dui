@@ -92,6 +92,27 @@ fn member<'a>(values: &'a F, path: &str) -> &'a F {
         }
     })
 }
+// String(value) for the source spelling in an easing-mode diagnostic.
+fn spelling(v: &F) -> String {
+    match v {
+        F::Text(s) => s.clone(),
+        F::Bool(b) => b.to_string(),
+        F::Number(n) => crate::foundation::number::js_text(n.value),
+        F::Null => "null".into(),
+        F::Record(_) => "[object Object]".into(),
+        F::List(items) => items
+            .iter()
+            .map(|item| {
+                if item == &F::Null {
+                    String::new()
+                } else {
+                    spelling(item)
+                }
+            })
+            .collect::<Vec<_>>()
+            .join(","),
+    }
+}
 struct Call<'a> {
     platform: &'a str,
     rule: &'a F,
@@ -183,7 +204,11 @@ impl Call<'_> {
         } else {
             written(self.rule.at("curve"))?
         };
-        let name = self.values.string("EasingMode").unwrap_or_default();
+        let name = self
+            .values
+            .field("EasingMode")
+            .map(spelling)
+            .unwrap_or_else(|| "undefined".into());
         let mode = name.rsplit("Ease").next().unwrap_or_default();
         match mode {
             "In" | "in" => end("in", v),
@@ -274,7 +299,12 @@ pub(super) fn read(platform: &str, value: &F, depth: usize) -> Read<F> {
     let Some(kind) = entry.string("call") else {
         return written(&entry);
     };
-    let values = arguments::resolve(&entry, value.at("arguments"))?;
+    let mut values = arguments::resolve(&entry, value.at("arguments"))?;
+    // An explicitly unset argument suppresses its default but does not
+    // count as written for validation or for choosing a call form.
+    for key in value.at("unset").items().iter().filter_map(F::text) {
+        values.assign(entry.at("rename").string(key).unwrap_or(key), None);
+    }
     if let Some(label) = entry.string("named").and_then(|k| values.field(k)) {
         return read(platform, label, depth + 1);
     }

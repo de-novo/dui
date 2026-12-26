@@ -6,7 +6,7 @@ import test from "node:test";
 import { convertMotion } from "../../scripts/platforms/convert-motion.mjs";
 import { curveOf } from "./motion-curves.mjs";
 import { argumentsOf, MotionGap, ruleOf } from "./motion-table.mjs";
-import { timingOf } from "./motion-timing.mjs";
+import { milliseconds, timingOf } from "./motion-timing.mjs";
 
 test("named and parameterized curves keep ordered points and unresolved reasons", () => {
   const file = new URL("../../crates/dui-native-map/tests/motion_curves.jsonl", import.meta.url);
@@ -53,4 +53,24 @@ test("malformed path data and unpaired surrogates are motion gaps", () => {
   assert.throws(() => path("M0 0L1 1M0 0"), /one contour/);
   assert.throws(() => curveOf("Compose", "\ud800"), MotionGap);
   assert.deepEqual(path("M0 0L1 1"), { kind: "points", points: [{ input: 0, output: 0 }, { input: 1, output: 1 }] });
+});
+
+test("unset arguments do not restore defaults, even in nested curves", () => {
+  const elastic = (period) => ({ type: "ElasticOutCurve", arguments: { period } });
+  assert.equal(curveOf("Flutter", "ElasticOutCurve").period, 0.4);
+  for (const value of [undefined, () => {}, 1n, NaN]) {
+    const nested = { type: "FlippedCurve", arguments: { curve: elastic(value) } };
+    assert.throws(() => curveOf("Flutter", nested), /A motion value is not known: period/);
+    assert.throws(() => milliseconds("Flutter", { type: "Duration", arguments: { seconds: value } }, "ms"), /The duration is not known: seconds/);
+  }
+  const cycle = elastic(1);
+  cycle.arguments.period = cycle;
+  assert.throws(() => curveOf("Flutter", cycle), MotionGap);
+});
+
+test("an invalid easing mode retains the source spelling in the diagnostic", () => {
+  for (const [mode, label] of [[0, "0"], [true, "true"], [null, "null"], [{}, "[object Object]"], [undefined, "undefined"]]) {
+    const spec = { type: "PowerEase", arguments: { EasingMode: mode } };
+    assert.throws(() => curveOf("WinUI", spec), { message: "The easing mode is not known: " + label });
+  }
 });

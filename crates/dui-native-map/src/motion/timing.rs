@@ -27,6 +27,9 @@ fn span(input: &str) -> Read<f64> {
 pub(super) fn milliseconds(platform: &str, input: &F) -> Read<f64> {
     let value = input.at("value");
     if value.string("type") == Some("Duration") {
+        if let Some(key) = value.at("unset").items().first().and_then(F::text) {
+            return Err(gap("The duration is not known", key));
+        }
         let mut total = 0.;
         for (k, v) in value.at("arguments").pairs() {
             let unit = match k.as_str() {

@@ -88,7 +88,7 @@ pub(super) fn approximate(segments: &F, near: f64) -> Read<F> {
             return Err(INVALID.into());
         }
         let mut controls = vec![start];
-        for coords in segment.items().chunks_exact(2) {
+        for coords in segment.items().as_chunks::<2>().0 {
             let coordinate = |v: &F| {
                 v.number()
                     .map(|n| n as f32)
