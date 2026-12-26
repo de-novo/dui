@@ -1081,7 +1081,16 @@ struct RobotoMetrics(DeterministicTextMeasurer, f64);
 
 impl TextMeasurer for RobotoMetrics {
     fn measure(&mut self, text: &str, style: &TextStyle, width: Option<f64>) -> TextMeasure {
-        self.0.measure(text, style, width)
+        let mut measured = self.0.measure(text, style, width);
+        // The deterministic fallback uses a different ascent and line gap.
+        // A natural run and its strut here both come from the same Roboto face.
+        if style.line_height.is_none()
+            && let Some((above, below)) = self.first_available_font_metrics(style)
+        {
+            measured.ascent = above.round();
+            measured.height = above.round() + below.round();
+        }
+        measured
     }
 
     fn device_scale(&mut self) -> f64 {
@@ -1094,6 +1103,9 @@ impl TextMeasurer for RobotoMetrics {
 
     fn font_metrics(&mut self, style: &TextStyle) -> FontMetrics {
         FontMetrics {
+            normal_line_height: self
+                .first_available_font_metrics(style)
+                .map(|(above, below)| above.round() + below.round()),
             glyph_extent: Some((style.font.size * 1.0562, style.font.size * 0.271)),
             ..self.0.font_metrics(style)
         }
