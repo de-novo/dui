@@ -5,7 +5,7 @@ import { anchoredViews } from "../../adapters/native-map/anchored-views.mjs";
 import { controlParts, splitFacts } from "../../adapters/native-map/parts.mts";
 import { bindingFor, readControl } from "../../adapters/native-map/controls.mjs";
 import { siblingFacts } from "../../adapters/native-map/relative-layout.mjs";
-import { textSizeStep } from "./android-sizing.mts";
+import { textSizing } from "./android-sizing.mts";
 import { onRowBaseline } from "./android-baselines.mjs";
 import { isOptical, layOutOptically } from "./android-optical.mjs";
 import { besideDashes, outlined, plain } from "./android-outline.mjs";
@@ -250,7 +250,7 @@ export function androidLayout(file, input, { direction, values, theme, resources
     if (Object.keys(numbers).length) drawn.control.numbers = { ...drawn.control.numbers, ...numbers };
     const converted = convert(rest);
     if (drawn.control) styleParts(drawn.control, facts, converted, convert);
-    textSizeStep(converted.style, element.tag, literals, density);
+    textSizing(converted.style, element.tag, literals, density);
     const constraint = siblings.constraints.get(index) ?? anchored.constraints.get(index);
     if (constraint?.reason)
       converted.unresolvedStyle.push({ ...constraint.from, reason: constraint.reason });

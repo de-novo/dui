@@ -1,0 +1,55 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { textSizing } from "./android-sizing.mts";
+
+test("the density is a supplied fact and never a guessed scale", () => {
+  const mode = {
+    property: "textFit",
+    value: { kind: "keyword", value: "grow-shrink" },
+    from: "uniform",
+  };
+  const attrs = { autoSizeTextType: "uniform" };
+  const apply = (density?: number, extra: Record<string, string> = {}, tag = "TextView") => {
+    const style: Parameters<typeof textSizing>[0] = [mode];
+    textSizing(style, tag, { ...attrs, ...extra }, density);
+    return style.slice(1);
+  };
+  for (const density of [1, 2, 2.625])
+    assert.deepEqual(apply(density), [
+      {
+        property: "textFitStep",
+        value: { kind: "length", value: 1 / density, unit: "px" },
+        from: "uniform",
+      },
+    ]);
+  for (const bad of [undefined, 0, -1, NaN, Infinity, Number.MIN_VALUE])
+    assert.deepEqual(apply(bad), []);
+  for (const key of ["autoSizePresetSizes", "autoSizeStepGranularity", "autoSizeTextType"])
+    assert.deepEqual(apply(2, { [key]: "?attr/unresolved" }), []);
+  assert.deepEqual(apply(2, {}, "EditText"), []);
+});
+test("literal px sizes resolve only on a TextView and leave SP defaults intact", () => {
+  for (const [property, attribute] of [
+    ["fontSize", "textSize"],
+    ["textFitMinimumSize", "autoSizeMinTextSize"],
+    ["textFitMaximumSize", "autoSizeMaxTextSize"],
+    ["textFitStep", "autoSizeStepGranularity"],
+  ]) {
+    const make = (unit: string) => ({
+      property,
+      from: "xml",
+      value: { kind: "length", unit, value: 17 },
+    });
+    for (const [tag, literal, expected] of [
+      ["TextView", "17px", 8.5],
+      ["android.widget.TextView", "17px", 8.5],
+      ["EditText", "17px", 17],
+      ["TextView", "@dimen/px", 17],
+    ] as const) {
+      const style = [make("sp"), make("px")];
+      textSizing(style, tag, { [attribute]: literal }, 2);
+      assert.equal(style[0].value.value, 17);
+      assert.equal(style[1].value.value, expected);
+    }
+  }
+});

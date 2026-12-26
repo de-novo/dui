@@ -7,10 +7,10 @@ const read = (folder: string, name: string) =>
   fs.readFileSync(join(source, folder, name + ".xml"), "utf8");
 export const widths = [104, 132];
 export const strokes = ["gap", "dash"] as const;
-export const phases = ["one", "two", "omitted", "zero", "regular", "edge"] as const;
+export const phases = ["one", "two", "omitted", "zero", "regular", "edge", "thin"] as const;
 export const patterns = {
-  gap: { attribute: "dashGap", property: "borderDashGap", values: [3, 8, null, 0, 4, 1] },
-  dash: { attribute: "dashWidth", property: "borderDashLength", values: [7, 12, null, 0, 8, 1] },
+  gap: { attribute: "dashGap", property: "borderDashGap", values: [3, 8, null, 0, 4, 1, 2] },
+  dash: { attribute: "dashWidth", property: "borderDashLength", values: [7, 12, null, 0, 6, 1, 4] },
 } as const;
 
 function replace(xml: string, key: string, value: string | null) {
@@ -50,7 +50,17 @@ export function cases() {
     group("mode", text, "autoSizeTextType", { uniform: "uniform", none: "none", omitted: null });
     group("min", text, "autoSizeMinTextSize", { one: "11sp", two: "13sp", omitted: null });
     group("max", text, "autoSizeMaxTextSize", { one: "16sp", two: "17sp", omitted: null });
+    if (width === 132) {
+      group("minpx", text, "autoSizeMinTextSize", { one: "18px", two: "22px", omitted: null });
+      group("maxpx", text, "autoSizeMaxTextSize", { one: "28px", two: "34px", omitted: null });
+    }
     const plain = replace(text, "autoSizeTextType", null);
+    if (width === 132)
+      group("fontpx", plain.replace("/>", 'android:textSize="14sp" />'), "textSize", {
+        one: "18px",
+        two: "22px",
+        omitted: null,
+      });
     group("font", plain.replace("/>", 'android:textSize="14sp" />'), "textSize", {
       one: "11sp",
       two: "13sp",
@@ -58,6 +68,14 @@ export function cases() {
     });
   }
   const original = read("layout", "auto_size_step");
+  const ladder = replace(original, "layout_width", "144dp");
+  for (const [phase, stride] of Object.entries({
+    one: "1px",
+    two: "2px",
+    omitted: null,
+    logical: "1dp",
+  }))
+    layouts.set("device_144_" + phase, replace(ladder, "autoSizeStepGranularity", stride));
   for (const [name, attribute, value] of [
     ["zero", "autoSizeStepGranularity", "0sp"],
     ["negative", "autoSizeStepGranularity", "-2sp"],
@@ -65,16 +83,27 @@ export function cases() {
     ["minimum", "autoSizeMinTextSize", "0sp"],
   ])
     layouts.set("invalid_" + name, replace(original, attribute, value));
-  const shape = replace(read("drawable", "dashed"), "width", "4dp");
+  const shape = read("drawable", "dashed");
   for (const stroke of strokes) {
     const { attribute, values } = patterns[stroke];
     for (const [i, phase] of phases.entries()) {
-      const name = stroke + "_" + phase;
-      drawables.set(name, replace(shape, attribute, values[i] === null ? null : values[i] + "dp"));
-      layouts.set(
-        name,
-        replace(read("layout", "dashed_stroke"), "background", "@drawable/" + name),
-      );
+      for (const thickness of [2, 4]) {
+        if (thickness === 4 && phase === "thin") continue;
+        const name = (thickness === 4 ? "wide_" : "") + stroke + "_" + phase;
+        const amount = thickness === 4 && phase === "regular" && stroke === "dash" ? 8 : values[i];
+        drawables.set(
+          name,
+          replace(
+            replace(shape, "width", thickness + "dp"),
+            attribute,
+            amount === null ? null : amount + "dp",
+          ),
+        );
+        layouts.set(
+          name,
+          replace(read("layout", "dashed_stroke"), "background", "@drawable/" + name),
+        );
+      }
     }
   }
   return { layouts, drawables };

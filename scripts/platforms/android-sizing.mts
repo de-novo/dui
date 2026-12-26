@@ -5,7 +5,14 @@ type Write = {
   from: unknown;
   value: { kind: string; value: unknown; unit?: string };
 };
-export function textSizeStep(
+const dimensions = new Map([
+  ["fontSize", "textSize"],
+  ["textFitMinimumSize", "autoSizeMinTextSize"],
+  ["textFitMaximumSize", "autoSizeMaxTextSize"],
+  ["textFitStep", "autoSizeStepGranularity"],
+]);
+
+export function textSizing(
   style: Write[],
   tag: string,
   attributes: Record<string, string>,
@@ -14,16 +21,15 @@ export function textSizeStep(
   if (tag !== "TextView" && tag !== "android.widget.TextView") return;
   if (!density || !Number.isFinite(density) || density <= 0 || !Number.isFinite(1 / density))
     return;
-  const explicit = style.findLast((d) => d.property === "textFitStep");
-  if (
-    explicit?.value.kind === "length" &&
-    explicit.value.unit === "px" &&
-    typeof explicit.value.value === "number" &&
-    attributes.autoSizeStepGranularity?.endsWith("px")
-  ) {
-    const logical = explicit.value.value / density;
-    if (Number.isFinite(logical)) explicit.value = { ...explicit.value, value: logical };
-    return;
+  // The converter retains the source unit. Only literal device pixels
+  // change here. Keep theme defaults, resources and scaled units intact.
+  for (const declaration of style) {
+    const attribute = dimensions.get(declaration.property);
+    if (!attribute || !/^\d+(?:\.\d+)?px$/.test(attributes[attribute] ?? "")) continue;
+    const v = declaration.value;
+    if (v.kind !== "length" || v.unit !== "px" || typeof v.value !== "number") continue;
+    const logical = v.value / density;
+    if (Number.isFinite(logical)) declaration.value = { ...v, value: logical };
   }
   if (
     attributes.autoSizeTextType !== "uniform" ||

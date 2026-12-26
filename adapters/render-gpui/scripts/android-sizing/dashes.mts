@@ -8,7 +8,8 @@ import { effect, restored, samePicture, units } from "../metric-lengths/proof.mt
 import { draw, image, report } from "../android-lengths/draw.mts";
 import { context, model, type Inputs, type Doc } from "../android-lengths/model.mts";
 import { versions, negatives, failingFace } from "../android-lengths/variants.mts";
-import { patterns, strokes, phases } from "./controls.mts";
+import { overDefault } from "./overlay.mts";
+import { patterns, strokes } from "./controls.mts";
 
 export async function dashes(inputs: Inputs, dir: string, w: number, h: number, z: number) {
   const key = w + "x" + h + "/" + z,
@@ -21,14 +22,17 @@ export async function dashes(inputs: Inputs, dir: string, w: number, h: number, 
     const { property, attribute, values } = patterns[kind];
     const group = { property, attribute, layout: "dashed_stroke", alternate: values[1] + "dp" };
     const source = (phase: string) => kind + "_" + phase;
-    for (const phase of phases) {
+    const fallbackPhase = z === 1 ? "regular" : "thin";
+    // These source and control pairs are mandatory for equivalence. Direct
+    // comparisons also retain the independent one-dp boundary and wide stroke.
+    for (const phase of ["one", "two", "omitted", "zero", fallbackPhase]) {
       const name = source(phase);
       samePicture(image(sdk, name), image(out, name));
       samePicture(image(sdk, name), image(out, name + "_context"));
     }
     samePicture(image(sdk, source("omitted")), image(sdk, source("zero")));
-    for (const p of ["one", "two", "omitted", "regular"]) {
-      for (const q of ["one", "two", "omitted", "regular"])
+    for (const p of ["one", "two", "omitted", fallbackPhase]) {
+      for (const q of ["one", "two", "omitted", fallbackPhase])
         if (p < q) effect(image(sdk, source(p)), image(sdk, source(q)));
     }
     for (const phase of ["one", "two"]) {
@@ -44,6 +48,11 @@ export async function dashes(inputs: Inputs, dir: string, w: number, h: number, 
         const id = name + "_" + unit;
         docs.set(id, copy);
         docs.set(id + "_removed", off);
+        if (kind === "gap") {
+          const { overlay, removed } = overDefault(inputs, w, h, copy, unit);
+          docs.set(id + "_overlay", overlay);
+          docs.set(id + "_off", removed);
+        }
         checks.push({
           property,
           phase,
@@ -52,7 +61,7 @@ export async function dashes(inputs: Inputs, dir: string, w: number, h: number, 
           unit,
           basis,
           value,
-          regular: source("regular"),
+          regular: source(fallbackPhase),
           omitted: source("omitted"),
         });
       }
@@ -88,6 +97,20 @@ export async function dashes(inputs: Inputs, dir: string, w: number, h: number, 
     const fallback = different(off, image(sdk, regular)).count;
     const omission = different(off, image(sdk, omitted)).count;
     const changed = effect(actual, off);
-    return { key, ...data, direct, fallback, omission, changed };
+    if (data.property === "borderDashGap") {
+      restored(report(out, name + "_context"), report(dest, id + "_overlay"));
+      restored(report(out, omitted + "_context"), report(dest, id + "_off"));
+      samePicture(image(dest, id + "_overlay"), image(sdk, name));
+      samePicture(image(dest, id + "_off"), image(sdk, omitted));
+    }
+    return {
+      key,
+      ...data,
+      direct,
+      fallback,
+      omission,
+      changed,
+      restoredDefault: data.property === "borderDashGap" ? 0 : null,
+    };
   });
 }
