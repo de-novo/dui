@@ -65,3 +65,45 @@ fn compiled_length_inventory() {
         }
     }
 }
+
+#[test]
+fn mixed_units_in_the_cascade_retain_order_and_use_the_right_context() {
+    use crate::support::values::assert_length_px;
+    use dui_core::source_model::StyleProperty as P;
+    let elements = expand_stylesheet(
+        r#"
+        main { width:2in; letter-spacing:1pc }
+        .a { margin: .25in .635cm 6.35mm 25.4Q; padding: 1pc 2pc; padding-inline-start: .5in }
+        .b { --u: .25in; width:calc(var(--u) + 1pc); height:var(--missing, 25.4Q) }
+        .c { width:inherit; letter-spacing:unset; padding-left:2pc; padding-left:initial }
+        .d { width:1pc; width:1pcx; margin:3pc; margin:4pc 2pp; padding: 6.35mm; padding:-1cm }
+        .e { width:8px; height:.25in }
+        @media (min-width: 10in) { .e { width:2pc } }
+        @media (max-width: 1in) { .e { height:9pc } }
+        .f { direction:rtl; padding-inline-start:.25in; padding-inline-end:2pc; padding-right:.5in }
+    "#,
+        &["a", "b", "c", "d", "e", "f"],
+    );
+    for property in [P::MarginTop, P::MarginBottom, P::MarginStart, P::MarginEnd] {
+        assert_length_px(&elements[0], property, 24.);
+    }
+    for (i, p, x) in [
+        (0, P::PaddingTop, 16.),
+        (0, P::PaddingStart, 48.),
+        (0, P::PaddingEnd, 32.),
+        (1, P::Width, 40.),
+        (1, P::Height, 24.),
+        (2, P::Width, 192.),
+        (2, P::LetterSpacing, 16.),
+        (2, P::PaddingStart, 0.),
+        (3, P::Width, 16.),
+        (3, P::MarginBottom, 48.),
+        (3, P::PaddingTop, 24.),
+        (4, P::Width, 32.),
+        (4, P::Height, 24.),
+        (5, P::PaddingStart, 48.),
+        (5, P::PaddingEnd, 32.),
+    ] {
+        assert_length_px(&elements[i], p, x);
+    }
+}

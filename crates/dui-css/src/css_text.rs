@@ -1,5 +1,52 @@
 //! Splits CSS text into words and lists and reads CSS-wide keywords.
 
+/// Consume a CSS number (CSS Syntax 3 §4.3.12), leaving the unit, if any,
+/// for the caller. The "e" in em or ex is not an exponent.
+pub fn scan_number(input: &str, at: &mut usize) -> Option<f64> {
+    let bytes = input.as_bytes();
+    let start = *at;
+    if matches!(bytes.get(*at), Some(b'+') | Some(b'-')) {
+        *at += 1;
+    }
+    let mut digits = false;
+    while bytes.get(*at).is_some_and(|byte| byte.is_ascii_digit()) {
+        digits = true;
+        *at += 1;
+    }
+    if bytes.get(*at) == Some(&b'.') && bytes.get(*at + 1).is_some_and(|byte| byte.is_ascii_digit())
+    {
+        *at += 1;
+        while bytes.get(*at).is_some_and(|byte| byte.is_ascii_digit()) {
+            digits = true;
+            *at += 1;
+        }
+    }
+    if !digits {
+        *at = start;
+        return None;
+    }
+    if matches!(bytes.get(*at), Some(b'e') | Some(b'E')) {
+        let exponent = *at;
+        let mut end = *at + 1;
+        if matches!(bytes.get(end), Some(b'+') | Some(b'-')) {
+            end += 1;
+        }
+        let exponent_digits = end;
+        while bytes.get(end).is_some_and(|byte| byte.is_ascii_digit()) {
+            end += 1;
+        }
+        if end > exponent_digits {
+            *at = end;
+        } else {
+            debug_assert_eq!(*at, exponent);
+        }
+    }
+    input[start..*at]
+        .parse::<f64>()
+        .ok()
+        .filter(|value| value.is_finite())
+}
+
 /// The words of a value; quoted text and brackets stay whole.
 pub(crate) fn css_words(raw: &str) -> Vec<&str> {
     let mut out = Vec::new();
