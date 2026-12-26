@@ -25050,8 +25050,7 @@
     },
     {
       "cell": "style.columnDividerInsetCapStart=length:percent",
-      "status": "unsupported",
-      "reason": "assertion-failed",
+      "status": "supported",
       "mapping": "adapter writes the model value as the CSS column-rule-inset-cap-start of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.column.json#style.columnDividerInsetCapStart=length:percent",
       "check": "npm --prefix adapters/render-web run check -- --cell style.columnDividerInsetCapStart=length:percent"
@@ -25318,8 +25317,7 @@
     },
     {
       "cell": "style.columnDividerInsetCapEnd=length:percent",
-      "status": "unsupported",
-      "reason": "assertion-failed",
+      "status": "supported",
       "mapping": "adapter writes the model value as the CSS column-rule-inset-cap-end of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.column.json#style.columnDividerInsetCapEnd=length:percent",
       "check": "npm --prefix adapters/render-web run check -- --cell style.columnDividerInsetCapEnd=length:percent"
@@ -26120,8 +26118,7 @@
     },
     {
       "cell": "style.rowDividerInsetCapStart=length:percent",
-      "status": "unsupported",
-      "reason": "assertion-failed",
+      "status": "supported",
       "mapping": "adapter writes the model value as the CSS row-rule-inset-cap-start of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.row.json#style.rowDividerInsetCapStart=length:percent",
       "check": "npm --prefix adapters/render-web run check -- --cell style.rowDividerInsetCapStart=length:percent"
@@ -26388,8 +26385,7 @@
     },
     {
       "cell": "style.rowDividerInsetCapEnd=length:percent",
-      "status": "unsupported",
-      "reason": "assertion-failed",
+      "status": "supported",
       "mapping": "adapter writes the model value as the CSS row-rule-inset-cap-end of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.row.json#style.rowDividerInsetCapEnd=length:percent",
       "check": "npm --prefix adapters/render-web run check -- --cell style.rowDividerInsetCapEnd=length:percent"

@@ -19,7 +19,7 @@ use super::evidence::Decision;
 use super::rule_lookup::{exact_rule_ids, singleton};
 use super::transform::{
     compose_transform_decisions, independent_transform_property_decision,
-    initial_transform_none_decision, motion_path_present,
+    initial_transform_none_decision, motion_path_present, resolve_transform_inherit,
 };
 use super::user_agent::{
     important_element_attached_challenger, winner_is_important, winner_is_user_agent_important,
@@ -57,7 +57,8 @@ fn is_inline(declaration: &sm::StyleDeclaration, property: P) -> bool {
 }
 
 /// The inline declarations as two rules, normal and important, which never share a rank.
-struct InlineRules {
+#[derive(Clone, Debug, serde::Serialize)]
+pub(super) struct InlineRules {
     normal: sm::BuiltCssRule,
     important: sm::BuiltCssRule,
     source: sm::StyleSource,
@@ -146,6 +147,57 @@ impl InlineRules {
                     important,
                 ))
             })
+    }
+}
+
+/// Inline transform evidence used by descendants. A composed model list cannot
+/// tell us which operations came from which CSS property.
+#[derive(Clone, Debug, Default, serde::Serialize)]
+pub(super) enum TransformInput {
+    #[default]
+    Absent,
+    Unknown,
+    Rules(Box<InlineRules>),
+}
+
+impl TransformInput {
+    pub(super) fn read(element: &sm::Element) -> Self {
+        let mut properties = element
+            .style
+            .iter()
+            .filter(|entry| {
+                entry.property == P::Transform && entry.from.syntax == sm::StyleSyntax::Inline
+            })
+            .peekable();
+        if properties.peek().is_none() {
+            return Self::Absent;
+        }
+        if properties.any(|entry| !settles(entry)) {
+            return Self::Unknown;
+        }
+        InlineRules::read(element, P::Transform)
+            .map_or(Self::Unknown, |rules| Self::Rules(Box::new(rules)))
+    }
+
+    /// The ordered declarations include their names and importance. Unknown
+    /// input differs from a proven absence, even for the same matched rules.
+    pub(super) fn signature(&self) -> Option<&str> {
+        match self {
+            Self::Absent => None,
+            Self::Unknown => Some(""),
+            Self::Rules(rules) => Some(&rules.source.text),
+        }
+    }
+
+    pub(super) fn part(&self, sheets: Sheets<'_>, name: &str) -> Decision {
+        let inline = match self {
+            Self::Absent => None,
+            Self::Unknown => {
+                return super::evidence::unproven("unproven inline transform declarations");
+            }
+            Self::Rules(rules) => Some(rules.as_ref()),
+        };
+        decide(inline, P::Transform, name, Some(sheets))
     }
 }
 
@@ -259,16 +311,11 @@ fn decide(
     // (CSS Cascade 5 §7.3).
     let has_parent =
         sheets.is_none_or(|sheets| sheets.ctx.tree.element(sheets.ctx.element).parent.is_some());
-    let winner = match css_wide_keyword_name(value) {
+    match css_wide_keyword_name(value) {
         None => winner,
-        Some("revert-layer") => return sheet(),
+        Some("revert-layer") => sheet(),
         Some("inherit") if has_parent => explicit_inherit_decision(declared),
         Some(_) => css_initial_decision(css_property, "initial", declared),
-    };
-    if property == P::Transform {
-        initial_transform_none_decision(winner)
-    } else {
-        winner
     }
 }
 
@@ -277,7 +324,14 @@ fn transform_decision(
     inline: Option<&InlineRules>,
     sheets: Option<Sheets<'_>>,
 ) -> Decision {
-    let decide = |css_property| decide(inline, P::Transform, css_property, sheets);
+    let decide = |css_property| {
+        let decision = decide(inline, P::Transform, css_property, sheets);
+        let decision = match sheets {
+            Some(sheets) => resolve_transform_inherit(sheets, css_property, decision),
+            None => decision,
+        };
+        initial_transform_none_decision(decision)
+    };
     let parts = ["transform", "scale", "translate", "rotate"].map(decide);
     // A keyframe effect replaces a rule winner. The inline winners stay as declared.
     if let Some(sheets) = sheets

@@ -61,6 +61,7 @@ pub(super) fn namespace_test_record(tag: &str, parent: Option<usize>) -> Element
         inline_display: false,
         inline_possible: crate::cascade::inline_evidence::InlinePossible::all(true),
         inline_custom_properties: std::collections::BTreeMap::new(),
+        inline_transform: Default::default(),
         inline_animation_declarations: Vec::new(),
         empty: Tri::Yes,
         strong_text: None,

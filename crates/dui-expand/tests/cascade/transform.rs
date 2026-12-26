@@ -655,3 +655,150 @@ fn a_keyframe_endpoint_with_depth_is_not_a_valid_model() {
         source = saved;
     }
 }
+
+fn compiled_transform(css: &str) -> Option<sm::StyleValue> {
+    transform(&keyframe_var_panel(&keyframe_var_source(css))).cloned()
+}
+
+#[test]
+fn transform_inherit_selects_only_the_requested_longhand_before_composition() {
+    let parent = "main { translate: 12px 8%; rotate: 15deg; scale: 2; transform: scale(3) translateX(4px); transform-origin: 20px 12px }";
+    let parts = [
+        ("translate", "12px 8%"),
+        ("rotate", "15deg"),
+        ("scale", "2"),
+        ("transform", "scale(3) translateX(4px)"),
+    ];
+    for (name, literal) in parts {
+        let own = if name == "rotate" {
+            "scale: 4"
+        } else {
+            "rotate: 35deg"
+        };
+        let panel = |value: &str| {
+            let css =
+                format!("{parent} .panel {{ {own}; transform-origin: 3px 9px; {name}: {value} }}");
+            keyframe_var_panel(&keyframe_var_source(&css))
+        };
+        let inherited = panel("inherit");
+        let concrete = panel(literal);
+        assert!(matches!(
+            transform(&concrete),
+            Some(sm::StyleValue::Transforms { .. })
+        ));
+        assert_eq!(transform(&inherited), transform(&concrete), "{name}");
+        assert_ne!(transform(&inherited), transform(&panel("none")), "{name}");
+        for axis in [
+            sm::StyleProperty::TransformOriginX,
+            sm::StyleProperty::TransformOriginY,
+        ] {
+            assert!(style_value(&inherited, axis).is_some());
+            assert_eq!(style_value(&inherited, axis), style_value(&concrete, axis));
+        }
+    }
+    let all = |value: &str| compiled_transform(&format!("{parent} .panel {{ {value} }}"));
+    assert_eq!(
+        all("translate:inherit; rotate:inherit; scale:inherit; transform:inherit"),
+        all("translate:12px 8%; rotate:15deg; scale:2; transform:scale(3) translateX(4px)")
+    );
+    assert_eq!(all(""), None);
+}
+
+#[test]
+fn transform_chain_stops_at_a_reset_or_omission_and_resolves_variables_on_the_owner() {
+    let source = |middle: &str| {
+        let mut source = keyframe_var_source(&format!(
+            "main {{ --shift: 17px; translate: var(--shift); scale: 2 }}
+             section {{ --shift: 41px; rotate: 30deg; {middle} }}
+             .panel {{ translate: inherit; transform: translateY(3px) }}"
+        ));
+        let sm::Node::Element(root) = &mut source.components[0].root else {
+            panic!("main")
+        };
+        let section = element("section@0", "section", "middle", vec![], vec![]);
+        let sm::Node::Element(mut middle) = serde_json::from_value(section).expect("section")
+        else {
+            panic!("section")
+        };
+        middle.children = std::mem::take(&mut root.children);
+        root.children.push(sm::Node::Element(middle));
+        let expanded = expand(&source, Some(800.0));
+        transform(&nested_target(&expanded.model, &[0, 0])).cloned()
+    };
+    let own = compiled_transform(".panel { transform: translateY(3px) }");
+    let literal = compiled_transform(".panel { translate: 17px; transform: translateY(3px) }");
+    assert_ne!(own, literal);
+    assert_eq!(source("translate: inherit"), literal);
+    for reset in ["", "none", "initial", "unset", "revert"] {
+        let middle = if reset.is_empty() {
+            String::new()
+        } else {
+            format!("translate: {reset}")
+        };
+        assert_eq!(source(&middle), own, "{reset}");
+    }
+}
+
+#[test]
+fn transform_inheritance_uses_winners_in_the_right_environment() {
+    let css =
+        "main { translate: 4px; scale: 2 } @media (min-width: 700px) { main { translate: 9px } }
+               main > .panel { translate: inherit } .panel { translate: 14px; scale: none }";
+    let source = keyframe_var_source(css);
+    for (width, px) in [(390., 4), (800., 9)] {
+        let expanded = expand(&source, Some(width));
+        assert_eq!(
+            transform(&target(&expanded.model)).cloned(),
+            compiled_transform(&format!(".panel {{ translate: {px}px }}"))
+        );
+    }
+    let parent = "main { translate: 7px; rotate: 30deg }";
+    for executed in [false, true] {
+        let child = inline_panel(parent, "translate: inherit; scale: 2", executed);
+        assert_eq!(
+            transform(&child).cloned(),
+            compiled_transform(".panel { translate: 7px; scale: 2 }")
+        );
+        let reset = inline_panel(
+            &format!("{parent} .panel {{ translate: none !important }}"),
+            "translate: inherit",
+            executed,
+        );
+        assert_eq!(transform(&reset), None);
+    }
+    let unresolved =
+        compiled_transform("main { translate: 1em } .panel { translate: inherit; rotate: 30deg }");
+    assert!(
+        matches!(unresolved, Some(sm::StyleValue::Unresolved { .. })),
+        "{unresolved:?}"
+    );
+}
+
+#[test]
+fn transform_inherit_competes_with_parent_inline_input_per_property() {
+    for (rule, expected) in [
+        ("translate: 3px", "translate: 21px"),
+        ("translate: 3px !important", "translate: 3px"),
+        ("translate: none !important", ""),
+    ] {
+        let mut source = keyframe_var_source(&format!(
+            "main {{ {rule}; rotate: 30deg }} .panel {{ translate: inherit; scale: 2 }}"
+        ));
+        let sm::Node::Element(root) = &mut source.components[0].root else {
+            panic!("main")
+        };
+        root.props.insert(
+            "style".into(),
+            serde_json::from_value(json!({"kind":"object","properties":{
+                "translate":{"kind":"literal","value":"21px"},
+                "transform":{"kind":"literal","value":"scale(5)"}
+            }}))
+            .expect("style object"),
+        );
+        assert_eq!(
+            transform(&keyframe_var_panel(&source)).cloned(),
+            compiled_transform(&format!(".panel {{ scale: 2; {expected} }}")),
+            "{rule}"
+        );
+    }
+}

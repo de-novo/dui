@@ -2,6 +2,7 @@
 //! One successful removal comparison per linked spelling proves reachability only.
 #![deny(clippy::unwrap_used, clippy::wildcard_enum_match_arm)]
 
+mod companions;
 mod inputs;
 mod output;
 
@@ -81,6 +82,7 @@ fn main() -> Result<()> {
         }
         return Err(format!("{} native inputs lack a witness", missing.len()).into());
     }
+    companions::check()?;
     println!(
         "{} linked native inputs ({} aliases) changed accepted v1 values in removal comparisons",
         catalog.destinations.len(),
