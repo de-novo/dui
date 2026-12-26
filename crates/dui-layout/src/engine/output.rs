@@ -360,6 +360,10 @@ pub struct BoxTree {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct NodeLayoutFacts {
+    /// Only the expressions resolved against a proven basis in this layout.
+    /// Deserialized facts have no such evidence.
+    #[serde(skip)]
+    pub resolved_insets: Option<std::sync::Arc<InsetExpressions>>,
     /// Computed `display` keyword, or the element's default display when no declaration
     /// set one. `None` for nodes without an element (text, anonymous table boxes).
     pub display: Option<String>,
@@ -440,6 +444,9 @@ pub struct TurningFacts {
 }
 
 /// Facts for every laid-out node of one layout, keyed by model node id.
+pub type InsetExpressions = BTreeMap<sm::StyleProperty, sm::LengthExpressionNode>;
+pub type ResolvedInsets = BTreeMap<String, std::sync::Arc<InsetExpressions>>;
+
 pub type LayoutFacts = BTreeMap<String, NodeLayoutFacts>;
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]

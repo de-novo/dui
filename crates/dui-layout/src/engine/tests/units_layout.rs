@@ -241,3 +241,71 @@ fn a_line_factor_follows_the_local_font_and_normal_keeps_its_metrics() {
     assert_eq!(lh("larger"), Some(26.0));
     assert_eq!(lh("normal"), Some(14.0 * 1.2));
 }
+
+#[test]
+fn resolved_insets_belong_to_the_live_layout_only() {
+    let expr = math_sum(vec![
+        math_dimension(25.0, U::Percent),
+        math_dimension(4.0, U::Px),
+    ]);
+    let child = |id, x, y| {
+        styled(
+            id,
+            vec![
+                (P::Position, keyword("absolute")),
+                (P::Width, px(20.0)),
+                (P::Height, px(10.0)),
+                (x, math_expression(expr.clone())),
+                (y, math_expression(expr.clone())),
+            ],
+            vec![],
+        )
+    };
+    let root = styled(
+        "outer",
+        vec![
+            (P::Position, keyword("relative")),
+            (P::Width, px(320.0)),
+            (P::Height, px(160.0)),
+        ],
+        vec![
+            child("near", P::Left, P::Top),
+            child("far", P::Right, P::Bottom),
+        ],
+    );
+    let sm::Node::Element(root) = root else {
+        panic!("element")
+    };
+    let input = LayoutInput {
+        component: "component".to_owned(),
+        width: 500.0,
+        height: 500.0,
+        root_font_size: Some(20.0),
+        font_scale: None,
+        zoom: None,
+        color_scheme: None,
+    };
+    let (tree, facts) = layout_model_with_facts(
+        &test_model(root),
+        &input,
+        &mut DeterministicTextMeasurer::default(),
+    )
+    .expect("layout");
+    assert!(facts["outer"].resolved_insets.is_none());
+    for (id, x, y, point) in [
+        ("near", P::Left, P::Top, (84.0, 44.0)),
+        ("far", P::Right, P::Bottom, (216.0, 106.0)),
+    ] {
+        let node = box_by_id(&tree, id);
+        assert_eq!((node.x, node.y), point);
+        let solved = facts[id].resolved_insets.as_deref().expect("solved insets");
+        assert_eq!(
+            solved,
+            &BTreeMap::from([(x, expr.clone()), (y, expr.clone())])
+        );
+    }
+    let bytes = serde_json::to_string(&facts).expect("save");
+    assert!(!bytes.contains("resolvedInsets"));
+    let restored: LayoutFacts = serde_json::from_str(&bytes).expect("read");
+    assert!(restored.values().all(|f| f.resolved_insets.is_none()));
+}

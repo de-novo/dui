@@ -2,6 +2,7 @@
 mod apple;
 mod docs;
 mod ledger;
+mod replicators;
 use crate::{Result, gpui_style, output};
 pub(crate) use apple::FIXTURE as APPLE_METRICS;
 use serde::{Deserialize, Serialize};
@@ -135,6 +136,7 @@ fn verified_proofs(write: bool) -> Result<Proofs> {
     let mut proofs: Proofs = serde_json::from_slice(&fs::read(LEDGER)?)?;
     register(&mut proofs, write)?;
     proofs.validate_series()?;
+    replicators::verify(&proofs)?;
     apple::verify(
         &proofs,
         &serde_json::from_slice(&fs::read("rules/render/web.json")?)?,
