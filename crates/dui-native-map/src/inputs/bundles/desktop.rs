@@ -8,6 +8,19 @@ mod winui;
 
 pub(super) fn prepare(fact: &mut F, id: &str, bundle: Option<&str>) {
     let raw = fact.at("value");
+    // Pango suppression leaves the break possible, with no mark. The model's
+    // text grammar requires a nonempty string. Keep the gap on this member
+    // alone, including for an already wrapped TextTag supplied by a reader.
+    // https://docs.gtk.org/Pango/func.attr_insert_hyphens_new.html
+    if id == "GTK/TextTag.insert-hyphens" && (raw == &F::Bool(false) || raw.text() == Some("false"))
+    {
+        fact.assign("value", None);
+        fact.put(
+            "problem",
+            F::Text("The model cannot express an empty hyphenation character".into()),
+        );
+        return;
+    }
     if bundle == Some("GTK/TextTag") {
         // Reader-supplied arguments already carry units and per-member failures.
         if !raw.pairs().is_empty()

@@ -1,4 +1,6 @@
 //! Matrix routes define the obligations. Samples and compound facts only supply inputs.
+mod desktop;
+
 use super::Result;
 use dui_native_map::inputs::INPUTS;
 use serde::Deserialize;
@@ -236,10 +238,13 @@ pub fn controls() -> impl Iterator<Item = Case> {
             &["width"],
         ),
     ];
-    cases.into_iter().map(|(id, fields, expected)| Case {
-        id: id.into(),
-        facts: vec![fact(id, fields).expect("control fact")],
-        at: 0,
-        expected: Some(expected),
-    })
+    cases
+        .into_iter()
+        .map(|(id, fields, expected)| Case {
+            id: id.into(),
+            facts: vec![fact(id, fields).expect("control fact")],
+            at: 0,
+            expected: Some(expected),
+        })
+        .chain(desktop::controls())
 }

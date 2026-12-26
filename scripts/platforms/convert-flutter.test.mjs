@@ -765,3 +765,27 @@ test("Qt and WinUI name matrix fields in different vector conventions", () => {
   open("Qt", [["Item.transform", { ...item, extra: 5 }]]);
   open("WinUI", [["UIElement.TransformMatrix", qt]]);
 });
+
+test("Pango insert-hyphens is an explicit reset distinct from absence and suppressed marks", () => {
+  // https://docs.gtk.org/Pango/func.attr_insert_hyphens_new.html
+  for (const path of ["CellRendererText.attributes", "Entry.attributes", "Inscription.attributes", "Label.attributes", "Text.attributes"]) {
+    const attribute = (value) => ({ type: "PANGO_ATTR_INSERT_HYPHENS", value });
+    const source = { ...from, text: path };
+    const read = (list) => convert("GTK", [[path, list, undefined, { from: source }]]);
+    for (const reset of [true, 1]) {
+      const result = read([attribute(reset)]);
+      assert.deepEqual(result.style, [{ property: "hyphenationCharacter", value: word("auto"), from: source }]);
+      assert.deepEqual(result.unresolvedStyle, []);
+    }
+    assert.deepEqual(read([]), convert("GTK", []));
+    for (const suppress of [false, 0]) {
+      const result = read([attribute(suppress), { type: "weight", value: 600 }]);
+      assert.deepEqual(styles(result), { fontWeight: number(600) });
+      assert.equal(result.unresolvedStyle.length, 1);
+      assert.equal(result.unresolvedStyle[0].text, path);
+      assert.match(result.unresolvedStyle[0].reason, /empty hyphenation character/);
+    }
+    for (const bad of [2, null, "true"]) assert.deepEqual(open("GTK", [[path, [attribute(bad)]]]), {});
+  }
+  for (const value of [false, "false"]) assert.deepEqual(open("GTK", [["TextTag.insert-hyphens", value]]), {});
+});

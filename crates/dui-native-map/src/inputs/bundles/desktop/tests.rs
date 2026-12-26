@@ -108,3 +108,30 @@ fn desktop_values_only_apply_to_the_matching_alias_and_type() {
     let other = expand("Qt", "Item.rotation", json!("Item.TopLeft"));
     assert_eq!(other[0].string("value"), Some("Item.TopLeft"));
 }
+
+#[test]
+fn suppressing_a_hyphen_does_not_disable_breaks_or_discard_other_attributes() {
+    for value in [json!(false), json!(0)] {
+        let facts = expand(
+            "GTK",
+            "Label.attributes",
+            json!([
+                {"type":28, "value":value}, {"type":"weight","value":700}
+            ]),
+        );
+        assert_eq!(facts.len(), 2);
+        assert_eq!(facts[0].string("path"), Some("TextTag.insert-hyphens"));
+        assert!(facts[0].has("problem"));
+        assert!(!facts[0].has("value"));
+        assert_eq!(facts[0].at("from").string("text"), Some("Label.attributes"));
+        assert_eq!(facts[1].at("value").number(), Some(700.));
+        assert!(!facts[1].has("problem"));
+    }
+    let reset = expand(
+        "GTK",
+        "Label.attributes",
+        json!([{"type":"PANGO_ATTR_INSERT_HYPHENS", "value":1}]),
+    );
+    assert_eq!(reset[0].at("value"), &F::Bool(true));
+    assert!(!reset[0].has("problem"));
+}
