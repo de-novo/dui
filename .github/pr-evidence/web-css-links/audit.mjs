@@ -42,9 +42,12 @@ for (const r of probes) {
   const declarations = r.style.filter(
     (d) =>
       d.property === r.model ||
+      (r.model.startsWith("scroll") &&
+        d.property.startsWith("scroll") &&
+        d.from.text.startsWith(r.input + ":")) ||
       (r.id === "clamp" && d.property === "blockEllipsis"),
   );
-  assert.equal(declarations.length, r.id === "clamp" ? 2 : 1);
+  assert.equal(declarations.length, r.model === "whiteSpace" ? 1 : 2);
   for (const { property, value: v, from } of declarations) {
     const id =
       "style." +
@@ -107,10 +110,11 @@ for (const w of [390, 1440]) {
   const png = (kind, key) =>
     readPng(join(out, "gpui-" + w, kind, key + ".png"));
   const delta = (a, b) => exactMarks(a, b, 2).reduce((n, v) => n + v, 0);
-  assert.equal(rows.length, 24);
+  assert.equal(rows.length, 54);
   for (const item of rows) {
     const key = item.name.replace(/\.json$/, "");
-    const [id, phase] = key.split("-");
+    const id = key.slice(0, key.lastIndexOf("-")),
+      phase = key.slice(key.lastIndexOf("-") + 1);
     const a = png("dui", item.name);
     const host = png("chrome", item.name);
     const reason = [...item.reported, ...(item.undrawn ?? [])];

@@ -24,6 +24,32 @@ const fixture = JSON.parse(
     "adapters/render-web/fixtures/pictures/style.hyphenation.json",
   ),
 ).models["style.hyphenationLimits--auto"];
+const scrollers = JSON.parse(
+  fs.readFileSync("adapters/render-web/fixtures/cell-sets/style.scroll.json"),
+).cells;
+function scrollModel(row) {
+  // Adopt the verified scene geometry and replace its example and contrast
+  // declarations with both physical sides from the same computed shorthand.
+  const model = structuredClone(
+    scrollers["style." + row.model + "=length:px"].model,
+  );
+  const family = row.model.startsWith("scrollMargin")
+    ? "scrollMargin"
+    : "scrollPadding";
+  const sides = row.style.filter((d) => d.property.startsWith(family));
+  assert.equal(sides.length, 2, row.id);
+  const port = model.components[0].root.children[0];
+  const target =
+    family === "scrollMargin"
+      ? port.children[0].children.at(-1).children[0]
+      : port;
+  assert.ok(target.style.some((d) => d.property === row.model));
+  target.style = [
+    ...target.style.filter((d) => !d.property.startsWith(family)),
+    ...sides,
+  ];
+  return model;
+}
 function content(id) {
   if (id === "clamp")
     return "First second third fourth fifth sixth seventh eighth ninth tenth";
@@ -33,23 +59,22 @@ function content(id) {
 }
 for (const row of inputs) {
   row.text = content(row.id);
-  if (
-    row.model.startsWith("scroll") ||
-    ["removed", "restored"].includes(row.phase)
-  )
-    continue;
-  const model = structuredClone(fixture);
+  if (["removed", "restored"].includes(row.phase)) continue;
+  const scroll = row.model.startsWith("scroll");
+  const model = scroll ? scrollModel(row) : structuredClone(fixture);
   model.files.push({
     path: "styles/app.css",
     language: "css",
     sha256: createHash("sha256").update(row.css).digest("hex"),
   });
-  const el = model.components[0].root.children[0];
-  el.style = [
-    ...el.style.filter((d) => d.property === "background"),
-    ...row.style,
-  ];
-  el.children[0].parts[0].value = row.text;
+  if (!scroll) {
+    const el = model.components[0].root.children[0];
+    el.style = [
+      ...el.style.filter((d) => d.property === "background"),
+      ...row.style,
+    ];
+    el.children[0].parts[0].value = row.text;
+  }
   fs.writeFileSync(
     join(models, row.id + "-" + row.phase + ".json"),
     JSON.stringify(model),
