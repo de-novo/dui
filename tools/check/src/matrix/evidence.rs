@@ -44,6 +44,9 @@ impl Examples {
                 || fixture == crate::column::arrows::FIXTURE
                 || fixture == crate::column::apple_controls::FIXTURE
                 || fixture == crate::column::apple_controls::BLENDS
+                || fixture == crate::column::apple_safe::DIRECT
+                || fixture == crate::column::apple_safe::EDGES
+                || fixture == crate::column::apple_safe::METRICS
                 || fixture == crate::column::APPLE_METRICS
                 || fixture == crate::column::CATALYST_METRICS
                 || fixture == crate::column::COMPOSE_METRICS
@@ -118,6 +121,8 @@ fn platform(host: &str) -> Result<&'static str> {
                 crate::column::apple_controls::APPKIT
                     | crate::column::apple_controls::CLIPS
                     | crate::column::apple_controls::LAYERS
+                    | crate::column::apple_safe::SAFE
+                    | crate::column::apple_safe::OVERLAY
             ) =>
         {
             "macOS"
