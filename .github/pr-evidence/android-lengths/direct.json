@@ -6,9 +6,9 @@
     "layout": "dashed_stroke",
     "property": "borderDashGap",
     "direct": [
-      1,
-      1,
-      3
+      0,
+      0,
+      0
     ],
     "deleted": 195,
     "changed": [
@@ -17,9 +17,9 @@
       287
     ],
     "measured": [
-      1,
-      1,
-      3
+      0,
+      0,
+      0
     ]
   },
   {
@@ -29,19 +29,19 @@
     "layout": "dashed_stroke",
     "property": "borderDashLength",
     "direct": [
-      1,
-      1,
+      0,
+      0,
       0
     ],
-    "deleted": 181,
+    "deleted": 180,
     "changed": [
       162,
       162,
       108
     ],
     "measured": [
-      1,
-      1,
+      0,
+      0,
       0
     ]
   },
@@ -52,9 +52,9 @@
     "layout": "dashed_stroke_round",
     "property": "borderDashGap",
     "direct": [
-      301,
+      298,
       210,
-      154
+      151
     ],
     "deleted": 478,
     "changed": [
@@ -63,9 +63,9 @@
       602
     ],
     "measured": [
-      301,
+      298,
       210,
-      154
+      151
     ]
   },
   {
@@ -75,8 +75,8 @@
     "layout": "dashed_stroke_round",
     "property": "borderDashLength",
     "direct": [
-      301,
-      238,
+      298,
+      235,
       156
     ],
     "deleted": 483,
@@ -86,8 +86,8 @@
       354
     ],
     "measured": [
-      301,
-      238,
+      298,
+      235,
       156
     ]
   },
@@ -144,22 +144,21 @@
     "layout": "fading_edge",
     "property": "scrollEdgeEffectLength",
     "direct": [
-      1200,
-      1200,
-      400
+      0,
+      0,
+      0
     ],
-    "deleted": 400,
+    "deleted": 0,
     "changed": [
       2400,
       2400,
       1800
     ],
     "measured": [
-      1200,
-      1200,
-      400
-    ],
-    "error": "{\"node\":\"layout.0\",\"what\":\"Where the thumb stands follows the scroll position; the thumb fades away when nothing scrolls\"}"
+      0,
+      0,
+      0
+    ]
   },
   {
     "w": 390,
@@ -187,20 +186,20 @@
     "layout": "scrollbar_left",
     "property": "scrollbarThickness",
     "direct": [
-      320,
-      192,
-      320
+      0,
+      0,
+      0
     ],
-    "deleted": 320,
+    "deleted": 0,
     "changed": [
       320,
       480,
       160
     ],
     "measured": [
-      320,
-      192,
-      320
+      0,
+      0,
+      0
     ],
     "error": "{\"node\":\"layout.0\",\"what\":\"Where the thumb stands follows the scroll position; the thumb fades away when nothing scrolls\"}"
   },
@@ -211,20 +210,20 @@
     "layout": "dashed_stroke",
     "property": "borderDashGap",
     "direct": [
-      4,
-      4,
-      12
+      0,
+      0,
+      0
     ],
-    "deleted": 480,
+    "deleted": 476,
     "changed": [
       936,
       652,
       1148
     ],
     "measured": [
-      4,
-      4,
-      12
+      0,
+      0,
+      0
     ]
   },
   {
@@ -234,8 +233,8 @@
     "layout": "dashed_stroke",
     "property": "borderDashLength",
     "direct": [
-      4,
-      4,
+      0,
+      0,
       0
     ],
     "deleted": 928,
@@ -245,8 +244,8 @@
       432
     ],
     "measured": [
-      4,
-      4,
+      0,
+      0,
       0
     ]
   },
@@ -257,9 +256,9 @@
     "layout": "dashed_stroke_round",
     "property": "borderDashGap",
     "direct": [
-      592,
+      590,
       414,
-      313
+      308
     ],
     "deleted": 1514,
     "changed": [
@@ -268,9 +267,9 @@
       2130
     ],
     "measured": [
-      592,
+      590,
       414,
-      313
+      308
     ]
   },
   {
@@ -280,8 +279,8 @@
     "layout": "dashed_stroke_round",
     "property": "borderDashLength",
     "direct": [
-      592,
-      479,
+      590,
+      477,
       321
     ],
     "deleted": 1547,
@@ -291,8 +290,8 @@
       1084
     ],
     "measured": [
-      592,
-      479,
+      590,
+      477,
       321
     ]
   },
@@ -349,22 +348,21 @@
     "layout": "fading_edge",
     "property": "scrollEdgeEffectLength",
     "direct": [
-      4000,
-      2800,
-      2400
+      0,
+      0,
+      0
     ],
-    "deleted": 2400,
+    "deleted": 0,
     "changed": [
       9600,
       9600,
       7200
     ],
     "measured": [
-      4000,
-      2800,
-      2400
-    ],
-    "error": "{\"node\":\"layout.0\",\"what\":\"Where the thumb stands follows the scroll position; the thumb fades away when nothing scrolls\"}"
+      0,
+      0,
+      0
+    ]
   },
   {
     "w": 390,
@@ -392,20 +390,20 @@
     "layout": "scrollbar_left",
     "property": "scrollbarThickness",
     "direct": [
-      1280,
-      768,
-      1280
+      0,
+      0,
+      0
     ],
-    "deleted": 1280,
+    "deleted": 0,
     "changed": [
       1280,
       1920,
       640
     ],
     "measured": [
-      1280,
-      768,
-      1280
+      0,
+      0,
+      0
     ],
     "error": "{\"node\":\"layout.0\",\"what\":\"Where the thumb stands follows the scroll position; the thumb fades away when nothing scrolls\"}"
   },
@@ -416,9 +414,9 @@
     "layout": "dashed_stroke",
     "property": "borderDashGap",
     "direct": [
-      1,
-      1,
-      3
+      0,
+      0,
+      0
     ],
     "deleted": 195,
     "changed": [
@@ -427,9 +425,9 @@
       287
     ],
     "measured": [
-      1,
-      1,
-      3
+      0,
+      0,
+      0
     ]
   },
   {
@@ -439,19 +437,19 @@
     "layout": "dashed_stroke",
     "property": "borderDashLength",
     "direct": [
-      1,
-      1,
+      0,
+      0,
       0
     ],
-    "deleted": 181,
+    "deleted": 180,
     "changed": [
       162,
       162,
       108
     ],
     "measured": [
-      1,
-      1,
+      0,
+      0,
       0
     ]
   },
@@ -462,9 +460,9 @@
     "layout": "dashed_stroke_round",
     "property": "borderDashGap",
     "direct": [
-      301,
+      298,
       210,
-      154
+      151
     ],
     "deleted": 478,
     "changed": [
@@ -473,9 +471,9 @@
       602
     ],
     "measured": [
-      301,
+      298,
       210,
-      154
+      151
     ]
   },
   {
@@ -485,8 +483,8 @@
     "layout": "dashed_stroke_round",
     "property": "borderDashLength",
     "direct": [
-      301,
-      238,
+      298,
+      235,
       156
     ],
     "deleted": 483,
@@ -496,8 +494,8 @@
       354
     ],
     "measured": [
-      301,
-      238,
+      298,
+      235,
       156
     ]
   },
@@ -554,22 +552,21 @@
     "layout": "fading_edge",
     "property": "scrollEdgeEffectLength",
     "direct": [
-      1200,
-      1200,
-      400
+      0,
+      0,
+      0
     ],
-    "deleted": 400,
+    "deleted": 0,
     "changed": [
       2400,
       2400,
       1800
     ],
     "measured": [
-      1200,
-      1200,
-      400
-    ],
-    "error": "{\"node\":\"layout.0\",\"what\":\"Where the thumb stands follows the scroll position; the thumb fades away when nothing scrolls\"}"
+      0,
+      0,
+      0
+    ]
   },
   {
     "w": 1440,
@@ -597,20 +594,20 @@
     "layout": "scrollbar_left",
     "property": "scrollbarThickness",
     "direct": [
-      320,
-      192,
-      320
+      0,
+      0,
+      0
     ],
-    "deleted": 320,
+    "deleted": 0,
     "changed": [
       320,
       480,
       160
     ],
     "measured": [
-      320,
-      192,
-      320
+      0,
+      0,
+      0
     ],
     "error": "{\"node\":\"layout.0\",\"what\":\"Where the thumb stands follows the scroll position; the thumb fades away when nothing scrolls\"}"
   },
@@ -621,20 +618,20 @@
     "layout": "dashed_stroke",
     "property": "borderDashGap",
     "direct": [
-      4,
-      4,
-      12
+      0,
+      0,
+      0
     ],
-    "deleted": 480,
+    "deleted": 476,
     "changed": [
       936,
       652,
       1148
     ],
     "measured": [
-      4,
-      4,
-      12
+      0,
+      0,
+      0
     ]
   },
   {
@@ -644,8 +641,8 @@
     "layout": "dashed_stroke",
     "property": "borderDashLength",
     "direct": [
-      4,
-      4,
+      0,
+      0,
       0
     ],
     "deleted": 928,
@@ -655,8 +652,8 @@
       432
     ],
     "measured": [
-      4,
-      4,
+      0,
+      0,
       0
     ]
   },
@@ -667,9 +664,9 @@
     "layout": "dashed_stroke_round",
     "property": "borderDashGap",
     "direct": [
-      592,
+      590,
       414,
-      313
+      308
     ],
     "deleted": 1514,
     "changed": [
@@ -678,9 +675,9 @@
       2130
     ],
     "measured": [
-      592,
+      590,
       414,
-      313
+      308
     ]
   },
   {
@@ -690,8 +687,8 @@
     "layout": "dashed_stroke_round",
     "property": "borderDashLength",
     "direct": [
-      592,
-      479,
+      590,
+      477,
       321
     ],
     "deleted": 1547,
@@ -701,8 +698,8 @@
       1084
     ],
     "measured": [
-      592,
-      479,
+      590,
+      477,
       321
     ]
   },
@@ -759,22 +756,21 @@
     "layout": "fading_edge",
     "property": "scrollEdgeEffectLength",
     "direct": [
-      4000,
-      2800,
-      2400
+      0,
+      0,
+      0
     ],
-    "deleted": 2400,
+    "deleted": 0,
     "changed": [
       9600,
       9600,
       7200
     ],
     "measured": [
-      4000,
-      2800,
-      2400
-    ],
-    "error": "{\"node\":\"layout.0\",\"what\":\"Where the thumb stands follows the scroll position; the thumb fades away when nothing scrolls\"}"
+      0,
+      0,
+      0
+    ]
   },
   {
     "w": 1440,
@@ -802,20 +798,20 @@
     "layout": "scrollbar_left",
     "property": "scrollbarThickness",
     "direct": [
-      1280,
-      768,
-      1280
+      0,
+      0,
+      0
     ],
-    "deleted": 1280,
+    "deleted": 0,
     "changed": [
       1280,
       1920,
       640
     ],
     "measured": [
-      1280,
-      768,
-      1280
+      0,
+      0,
+      0
     ],
     "error": "{\"node\":\"layout.0\",\"what\":\"Where the thumb stands follows the scroll position; the thumb fades away when nothing scrolls\"}"
   }

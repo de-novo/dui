@@ -34,7 +34,15 @@ test("each unit needs both amounts, every exact direct case and an unambiguous m
   const inputs = await convert(join(folder, "res"));
   const cells = findings(direct, scores, inputs);
   assert.deepEqual(cells, read(join(archive, "findings.json")));
-  assert.equal(Object.keys(cells).length, 22);
+  const offset = scores.filter((row) => row.property.startsWith("initialScrollOffset"));
+  const prior = findings(direct, offset, inputs);
+  assert.equal(Object.keys(prior).length, 22);
+  for (const [name, value] of Object.entries(prior)) assert.equal(cells[name], value);
+  const extra = Object.keys(cells).filter((name) => !Object.hasOwn(prior, name));
+  assert.equal(extra.length, 10);
+  for (const name of extra)
+    assert.match(name, /^style\.scrollEdgeEffectLength=length:r?(ch|ex|cap|ic|lh)$/);
+  assert.equal(Object.keys(cells).length, 32);
   const x = "style.initialScrollOffsetX=length:ch";
   assert.ok(cells[x]);
   assert.equal(findings(direct, scores.slice(1), inputs)[x], undefined);
@@ -68,4 +76,44 @@ test("each unit needs both amounts, every exact direct case and an unambiguous m
   assert.deepEqual(next.series, old.series);
   for (const [key, value] of Object.entries(old.hosts))
     if (key !== "android-lengths") assert.deepEqual(next.hosts[key], value);
+});
+
+test("each fade unit needs both amounts in each window and exact declaration deletion", async () => {
+  const inputs = await convert(join(folder, "res"));
+  const fade = "scrollEdgeEffectLength";
+  const offsets = findings(
+    direct,
+    scores.filter((r) => r.property !== fade),
+    inputs,
+  );
+  const cells = findings(direct, scores, inputs);
+  const unit = "style.scrollEdgeEffectLength=length:rch";
+  assert.ok(cells[unit]);
+  const wanted = { ...cells };
+  delete wanted[unit];
+  for (const [i, row] of scores.entries()) {
+    if (row.property !== fade) continue;
+    assert.deepEqual(
+      findings(
+        direct,
+        scores.filter((_, j) => j !== i),
+        inputs,
+      ),
+      offsets,
+    );
+    for (const phase of ["original", "alternate"]) {
+      const bad = structuredClone(scores);
+      const trial = bad[i];
+      assert.ok(!("error" in trial));
+      const n = trial.scores.findIndex((v) => v.p === phase && v.unit === "rch");
+      assert.ok(n >= 0);
+      trial.scores.splice(n, 1);
+      assert.deepEqual(findings(direct, bad, inputs), wanted);
+    }
+  }
+  const changed = structuredClone(direct);
+  const last = changed.find((r) => r.property === fade && r.w === 1440 && r.z === 2);
+  assert.ok(last && "deleted" in last);
+  last.deleted = 1;
+  assert.deepEqual(findings(changed, scores, inputs), offsets);
 });
