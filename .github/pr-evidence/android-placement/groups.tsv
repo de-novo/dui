@@ -1,0 +1,62 @@
+group	XML attribute	exact of 12	independent	remaining reasons
+relative_above	layout_above	12	no	alternate matches original / wrong control matches
+relative_below	layout_below	12	yes	-
+relative_toleftof	layout_toLeftOf	12	no	alternate matches original / wrong control matches
+relative_torightof	layout_toRightOf	12	yes	-
+relative_tostartof	layout_toStartOf	12	no	alternate matches original / wrong control matches
+relative_toendof	layout_toEndOf	12	yes	-
+relative_alignstart	layout_alignStart	12	yes	-
+relative_alignend	layout_alignEnd	12	yes	-
+relative_alignleft	layout_alignLeft	12	yes	-
+relative_alignright	layout_alignRight	12	yes	-
+relative_aligntop	layout_alignTop	12	yes	-
+relative_alignbottom	layout_alignBottom	12	yes	-
+sibling_pair	layout_below	12	yes	-
+sibling_tie	layout_alignBottom	12	yes	-
+frame_plain	layout_gravity	12	yes	-
+row_plain	layout_gravity	12	yes	-
+column_plain	layout_gravity	12	yes	-
+frame_margins	layout_gravity	12	yes	-
+row_margins	layout_gravity	12	yes	-
+column_margins	layout_gravity	12	yes	-
+gravity_horizontal	gravity	12	yes	-
+gravity_vertical	gravity	12	yes	-
+frame_padding	padding	12	yes	-
+frame_paddingstart	paddingStart	12	yes	-
+frame_paddingtop	paddingTop	12	yes	-
+frame_paddinghorizontal	paddingHorizontal	12	yes	-
+frame_paddingvertical	paddingVertical	12	yes	-
+scale_fit	scaleType	0	no	pixel mismatch
+scale_crop	scaleType	0	no	pixel mismatch
+scale_inside	scaleType	0	no	omission matches original / pixel mismatch / alternate matches original
+image_color	tint	0	no	pixel mismatch
+image_blend	tintMode	0	no	pixel mismatch
+image_inset	padding	0	no	pixel mismatch
+bitmap_filter	filter	0	no	omission matches original / bitmap XML drawable is not resolved by the application resource reader / alternate matches original / omission matches alternate
+bitmap_mipmap	mipMap	0	no	alternate matches original / omission matches original / omission matches alternate / bitmap XML drawable is not resolved by the application resource reader
+baseline_image	baseline	12	yes	-
+relative_baseline	layout_alignBaseline	12	yes	-
+baseline_child	baselineAlignedChildIndex	0	no	pixel mismatch
+split_disabled	splitTrack	0	no	alternate matches original / omission matches original / omission matches alternate / diagnostic / pixel mismatch
+split_enabled	splitTrack	0	no	alternate matches original / omission matches original / omission matches alternate / pixel mismatch
+seek_progressbackgroundtint	progressBackgroundTint	0	no	pixel mismatch
+seek_thumbtint	thumbTint	0	no	pixel mismatch
+seek_progresstint	progressTint	0	no	pixel mismatch
+scroll_side	verticalScrollbarPosition	0	no	omission matches original / diagnostic / wrong control matches
+stack_ltr	layout_gravity	12	yes	-
+gravity_x_ltr	layout_gravity	12	yes	-
+relative_end_ltr	layout_toEndOf	12	yes	-
+stack_rtl	layout_gravity	12	yes	-
+gravity_x_rtl	layout_gravity	12	yes	-
+relative_end_rtl	layout_toEndOf	12	yes	-
+baseline_boxes	baselineAlignedChildIndex	12	yes	-
+scroll_rtl	verticalScrollbarPosition	0	no	diagnostic / pixel mismatch
+rail_progressbackgroundtint	progressBackgroundTint	0	no	pixel mismatch
+rail_thumbtint	thumbTint	0	no	pixel mismatch
+rail_progresstint	progressTint	0	no	pixel mismatch
+chain_above	layout_above	12	yes	-
+chain_toleftof	layout_toLeftOf	12	yes	-
+chain_tostartof	layout_toStartOf	12	yes	-
+clip_framelayout	clipToPadding	0	no	omission matches alternate / pixel mismatch
+clip_linearlayout	clipToPadding	0	no	omission matches alternate / pixel mismatch
+clip_relativelayout	clipToPadding	0	no	omission matches alternate / pixel mismatch
