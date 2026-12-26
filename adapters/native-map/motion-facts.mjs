@@ -34,12 +34,12 @@
 // - `bodies`: physics move the element among other items (motion-bodies.mjs);
 // - `navigation`: an Android window or fragment comes or goes by its window animation style
 //   (motion-navigation.mjs), `navigationBackdrop`: the screen under the windows of a navigation
-//   (motion-backdrops.mjs), `windowMove`: a shown window whose frame moves (motion-window-moves.mjs),
+//   (motion-navigation.mjs), `windowMove`: a shown window whose frame moves (motion-navigation.mjs),
 //   and `windowTransition`: its views do by the transition of a side of
 //   the navigation (motion-window-transitions.mjs);
 // - `sceneTransition`: the views of an Android scene root change to those of another scene
-//   (motion-scene-transitions.mjs), and `popupTransition`: an Android popup comes or goes by the
-//   transition of its style (motion-popup-transitions.mjs).
+//   (motion-window-transitions.mjs), and `popupTransition`: an Android popup comes or goes by the
+//   transition of its style (motion-window-transitions.mjs).
 // `given` has the values that the source reads from the running application (motion-given.mjs).
 import { argumentsOf, gap, isRecord, MotionGap, motionTable, numberOf, own, prepare, ruleOf } from "./motion-table.mjs";
 import { bodyMotion } from "./motion-bodies.mjs";
@@ -71,14 +71,9 @@ import { sparkleMotion } from "./motion-sparkles.mjs";
 import { splashMotion } from "./motion-splashes.mjs";
 import { isSimulation, simulated } from "./motion-simulations.mjs";
 import { changeTiming, timingOf } from "./motion-timing.mjs";
-import { navigationMotion } from "./motion-navigation.mjs";
-import { backdropMotion } from "./motion-backdrops.mjs";
-import { windowMoveMotion } from "./motion-window-moves.mjs";
+import { navigationMotion, backdropMotion, windowMoveMotion } from "./motion-navigation.mjs";
 import { layoutDelay } from "./motion-layout-delays.mjs";
-import { windowTransitionMotion } from "./motion-window-transitions.mjs";
-import { popupTransitionMotion } from "./motion-popup-transitions.mjs";
-import { sharedTransitionMotion } from "./motion-shared-transitions.mjs";
-import { sceneMotion } from "./motion-scene-transitions.mjs";
+import { windowTransitionMotion, popupTransitionMotion, sceneMotion } from "./motion-window-transitions.mjs";
 import { symbolMotion } from "./motion-symbols.mjs";
 import { takenOver } from "./motion-takeover.mjs";
 import { changedProperties, partTrack, tracksOf } from "./motion-tracks.mjs";
@@ -389,7 +384,7 @@ const started = (fact, options) => startedMotion(fact, (inner, frames) => tracks
 const navigation = (fact, options) => navigationMotion(fact, { effect: (inner) => effect(inner, options), animate: (inner) => animate(inner, options) });
 
 const windowTransition = (fact, options) =>
-  String(fact.attribute).includes("SharedElement") ? sharedTransitionMotion(fact, { shared: (inner) => shared(inner, options) }) : windowTransitionMotion(fact, { animate: (inner) => animate(inner, options) });
+  windowTransitionMotion(fact, { shared: (inner) => shared(inner, options), animate: (inner) => animate(inner, options) });
 
 const sceneTransition = (fact, options) => sceneMotion(fact, { animate: (inner) => animate(inner, options), shared: (inner) => shared(inner, options) });
 

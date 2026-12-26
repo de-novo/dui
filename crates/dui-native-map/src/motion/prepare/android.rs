@@ -3,7 +3,7 @@ use super::*;
 
 // The compiled resource keeps a 24-bit mantissa. Round to float at
 // the same stages as ResourceTypes.cpp's stringToFloat conversion.
-pub(super) fn complex(n: f64, scale: f64) -> Read<f64> {
+pub(in crate::motion) fn complex(n: f64, scale: f64) -> Read<f64> {
     let value = (n as f32) * (scale as f32);
     let bits = f64::from((value.abs() * 8_388_608. + 0.5).floor());
     let shift = if bits % 8_388_608. == 0. {
