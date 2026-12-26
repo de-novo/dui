@@ -104,3 +104,16 @@ test("the chip's avatar icon inherits its own theme independently of the avatar 
   assert.equal(chip(undefined, small).control.slots.avatar, undefined);
   assert.equal(valueOf(controlTree({ platform: "flutter", ...icon, location }, convertElement), "fontSize"), 24);
 });
+
+test("an input chip needs an action as well as permission to invoke it", () => {
+  const state = (args) => controlTree({
+    platform: "flutter", location, ...widget("material.InputChip", { avatar: icon, label: "A", ...args }),
+  }, convertElement).control.state ?? [];
+  assert.deepEqual(state({}), ["disabled"]);
+  assert.deepEqual(state({ isEnabled: true, onPressed: null, onDeleted: null }), ["disabled"]);
+  for (const callback of ["onSelected", "onPressed", "onDeleted"]) {
+    assert.deepEqual(state({ [callback]: true }), []);
+    assert.deepEqual(state({ [callback]: true, isEnabled: false }), ["disabled"]);
+  }
+  assert.deepEqual(state({ onPressed: null, onDeleted: true }), []);
+});
