@@ -38,6 +38,18 @@ for (const scale of [1, 2]) {
       sdk + "/pictures/" + name + "@" + scale + "x.png",
       dir + "/original/" + name + ".png",
     );
+    // Replay the same expanded tree at the requested extents. The official host
+    // recorded a tight frame, so only that area can be compared to the SDK.
+    for (const [w, h] of [
+      [390, 844],
+      [1440, 920],
+    ]) {
+      jobs.push(
+        [dir + "/expanded/" + file, dir + "/" + w + "-" + name + ".png", w, h, scale, scale].join(
+          "\t",
+        ),
+      );
+    }
     const source = JSON.parse(fs.readFileSync(dir + "/models/" + file));
     const cells = [...cellUses(source.components[0].root)].filter((c) =>
       c.startsWith("style.fontSynthesis"),

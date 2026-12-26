@@ -1,3 +1,4 @@
+import { withoutCell } from "../../../adapters/render-gpui/scripts/platform-proofs.mjs";
 import { ChromeCdp } from "../../../adapters/render-web/src/chrome.ts";
 import { transformSync } from "esbuild";
 import { execFileSync } from "node:child_process";
@@ -36,6 +37,11 @@ for (const [i, [file, weight, style]] of files.entries()) {
       ".ttf)}";
   }
 }
+const retained = fs.readFileSync(path.join(process.env.COMPOSE_CAPTURE, "fonts/ComingSoon.ttf"));
+hashes.ComingSoon = createHash("sha256").update(retained).digest("hex");
+fs.writeFileSync(fonts + "/single.ttf", retained);
+sheets +=
+  "@font-face{font-family:Single;font-weight:400;font-style:normal;src:url(fonts/single.ttf)}";
 fs.writeFileSync(out + "/fonts.json", JSON.stringify(hashes, null, 2) + "\n");
 const names = [];
 const requests = {
@@ -60,15 +66,19 @@ const controls = [
   ["style-reset", "font-synthesis:none", "font-synthesis-style:initial"],
 ];
 const manifest = [];
-for (const family of ["Solo", "Complete"])
+for (const family of ["Solo", "Complete", "Single"])
   for (const [kind, request] of Object.entries(requests)) {
+    const sdk = family === "Single";
+    const sample = sdk ? "Hamburg" : "Hamburg 107";
     const name = family.toLowerCase() + "-" + kind;
     const css = transformSync(
       sheets +
-        "body{margin:0;padding:16px;color:#15264d;background:white;font:32px/64px " +
+        "body{margin:0;padding:16px;color:#15264d;background:white;font:" +
+        (sdk ? 20 : 32) +
+        "px/64px " +
         family +
         ";" +
-        request +
+        (sdk ? request.replace("700", "900") : request) +
         "}p{margin:0}" +
         controls
           .map(
@@ -83,7 +93,7 @@ for (const family of ["Solo", "Complete"])
       "</title><style>" +
       css +
       "</style></head><body>" +
-      controls.map(([id]) => '<div class="p-' + id + '"><p>Hamburg 107</p></div>').join("") +
+      controls.map(([id]) => '<div class="p-' + id + '"><p>' + sample + "</p></div>").join("") +
       "</body></html>";
     fs.writeFileSync(pages + "/" + name + ".html", html);
     names.push(name);
@@ -165,7 +175,17 @@ for (const [w, h] of sizes) {
       file,
       "--omit-expansion-report",
     );
-    jobs.push([file, out + "/" + w + "/gpui/" + name + ".png", w, h].join("\t"));
+    const base = out + "/" + w + "/gpui/" + name;
+    jobs.push([file, base + ".png", w, h].join("\t"));
+    // Remove each auto from the typed model. Keep the parent that disables synthesis.
+    for (const which of ["Weight", "Style"]) {
+      const model = JSON.parse(fs.readFileSync(file));
+      for (const c of model.components)
+        c.root = withoutCell(c.root, "style.fontSynthesis" + which + "=auto");
+      const minus = dest + "/" + name + "-without-" + which + ".json";
+      fs.writeFileSync(minus, JSON.stringify(model));
+      jobs.push([minus, base + "-without-" + which + ".png", w, h].join("\t"));
+    }
   }
 }
 fs.writeFileSync(out + "/web.tsv", jobs.join("\n") + "\n");
