@@ -59,3 +59,18 @@ test("explicit stops keep their order and color origins even at repeated offsets
   stops[1] = { ...stops[1].args };
   assert.match(problemOf(resolveValues([tint(gradient)])[0].value), /Unresolved arguments/);
 });
+
+test("unpaired surrogates in SDK keys or values do not abort a batch", () => {
+  for (const key of ["\ud800", "bad\udc00key"]) {
+    for (const value of [named(key), named("UIKit.UIColor.withAlphaComponent(_:)", { [key]: arg(1) })]) {
+      const bad = tint(value);
+      const good = tint(named("UIKit.UIColor.brown"));
+      const [unreadable, color] = resolveValues([bad, good]);
+      assert.equal(problemOf(unreadable.value), "Unreadable SDK value");
+      assert.equal(typeOf(color.value), "color");
+      const result = convertElement([bad, good]);
+      assert.deepEqual(result.unresolvedStyle.map((issue) => issue.location), [location]);
+      assert.equal(result.style.at(-1).value.value, "#996633ff");
+    }
+  }
+});
