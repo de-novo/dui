@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "description": "What a widget of Flutter hands down to the ones in it, and what a tab or a field shows by its own state. `environment.passes`: the arguments that hold for every widget below, `null` for one that draws nothing; `argument` names the widgets that take the value when they have none of their own. `tabPages`: pages with a bar of tabs (current-tab.mjs). `fieldCounter`: fields with a counter (field-counter.mjs).",
+  "description": "What a widget of Flutter hands down to the ones in it, and what a tab or a field shows by its own state. `environment.passes`: the arguments that hold for every widget below, `null` for one that draws nothing; `argument` names the widgets that take the value when they have none of their own. `tabPages`: pages with a bar of tabs (content/widgets/layout.rs). `fieldCounter`: fields with a counter (content/widgets/layout.rs).",
   "sources": [
     {
       "platform": "flutter",

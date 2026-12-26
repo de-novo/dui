@@ -1,7 +1,7 @@
 // What the share sheet of iOS says about an item that comes with a preview (`SharePreview` of
 // SwiftUI): its title, and its image or its icon on the card beside it. The sheet stands over the
 // screen while the application's state says that it is open.
-import { overlay } from "./overlays.mjs";
+import { overlay } from "./tree.mts";
 
 const isNode = (value) => !!value && typeof value === "object" && typeof value.type === "string";
 const FILLING = [["width", "100%"], ["height", "100%"]];

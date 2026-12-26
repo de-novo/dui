@@ -20,8 +20,13 @@ export function problem(reason: string) {
 
 // Opaque SDK objects and callbacks travel by reference for the duration of
 // one call. A failed member stays a problem on that member alone.
-function transfer(reader: object, value: unknown, batch = false, keys: string[] = []) {
+export function transfer(reader: object, value: unknown, batch = false, keys: string[] = []) {
   const refs: unknown[] = [];
+  // An explicitly supplied callback without a result still has a name.
+  // JSON drops undefined keys, including in widgets nested inside a slot.
+  const argumentLists = new WeakSet<object>();
+  const missing: [Record<string, unknown>, string][] = [];
+  const widget = "op" in reader && reader.op === "widget";
   const request =
     batch && Array.isArray(value)
       ? value.map((item) => ({ reader, value: item }))
@@ -31,7 +36,12 @@ function transfer(reader: object, value: unknown, batch = false, keys: string[] 
   }
   const result = call(
     request,
-    (_, v) => {
+    function (this: object, key, v) {
+      if (widget) {
+        if (key === "arguments" && v && typeof v === "object") argumentLists.add(v);
+        if (v === undefined && (key === "result" || argumentLists.has(this)))
+          return { "\0undefined": true };
+      }
       if (
         typeof v === "function" ||
         (v && typeof v === "object" && (types.has(v) || problems.has(v)))
@@ -39,14 +49,19 @@ function transfer(reader: object, value: unknown, batch = false, keys: string[] 
         return { "\0ref": refs.push(v) - 1 };
       return v;
     },
-    (_, v) => {
+    function (this: Record<string, unknown>, key, v) {
       if (v && typeof v === "object") {
+        if (widget && "\0undefined" in v) {
+          missing.push([this, key]);
+          return null;
+        }
         if ("\0ref" in v) return refs[Number(v["\0ref"])];
         if ("\0error" in v) return problem(String(v["\0error"])).value;
       }
       return v;
     },
   );
+  for (const [obj, key] of missing) obj[key] = undefined;
   if (keys.length) {
     const records = result.splice(result.length - keys.length);
     keys.forEach((key, i) => rememberName(key, records[i]));

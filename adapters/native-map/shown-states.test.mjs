@@ -1,17 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { contentRules } from "./content-rules.mjs";
-import { maskBits, shownStates } from "./shown-states.mjs";
+import { prepare } from "./widgets.mts";
 
-const rule = contentRules("macos", "AppKit.NSButton").exact.$shows;
-const names = (given) => Object.keys(shownStates(rule, given));
-
-test("reads masks by their names and by their number", () => {
-  assert.equal(maskBits(["pushInCellMask", "NSCell.StyleMask.changeGrayCellMask"]), 6);
-  assert.equal(maskBits([]), 0);
-  assert.equal(maskBits(14), 14);
-  assert.equal(maskBits(["other"]), undefined);
-});
+const names = (given) => Object.keys(prepare({ platform: "macos", type: "AppKit.NSButton", arguments: given }).arguments);
 
 test("shows the other title when exactly one of the two sets has the contents in it", () => {
   const toggle = { alternateTitle: "On", buttonType: "toggle" };
