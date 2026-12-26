@@ -37,7 +37,11 @@ pub(super) fn gap(v: &F, box_size: &F) -> Option<&'static str> {
                 0.
             }
         };
-        return (sizes.clone().any(|v|share(v)>0.)&&(cut||!sizes.all(|v|share(v)>=50.))).then_some("Not converted: a clip shape in the model has no corner size as a share of its smaller side");
+        let partial =
+            sizes.clone().any(|v| share(v) > 0.) && (cut || !sizes.all(|v| share(v) >= 50.));
+        return partial.then_some(
+            "Not converted: a clip shape in the model has no corner size as a share of its smaller side",
+        );
     }
     v.pairs().iter().find_map(|(_, item)| gap(item, box_size))
 }

@@ -71,6 +71,9 @@ impl Action {
             Self::Surface => tonal::surface(input),
             Self::Lightness => tonal::lightness(input),
             Self::Scheme => tonal::scheme(input),
+            // An omitted input is unresolved. An explicit null, on the other
+            // hand, can remove a drawable or leave a Compose property alone.
+            Self::Value(kind) if !input.has("value") && kind != Kind::ComposeShareBasis => None,
             Self::Value(kind) => {
                 if kind == Kind::ComposePainter
                     && let Some(layer) = crate::drawing::compose_mesh(v.at("painter").at("value"))

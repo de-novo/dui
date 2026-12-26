@@ -18,3 +18,12 @@ test("Android and Compose values retain the order and result of each write", () 
   }
   assert.deepEqual(seen, new Set([...ANDROID_KINDS, "gap"]));
 });
+
+test("an absent drawable is unresolved, an explicit null clears it, and an absent corner share sets no basis", () => {
+  const options = { aspect: "color" };
+  assert.equal(convertAndroid("androidDrawable", undefined, undefined, options), undefined);
+  assert.deepEqual(convertAndroid("androidDrawable", null, undefined, options), { kind: "color", value: "#00000000" });
+  assert.equal(convertAndroid("composeShareBasis", undefined, undefined, {}), NOTHING);
+  assert.equal(convertAndroid("composeInk", undefined, undefined, {}), undefined);
+  assert.equal(convertAndroid("composeInk", null, undefined, {}), NOTHING);
+});
