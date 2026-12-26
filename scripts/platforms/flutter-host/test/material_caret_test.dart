@@ -11,6 +11,48 @@ import 'package:flutter_test/flutter_test.dart';
 import 'host_test.dart' show loadFont;
 import 'styles.dart' show bytes, red;
 
+void saveFacts(String path, TextField field, ThemeData theme, bool authored) {
+  final controller = field.controller!;
+  final selection = controller.selection;
+  final args = {
+    'hasFocus': field.focusNode!.hasFocus,
+    'enabled': field.enabled,
+    'controller': {
+      'type': 'widgets.TextEditingController',
+      'arguments': {
+        'text': controller.text,
+        'selection': {
+          'type': 'services.TextSelection',
+          'arguments': {
+            'baseOffset': selection.baseOffset,
+            'extentOffset': selection.extentOffset,
+          },
+        },
+      },
+    },
+  };
+  final facts = [
+    {
+      'path': 'material.TextField.cursorColor',
+      'value': bytes(field.cursorColor!),
+    },
+    if (authored)
+      {
+        'path': 'material.TextField.cursorWidth',
+        'value': field.cursorWidth,
+        'unit': 'dp',
+      },
+  ];
+  File('$path.json').writeAsStringSync(
+    jsonEncode({
+      'type': 'material.TextField',
+      'arguments': args,
+      'facts': facts,
+      'surface': bytes(theme.colorScheme.surface),
+    }),
+  );
+}
+
 Future<void> sample(
   WidgetTester tester,
   Directory dir,
@@ -66,49 +108,14 @@ Future<void> sample(
   await tester.pump(const Duration(milliseconds: 250));
   expect(focus.hasFocus, active);
   final inner = tester.state<EditableTextState>(find.byType(EditableText));
+  expect(MediaQuery.devicePixelRatioOf(inner.context), dpr.toDouble());
+  expect(controller.selection, TextSelection.collapsed(offset: content.length));
   final edit = inner.widget;
   final rect = inner.renderEditable.getLocalRectForCaret(
     controller.selection.extent,
   );
   final path = '${dir.path}/$state-${width?.toInt() ?? "default"}';
-  final selection = controller.selection;
-  final args = {
-    'hasFocus': focus.hasFocus,
-    'enabled': field.enabled,
-    'controller': {
-      'type': 'widgets.TextEditingController',
-      'arguments': {
-        'text': controller.text,
-        'selection': {
-          'type': 'services.TextSelection',
-          'arguments': {
-            'baseOffset': selection.baseOffset,
-            'extentOffset': selection.extentOffset,
-          },
-        },
-      },
-    },
-  };
-  final facts = [
-    {
-      'path': 'material.TextField.cursorColor',
-      'value': bytes(field.cursorColor!),
-    },
-    if (width != null)
-      {
-        'path': 'material.TextField.cursorWidth',
-        'value': field.cursorWidth,
-        'unit': 'dp',
-      },
-  ];
-  File('$path.json').writeAsStringSync(
-    jsonEncode({
-      'type': 'material.TextField',
-      'arguments': args,
-      'facts': facts,
-      'surface': bytes(theme.colorScheme.surface),
-    }),
-  );
+  saveFacts(path, field, theme, width != null);
   File('$path.geometry.json').writeAsStringSync(
     jsonEncode({
       'width': edit.cursorWidth,
