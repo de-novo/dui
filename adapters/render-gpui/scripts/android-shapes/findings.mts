@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { isProof } from "../platform-proofs.mjs";
 import { audit } from "./audit.mts";
 import { units } from "../metric-lengths/proof.mts";
 import { originals, widths, id, groups } from "./controls.mts";
@@ -49,7 +50,9 @@ export function findings(dir: string) {
     if (form === "auto") continue;
     assert.equal(cell, "style." + property + "=" + form);
     proposals[cell] =
-      "same picture as the proven shape." + group + "_one (light) with " + amount + " dp";
+      form === "length:dp"
+        ? "shown in shape.clip_one (light)"
+        : "same picture as the proven shape." + group + "_one (light) with " + amount + " dp";
   }
   const resets: Trial[] = JSON.parse(fs.readFileSync(join(dir, "resets.json"), "utf8"));
   const expected: string[] = [];
@@ -79,9 +82,10 @@ export function findings(dir: string) {
     if (trials.some((t) => resetReasons(t).length)) continue;
     proposals["style.overflowClipRadius=" + form] =
       form === "auto"
-        ? "shape.round_2_omitted (light)"
+        ? "shown in shape.round_2_one_auto (light)"
         : "same picture as the proven shape.clip_2_one (light) with 16 dp";
   }
+  for (const finding of Object.values(proposals)) assert.ok(isProof(finding), finding);
   fs.writeFileSync(join(dir, "reset-controls.tsv"), resetRows.join("\n") + "\n");
   fs.writeFileSync(join(dir, "findings.json"), JSON.stringify(proposals, null, 2) + "\n");
   const table = ["host\tcell\ttrials\treference"];

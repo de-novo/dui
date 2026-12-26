@@ -3,7 +3,7 @@
   "style.overflowClipRadius=length:rem": "same picture as the proven shape.clip_one (light) with 16 dp",
   "style.overflowClipRadius=length:em": "same picture as the proven shape.clip_one (light) with 16 dp",
   "style.overflowClipRadius=length:pt": "same picture as the proven shape.clip_one (light) with 16 dp",
-  "style.overflowClipRadius=length:dp": "same picture as the proven shape.clip_one (light) with 16 dp",
+  "style.overflowClipRadius=length:dp": "shown in shape.clip_one (light)",
   "style.overflowClipRadius=length:vw": "same picture as the proven shape.clip_one (light) with 16 dp",
   "style.overflowClipRadius=length:vh": "same picture as the proven shape.clip_one (light) with 16 dp",
   "style.overflowClipRadius=length:svw": "same picture as the proven shape.clip_one (light) with 16 dp",
@@ -52,7 +52,7 @@
   "style.borderDashLength=length:rcap": "same picture as the proven shape.dash_one (light) with 7 dp",
   "style.borderDashLength=length:ric": "same picture as the proven shape.dash_one (light) with 7 dp",
   "style.borderDashLength=length:rlh": "same picture as the proven shape.dash_one (light) with 7 dp",
-  "style.overflowClipRadius=auto": "shape.round_2_omitted (light)",
+  "style.overflowClipRadius=auto": "shown in shape.round_2_one_auto (light)",
   "style.overflowClipRadius=inherit": "same picture as the proven shape.clip_2_one (light) with 16 dp",
   "style.overflowClipRadius=token": "same picture as the proven shape.clip_2_one (light) with 16 dp"
 }
