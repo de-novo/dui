@@ -17,6 +17,7 @@ mod font_settings;
 mod icon_theme;
 pub use icon_theme::IconScope;
 mod placement;
+mod text_style;
 mod typography;
 mod wheel;
 
@@ -250,7 +251,8 @@ const RULES: &[(&str, Operation)] = &[
     ("behindBar", placement::behind),
     ("tabMark", placement::mark),
     ("actionLine", placement::action_line),
-    ("flutterOpenType", font_settings::settings),
+    ("flutterOpenType", text_style::settings),
+    ("flutterTextStyle", text_style::settings),
     ("typography", typography::styles),
 ];
 
