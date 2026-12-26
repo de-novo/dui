@@ -78,6 +78,18 @@ struct OwnSize {
     ratio: Option<f64>,
 }
 
+impl OwnSize {
+    /// Center first, then snap only the top of an explicitly sized bar.
+    /// The target screen determines the grid even when the card is enlarged.
+    fn paint_top(self, shape: Option<&str>, top: f64, device: f32) -> f64 {
+        if self.height.is_some() && self.ratio.is_none() && matches!(shape, None | Some("bar")) {
+            f64::from(super::glyph_baseline::on_device_row(top as f32, device))
+        } else {
+            top
+        }
+    }
+}
+
 fn caret(line: CaretLine, shape: Option<&str>, own: OwnSize, pixel: f64) -> Caret {
     let wide = matches!(shape, Some("block" | "underscore"));
     let bottom = line.top + line.height;
@@ -132,16 +144,14 @@ impl SharedPainter<'_> {
         window: &mut Window,
     ) {
         let own = |name| length_px_value(values, name).map(f64::from);
-        let caret = caret(
-            line,
-            keyword(values, "caretShape"),
-            OwnSize {
-                width: own("caretWidth"),
-                height: own("caretHeight"),
-                ratio: number(values, "caretAspectRatio"),
-            },
-            f64::from(self.scale),
-        );
+        let shape = keyword(values, "caretShape");
+        let size_of_bar = OwnSize {
+            width: own("caretWidth"),
+            height: own("caretHeight"),
+            ratio: number(values, "caretAspectRatio"),
+        };
+        let caret = caret(line, shape, size_of_bar, f64::from(self.scale));
+        let top = size_of_bar.paint_top(shape, caret.y, self.env.device_scale / self.scale);
         // Without a color of its own a block has half the color of the text, which stays
         // readable on it.
         let (color, strength) = match control_part_color(values, "caretColor") {
@@ -154,7 +164,7 @@ impl SharedPainter<'_> {
         let area = Bounds {
             origin: point(
                 px((caret.x + own("caretOffsetX").unwrap_or(0.0)) as f32),
-                px((caret.y + own("caretOffsetY").unwrap_or(0.0)) as f32),
+                px((top + own("caretOffsetY").unwrap_or(0.0)) as f32),
             ),
             size: size(px(caret.width as f32), px(caret.height as f32)),
         };
@@ -223,6 +233,31 @@ mod tests {
             [0.04, 0.2, 0.5].map(|ratio| across(line, ratio)),
             [(12.0, 1.0), (10.0, 4.0), (8.0, 9.0)]
         );
+    }
+
+    #[test]
+    fn a_centered_bar_starts_on_a_row_of_the_target_screen() {
+        // EditableText 3.50.4, 30 dp line and a 13 dp bar. Its upper edge
+        // is halfway between two rows only at 1x. Keep the chosen height.
+        let own = OwnSize {
+            width: Some(7.0),
+            height: Some(13.0),
+            ratio: None,
+        };
+        assert_eq!(own.paint_top(None, 8.5, 1.0), 9.0);
+        assert_eq!(own.paint_top(None, 8.5, 2.0), 8.5);
+        assert_eq!(own.paint_top(None, 9.0, 1.0), 9.0);
+        assert_eq!(own.paint_top(None, 8.25, 1.0), 8.0);
+        assert_eq!(own.paint_top(None, 8.25, 2.0), 8.5);
+        assert_eq!(own.paint_top(None, 8.5, 0.0), 8.5);
+        assert_eq!(own.paint_top(Some("underscore"), 8.5, 1.0), 8.5);
+        let normal = OwnSize::default();
+        assert_eq!(normal.paint_top(None, 8.5, 1.0), 8.5);
+        let ratio = OwnSize {
+            ratio: Some(0.2),
+            ..own
+        };
+        assert_eq!(ratio.paint_top(None, 8.5, 1.0), 8.5);
     }
 
     #[test]
