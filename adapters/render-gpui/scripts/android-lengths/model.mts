@@ -49,7 +49,8 @@ export function model(inputs: Inputs, name: string, w: number, h: number) {
   const data = inputs.get(name);
   assert.ok(data);
   const { xml, node } = data;
-  const root: Node = {
+  const root: Node & { tag?: string } = {
+    tag: "div",
     kind: "element",
     id: "root",
     location,

@@ -48,3 +48,36 @@ test("Android XML conversion reads both authored amounts independently", async (
     }
   }
 });
+
+test("only a complete, visibly different set of raw, omitted and measured controls qualifies", async () => {
+  const { exact } = await import("./replay.mts");
+  const { sizes } = await import("./controls.mts");
+  const { layout, property } = groups[0];
+  const rows = sizes.flatMap(([w, h]) =>
+    [1, 2].map((z) => ({
+      w,
+      h,
+      z,
+      layout,
+      property,
+      direct: [0, 0, 0],
+      deleted: 0,
+      changed: [40, 60, 20],
+      measured: [0, 0, 0],
+    })),
+  );
+  assert.ok(exact(rows, groups[0]));
+  assert.ok(!exact(rows, groups[1]));
+  assert.ok(!exact(rows.slice(1), groups[0]));
+  assert.ok(!exact([...rows, rows[0]], groups[0]));
+  for (const bad of [
+    { direct: [0, 0, 1] },
+    { deleted: 1 },
+    { changed: [30, 20, 0] },
+    { measured: [0, 1, 0] },
+    { measured: [] },
+    { z: 2 },
+  ]) {
+    assert.ok(!exact([{ ...rows[0], ...bad }, ...rows.slice(1)], groups[0]));
+  }
+});
