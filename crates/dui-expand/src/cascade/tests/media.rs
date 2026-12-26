@@ -366,3 +366,40 @@ fn reversed_media_ranges_handle_both_directions_and_unknowns() {
         );
     }
 }
+
+#[test]
+fn extracted_media_ranges_keep_every_bound_until_the_viewport_is_known() {
+    let viewport = crate::options::Viewport {
+        width: 390.,
+        height: Some(844.),
+        initial_font_size: 16.,
+        color_scheme: None,
+        media: Default::default(),
+    };
+    for (query, expected) in [
+        ("(292.5pt >= width)", Tri::Yes),
+        ("(291.75pt < width <= 292.50975pt)", Tri::Yes),
+        ("(293.25pt > width > 292.5pt)", Tri::No),
+        ("(633.00975pt = height)", Tri::Yes),
+        ("(-1pt < width <= 293.25pt)", Tri::Yes),
+        ("(min-width:293.25pt) and (min-width:291.75pt)", Tri::No),
+        ("(min-width:291.75pt) and (min-width:293.25pt)", Tri::No),
+        ("(max-height:632.25pt) and (max-height:844px)", Tri::No),
+        ("(min-width:293.25pt) and (min-width:24.375em)", Tri::No),
+        ("(width > 390px) and (min-width:292.50975pt)", Tri::No),
+        ("(min-width:calc(292.5pt + 1px))", Tri::No),
+        ("(calc(1px + 292.5pt) > width)", Tri::Yes),
+        ("(min-width:calc(292.5pt + 1em))", Tri::Maybe),
+        ("(292.5pt < width > 300pt)", Tri::Maybe),
+    ] {
+        let css = format!("main{{color:red}}@media {query}{{main{{color:blue}}}}");
+        let file = dui_css::StylesheetFile::parse("built.css", css).expect("parse");
+        let rules = dui_css::parse_file(&file).model.rules;
+        assert_eq!(rules.len(), 2, "{query}");
+        let condition = &rules[1].when[0];
+        assert_eq!(condition.query, query);
+        let (state, reasons) = media_state(condition, Some(viewport), None);
+        assert_eq!(state, expected, "{query}: {reasons:?}");
+        assert_eq!(media_state(condition, None, None).0, Tri::Maybe, "{query}");
+    }
+}

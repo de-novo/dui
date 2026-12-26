@@ -74,13 +74,15 @@ fn apply_feature(out: &mut m::BuiltCssMediaCondition, feature: &str) -> bool {
             if strict {
                 value.value = value.value.next_up();
             }
-            *min = Some(value);
+            // Negative thresholds are valid media operands but cannot be written
+            // into the model's nonnegative dimension fields. Keep them in query.
+            *min = (value.value >= 0.0 && value.value.is_finite()).then_some(value);
         }
         if let Some((mut value, strict)) = range.max {
             if strict {
                 value.value = value.value.next_down();
             }
-            *max = Some(value);
+            *max = (value.value >= 0.0 && value.value.is_finite()).then_some(value);
         }
         return true;
     }
@@ -145,19 +147,14 @@ fn dimension(feature: &str) -> Option<(&'static str, SizeRange)> {
     Some((axis, SizeRange::media(feature, axis)?))
 }
 
-/// The v1 fields are inclusive. A strict comparison is recorded there by
-/// moving the bound one floating-point step. Recover the original operator
-/// before comparing in CSS pixels, where only inclusive bounds have leeway.
-pub fn media_limits(condition: &m::BuiltCssMediaCondition) -> [Option<(m::Length, bool)>; 4] {
-    let mut limits = [
-        &condition.min_width,
-        &condition.max_width,
-        &condition.min_height,
-        &condition.max_height,
-    ]
-    .map(|bound| bound.clone().map(|length| (length, false)));
-    if condition.query.contains(['<', '>', '=']) && !condition.query.contains(',') {
-        let lower = condition.query.to_ascii_lowercase();
+/// The v1 fields hold at most one nonnegative, inclusive bound per side.
+/// Recover every comparison from the preserved conjunction before conversion:
+/// the tighter of pt and em depends on the initial font, and strict comparisons
+/// have no tolerance. Retain typed bounds when no written term supplies them.
+pub fn media_limits(condition: &m::BuiltCssMediaCondition) -> [Vec<(m::Length, bool)>; 4] {
+    let mut limits: [Vec<_>; 4] = Default::default();
+    let lower = condition.query.to_ascii_lowercase();
+    if !lower.contains(',') && !lower.starts_with("not ") && !lower.contains(" or ") {
         for term in lower.split(" and ") {
             let term = term.trim();
             let inner = term
@@ -166,13 +163,22 @@ pub fn media_limits(condition: &m::BuiltCssMediaCondition) -> [Option<(m::Length
                 .unwrap_or(term);
             if let Some((axis, range)) = dimension(inner.trim()) {
                 let i = if axis == "width" { 0 } else { 2 };
-                if range.min.is_some() {
-                    limits[i] = range.min;
-                }
-                if range.max.is_some() {
-                    limits[i + 1] = range.max;
-                }
+                limits[i].extend(range.min);
+                limits[i + 1].extend(range.max);
             }
+        }
+    }
+    let stored = [
+        &condition.min_width,
+        &condition.max_width,
+        &condition.min_height,
+        &condition.max_height,
+    ];
+    for (side, bound) in limits.iter_mut().zip(stored) {
+        if side.is_empty()
+            && let Some(length) = bound
+        {
+            side.push((length.clone(), false));
         }
     }
     limits

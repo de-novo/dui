@@ -7,6 +7,26 @@ fn feature_length(raw: &str) -> Option<m::Length> {
     crate::value::length(raw).into_length()
 }
 
+/// Only absolute terms can be summed before the media environment is known.
+/// In particular a point plus a pixel is definite, a point plus an em is not.
+fn media_operand(raw: &str) -> Option<m::Length> {
+    if !crate::math::math_function_value(raw) {
+        return feature_length(raw);
+    }
+    let sum = crate::length_sum::length(raw)?;
+    if let Some(length) = sum.single() {
+        return Some(length.clone());
+    }
+    let value = sum.resolve(|term| {
+        matches!(term.unit, m::LengthUnit::Pt | m::LengthUnit::Px)
+            .then(|| crate::evaluation::media_length_px(term, 0.0))?
+    })?;
+    value.is_finite().then_some(m::Length {
+        value,
+        unit: m::LengthUnit::Px,
+    })
+}
+
 /// The interval of one axis: each bound with whether it is exclusive.
 #[derive(Default)]
 pub(crate) struct SizeRange {
@@ -121,7 +141,7 @@ impl SizeRange {
         } else if let Some((name, value)) = lower.split_once(':') {
             out.named_feature(name.trim(), value.trim())?
         } else {
-            out.range_feature(&lower, &["width", "inline-size"])?
+            out.range_feature(&lower, &["width", "inline-size"], feature_length)?
         };
         known.then_some(out)
     }
@@ -144,7 +164,7 @@ impl SizeRange {
         let mut out = Self::default();
         let known = if let Some((name, value)) = feature.split_once(':') {
             let name = name.trim();
-            let length = feature_length(value.trim())?;
+            let length = media_operand(value.trim())?;
             if name == axis {
                 out.exactly(length)
             } else if name.strip_prefix("min-") == Some(axis) {
@@ -155,13 +175,18 @@ impl SizeRange {
                 return None;
             }
         } else {
-            out.range_feature(feature, &[axis])?
+            out.range_feature(feature, &[axis], media_operand)?
         };
         known.then_some(out)
     }
 
     /// Range syntax: `width <op> length`, `length <op> width` or a two-sided range.
-    fn range_feature(&mut self, feature: &str, axes: &[&str]) -> Option<bool> {
+    fn range_feature(
+        &mut self,
+        feature: &str,
+        axes: &[&str],
+        operand: fn(&str) -> Option<m::Length>,
+    ) -> Option<bool> {
         let spaced = space_comparisons(feature);
         // A calc() expression is one operand even when its arithmetic needs spaces.
         let tokens = crate::value::css_components(&spaced)?;
@@ -169,12 +194,11 @@ impl SizeRange {
         self.inline_size = tokens.iter().find(|token| is_feature(token))? == &"inline-size";
         Some(match tokens.as_slice() {
             [name, comparison, length] if is_feature(name) => {
-                self.compare(Comparison::parse(comparison)?, feature_length(length)?)
+                self.compare(Comparison::parse(comparison)?, operand(length)?)
             }
-            [length, comparison, name] if is_feature(name) => self.compare(
-                Comparison::parse(comparison)?.flipped(),
-                feature_length(length)?,
-            ),
+            [length, comparison, name] if is_feature(name) => {
+                self.compare(Comparison::parse(comparison)?.flipped(), operand(length)?)
+            }
             [left, first, name, second, right] if is_feature(name) => {
                 // Both comparisons must belong to the same less-than or greater-than
                 // branch of the range grammar.
@@ -185,7 +209,7 @@ impl SizeRange {
                 {
                     return None;
                 }
-                let (left, right) = (feature_length(left)?, feature_length(right)?);
+                let (left, right) = (operand(left)?, operand(right)?);
                 self.compare(first.flipped(), left) && self.compare(second, right)
             }
             _ => return None,

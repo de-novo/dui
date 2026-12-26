@@ -113,8 +113,8 @@ pub(crate) fn media_state(
         ("min-height", height),
         ("max-height", height),
     ];
-    for ((name, actual), limit) in dimensions.into_iter().zip(limits) {
-        if let Some((limit, strict)) = limit {
+    for ((name, actual), bounds) in dimensions.into_iter().zip(limits) {
+        for (limit, strict) in bounds {
             all.require(within_limit(
                 name,
                 &limit,
